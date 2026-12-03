@@ -22,6 +22,7 @@ import {
   type ProfileChanges,
   type Setting,
 } from './data';
+import { OwnAiCard } from './OwnAiCard';
 import styles from './Settings.module.css';
 
 /** The settings that matter day to day, in the order they're asked about, with plain names. */
@@ -76,8 +77,8 @@ function timeZones(current: string): string[] {
 
 /**
  * Settings (WEB.md §4 "Everything else", FR-SET-01, FR-SET-02, FR-WEB-04): a reading page, one
- * column at the reading width. About you, the everyday settings, signed-in devices, your data, and
- * every setting in a searchable table.
+ * column at the reading width. About you, the everyday settings, your own AI (FR-OWN-11), signed-in
+ * devices, your data, and every setting in a searchable table.
  */
 export default function SettingsPage() {
   return (
@@ -85,6 +86,7 @@ export default function SettingsPage() {
       <div className={styles.column}>
         <AboutYou />
         <Everyday />
+        <OwnAiCard />
         <Devices />
         <YourData />
         <EverySetting />

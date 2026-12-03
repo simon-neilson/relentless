@@ -169,3 +169,103 @@ describe('Signed-in devices', () => {
       .toEqual(['/api/v1/me/sessions/d2', '/api/v1/me/sessions/d3']);
   });
 });
+
+describe('Your own AI', () => {
+  // Made-up providers, models and keys (SPEC §4.24).
+  const provider = {
+    id: 'made-up',
+    label: 'Made-up AI',
+    family: 'Made-up',
+    needsAddress: false,
+    keyRequired: true,
+    keyUrl: 'https://keys.example.test',
+    documents: true,
+    suggested: { quick: 'made-up-small', everyday: 'made-up-medium', strongest: 'made-up-large' },
+  };
+  const abilities = (model: string, tools = true) => ({
+    model,
+    answers: true,
+    tools,
+    images: true,
+    structured: true,
+  });
+  const connection = {
+    provider: 'made-up',
+    providerLabel: 'Made-up AI',
+    baseUrl: null,
+    keyLast4: 'wxyz',
+    models: { quick: 'made-up-small', everyday: 'made-up-medium', strongest: 'made-up-large' },
+    whenUnable: 'RELENTLESS',
+    checks: {
+      quick: abilities('made-up-small', false),
+      everyday: abilities('made-up-medium'),
+      strongest: abilities('made-up-large'),
+    },
+    checkedAt: '2026-11-30T01:00:00Z',
+    lastOkAt: null,
+    lastFailure: null,
+    lastFailureAt: null,
+  };
+
+  it('isn’t offered while the server’s switch is off', async () => {
+    await open({ 'GET /api/v1/ai/own': () => ({ enabled: false, consentVersion: 1, providers: [] }) });
+    await screen.findByRole('heading', { name: 'Signed-in devices' });
+    expect(screen.queryByRole('heading', { name: 'Your own AI' })).not.toBeInTheDocument();
+  });
+
+  it('connects only with a key and the consent naming the provider', async () => {
+    let saved: unknown = null;
+    const user = await open({
+      'GET /api/v1/ai/own': () => ({
+        enabled: true,
+        consentVersion: 1,
+        providers: [provider],
+        connection: saved,
+      }),
+      'PUT /api/v1/ai/own': () => {
+        saved = connection;
+        return connection;
+      },
+    });
+    const card = (await screen.findByRole('heading', { name: 'Your own AI' })).closest('section')!;
+
+    await user.click(within(card).getByRole('radio', { name: /Made-up AI/ }));
+    expect(within(card).getByRole('combobox', { name: 'Quick' })).toHaveValue('made-up-small');
+    const connect = within(card).getByRole('button', { name: 'Test and connect' });
+    expect(connect).toBeDisabled();
+
+    await user.type(within(card).getByLabelText('API key'), 'made-up-key-wxyz');
+    expect(connect).toBeDisabled();
+    await user.click(within(card).getByRole('checkbox', { name: 'I agree to send my data to Made-up AI' }));
+    await user.click(connect);
+
+    await expect.poll(() => server.to('PUT /api/v1/ai/own')).toHaveLength(1);
+    expect(server.to('PUT /api/v1/ai/own')[0]!.body).toMatchObject({
+      provider: 'made-up',
+      apiKey: 'made-up-key-wxyz',
+      whenUnable: 'RELENTLESS',
+      consentVersion: 1,
+      models: { quick: 'made-up-small', everyday: 'made-up-medium', strongest: 'made-up-large' },
+    });
+    expect(await within(card).findByText(/Key ending wxyz/)).toBeInTheDocument();
+    // The quick model couldn't use your data, so those features run partly on it.
+    expect(
+      within(card).getByText('Partly on Made-up AI: a model that can’t, hands these on'),
+    ).toBeInTheDocument();
+  });
+
+  it('disconnects after asking', async () => {
+    const user = await open({
+      'GET /api/v1/ai/own': () => ({ enabled: true, consentVersion: 1, providers: [provider], connection }),
+      'DELETE /api/v1/ai/own': () => json(204),
+    });
+    const card = (await screen.findByRole('heading', { name: 'Your own AI' })).closest('section')!;
+
+    await user.click(await within(card).findByRole('button', { name: 'Disconnect' }));
+    // The confirm is a modal dialog, which the test DOM doesn't open, so its buttons count as hidden.
+    expect(await screen.findByText('Disconnect Made-up AI?')).toBeInTheDocument();
+    await user.click(screen.getAllByRole('button', { name: 'Disconnect', hidden: true }).at(-1)!);
+
+    await expect.poll(() => server.to('DELETE /api/v1/ai/own')).toHaveLength(1);
+  });
+});

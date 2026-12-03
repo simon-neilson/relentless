@@ -60,8 +60,9 @@ void main() {
         'value': 102.5,
         'due': '2027-01-01',
         'state': 'REACHED',
-        'reachedOn': '2026-12-06',
-        'daysEarly': 26,
+        // A week ago: its moment has had its days on Today.
+        'reachedOn': '2026-11-30',
+        'daysEarly': 32,
         'last': false,
       },
       {
@@ -139,8 +140,38 @@ void main() {
     await tester.tap(find.text('Weight'));
     await tester.settle();
     expect(find.text('1 of 3 reached'), findsOneWidget);
-    expect(find.text('Reached 6 Dec · 26 days early'), findsOneWidget);
+    expect(find.text('Reached 30 Nov · 32 days early'), findsOneWidget);
     expect(find.text('Change milestones'), findsOneWidget);
+  });
+
+  testWidgets('a milestone reached plays its moment once, until closed', (
+    tester,
+  ) async {
+    final items = [...milestones['items']! as List<Object?>];
+    items[0] = {
+      ...items[0]! as Map<String, Object?>,
+      'reachedOn': '2026-12-06',
+      'daysEarly': 26,
+    };
+    await pumpToday(
+      tester,
+      weight(milestones: {...milestones, 'items': items}),
+    );
+
+    expect(
+      find.byKey(const ValueKey('milestoneMoment-w1:1:2027-01-01')),
+      findsOneWidget,
+    );
+    expect(find.text('MILESTONE 1 OF 3'), findsOneWidget);
+    expect(find.text('Weight · 26 days early'), findsOneWidget);
+    expect(find.text('next, by 1 Mar'), findsOneWidget);
+    // The row moves on to the next one.
+    expect(find.text('Milestone 2 of 3'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('milestoneMomentClose')));
+    await tester.settle();
+    expect(find.text('MILESTONE 1 OF 3'), findsNothing);
+    expect(find.text('Milestone 2 of 3'), findsOneWidget);
   });
 
   testWidgets('a long goal breaks into milestones from the plan', (

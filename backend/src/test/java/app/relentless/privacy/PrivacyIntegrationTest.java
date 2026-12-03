@@ -61,6 +61,7 @@ class PrivacyIntegrationTest extends IntegrationTest {
                         "blockInterviews",
                         "ai",
                         "usageCounts",
+                        "ownAi",
                         "deviceData",
                         "sourceConnections",
                         "sessionTotals",

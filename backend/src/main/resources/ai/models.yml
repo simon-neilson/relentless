@@ -6,7 +6,7 @@
 # 5-minute cache (1.25 × input); cache reads are 0.1 × input unless stated. Raise `version` when
 # this file changes.
 
-version: 1
+version: 2
 
 # Converts the ledger's US$ prices to A$ (SPEC §12 uses about A$1.55 per US$1).
 audPerUsd: 1.55
@@ -23,8 +23,11 @@ models:
     efforts: [low, medium, high, xhigh, max]
     # Haiku has no server-side refusal fallback; a refusal escalates instead (§6.6).
     serverFallback: false
+    # Which of a person's own AI models stands in for it (SPEC FR-OWN-02).
+    tier: quick
 
   - id: claude-sonnet-5-5
+    tier: everyday
     label: Claude Sonnet 5.5
     prices:
       input: 2.00
@@ -36,6 +39,7 @@ models:
     serverFallback: true
 
   - id: claude-opus-5-5
+    tier: strongest
     label: Claude Opus 5.5
     prices:
       input: 4.00

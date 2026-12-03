@@ -1,9 +1,11 @@
 package app.relentless.nutrition;
 
+import app.relentless.ai.AiCall;
+import app.relentless.ai.AiGateway;
 import app.relentless.ai.AiSettingsService;
 import app.relentless.ai.BudgetGuard;
-import app.relentless.ai.ClaudeGateway;
 import app.relentless.ai.ContextSource;
+import app.relentless.ai.PersonalAi;
 import app.relentless.ai.TaskSettings;
 import app.relentless.ai.TurnWords;
 import app.relentless.ai.usage.UsageLedger;
@@ -118,7 +120,7 @@ public class Nutritionist {
     private final SettingsService userSettings;
     private final TurnWords turnWords;
     private final ConsentService consents;
-    private final ClaudeGateway gateway;
+    private final AiGateway gateway;
     private final AiSettingsService settings;
     private final ObjectProvider<BudgetGuard> budget;
     private final UsageLedger ledger;
@@ -132,7 +134,7 @@ public class Nutritionist {
             SettingsService userSettings,
             TurnWords turnWords,
             ConsentService consents,
-            ClaudeGateway gateway,
+            AiGateway gateway,
             AiSettingsService settings,
             ObjectProvider<BudgetGuard> budget,
             UsageLedger ledger,
@@ -292,7 +294,7 @@ public class Nutritionist {
         Message reply;
         long started = System.nanoTime();
         try {
-            reply = gateway.create(params, Duration.ofSeconds(task.timeoutSeconds()));
+            reply = gateway.create(new AiCall(userId, task.task()), params, Duration.ofSeconds(task.timeoutSeconds()));
         } catch (AnthropicException | IllegalStateException e) {
             log.warn("Nutritionist failed: {}", e.getClass().getSimpleName());
             return Optional.empty();
@@ -302,7 +304,7 @@ public class Nutritionist {
             ledger.record(new UsageRecord(
                     userId,
                     TASK,
-                    model,
+                    PersonalAi.recordedModel(model, reply),
                     conversationId,
                     reply.usage().inputTokens(),
                     reply.usage().outputTokens(),

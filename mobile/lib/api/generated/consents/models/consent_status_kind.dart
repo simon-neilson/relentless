@@ -5,7 +5,8 @@ enum ConsentStatusKind {
   privacy("PRIVACY"),
   healthData("HEALTH_DATA"),
   aiProcessing("AI_PROCESSING"),
-  bodyPhotos("BODY_PHOTOS");
+  bodyPhotos("BODY_PHOTOS"),
+  ownAi("OWN_AI");
 
   const ConsentStatusKind(this.value);
 

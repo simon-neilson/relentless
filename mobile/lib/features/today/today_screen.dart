@@ -28,6 +28,7 @@ import 'add_what_you_do_card.dart';
 import 'getting_started_card.dart';
 import 'today_more_cards.dart';
 import 'goals_card.dart';
+import 'milestone_moment.dart';
 import 'goals_data.dart';
 import 'holding_steady.dart';
 import 'metric_tiles.dart';
@@ -157,6 +158,9 @@ class TodayScreen extends ConsumerWidget {
         const GettingStartedCard(),
       if (!isPast && ref.watch(showAddWhatYouDoProvider))
         const AddWhatYouDoCard(),
+      // A milestone reached plays its moment once, above the goals.
+      if (goals?.goals case final all? when !isPast && all.isNotEmpty)
+        MilestoneMomentCard(goals: all, day: day),
       ?goalsCard,
       for (final key in cards)
         ...switch (key) {

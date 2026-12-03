@@ -59,6 +59,7 @@ public class BudgetService implements BudgetGuard {
     private final RowLevelSecurity rowLevelSecurity;
     private final AiBudgetProperties limits;
     private final Clock clock;
+    private final org.springframework.beans.factory.ObjectProvider<app.relentless.ai.PersonalAi> personal;
 
     BudgetService(
             UsageLedger ledger,
@@ -66,7 +67,9 @@ public class BudgetService implements BudgetGuard {
             ProfileService profiles,
             RowLevelSecurity rowLevelSecurity,
             AiBudgetProperties limits,
-            Clock clock) {
+            Clock clock,
+            org.springframework.beans.factory.ObjectProvider<app.relentless.ai.PersonalAi> personal) {
+        this.personal = personal;
         this.ledger = ledger;
         this.settings = settings;
         this.profiles = profiles;
@@ -83,7 +86,9 @@ public class BudgetService implements BudgetGuard {
     }
 
     /**
-     * Stops an AI feature before it calls Claude once the month's budget is used up.
+     * Stops an AI feature before it calls Claude once the month's budget is used up. Someone with
+     * their own AI isn't stopped here: their calls cost Relentless nothing, and whatever falls back
+     * to Relentless's AI is checked on its way there ({@link #checkRelentless}, FR-OWN-09).
      *
      * @return the budget's status, for the caller to pass on (it may be a warning)
      * @throws BudgetPausedException with status 429 if AI features are paused
@@ -91,7 +96,7 @@ public class BudgetService implements BudgetGuard {
     @Transactional(readOnly = true)
     public UsageApi.BudgetStatus requireAvailable(UUID userId) {
         UsageApi.BudgetStatus status = status(userId);
-        if (status.state() == UsageApi.BudgetState.PAUSED) {
+        if (status.state() == UsageApi.BudgetState.PAUSED && !ownAi(userId)) {
             throw new BudgetPausedException(status);
         }
         return status;
@@ -102,6 +107,21 @@ public class BudgetService implements BudgetGuard {
     @Transactional(readOnly = true)
     public void check(UUID userId) {
         requireAvailable(userId);
+    }
+
+    /** As {@link #check}, for a call about to run on Relentless's AI whether or not the person has their own. */
+    @Override
+    @Transactional(readOnly = true)
+    public void checkRelentless(UUID userId) {
+        UsageApi.BudgetStatus status = status(userId);
+        if (status.state() == UsageApi.BudgetState.PAUSED) {
+            throw new BudgetPausedException(status);
+        }
+    }
+
+    private boolean ownAi(UUID userId) {
+        app.relentless.ai.PersonalAi ai = personal.getIfAvailable();
+        return ai != null && ai.connected(userId);
     }
 
     /**

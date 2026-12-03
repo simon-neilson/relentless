@@ -62,5 +62,9 @@ public enum AuditAction {
     /** The account went to Private custody: Relentless's copy of its key was erased (FR-KEY-02). */
     KEY_CUSTODY_PRIVATE,
     /** The account went back to Standard custody (FR-KEY-02). */
-    KEY_CUSTODY_STANDARD
+    KEY_CUSTODY_STANDARD,
+    /** A person connected their own AI, or changed its provider, key or models; never the key (FR-OWN-06). */
+    OWN_AI_CONNECTED,
+    /** A person disconnected their own AI, and its key was erased (FR-OWN-06). */
+    OWN_AI_DISCONNECTED
 }

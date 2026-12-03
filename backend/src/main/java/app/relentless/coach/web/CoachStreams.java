@@ -76,7 +76,8 @@ public class CoachStreams implements DisposableBean {
             send(emitter, "done", output);
             emitter.complete();
         } catch (CoachAiException e) {
-            send(emitter, "error", Map.of("code", e.failure().name(), "message", message(e.failure())));
+            String words = e.forPerson() != null ? e.forPerson() : message(e.failure());
+            send(emitter, "error", Map.of("code", e.failure().name(), "message", words));
             emitter.complete();
         } catch (RuntimeException e) {
             log.error("Coach run for {} failed", job.task().key(), e);

@@ -1,8 +1,10 @@
 package app.relentless.stats.working;
 
+import app.relentless.ai.AiCall;
+import app.relentless.ai.AiGateway;
 import app.relentless.ai.AiSettingsService;
 import app.relentless.ai.BudgetGuard;
-import app.relentless.ai.ClaudeGateway;
+import app.relentless.ai.PersonalAi;
 import app.relentless.ai.PromptAssembler;
 import app.relentless.ai.TaskSettings;
 import app.relentless.ai.usage.UsageLedger;
@@ -82,7 +84,7 @@ public class WorkingSuggestionsService {
     private final AiSettingsService aiSettings;
     private final ObjectProvider<BudgetGuard> budget;
     private final PromptAssembler prompts;
-    private final ClaudeGateway gateway;
+    private final AiGateway gateway;
     private final UsageLedger ledger;
     private final RowLevelSecurity rowLevelSecurity;
     private final TransactionTemplate transactions;
@@ -100,7 +102,7 @@ public class WorkingSuggestionsService {
             AiSettingsService aiSettings,
             ObjectProvider<BudgetGuard> budget,
             PromptAssembler prompts,
-            ClaudeGateway gateway,
+            AiGateway gateway,
             UsageLedger ledger,
             RowLevelSecurity rowLevelSecurity,
             TransactionTemplate transactions,
@@ -289,7 +291,8 @@ public class WorkingSuggestionsService {
         Message message;
         long started = System.nanoTime();
         try {
-            message = gateway.create(params, Duration.ofSeconds(task.timeoutSeconds()));
+            message =
+                    gateway.create(new AiCall(userId, task.task()), params, Duration.ofSeconds(task.timeoutSeconds()));
         } catch (AnthropicException | IllegalStateException e) {
             log.warn("Working suggestions failed: {}", e.getClass().getSimpleName());
             return Optional.empty();
@@ -298,7 +301,7 @@ public class WorkingSuggestionsService {
         ledger.record(new UsageRecord(
                 userId,
                 TASK,
-                task.model(),
+                PersonalAi.recordedModel(task.model(), message),
                 null,
                 message.usage().inputTokens(),
                 message.usage().outputTokens(),

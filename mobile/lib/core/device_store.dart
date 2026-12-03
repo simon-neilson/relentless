@@ -95,9 +95,14 @@ abstract final class DeviceKeys {
   /// before the server answers.
   static const goalsLayout = 'ui.goalsLayout';
 
+  /// The milestone moments that have played on this phone, and those
+  /// closed, by goal id and milestone (FR-GOAL-20). No figures.
+  static const milestoneMoments = 'goals.milestoneMoments';
+
   static const all = {
     addWhatYouDoHidden,
     goalsLayout,
+    milestoneMoments,
     advancedTools,
     dailyTotalsVersion,
     setupStep,

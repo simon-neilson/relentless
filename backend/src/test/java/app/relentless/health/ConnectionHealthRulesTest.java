@@ -11,6 +11,8 @@ import app.relentless.health.HealthApi.HealthReason;
 import app.relentless.health.HealthApi.ServiceHealth;
 import app.relentless.health.HealthApi.ServiceKey;
 import app.relentless.health.HealthApi.ServiceState;
+import app.relentless.ownai.OwnAiException;
+import app.relentless.ownai.OwnAiService;
 import app.relentless.sync.Aggregation;
 import app.relentless.sync.DefaultState;
 import app.relentless.sync.StoredAs;
@@ -107,7 +109,8 @@ class ConnectionHealthRulesTest {
                 Map.of(ServiceKey.NUTRITIONIST, List.of(task("nutritionist", OPUS, false))),
                 true,
                 budget(UsageApi.BudgetState.OK),
-                sync(null, List.of()));
+                sync(null, List.of()),
+                null);
 
         ServiceHealth health = ConnectionHealthService.helperHealth(ServiceKey.NUTRITIONIST, facts, Map.of());
 
@@ -133,7 +136,8 @@ class ConnectionHealthRulesTest {
                 Map.of(),
                 true,
                 budget(UsageApi.BudgetState.OK),
-                sync(NOW.minus(Duration.ofHours(1)), List.of(type(SyncApi.TypeHealth.STALE, true))));
+                sync(NOW.minus(Duration.ofHours(1)), List.of(type(SyncApi.TypeHealth.STALE, true))),
+                null);
 
         ServiceHealth health = ConnectionHealthService.syncHealth(facts, NOW);
 
@@ -143,7 +147,7 @@ class ConnectionHealthRulesTest {
 
     @Test
     void neverSyncedIsOff() {
-        UserFacts facts = new UserFacts(Map.of(), true, budget(UsageApi.BudgetState.OK), sync(null, List.of()));
+        UserFacts facts = new UserFacts(Map.of(), true, budget(UsageApi.BudgetState.OK), sync(null, List.of()), null);
 
         ServiceHealth health = ConnectionHealthService.syncHealth(facts, NOW);
 
@@ -151,9 +155,40 @@ class ConnectionHealthRulesTest {
         assertThat(health.reason()).isEqualTo(HealthReason.NEVER_SYNCED);
     }
 
+    @Test
+    void ownAiShowsItsLastCallsAndNeedsAttentionOnlyWhenTheLatestFailed() {
+        assertThat(ConnectionHealthService.ownAiHealth(facts(budget(UsageApi.BudgetState.OK))))
+                .isNull();
+
+        ServiceHealth working = ConnectionHealthService.ownAiHealth(ownAi(new OwnAiService.Health(
+                "Made-up AI",
+                NOW.minus(Duration.ofMinutes(5)),
+                OwnAiException.Reason.RATE_LIMITED,
+                NOW.minus(Duration.ofHours(2)))));
+        assertThat(working.key()).isEqualTo(ServiceKey.OWN_AI);
+        assertThat(working.state()).isEqualTo(ServiceState.OK);
+        assertThat(working.reason()).isNull();
+        assertThat(working.model()).isEqualTo("Made-up AI");
+        assertThat(working.lastOkAt()).isEqualTo(NOW.minus(Duration.ofMinutes(5)));
+        assertThat(working.lastFailureAt()).isEqualTo(NOW.minus(Duration.ofHours(2)));
+
+        ServiceHealth refused = ConnectionHealthService.ownAiHealth(ownAi(new OwnAiService.Health(
+                "Made-up AI", NOW.minus(Duration.ofHours(2)), OwnAiException.Reason.KEY_REFUSED, NOW)));
+        assertThat(refused.state()).isEqualTo(ServiceState.ATTENTION);
+        assertThat(refused.reason()).isEqualTo(HealthReason.KEY_REJECTED);
+
+        ServiceHealth neverWorked = ConnectionHealthService.ownAiHealth(
+                ownAi(new OwnAiService.Health("Made-up AI", null, OwnAiException.Reason.TIMEOUT, NOW)));
+        assertThat(neverWorked.reason()).isEqualTo(HealthReason.UNREACHABLE);
+    }
+
+    private static UserFacts ownAi(OwnAiService.Health health) {
+        return new UserFacts(Map.of(), true, budget(UsageApi.BudgetState.OK), sync(null, List.of()), health);
+    }
+
     private static HealthReason syncReason(Instant last, SyncApi.TypeHealth typeHealth) {
-        UserFacts facts =
-                new UserFacts(Map.of(), true, budget(UsageApi.BudgetState.OK), sync(last, List.of(type(typeHealth))));
+        UserFacts facts = new UserFacts(
+                Map.of(), true, budget(UsageApi.BudgetState.OK), sync(last, List.of(type(typeHealth))), null);
         return ConnectionHealthService.syncHealth(facts, NOW).reason();
     }
 
@@ -165,7 +200,8 @@ class ConnectionHealthRulesTest {
                         ServiceKey.LOG_ASSISTANT, List.of(task("assistant", HAIKU, true), task("photo", OPUS, true))),
                 true,
                 budget,
-                sync(null, List.of()));
+                sync(null, List.of()),
+                null);
     }
 
     private static TaskSettings task(String key, String model, boolean enabled) {
