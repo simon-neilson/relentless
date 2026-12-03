@@ -61,6 +61,7 @@ class LiveSessionState {
     this.restTouched = false,
     this.touched = false,
     this.draftKind = 'WORKING',
+    this.draftRpe,
     this.busy = false,
     this.syncing = false,
     this.upNext,
@@ -104,6 +105,9 @@ class LiveSessionState {
   final bool restTouched;
   final bool touched;
   final String draftKind;
+
+  /// How hard the open set was, as RPE (FR-TRN-12); null when not given.
+  final num? draftRpe;
   final bool busy;
 
   /// Changes are on their way to the server now.
@@ -164,6 +168,10 @@ class LiveSessionState {
     bool? restTouched,
     bool? touched,
     String? draftKind,
+    num? draftRpe,
+
+    /// Takes the open set's effort off.
+    bool clearRpe = false,
     bool? busy,
     bool? syncing,
     SetPlace? upNext,
@@ -198,6 +206,7 @@ class LiveSessionState {
     restTouched: restTouched ?? this.restTouched,
     touched: touched ?? this.touched,
     draftKind: draftKind ?? this.draftKind,
+    draftRpe: clearRpe || clearDraft ? null : draftRpe ?? this.draftRpe,
     busy: busy ?? this.busy,
     syncing: syncing ?? this.syncing,
     upNext: upNext ?? this.upNext,
@@ -617,6 +626,10 @@ class LiveSessionController extends Notifier<LiveSessionState> {
 
   void setKind(String kind) => state = state.copyWith(draftKind: kind);
 
+  /// The open set's effort, as RPE, or null to take it off (FR-TRN-12).
+  void setRpe(num? rpe) =>
+      state = state.copyWith(draftRpe: rpe, clearRpe: rpe == null);
+
   /// The session's notes: what it was spent on, or anything to remember.
   /// Kept at once, and sent with the session's other changes; a change to
   /// them still waiting to go is replaced, not added to.
@@ -669,6 +682,7 @@ class LiveSessionController extends Notifier<LiveSessionState> {
       count: figures['count'] as int?,
       value: figures['value'] as num?,
       kind: state.draftKind,
+      rpe: state.draftRpe,
       bodyweight: known,
       rest: rest,
       at: at,
@@ -680,6 +694,7 @@ class LiveSessionController extends Notifier<LiveSessionState> {
         'setNo': setNo,
         'kind': state.draftKind,
         ...figures,
+        'rpe': ?state.draftRpe,
         'completedAt': at.toUtc().toIso8601String(),
         'restSecondsActual': rest,
         if (known != null &&
@@ -692,7 +707,12 @@ class LiveSessionController extends Notifier<LiveSessionState> {
     final plans = state.plans.without(e.id!, setNo);
     _savePlans(plans);
     final next = _moveOn(
-      state.copyWith(view: updated, draftKind: 'WORKING', plans: plans),
+      state.copyWith(
+        view: updated,
+        draftKind: 'WORKING',
+        clearRpe: true,
+        plans: plans,
+      ),
       from: e.id!,
       place: SetFlow.afterLogging(
         WorkoutView.fromJson(updated).exercises ?? const [],
@@ -760,6 +780,7 @@ class LiveSessionController extends Notifier<LiveSessionState> {
       count: figures['count'] as int?,
       value: figures['value'] as num?,
       kind: state.draftKind,
+      rpe: state.draftRpe,
       bodyweight: known,
       rest: rest ?? row.restSeconds,
       at: row.completedAt ?? ref.read(clockProvider)(),
@@ -768,6 +789,7 @@ class LiveSessionController extends Notifier<LiveSessionState> {
       TrainingOp('PATCH', '/api/v1/sets/$setId', {
         'kind': state.draftKind,
         ...figures,
+        if (state.draftRpe case final rpe?) 'rpe': rpe else 'clearRpe': true,
         'restSecondsActual': ?rest,
       }),
     );
@@ -784,7 +806,7 @@ class LiveSessionController extends Notifier<LiveSessionState> {
         ? up
         : SetFlow.pendingFrom(exercises, index);
     state = _moveOn(
-      state.copyWith(view: updated, draftKind: 'WORKING'),
+      state.copyWith(view: updated, draftKind: 'WORKING', clearRpe: true),
       from: e.id!,
       place: back,
     );
@@ -1123,6 +1145,8 @@ class LiveSessionController extends Notifier<LiveSessionState> {
       draftValue: row.done == true ? row.value : plan?.value ?? earlier?.value,
       touched: own?.hasFigures ?? false,
       draftKind: row.done == true ? row.kind?.value ?? 'WORKING' : 'WORKING',
+      draftRpe: row.done == true ? row.rpe : null,
+      clearRpe: row.done != true || row.rpe == null,
     );
   }
 

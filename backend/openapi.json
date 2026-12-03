@@ -9962,6 +9962,12 @@
               "null"
             ]
           },
+          "rpe": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
           "setNo": {
             "format": "int32",
             "type": "integer"
@@ -19298,6 +19304,9 @@
             "maximum": 400,
             "minimum": 20,
             "type": "number"
+          },
+          "clearRpe": {
+            "type": "boolean"
           },
           "count": {
             "format": "int32",

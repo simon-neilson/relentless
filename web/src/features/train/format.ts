@@ -132,6 +132,38 @@ export function setFigures(
   return parts.length === 0 ? 'Done' : parts.join(' · ');
 }
 
+/** How a set's effort is entered and shown (`training.effortScale`, FR-TRN-12). Stored as RPE. */
+export type EffortScale = 'rpe' | 'rir';
+
+/** The efforts offered: RPE 6 to 10 in halves, or 5 to 0 reps left. */
+export const EFFORT_CHOICES: Record<EffortScale, number[]> = {
+  rpe: [6, 6.5, 7, 7.5, 8, 8.5, 9, 9.5, 10],
+  rir: [5, 4, 3, 2, 1, 0],
+};
+
+/** The RPE stored for [value] on [scale]: RIR 2 is RPE 8. */
+export function toRpe(value: number, scale: EffortScale): number {
+  return scale === 'rir' ? 10 - value : value;
+}
+
+/** [rpe] on [scale]. */
+export function fromRpe(rpe: number, scale: EffortScale): number {
+  return scale === 'rir' ? 10 - rpe : rpe;
+}
+
+/** A set's effort as it reads beside its figures: "@ 8", "@ 7.5" or "2 RIR"; empty with none. */
+export function effort(rpe: number | null | undefined, scale: EffortScale): string {
+  if (rpe == null) return '';
+  const value = oneDecimalFormat.format(fromRpe(rpe, scale));
+  return scale === 'rir' ? `${value} RIR` : `@ ${value}`;
+}
+
+/** [figures] with the set's effort after them: "100 × 8 · @ 8". */
+export function withEffort(figures: string, rpe: number | null | undefined, scale: EffortScale): string {
+  const e = effort(rpe, scale);
+  return e ? `${figures} · ${e}` : figures;
+}
+
 /** Whether an exercise's sets are weight and reps: what it says, or weight and reps when it says nothing. */
 export function isWeightAndReps(records: readonly string[] | null | undefined): boolean {
   if (!records || records.length === 0) return true;

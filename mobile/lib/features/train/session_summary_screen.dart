@@ -19,6 +19,7 @@ import '../log/day_data.dart';
 import '../log/entry_sheet.dart';
 import '../log/log_settings.dart';
 import '../log/undo.dart';
+import 'effort.dart';
 import 'session_edit_sheet.dart';
 import 'session_kinds_providers.dart';
 import 'session_review.dart';
@@ -865,14 +866,21 @@ String? _setOf(RecordView r, WorkoutView workout) {
 
 /// An exercise's done sets as pills ("98.2 × 8"), each opening the set to
 /// fix it (FR-TRN-25). Warm-ups show muted.
-class _SetPills extends StatelessWidget {
+class _SetPills extends ConsumerWidget {
   const _SetPills({required this.exercises, required this.onTap});
 
   final List<ExerciseView> exercises;
   final void Function(ExerciseView exercise, SetView set) onTap;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final scale = ref.watch(effortScaleProvider);
+    String figures(ExerciseView e, SetView set) => Effort.withFigures(
+      AppLocalizations.of(context),
+      scale,
+      figuresOf(AppLocalizations.of(context), e, set.toJson()),
+      set.rpe,
+    );
     final l10n = AppLocalizations.of(context);
     final pills = [
       for (final e in exercises)
@@ -893,7 +901,7 @@ class _SetPills extends StatelessWidget {
               label: l10n.trainEditSetSemantics(
                 set.setNo ?? 0,
                 e.name ?? '',
-                figuresOf(l10n, e, set.toJson()),
+                figures(e, set),
               ),
               child: Material(
                 color: TokenColors.surfacePill,
@@ -907,7 +915,7 @@ class _SetPills extends StatelessWidget {
                       vertical: 10,
                     ),
                     child: Text(
-                      figuresOf(l10n, e, set.toJson()),
+                      figures(e, set),
                       style: TokenText.caption.copyWith(
                         fontSize: 12,
                         fontFeatures: const [FontFeature.tabularFigures()],

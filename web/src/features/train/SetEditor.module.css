@@ -117,3 +117,16 @@
 .record {
   border-color: var(--color-accent-light);
 }
+
+.scaleSwitch {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-accent-light);
+  font: inherit;
+  cursor: pointer;
+}
+
+.scaleSwitch:hover {
+  text-decoration: underline;
+}

@@ -193,6 +193,7 @@ extension FakeTraining on FakeBackend {
         count: body['count'] as int?,
         value: body['value'] as num?,
         kind: body['kind'] as String,
+        rpe: body['rpe'] as num?,
         rest: body['restSecondsActual'] as int?,
         at: DateTime.parse(body['completedAt'] as String),
       );
@@ -215,6 +216,9 @@ extension FakeTraining on FakeBackend {
               entered: body['loadEntered'] as num?,
               reps: body['reps'] as int?,
               kind: body['kind'] as String,
+              rpe: body['clearRpe'] == true
+                  ? null
+                  : body['rpe'] as num? ?? s['rpe'] as num?,
               rest:
                   body['restSecondsActual'] as int? ?? s['restSeconds'] as int?,
               at: DateTime.parse(s['completedAt'] as String),

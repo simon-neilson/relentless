@@ -6,6 +6,7 @@ import 'update_set_request_unit.dart';
 class UpdateSetRequest {
   const UpdateSetRequest({
     this.bodyweightKg,
+    this.clearRpe,
     this.count,
     this.distanceMeters,
     this.durationSeconds,
@@ -24,6 +25,9 @@ class UpdateSetRequest {
       UpdateSetRequest(
         bodyweightKg: json.containsKey("bodyweightKg")
             ? json["bodyweightKg"] as num
+            : null,
+        clearRpe: json.containsKey("clearRpe")
+            ? json["clearRpe"] as bool
             : null,
         count: json.containsKey("count") ? json["count"] as int : null,
         distanceMeters: json.containsKey("distanceMeters")
@@ -58,6 +62,8 @@ class UpdateSetRequest {
 
   final num? bodyweightKg;
 
+  final bool? clearRpe;
+
   final int? count;
 
   final num? distanceMeters;
@@ -82,6 +88,7 @@ class UpdateSetRequest {
 
   static const _knownKeys = <String>{
     "bodyweightKg",
+    "clearRpe",
     "count",
     "distanceMeters",
     "durationSeconds",
@@ -101,6 +108,7 @@ class UpdateSetRequest {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     if (this.bodyweightKg != null) "bodyweightKg": this.bodyweightKg,
+    if (this.clearRpe != null) "clearRpe": this.clearRpe,
     if (this.count != null) "count": this.count,
     if (this.distanceMeters != null) "distanceMeters": this.distanceMeters,
     if (this.durationSeconds != null) "durationSeconds": this.durationSeconds,

@@ -714,7 +714,7 @@ public class WorkoutService {
                 request.bodyweightKg(),
                 set.getBodyweightUsed(),
                 request.kind() == null ? set.getKind() : request.kind(),
-                request.rpe() == null ? set.getRpe() : request.rpe(),
+                Boolean.TRUE.equals(request.clearRpe()) ? null : request.rpe() == null ? set.getRpe() : request.rpe(),
                 set.getCompletedAt(),
                 request.restSecondsActual() == null ? set.getRestSecondsActual() : request.restSecondsActual(),
                 request.notes() == null ? set.getNotes() : request.notes().strip());
