@@ -44,6 +44,7 @@ class DemoGuard implements WebMvcConfigurer {
 
     private static final List<Rule> REFUSED = List.of(
             new Rule(WRITES, "/api/v1/sync/health-connect"),
+            new Rule(WRITES, "/api/v1/sync/healthkit"),
             new Rule(WRITES, "/api/v1/sources/**"),
             new Rule(WRITES, "/api/v1/body-photos/**"),
             new Rule(WRITES, "/api/v1/body-photos"),

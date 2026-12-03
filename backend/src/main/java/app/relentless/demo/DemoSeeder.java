@@ -19,6 +19,7 @@ import app.relentless.logging.EntriesApi.MeasurementFields;
 import app.relentless.logging.EntryKind;
 import app.relentless.logging.EntryService;
 import app.relentless.logging.MealSlot;
+import app.relentless.sync.Hub;
 import app.relentless.sync.SyncApi;
 import app.relentless.sync.SyncIngestService;
 import app.relentless.training.HistoryImportApi;
@@ -167,7 +168,7 @@ class DemoSeeder {
         history.build();
         save(userId, history.entries);
         history.sync.forEach(batch -> {
-            sync.ingest(userId, batch);
+            sync.ingest(userId, Hub.HEALTH_CONNECT, batch);
             rowLevelSecurity.bindUser(userId);
         });
         habits(userId, persona, zone, from, to);
