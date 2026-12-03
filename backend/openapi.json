@@ -542,6 +542,12 @@
             },
             "type": "array"
           },
+          "ownAi": {
+            "items": {
+              "$ref": "#/components/schemas/AdminOwnAiProvider"
+            },
+            "type": "array"
+          },
           "people": {
             "format": "int32",
             "type": "integer"
@@ -695,6 +701,33 @@
         },
         "type": "object"
       },
+      "AdminOwnAiProvider": {
+        "properties": {
+          "calls": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "inputTokens": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "key": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "outputTokens": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "people": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "AdminPeopleResponse": {
         "properties": {
           "people": {
@@ -747,6 +780,12 @@
           },
           "lastActiveDay": {
             "format": "date",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "ownAi": {
             "type": [
               "string",
               "null"
@@ -11105,6 +11144,32 @@
         },
         "type": "object"
       },
+      "OwnAiSpend": {
+        "properties": {
+          "calls": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "inputTokens": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "model": {
+            "type": "string"
+          },
+          "outputTokens": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "provider": {
+            "type": "string"
+          },
+          "providerLabel": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "OwnAiStatus": {
         "properties": {
           "connection": {
@@ -16649,6 +16714,12 @@
           "months": {
             "items": {
               "$ref": "#/components/schemas/UsageMonth"
+            },
+            "type": "array"
+          },
+          "ownAi": {
+            "items": {
+              "$ref": "#/components/schemas/OwnAiSpend"
             },
             "type": "array"
           },

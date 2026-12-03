@@ -1,6 +1,7 @@
 package app.relentless.coach.usage;
 
 import app.relentless.ai.BudgetGuard;
+import app.relentless.ai.PersonalAi;
 import app.relentless.ai.usage.TaskUsage;
 import app.relentless.ai.usage.UsageLedger;
 import app.relentless.common.db.RowLevelSecurity;
@@ -59,7 +60,7 @@ public class BudgetService implements BudgetGuard {
     private final RowLevelSecurity rowLevelSecurity;
     private final AiBudgetProperties limits;
     private final Clock clock;
-    private final org.springframework.beans.factory.ObjectProvider<app.relentless.ai.PersonalAi> personal;
+    private final org.springframework.beans.factory.ObjectProvider<PersonalAi> personal;
 
     BudgetService(
             UsageLedger ledger,
@@ -156,7 +157,22 @@ public class BudgetService implements BudgetGuard {
                 status(userId, zone),
                 tasks,
                 cache(userId, used, from, to, perCall),
-                months(userId, zone, perCall));
+                months(userId, zone, perCall),
+                ownAi(userId, from, to));
+    }
+
+    /** Calls on the person's own AI, apart from Relentless's, in tokens (SPEC FR-OWN-09). */
+    private List<UsageApi.OwnAiSpend> ownAi(UUID userId, Instant from, Instant to) {
+        PersonalAi own = personal.getIfAvailable();
+        return ledger.ownAi(userId, from, to).stream()
+                .map(u -> new UsageApi.OwnAiSpend(
+                        u.provider(),
+                        own == null ? u.provider() : own.providerLabel(u.provider()),
+                        u.model(),
+                        u.calls(),
+                        u.inputTokens(),
+                        u.outputTokens()))
+                .toList();
     }
 
     /** What one call of each reusable task costs on average, for counting what a reuse saved. */

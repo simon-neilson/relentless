@@ -43,6 +43,8 @@ public final class UsageApi {
      * @param tasks one row per task that was used, dearest first
      * @param cache what reusing earlier estimates saved, one row per estimate that can be reused
      * @param months the history: every month with AI use, and always the current one, newest first
+     * @param ownAi calls on the person's own AI over the period, apart from Relentless's (SPEC
+     *     FR-OWN-09): in tokens, never in dollars, since prices are the provider's
      */
     public record UsageResponse(
             @Schema(nullable = true) String month,
@@ -50,7 +52,18 @@ public final class UsageApi {
             BudgetStatus budget,
             List<TaskSpend> tasks,
             List<CacheSaving> cache,
-            List<UsageMonth> months) {}
+            List<UsageMonth> months,
+            List<OwnAiSpend> ownAi) {}
+
+    /**
+     * One provider and model's calls on the person's own AI (SPEC FR-OWN-09).
+     *
+     * @param provider the provider's id, such as {@code openai} or {@code self-hosted}
+     * @param providerLabel its name, such as "OpenAI"
+     * @param model the model's name; empty for self-hosted, whose names aren't kept
+     */
+    public record OwnAiSpend(
+            String provider, String providerLabel, String model, long calls, long inputTokens, long outputTokens) {}
 
     /**
      * One month of AI use in the history (FR-AI-05), so a new month never hides the ones before it.

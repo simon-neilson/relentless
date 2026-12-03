@@ -2,6 +2,7 @@
 
 import 'admin_ai_figures.dart';
 import 'admin_ai_group.dart';
+import 'admin_own_ai_provider.dart';
 
 class AdminAiUsageResponse {
   const AdminAiUsageResponse({
@@ -9,6 +10,7 @@ class AdminAiUsageResponse {
     this.costPerPersonMonthAud,
     this.from,
     this.groups,
+    this.ownAi,
     this.people,
     this.then,
     this.to,
@@ -28,6 +30,15 @@ class AdminAiUsageResponse {
                   .map(
                     (item) =>
                         AdminAiGroup.fromJson(item as Map<String, Object?>),
+                  )
+                  .toList()
+            : null,
+        ownAi: json.containsKey("ownAi")
+            ? (json["ownAi"] as List<Object?>)
+                  .map(
+                    (item) => AdminOwnAiProvider.fromJson(
+                      item as Map<String, Object?>,
+                    ),
                   )
                   .toList()
             : null,
@@ -51,6 +62,8 @@ class AdminAiUsageResponse {
 
   final List<AdminAiGroup>? groups;
 
+  final List<AdminOwnAiProvider>? ownAi;
+
   final int? people;
 
   final String? then;
@@ -64,6 +77,7 @@ class AdminAiUsageResponse {
     "costPerPersonMonthAud",
     "from",
     "groups",
+    "ownAi",
     "people",
     "then",
     "to",
@@ -81,6 +95,8 @@ class AdminAiUsageResponse {
     if (this.from != null) "from": this.from,
     if (this.groups != null)
       "groups": this.groups?.map((item) => item.toJson()).toList(),
+    if (this.ownAi != null)
+      "ownAi": this.ownAi?.map((item) => item.toJson()).toList(),
     if (this.people != null) "people": this.people,
     if (this.then != null) "then": this.then,
     if (this.to != null) "to": this.to,

@@ -61,6 +61,7 @@ const people = {
       aiMonthAud: 9,
       budgetAud: 10,
       aiPaused: false,
+      ownAi: 'Made-up AI',
     },
   ],
 };
@@ -129,6 +130,9 @@ const ai = {
       figures,
       groups: [{ key: 'assistant', label: 'assistant', figures, groups: [] }],
     },
+  ],
+  ownAi: [
+    { key: 'made-up', label: 'Made-up AI', people: 1, calls: 42, inputTokens: 90_000, outputTokens: 7_000 },
   ],
 };
 
@@ -209,9 +213,15 @@ describe('AdminPage', () => {
     await waitFor(() => expect(server.to('GET /api/v1/admin/ai').at(-1)?.query.get('then')).toBeNull());
   });
 
+  it("shows calls on people's own AI apart from the costs", async () => {
+    await open('/admin?view=ai');
+    expect(await screen.findByRole('row', { name: 'Made-up AI 1 42 90K 7K' })).toBeInTheDocument();
+    expect(screen.getByText(/their provider bills them/)).toBeInTheDocument();
+  });
+
   it('shows the People view on its own', async () => {
     await open('/admin?view=people');
-    expect(await screen.findByRole('row', { name: /Member 3/ })).toBeInTheDocument();
+    expect(await screen.findByRole('row', { name: /Member 3.*Made-up AI/ })).toBeInTheDocument();
     expect(screen.queryByRole('radiogroup', { name: 'Period' })).not.toBeInTheDocument();
   });
 });

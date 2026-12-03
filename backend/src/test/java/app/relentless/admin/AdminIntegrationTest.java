@@ -98,6 +98,8 @@ class AdminIntegrationTest extends IntegrationTest {
             "aiMonthAud",
             "budgetAud",
             "aiPaused",
+            // Their own AI: the provider's label and call counts, never a key, address or model (FR-OWN-09).
+            "ownAi",
             // Engagement and retention (FR-ADM-08).
             "functions",
             "requests",
@@ -193,6 +195,8 @@ class AdminIntegrationTest extends IntegrationTest {
         call(admin, "nutritionist", "claude-opus-5-5", "0.100000", 2000, false, null, "2019-03-02T02:00:00Z");
         call(member, "assistant", "claude-haiku-5-5", "0.020000", 600, true, null, "2019-03-10T03:00:00Z");
         call(member, "assistant", "claude-sonnet-5-5", "0.030000", 900, false, "refusal", "2019-03-10T04:00:00Z");
+        // On the member's own AI: counted apart, never in the costs (FR-OWN-09).
+        call(member, "assistant", "own:made-up/made-up-large", "0", 700, false, null, "2019-03-10T05:00:00Z");
         // Outside the period: the day after it ends, in the admin's timezone (Sydney, UTC+11).
         call(member, "ask", "claude-opus-5-5", "5.000000", 100, false, null, "2019-03-28T13:30:00Z");
 
@@ -220,7 +224,15 @@ class AdminIntegrationTest extends IntegrationTest {
         assertThat(byFunction.get("groups").get(0).get("figures").get("calls").asLong())
                 .isEqualTo(4);
 
+        JsonNode own = body.get("ownAi");
+        assertThat(own).hasSize(1);
+        assertThat(own.get(0).get("key").stringValue()).isEqualTo("made-up");
+        assertThat(own.get(0).get("people").asInt()).isEqualTo(1);
+        assertThat(own.get(0).get("calls").asLong()).isEqualTo(1);
+        assertThat(own.get(0).get("inputTokens").asLong()).isEqualTo(100);
+
         String text = body.toString();
+        assertThat(text).doesNotContain("made-up-large");
         assertThat(UUID_TEXT.matcher(text).find()).as("no ids").isFalse();
         assertThat(text).doesNotContain(admin.email()).doesNotContain(member.email());
         assertThat(fieldNames(body)).isSubsetOf(ALLOWED_FIELDS);
