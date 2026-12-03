@@ -3013,6 +3013,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/recap/week": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A week's story
+         * @description How the week went: its goals, moments, sessions, figures, food (only while food is in use) and what next week needs. Worked out by code, with no AI (FR-COACH-11).
+         */
+        get: operations["getWeekRecap"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/recap/weeks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The weeks with a story, newest first (FR-COACH-11) */
+        get: operations["listWeekRecaps"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/reminders": {
         parameters: {
             query?: never;
@@ -7421,6 +7458,139 @@ export interface components {
             /** Format: int32 */
             startMinute?: number;
         };
+        RecapCategory: {
+            /** Format: int32 */
+            count?: number;
+            days?: string[];
+            icon?: string | null;
+            key?: string;
+            /** Format: double */
+            minutes?: number;
+            name?: string;
+            types?: components["schemas"]["RecapType"][];
+        };
+        RecapDay: {
+            /** Format: date */
+            date?: string;
+            met?: boolean | null;
+            /** Format: double */
+            value?: number | null;
+        };
+        RecapFigure: {
+            /** @enum {string} */
+            against?: "ABOVE" | "WITHIN" | "BELOW" | "UNKNOWN";
+            /** Format: double */
+            average?: number;
+            /** Format: double */
+            change?: number | null;
+            /** Format: int32 */
+            days?: number;
+            metric?: string;
+            name?: string;
+            unit?: string;
+            /** Format: double */
+            usual?: number | null;
+            /** Format: double */
+            usualHigh?: number | null;
+            /** Format: double */
+            usualLow?: number | null;
+        };
+        RecapFood: {
+            /** Format: double */
+            averageBalance?: number | null;
+            /** Format: double */
+            averageKcal?: number;
+            /** Format: double */
+            averageProtein?: number | null;
+            /** Format: int32 */
+            daysLogged?: number;
+        };
+        RecapGoal: {
+            /** Format: double */
+            aheadOfLine?: number | null;
+            /** @enum {string} */
+            cadence?: "DAILY" | "WEEKLY" | "BY_DATE" | "ONGOING";
+            /** Format: double */
+            change?: number | null;
+            /** @enum {string} */
+            comparator?: "AT_LEAST" | "AT_MOST" | "EQUAL" | "BETWEEN";
+            days?: components["schemas"]["RecapDay"][];
+            /** Format: int32 */
+            daysJudged?: number;
+            /** Format: int32 */
+            daysMet?: number | null;
+            /** Format: date */
+            due?: string | null;
+            /** @enum {string} */
+            figure?: "DAYS_MET" | "DAYS_TICKED" | "WEEK_TOTAL" | "CHANGE_BY_DATE" | "CHANGE_ONGOING" | "NO_DATA";
+            /** Format: uuid */
+            id?: string;
+            /** @enum {string} */
+            kind?: "MEASURED" | "HABIT";
+            metric?: string | null;
+            name?: string;
+            /** @enum {string} */
+            status?: "DONE" | "ON_TRACK" | "BEHIND" | "OFF_TRACK" | "TO_GO" | "TOO_EARLY" | "NO_DATA" | "PAUSED";
+            /** Format: int32 */
+            streak?: number;
+            target?: number;
+            targetHigh?: number | null;
+            unit?: string;
+            /** Format: double */
+            value?: number | null;
+        };
+        RecapMoment: {
+            /** @enum {string} */
+            cadence?: "DAILY" | "WEEKLY" | "BY_DATE" | "ONGOING";
+            /** Format: int32 */
+            count?: number | null;
+            /** Format: uuid */
+            goalId?: string;
+            /** @enum {string} */
+            kind?: "GOAL_REACHED" | "NEW_LOW" | "NEW_HIGH" | "BEST_WEEK" | "STREAK";
+            name?: string;
+            unit?: string;
+            /** Format: double */
+            value?: number | null;
+        };
+        RecapNext: {
+            /** Format: double */
+            amount?: number | null;
+            /** @enum {string|null} */
+            comparator?: "AT_LEAST" | "AT_MOST" | "EQUAL" | "BETWEEN" | null;
+            /** Format: date */
+            due?: string | null;
+            /** Format: uuid */
+            goalId?: string | null;
+            /** @enum {string} */
+            kind?: "WEEK_TARGET" | "EACH_DAY" | "TICKS" | "BACK_TO_LINE" | "KEEP_MOVING" | "KEEP_GOING" | "SET_GOALS" | "NOTHING_JUDGED";
+            name?: string | null;
+            unit?: string | null;
+        };
+        RecapSessions: {
+            categories?: components["schemas"]["RecapCategory"][];
+            /** Format: int32 */
+            count?: number;
+            days?: string[];
+            /** Format: double */
+            minutes?: number;
+        };
+        RecapType: {
+            /** Format: int32 */
+            count?: number;
+            key?: string;
+            /** Format: double */
+            minutes?: number;
+            name?: string;
+        };
+        RecapWeekItem: {
+            /** Format: int32 */
+            daysWithData?: number;
+            /** Format: date */
+            weekEnd?: string;
+            /** Format: date */
+            weekStart?: string;
+        };
         RecordConsentsRequest: {
             decisions: components["schemas"]["ConsentDecision"][];
         };
@@ -8697,6 +8867,33 @@ export interface components {
             idToken: string;
             sharedComputer?: boolean;
             timezone: string;
+        };
+        WeekRecap: {
+            /** Format: int32 */
+            daysWithData?: number;
+            ended?: boolean;
+            figures?: components["schemas"]["RecapFigure"][];
+            food?: components["schemas"]["RecapFood"];
+            goals?: components["schemas"]["RecapGoal"][];
+            /** Format: int32 */
+            goalsOnTrack?: number;
+            /** Format: int32 */
+            goalsTotal?: number;
+            hasStory?: boolean;
+            moments?: components["schemas"]["RecapMoment"][];
+            /** Format: int32 */
+            moreGoals?: number;
+            next?: components["schemas"]["RecapNext"];
+            /** Format: date */
+            nextStart?: string | null;
+            onToday?: boolean;
+            /** Format: date */
+            previousStart?: string | null;
+            sessions?: components["schemas"]["RecapSessions"];
+            /** Format: date */
+            weekEnd?: string;
+            /** Format: date */
+            weekStart?: string;
         };
         WindowView: {
             /** Format: int32 */
@@ -13434,6 +13631,49 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RequestProgress"];
+                };
+            };
+        };
+    };
+    getWeekRecap: {
+        parameters: {
+            query?: {
+                /** @description Any day in the week; the last week that has ended when left out */
+                start?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WeekRecap"];
+                };
+            };
+        };
+    };
+    listWeekRecaps: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecapWeekItem"][];
                 };
             };
         };

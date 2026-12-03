@@ -91,6 +91,27 @@ public class GoalsService {
         return new GoalsResponse(date, found, TodayLines.of(found));
     }
 
+    /**
+     * How each goal that applied on the week's last day went over the week starting {@code
+     * weekStart} (FR-COACH-11), in the user's order. For callers already bound to the user.
+     */
+    public List<GoalWeek> week(UUID userId, Snapshot snapshot, LocalDate weekStart) {
+        LocalDate weekEnd = weekStart.plusDays(6);
+        List<Goal> goals = targets.goalsBound(userId, weekEnd);
+        if (goals.isEmpty()) {
+            return List.of();
+        }
+        Map<UUID, MilestoneStore.Stored> plans = milestoneStore.all(userId);
+        int minWeeks = settings.value(userId, "goals.milestoneMinWeeks").asInt();
+        List<GoalWeek> found = new ArrayList<>();
+        for (Goal goal : goals) {
+            MilestoneStore.Stored plan = plans.get(goal.target().id());
+            Prepared p = prepare(userId, goal, snapshot, weekEnd, plan);
+            found.add(GoalWeeks.of(p, judge(p, weekEnd, plan, minWeeks), weekStart));
+        }
+        return found;
+    }
+
     /** Sets the goals' order and whether each shows on Today (FR-GOAL-06). */
     public void place(UUID userId, GoalsApi.PlaceGoalsRequest request) {
         targets.place(
@@ -180,8 +201,26 @@ public class GoalsService {
                 : t.value().doubleValue();
     }
 
-    private GoalProgress judge(
-            UUID userId, Goal goal, Snapshot snapshot, LocalDate date, MilestoneStore.Stored plan, int minWeeks) {
+    /**
+     * A goal's figures read and its rule set up, ready to judge any day up to the date they were
+     * read to.
+     *
+     * @param metric the stats metric it reads; null for a habit or a goal the app can't measure
+     * @param measurable false when there's nothing to judge it on, or it's paused
+     */
+    record Prepared(
+            Goal goal,
+            TargetsApi.Target target,
+            boolean habit,
+            String metric,
+            boolean measurable,
+            boolean paused,
+            LocalDate startedOn,
+            GoalMaths.Spec spec,
+            GoalMaths.Days days) {}
+
+    /** Reads a goal's figures from its start (or 8 weeks back) to {@code date} and sets up its rule. */
+    Prepared prepare(UUID userId, Goal goal, Snapshot snapshot, LocalDate date, MilestoneStore.Stored plan) {
         TargetsApi.Target t = goal.target();
         boolean habit = TargetService.isHabit(t.metric());
         LocalDate startedOn = startedOn(goal, snapshot);
@@ -193,11 +232,9 @@ public class GoalsService {
             from = date.minusDays(3660);
         }
         Figures figures = figures(userId, t, snapshot, from, date);
-
-        double target = target(t);
         GoalMaths.Spec spec = new GoalMaths.Spec(
                 t.comparator(),
-                target,
+                target(t),
                 t.valueHigh() == null ? null : t.valueHigh().doubleValue(),
                 t.cadence(),
                 figures.additive(),
@@ -206,12 +243,29 @@ public class GoalsService {
                 habit);
         GoalMaths.Days days =
                 new GoalMaths.Days(figures.values(), snapshot.today(), snapshot.weekStart(), figures.readings());
-        boolean measurable = figures.measurable();
+        return new Prepared(
+                goal, t, habit, figures.metric(), figures.measurable(), figures.paused(), startedOn, spec, days);
+    }
+
+    private GoalProgress judge(
+            UUID userId, Goal goal, Snapshot snapshot, LocalDate date, MilestoneStore.Stored plan, int minWeeks) {
+        return judge(prepare(userId, goal, snapshot, date, plan), date, plan, minWeeks);
+    }
+
+    /** The goal on {@code date}, from figures already read. */
+    static GoalProgress judge(Prepared p, LocalDate date, MilestoneStore.Stored plan, int minWeeks) {
+        TargetsApi.Target t = p.target();
+        boolean habit = p.habit();
+        LocalDate startedOn = p.startedOn();
+        GoalMaths.Spec spec = p.spec();
+        GoalMaths.Days days = p.days();
+        double target = spec.target();
+        boolean measurable = p.measurable();
         GoalMaths.Judgement j = measurable
                 ? GoalMaths.judge(spec, days, date)
                 : new GoalMaths.Judgement(
                         null,
-                        figures.paused() ? GoalsApi.GoalStatus.PAUSED : GoalsApi.GoalStatus.NO_DATA,
+                        p.paused() ? GoalsApi.GoalStatus.PAUSED : GoalsApi.GoalStatus.NO_DATA,
                         0,
                         0,
                         date,
@@ -240,14 +294,14 @@ public class GoalsService {
                 t.sectionId(),
                 t.name(),
                 habit ? GoalKind.HABIT : GoalKind.MEASURED,
-                figures.metric(),
+                p.metric(),
                 t.comparator(),
                 t.value(),
                 t.valueHigh(),
                 t.unit(),
                 t.cadence(),
-                goal.showOnToday(),
-                coveredBy(t, figures.metric()),
+                p.goal().showOnToday(),
+                coveredBy(t, p.metric()),
                 round(j.value()),
                 status,
                 round2(severity),
@@ -260,7 +314,7 @@ public class GoalsService {
                 t.cadence() == TargetCadence.BY_DATE ? t.validTo() : null,
                 round(j.neededPerWeek()),
                 round(j.change()),
-                habit ? figures.values().containsKey(date) : null,
+                habit ? days.values().containsKey(date) : null,
                 habit ? GoalMaths.streak(days, date) : 0,
                 history,
                 t.summary(),
