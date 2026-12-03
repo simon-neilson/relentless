@@ -10,6 +10,7 @@ import '../../routing/app_routes.dart';
 import '../../theme/tokens.g.dart';
 import '../../ui/glass_card.dart';
 import '../../ui/section_label.dart';
+import '../auth/demo_account.dart';
 import '../coach/context_sections.dart';
 import '../health_connect/sync/health_sync_controller.dart';
 import '../log/day_data.dart';
@@ -127,7 +128,10 @@ class GettingStartedCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    if (!ref.watch(gettingStartedProvider)) return const SizedBox.shrink();
+    // A demo account is set up already, and connects nothing (FR-ACC-12).
+    if (!ref.watch(gettingStartedProvider) || ref.watch(demoAccountProvider)) {
+      return const SizedBox.shrink();
+    }
     final l10n = AppLocalizations.of(context);
     final sections = ref.watch(contextSectionsProvider).value;
     if (sections == null) return const SizedBox.shrink();

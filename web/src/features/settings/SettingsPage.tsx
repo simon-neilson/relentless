@@ -22,6 +22,7 @@ import {
   type ProfileChanges,
   type Setting,
 } from './data';
+import { useIsDemo } from '../../auth/demo';
 import { CalendarFeedsCard } from './CalendarFeedsCard';
 import { OwnAiCard } from './OwnAiCard';
 import { YourKeyCard } from './YourKeyCard';
@@ -84,15 +85,17 @@ function timeZones(current: string): string[] {
  * (SPEC §4.23), signed-in devices, your data, and every setting in a searchable table.
  */
 export default function SettingsPage() {
+  // A demo account can't connect its own AI, change its key or sign other people out (FR-ACC-12).
+  const demo = useIsDemo();
   return (
     <Page title="Settings">
       <div className={styles.column}>
         <AboutYou />
         <Everyday />
-        <CalendarFeedsCard />
-        <OwnAiCard />
-        <YourKeyCard />
-        <Devices />
+        {!demo && <CalendarFeedsCard />}
+        {!demo && <OwnAiCard />}
+        {!demo && <YourKeyCard />}
+        {!demo && <Devices />}
         <YourData />
         <EverySetting />
       </div>

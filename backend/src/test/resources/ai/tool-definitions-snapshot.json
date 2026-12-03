@@ -1069,7 +1069,7 @@
               },
               "icon" : {
                 "description" : "An icon for it, or null",
-                "enum" : [ "activity", "bed", "bike", "book-open", "brain", "code", "drum", "dumbbell", "eye", "flame", "footprints", "glasses", "graduation-cap", "guitar", "hand", "heart-pulse", "languages", "leaf", "mic-vocal", "moon", "mountain", "music", "palette", "pencil", "person-standing", "piano", "pill", "smile", "sparkles", "star", "stethoscope", "sun", "target", "timer", "trophy", "users", "waves", null ],
+                "enum" : [ "activity", "bed", "bike", "book-open", "brain", "code", "drum", "dumbbell", "eye", "flame", "footprints", "glasses", "graduation-cap", "guitar", "hand", "heart-pulse", "languages", "leaf", "mic-vocal", "moon", "mountain", "music", "palette", "pencil", "person-standing", "piano", "pill", "smile", "sparkles", "star", "stethoscope", "sun", "target", "timer", "trophy", "users", "wallet", "waves", null ],
                 "type" : [ "string", "null" ]
               },
               "name" : {
@@ -1137,7 +1137,7 @@
             },
             "icon" : {
               "description" : "An icon for it, or null for its category's",
-              "enum" : [ "activity", "bed", "bike", "book-open", "brain", "code", "drum", "dumbbell", "eye", "flame", "footprints", "glasses", "graduation-cap", "guitar", "hand", "heart-pulse", "languages", "leaf", "mic-vocal", "moon", "mountain", "music", "palette", "pencil", "person-standing", "piano", "pill", "smile", "sparkles", "star", "stethoscope", "sun", "target", "timer", "trophy", "users", "waves", null ],
+              "enum" : [ "activity", "bed", "bike", "book-open", "brain", "code", "drum", "dumbbell", "eye", "flame", "footprints", "glasses", "graduation-cap", "guitar", "hand", "heart-pulse", "languages", "leaf", "mic-vocal", "moon", "mountain", "music", "palette", "pencil", "person-standing", "piano", "pill", "smile", "sparkles", "star", "stethoscope", "sun", "target", "timer", "trophy", "users", "wallet", "waves", null ],
               "type" : [ "string", "null" ]
             },
             "name" : {

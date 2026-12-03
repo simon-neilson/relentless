@@ -16,6 +16,7 @@ import '../../ui/legend_chip.dart';
 import '../../ui/section_label.dart';
 import '../../ui/segmented.dart';
 import '../../ui/session_icons.dart';
+import '../auth/demo_account.dart';
 import '../goals/goal_cards.dart';
 import '../goals/past_goals.dart';
 import '../goals/week_strip.dart';
@@ -115,7 +116,9 @@ class _TrendsScreenState extends ConsumerState<TrendsScreen> {
             ],
             _ => [_Loading(label: l10n.trendsLoading)],
           },
-          if (LogFeatures.bodyPhotos) const _BodyPhotosCard(),
+          // A demo account takes in no photos (FR-ACC-12).
+          if (LogFeatures.bodyPhotos && !ref.watch(demoAccountProvider))
+            const _BodyPhotosCard(),
           if (widget.asGoals) const PastGoals(),
         ],
       ),

@@ -11,6 +11,7 @@ import app.relentless.calendar.CalendarHttp.ReadException;
 import app.relentless.calendar.ComingUpFilter.Choices;
 import app.relentless.calendar.ICalendar.Event;
 import app.relentless.common.db.RowLevelSecurity;
+import app.relentless.common.demo.DemoUsers;
 import app.relentless.common.web.Problems;
 import app.relentless.user.AppUser;
 import app.relentless.user.AppUserRepository;
@@ -57,6 +58,7 @@ public class CalendarFeedService {
     private final CalendarHttp http;
     private final CalendarFeedProperties properties;
     private final AppUserRepository users;
+    private final DemoUsers demoUsers;
     private final EntityManager entityManager;
     private final RowLevelSecurity rowLevelSecurity;
     private final TransactionTemplate transactions;
@@ -68,6 +70,7 @@ public class CalendarFeedService {
             CalendarHttp http,
             CalendarFeedProperties properties,
             AppUserRepository users,
+            DemoUsers demoUsers,
             EntityManager entityManager,
             RowLevelSecurity rowLevelSecurity,
             TransactionTemplate transactions,
@@ -77,6 +80,7 @@ public class CalendarFeedService {
         this.http = http;
         this.properties = properties;
         this.users = users;
+        this.demoUsers = demoUsers;
         this.entityManager = entityManager;
         this.rowLevelSecurity = rowLevelSecurity;
         this.transactions = transactions;
@@ -98,6 +102,10 @@ public class CalendarFeedService {
 
     /** Reads a calendar, and saves it only once it reads (FR-SRC-08). */
     public CalendarFeedsResponse add(UUID userId, AddCalendarFeedRequest request) {
+        if (demoUsers.isDemo(userId)) {
+            // A demo takes in nothing real (FR-ACC-12).
+            throw Problems.of(HttpStatus.FORBIDDEN, "A demo account can't subscribe to a calendar.");
+        }
         URI uri = checked(request.link());
         Choices choices = new Choices(
                 !Boolean.FALSE.equals(request.leaveOutRepeats()),

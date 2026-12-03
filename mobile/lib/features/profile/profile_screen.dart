@@ -9,6 +9,7 @@ import '../../theme/tokens.g.dart';
 import '../../ui/bottom_insets.dart';
 import '../../ui/glass_card.dart';
 import '../../ui/screen_background.dart';
+import '../auth/demo_account.dart';
 import '../coach/coverage.dart';
 import '../money/money_data.dart';
 import '../settings/advanced_tools.dart';
@@ -28,6 +29,7 @@ class ProfileScreen extends ConsumerWidget {
     // Usage and the probe are the owner's tools (app review, recommendation
     // 6): shown only with Settings → Advanced → Show advanced tools.
     final advanced = ref.watch(advancedToolsProvider);
+    final demo = ref.watch(demoAccountProvider);
     // Each row opens its screen, or says which milestone builds it.
     final rows =
         <(IconData, String, {String? route, String? milestone, int? coverage})>[
@@ -75,13 +77,14 @@ class ProfileScreen extends ConsumerWidget {
               milestone: null,
               coverage: null,
             ),
-            (
-              LucideIcons.heartPulse,
-              l10n.profileHealthConnectProbe,
-              route: AppRoutes.healthConnectProbe,
-              milestone: null,
-              coverage: null,
-            ),
+            if (!demo)
+              (
+                LucideIcons.heartPulse,
+                l10n.profileHealthConnectProbe,
+                route: AppRoutes.healthConnectProbe,
+                milestone: null,
+                coverage: null,
+              ),
           ],
         ];
     return ScreenBackground(

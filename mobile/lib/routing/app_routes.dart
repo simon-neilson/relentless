@@ -239,6 +239,23 @@ abstract final class AppRoutes {
 
   /// The only routes someone who isn't signed in can see.
   static const signedOut = {welcome, signIn, register};
+
+  /// What a demo account can't use (FR-ACC-12): linking a sign-in, connecting
+  /// devices, sources or its own AI, taking in files or photos, and signing
+  /// others out. A route that starts with one of these goes to Today.
+  static const notInDemo = {
+    linkGoogle,
+    healthConnect,
+    healthConnectProbe,
+    sources,
+    calendarFeeds,
+    ownAi,
+    signedInDevices,
+    yourKey,
+    bodyPhotos,
+    logImports,
+    coachUploadNew,
+  };
 }
 
 /// What [AppRoutes.logStart] asks the Log tab to start.

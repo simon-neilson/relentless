@@ -7,6 +7,7 @@ import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../auth/demo_account.dart';
 import '../goals/to_check.dart';
 import '../shell/goals_layout.dart';
 import '../../api/api_problem.dart';
@@ -263,6 +264,9 @@ class TodayScreen extends ConsumerWidget {
 
 /// Tapping steps reads Health Connect again, and says why when it can't.
 Future<void> _refreshSteps(BuildContext context, WidgetRef ref) async {
+  // A demo account's steps come from its made-up sources, not this phone
+  // (FR-ACC-12).
+  if (ref.read(demoAccountProvider)) return;
   final l10n = AppLocalizations.of(context);
   unawaited(HapticFeedback.selectionClick());
   final messenger = ScaffoldMessenger.of(context);

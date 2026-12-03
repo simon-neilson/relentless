@@ -39,10 +39,15 @@ export function splitMenu<T>(items: T[]): { shown: T[]; more: T[] } {
   return items.length <= 2 ? { shown: items, more: [] } : { shown: items.slice(0, 1), more: items.slice(1) };
 }
 
-/** Whether a category's live types record weight and reps, so blocks, the grid and reports apply. */
+/**
+ * Whether a category's live types record weight and reps, so blocks, the grid and reports apply.
+ * The server sends what a set records in lower case ("weight", "reps"); any case is read the same.
+ */
 export function usesBlocks(category: SessionCategoryView | undefined): boolean {
   if (!category) return true;
-  return (category.types ?? []).some(
-    (t) => !t.archived && (t.setRecords ?? []).includes('WEIGHT') && (t.setRecords ?? []).includes('REPS'),
-  );
+  return (category.types ?? []).some((t) => {
+    if (t.archived) return false;
+    const records = (t.setRecords ?? []).map((r) => r.toLowerCase());
+    return records.includes('weight') && records.includes('reps');
+  });
 }
