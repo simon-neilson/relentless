@@ -4347,6 +4347,7 @@
             "enum": [
               "DAILY",
               "WEEKLY",
+              "MONTHLY",
               "BY_DATE",
               "ONGOING"
             ],
@@ -4782,6 +4783,7 @@
             "enum": [
               "DAILY",
               "WEEKLY",
+              "MONTHLY",
               "BY_DATE",
               "ONGOING"
             ],
@@ -7677,6 +7679,7 @@
             "enum": [
               "DAILY",
               "WEEKLY",
+              "MONTHLY",
               "BY_DATE",
               "ONGOING"
             ],
@@ -7733,6 +7736,13 @@
           "id": {
             "format": "uuid",
             "type": "string"
+          },
+          "judgedTo": {
+            "format": "date",
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "kind": {
             "enum": [
@@ -12952,6 +12962,7 @@
             "enum": [
               "DAILY",
               "WEEKLY",
+              "MONTHLY",
               "BY_DATE",
               "ONGOING"
             ],
@@ -13002,6 +13013,7 @@
               "DAYS_MET",
               "DAYS_TICKED",
               "WEEK_TOTAL",
+              "MONTH_SO_FAR",
               "CHANGE_BY_DATE",
               "CHANGE_ONGOING",
               "NO_DATA"
@@ -13073,6 +13085,7 @@
             "enum": [
               "DAILY",
               "WEEKLY",
+              "MONTHLY",
               "BY_DATE",
               "ONGOING"
             ],
@@ -13155,6 +13168,7 @@
           "kind": {
             "enum": [
               "WEEK_TARGET",
+              "MONTH_LEFT",
               "EACH_DAY",
               "TICKS",
               "BACK_TO_LINE",
@@ -15942,6 +15956,7 @@
             "enum": [
               "DAILY",
               "WEEKLY",
+              "MONTHLY",
               "BY_DATE",
               "ONGOING"
             ],
@@ -16044,6 +16059,7 @@
             "enum": [
               "DAILY",
               "WEEKLY",
+              "MONTHLY",
               "BY_DATE",
               "ONGOING"
             ],
@@ -16518,6 +16534,8 @@
               "OVER_TODAY",
               "SHORT_THIS_WEEK",
               "OVER_THIS_WEEK",
+              "SHORT_THIS_MONTH",
+              "OVER_THIS_MONTH",
               "UNDER_A_DAY_THIS_WEEK",
               "OVER_A_DAY_THIS_WEEK",
               "ABOVE_LINE",
@@ -17353,6 +17371,7 @@
             "enum": [
               "DAILY",
               "WEEKLY",
+              "MONTHLY",
               "BY_DATE",
               "ONGOING"
             ],

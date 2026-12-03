@@ -1,0 +1,56 @@
+{
+  "kind": "relentless-profile-dataset",
+  "formatVersion": 2,
+  "exportedAt": "2026-11-30T00:00:00Z",
+  "profile": {
+    "preferredName": "Alex",
+    "timezone": "Australia/Sydney",
+    "units": "METRIC",
+    "weekStart": "MONDAY",
+    "dob": "1985-06-15",
+    "sex": null,
+    "heightCm": 170.0
+  },
+  "sections": [
+    {
+      "type": "nutrition",
+      "title": "Nutrition",
+      "bodyMd": "A made-up eating pattern: three meals, no snacks.",
+      "status": "ACTIVE",
+      "validFrom": null,
+      "validTo": null,
+      "taskScope": ["context_extract", "briefing", "ask"],
+      "ownItems": [
+        {"key": "own_000000000001", "label": "Cooking days", "hint": "Which days you batch cook", "importance": "USEFUL", "reviewIntervalDays": null}
+      ],
+      "coverage": [
+        {"itemKey": "own_000000000001", "status": "COVERED", "note": "Sundays, made-up"}
+      ],
+      "targets": [
+        {"name": "Protein", "metric": "protein_g", "comparator": "AT_LEAST", "value": 120, "valueHigh": null, "unit": "g", "cadence": "DAILY", "validFrom": null, "validTo": null, "rationale": "A made-up figure.", "origin": "USER"}
+      ],
+      "interviews": [
+        {
+          "id": "00000000-0000-0000-0000-000000000001",
+          "status": "FINISHED",
+          "focusItemKey": null,
+          "state": {"turns": [], "pending": null, "message": "", "closedItems": [], "readyToDraft": true, "draft": null},
+          "startedAt": "2026-11-29T00:00:00Z"
+        }
+      ]
+    },
+    {
+      "type": "custom_0000000000ab",
+      "title": "Made-up hobby",
+      "bodyMd": "",
+      "status": "DRAFT",
+      "validFrom": null,
+      "validTo": null,
+      "taskScope": [],
+      "ownItems": [],
+      "coverage": [],
+      "targets": [],
+      "interviews": []
+    }
+  ]
+}

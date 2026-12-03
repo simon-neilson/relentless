@@ -83,6 +83,7 @@ String goalKindLabel(
   if (kind == RecapGoalKind.habit) return l10n.recapKindHabit;
   return switch (cadence) {
     RecapGoalCadence.weekly => l10n.recapKindWeekly,
+    RecapGoalCadence.monthly => l10n.recapKindMonthly,
     RecapGoalCadence.byDate => l10n.recapKindByDate,
     RecapGoalCadence.ongoing => l10n.recapKindOngoing,
     _ => l10n.recapKindDaily,

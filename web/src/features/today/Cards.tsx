@@ -198,7 +198,7 @@ function GoalRow({ goal, date }: { goal: GoalProgress; date: string }) {
     goal.value != null &&
     goal.target != null &&
     goal.status !== 'PAUSED' &&
-    (goal.cadence === 'DAILY' || goal.cadence === 'WEEKLY');
+    (goal.cadence === 'DAILY' || goal.cadence === 'WEEKLY' || goal.cadence === 'MONTHLY');
   const streak = goal.streak ?? 0;
   const streakUnit = goal.cadence === 'WEEKLY' ? 'week' : 'day';
   const milestone = milestoneText(goal);

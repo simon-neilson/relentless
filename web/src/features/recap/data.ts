@@ -147,6 +147,11 @@ export function goalFigure(goal: RecapGoal): { hero: string; sub: string; line?:
       return { hero: `${goal.daysMet ?? 0} of ${goal.daysJudged ?? 0}`, sub: 'days ticked' };
     case 'WEEK_TOTAL':
       return { hero: amount(goal.value, unit), sub: join(unit, `this week, for a goal of ${target}`) };
+    case 'MONTH_SO_FAR':
+      return {
+        hero: amount(goal.value, unit),
+        sub: join(unit, `this month so far, for a goal of ${target}`),
+      };
     case 'CHANGE_BY_DATE':
     case 'CHANGE_ONGOING': {
       const line = goal.figure === 'CHANGE_BY_DATE' ? lineText(goal) : undefined;
@@ -211,6 +216,10 @@ export function nextText(next: RecapNext | undefined): string {
       return next.comparator === 'AT_MOST'
         ? `Staying under ${a} keeps ${name} on pace`
         : `${a} keeps ${name} on pace`;
+    case 'MONTH_LEFT':
+      return next.comparator === 'AT_MOST'
+        ? `${a} left this month for ${name}`
+        : `${a} more this month keeps ${name} on pace`;
     case 'EACH_DAY':
       return `${name}: ${targetText(next.comparator, next.amount, null, unit)} on most days`;
     case 'TICKS':

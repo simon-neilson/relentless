@@ -2,6 +2,7 @@
 
 enum RecapNextKind {
   weekTarget("WEEK_TARGET"),
+  monthLeft("MONTH_LEFT"),
   eachDay("EACH_DAY"),
   ticks("TICKS"),
   backToLine("BACK_TO_LINE"),

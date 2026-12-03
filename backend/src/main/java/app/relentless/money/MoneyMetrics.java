@@ -95,6 +95,12 @@ class MoneyMetrics implements MetricProvider {
         };
     }
 
+    /** Spending and money in stop at the last day every account is covered for (FR-MON-09). */
+    @Override
+    public boolean stopsWhereComplete(String metric) {
+        return supports(metric) && !metric.equals(SAVINGS) && !metric.startsWith(BALANCE);
+    }
+
     @Override
     public List<DailyValue> daily(UUID userId, String metric, LocalDate from, LocalDate to) {
         if (!properties.enabled()

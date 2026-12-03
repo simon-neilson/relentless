@@ -56,6 +56,7 @@ final class GoalWeeks {
         return switch (spec.cadence()) {
             case DAILY -> daily(p, end, weekStart, values);
             case WEEKLY -> weekly(p, end, weekEnd, values);
+            case MONTHLY -> monthly(p, end, weekEnd, values);
             case BY_DATE, ONGOING -> level(p, end, weekStart, values);
         };
     }
@@ -159,6 +160,13 @@ final class GoalWeeks {
                 false,
                 false,
                 false);
+    }
+
+    /** A money month's goal at the week's end: the month so far, judged on its pace (FR-MON-11). */
+    private static GoalWeek monthly(GoalsService.Prepared p, GoalProgress end, LocalDate weekEnd, List<Double> values) {
+        GoalMaths.Judgement j = GoalMaths.judge(p.spec(), p.days(), weekEnd);
+        return new GoalWeek(
+                end, j.status(), null, 0, values, List.of(), j.value(), null, null, 0, 0, false, false, false, false);
     }
 
     private static GoalWeek level(GoalsService.Prepared p, GoalProgress end, LocalDate weekStart, List<Double> values) {

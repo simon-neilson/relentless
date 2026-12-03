@@ -133,6 +133,14 @@ public class Metrics {
         return metric.equals("weight.trend") || (metric.startsWith("measurement.") && metric.endsWith(".trend"));
     }
 
+    /**
+     * Whether the metric's values stop at the last day its figures are complete for, such as
+     * money's (FR-MON-09): days after its last value are unknown, never nothing.
+     */
+    public boolean stopsWhereComplete(String metric) {
+        return providers.stream().anyMatch(p -> p.supports(metric) && p.stopsWhereComplete(metric));
+    }
+
     /** The equation behind an estimate metric ({@code estimate.<key>}, FR-MEAS-06), if it is one. */
     public static Optional<EstimateCatalog.Equation> estimate(String metric) {
         Matcher matcher = ESTIMATE.matcher(metric);
