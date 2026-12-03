@@ -11768,6 +11768,456 @@
         ],
         "type": "object"
       },
+      "RecapCategory": {
+        "properties": {
+          "count": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "days": {
+            "items": {
+              "format": "date",
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "icon": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "key": {
+            "type": "string"
+          },
+          "minutes": {
+            "format": "double",
+            "type": "number"
+          },
+          "name": {
+            "type": "string"
+          },
+          "types": {
+            "items": {
+              "$ref": "#/components/schemas/RecapType"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "RecapDay": {
+        "properties": {
+          "date": {
+            "format": "date",
+            "type": "string"
+          },
+          "met": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "value": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "RecapFigure": {
+        "properties": {
+          "against": {
+            "enum": [
+              "ABOVE",
+              "WITHIN",
+              "BELOW",
+              "UNKNOWN"
+            ],
+            "type": "string"
+          },
+          "average": {
+            "format": "double",
+            "type": "number"
+          },
+          "change": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "days": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "metric": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "unit": {
+            "type": "string"
+          },
+          "usual": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "usualHigh": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "usualLow": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "RecapFood": {
+        "properties": {
+          "averageBalance": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "averageKcal": {
+            "format": "double",
+            "type": "number"
+          },
+          "averageProtein": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "daysLogged": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "RecapGoal": {
+        "properties": {
+          "aheadOfLine": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "cadence": {
+            "enum": [
+              "DAILY",
+              "WEEKLY",
+              "BY_DATE",
+              "ONGOING"
+            ],
+            "type": "string"
+          },
+          "change": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "comparator": {
+            "enum": [
+              "AT_LEAST",
+              "AT_MOST",
+              "EQUAL",
+              "BETWEEN"
+            ],
+            "type": "string"
+          },
+          "days": {
+            "items": {
+              "$ref": "#/components/schemas/RecapDay"
+            },
+            "type": "array"
+          },
+          "daysJudged": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "daysMet": {
+            "format": "int32",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "due": {
+            "format": "date",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "figure": {
+            "enum": [
+              "DAYS_MET",
+              "DAYS_TICKED",
+              "WEEK_TOTAL",
+              "CHANGE_BY_DATE",
+              "CHANGE_ONGOING",
+              "NO_DATA"
+            ],
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "MEASURED",
+              "HABIT"
+            ],
+            "type": "string"
+          },
+          "metric": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "DONE",
+              "ON_TRACK",
+              "BEHIND",
+              "OFF_TRACK",
+              "TO_GO",
+              "TOO_EARLY",
+              "NO_DATA",
+              "PAUSED"
+            ],
+            "type": "string"
+          },
+          "streak": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "target": {
+            "type": "number"
+          },
+          "targetHigh": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "unit": {
+            "type": "string"
+          },
+          "value": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "RecapMoment": {
+        "properties": {
+          "cadence": {
+            "enum": [
+              "DAILY",
+              "WEEKLY",
+              "BY_DATE",
+              "ONGOING"
+            ],
+            "type": "string"
+          },
+          "count": {
+            "format": "int32",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "goalId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "GOAL_REACHED",
+              "MILESTONE_REACHED",
+              "NEW_LOW",
+              "NEW_HIGH",
+              "BEST_WEEK",
+              "STREAK"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "unit": {
+            "type": "string"
+          },
+          "value": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "RecapNext": {
+        "properties": {
+          "amount": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "comparator": {
+            "enum": [
+              "AT_LEAST",
+              "AT_MOST",
+              "EQUAL",
+              "BETWEEN",
+              null
+            ],
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "due": {
+            "format": "date",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "goalId": {
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "kind": {
+            "enum": [
+              "WEEK_TARGET",
+              "EACH_DAY",
+              "TICKS",
+              "BACK_TO_LINE",
+              "KEEP_MOVING",
+              "NEXT_MILESTONE",
+              "KEEP_GOING",
+              "SET_GOALS",
+              "NOTHING_JUDGED"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "unit": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "RecapSessions": {
+        "properties": {
+          "categories": {
+            "items": {
+              "$ref": "#/components/schemas/RecapCategory"
+            },
+            "type": "array"
+          },
+          "count": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "days": {
+            "items": {
+              "format": "date",
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "minutes": {
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "type": "object"
+      },
+      "RecapType": {
+        "properties": {
+          "count": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "key": {
+            "type": "string"
+          },
+          "minutes": {
+            "format": "double",
+            "type": "number"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "RecapWeekItem": {
+        "properties": {
+          "daysWithData": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "weekEnd": {
+            "format": "date",
+            "type": "string"
+          },
+          "weekStart": {
+            "format": "date",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "RecordConsentsRequest": {
         "properties": {
           "decisions": {
@@ -16165,6 +16615,91 @@
           "idToken",
           "timezone"
         ],
+        "type": "object"
+      },
+      "WeekRecap": {
+        "properties": {
+          "cardSeconds": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "daysWithData": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "ended": {
+            "type": "boolean"
+          },
+          "figures": {
+            "items": {
+              "$ref": "#/components/schemas/RecapFigure"
+            },
+            "type": "array"
+          },
+          "food": {
+            "$ref": "#/components/schemas/RecapFood",
+            "type": "null"
+          },
+          "goals": {
+            "items": {
+              "$ref": "#/components/schemas/RecapGoal"
+            },
+            "type": "array"
+          },
+          "goalsOnTrack": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "goalsTotal": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "hasStory": {
+            "type": "boolean"
+          },
+          "moments": {
+            "items": {
+              "$ref": "#/components/schemas/RecapMoment"
+            },
+            "type": "array"
+          },
+          "moreGoals": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "next": {
+            "$ref": "#/components/schemas/RecapNext"
+          },
+          "nextStart": {
+            "format": "date",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "onToday": {
+            "type": "boolean"
+          },
+          "previousStart": {
+            "format": "date",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "sessions": {
+            "$ref": "#/components/schemas/RecapSessions",
+            "type": "null"
+          },
+          "weekEnd": {
+            "format": "date",
+            "type": "string"
+          },
+          "weekStart": {
+            "format": "date",
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "WindowView": {
@@ -23434,6 +23969,64 @@
         ]
       }
     },
+    "/api/v1/recap/week": {
+      "get": {
+        "description": "How the week went: its goals, moments, sessions, figures, food (only while food is in use) and what next week needs. Worked out by code, with no AI (FR-COACH-11).",
+        "operationId": "getWeekRecap",
+        "parameters": [
+          {
+            "description": "Any day in the week; the last week that has ended when left out",
+            "in": "query",
+            "name": "start",
+            "required": false,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WeekRecap"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "A week's story",
+        "tags": [
+          "Your week"
+        ]
+      }
+    },
+    "/api/v1/recap/weeks": {
+      "get": {
+        "operationId": "listWeekRecaps",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/RecapWeekItem"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "The weeks with a story, newest first (FR-COACH-11)",
+        "tags": [
+          "Your week"
+        ]
+      }
+    },
     "/api/v1/reminders": {
       "get": {
         "description": "Reminders of your own in the order they were made, the quiet periods, and the most reminders there can be. The phone schedules them (FR-NOT-01).",
@@ -26176,6 +26769,10 @@
     {
       "description": "Who can unlock your data, and the copies of your key (FR-KEY-01 to FR-KEY-14)",
       "name": "Your key"
+    },
+    {
+      "description": "A week told as a short story, worked out by code (FR-COACH-11)",
+      "name": "Your week"
     }
   ]
 }

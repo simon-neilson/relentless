@@ -1,6 +1,7 @@
 package app.relentless.logging;
 
 import app.relentless.common.crypto.Sealed;
+import app.relentless.common.crypto.ValueChecks;
 import app.relentless.common.persistence.AbstractEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -53,17 +54,17 @@ class FoodEntry extends AbstractEntity {
             alcoholStd = Numbers.scale(alcoholStd, 2);
             confidence = Numbers.scale(confidence, 2);
             assumptions = assumptions == null ? List.of() : List.copyOf(assumptions);
-            Checks.text("description", description, 1, EntriesApi.MAX_DESCRIPTION);
-            Checks.text("unit", unit, 0, 30);
-            Checks.atLeast("kcal", Checks.required("kcal", kcal), 0);
-            Checks.above("quantity", quantity, 0);
-            Checks.atLeast("protein", proteinG, 0);
-            Checks.atLeast("carbs", carbsG, 0);
-            Checks.atLeast("fat", fatG, 0);
-            Checks.atLeast("sugar", sugarG, 0);
-            Checks.atLeast("fibre", fibreG, 0);
-            Checks.atLeast("alcohol", alcoholStd, 0);
-            Checks.between("confidence", Checks.required("confidence", confidence), 0, 1);
+            ValueChecks.text("description", description, 1, EntriesApi.MAX_DESCRIPTION);
+            ValueChecks.text("unit", unit, 0, 30);
+            ValueChecks.atLeast("kcal", ValueChecks.required("kcal", kcal), 0);
+            ValueChecks.above("quantity", quantity, 0);
+            ValueChecks.atLeast("protein", proteinG, 0);
+            ValueChecks.atLeast("carbs", carbsG, 0);
+            ValueChecks.atLeast("fat", fatG, 0);
+            ValueChecks.atLeast("sugar", sugarG, 0);
+            ValueChecks.atLeast("fibre", fibreG, 0);
+            ValueChecks.atLeast("alcohol", alcoholStd, 0);
+            ValueChecks.between("confidence", ValueChecks.required("confidence", confidence), 0, 1);
         }
     }
 

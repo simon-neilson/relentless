@@ -10,6 +10,7 @@ import 'package:relentless/features/health_connect/health_connect_gateway.dart';
 
 import '../features/coaching/coach_fixtures.dart' show coachOutput, sse;
 import '../features/log/log_test_helpers.dart';
+import '../features/recap/recap_fixture.dart';
 import '../helpers/app_harness.dart';
 import '../helpers/fake_backend.dart';
 import '../helpers/fake_health_connect.dart';
@@ -44,6 +45,40 @@ void main() {
     await expectLater(
       find.byType(RelentlessApp),
       matchesGoldenFile('images/today.png'),
+    );
+  });
+
+  // Your week (FR-COACH-11): Today's card, then the story's first two cards,
+  // with a made-up week.
+  testWidgets('your week, on Today and as a story', skip: skipGoldens, (
+    tester,
+  ) async {
+    tester.usePhoneScreen();
+    final backend = FakeBackend();
+    backend.handlers['GET /api/v1/recap/week'] = (_) =>
+        FakeBackend.json(200, recapWeek);
+    await tester.pumpApp(
+      backend: backend,
+      overrides: [clockProvider.overrideWithValue(() => monday)],
+    );
+    await tester.skipSplash();
+    await expectLater(
+      find.byType(RelentlessApp),
+      matchesGoldenFile('images/your_week_today.png'),
+    );
+
+    await tester.tap(find.text('1 of 2 goals on track'));
+    await tester.settle();
+    await expectLater(
+      find.byType(RelentlessApp),
+      matchesGoldenFile('images/your_week_verdict.png'),
+    );
+
+    await tester.tapAt(const Offset(350, 400));
+    await tester.settle();
+    await expectLater(
+      find.byType(RelentlessApp),
+      matchesGoldenFile('images/your_week_goal.png'),
     );
   });
 

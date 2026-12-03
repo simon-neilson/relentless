@@ -369,7 +369,7 @@ public class SessionBurns {
         if (made.signature().isEmpty()) {
             return false;
         }
-        for (WorkoutSession earlier : sessions.findBurnReferences(userId, made.signature(), sessionId)) {
+        for (WorkoutSession earlier : sessions.findBurnReferences(userId, sessionId)) {
             BurnFingerprint was = earlier.coachKcalFingerprint();
             if (was == null || !made.matches(was)) {
                 continue;

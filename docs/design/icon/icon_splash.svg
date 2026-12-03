@@ -9,5 +9,6 @@
     </linearGradient>
   </defs>
   <circle cx="144" cy="144" r="62" fill="none" stroke="#FFFFFF" stroke-opacity="0.09" stroke-width="8"/>
-  <path d="M134.76,158.56 L134.76,129.44 L145.68,129.44 A7.56,7.56 0 0,1 145.68,144.56 L134.76,144.56 M142.32,144.56 L153.24,158.56" fill="none" stroke="url(#splash-mark)" stroke-width="7.28" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M128.6,158.56 L128.6,129.44 L139.52,129.44 A7.56,7.56 0 0,1 139.52,144.56 L128.6,144.56 M136.16,144.56 L147.08,158.56" fill="none" stroke="url(#splash-mark)" stroke-width="7.28" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="158.28" cy="157.44" r="4.76" fill="#2E6BFF"/>
 </svg>

@@ -1,6 +1,7 @@
 package app.relentless.logging;
 
 import app.relentless.common.crypto.Sealed;
+import app.relentless.common.crypto.ValueChecks;
 import app.relentless.common.persistence.AbstractEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -40,10 +41,10 @@ class Measurement extends AbstractEntity {
         State {
             valueNum = Numbers.scale(valueNum, 3);
             valueNum2 = Numbers.scale(valueNum2, 3);
-            Checks.text("value", valueText, 0, 2000);
-            Checks.text("note", note, 0, 500);
-            Checks.text("source app", sourceApp, 0, 100);
-            Checks.text("source device", sourceDevice, 0, 100);
+            ValueChecks.text("value", valueText, 0, 2000);
+            ValueChecks.text("note", note, 0, 500);
+            ValueChecks.text("source app", sourceApp, 0, 100);
+            ValueChecks.text("source device", sourceDevice, 0, 100);
         }
     }
 

@@ -149,7 +149,7 @@ abstract final class TokenText {
     fontFamily: TokenFonts.display,
     fontSize: 30,
     fontWeight: FontWeight.w700,
-    letterSpacing: 6.6,
+    letterSpacing: 4.2,
     fontFeatures: [FontFeature.tabularFigures()],
   );
 

@@ -128,14 +128,17 @@ class EntriesIntegrationTest extends IntegrationTest {
         assertThat(row.get("value_encrypted")).isEqualTo(true);
         assertThat(new String((byte[]) row.get("value_text"), java.nio.charset.StandardCharsets.ISO_8859_1))
                 .doesNotContain("128");
-        String revisions = ownerJdbc()
-                .queryForObject(
-                        // Without the type's id, a random UUID that can hold the digits.
-                        "select string_agg((after - 'typeId')::text, '') from app.entity_revision"
-                                + " where user_id = ?",
-                        String.class,
+        // The history's states are sealed too, so the value can't be read from them either.
+        List<byte[]> revisions = ownerJdbc()
+                .queryForList(
+                        "select after from app.entity_revision where user_id = ? and after is not null",
+                        byte[].class,
                         user.id());
-        assertThat(revisions).doesNotContain("128");
+        assertThat(revisions).isNotEmpty().allSatisfy(after -> {
+            assertThat(after[0]).isEqualTo((byte) 1);
+            assertThat(new String(after, java.nio.charset.StandardCharsets.ISO_8859_1))
+                    .doesNotContain("128");
+        });
 
         assertThat(entries(user).get(0).get("measurement").get("value").decimalValue())
                 .isEqualByComparingTo("128");
