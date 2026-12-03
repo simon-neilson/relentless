@@ -7911,6 +7911,8 @@ export interface components {
             name?: string;
             /** Format: int64 */
             spentCents?: number;
+            /** Format: int64 */
+            usualCents?: number | null;
         };
         MoneyCategoryRequest: {
             archived?: boolean | null;

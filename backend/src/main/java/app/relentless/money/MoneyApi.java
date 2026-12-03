@@ -188,8 +188,16 @@ public final class MoneyApi {
             List<MoneyAccountView> accounts,
             int toReview) {}
 
-    /** @param spentCents this category's spending in the month, its children's included */
-    public record MoneyCategoryFigure(UUID categoryId, String name, long spentCents) {}
+    /**
+     * @param spentCents this category's spending in the month, its children's included
+     * @param usualCents its usual month: the median of the last 6 covered months (FR-MON-12); null
+     *     until a month before this one is covered
+     */
+    public record MoneyCategoryFigure(
+            UUID categoryId,
+            String name,
+            long spentCents,
+            @Schema(nullable = true) @Nullable Long usualCents) {}
 
     // --- Bank files (FR-MON-06) ---
 
