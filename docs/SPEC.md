@@ -366,7 +366,7 @@ The phone is where you log. A web client, for a computer, is where you sit down 
   - The old layout is mapped onto the app's normal entries; it doesn't shape the data model.
   - The newer Diet sheet is detected too: "kCal in" is the food total, and worked-out columns such as "kCal out", "Activity Out", averages, BMR and "Visceral Fat cm2" are left out (the app works out its own estimate, FR-MEAS-07). "Thigh circumference" comes in as a thigh measurement under the definition you choose in the mapping (upper thigh if it was taken just below the buttock crease). Its macros come from the nutritionist step, which gives sugar apart from carbs, so the mapping's `carbsExcludeSugar` adds sugar to carbs, as the app counts them (FR-FOOD-01). A day whose total is 0 with no macros is a day with no food written down, as the sheet's own sums show 0 there, so it stays a gap for Backfill to estimate.
   - **An import fits around what's already logged, from any source** (decided with Simon, 30 Nov 2026):
-    - A measurement already logged that day with the same reading (within 0.3 kg for weight, 0.5 cm for waist) is left out.
+    - A measurement already logged that day with the same reading (within 0.3 kg for weight, 0.5 cm for a waist or thigh) is left out.
     - One that differs is replaced by the file's, which is the record kept by hand: saving the import excludes the logged reading with an override (FR-HIST-04) in the same change, so Undo brings it back and a sync doesn't.
     - Food on a day that already has food: the larger total wins. When the file's is larger, only the difference comes in, as "Daily total (imported), the rest", with its macros scaled to match.
     - A Workout mark on a day with a gym session is left out.
