@@ -41,10 +41,14 @@ class LiveExerciseCard extends ConsumerWidget {
       fontSize: 12,
       color: TokenColors.textMuted,
     );
-    // Rest is per set now (FR-TRN-27), so it sits on the current set.
+    // Rest is per set now (FR-TRN-27), so it sits on the current set. Rep
+    // ranges and volume are for exercises that record them (FR-TRN-40).
+    final quantities = quantitiesOf(exercise);
+    final weights = isWeightAndReps(quantities);
     final subtitle = [
       ...?exercise.muscles,
-      l10n.trainRepRange(exercise.repMin ?? 0, exercise.repMax ?? 0),
+      if (quantities.contains(SetQuantity.reps))
+        l10n.trainRepRange(exercise.repMin ?? 0, exercise.repMax ?? 0),
     ].join(' · ');
     return Container(
       padding: const EdgeInsets.all(12),
@@ -68,46 +72,47 @@ class LiveExerciseCard extends ConsumerWidget {
                       style: TokenText.title.copyWith(fontSize: 16),
                     ),
                     const SizedBox(height: 2),
-                    Text(subtitle, style: muted),
+                    if (subtitle.isNotEmpty) Text(subtitle, style: muted),
                   ],
                 ),
               ),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Text.rich(
-                    TextSpan(
-                      text: TrainFormat.volume(exercise.volume),
-                      style: TokenText.bodyS.copyWith(
-                        fontWeight: FontWeight.w600,
-                        fontSize: 13,
-                      ),
-                      children: [
-                        if (exercise.previousVolume != null)
-                          TextSpan(
-                            text:
-                                ' / ${TrainFormat.volume(exercise.previousVolume)}',
-                            style: const TextStyle(
-                              fontWeight: FontWeight.w400,
-                              color: TokenColors.textMuted,
+              if (weights)
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Text.rich(
+                      TextSpan(
+                        text: TrainFormat.volume(exercise.volume),
+                        style: TokenText.bodyS.copyWith(
+                          fontWeight: FontWeight.w600,
+                          fontSize: 13,
+                        ),
+                        children: [
+                          if (exercise.previousVolume != null)
+                            TextSpan(
+                              text:
+                                  ' / ${TrainFormat.volume(exercise.previousVolume)}',
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w400,
+                                color: TokenColors.textMuted,
+                              ),
                             ),
-                          ),
-                      ],
-                    ),
-                  ),
-                  if (exercise.pace?.percent != null)
-                    Text(
-                      l10n.trainSameSets(
-                        TrainFormat.percent(exercise.pace!.percent),
-                      ),
-                      style: TokenText.caption.copyWith(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w700,
-                        color: TokenColors.accentLight,
+                        ],
                       ),
                     ),
-                ],
-              ),
+                    if (exercise.pace?.percent != null)
+                      Text(
+                        l10n.trainSameSets(
+                          TrainFormat.percent(exercise.pace!.percent),
+                        ),
+                        style: TokenText.caption.copyWith(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          color: TokenColors.accentLight,
+                        ),
+                      ),
+                  ],
+                ),
             ],
           ),
           const SizedBox(height: 6),
@@ -461,7 +466,12 @@ class _CurrentSet extends ConsumerWidget {
               case final beat?)
             _BeatLastTimeHint(beat: beat),
           const SizedBox(height: 6),
-          _KindChips(selected: state.draftKind, onSelected: controller.setKind),
+          // Warm-up and drop sets are for weights.
+          if (isWeightAndReps(quantities))
+            _KindChips(
+              selected: state.draftKind,
+              onSelected: controller.setKind,
+            ),
           _RestAfter(seconds: state.draftRest ?? exercise.restSeconds ?? 90),
           // A set already logged: Save set in the dock puts changes right,
           // and Do again adds another like it (FR-TRN-12).

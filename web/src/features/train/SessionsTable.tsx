@@ -6,11 +6,12 @@ import { GlassCard } from '../../ui/GlassCard';
 import { Segmented } from '../../ui/Segmented';
 import { TableActions } from '../../ui/TableActions';
 import { useWorkouts } from './data';
-import { arrowPercent, longDay, volume } from './format';
+import { arrowPercent, longDay, minutesBetween, volume } from './format';
+import { recordsWeight, useSessionCatalog, type SessionCategoriesResponse } from './sessionMenu';
 import styles from './Train.module.css';
 import { WorkoutDetails } from './WorkoutDetails';
 
-type Column = 'date' | 'name' | 'volume' | 'change';
+type Column = 'date' | 'name' | 'minutes' | 'volume' | 'change';
 
 const SPANS = [
   { value: '4', label: '4 weeks' },
@@ -18,8 +19,11 @@ const SPANS = [
   { value: '52', label: 'A year' },
 ] as const;
 
-/** Every session in a span, as a table to sort, copy or download; a row opens in the panel. */
-/** Every session in the span, or only those of [typeIds] when given (a category's screen). */
+/**
+ * Every session in the span, or only those of [typeIds] when given (a category's screen), as a table
+ * to sort, copy or download; a row opens in the panel. Volume in kg is for sessions that record
+ * weight (FR-TRN-40): a table with none of them leaves it out.
+ */
 export function SessionsTable({ typeIds }: { typeIds?: ReadonlySet<string> } = {}) {
   const [span, setSpan] = useState<'4' | '12' | '52'>('12');
   const [sort, setSort] = useState<{ column: Column; descending: boolean }>({
@@ -27,13 +31,17 @@ export function SessionsTable({ typeIds }: { typeIds?: ReadonlySet<string> } = {
     descending: true,
   });
   const workouts = useWorkouts(Number(span));
+  const catalog = useSessionCatalog();
   const panel = usePanel();
   const all = workouts.data?.workouts ?? [];
   const rows = sortWorkouts(
     typeIds ? all.filter((w) => w.sessionTypeId != null && typeIds.has(w.sessionTypeId)) : all,
     sort.column,
     sort.descending,
+    catalog.data,
   );
+  const weighed = (w: WorkoutItem) => isWeighed(w, catalog.data);
+  const anyWeights = rows.length === 0 || rows.some(weighed);
 
   const header = (column: Column, label: string, numeric = false) => {
     const active = sort.column === column;
@@ -62,7 +70,10 @@ export function SessionsTable({ typeIds }: { typeIds?: ReadonlySet<string> } = {
           Sessions
         </h2>
         <Segmented label="Span" size="small" segments={[...SPANS]} value={span} onChange={setSpan} />
-        <TableActions text={(separator) => workoutsText(rows, separator)} fileName="relentless-sessions" />
+        <TableActions
+          text={(separator) => workoutsText(rows, separator, catalog.data)}
+          fileName="relentless-sessions"
+        />
       </header>
       {workouts.isError ? (
         <p className="muted">The sessions couldn’t load.</p>
@@ -78,8 +89,9 @@ export function SessionsTable({ typeIds }: { typeIds?: ReadonlySet<string> } = {
                 <th scope="col" className={styles.num}>
                   Week
                 </th>
-                {header('volume', 'Volume (kg)', true)}
-                {header('change', 'Against last time', true)}
+                {header('minutes', 'Minutes', true)}
+                {anyWeights && header('volume', 'Volume (kg)', true)}
+                {anyWeights && header('change', 'Against last time', true)}
                 <th scope="col" className={styles.num}>
                   Active kcal
                 </th>
@@ -87,21 +99,29 @@ export function SessionsTable({ typeIds }: { typeIds?: ReadonlySet<string> } = {
             </thead>
             <tbody>
               {rows.map((workout) => {
-                const change = changeOf(workout);
+                const change = changeOf(workout, catalog.data);
+                const minutes =
+                  workout.status === 'ACTIVE' ? null : minutesBetween(workout.startedAt, workout.endedAt);
+                const open = () =>
+                  panel.showDetails({
+                    key: `workout:${workout.id}`,
+                    label: workout.name ?? 'Session',
+                    content: <WorkoutDetails id={workout.id!} />,
+                  });
+                const selected = panel.details?.key === `workout:${workout.id}`;
                 return (
-                  <tr key={workout.id}>
+                  // The whole row opens the session; the date's button is its keyboard way in.
+                  <tr
+                    key={workout.id}
+                    className={`${styles.clickableRow} ${selected ? styles.selectedRow : ''}`}
+                    aria-current={selected ? 'true' : undefined}
+                    onClick={(event) => {
+                      if ((event.target as HTMLElement).closest('button, a')) return;
+                      open();
+                    }}
+                  >
                     <td>
-                      <button
-                        type="button"
-                        className={styles.linkButton}
-                        onClick={() =>
-                          panel.showDetails({
-                            key: `workout:${workout.id}`,
-                            label: workout.name ?? 'Session',
-                            content: <WorkoutDetails id={workout.id!} />,
-                          })
-                        }
-                      >
+                      <button type="button" className={styles.linkButton} onClick={open}>
                         {longDay(workout.occurredOn)}
                       </button>
                     </td>
@@ -110,12 +130,17 @@ export function SessionsTable({ typeIds }: { typeIds?: ReadonlySet<string> } = {
                       {workout.status === 'ACTIVE' && <span className="caption muted"> · under way</span>}
                     </td>
                     <td className={styles.num}>{workout.weekNo ?? '–'}</td>
-                    <td className={styles.num}>{volume(workout.volume)}</td>
-                    <td
-                      className={`${styles.num} ${change == null ? '' : change >= 0 ? styles.upText : styles.downText}`}
-                    >
-                      {arrowPercent(change)}
-                    </td>
+                    <td className={styles.num}>{minutes ?? '–'}</td>
+                    {anyWeights && (
+                      <td className={styles.num}>{weighed(workout) ? volume(workout.volume) : '–'}</td>
+                    )}
+                    {anyWeights && (
+                      <td
+                        className={`${styles.num} ${change == null ? '' : change >= 0 ? styles.upText : styles.downText}`}
+                      >
+                        {arrowPercent(change)}
+                      </td>
+                    )}
                     <td className={styles.num}>{workout.activeKcal ?? '–'}</td>
                   </tr>
                 );
@@ -128,7 +153,13 @@ export function SessionsTable({ typeIds }: { typeIds?: ReadonlySet<string> } = {
   );
 }
 
-export function changeOf(workout: WorkoutItem): number | null {
+/** Whether a session is counted in kg: its type records weight, or it has some volume. */
+function isWeighed(workout: WorkoutItem, catalog: SessionCategoriesResponse | undefined): boolean {
+  return (workout.volume ?? 0) > 0 || recordsWeight(catalog, workout.sessionTypeId);
+}
+
+export function changeOf(workout: WorkoutItem, catalog?: SessionCategoriesResponse): number | null {
+  if (!isWeighed(workout, catalog)) return null;
   const before = workout.previousVolume;
   if (before == null || before <= 0 || workout.volume == null) return null;
   // Half away from zero, as the phone rounds.
@@ -136,17 +167,24 @@ export function changeOf(workout: WorkoutItem): number | null {
   return (Math.sign(tenths) * Math.round(Math.abs(tenths))) / 10;
 }
 
-export function sortWorkouts(rows: WorkoutItem[], column: Column, descending: boolean): WorkoutItem[] {
+export function sortWorkouts(
+  rows: WorkoutItem[],
+  column: Column,
+  descending: boolean,
+  catalog?: SessionCategoriesResponse,
+): WorkoutItem[] {
   const value = (w: WorkoutItem): string | number | null => {
     switch (column) {
       case 'date':
         return w.startedAt ?? w.occurredOn ?? null;
       case 'name':
         return w.name?.toLowerCase() ?? null;
+      case 'minutes':
+        return minutesBetween(w.startedAt, w.endedAt);
       case 'volume':
-        return w.volume ?? null;
+        return isWeighed(w, catalog) ? (w.volume ?? null) : null;
       case 'change':
-        return changeOf(w);
+        return changeOf(w, catalog);
     }
   };
   const sign = descending ? -1 : 1;
@@ -160,8 +198,14 @@ export function sortWorkouts(rows: WorkoutItem[], column: Column, descending: bo
   });
 }
 
-function workoutsText(rows: WorkoutItem[], separator: '\t' | ','): string {
-  const lines = [['Date', 'Session', 'Week', 'Volume (kg)', 'Previous (kg)', 'Active kcal'].join(separator)];
+function workoutsText(
+  rows: WorkoutItem[],
+  separator: '\t' | ',',
+  catalog: SessionCategoriesResponse | undefined,
+): string {
+  const lines = [
+    ['Date', 'Session', 'Week', 'Minutes', 'Volume (kg)', 'Previous (kg)', 'Active kcal'].join(separator),
+  ];
   for (const w of rows) {
     const name =
       separator === ',' && /[",\n]/.test(w.name ?? '')
@@ -172,8 +216,9 @@ function workoutsText(rows: WorkoutItem[], separator: '\t' | ','): string {
         w.occurredOn ?? '',
         name,
         w.weekNo ?? '',
-        w.volume == null ? '' : Math.round(w.volume),
-        w.previousVolume == null ? '' : Math.round(w.previousVolume),
+        minutesBetween(w.startedAt, w.endedAt) ?? '',
+        w.volume == null || !isWeighed(w, catalog) ? '' : Math.round(w.volume),
+        w.previousVolume == null || !isWeighed(w, catalog) ? '' : Math.round(w.previousVolume),
         w.activeKcal ?? '',
       ].join(separator),
     );

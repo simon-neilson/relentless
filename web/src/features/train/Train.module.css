@@ -637,3 +637,23 @@
   gap: 12px;
   flex-wrap: wrap;
 }
+
+/* A table row that opens what it shows, as a whole (its first cell's button is the keyboard way in). */
+.clickableRow {
+  cursor: pointer;
+}
+
+.clickableRow:hover td {
+  background: var(--color-surface-pill);
+}
+
+.selectedRow td {
+  background: var(--color-surface-pill);
+  box-shadow:
+    inset 0 1px 0 var(--color-border-glass),
+    inset 0 -1px 0 var(--color-border-glass);
+}
+
+.selectedRow td:first-child {
+  box-shadow: inset 3px 0 0 var(--color-accent-light);
+}

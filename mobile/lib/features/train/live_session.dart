@@ -356,6 +356,10 @@ class LiveSessionController extends Notifier<LiveSessionState> {
       'repMax': 12,
       'restSeconds': item.defaultRestSeconds ?? 90,
       'unplanned': true,
+      // What its sets record, so it shows the right controls at once.
+      if (item.records case final records? when records.isNotEmpty)
+        'records': [for (final r in records) r.value],
+      'unit': ?item.unit,
       'sets': [
         for (var n = 1; n <= sets; n++)
           {'setNo': n, 'done': false, 'notes': ''},
@@ -542,6 +546,27 @@ class LiveSessionController extends Notifier<LiveSessionState> {
   }
 
   void setKind(String kind) => state = state.copyWith(draftKind: kind);
+
+  /// The session's notes: what it was spent on, or anything to remember.
+  /// Kept at once, and sent with the session's other changes; a change to
+  /// them still waiting to go is replaced, not added to.
+  void setNotes(String notes) {
+    final view = state.view;
+    if (view == null || (view['notes'] ?? '') == notes) return;
+    final path = '/api/v1/workouts/${view['id']}';
+    final outbox = _outbox();
+    if (outbox.isNotEmpty &&
+        (_flushing == null || outbox.length > 1) &&
+        outbox.last.method == 'PATCH' &&
+        outbox.last.path == path &&
+        outbox.last.body?.keys.join() == 'notes') {
+      _saveOutbox(outbox.sublist(0, outbox.length - 1));
+    }
+    _enqueue(TrainingOp('PATCH', path, {'notes': notes}));
+    state = state.copyWith(view: {...view, 'notes': notes});
+    _cache();
+    unawaited(sync());
+  }
 
   /// Logs the current set and moves to the next. Returns what to rest for.
   RestCue? completeSet({num? bodyweight}) {

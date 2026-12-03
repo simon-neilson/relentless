@@ -9,6 +9,7 @@ import '../../api/api_providers.dart';
 import '../../api/generated/relentless_api.dart';
 import 'approval_crypto.dart';
 import 'device_key.dart';
+import 'passkeys.dart';
 
 /// The account's key: its custody and copies (SPEC §4.23).
 final keyStatusProvider = FutureProvider.autoDispose<KeyStatusResponse>(
@@ -105,6 +106,63 @@ class KeyUnlocker {
     _unlocked();
   }
 
+  /// The account's passkey copies, which a passkey can open (FR-KEY-03).
+  Future<List<KeyCopyView>> passkeyCopies() async {
+    final status = await _api.getMeKey();
+    return [
+      for (final copy in status.copies ?? const <KeyCopyView>[])
+        if (copy.kind == KeyCopyViewKind.passkey &&
+            copy.id != null &&
+            copy.credentialId != null)
+          copy,
+    ];
+  }
+
+  /// Whether to offer a passkey first: the account has a passkey copy and
+  /// this phone can use passkeys.
+  Future<bool> offersPasskey() async =>
+      (await passkeyCopies()).isNotEmpty &&
+      await _ref.read(passkeysProvider).available();
+
+  /// Unlocks with one of the account's passkeys, then adds this phone's own
+  /// copy, as the recovery code does. Throws [PasskeyCancelled] when the
+  /// person closes the prompt, [NoPrf] when the passkey can't make the
+  /// secret, and [NoMatchingPasskey] when the one chosen holds no copy.
+  Future<void> unlockWithPasskey() async {
+    final copies = await passkeyCopies();
+    final used = await _ref.read(passkeysProvider).ask([
+      for (final copy in copies) copy.credentialId!,
+    ]);
+    final copy = copies
+        .where((c) => _sameId(c.credentialId!, used.credentialId))
+        .firstOrNull;
+    if (copy == null) throw const NoMatchingPasskey();
+    _store.useForNow('${copy.id}.${used.secret}');
+    try {
+      await addThisDevice();
+    } finally {
+      _store.dropForNow();
+    }
+    _unlocked();
+  }
+
+  /// Makes a passkey and adds its copy of the key (FR-KEY-03). In Private
+  /// the request has to be unlocked already.
+  Future<void> addPasskey() async {
+    final me = await _ref.read(apiProvider).me.getMe();
+    final made = await _ref
+        .read(passkeysProvider)
+        .make(accountId: me.id!, name: me.email ?? 'Relentless');
+    await _api.postMeKeyCopies(
+      body: AddKeyCopyRequest(
+        kind: AddKeyCopyRequestKind.passkey,
+        label: 'Passkey',
+        secret: made.secret,
+        credentialId: made.credentialId,
+      ),
+    );
+  }
+
   /// Adds this phone's own copy and keeps it, replacing any it had. In
   /// Private the request has to be unlocked already.
   Future<void> addThisDevice() async {
@@ -175,6 +233,14 @@ String recoverySecret(String code) => _base64Url(
 
 String _base64Url(List<int> bytes) =>
     base64Url.encode(bytes).replaceAll('=', '');
+
+bool _sameId(String a, String b) =>
+    a.replaceAll('=', '') == b.replaceAll('=', '');
+
+/// The passkey chosen holds no copy of this account's key.
+class NoMatchingPasskey implements Exception {
+  const NoMatchingPasskey();
+}
 
 /// The account has no recovery code to unlock with.
 class NoRecoveryCode implements Exception {

@@ -17,6 +17,12 @@ import '../../ui/screen_background.dart';
 import '../../ui/section_label.dart';
 import '../lock/device_auth.dart';
 import 'key_unlock.dart';
+import 'passkeys.dart';
+
+/// Whether this phone can make a passkey.
+final _passkeysAvailableProvider = FutureProvider.autoDispose<bool>(
+  (ref) => ref.watch(passkeysProvider).available(),
+);
 
 /// The id of this phone's copy, to mark it in the list.
 final _thisCopyProvider = FutureProvider.autoDispose<String?>(
@@ -150,6 +156,16 @@ class _YourKeyScreenState extends ConsumerState<YourKeyScreen> {
               ),
               const Divider(height: 1),
             ],
+            if (ref.watch(_passkeysAvailableProvider).value ?? false) ...[
+              ListTile(
+                leading: const Icon(LucideIcons.keyRound),
+                title: Text(l10n.keyAddPasskey),
+                subtitle: Text(l10n.keyAddPasskeySubtitle),
+                enabled: !_busy,
+                onTap: _addPasskey,
+              ),
+              const Divider(height: 1),
+            ],
             ListTile(
               leading: const Icon(LucideIcons.fileKey),
               title: Text(l10n.keyNewRecovery),
@@ -253,6 +269,21 @@ class _YourKeyScreenState extends ConsumerState<YourKeyScreen> {
           content: Text(approved ? l10n.keyApproved : l10n.keyApproveNoMatch),
         ),
       );
+    });
+  }
+
+  Future<void> _addPasskey() async {
+    final l10n = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    await _run(() async {
+      try {
+        await _keys.addPasskey();
+        messenger.showSnackBar(SnackBar(content: Text(l10n.keyPasskeyAdded)));
+      } on PasskeyCancelled {
+        // Closed the prompt: nothing to say.
+      } on NoPrf {
+        messenger.showSnackBar(SnackBar(content: Text(l10n.keyPasskeyNoPrf)));
+      }
     });
   }
 

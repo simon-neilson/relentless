@@ -100,6 +100,41 @@ class KeysIntegrationTest extends IntegrationTest {
     }
 
     @Test
+    void aPasskeysCopyIsListedByItsCredentialAndOpensFromAnySession() {
+        TestUser user = consentedUser(api);
+        writeHealthNote(user, null);
+        byte[] prf = secret();
+        MvcTestResult added = api.post(
+                KEY + "/copies",
+                user.accessToken(),
+                Map.of(
+                        "kind",
+                        "PASSKEY",
+                        "label",
+                        "Passkey",
+                        "secret",
+                        encode(prf),
+                        "credentialId",
+                        "bWFkZS11cC1jcmVkZW50aWFs"));
+        assertThat(added).hasStatus(HttpStatus.CREATED);
+        UUID passkeyCopy = UUID.fromString(api.body(added).get("id").stringValue());
+        api.post(KEY + "/recovery-code", user.accessToken(), null);
+        assertThat(api.post(KEY + "/private", user.accessToken(), null)).hasStatusOk();
+
+        JsonNode passkey = api.body(api.get(KEY, user.accessToken()))
+                .get("copies")
+                .valueStream()
+                .filter(c -> c.get("kind").stringValue().equals("PASSKEY"))
+                .findFirst()
+                .orElseThrow();
+        assertThat(passkey.get("credentialId").stringValue()).isEqualTo("bWFkZS11cC1jcmVkZW50aWFs");
+
+        // A passkey isn't tied to a session: it opens on a device signed in afterwards.
+        TestUser elsewhere = signInAgain(user);
+        assertThat(note(readHealthNote(elsewhere, header(passkeyCopy, prf)))).isEqualTo(NOTE);
+    }
+
+    @Test
     void aDevicesCopyOpensOnlyForItsSessionAndGoesWhenItSignsOut() {
         TestUser user = consentedUser(api);
         writeHealthNote(user, null);
@@ -240,6 +275,23 @@ class KeysIntegrationTest extends IntegrationTest {
                 .hasStatus(HttpStatus.NO_CONTENT);
         assertThat(api.delete(KEY + "/copies/" + deviceCopy, user.accessToken(), null))
                 .hasStatus(HttpStatus.CONFLICT);
+    }
+
+    @Test
+    void androidIsToldWhichAppMayUseThisAddresssPasskeys() {
+        MvcTestResult result = api.get("/.well-known/assetlinks.json", null);
+
+        assertThat(result).hasStatusOk();
+        JsonNode statement = api.body(result).get(0);
+        assertThat(statement.get("relation").get(0).stringValue())
+                .isEqualTo("delegate_permission/common.get_login_creds");
+        assertThat(statement.get("target").get("package_name").stringValue()).isEqualTo("app.relentless");
+        assertThat(statement
+                        .get("target")
+                        .get("sha256_cert_fingerprints")
+                        .get(0)
+                        .stringValue())
+                .matches("([0-9A-F]{2}:){31}[0-9A-F]{2}");
     }
 
     @Test

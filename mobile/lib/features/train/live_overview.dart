@@ -12,8 +12,11 @@ import '../../ui/glass_card.dart';
 import '../../ui/gradient_button.dart';
 import '../../ui/gradient_text.dart';
 import 'exercise_picker.dart';
+import 'library_providers.dart';
 import 'live_exercise_card.dart';
 import 'live_session.dart';
+import 'live_timed.dart';
+import 'session_kinds_providers.dart';
 import 'set_feedback.dart';
 import 'set_quantities.dart';
 import 'train_format.dart';
@@ -21,6 +24,10 @@ import 'train_format.dart';
 /// The live session under the header (FR-TRN-08, FR-TRN-11): the volume to
 /// beat and pace, the exercise chips, the current exercise with every set
 /// beside last week's, and the exercise up next.
+///
+/// A session whose type records no weight, such as study or practice, shows
+/// its running time, its notes and any exercises of its own instead, with
+/// nothing about kg, volume or a first exercise to pick (FR-TRN-40).
 class LiveOverview extends ConsumerWidget {
   const LiveOverview({
     super.key,
@@ -44,6 +51,67 @@ class LiveOverview extends ConsumerWidget {
       exercises.isEmpty ? 0 : exercises.length - 1,
     );
     final next = index + 1 < exercises.length ? exercises[index + 1] : null;
+    final categories = ref.watch(sessionCategoriesProvider);
+    final weights = showsWeights(workout, categories);
+    if (weights == null) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    if (!weights) {
+      final typeId = workout.sessionTypeId;
+      final kind = kindOf(categories.value ?? const [], typeId);
+      // Exercises of this type in your library, to add any as you go.
+      final library = (ref.watch(exercisesProvider).value ?? const []).any(
+        (e) => typeId != null && e.sessionTypeId == typeId,
+      );
+      return ListView(
+        padding: const EdgeInsets.fromLTRB(
+          12,
+          10,
+          12,
+          120,
+        ).clearSystemBar(context),
+        children: [
+          TimedClockCard(workout: workout, kind: kind),
+          if (exercises.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            _ExerciseChips(
+              exercises: exercises,
+              selected: index,
+              sessionTypeId: typeId,
+              canAdd: library,
+            ),
+            const SizedBox(height: 10),
+            LiveExerciseCard(
+              state: state,
+              exercise: exercises[index],
+              onTimerFinish: onTimerFinish,
+            ),
+            if (next != null) ...[
+              const SizedBox(height: 10),
+              _UpNext(exercise: next),
+            ],
+          ],
+          const SizedBox(height: 10),
+          SessionNotesCard(
+            key: ValueKey(('notes', workout.id)),
+            notes: workout.notes ?? '',
+            onChanged: ref.read(liveSessionProvider.notifier).setNotes,
+          ),
+          if (exercises.isEmpty && library) ...[
+            const SizedBox(height: 4),
+            Center(
+              child: TextButton.icon(
+                key: const ValueKey('trainAddFromLibrary'),
+                icon: const Icon(LucideIcons.plus, size: 16),
+                label: Text(AppLocalizations.of(context).trainAddOwnExercise),
+                onPressed: () =>
+                    addExerciseToSession(context, ref, sessionTypeId: typeId),
+              ),
+            ),
+          ],
+        ],
+      );
+    }
     return ListView(
       padding: const EdgeInsets.fromLTRB(
         12,
@@ -265,10 +333,20 @@ class _Badge extends StatelessWidget {
 
 /// One chip per exercise, "Bench 2/4", to jump between them (FR-TRN-08).
 class _ExerciseChips extends ConsumerWidget {
-  const _ExerciseChips({required this.exercises, required this.selected});
+  const _ExerciseChips({
+    required this.exercises,
+    required this.selected,
+    this.sessionTypeId,
+    this.canAdd = true,
+  });
 
   final List<ExerciseView> exercises;
   final int selected;
+
+  /// For a session that records no weight: the add chip offers only your
+  /// exercises of its type, and shows only when there are some.
+  final String? sessionTypeId;
+  final bool canAdd;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -278,10 +356,12 @@ class _ExerciseChips extends ConsumerWidget {
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         // The last chip adds an exercise to this session (FR-TRN-28).
-        itemCount: exercises.length + 1,
+        itemCount: exercises.length + (canAdd ? 1 : 0),
         separatorBuilder: (_, _) => const SizedBox(width: 6),
         itemBuilder: (context, i) {
-          if (i == exercises.length) return const _AddExerciseChip();
+          if (i == exercises.length) {
+            return _AddExerciseChip(sessionTypeId: sessionTypeId);
+          }
           final e = exercises[i];
           final active = i == selected;
           // A finished exercise shows how it went against last time.
@@ -371,20 +451,26 @@ class _ExerciseChips extends ConsumerWidget {
 }
 
 /// Picks an exercise from the library and adds it to this session only
-/// (FR-TRN-28).
-Future<void> addExerciseToSession(BuildContext context, WidgetRef ref) async {
+/// (FR-TRN-28): any, or only those of [sessionTypeId].
+Future<void> addExerciseToSession(
+  BuildContext context,
+  WidgetRef ref, {
+  String? sessionTypeId,
+}) async {
   final picked = await showAppSheet<ExerciseItem>(
     context: context,
     isScrollControlled: true,
     backgroundColor: TokenColors.bgBase,
-    builder: (_) => const ExercisePicker(),
+    builder: (_) => ExercisePicker(sessionTypeId: sessionTypeId),
   );
   if (picked == null) return;
   ref.read(liveSessionProvider.notifier).addExercise(picked);
 }
 
 class _AddExerciseChip extends ConsumerWidget {
-  const _AddExerciseChip();
+  const _AddExerciseChip({this.sessionTypeId});
+
+  final String? sessionTypeId;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -396,7 +482,8 @@ class _AddExerciseChip extends ConsumerWidget {
       child: InkWell(
         key: const ValueKey('trainAddToSession'),
         borderRadius: BorderRadius.circular(22),
-        onTap: () => addExerciseToSession(context, ref),
+        onTap: () =>
+            addExerciseToSession(context, ref, sessionTypeId: sessionTypeId),
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 12),
           decoration: BoxDecoration(

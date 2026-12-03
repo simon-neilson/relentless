@@ -40,6 +40,7 @@ The owner chose the second, with the first as a later step.
 - A compromised running server could capture the keys of Private accounts used during the compromise. It can't reach anyone else's, and nothing at rest.
 - Losing every device, the passkey and the recovery code loses a Private account's data. The app says so before Private is turned on.
 - Passkeys are tied to the web address that made them (the relying party ID). A later custom domain needs WebAuthn related origins, or people re-add their passkey. The Android app needs a Digital Asset Links file served from that address.
+- A passkey copy's PRF salt is SHA-256 of `relentless key copy v1`, the same on the phone and the web, so one passkey opens the key on both. The server keeps no passkey public key and checks no signature: only the passkey can make the secret, so holding it is the proof.
 - Passkey PRF support varies: Google Password Manager and iCloud Keychain (iOS 18.4 and later) support it; some managers don't. Approving from another device and the recovery code cover the rest.
 - Bring-your-own-AI keys are stored with the account's data key, so in Private even a person's own API key can't be read at rest.
 - The local-first option stays open: data is already encrypted per account, so a later tier could move the engine to the device without changing storage.

@@ -225,6 +225,11 @@ relentless:
       seal-values: ${SEAL_HEALTH_VALUES:false}
       # With seal-values on, encrypt every Standard account's waiting values at start (FR-KEY-14).
       sweep-on-start: true
+      # The phone app that may use passkeys made for this address (FR-KEY-03), and the SHA-256 of
+      # the key each published APK is signed with (the release notes show it), comma separated.
+      # Public, not secrets.
+      android-package: app.relentless
+      android-signing-keys: 95:E2:2B:79:1F:F0:D6:8A:E8:78:12:12:A4:16:7C:6A:78:55:99:9E:0A:82:5A:5A:F5:B4:EE:D9:67:E3:9B:92
 
   anthropic:
     api-key: ${ANTHROPIC_API_KEY:}

@@ -17,6 +17,7 @@ import '../../ui/screen_background.dart';
 import '../auth/session.dart';
 import 'device_key.dart';
 import 'key_unlock.dart';
+import 'passkeys.dart';
 
 /// Covers the app while a Private account's data is locked on this phone
 /// (FR-KEY-04), until the phone has a copy of the key of its own (FR-KEY-05).
@@ -51,10 +52,18 @@ class KeyLockGate extends ConsumerWidget {
 
 enum _Step { choose, approving, expired, recovery }
 
-/// The ways to unlock a new phone, in the spec's order (FR-KEY-05): approve
-/// from another device, or the recovery code.
-// INTEGRATION(passkey): offer "Use your passkey" first once passkey copies
-// are built (slice 4c).
+/// Whether to offer a passkey first on the unlock screen.
+final _offersPasskeyProvider = FutureProvider.autoDispose<bool>((ref) async {
+  try {
+    return await ref.watch(keyUnlockerProvider).offersPasskey();
+  } on Object {
+    return false;
+  }
+});
+
+/// The ways to unlock a new phone, in the spec's order (FR-KEY-05): a passkey
+/// when the account has one, approving from another device, or the recovery
+/// code.
 class UnlockKeyScreen extends ConsumerStatefulWidget {
   const UnlockKeyScreen({super.key});
 
@@ -115,6 +124,33 @@ class _UnlockKeyScreenState extends ConsumerState<UnlockKeyScreen> {
       }
     } on Object {
       // Asked again at the next tick: the phone may be offline for a moment.
+    }
+  }
+
+  Future<void> _usePasskey() async {
+    final l10n = AppLocalizations.of(context);
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await _unlocker.unlockWithPasskey();
+    } on PasskeyCancelled {
+      // Closed the prompt: the choices stay.
+    } on NoMatchingPasskey {
+      if (mounted) setState(() => _error = l10n.keyPasskeyNoMatch);
+    } on NoPrf {
+      if (mounted) setState(() => _error = l10n.keyPasskeyCantUnlock);
+    } on Object catch (error) {
+      if (mounted) {
+        setState(
+          () => _error = ApiProblem.from(error).status == 423
+              ? l10n.keyPasskeyCantUnlock
+              : _message(error),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
     }
   }
 
@@ -223,11 +259,23 @@ class _UnlockKeyScreenState extends ConsumerState<UnlockKeyScreen> {
   }
 
   List<Widget> _choose(AppLocalizations l10n) => [
-    GradientButton(
-      label: l10n.keyApproveFromOther,
-      busy: _busy,
-      onPressed: _startApproval,
-    ),
+    if (ref.watch(_offersPasskeyProvider).value ?? false) ...[
+      GradientButton(
+        label: l10n.keyUsePasskey,
+        busy: _busy,
+        onPressed: _usePasskey,
+      ),
+      const SizedBox(height: TokenSpace.s12),
+      OutlinedButton(
+        onPressed: _busy ? null : _startApproval,
+        child: Text(l10n.keyApproveFromOther),
+      ),
+    ] else
+      GradientButton(
+        label: l10n.keyApproveFromOther,
+        busy: _busy,
+        onPressed: _startApproval,
+      ),
     const SizedBox(height: TokenSpace.s12),
     OutlinedButton(
       onPressed: _busy
