@@ -18,6 +18,7 @@ import {
   useTodayLayout,
 } from './data';
 import { RecapTodayCard } from '../recap/RecapTodayCard';
+import { ComingUpCard } from './ComingUpCard';
 import { Timeline } from './Timeline';
 import styles from './Today.module.css';
 
@@ -109,6 +110,8 @@ export default function TodayPage() {
           {showGoals && (
             <GoalsCard key={date} goals={goalsShown} date={date} line={goals.data?.line} isToday={isToday} />
           )}
+          {/* Dates from your calendars, never sessions (FR-SRC-08). */}
+          {isToday && <ComingUpCard />}
           {cards.map((key) => {
             switch (key) {
               case 'budget':

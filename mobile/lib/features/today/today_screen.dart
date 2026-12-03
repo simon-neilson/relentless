@@ -29,6 +29,8 @@ import '../recap/recap_today_card.dart';
 import '../shell/tab_page.dart';
 import 'budget_card.dart';
 import 'add_what_you_do_card.dart';
+import 'coming_up_card.dart';
+import '../settings/calendar/calendar_feeds.dart';
 import 'getting_started_card.dart';
 import 'today_more_cards.dart';
 import 'goals_card.dart';
@@ -108,6 +110,7 @@ class TodayScreen extends ConsumerWidget {
           ref.invalidate(dayStatsProvider(date));
           ref.invalidate(dayEntriesProvider(date));
           ref.invalidate(goalsProvider(date));
+          ref.invalidate(comingUpProvider);
           ref.invalidate(dayTilesProvider(tiles));
           await ref.read(dayStatsProvider(date).future);
         },
@@ -181,6 +184,8 @@ class TodayScreen extends ConsumerWidget {
       ?goalsCard,
       // What's waiting on an answer, under Your goals (FR-TRD-16).
       if (goalsLayout && !isPast) ToCheckCard(date: date),
+      // Dates from your calendars, never sessions (FR-SRC-08).
+      if (!isPast) const ComingUpCard(),
       for (final key in cards)
         ...switch (key) {
           'energy' => [

@@ -12,7 +12,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import java.util.UUID;
-import org.springframework.http.ResponseEntity;
+import org.springframework.http.HttpStatus;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -21,6 +21,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
@@ -84,8 +85,8 @@ class CalendarFeedsController {
 
     @PutMapping("/api/v1/coming-up/{id}/hidden")
     @Operation(operationId = "hideComingUp", summary = "Hide an item, or show it again")
-    ResponseEntity<Void> hide(CurrentUser user, @PathVariable UUID id, @RequestBody HideComingUpRequest body) {
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void hide(CurrentUser user, @PathVariable UUID id, @RequestBody HideComingUpRequest body) {
         service.hide(user.id(), id, body.hidden());
-        return ResponseEntity.noContent().build();
     }
 }

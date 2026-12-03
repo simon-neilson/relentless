@@ -196,6 +196,11 @@ abstract final class AppRoutes {
   static String source(String key) => '$sources/$key';
   static String sourceApps(String key) => '$sources/$key/apps';
 
+  /// Calendar feeds: calendars whose dates show as Coming up (FR-SRC-08).
+  static const calendarFeeds = '/settings/calendar-feeds';
+  static const calendarFeedAdd = '$calendarFeeds/add';
+  static String calendarFeed(String id) => '$calendarFeeds/$id';
+
   /// Connection health: the server, what's behind it, and sync (FR-SET-05).
   static const connectionHealth = '/settings/connection-health';
 

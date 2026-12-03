@@ -287,7 +287,7 @@ class CalendarFeedsClient {
           if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
         'Accept': "application/json",
       },
-      validateStatus: (status) => status != null && (status == 200),
+      validateStatus: (status) => status != null && (status == 204),
     );
     await _transport.request<dynamic>(
       "/api/v1/coming-up/" + Uri.encodeComponent(id) + "/hidden",
