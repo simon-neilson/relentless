@@ -10,6 +10,7 @@ import '../../l10n/app_localizations.dart';
 import '../../routing/app_routes.dart';
 import '../../theme/tokens.g.dart';
 import '../../ui/metric_tile.dart';
+import '../../ui/normal_band.dart';
 import '../../ui/section_label.dart';
 import '../health_connect/sync/device_data_changed.dart';
 import '../log/day_data.dart';
@@ -17,6 +18,7 @@ import '../stats/show_working.dart';
 import '../stats/stats_format.dart';
 import '../train/session_kinds_providers.dart';
 import '../trends/trends_data.dart';
+import 'goals_data.dart';
 import 'today_more_cards.dart';
 
 /// The groups the metrics that can go on Today are listed in (FR-TRD-09).
@@ -177,6 +179,98 @@ final dayTilesProvider = StreamProvider.autoDispose
 /// settings/defaults.yml: the adult guideline of 150 minutes a week.
 const defaultWeeklyActiveMinutes = 150;
 
+/// Your normal for each of a day's metrics (FR-TRD-13), for the tiles in the
+/// Goals layout. Metrics without enough days are left out.
+final normalsProvider = StreamProvider.autoDispose
+    .family<MetricNormals, ({String date, String metrics})>((ref, query) {
+      ref
+        ..watch(entriesChangedProvider)
+        ..watch(deviceDataChangedProvider);
+      final stats = ref.watch(apiProvider).stats;
+      return cachedThenFresh(
+        ref,
+        'today.normals.${query.date}.${query.metrics}',
+        fetch: () => stats.getStatsNormal(
+          date: query.date,
+          metrics: query.metrics.split(','),
+        ),
+        encode: (value) => value.toJson(),
+        decode: (json) => MetricNormals.fromJson((json! as Map).cast()),
+      );
+    }, retry: (_, _) => null);
+
+/// Your normal for a metric as the tiles use it (FR-TRD-13): the band, and
+/// the scale it sits on.
+typedef YourNormal = ({
+  String metric,
+  String? unit,
+  double low,
+  double high,
+  double lowest,
+  double highest,
+});
+
+/// [normal] as the tiles use it; null when the server left a figure out.
+YourNormal? yourNormal(MetricNormal normal) {
+  final MetricNormal(:metric, :low, :high, :lowest, :highest) = normal;
+  if (metric == null ||
+      low == null ||
+      high == null ||
+      lowest == null ||
+      highest == null) {
+    return null;
+  }
+  return (
+    metric: metric,
+    unit: normal.unit,
+    low: low.toDouble(),
+    high: high.toDouble(),
+    lowest: lowest.toDouble(),
+    highest: highest.toDouble(),
+  );
+}
+
+/// What screen readers hear for your normal: "56 bpm, inside your normal of
+/// 52 to 60" (DESIGN.md §6 `NormalBand`).
+String normalSemantics(
+  AppLocalizations l10n,
+  String metric,
+  YourNormal normal,
+  double value,
+) {
+  String say(num v) {
+    final f = tileFigure(l10n, metric, v, normal.unit);
+    return f.unit == null ? f.value : '${f.value} ${f.unit}';
+  }
+
+  final low = tileFigure(l10n, metric, normal.low, normal.unit).value;
+  final high = tileFigure(l10n, metric, normal.high, normal.unit).value;
+  if (value > normal.high) return l10n.normalAbove(say(value), low, high);
+  if (value < normal.low) return l10n.normalBelow(say(value), low, high);
+  return l10n.normalInside(say(value), low, high);
+}
+
+/// Whether [value] sits on a goal's wrong side of [normal]: above it for an
+/// at-most goal, below it for an at-least one (FR-TRD-13). Being outside
+/// your normal is otherwise no fault.
+bool normalWrongSide(
+  YourNormal normal,
+  double value,
+  List<GoalProgress> goals,
+) {
+  for (final goal in goals) {
+    if (goal.metric != normal.metric) continue;
+    switch (goal.comparator) {
+      case GoalProgressComparator.atMost when value > normal.high:
+      case GoalProgressComparator.atLeast when value < normal.low:
+        return true;
+      default:
+        break;
+    }
+  }
+  return false;
+}
+
 /// The week's active minutes the Active minutes tile is shown against
 /// (`activity.weeklyActiveMinutes`, FR-ACT-06). Until the settings load, or
 /// offline, it's the published default.
@@ -235,7 +329,12 @@ class MetricsCard extends ConsumerWidget {
     required this.metrics,
     required this.refreshingSteps,
     required this.onStepsTap,
+    this.showNormal = false,
   });
+
+  /// Shows your normal under each figure that has one (FR-TRD-13), in the
+  /// Goals layout.
+  final bool showNormal;
 
   /// The day, as the API writes it.
   final String date;
@@ -262,6 +361,22 @@ class MetricsCard extends ConsumerWidget {
     final names = {
       for (final m in todayMetricCatalog(l10n, const [])) m.metric: m.label,
     };
+    final normalList = showNormal
+        ? ref
+                  .watch(
+                    normalsProvider((date: date, metrics: metrics.join(','))),
+                  )
+                  .value
+                  ?.normals ??
+              const <MetricNormal>[]
+        : const <MetricNormal>[];
+    final normals = {
+      for (final normal in normalList.map(yourNormal).nonNulls)
+        normal.metric: normal,
+    };
+    final goals = showNormal
+        ? ref.watch(goalsProvider(date)).value?.goals ?? const <GoalProgress>[]
+        : const <GoalProgress>[];
     final on = ApiDate.parse(date);
     final weeklyActiveMinutes =
         ref.watch(weeklyActiveMinutesProvider).value ??
@@ -309,14 +424,27 @@ class MetricsCard extends ConsumerWidget {
                 ),
         _ => () => context.push(AppRoutes.trendsMetric(metric)),
       };
-      // INTEGRATION(stats): with your normal for the metric (FR-TRD-13), a
-      // NormalBand (ui/normal_band.dart) takes the note's place.
+      final normal = normals[metric];
+      final shown = t?.value?.toDouble();
+      final band = normal == null || shown == null || refreshingSteps
+          ? null
+          : NormalBand(
+              key: ValueKey('normal-$metric'),
+              low: normal.low,
+              high: normal.high,
+              value: shown,
+              from: normal.lowest,
+              to: normal.highest,
+              wrongSide: normalWrongSide(normal, shown, goals),
+              semanticsLabel: normalSemantics(l10n, metric, normal, shown),
+            );
       return MetricTile(
         key: ValueKey('tile-$metric'),
         label: names[metric] ?? t?.label ?? metric,
         value: figure.value,
         unit: figure.unit,
         note: note,
+        footer: band,
         onTap: onTap,
       );
     }

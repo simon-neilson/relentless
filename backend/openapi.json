@@ -10430,6 +10430,69 @@
         },
         "type": "object"
       },
+      "MetricNormal": {
+        "properties": {
+          "days": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "high": {
+            "format": "double",
+            "type": "number"
+          },
+          "highest": {
+            "format": "double",
+            "type": "number"
+          },
+          "label": {
+            "type": "string"
+          },
+          "low": {
+            "format": "double",
+            "type": "number"
+          },
+          "lowest": {
+            "format": "double",
+            "type": "number"
+          },
+          "median": {
+            "format": "double",
+            "type": "number"
+          },
+          "metric": {
+            "type": "string"
+          },
+          "unit": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "value": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "MetricNormals": {
+        "properties": {
+          "date": {
+            "format": "date",
+            "type": "string"
+          },
+          "normals": {
+            "items": {
+              "$ref": "#/components/schemas/MetricNormal"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
       "MetricsWithData": {
         "properties": {
           "metrics": {
@@ -27735,6 +27798,51 @@
           }
         },
         "summary": "Show the working for a calculated figure",
+        "tags": [
+          "Stats"
+        ]
+      }
+    },
+    "/api/v1/stats/normal": {
+      "get": {
+        "description": "The middle half (25th to 75th percentile) of the person's own daily figures over the stats.normalDays days before the date, for each metric with data on at least stats.normalMinDays of them. Others are left out. At most 20.",
+        "operationId": "getNormals",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "date",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Such as activity.steps, sleep.duration or heart.resting",
+            "in": "query",
+            "name": "metrics",
+            "required": true,
+            "schema": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MetricNormals"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Your normal for each metric on a day (FR-TRD-13)",
         "tags": [
           "Stats"
         ]

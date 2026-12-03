@@ -262,4 +262,30 @@ public final class StatsApi {
 
     /** Today's metric tiles for a day, in the order asked for; unknown metrics are left out. */
     public record DayTiles(LocalDate date, List<DayTile> tiles) {}
+
+    /**
+     * A metric's normal (FR-TRD-13): the middle half of the person's own daily figures over the
+     * days before the shown day.
+     *
+     * @param low the 25th percentile
+     * @param high the 75th percentile
+     * @param days the days with data it was worked out from
+     * @param value the shown day's figure; null with none yet
+     * @param lowest the scale's start: the lowest of those days and the shown day
+     * @param highest the scale's end
+     */
+    public record MetricNormal(
+            String metric,
+            String label,
+            @Schema(nullable = true) String unit,
+            double low,
+            double high,
+            double median,
+            int days,
+            @Schema(nullable = true) Double value,
+            double lowest,
+            double highest) {}
+
+    /** The normals for a day, in the order asked for; metrics without one are left out. */
+    public record MetricNormals(LocalDate date, List<MetricNormal> normals) {}
 }

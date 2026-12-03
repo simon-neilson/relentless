@@ -17,6 +17,7 @@ import '../../ui/section_label.dart';
 import '../../ui/segmented.dart';
 import '../../ui/session_icons.dart';
 import '../goals/past_goals.dart';
+import '../goals/week_strip.dart';
 import '../health_connect/sync/health_sync_controller.dart';
 import '../log/log_features.dart';
 import '../shell/tab_page.dart';
@@ -64,8 +65,9 @@ class _TrendsScreenState extends ConsumerState<TrendsScreen> {
         title: widget.asGoals ? l10n.tabGoals : l10n.tabTrends,
         children: [
           if (widget.asGoals) ...[
-            // INTEGRATION(goals-tab): the 7-day ring strip above the goals,
-            // and a card per goal with its sparkline (FR-GOAL-15).
+            // INTEGRATION(goals-tab): a card per goal with its sparkline
+            // (FR-GOAL-15).
+            if (GoalsSection.goalsOf(ref) != null) const GoalWeekStrip(),
             GoalsSection.goalsOf(ref) == null
                 ? const _NoGoals()
                 : const GoalsSection(),
