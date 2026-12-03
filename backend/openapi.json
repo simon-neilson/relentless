@@ -1831,6 +1831,20 @@
           "reps": {
             "format": "int32",
             "type": "integer"
+          },
+          "setId": {
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "workoutId": {
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
           }
         },
         "type": "object"
@@ -6067,6 +6081,23 @@
         },
         "type": "object"
       },
+      "DismissDuplicatesRequest": {
+        "properties": {
+          "exerciseIds": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 20,
+            "minItems": 2,
+            "type": "array"
+          }
+        },
+        "required": [
+          "exerciseIds"
+        ],
+        "type": "object"
+      },
       "DismissSuggestionRequest": {
         "properties": {
           "figure": {
@@ -7324,6 +7355,18 @@
         },
         "type": "object"
       },
+      "ExerciseMergeResult": {
+        "properties": {
+          "exercise": {
+            "$ref": "#/components/schemas/ExerciseItem"
+          },
+          "mergeId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "ExerciseMuscleItem": {
         "properties": {
           "groupKey": {
@@ -7443,9 +7486,27 @@
               "null"
             ]
           },
+          "bestE1rmSet": {
+            "$ref": "#/components/schemas/BestSet",
+            "type": "null"
+          },
           "bestVolume": {
             "type": [
               "number",
+              "null"
+            ]
+          },
+          "bestVolumeOn": {
+            "format": "date",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "bestVolumeWorkoutId": {
+            "format": "uuid",
+            "type": [
+              "string",
               "null"
             ]
           },
@@ -7454,6 +7515,10 @@
               "number",
               "null"
             ]
+          },
+          "heaviestSet": {
+            "$ref": "#/components/schemas/BestSet",
+            "type": "null"
           },
           "mostRepsAtLoad": {
             "items": {
@@ -7484,6 +7549,21 @@
           },
           "name": {
             "type": "string"
+          },
+          "quantities": {
+            "items": {
+              "enum": [
+                "WEIGHT",
+                "REPS",
+                "TIME",
+                "DISTANCE",
+                "COUNT",
+                "NUMBER",
+                "DONE"
+              ],
+              "type": "string"
+            },
+            "type": "array"
           },
           "records": {
             "$ref": "#/components/schemas/ExerciseRecords"
@@ -7523,7 +7603,7 @@
           },
           "sets": {
             "items": {
-              "$ref": "#/components/schemas/GridSet"
+              "$ref": "#/components/schemas/HistorySet"
             },
             "type": "array"
           },
@@ -7543,6 +7623,52 @@
           "workoutId": {
             "format": "uuid",
             "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ExerciseSummaries": {
+        "properties": {
+          "exercises": {
+            "items": {
+              "$ref": "#/components/schemas/ExerciseSummary"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "ExerciseSummary": {
+        "properties": {
+          "exerciseId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "firstDone": {
+            "format": "date",
+            "type": "string"
+          },
+          "heaviestLoad": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "lastBest": {
+            "$ref": "#/components/schemas/BestSet",
+            "type": "null"
+          },
+          "lastDone": {
+            "format": "date",
+            "type": "string"
+          },
+          "sessions": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "sets": {
+            "format": "int32",
+            "type": "integer"
           }
         },
         "type": "object"
@@ -9642,6 +9768,76 @@
               "$ref": "#/components/schemas/ChangesetView"
             },
             "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "HistorySet": {
+        "properties": {
+          "count": {
+            "format": "int32",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "distanceMeters": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "durationSeconds": {
+            "format": "int32",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "WARMUP",
+              "WORKING",
+              "DROP"
+            ],
+            "type": "string"
+          },
+          "loadCounted": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "loadEntered": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "reps": {
+            "format": "int32",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "setNo": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "value": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "workoutExerciseId": {
+            "format": "uuid",
+            "type": "string"
           }
         },
         "type": "object"
@@ -14700,6 +14896,20 @@
           "reps": {
             "format": "int32",
             "type": "integer"
+          },
+          "setId": {
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "workoutId": {
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
           }
         },
         "type": "object"
@@ -25184,6 +25394,31 @@
         ]
       }
     },
+    "/api/v1/exercises/duplicates/dismiss": {
+      "post": {
+        "description": "The group isn't offered as likely duplicates again.",
+        "operationId": "dismissExerciseDuplicates",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DismissDuplicatesRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "summary": "Mark likely duplicates as not the same",
+        "tags": [
+          "Training"
+        ]
+      }
+    },
     "/api/v1/exercises/import": {
       "post": {
         "description": "Names already in your library are matched. New ones carry the coach's proposal for equipment, muscles, weight rule and step, to review.",
@@ -25211,6 +25446,39 @@
           }
         },
         "summary": "Add the exercises named in your gym log",
+        "tags": [
+          "Training"
+        ]
+      }
+    },
+    "/api/v1/exercises/merges/{mergeId}/undo": {
+      "post": {
+        "description": "What the merge moved goes back, the names it added come off, and the duplicate is restored.",
+        "operationId": "undoExerciseMerge",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "mergeId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExerciseItem"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Undo a merge",
         "tags": [
           "Training"
         ]
@@ -25350,7 +25618,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ExerciseItem"
+                  "$ref": "#/components/schemas/ExerciseMergeResult"
                 }
               }
             },
@@ -30707,6 +30975,28 @@
           }
         },
         "summary": "A session as it would start now, without starting it",
+        "tags": [
+          "Training"
+        ]
+      }
+    },
+    "/api/v1/training/reports/exercises": {
+      "get": {
+        "description": "Latest first. Only exercises with a set in a finished session (FR-TRN-47).",
+        "operationId": "getExerciseSummaries",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExerciseSummaries"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Each exercise done: sessions, sets, first and last day, best set last time, heaviest",
         "tags": [
           "Training"
         ]

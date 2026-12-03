@@ -230,8 +230,9 @@ class ExerciseLibraryIntegrationTest extends IntegrationTest {
                 .get("id")
                 .stringValue();
 
-        JsonNode kept =
+        JsonNode result =
                 api.body(api.post(EXERCISES + "/" + duplicate + "/merge", user.accessToken(), Map.of("intoId", keep)));
+        JsonNode kept = result.get("exercise");
 
         assertThat(kept.get("aliases").valueStream().map(JsonNode::stringValue))
                 .containsExactly("Uni bench", "One-arm bench");
@@ -241,6 +242,19 @@ class ExerciseLibraryIntegrationTest extends IntegrationTest {
         assertThat(merged.get("archivedAt").isNull()).isFalse();
         assertThat(api.post(EXERCISES + "/" + keep + "/merge", user.accessToken(), Map.of("intoId", keep)))
                 .hasStatus(HttpStatus.UNPROCESSABLE_CONTENT);
+
+        // Undo puts both back as they were (D61), once.
+        String undo = EXERCISES + "/merges/" + result.get("mergeId").stringValue() + "/undo";
+        JsonNode restored = api.body(api.post(undo, user.accessToken(), Map.of()));
+        assertThat(restored.get("id").stringValue()).isEqualTo(duplicate);
+        assertThat(restored.get("archivedAt").isNull()).isTrue();
+        assertThat(restored.get("mergedIntoId").isNull()).isTrue();
+        assertThat(api.body(api.get(EXERCISES + "/" + keep, user.accessToken()))
+                        .get("aliases")
+                        .isEmpty())
+                .isTrue();
+        assertThat(names(user, "")).containsExactly("Uni bench", "Unilateral Bench Machine");
+        assertThat(api.post(undo, user.accessToken(), Map.of())).hasStatus(HttpStatus.CONFLICT);
     }
 
     @Test

@@ -26,11 +26,16 @@ import 'models/create_exercise_request.dart'
 import 'models/current_block_interview_response.dart'
     as models
     show CurrentBlockInterviewResponse;
+import 'models/dismiss_duplicates_request.dart'
+    as models
+    show DismissDuplicatesRequest;
 import 'models/exercise_duplicates_response.dart'
     as models
     show ExerciseDuplicatesResponse;
 import 'models/exercise_item.dart' as models show ExerciseItem;
+import 'models/exercise_merge_result.dart' as models show ExerciseMergeResult;
 import 'models/exercise_report.dart' as models show ExerciseReport;
+import 'models/exercise_summaries.dart' as models show ExerciseSummaries;
 import 'models/exercises_response.dart' as models show ExercisesResponse;
 import 'models/finish_workout_request.dart' as models show FinishWorkoutRequest;
 import 'models/get_api_v1_exercises_equipment.dart'
@@ -970,6 +975,46 @@ class TrainingClient {
     );
   }
 
+  /// Mark likely duplicates as not the same
+  ///
+  /// The group isn't offered as likely duplicates again.
+  Future<void> postExercisesDuplicatesDismiss({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "http://localhost", "description": "Generated server url"},
+      ],
+      "openapi.security": [
+        {"bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "bearer": {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required models.DismissDuplicatesRequest body,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "POST",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "application/json",
+      headers: {
+        for (final entry
+            in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+      },
+      validateStatus: (status) => status != null && (status == 204),
+    );
+    await _transport.request<dynamic>(
+      "/api/v1/exercises/duplicates/dismiss",
+      options: _options,
+      data: convert.jsonEncode(body),
+      cancelToken: cancelToken,
+    );
+  }
+
   /// Add the exercises named in your gym log
   ///
   /// Names already in your library are matched. New ones carry the coach's proposal for equipment, muscles, weight rule and step, to review.
@@ -1011,6 +1056,43 @@ class TrainingClient {
     return models.ImportExercisesResponse.fromJson(
       response.data as Map<String, Object?>,
     );
+  }
+
+  /// Undo a merge
+  ///
+  /// What the merge moved goes back, the names it added come off, and the duplicate is restored.
+  Future<models.ExerciseItem> postExercisesMergesByMergeIdUndo({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "http://localhost", "description": "Generated server url"},
+      ],
+      "openapi.security": [
+        {"bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "bearer": {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String mergeId,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(mergeId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "POST",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/exercises/merges/" + Uri.encodeComponent(mergeId) + "/undo",
+      options: _options,
+      cancelToken: cancelToken,
+    );
+    return models.ExerciseItem.fromJson(response.data as Map<String, Object?>);
   }
 
   /// One exercise
@@ -1135,7 +1217,7 @@ class TrainingClient {
   /// Merge a duplicate into another exercise
   ///
   /// Its history moves to the exercise kept, its name becomes an alias there, and it is archived.
-  Future<models.ExerciseItem> postExercisesByIdMerge({
+  Future<models.ExerciseMergeResult> postExercisesByIdMerge({
     Map<String, Object?> extra = const {
       "openapi.servers": [
         {"url": "http://localhost", "description": "Generated server url"},
@@ -1174,7 +1256,9 @@ class TrainingClient {
       data: convert.jsonEncode(body),
       cancelToken: cancelToken,
     );
-    return models.ExerciseItem.fromJson(response.data as Map<String, Object?>);
+    return models.ExerciseMergeResult.fromJson(
+      response.data as Map<String, Object?>,
+    );
   }
 
   /// Bring an archived exercise back
@@ -1553,6 +1637,41 @@ class TrainingClient {
       cancelToken: cancelToken,
     );
     return models.WorkoutView.fromJson(response.data as Map<String, Object?>);
+  }
+
+  /// Each exercise done: sessions, sets, first and last day, best set last time, heaviest
+  ///
+  /// Latest first. Only exercises with a set in a finished session (FR-TRN-47).
+  Future<models.ExerciseSummaries> getTrainingReportsExercises({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "http://localhost", "description": "Generated server url"},
+      ],
+      "openapi.security": [
+        {"bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "bearer": {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/training/reports/exercises",
+      options: _options,
+      cancelToken: cancelToken,
+    );
+    return models.ExerciseSummaries.fromJson(
+      response.data as Map<String, Object?>,
+    );
   }
 
   /// An exercise over time: weight, estimated one-rep max, volume, best sets, records, stalls

@@ -7,6 +7,7 @@ import '../../api/api_problem.dart';
 import '../../api/api_providers.dart';
 import '../../api/generated/relentless_api.dart';
 import '../../l10n/app_localizations.dart';
+import '../../routing/app_routes.dart';
 import '../../theme/tokens.g.dart';
 import '../../ui/bottom_insets.dart';
 import '../../ui/error_message.dart';
@@ -117,7 +118,7 @@ class _BlockGridScreenState extends ConsumerState<BlockGridScreen> {
                       _NameCell(
                         row: r,
                         onTap: r.session == null
-                            ? null
+                            ? _openExercise(context, r.exercise!)
                             : () => setState(() {
                                 final id = r.session!.sessionTemplateId ?? '';
                                 _open.contains(id)
@@ -221,8 +222,16 @@ class _BlockGridScreenState extends ConsumerState<BlockGridScreen> {
       volume: cell?.volume,
       percent: cell?.percentChange,
       note: sets.isEmpty ? null : sets,
+      onTap: _openExercise(context, e),
     );
   }
+
+  /// An exercise's row and its weeks open its page, where every set can be
+  /// changed (FR-TRN-47, FR-TRN-48).
+  VoidCallback? _openExercise(BuildContext context, GridExercise e) =>
+      e.exerciseId == null
+      ? null
+      : () => context.push(AppRoutes.trainExercise(e.exerciseId!));
 }
 
 class _Row {
@@ -328,12 +337,19 @@ class _NameCell extends StatelessWidget {
 /// A volume with its change, shaded: blue up, amber down, with ▲ and ▼ so
 /// colour is never the only signal.
 class _ValueCell extends StatelessWidget {
-  const _ValueCell({this.volume, this.percent, this.note, this.bold = false});
+  const _ValueCell({
+    this.volume,
+    this.percent,
+    this.note,
+    this.bold = false,
+    this.onTap,
+  });
 
   final num? volume;
   final num? percent;
   final String? note;
   final bool bold;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -350,7 +366,7 @@ class _ValueCell extends StatelessWidget {
             alpha: (0.06 + (percent!.abs() / 120)).clamp(0.06, 0.28).toDouble(),
           )
         : Colors.transparent;
-    return Container(
+    final cell = Container(
       width: 92,
       height: _rowHeight,
       padding: const EdgeInsets.symmetric(horizontal: 8),
@@ -400,5 +416,6 @@ class _ValueCell extends StatelessWidget {
         ],
       ),
     );
+    return onTap == null ? cell : InkWell(onTap: onTap, child: cell);
   }
 }

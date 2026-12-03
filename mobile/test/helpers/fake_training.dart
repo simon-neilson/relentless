@@ -311,6 +311,40 @@ extension FakeLibrary on FakeBackend {
     }
     handlers['GET /api/v1/exercises/duplicates'] = (_) =>
         FakeBackend.json(200, {'groups': <Object?>[]});
+    // Each exercise's history at a glance (FR-TRN-47): the bench is done,
+    // the split squats not yet.
+    handlers['GET /api/v1/training/reports/exercises'] = (_) =>
+        FakeBackend.json(200, {
+          'exercises': [
+            {
+              'exerciseId': 'ex-bench',
+              'sessions': 2,
+              'sets': 2,
+              'firstDone': '2026-11-15',
+              'lastDone': '2026-11-22',
+              'lastBest': {
+                'loadEntered': 98.2,
+                'loadCounted': 98.2,
+                'reps': 7,
+                'occurredOn': '2026-11-22',
+                'setId': 'set-w2-1',
+                'workoutId': 'w-2',
+              },
+              'heaviestLoad': 108.2,
+            },
+          ],
+        });
+    handlers['GET /api/v1/training/reports/exercises/ex-bss'] = (_) =>
+        FakeBackend.json(200, {
+          'exerciseId': 'ex-bss',
+          'name': 'Bulgarian Split Squats (smith)',
+          'weightRule': 'AS_SHOWN',
+          'history': <Object?>[],
+          'bestSets': <Object?>[],
+          'quantities': ['WEIGHT', 'REPS'],
+          'records': {'mostRepsAtLoad': <Object?>[]},
+          'stallWeeks': 0,
+        });
     handlers['POST /api/v1/exercises'] = (request) => FakeBackend.json(201, {
       ...exercises.first,
       ...(request.body! as Map).cast<String, Object?>(),
@@ -591,7 +625,15 @@ extension FakeReports on FakeBackend {
               'sessionName': 'Push',
               'weekNo': 1,
               'sets': [
-                {'loadEntered': 108.2, 'reps': 5, 'kind': 'WORKING'},
+                {
+                  'id': 'set-w1-1',
+                  'workoutExerciseId': 'we-1',
+                  'setNo': 1,
+                  'loadEntered': 108.2,
+                  'loadCounted': 108.2,
+                  'reps': 5,
+                  'kind': 'WORKING',
+                },
               ],
               'topLoad': 108.2,
               'bestE1rm': 126.23,
@@ -603,7 +645,15 @@ extension FakeReports on FakeBackend {
               'sessionName': 'Push',
               'weekNo': 2,
               'sets': [
-                {'loadEntered': 98.2, 'reps': 7, 'kind': 'WORKING'},
+                {
+                  'id': 'set-w2-1',
+                  'workoutExerciseId': 'we-2',
+                  'setNo': 1,
+                  'loadEntered': 98.2,
+                  'loadCounted': 98.2,
+                  'reps': 7,
+                  'kind': 'WORKING',
+                },
               ],
               'topLoad': 98.2,
               'bestE1rm': 121.11,
@@ -611,12 +661,29 @@ extension FakeReports on FakeBackend {
             },
           ],
           'bestSets': <Object?>[],
+          'quantities': ['WEIGHT', 'REPS'],
           'records': {
             'heaviestLoad': 108.2,
+            'heaviestSet': {
+              'loadEntered': 108.2,
+              'loadCounted': 108.2,
+              'reps': 5,
+              'occurredOn': '2026-11-15',
+              'setId': 'set-w1-1',
+              'workoutId': 'w-1',
+            },
             'bestE1rm': 126.23,
             'bestVolume': 2382.4,
+            'bestVolumeWorkoutId': 'w-1',
+            'bestVolumeOn': '2026-11-15',
             'mostRepsAtLoad': [
-              {'load': 98.2, 'reps': 7, 'occurredOn': '2026-11-22'},
+              {
+                'load': 98.2,
+                'reps': 7,
+                'occurredOn': '2026-11-22',
+                'setId': 'set-w2-1',
+                'workoutId': 'w-2',
+              },
             ],
           },
           'stallWeeks': 1,

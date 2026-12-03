@@ -20,6 +20,7 @@ const UsagePage = lazy(() => import('./features/usage/UsagePage'));
 const EstimatesPage = lazy(() => import('./features/trends/EstimatesPage'));
 const BodyPhotosPage = lazy(() => import('./features/photos/BodyPhotosPage'));
 const LibrariesPage = lazy(() => import('./features/library/LibrariesPage'));
+const ExercisePage = lazy(() => import('./features/train/ExercisePage'));
 const ImportsPage = lazy(() => import('./features/imports/ImportsPage'));
 const DraftReviewPage = lazy(() => import('./features/imports/DraftReviewPage'));
 const ImportPage = lazy(() => import('./features/imports/ImportPage'));
@@ -79,6 +80,7 @@ const router = createBrowserRouter([
               { path: 'you/coach', element: <ContextPage /> },
               { path: 'you/coach/:sectionId', element: <ContextPage /> },
               { path: 'you/libraries', element: <LibrariesPage /> },
+              { path: 'you/libraries/exercises/:id', element: <ExercisePage /> },
               { path: 'you/imports', element: <ImportsPage /> },
               { path: 'you/imports/drafts/:draftId', element: <DraftReviewPage /> },
               { path: 'you/imports/:importId', element: <ImportPage /> },

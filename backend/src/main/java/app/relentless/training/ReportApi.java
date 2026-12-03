@@ -1,5 +1,6 @@
 package app.relentless.training;
 
+import app.relentless.sessions.SessionCatalog.SetRecord;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -93,6 +94,7 @@ public final class ReportApi {
             UUID exerciseId,
             String name,
             WeightRule weightRule,
+            List<SetRecord> quantities,
             List<ExerciseSession> history,
             List<BestSet> bestSets,
             ExerciseRecords records,
@@ -101,6 +103,7 @@ public final class ReportApi {
     /**
      * One session's work on the exercise, oldest first.
      *
+     * @param sets every set done, warm-ups included, so each can be opened and changed (FR-TRN-48)
      * @param topLoad the heaviest counted load
      * @param bestE1rm the best estimated one-rep max (Epley); null if every set was above
      *     {@code training.e1rmMaxReps}
@@ -110,26 +113,86 @@ public final class ReportApi {
             LocalDate occurredOn,
             String sessionName,
             @Schema(nullable = true) Integer weekNo,
-            List<GridSet> sets,
+            List<HistorySet> sets,
             BigDecimal topLoad,
             @Schema(nullable = true) BigDecimal bestE1rm,
             BigDecimal volume) {}
 
+    /**
+     * A set done, as an exercise's history shows it (FR-TRN-47). The figures it doesn't record are
+     * null (FR-TRN-40).
+     */
+    public record HistorySet(
+            UUID id,
+            UUID workoutExerciseId,
+            int setNo,
+            SetKind kind,
+            @Schema(nullable = true) BigDecimal loadEntered,
+            @Schema(nullable = true) BigDecimal loadCounted,
+            @Schema(nullable = true) Integer reps,
+            @Schema(nullable = true) Integer durationSeconds,
+            @Schema(nullable = true) BigDecimal distanceMeters,
+            @Schema(nullable = true) Integer count,
+            @Schema(nullable = true) BigDecimal value) {}
+
+    /**
+     * A set of weight and reps, with where it was done so it can be opened (FR-TRN-48).
+     *
+     * @param setId the set; null only for sets reported before ids were given
+     */
     public record BestSet(
             LocalDate occurredOn,
             BigDecimal loadEntered,
             BigDecimal loadCounted,
             int reps,
-            @Schema(nullable = true) BigDecimal e1rm) {}
+            @Schema(nullable = true) BigDecimal e1rm,
+            @Schema(nullable = true) UUID setId,
+            @Schema(nullable = true) UUID workoutId) {}
 
-    /** The standing records. Any is null until the exercise has been done. */
+    /**
+     * The standing records. Any is null until the exercise has been done.
+     *
+     * @param heaviestSet the set that lifted {@code heaviestLoad}, the latest if several did
+     * @param bestE1rmSet the set behind {@code bestE1rm}
+     * @param bestVolumeWorkoutId the session with {@code bestVolume}
+     */
     public record ExerciseRecords(
             @Schema(nullable = true) BigDecimal heaviestLoad,
             @Schema(nullable = true) BigDecimal bestE1rm,
             @Schema(nullable = true) BigDecimal bestVolume,
-            List<RepsAtLoad> mostRepsAtLoad) {}
+            List<RepsAtLoad> mostRepsAtLoad,
+            @Schema(nullable = true) BestSet heaviestSet,
+            @Schema(nullable = true) BestSet bestE1rmSet,
+            @Schema(nullable = true) UUID bestVolumeWorkoutId,
+            @Schema(nullable = true) LocalDate bestVolumeOn) {}
 
-    public record RepsAtLoad(BigDecimal load, int reps, LocalDate occurredOn) {}
+    public record RepsAtLoad(
+            BigDecimal load,
+            int reps,
+            LocalDate occurredOn,
+            @Schema(nullable = true) UUID setId,
+            @Schema(nullable = true) UUID workoutId) {}
+
+    /** Every exercise with a set done in a finished session, for the exercises list (FR-TRN-47). */
+    public record ExerciseSummaries(List<ExerciseSummary> exercises) {}
+
+    /**
+     * What an exercise's history comes to, for the list and the merge comparison (FR-TRN-02).
+     *
+     * @param sessions finished sessions it was done in
+     * @param sets sets done, warm-ups included
+     * @param lastBest the best set of weight and reps the last time it was done; null for an exercise
+     *     measured another way
+     * @param heaviestLoad the heaviest counted load ever; null as for {@code lastBest}
+     */
+    public record ExerciseSummary(
+            UUID exerciseId,
+            int sessions,
+            int sets,
+            LocalDate firstDone,
+            LocalDate lastDone,
+            @Schema(nullable = true) BestSet lastBest,
+            @Schema(nullable = true) BigDecimal heaviestLoad) {}
 
     /**
      * Weekly sets and volume by muscle or muscle group (FR-TRN-18). Primary muscles count fully,

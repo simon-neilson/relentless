@@ -1,13 +1,15 @@
 import { useState } from 'react';
 import type { MuscleReport, SessionReport } from '../../api/types';
-import { usePanel } from '../../shell/panel';
+import { Link } from 'react-router';
 import { GlassCard } from '../../ui/GlassCard';
 import { Segmented } from '../../ui/Segmented';
 import { TableActions } from '../../ui/TableActions';
 import { BodyMap } from './BodyMap';
 import { useMuscleReport, useSessionReport, type MuscleBy } from './data';
-import { ExerciseDetails } from './ExerciseDetails';
-import { arrowPercent, oneDecimal, percent, set, shortDay, volume } from './format';
+import { exercisePath } from './exercisePath';
+import { useSetEditor } from './SetEditor';
+import editorStyles from './SetEditor.module.css';
+import { arrowPercent, longDay, oneDecimal, percent, set, shortDay, volume } from './format';
 import styles from './Train.module.css';
 
 /** The reports (FR-TRN-17 to FR-TRN-19): sessions across the block, and muscles with the body map. */
@@ -22,7 +24,7 @@ export function Reports({ blockId }: { blockId: string | null }) {
 
 function SessionsReport({ blockId }: { blockId: string | null }) {
   const report = useSessionReport(blockId);
-  const panel = usePanel();
+  const editor = useSetEditor();
   if (report.isPending) return <GlassCard aria-busy="true">Loading the sessions report…</GlassCard>;
   if (report.isError) return <GlassCard>The sessions report couldn’t load.</GlassCard>;
   const data = report.data;
@@ -91,23 +93,42 @@ function SessionsReport({ blockId }: { blockId: string | null }) {
           <ul className={styles.stalls}>
             {(data.stalls ?? []).map((stall) => (
               <li key={stall.exerciseId}>
-                <button
-                  type="button"
-                  className={styles.linkButton}
-                  onClick={() =>
-                    panel.showDetails({
-                      key: `exercise:${stall.exerciseId}`,
-                      label: stall.name ?? 'Exercise',
-                      content: <ExerciseDetails exerciseId={stall.exerciseId!} />,
-                    })
-                  }
-                >
+                <Link to={exercisePath(stall.exerciseId!)} className={styles.linkButton}>
                   {stall.name}
-                </button>
+                </Link>
                 <span className="muted">
                   {stall.weeks} weeks
-                  {stall.best && ` · best ${set(stall.best.loadEntered, stall.best.reps)}`}
-                  {stall.latest && ` · latest ${set(stall.latest.loadEntered, stall.latest.reps)}`}
+                  {(['best', 'latest'] as const).map((which) => {
+                    const done = stall[which];
+                    if (!done) return null;
+                    return (
+                      <span key={which}>
+                        {` · ${which} `}
+                        {done.setId && done.workoutId ? (
+                          <button
+                            type="button"
+                            className={editorStyles.setButton}
+                            aria-label={`${which === 'best' ? 'Best' : 'Latest'} set of ${stall.name}, ${set(done.loadEntered, done.reps)}. Edit`}
+                            onClick={() =>
+                              editor.edit(
+                                {
+                                  id: done.setId!,
+                                  workoutId: done.workoutId!,
+                                  loadEntered: done.loadEntered,
+                                  reps: done.reps,
+                                },
+                                { exerciseName: stall.name ?? 'Exercise', where: longDay(done.occurredOn) },
+                              )
+                            }
+                          >
+                            {set(done.loadEntered, done.reps)}
+                          </button>
+                        ) : (
+                          set(done.loadEntered, done.reps)
+                        )}
+                      </span>
+                    );
+                  })}
                 </span>
                 {stall.target && (
                   <span className={styles.target}>
@@ -119,6 +140,7 @@ function SessionsReport({ blockId }: { blockId: string | null }) {
           </ul>
         )}
       </section>
+      {editor.ui}
     </GlassCard>
   );
 }

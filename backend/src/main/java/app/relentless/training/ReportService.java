@@ -246,10 +246,9 @@ public class ReportService {
         rowLevelSecurity.bindUser(userId);
         Exercise exercise = exercises.load(userId, exerciseId);
         int maxReps = settings.value(userId, "training.e1rmMaxReps").intValue();
-        // The reports cover weight and reps (FR-TRN-40).
-        List<SetEntry> all = sets.findByUserIdAndExerciseId(userId, exerciseId).stream()
-                .filter(s -> s.getKind().counts() && s.isWeightAndReps())
-                .toList();
+        // Every set done shows, so each can be opened and changed (FR-TRN-48); the figures and
+        // records cover counted sets of weight and reps (FR-TRN-40).
+        List<SetEntry> all = sets.findByUserIdAndExerciseId(userId, exerciseId);
         Map<UUID, WorkoutSession> byId = history.sessionsById(
                 userId, all.stream().map(SetEntry::getSessionId).collect(Collectors.toSet()));
         List<WorkoutSession> done = byId.values().stream()
@@ -267,13 +266,19 @@ public class ReportService {
         BigDecimal heaviest = null;
         BigDecimal bestE1rm = null;
         BigDecimal bestVolume = null;
+        ReportApi.BestSet heaviestSet = null;
+        ReportApi.BestSet bestE1rmSet = null;
+        WorkoutSession bestVolumeSession = null;
         DayOfWeek weekStart = calendar.weekStart(userId);
         TreeMap<LocalDate, Stalls.Week> weekly = new TreeMap<>();
         ReportApi.BestSet latest = null;
         for (WorkoutSession s : done) {
             latest = null;
-            List<SetEntry> mine = bySession.get(s.getId()).stream()
+            List<SetEntry> shown = bySession.get(s.getId()).stream()
                     .sorted(Comparator.comparing(SetEntry::getSetNo))
+                    .toList();
+            List<SetEntry> mine = shown.stream()
+                    .filter(e -> e.getKind().counts() && e.isWeightAndReps())
                     .toList();
             BigDecimal top = mine.stream()
                     .map(SetEntry::getLoadCounted)
@@ -286,29 +291,39 @@ public class ReportService {
                     .orElse(null);
             BigDecimal volume = volume(mine);
             historyRows.add(new ReportApi.ExerciseSession(
-                    s.getId(), s.getOccurredOn(), s.getName(), s.getWeekNo(), gridSets(mine), top, e1rm, volume));
+                    s.getId(), s.getOccurredOn(), s.getName(), s.getWeekNo(), historySets(shown), top, e1rm, volume));
+            if (mine.isEmpty()) {
+                continue;
+            }
             heaviest = max(heaviest, top);
             bestE1rm = max(bestE1rm, e1rm);
-            bestVolume = max(bestVolume, volume);
+            if (bestVolume == null || volume.compareTo(bestVolume) >= 0) {
+                bestVolume = volume;
+                bestVolumeSession = s;
+            }
             for (SetEntry e : mine) {
                 if (e.getReps() < 1) {
                     continue;
                 }
-                ReportApi.BestSet candidate = new ReportApi.BestSet(
-                        s.getOccurredOn(),
-                        e.getLoadEntered(),
-                        e.getLoadCounted(),
-                        e.getReps(),
-                        TrainingMaths.e1rm(e.getLoadCounted(), e.getReps(), maxReps));
+                ReportApi.BestSet candidate = bestSet(s, e, maxReps);
                 candidates.add(candidate);
                 if (latest == null || BEST_SET.compare(candidate, latest) > 0) {
                     latest = candidate;
+                }
+                // The latest set to reach a record is the one shown (sessions are oldest first).
+                if (heaviestSet == null || candidate.loadCounted().compareTo(heaviestSet.loadCounted()) >= 0) {
+                    heaviestSet = candidate;
+                }
+                if (candidate.e1rm() != null
+                        && (bestE1rmSet == null || candidate.e1rm().compareTo(bestE1rmSet.e1rm()) >= 0)) {
+                    bestE1rmSet = candidate;
                 }
                 ReportApi.RepsAtLoad best = repsAtLoad.get(e.getLoadCounted());
                 if (best == null || e.getReps() > best.reps()) {
                     repsAtLoad.put(
                             e.getLoadCounted(),
-                            new ReportApi.RepsAtLoad(e.getLoadCounted(), e.getReps(), s.getOccurredOn()));
+                            new ReportApi.RepsAtLoad(
+                                    e.getLoadCounted(), e.getReps(), s.getOccurredOn(), e.getId(), s.getId()));
                 }
             }
             LocalDate week = s.getOccurredOn().with(TemporalAdjusters.previousOrSame(weekStart));
@@ -325,15 +340,81 @@ public class ReportService {
                 exercise.getId(),
                 exercise.getName(),
                 exercise.getWeightRule(),
+                exercise.getRecords(),
                 historyRows,
                 bestSets,
                 new ReportApi.ExerciseRecords(
                         heaviest,
                         bestE1rm,
                         bestVolume,
-                        repsAtLoad.values().stream().limit(8).toList()),
+                        repsAtLoad.values().stream().limit(8).toList(),
+                        heaviestSet,
+                        bestE1rmSet,
+                        bestVolumeSession == null ? null : bestVolumeSession.getId(),
+                        bestVolumeSession == null ? null : bestVolumeSession.getOccurredOn()),
                 Stalls.weeksWithoutImprovement(List.copyOf(weekly.values())));
         return new ExerciseDetail(report, latest, maxReps);
+    }
+
+    private static ReportApi.BestSet bestSet(WorkoutSession session, SetEntry e, int maxReps) {
+        return new ReportApi.BestSet(
+                session.getOccurredOn(),
+                e.getLoadEntered(),
+                e.getLoadCounted(),
+                e.getReps(),
+                TrainingMaths.e1rm(e.getLoadCounted(), e.getReps(), maxReps),
+                e.getId(),
+                session.getId());
+    }
+
+    // --- The exercises list (FR-TRN-47) ---
+
+    /**
+     * What each exercise's history comes to: sessions, sets, the first and last day done, the best
+     * set last time and the heaviest load. Only exercises with a set in a finished session.
+     */
+    @Transactional(readOnly = true)
+    public ReportApi.ExerciseSummaries exerciseSummaries(UUID userId) {
+        rowLevelSecurity.bindUser(userId);
+        int maxReps = settings.value(userId, "training.e1rmMaxReps").intValue();
+        List<SetEntry> all = sets.findByUserId(userId);
+        Map<UUID, WorkoutSession> byId = history.sessionsById(
+                userId, all.stream().map(SetEntry::getSessionId).collect(Collectors.toSet()));
+        Map<UUID, List<SetEntry>> byExercise = all.stream()
+                .filter(e -> byId.containsKey(e.getSessionId())
+                        && byId.get(e.getSessionId()).isFinished())
+                .collect(Collectors.groupingBy(SetEntry::getExerciseId));
+        List<ReportApi.ExerciseSummary> result = new ArrayList<>();
+        for (Map.Entry<UUID, List<SetEntry>> entry : byExercise.entrySet()) {
+            List<SetEntry> done = entry.getValue();
+            Map<UUID, List<SetEntry>> bySession = done.stream().collect(Collectors.groupingBy(SetEntry::getSessionId));
+            List<WorkoutSession> sessionsDone = bySession.keySet().stream()
+                    .map(byId::get)
+                    .sorted(Comparator.comparing(WorkoutSession::getStartedAt))
+                    .toList();
+            WorkoutSession last = sessionsDone.getLast();
+            ReportApi.BestSet lastBest = bySession.get(last.getId()).stream()
+                    .filter(e -> e.getKind().counts() && e.isWeightAndReps() && e.getReps() > 0)
+                    .map(e -> bestSet(last, e, maxReps))
+                    .max(BEST_SET)
+                    .orElse(null);
+            BigDecimal heaviest = done.stream()
+                    .filter(e -> e.getKind().counts() && e.isWeightAndReps())
+                    .map(SetEntry::getLoadCounted)
+                    .filter(Objects::nonNull)
+                    .max(Comparator.naturalOrder())
+                    .orElse(null);
+            result.add(new ReportApi.ExerciseSummary(
+                    entry.getKey(),
+                    sessionsDone.size(),
+                    done.size(),
+                    sessionsDone.getFirst().getOccurredOn(),
+                    last.getOccurredOn(),
+                    lastBest,
+                    heaviest));
+        }
+        result.sort(Comparator.comparing(ReportApi.ExerciseSummary::lastDone).reversed());
+        return new ReportApi.ExerciseSummaries(result);
     }
 
     /** Best estimated one-rep max first, then the heavier load. */
@@ -562,6 +643,23 @@ public class ReportService {
     private static BigDecimal volume(List<SetEntry> of) {
         return TrainingMaths.kg(
                 TrainingMaths.volume(of.stream().map(SetEntry::figures).toList()));
+    }
+
+    private static List<ReportApi.HistorySet> historySets(List<SetEntry> of) {
+        return of.stream()
+                .map(s -> new ReportApi.HistorySet(
+                        s.getId(),
+                        s.getWorkoutExerciseId(),
+                        s.getSetNo(),
+                        s.getKind(),
+                        s.loadEnteredOrNull(),
+                        s.loadCountedOrNull(),
+                        s.repsOrNull(),
+                        s.getDurationSeconds(),
+                        s.getDistanceMeters(),
+                        s.getCount(),
+                        s.getValue()))
+                .toList();
     }
 
     private static List<ReportApi.GridSet> gridSets(List<SetEntry> of) {

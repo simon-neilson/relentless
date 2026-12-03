@@ -1,8 +1,9 @@
 import { useState, type CSSProperties, type ReactNode } from 'react';
 import { ArrowDown, ChevronDown, ChevronRight } from 'lucide-react';
 import type { BlockGrid, GridExercise } from '../../api/types';
+import { useNavigate } from 'react-router';
 import { usePanel } from '../../shell/panel';
-import { ExerciseDetails } from './ExerciseDetails';
+import { exercisePath } from './exercisePath';
 import { arrowPercent, percent, set, volume } from './format';
 import { exerciseCell, gridRows, initiallyOpen, sessionCell, shadeOf, weekNumbers } from './grid';
 import styles from './Train.module.css';
@@ -20,6 +21,7 @@ interface Props {
  */
 export function BlockGridTable({ grid }: Props) {
   const panel = usePanel();
+  const navigate = useNavigate();
   const [open, setOpen] = useState(() => initiallyOpen(grid));
   const [sortWeek, setSortWeek] = useState<number | null>(null);
   const weeks = weekNumbers(grid);
@@ -49,12 +51,10 @@ export function BlockGridTable({ grid }: Props) {
       label: title,
       content: <WorkoutDetails id={workoutId} />,
     });
-  const openExercise = (exercise: GridExercise) =>
-    panel.showDetails({
-      key: `exercise:${exercise.exerciseId}`,
-      label: exercise.name ?? 'Exercise',
-      content: <ExerciseDetails exerciseId={exercise.exerciseId!} />,
-    });
+  // An exercise opens its page, where every set can be changed (FR-TRN-47, D61).
+  const openExercise = (exercise: GridExercise) => {
+    if (exercise.exerciseId) void navigate(exercisePath(exercise.exerciseId));
+  };
 
   return (
     <div className={styles.gridScroll}>

@@ -66,6 +66,7 @@ import '../features/train/clinician_plan.dart';
 import '../features/train/block_coach_screen.dart';
 import '../features/train/block_grid_screen.dart';
 import '../features/train/exercise_edit_screen.dart';
+import '../features/train/exercise_screen.dart';
 import '../features/train/exercise_library_screen.dart';
 import '../features/train/live_session_screen.dart';
 import '../features/train/reports_screen.dart';
@@ -261,9 +262,14 @@ final routerProvider = Provider<GoRouter>((ref) {
         ),
       ),
       GoRoute(
-        path: AppRoutes.trainExercise(':id'),
+        path: '/training/exercises/:id/edit',
         builder: (_, state) =>
             ExerciseEditScreen(exerciseId: state.pathParameters['id']),
+      ),
+      GoRoute(
+        path: '/training/exercises/:id',
+        builder: (_, state) =>
+            ExerciseScreen(exercise: state.pathParameters['id']!),
       ),
       GoRoute(
         path: AppRoutes.trainGrid,
@@ -271,8 +277,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: AppRoutes.trainReports,
-        builder: (_, state) =>
-            ReportsScreen(exercise: state.uri.queryParameters['exercise']),
+        builder: (_, _) => const ReportsScreen(),
       ),
       GoRoute(
         path: AppRoutes.trainBlockNew,

@@ -360,8 +360,14 @@ export function useExerciseDuplicates() {
   });
 }
 
-/** Merges one exercise into another: its sets, history and records move there (FR-TRN-02). */
-export async function mergeExercise(id: string, intoId: string): Promise<Exercise> {
+/**
+ * Merges one exercise into another: its sets, history and records move there (FR-TRN-02). Gives
+ * the exercise kept and the merge, to undo it.
+ */
+export async function mergeExercise(
+  id: string,
+  intoId: string,
+): Promise<{ exercise?: Exercise; mergeId?: string }> {
   return data(await api.POST('/api/v1/exercises/{id}/merge', { params: { path: { id } }, body: { intoId } }));
 }
 

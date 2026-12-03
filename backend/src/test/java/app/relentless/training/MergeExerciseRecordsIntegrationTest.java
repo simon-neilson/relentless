@@ -50,8 +50,9 @@ class MergeExerciseRecordsIntegrationTest extends IntegrationTest {
         // Against itself alone, the duplicate's 90 kg is its heaviest.
         assertThat(kinds(user, last, duplicate)).contains("HEAVIEST_LOAD");
 
-        assertThat(api.post("/api/v1/exercises/" + duplicate + "/merge", user.accessToken(), Map.of("intoId", keep)))
-                .hasStatusOk();
+        var merged = api.post("/api/v1/exercises/" + duplicate + "/merge", user.accessToken(), Map.of("intoId", keep));
+        assertThat(merged).hasStatusOk();
+        String mergeId = api.body(merged).get("mergeId").stringValue();
 
         // Against both, 100 kg came first, so 90 kg is no heaviest load, and nothing is left on
         // the duplicate.
@@ -61,6 +62,63 @@ class MergeExerciseRecordsIntegrationTest extends IntegrationTest {
                         .get("groups")
                         .isEmpty())
                 .isTrue();
+
+        // Undoing the merge gives the duplicate its sets and its record back.
+        assertThat(api.post("/api/v1/exercises/merges/" + mergeId + "/undo", user.accessToken(), Map.of()))
+                .hasStatusOk();
+        assertThat(kinds(user, last, duplicate)).contains("HEAVIEST_LOAD");
+        assertThat(api.body(api.get("/api/v1/exercises/duplicates", user.accessToken()))
+                        .get("groups")
+                        .size())
+                .isEqualTo(1);
+
+        // Not the same: the pair isn't offered again.
+        assertThat(api.post(
+                        "/api/v1/exercises/duplicates/dismiss",
+                        user.accessToken(),
+                        Map.of("exerciseIds", List.of(duplicate, keep))))
+                .hasStatus(HttpStatus.NO_CONTENT);
+        assertThat(api.body(api.get("/api/v1/exercises/duplicates", user.accessToken()))
+                        .get("groups")
+                        .isEmpty())
+                .isTrue();
+    }
+
+    @Test
+    void anExercisesPageGivesEverySetAndRecordWithWhereItWasDone() {
+        TestUser user = TrainingTestSupport.consentedUser(api);
+        String press = TrainingTestSupport.exercise(api, user, "Slope press", "AS_SHOWN", "2.5")
+                .get("id")
+                .stringValue();
+        String first = session(user, press, 100, now.minus(Duration.ofDays(3)));
+        String second = session(user, press, 90, now.minus(Duration.ofDays(1)));
+
+        JsonNode report = api.body(api.get("/api/v1/training/reports/exercises/" + press, user.accessToken()));
+        JsonNode set = report.get("history").get(0).get("sets").get(0);
+        assertThat(set.get("id").isNull()).isFalse();
+        assertThat(set.get("setNo").intValue()).isEqualTo(1);
+        assertThat(report.get("records").get("heaviestSet").get("workoutId").stringValue())
+                .isEqualTo(first);
+        assertThat(report.get("records").get("heaviestSet").get("setId").stringValue())
+                .isEqualTo(set.get("id").stringValue());
+        assertThat(report.get("records").get("mostRepsAtLoad").get(0).hasNonNull("setId"))
+                .isTrue();
+
+        JsonNode summary = api.body(api.get("/api/v1/training/reports/exercises", user.accessToken()))
+                .get("exercises")
+                .get(0);
+        assertThat(summary.get("exerciseId").stringValue()).isEqualTo(press);
+        assertThat(summary.get("sessions").intValue()).isEqualTo(2);
+        assertThat(summary.get("sets").intValue()).isEqualTo(2);
+        assertThat(summary.get("lastBest").get("workoutId").stringValue()).isEqualTo(second);
+        assertThat(summary.get("heaviestLoad").decimalValue()).isEqualByComparingTo("100");
+
+        // Changing the older set works the later session's records out again: 90 kg is now the
+        // heaviest.
+        assertThat(api.patch(
+                        "/api/v1/sets/" + set.get("id").stringValue(), user.accessToken(), Map.of("loadEntered", 80)))
+                .hasStatusOk();
+        assertThat(kinds(user, second, press)).contains("HEAVIEST_LOAD");
     }
 
     private List<String> kinds(TestUser user, String workout, String exercise) {
