@@ -1,5 +1,6 @@
 package app.relentless.ai;
 
+import app.relentless.common.crypto.Sealed;
 import app.relentless.common.persistence.AbstractEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -9,8 +10,6 @@ import jakarta.persistence.Table;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.UUID;
-import org.hibernate.annotations.JdbcTypeCode;
-import org.hibernate.type.SqlTypes;
 
 /** One task instance's conversation (SPEC §6.5). */
 @Entity
@@ -36,7 +35,7 @@ class Conversation extends AbstractEntity {
 
     private LocalDate day;
 
-    @JdbcTypeCode(SqlTypes.JSON)
+    @Sealed("conversation.pending")
     private String pending;
 
     private UUID continues;
