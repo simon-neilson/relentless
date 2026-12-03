@@ -512,6 +512,7 @@ public class EntryTables implements DailyEntries {
                 continue;
             }
             int version = ((Number) row[4]).intValue();
+            openDecimals(userId, "measurement", row, 2, List.of("value_num", "value_num2"));
             readings.add(new MeasurementReading(
                     date(row[0]),
                     instant(row[1]),

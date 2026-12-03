@@ -126,7 +126,8 @@ class EntriesIntegrationTest extends IntegrationTest {
                         user.id());
         assertThat(row.get("value_num")).isNull();
         assertThat(row.get("value_encrypted")).isEqualTo(true);
-        assertThat((String) row.get("value_text")).doesNotContain("128");
+        assertThat(new String((byte[]) row.get("value_text"), java.nio.charset.StandardCharsets.ISO_8859_1))
+                .doesNotContain("128");
         String revisions = ownerJdbc()
                 .queryForObject(
                         // Without the type's id, a random UUID that can hold the digits.
