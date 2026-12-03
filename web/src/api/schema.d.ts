@@ -5099,6 +5099,11 @@ export interface components {
         AdminAccessResponse: {
             admin?: boolean;
         };
+        AdminAiDemoUse: {
+            /** Format: int64 */
+            calls?: number;
+            costAud?: number;
+        };
         AdminAiFigures: {
             /** Format: int64 */
             cacheReadTokens?: number;
@@ -5139,6 +5144,7 @@ export interface components {
         AdminAiUsageResponse: {
             by?: string;
             costPerPersonMonthAud?: number;
+            demo?: components["schemas"]["AdminAiDemoUse"];
             /** Format: date */
             from?: string;
             groups?: components["schemas"]["AdminAiGroup"][];

@@ -192,6 +192,31 @@ class DemoAccountsIntegrationTest extends IntegrationTest {
                 .contains(copyId);
     }
 
+    @Test
+    void theAdminConsoleLeavesDemoAccountsOutAndShowsTheirAiApart() {
+        TestUser admin = admin();
+        String demo = signIn(profiles().get(0)).get("accessToken").asString();
+        UUID demoUser = UUID.fromString(Jwts.claims(demo).get("sub").asString());
+        ownerJdbc()
+                .update(
+                        "insert into app.usage_ledger (id, user_id, task, function, model, input_tokens, output_tokens,"
+                                + " cache_read_tokens, cache_write_tokens, est_cost_aud, latency_ms, escalated,"
+                                + " estimates_reused, stop_reason, at)"
+                                + " values (?, ?, 'ask', 'coach', 'test-model', 100, 20, 0, 0, 0.25, 900, false, 0,"
+                                + " 'end_turn', now())",
+                        UUID.randomUUID(),
+                        demoUser);
+
+        Integer real = ownerJdbc().queryForObject("select count(*) from app.app_user where not demo", Integer.class);
+        assertThat(api.body(api.get("/api/v1/admin/people", admin.accessToken()))
+                        .get("people")
+                        .size())
+                .isEqualTo(real);
+        JsonNode ai = api.body(api.get("/api/v1/admin/ai", admin.accessToken()));
+        assertThat(ai.get("demo").get("calls").asLong()).isGreaterThanOrEqualTo(1);
+        assertThat(ai.get("demo").get("costAud").decimalValue()).isGreaterThan(java.math.BigDecimal.ZERO);
+    }
+
     private List<JsonNode> profiles() {
         List<JsonNode> out = new ArrayList<>();
         api.body(api.get("/api/v1/auth/demo", null)).get("profiles").forEach(out::add);

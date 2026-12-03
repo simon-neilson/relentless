@@ -78,6 +78,8 @@ class AdminIntegrationTest extends IntegrationTest {
             "activeWeek4",
             "goalCheckWeek4",
             "ai",
+            // The demo accounts' AI, apart (FR-ADM-14).
+            "demo",
             "monthToDateAud",
             "projectedMonthAud",
             "costPerActivePersonMonthAud",

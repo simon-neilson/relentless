@@ -2,6 +2,7 @@
 
 export 'admin/admin_client.dart';
 export 'admin/models/admin_access_response.dart';
+export 'admin/models/admin_ai_demo_use.dart';
 export 'admin/models/admin_ai_figures.dart';
 export 'admin/models/admin_ai_group.dart';
 export 'admin/models/admin_ai_summary.dart';

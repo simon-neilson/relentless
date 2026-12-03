@@ -27,6 +27,8 @@ public final class AdminApi {
      * @param people how many people made AI calls in the period
      * @param costPerPersonMonthAud the period's cost per person with AI use, scaled to an average month
      * @param ownAi calls on people's own AI in the period, apart, by provider (SPEC FR-OWN-09)
+     * @param demo the demo accounts' AI use in the period, apart: they're made-up people, left out of
+     *     every other figure (FR-ADM-14)
      */
     public record AdminAiUsageResponse(
             LocalDate from,
@@ -37,7 +39,11 @@ public final class AdminApi {
             int people,
             BigDecimal costPerPersonMonthAud,
             List<AdminAiGroup> groups,
-            List<AdminOwnAiProvider> ownAi) {}
+            List<AdminOwnAiProvider> ownAi,
+            AdminAiDemoUse demo) {}
+
+    /** The demo accounts' AI use, as one figure (FR-ACC-12, FR-ADM-14). */
+    public record AdminAiDemoUse(long calls, BigDecimal costAud) {}
 
     /**
      * One provider's calls on people's own AI (SPEC FR-OWN-09). They cost Relentless nothing, so

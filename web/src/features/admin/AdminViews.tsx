@@ -572,7 +572,11 @@ export function AiView({ period, by, then, onChange }: AiProps) {
             </table>
           </div>
         )}
-        <p className={styles.foot}>Costs are the ledger&apos;s estimates in A$.</p>
+        <p className={styles.foot}>
+          Costs are the ledger&apos;s estimates in A$.
+          {(u.demo?.calls ?? 0) > 0 &&
+            ` Demo accounts are left out: their AI made ${whole(u.demo?.calls)} calls costing ${aud(u.demo?.costAud)}.`}
+        </p>
       </GlassCard>
       <OwnAiCard providers={u.ownAi ?? []} />
     </div>
