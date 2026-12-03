@@ -11,8 +11,9 @@ import java.util.TreeSet;
  * @param days each date's inputs; a date that isn't here is unlogged
  * @param trend trend weight by date, from the first weigh-in on
  * @param weighIns the dates with a weigh-in
- * @param trendRestarts the dates the trend starts again from a reading, because the measurement's
- *     definition changed (FR-MEAS-05): a change in trend across one isn't a change in weight
+ * @param trendRestarts the dates the trend starts again from fresh readings, because the
+ *     measurement's definition changed (FR-MEAS-05), the readings came after a long gap or they sat
+ *     well away from an old trend (§5.2): a change in trend across one isn't a change in weight
  * @param from the first date to estimate; smoothing starts here
  * @param to the last date to estimate
  */

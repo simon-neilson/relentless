@@ -7674,6 +7674,14 @@ export interface components {
             date?: string | null;
             logged: string;
         };
+        FigureConfidence: {
+            note?: string;
+            noun?: string;
+            /** Format: int32 */
+            readings?: number;
+            /** @enum {string} */
+            tier?: "NONE" | "FEW" | "EARLY" | "FIRM";
+        };
         FigurePicture: {
             /** Format: int32 */
             daysLogged?: number;
@@ -10232,6 +10240,7 @@ export interface components {
         StatResponse: {
             aggregation?: string;
             available?: boolean;
+            confidence?: components["schemas"]["FigureConfidence"];
             /** Format: double */
             coverage?: number;
             /** Format: int32 */
@@ -10240,6 +10249,8 @@ export interface components {
             metric?: string;
             paramsHash?: string;
             provenanceMix?: components["schemas"]["Mix"];
+            /** Format: date */
+            restartedOn?: string | null;
             series?: components["schemas"]["Point"][] | null;
             unit?: string | null;
             /** Format: double */
@@ -10569,6 +10580,7 @@ export interface components {
             available?: boolean;
             /** Format: double */
             change?: number | null;
+            confidence?: components["schemas"]["FigureConfidence"];
             /** Format: double */
             coverage?: number;
             /** Format: int32 */
@@ -10583,6 +10595,8 @@ export interface components {
             metric?: string;
             paramsHash?: string;
             provenanceMix?: components["schemas"]["Mix"];
+            /** Format: date */
+            restartedOn?: string | null;
             series?: components["schemas"]["TrendPoint"][];
             /** Format: double */
             slopePerWeek?: number | null;

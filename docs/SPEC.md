@@ -808,6 +808,11 @@ Not every session is lifting. People also run, play sport, study, and do exercis
   - **Past weeks.** **Earlier weeks** lists every week with a story, newest first, back to the account's first data, and the Coach tab lists them beside the weekly reviews.
   - **The same everywhere.** It's worked out on the server (`GET /recap/week`), so the phone and the web say the same, and its words live in the strings files.
 - **FR-COACH-12** (Should) **Sharing a card** (D56). **Share** on a story card makes an image of that card, on the phone or in the browser, and opens the system's share sheet or a download. A preview comes first, with **Hide names**, on by default (3 Dec 2026), which swaps each goal's name for its kind ("Weekly goal") and the person's session categories and types for plain numbers ("Session kind 1"), since those can say more about someone than they'd want public. The image carries the card's figures, the week's dates and the app's name, and nothing else: no account name or photo. Nothing is sent to Relentless's server, and nothing is shared unless the person chooses to.
+- **FR-COACH-13** (Must) **Early reads** (Simon, 3 Dec 2026). Data is used once there's a little of it, qualified, rather than held back until it's statistically settled: three or four readings are enough to start.
+  - **Tiers.** Every figure from the stats service (§5.5) carries a confidence tier from how many readings stand behind it: **none** (0), **few** (1 or 2: a reading, not yet a direction or a typical figure), **early** (3 to 6) and **firm** (7 or more), with a short note such as "Early read, based on 4 weigh-ins". A reading is what the figure is made of: a weigh-in or measurement for a trend, counted since the trend last started again (§5.2); a logged day for intake, Estimated BMR (over the days it looks back) and the smoothed deficit; a day with a session for training figures; otherwise a day with a value.
+  - **The coach uses early reads.** At the early tier it gives concrete guidance from the figure and says in a few words that it's early. It never tells the person to ignore a figure or to wait weeks for it to settle. With few readings it gives what was measured and what the next readings will show, and still says what to do today. A goal that's Too early (FR-GOAL-04) still has its figure given as an early read.
+  - **A trend that started again** (§5.2) is reported as it is now, with its confidence and its change since the restart, never as wrong or to be ignored.
+  - Coverage and the provenance mix (§5) still qualify a figure as before. Goal statuses are unchanged: a direction still needs the readings FR-GOAL-04 asks for.
 
 ### 4.10 Today and trends
 
@@ -1832,6 +1837,11 @@ Tₜ = Tₜ₋₁                      on days without
 `α = trend.weightAlpha` (default 0.1).
 
 - **Method.** `trend.method` chooses `ewma` (above) or `rollingMean` over `trend.windowDays`, like the old sheet's weight_avg.
+- **Starting again** (Simon, 3 Dec 2026). A trend that has lost touch with the readings starts again from them, rather than lagging behind an old one for weeks:
+  - **After a long gap:** the first reading after more than `trend.restartGapDays` (28) days without one starts the trend again from it.
+  - **When the readings move away:** `trend.restartReadings` (3) readings in a row, inside a week, that each sit more than `trend.restartPct` (2.5%) of the trend away from it on the same side start it again from their mean. With `ewma` only: a rolling mean drops an old reading by itself. Inside a week, so a sudden shift (a stale reading, a new scale) counts but the ordinary lag behind a steady change read once a week doesn't.
+  - A setting of 0 turns its rule off. A change of definition (FR-MEAS-05) also starts the trend again.
+  - The jump at a restart isn't a change in the measurement: Estimated BMR measures `ΔT` from it (§5.3), and a trend's change and slope run from it (§5.5). Show the working says the trend started again and why.
 - **Other measurements.** Waist and other measurements use the same trend settings unless they're set per type.
 - **Several weigh-ins in a day.** The first is used, or the one that best matches the measurement definition (FR-MEAS-04).
 
@@ -1874,7 +1884,7 @@ B(d)      = B(d−1) + β · (B_raw(d) − B(d−1))                β = bmr.smo
 - **Sparse data.** When coverage is low, `B_raw` leans towards the starting estimate instead of collapsing. This fixes the August dip to around 1,000 kcal in the old chart.
 - **Plausibility.** If `B` leaves the band `prior × [bmr.bandLow 0.75, bmr.bandHigh 1.35]`, it's flagged `lowConfidence` with a reason, but not clamped. Claude is told, and explains it.
 - **An odd week.** With `bmr.holdToBand` on (the default), a day's `B_obs` outside the band is held to the band's edge before it's blended: `B_used = min(max(B_obs, prior × bandLow), prior × bandHigh)`, and `B_raw = λ · B_used + (1 − λ) · prior`. The day is flagged `lowConfidence`, saying what drove it: a weight change too fast to be tissue (likely water, salt, a different scale or time of day, or few weigh-ins) or logging that doesn't add up. `B` itself is still never clamped. This stops one week from dragging the estimate, and every budget built on it, towards nonsense: a 7-day window with a 1.4 kg water swing reads as a surplus of about 1,500 kcal a day and a resting burn near zero (2 Dec 2026).
-- **A change of definition.** If the weight's definition changes inside the window (FR-MEAS-05), the trend starts again there, so `ΔT` is measured from the change rather than across it.
+- **A change of definition, or a restart.** If the weight's definition changes inside the window (FR-MEAS-05), or the trend starts again there for another reason (§5.2), `ΔT` is measured from the restart rather than across it.
 - **Method.** `bmr.method` chooses the method. The default is `windowed`, shown above. More methods can be added and compared (§5.8).
 
 ### 5.4 Daily energy balance
@@ -1916,6 +1926,8 @@ The UI and Claude's tools share one API that takes parameters, so context, not c
   - the resolved window
   - `coverage` and `provenanceMix`
   - the number of days used
+  - `confidence`: how many readings stand behind the figure, as a tier with a note to qualify it with (FR-COACH-13)
+  - for a trend, `restartedOn`, the date it last started again (§5.2); a trend's change, its slope, and a `delta` or `slope` of a trend metric run from there when it's inside the window
   - the daily series, optionally
 - Empty data returns `null` with coverage 0, never zero.
 
@@ -3020,6 +3032,9 @@ These are starter templates and are editable configuration. ● marks core items
 | `trend.weightAlpha` | 0.1 | Smoothing for trend weight |
 | `trend.method` | `ewma` | Trend method for weight, waist and other measurements: `ewma` or `rollingMean` |
 | `trend.windowDays` | 14 | Window used by `rollingMean` |
+| `trend.restartGapDays` | 28 | Start the trend again from the first reading after more than this many days without one; 0 is off (§5.2) |
+| `trend.restartReadings` | 3 | Start the trend again when this many readings in a row, inside a week, all sit well away from it on one side, from their mean; 0 is off |
+| `trend.restartPct` | 2.5 | How far from the trend, as a percentage of it, counts as well away |
 | `bmr.method` | `windowed` | Estimated BMR method (§5.3) |
 | `bmr.windowDays` | 21 | Window for Estimated BMR |
 | `bmr.kcalPerKg` | 7700 | Energy per kg of change in trend weight |

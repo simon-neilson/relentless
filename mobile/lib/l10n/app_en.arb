@@ -3303,6 +3303,24 @@
   "@metricChange": {
     "description": "Metric tile."
   },
+  "trendEarlyRead": "Early read · {count} readings",
+  "@trendEarlyRead": {
+    "description": "Under the latest trend when it rests on a few readings (3 to 6) since it last started again: usable, but early (FR-COACH-13).",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "trendFewReadings": "{count, plural, =1{1 reading so far} other{{count} readings so far}}",
+  "@trendFewReadings": {
+    "description": "Under the latest trend when only one or two readings stand behind it (FR-COACH-13).",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "perWeekNote": "{change} a week",
   "@perWeekNote": {
     "description": "Under a change, its weekly slope.",

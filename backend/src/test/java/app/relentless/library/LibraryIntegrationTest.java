@@ -187,7 +187,10 @@ class LibraryIntegrationTest extends IntegrationTest {
                 .hasStatus(HttpStatus.CREATED);
 
         assertSealed("select name, aliases, kcal, use_count from app.food_item where user_id = ?", user, "oats", "375");
-        assertSealed("select name, items, use_count from app.meal_template where user_id = ?", user, "breakfast", "60");
+        // The item's description, not its 2-digit quantity: random ciphertext holds any 2 given characters often enough
+        // to fail now and then.
+        assertSealed(
+                "select name, items, use_count from app.meal_template where user_id = ?", user, "breakfast", "Oats");
         assertSealed(
                 "select name, type, typical_active_kcal, samples from app.activity_item where user_id = ?",
                 user,

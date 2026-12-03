@@ -172,7 +172,13 @@ final class WorkingPictures {
             Double yesterday = step(e, "T(yesterday)");
             Double reading = step(e, "W");
             if (yesterday == null) {
-                terms = List.of(new Term("first reading", e.value(), unit, "weight", null));
+                boolean earlier = weighed.stream().anyMatch(d -> d.isBefore(day));
+                terms = List.of(new Term(
+                        earlier ? "started again from recent readings" : "first reading",
+                        e.value(),
+                        unit,
+                        "weight",
+                        null));
             } else if (reading == null) {
                 terms = List.of(new Term("yesterday's, held: no reading today", yesterday, unit, "weight", null));
             } else {

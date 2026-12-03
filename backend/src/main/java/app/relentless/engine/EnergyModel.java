@@ -62,7 +62,12 @@ public final class EnergyModel {
 
     /** Trend for any measurement, with the configured method (§5.2). */
     public NavigableMap<LocalDate, Double> trend(List<Reading> readings, LocalDate to, EngineParams params) {
-        return trendMethod(params.trendMethod()).trend(Reading.firstPerDay(readings), to, params);
+        return trendLine(readings, to, params).values();
+    }
+
+    /** Trend for any measurement with the dates it started again (§5.2). */
+    public TrendLine trendLine(List<Reading> readings, LocalDate to, EngineParams params) {
+        return trendMethod(params.trendMethod()).line(Reading.firstPerDay(readings), to, params);
     }
 
     /**
@@ -82,10 +87,10 @@ public final class EnergyModel {
             return Timeline.empty(params);
         }
 
-        NavigableMap<LocalDate, Double> trend =
-                trendMethod(params.trendMethod()).trend(weighIns, to, params);
+        TrendLine line = trendMethod(params.trendMethod()).line(weighIns, to, params);
+        NavigableMap<LocalDate, Double> trend = line.values();
         NavigableSet<LocalDate> weighInDates = new TreeSet<>();
-        NavigableSet<LocalDate> trendRestarts = new TreeSet<>();
+        NavigableSet<LocalDate> trendRestarts = new TreeSet<>(line.restarts());
         Map<LocalDate, Double> weighInByDate = new TreeMap<>();
         Reading last = null;
         for (Reading reading : weighIns) {

@@ -2,18 +2,21 @@
 
 import '../../calculations/models/mix.dart';
 import '../../calculations/models/window_view.dart';
+import 'figure_confidence.dart';
 import 'point.dart';
 
 class StatResponse {
   const StatResponse({
     this.aggregation,
     this.available,
+    this.confidence,
     this.coverage,
     this.daysUsed,
     this.label,
     this.metric,
     this.paramsHash,
     this.provenanceMix,
+    this.restartedOn,
     this.series,
     this.unit,
     this.value,
@@ -26,6 +29,9 @@ class StatResponse {
         ? json["aggregation"] as String
         : null,
     available: json.containsKey("available") ? json["available"] as bool : null,
+    confidence: json.containsKey("confidence")
+        ? FigureConfidence.fromJson(json["confidence"] as Map<String, Object?>)
+        : null,
     coverage: json.containsKey("coverage") ? json["coverage"] as num : null,
     daysUsed: json.containsKey("daysUsed") ? json["daysUsed"] as int : null,
     label: json.containsKey("label") ? json["label"] as String : null,
@@ -35,6 +41,9 @@ class StatResponse {
         : null,
     provenanceMix: json.containsKey("provenanceMix")
         ? Mix.fromJson(json["provenanceMix"] as Map<String, Object?>)
+        : null,
+    restartedOn: json.containsKey("restartedOn")
+        ? json["restartedOn"] as String?
         : null,
     series: json.containsKey("series")
         ? json["series"] == null
@@ -58,6 +67,8 @@ class StatResponse {
 
   final bool? available;
 
+  final FigureConfidence? confidence;
+
   final num? coverage;
 
   final int? daysUsed;
@@ -70,6 +81,8 @@ class StatResponse {
 
   final Mix? provenanceMix;
 
+  final String? restartedOn;
+
   final List<Point>? series;
 
   final String? unit;
@@ -81,12 +94,14 @@ class StatResponse {
   static const _knownKeys = <String>{
     "aggregation",
     "available",
+    "confidence",
     "coverage",
     "daysUsed",
     "label",
     "metric",
     "paramsHash",
     "provenanceMix",
+    "restartedOn",
     "series",
     "unit",
     "value",
@@ -100,6 +115,7 @@ class StatResponse {
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     if (this.aggregation != null) "aggregation": this.aggregation,
     if (this.available != null) "available": this.available,
+    if (this.confidence != null) "confidence": this.confidence?.toJson(),
     if (this.coverage != null) "coverage": this.coverage,
     if (this.daysUsed != null) "daysUsed": this.daysUsed,
     if (this.label != null) "label": this.label,
@@ -107,6 +123,7 @@ class StatResponse {
     if (this.paramsHash != null) "paramsHash": this.paramsHash,
     if (this.provenanceMix != null)
       "provenanceMix": this.provenanceMix?.toJson(),
+    if (this.restartedOn != null) "restartedOn": this.restartedOn,
     if (this.series != null)
       "series": this.series?.map((item) => item.toJson()).toList(),
     if (this.unit != null) "unit": this.unit,

@@ -212,6 +212,25 @@ class StatsIntegrationTest extends IntegrationTest {
     }
 
     @Test
+    void everyFigureSaysHowManyReadingsStandBehindIt() {
+        JsonNode stat = get("/api/v1/stats?metric=intake.kcal&window=range:2026-02-01..2026-02-28&aggregation=mean");
+        assertThat(stat.get("confidence").get("tier").stringValue()).isEqualTo("FIRM");
+        assertThat(stat.get("confidence").get("readings").intValue())
+                .isEqualTo(stat.get("daysUsed").intValue());
+        assertThat(stat.get("confidence").get("noun").stringValue()).isEqualTo("logged days");
+
+        JsonNode trend = get("/api/v1/trends?metric=weight.trend&window=range:2026-03-01..2026-03-07");
+        int weighIns = 0;
+        for (JsonNode day : trend.get("series")) {
+            weighIns += day.get("value").isNull() ? 0 : 1;
+        }
+        assertThat(weighIns).isPositive();
+        assertThat(trend.get("confidence").get("readings").intValue()).isEqualTo(weighIns);
+        assertThat(trend.get("confidence").get("note").stringValue()).contains("weigh-in");
+        assertThat(trend.get("restartedOn").isNull()).isTrue();
+    }
+
+    @Test
     void aTrendWithLowsAndSlope() {
         JsonNode trend = get("/api/v1/trends?metric=measurement.waist&window=range:2025-12-13..2026-08-08");
 

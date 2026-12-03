@@ -300,6 +300,31 @@ settings:
     max: 90
     description: Window used by rollingMean
 
+  - key: trend.restartGapDays
+    type: integer
+    default: 28
+    min: 0
+    max: 365
+    description: >-
+      Start the trend again from the first reading after more than this many days without one, so
+      an old reading doesn't hold it back. 0 is off
+
+  - key: trend.restartReadings
+    type: integer
+    default: 3
+    min: 0
+    max: 14
+    description: >-
+      Start the trend again when this many readings in a row all sit well away from it on the same
+      side, from their average. 0 is off
+
+  - key: trend.restartPct
+    type: decimal
+    default: 2.5
+    min: 0.5
+    max: 20
+    description: How far from the trend, as a percentage of it, counts as well away
+
   - key: bmr.method
     type: choice
     default: windowed

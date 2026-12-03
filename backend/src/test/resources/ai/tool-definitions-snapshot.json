@@ -416,7 +416,7 @@
     "tasks" : [ "assistant", "photo" ]
   },
   "get_stats" : {
-    "description" : "Computes one figure for a metric over a window, such as average protein over the last 7 days or drinking days per week this month. Returns null when there's no data. Always report coverage when it's low.",
+    "description" : "Computes one figure for a metric over a window, such as average protein over the last 7 days or drinking days per week this month. Returns null when there's no data. Always report coverage when it's low. confidence says how many readings stand behind the figure (NONE, FEW, EARLY from 3, FIRM from 7) with a note to qualify it with.",
     "inputSchema" : {
       "additionalProperties" : false,
       "properties" : {
@@ -454,7 +454,7 @@
     "tasks" : [ "assistant" ]
   },
   "get_trend" : {
-    "description" : "A metric's trend over a window: the latest trend, its change and weekly slope, lows and highs, and the daily values with the trend.",
+    "description" : "A metric's trend over a window: the latest trend, its change and weekly slope, lows and highs, and the daily values with the trend. restartedOn is when the trend last started again from fresh readings; change and slope run from there inside the window. confidence counts the readings since then, with a note to qualify it with.",
     "inputSchema" : {
       "additionalProperties" : false,
       "properties" : {
