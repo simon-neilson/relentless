@@ -88,6 +88,9 @@ routes:
   - { route: "/api/v1/revert", function: history }
 
   - { route: "/api/v1/sources/**", function: sources }
+  # Calendar feeds are a connected source (FR-SRC-08); what they bring in shows on Today.
+  - { route: "/api/v1/calendar-feeds/**", function: sources }
+  - { route: "/api/v1/coming-up/**", function: today }
 
   - { route: "/api/v1/me/**", function: settings }
   - { route: "/api/v1/settings/**", function: settings }
