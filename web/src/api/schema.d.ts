@@ -121,6 +121,71 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/ai/own": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Whether your own AI can be connected here, the providers, and your connection */
+        get: operations["getOwnAi"];
+        /**
+         * Connect your own AI, or change it
+         * @description Checks each model first (FR-OWN-03), then grants the OWN_AI consent for the provider named and saves. The key is stored encrypted and never returned; leave it out to keep the saved one. 422 with a reason when the provider refuses the key or a model; 404 while the feature is off.
+         */
+        put: operations["connectOwnAi"];
+        post?: never;
+        /**
+         * Disconnect your own AI
+         * @description Erases the key at once and withdraws the OWN_AI consent. 404 while the feature is off.
+         */
+        delete: operations["disconnectOwnAi"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai/own/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check again what your own AI's models can do
+         * @description 422 with a reason when the provider refuses the key or can't be reached.
+         */
+        post: operations["recheckOwnAi"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai/own/models": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * The models a provider lists for a key
+         * @description Leave the key out to use the saved one. 422 with a reason when the provider refuses it.
+         */
+        post: operations["listOwnAiModels"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/ai/status": {
         parameters: {
             query?: never;
@@ -5333,7 +5398,7 @@ export interface components {
             /** @enum {string} */
             action: "GRANT" | "WITHDRAW";
             /** @enum {string} */
-            kind: "TERMS" | "PRIVACY" | "HEALTH_DATA" | "AI_PROCESSING" | "BODY_PHOTOS";
+            kind: "TERMS" | "PRIVACY" | "HEALTH_DATA" | "AI_PROCESSING" | "BODY_PHOTOS" | "OWN_AI";
             /** Format: int32 */
             version?: number;
         };
@@ -5346,7 +5411,7 @@ export interface components {
             /** Format: int32 */
             grantedVersion?: number | null;
             /** @enum {string} */
-            kind?: "TERMS" | "PRIVACY" | "HEALTH_DATA" | "AI_PROCESSING" | "BODY_PHOTOS";
+            kind?: "TERMS" | "PRIVACY" | "HEALTH_DATA" | "AI_PROCESSING" | "BODY_PHOTOS" | "OWN_AI";
             /** Format: date-time */
             withdrawnAt?: string | null;
         };
@@ -7264,6 +7329,76 @@ export interface components {
         OverridesResponse: {
             overrides?: components["schemas"]["OverrideView"][];
         };
+        OwnAiChecks: {
+            everyday?: components["schemas"]["OwnAiModelAbilities"];
+            quick?: components["schemas"]["OwnAiModelAbilities"];
+            strongest?: components["schemas"]["OwnAiModelAbilities"];
+        };
+        OwnAiConnectRequest: {
+            apiKey?: string | null;
+            baseUrl?: string | null;
+            /** Format: int32 */
+            consentVersion: number;
+            models: components["schemas"]["OwnAiModels"];
+            provider: string;
+            /** @enum {string} */
+            whenUnable: "RELENTLESS" | "OFF";
+        };
+        OwnAiConnection: {
+            baseUrl?: string | null;
+            /** Format: date-time */
+            checkedAt?: string | null;
+            checks?: components["schemas"]["OwnAiChecks"];
+            keyLast4?: string | null;
+            /** @enum {string|null} */
+            lastFailure?: "BAD_ADDRESS" | "KEY_REFUSED" | "NOT_ALLOWED" | "UNKNOWN_MODEL" | "RATE_LIMITED" | "TIMEOUT" | "UNAVAILABLE" | "REJECTED" | "BAD_ANSWER" | "CANT_DO" | null;
+            /** Format: date-time */
+            lastFailureAt?: string | null;
+            /** Format: date-time */
+            lastOkAt?: string | null;
+            models?: components["schemas"]["OwnAiModels"];
+            provider?: string;
+            providerLabel?: string;
+            /** @enum {string} */
+            whenUnable?: "RELENTLESS" | "OFF";
+        };
+        OwnAiModelAbilities: {
+            answers?: boolean;
+            images?: boolean;
+            model?: string;
+            structured?: boolean;
+            tools?: boolean;
+        };
+        OwnAiModelList: {
+            models?: string[];
+        };
+        OwnAiModels: {
+            everyday: string;
+            quick: string;
+            strongest: string;
+        };
+        OwnAiModelsRequest: {
+            apiKey?: string | null;
+            baseUrl?: string | null;
+            provider: string;
+        };
+        OwnAiProvider: {
+            documents?: boolean;
+            family?: string;
+            id?: string;
+            keyRequired?: boolean;
+            keyUrl?: string | null;
+            label?: string;
+            needsAddress?: boolean;
+            suggested?: components["schemas"]["OwnAiModels"];
+        };
+        OwnAiStatus: {
+            connection?: components["schemas"]["OwnAiConnection"];
+            /** Format: int32 */
+            consentVersion?: number;
+            enabled?: boolean;
+            providers?: components["schemas"]["OwnAiProvider"][];
+        };
         Pace: {
             last?: number;
             /** Format: double */
@@ -7622,7 +7757,11 @@ export interface components {
         };
         ServiceHealth: {
             /** @enum {string} */
-            key?: "DATABASE" | "ENCRYPTION" | "AI_SERVICE" | "COACH" | "NUTRITIONIST" | "LOG_ASSISTANT" | "AI_BUDGET" | "DEVICE_SYNC";
+            key?: "DATABASE" | "ENCRYPTION" | "AI_SERVICE" | "COACH" | "NUTRITIONIST" | "LOG_ASSISTANT" | "AI_BUDGET" | "DEVICE_SYNC" | "OWN_AI";
+            /** Format: date-time */
+            lastFailureAt?: string | null;
+            /** Format: date-time */
+            lastOkAt?: string | null;
             /** Format: date-time */
             lastSyncedAt?: string | null;
             /** Format: int32 */
@@ -8969,6 +9108,112 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AiModelsResponse"];
+                };
+            };
+        };
+    };
+    getOwnAi: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OwnAiStatus"];
+                };
+            };
+        };
+    };
+    connectOwnAi: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OwnAiConnectRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OwnAiConnection"];
+                };
+            };
+        };
+    };
+    disconnectOwnAi: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    recheckOwnAi: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OwnAiConnection"];
+                };
+            };
+        };
+    };
+    listOwnAiModels: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OwnAiModelsRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OwnAiModelList"];
                 };
             };
         };

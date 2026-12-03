@@ -31,6 +31,23 @@ class CataloguesTest {
         assertThat(tasks.find("briefing").orElseThrow().model()).isEqualTo("claude-opus-5-5");
         assertThat(models.get("claude-haiku-5-5").serverFallback()).isFalse();
         assertThat(models.get("claude-opus-5-5").serverFallback()).isTrue();
+        assertThat(models.get("claude-haiku-5-5").tier()).isEqualTo("quick");
+        assertThat(models.get("claude-sonnet-5-5").tier()).isEqualTo("everyday");
+        assertThat(models.get("claude-opus-5-5").tier()).isEqualTo("strongest");
+    }
+
+    @Test
+    void aModelNeedsATier() {
+        String yaml = """
+                version: 1
+                audPerUsd: 1.5
+                models:
+                  - id: claude-x
+                    label: X
+                    prices: {input: 1, output: 2, cacheWrite: 1.25, cacheRead: 0.1}
+                    efforts: [low]
+                """;
+        assertThatThrownBy(() -> new ModelCatalogue(resource(yaml))).hasMessageContaining("needs a tier");
     }
 
     @Test

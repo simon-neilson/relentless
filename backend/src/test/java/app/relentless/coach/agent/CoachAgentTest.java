@@ -166,7 +166,11 @@ class CoachAgentTest {
     private CoachAgent agent() {
         CoachToolbox toolbox = PendingToolsAccess.toolbox(List.of(echo(), broken()), tasks, json);
         return new CoachAgent(
-                claude, recorder, toolbox, json, Clock.fixed(Instant.parse("2026-11-29T00:00:00Z"), ZoneOffset.UTC));
+                app.relentless.ai.AiGateway.coachOnly(claude),
+                recorder,
+                toolbox,
+                json,
+                Clock.fixed(Instant.parse("2026-11-29T00:00:00Z"), ZoneOffset.UTC));
     }
 
     private AgentRequest request(

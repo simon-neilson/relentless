@@ -8,7 +8,8 @@ enum ServiceHealthKey {
   nutritionist("NUTRITIONIST"),
   logAssistant("LOG_ASSISTANT"),
   aiBudget("AI_BUDGET"),
-  deviceSync("DEVICE_SYNC");
+  deviceSync("DEVICE_SYNC"),
+  ownAi("OWN_AI");
 
   const ServiceHealthKey(this.value);
 
