@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { useSearchParams } from 'react-router';
 import { Lock } from 'lucide-react';
+import { Button } from '../../ui/Button';
 import { Page } from '../../ui/Page';
 import { Segmented } from '../../ui/Segmented';
 import { NotFound } from '../../shell/NotFound';
@@ -63,9 +64,20 @@ export default function AdminPage() {
     setParams(next, { replace: true });
   }
 
-  // Everyone else sees what the server gives them: nothing here.
   if (access.isPending) return null;
-  if (!access.data?.admin) return <NotFound />;
+  // A check that failed, say while the server was starting, isn't an answer: offer to ask again.
+  if (access.isError) {
+    return (
+      <Page title="Admin console">
+        <p className="muted">The admin console couldn’t be opened. Check your connection and try again.</p>
+        <p>
+          <Button onClick={() => void access.refetch()}>Try again</Button>
+        </p>
+      </Page>
+    );
+  }
+  // Everyone else sees what the server gives them: nothing here.
+  if (!access.data.admin) return <NotFound />;
 
   return (
     <Page
