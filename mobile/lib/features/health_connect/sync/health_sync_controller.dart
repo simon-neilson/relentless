@@ -6,6 +6,7 @@ import '../../../api/api_providers.dart';
 import '../../../api/generated/relentless_api.dart';
 import '../../../core/clock.dart';
 import '../../../core/device_store.dart';
+import '../../auth/demo_account.dart';
 import 'background_sync.dart';
 import 'device_data_changed.dart';
 import 'device_days.dart';
@@ -87,6 +88,8 @@ class HealthSyncController extends Notifier<HealthSyncState> {
   /// Asks Health Connect for the [types] that are on, then history and
   /// background reading, and starts syncing. False if nothing was granted.
   Future<bool> connect(List<SyncType> types) async {
+    // A demo account is shared and made up: nothing real goes in (FR-ACC-12).
+    if (ref.read(demoAccountProvider)) return false;
     final granted = await _source.requestRead(types);
     if (!granted) return false;
     await _source.requestHistory();
@@ -108,7 +111,9 @@ class HealthSyncController extends Notifier<HealthSyncState> {
   Future<SyncRun?> refreshToday() => _go(todayOnly: true);
 
   Future<SyncRun?> _go({required bool todayOnly}) async {
-    if (state.running || !state.connected) return null;
+    if (state.running || !state.connected || ref.read(demoAccountProvider)) {
+      return null;
+    }
     state = state.copyWith(
       running: true,
       progress: const SyncProgress(SyncStep.starting),
