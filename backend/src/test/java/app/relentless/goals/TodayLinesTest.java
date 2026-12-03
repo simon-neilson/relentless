@@ -89,6 +89,20 @@ class TodayLinesTest {
     }
 
     @Test
+    void aWeeksExactCountSaysWhatsLeftThisWeek() {
+        GoalProgress sessions = goal("Train", TargetCadence.WEEKLY, TargetComparator.EQUAL, 4, "sessions")
+                .status(GoalStatus.TO_GO, 0)
+                .value(3.0)
+                .expected(1.4)
+                .build();
+
+        assertThat(TodayLines.of(List.of(sessions)).items()).singleElement().satisfies(item -> {
+            assertThat(item.fix()).isEqualTo(TodayLineFix.SHORT_THIS_WEEK);
+            assertThat(item.amount()).isEqualTo(1.0);
+        });
+    }
+
+    @Test
     void aByDateGoalSaysHowFarItIsFromTheLine() {
         GoalProgress weight = goal("Weight", TargetCadence.BY_DATE, TargetComparator.AT_MOST, 80, "kg")
                 .status(GoalStatus.BEHIND, 0.2)

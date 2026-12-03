@@ -20,9 +20,20 @@ const STATUS: Record<string, string> = {
 
 const dueFormat = new Intl.DateTimeFormat('en-AU', { day: 'numeric', month: 'long' });
 
+/** Counted units said in the singular for one: "1 session". */
+const SINGULAR: Record<string, string> = {
+  sessions: 'session',
+  times: 'time',
+  days: 'day',
+  steps: 'step',
+  workouts: 'workout',
+};
+
 function amountOf(item: TodayLineItem): string {
-  const unit = item.unit ?? '';
-  const amount = WHOLE_UNITS.has(unit) ? whole(item.amount) : oneDp(item.amount);
+  const plural = item.unit ?? '';
+  const amount = WHOLE_UNITS.has(plural) ? whole(item.amount) : oneDp(item.amount);
+  const one = item.amount != null && Math.round(item.amount) === 1;
+  const unit = one ? (SINGULAR[plural] ?? plural) : plural;
   return unit ? `${amount} ${unit}` : amount;
 }
 

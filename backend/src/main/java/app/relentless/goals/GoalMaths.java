@@ -263,13 +263,16 @@ final class GoalMaths {
         }
         double value = week.values().stream().mapToDouble(Double::doubleValue).sum();
         double t = spec.target();
-        if (spec.comparator() == TargetComparator.EQUAL || spec.comparator() == TargetComparator.BETWEEN) {
-            Point point = point(spec, value, open);
-            return new Judgement(value, point.status, point.severity, fill(spec, value), from, to, null, null, null);
-        }
         long elapsed = ChronoUnit.DAYS.between(from, date) + 1;
         double share = Math.min(1, (days.open(date) ? elapsed - 0.5 : elapsed) / (double) length);
         double expected = t * share;
+        if (spec.comparator() == TargetComparator.EQUAL || spec.comparator() == TargetComparator.BETWEEN) {
+            // Judged on the total at the end, but still a total with a pace, so Today's line says
+            // what's left this week rather than a daily average (FR-GOAL-13).
+            Point point = point(spec, value, open);
+            return new Judgement(
+                    value, point.status, point.severity, fill(spec, value), from, to, expected, null, null);
+        }
         if (spec.comparator() == TargetComparator.AT_MOST) {
             expected += earlyRoom * (t - expected);
         }

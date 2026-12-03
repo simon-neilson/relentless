@@ -12,6 +12,7 @@ import 'features/reminders/reminders.dart';
 import 'l10n/app_localizations.dart';
 import 'routing/app_router.dart';
 import 'theme/app_theme.dart';
+import 'ui/bottom_insets.dart';
 
 class RelentlessApp extends ConsumerWidget {
   const RelentlessApp({super.key});
@@ -30,10 +31,14 @@ class RelentlessApp extends ConsumerWidget {
       // screenshot shows which build it's from (temporary, see BuildInfo).
       // The simulated-AI strip does too, so no test screen passes for prod,
       // and the demo strip says a demo account is shared (FR-ACC-12).
-      builder: (context, child) => BuildLabel(
-        child: SimulatedAiBanner(
-          child: DemoBanner(
-            child: AppLockGate(child: KeyLockGate(child: child!)),
+      // A keyboard inset left behind after the keyboard has gone would cut
+      // every screen short, so it only counts while typing.
+      builder: (context, child) => KeyboardInsetGuard(
+        child: BuildLabel(
+          child: SimulatedAiBanner(
+            child: DemoBanner(
+              child: AppLockGate(child: KeyLockGate(child: child!)),
+            ),
           ),
         ),
       ),
