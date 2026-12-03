@@ -3210,6 +3210,14 @@
   "@metricNotAvailable": {
     "description": "A metric whose source isn't connected or built yet."
   },
+  "chartNewLow": "New low",
+  "@chartNewLow": {
+    "description": "A pill beside a chart's newest low point."
+  },
+  "chartNewHigh": "New high",
+  "@chartNewHigh": {
+    "description": "A pill beside a chart's newest high point."
+  },
   "metricChartSemantics": "{label} chart. Latest trend {latest}, change {change}.",
   "@metricChartSemantics": {
     "description": "Screen-reader summary of a metric chart.",
