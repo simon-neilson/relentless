@@ -162,6 +162,10 @@ public class BrowserSignInService {
      * @param serverUrl the API's public address, such as {@code https://example.run.app}
      */
     public URI start(String providerPath, String clientName, String challenge, String serverUrl) {
+        // Read before anything the request decides, as they're only addresses: CodeQL otherwise takes
+        // a getter named "authorize" behind a request-driven branch for a skipped security check.
+        String microsoftEndpoint = properties.microsoft().authorizeUri();
+        String appleEndpoint = properties.apple().authorizeUri();
         Client client = Client.of(clientName).orElse(Client.WEB);
         Optional<Provider> provider = Provider.of(providerPath);
         if (provider.isEmpty() || Client.of(clientName).isEmpty()) {
@@ -185,7 +189,7 @@ public class BrowserSignInService {
         String redirectUri = callbackUri(serverUrl, provider.get());
         UriComponentsBuilder uri = switch (provider.get()) {
             case MICROSOFT ->
-                UriComponentsBuilder.fromUriString(properties.microsoft().authorizeUri())
+                UriComponentsBuilder.fromUriString(microsoftEndpoint)
                         .queryParam(
                                 "client_id", properties.microsoft().clientId().strip())
                         .queryParam("response_type", "id_token")
@@ -195,7 +199,7 @@ public class BrowserSignInService {
             // Apple's web sign-in puts the nonce it's given into the token, so it gets the SHA-256, as
             // the iPhone's sheet does, and the same verifier checks both.
             case APPLE ->
-                UriComponentsBuilder.fromUriString(properties.apple().authorizeUri())
+                UriComponentsBuilder.fromUriString(appleEndpoint)
                         .queryParam("client_id", properties.apple().servicesId().strip())
                         .queryParam("response_type", "code id_token")
                         .queryParam("response_mode", "form_post")
