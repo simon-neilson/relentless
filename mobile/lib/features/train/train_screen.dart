@@ -189,7 +189,7 @@ class TrainScreen extends ConsumerWidget {
         title: item?.name ?? l10n.tabTrain,
         children: [
           // A category can show a screen above its sessions (FR-MON-13).
-          if (category.panel == moneyPanel) const MoneyPanel(),
+          if (category?.panel == moneyPanel) const MoneyPanel(),
           if (under != null)
             GlassCard(
               hero: true,
