@@ -284,15 +284,11 @@ class InterviewIntegrationTest extends IntegrationTest {
         // 20 made-up watch days of steps in the last 30, rising (FR-GOAL-14).
         LocalDate today = LocalDate.now(java.time.ZoneId.of(app.relentless.support.TestApi.TIMEZONE));
         for (int i = 2; i < 22; i++) {
-            ownerJdbc()
-                    .update(
-                            "insert into app.activity_entry (id, user_id, occurred_on, type, description, steps,"
-                                    + " source, provenance, confidence) values (?, ?, ?, 'steps', 'Watch', ?,"
-                                    + " 'HEALTH_CONNECT', 'PRECISE', 1)",
-                            UUID.randomUUID(),
-                            user.id(),
-                            today.minusDays(i),
-                            9000 - i * 100);
+            app.relentless.support.WaitingValues.insertActivity(
+                    ownerJdbc(),
+                    user.id(),
+                    today.minusDays(i),
+                    Map.of("type", "steps", "description", "Watch", "steps", 9000 - i * 100));
         }
         UUID goals = sectionId(api, user, "goals_phases");
         claude.answer(user.id(), ASK_STRUCTURE.replace("program_structure", "measurable_targets"));

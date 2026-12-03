@@ -72,7 +72,8 @@ class RecapServiceTest {
                 List.of(),
                 name,
                 milestones,
-                false);
+                false,
+                List.of());
     }
 
     private static GoalWeek week(GoalProgress p, GoalStatus status, Double figure, int streakReached) {

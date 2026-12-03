@@ -106,7 +106,9 @@ export default function TodayPage() {
               The day’s figures couldn’t be loaded. They’ll show once Relentless is reachable.
             </p>
           )}
-          {showGoals && <GoalsCard goals={goalsShown} date={date} line={goals.data?.line} />}
+          {showGoals && (
+            <GoalsCard key={date} goals={goalsShown} date={date} line={goals.data?.line} isToday={isToday} />
+          )}
           {cards.map((key) => {
             switch (key) {
               case 'budget':

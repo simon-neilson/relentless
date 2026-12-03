@@ -1,5 +1,6 @@
 package app.relentless.stats.source;
 
+import app.relentless.common.crypto.SealedValues;
 import app.relentless.engine.DayStatus;
 import app.relentless.engine.Provenance;
 import app.relentless.engine.ProvenanceMix;
@@ -59,6 +60,7 @@ public class EntryTables implements DailyEntries {
     static final String DEVICE_DAY = "device_day";
 
     private final EntityManager entityManager;
+    private final SealedValues sealed;
     private final DayService days;
     private final OverrideService overrides;
     private final SessionRegistryService registries;
@@ -67,8 +69,10 @@ public class EntryTables implements DailyEntries {
             EntityManager entityManager,
             DayService days,
             OverrideService overrides,
-            SessionRegistryService registries) {
+            SessionRegistryService registries,
+            SealedValues sealed) {
         this.entityManager = entityManager;
+        this.sealed = sealed;
         this.days = days;
         this.overrides = overrides;
         this.registries = registries;
@@ -92,6 +96,7 @@ public class EntryTables implements DailyEntries {
                 from {h-schema}food_entry
                 where user_id = :user and deleted_at is null and occurred_on between :from and :to
                 """, userId, from, to)) {
+            openDecimals(userId, "food_entry", row, 1, FOOD_VALUES);
             foodDays.computeIfAbsent(date(row[0]), d -> new FoodDay()).add(row);
         }
         Map<LocalDate, Food> food = new TreeMap<>();
@@ -103,6 +108,7 @@ public class EntryTables implements DailyEntries {
                 from {h-schema}activity_entry
                 where user_id = :user and deleted_at is null and occurred_on between :from and :to
                 """, userId, from, to)) {
+            openDecimals(userId, "activity_entry", row, 1, List.of("active_kcal", "steps"));
             activityDays.computeIfAbsent(date(row[0]), d -> new ActivityDay()).add(row);
         }
         Map<LocalDate, Activity> activity = new TreeMap<>();
@@ -210,20 +216,20 @@ public class EntryTables implements DailyEntries {
         Set<UUID> excluded = overrides.excludedEntryIds(userId);
 
         Query totals = entityManager.createNativeQuery("""
-                select id, occurred_on, distance_km, array_to_string(assumptions, '|')
+                select id, occurred_on, distance_km, assumptions, type
                 from {h-schema}activity_entry
-                where user_id = :user and deleted_at is null and source = :device and type = :day
+                where user_id = :user and deleted_at is null and source = :device
                       and occurred_on between :from and :to
                 """);
         totals.setParameter("device", DEVICE);
-        totals.setParameter("day", DEVICE_DAY);
         for (Object[] row : rows(totals, userId, from, to)) {
-            if (excluded.contains(uuid(row[0]))) {
+            if (excluded.contains(uuid(row[0])) || !DEVICE_DAY.equals(activityType(userId, row[4]))) {
                 continue;
             }
             MovementParts day = days.computeIfAbsent(date(row[1]), d -> new MovementParts());
-            day.distanceKm = sum(day.distanceKm, number(row[2]));
-            Double floors = floors(row[3] == null ? null : row[3].toString());
+            day.distanceKm = sum(day.distanceKm, number(sealed.decimal(userId, "activity_entry.distance_km", row[2])));
+            List<String> notes = sealed.strings(userId, "activity_entry.assumptions", row[3]);
+            Double floors = floors(notes == null ? null : String.join("|", notes));
             day.floors = sum(day.floors, floors);
         }
 
@@ -234,17 +240,16 @@ public class EntryTables implements DailyEntries {
                 from {h-schema}activity_entry e
                 join {h-schema}external_ref r on r.entity_id = e.id and r.user_id = e.user_id
                      and r.link = 'own' and r.entity_type = 'activity_entry'
-                where e.user_id = :user and e.deleted_at is null and e.source = :device and e.type <> :day
+                where e.user_id = :user and e.deleted_at is null and e.source = :device
                       and e.occurred_on between :from and :to
                 """);
         workouts.setParameter("device", DEVICE);
-        workouts.setParameter("day", DEVICE_DAY);
         for (Object[] row : rows(workouts, userId, from, to)) {
-            if (excluded.contains(uuid(row[0]))) {
+            String type = activityType(userId, row[3]);
+            if (excluded.contains(uuid(row[0])) || DEVICE_DAY.equals(type)) {
                 continue;
             }
-            Optional<SessionRegistry.Type> session =
-                    registry.resolve(uuidOrNull(row[4]), row[3].toString(), true, false);
+            Optional<SessionRegistry.Type> session = registry.resolve(uuidOrNull(row[4]), type, true, false);
             if (session.isPresent() && !session.get().burns()) {
                 // A session whose type burns no energy adds nothing to the day's burn (FR-TRN-41).
                 continue;
@@ -270,14 +275,15 @@ public class EntryTables implements DailyEntries {
                 continue;
             }
             boolean workout = registry.resolve(
-                            uuidOrNull(row[5]), row[4].toString(), false, WORKOUT.equals(row[3].toString()))
+                            uuidOrNull(row[5]), activityType(userId, row[4]), false, WORKOUT.equals(row[3].toString()))
                     .map(t -> t.countsAsExercise() && t.burns())
                     .orElse(false);
             if (!workout) {
                 continue;
             }
             MovementParts day = days.computeIfAbsent(date(row[1]), d -> new MovementParts());
-            day.loggedWorkoutsKcal = sum(day.loggedWorkoutsKcal, number(row[2]));
+            day.loggedWorkoutsKcal =
+                    sum(day.loggedWorkoutsKcal, number(sealed.decimal(userId, "activity_entry.active_kcal", row[2])));
         }
 
         return days;
@@ -342,11 +348,10 @@ public class EntryTables implements DailyEntries {
                 select id, occurred_on, source, type, duration_min, distance_km, session_type_id, active_kcal,
                        provenance
                 from {h-schema}activity_entry
-                where user_id = :user and deleted_at is null and type <> :day
+                where user_id = :user and deleted_at is null
                       and occurred_on between :from and :to
                 order by occurred_on, occurred_at nulls last, created_at
                 """);
-        query.setParameter("day", DEVICE_DAY);
         List<Object[]> rows = rows(query, userId, from, to);
         if (rows.isEmpty()) {
             return Map.of();
@@ -354,11 +359,13 @@ public class EntryTables implements DailyEntries {
         Set<UUID> excluded = overrides.excludedEntryIds(userId);
         Map<LocalDate, SessionParts> days = new TreeMap<>();
         for (Object[] row : rows) {
-            if (excluded.contains(uuid(row[0]))) {
+            String type = activityType(userId, row[3]);
+            if (excluded.contains(uuid(row[0])) || DEVICE_DAY.equals(type)) {
                 continue;
             }
             String source = row[2].toString();
-            String type = row[3].toString();
+            openDecimals(userId, "activity_entry", row, 4, List.of("duration_min", "distance_km"));
+            row[7] = sealed.decimal(userId, "activity_entry.active_kcal", row[7]);
             Double minutes = number(row[4]);
             Double km = number(row[5]);
             SessionParts day = days.computeIfAbsent(date(row[1]), d -> new SessionParts());
@@ -578,8 +585,9 @@ public class EntryTables implements DailyEntries {
                 where user_id = :user and deleted_at is null and occurred_on between :from and :to
                 order by occurred_at nulls last, created_at
                 """, userId, date, date)) {
+            openDecimals(userId, "food_entry", row, 3, ITEM_FOOD_VALUES);
             food.add(new DayItems.FoodItem(
-                    row[0].toString(),
+                    sealed.text(userId, "food_entry.description", row[0]),
                     row[1].toString(),
                     instant(row[2]),
                     number(row[3]),
@@ -602,7 +610,7 @@ public class EntryTables implements DailyEntries {
                 left join {h-schema}workout_session w on w.activity_entry_id = e.id and w.user_id = e.user_id
                 left join {h-schema}external_ref r on r.entity_id = e.id and r.user_id = e.user_id
                      and r.link = 'own' and r.entity_type = 'activity_entry'
-                     and e.source = 'HEALTH_CONNECT' and e.type <> 'device_day'
+                     and e.source = 'HEALTH_CONNECT'
                 where e.user_id = :user and e.deleted_at is null and e.occurred_on between :from and :to
                 order by e.occurred_at nulls last, e.created_at
                 """, userId, date, date)) {
@@ -610,7 +618,14 @@ public class EntryTables implements DailyEntries {
                 continue;
             }
             String source = row[2].toString();
-            String type = row[3].toString();
+            String type = activityType(userId, row[3]);
+            row[1] = sealed.text(userId, "activity_entry.description", row[1]);
+            row[3] = type;
+            openDecimals(userId, "activity_entry", row, 5, List.of("active_kcal", "steps", "duration_min"));
+            if (DEVICE_DAY.equals(type)) {
+                // A device's day total has no record of its own burn (its record is the day).
+                row[8] = null;
+            }
             Optional<SessionRegistry.Type> session = DEVICE_DAY.equals(type)
                     ? Optional.empty()
                     : registry.resolve(uuidOrNull(row[12]), type, DEVICE.equals(source), WORKOUT.equals(source));
@@ -674,6 +689,25 @@ public class EntryTables implements DailyEntries {
             return offset.toInstant();
         }
         return (Instant) value;
+    }
+
+    /** Food values the day totals read, in the order the query selects them (from its second column). */
+    private static final List<String> FOOD_VALUES =
+            List.of("kcal", "protein_g", "carbs_g", "fat_g", "sugar_g", "fibre_g", "alcohol_std");
+
+    /** Food values a day's items read, in the order the query selects them (from its fourth column). */
+    private static final List<String> ITEM_FOOD_VALUES =
+            List.of("kcal", "protein_g", "carbs_g", "fat_g", "alcohol_std");
+
+    private String activityType(UUID userId, Object stored) {
+        return sealed.text(userId, "activity_entry.type", stored);
+    }
+
+    /** Opens the encrypted values a native query returned, in place (FR-KEY-01). */
+    private void openDecimals(UUID userId, String table, Object[] row, int first, List<String> columns) {
+        for (int i = 0; i < columns.size(); i++) {
+            row[first + i] = sealed.decimal(userId, table + "." + columns.get(i), row[first + i]);
+        }
     }
 
     private static Double number(Object value) {

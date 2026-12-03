@@ -144,10 +144,16 @@ void main() {
     // Protein shows in the Macros card, and the hidden goal not at all.
     expect(find.byKey(const ValueKey('goal-g4')), findsNothing);
     expect(find.text('Hidden goal'), findsNothing);
-    // 1 of the 3 shown is on track.
-    expect(find.text('1 of 3 on track'), findsOneWidget);
+    // 1 of the 3 shown is on track, in the hero over the rows.
+    expect(find.byKey(const ValueKey('goalHero')), findsOneWidget);
+    expect(find.text('1 of 3'), findsOneWidget);
+    expect(find.text('1/3'), findsOneWidget);
     expect(find.byKey(const ValueKey('editGoals')), findsOneWidget);
-    expect(find.text('2 of 4 sessions this week'), findsOneWidget);
+    // A weekly count shows its figure over its target, with the target in
+    // words under its name.
+    expect(find.text('2'), findsOneWidget);
+    expect(find.text('/ 4'), findsOneWidget);
+    expect(find.text('4 sessions a week'), findsOneWidget);
     expect(find.text('97.0 cm now · 30% of the way'), findsOneWidget);
     expect(find.byKey(const ValueKey('goalPaceTick')), findsOneWidget);
     expect(find.text('Behind'), findsOneWidget);

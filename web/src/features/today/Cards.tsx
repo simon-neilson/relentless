@@ -1,20 +1,23 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useState, type CSSProperties } from 'react';
 
-import { ArrowRight, Check, CircleAlert, CircleCheck, Sparkles, TriangleAlert } from 'lucide-react';
+import { ArrowRight, Check, CircleAlert, CircleCheck, Flame, Sparkles, TriangleAlert } from 'lucide-react';
 import { api } from '../../api/client';
 import type { DayResponse, DayTile, GoalProgress, TodayBriefing, TodayLine } from '../../api/types';
 import { formatClock } from '../../lib/dates';
 import { figureOf } from '../../lib/figures';
 import { MISSING, oneDp, whole } from '../../lib/format';
+import { firstTime, useAnimatedFigure } from '../../lib/motion';
 import { usePanel } from '../../shell/panel';
 import { Bar } from '../../ui/Bar';
 import { GlassCard } from '../../ui/GlassCard';
+import { GoalRing } from '../../ui/GoalRing';
 import { StatusChip, type Tone } from '../../ui/StatusChip';
 import { CoachMarkdown } from '../coach/CoachMarkdown';
 import { digest } from '../coach/markdown';
 import { energyBudget, levelInWords, type EnergyBudget } from './budget';
 import { dayKeys } from './data';
-import { goalsLineText } from './goalsLine';
+import { goalsLineParts } from './goalsLine';
 import { milestoneText } from './milestones';
 import { MilestoneTrack } from './MilestoneTrack';
 import { Ring } from './Ring';
@@ -30,6 +33,7 @@ const GOAL_STATUS: Record<string, string> = {
   TO_GO: 'To go',
   TOO_EARLY: 'Too early',
   NO_DATA: 'No data',
+  PAUSED: 'Paused',
 };
 
 function goalTone(status: string | undefined): Tone {
@@ -38,69 +42,207 @@ function goalTone(status: string | undefined): Tone {
   return 'muted';
 }
 
+/** A status's colour (DESIGN.md §2), as on the phone: amber running to red by how far off. */
+function goalColour(status: string | undefined, severity: number | undefined): string {
+  if (status === 'DONE' || status === 'ON_TRACK') return 'var(--color-status-good)';
+  if (status === 'BEHIND' || status === 'OFF_TRACK') {
+    const share = Math.round(Math.min(1, Math.max(0, severity ?? 0)) * 100);
+    return `color-mix(in oklab, var(--color-status-behind), var(--color-status-error) ${share}%)`;
+  }
+  return 'var(--color-text-muted)';
+}
+
+/** Where a by-date goal's pace line is today, as a share of the way; null for any other goal. */
+function paceShare(goal: GoalProgress): number | null {
+  const { start, expected, target } = goal;
+  if (goal.cadence !== 'BY_DATE' || start == null || expected == null || target == null || target === start) {
+    return null;
+  }
+  return Math.min(1, Math.max(0, (expected - start) / (target - start)));
+}
+
+const WHOLE_UNITS = new Set(['sessions', 'times', 'days', 'g', 'kcal', 'steps', 'workouts', 'min']);
+
+function goalAmount(value: number | null | undefined, unit: string): string {
+  return WHOLE_UNITS.has(unit) ? whole(value) : oneDp(value);
+}
+
 /**
- * Your goals (FR-GOAL-04, FR-GOAL-05): each with its figure, progress and status, then Today's
- * line (FR-GOAL-13).
+ * The top of Today (DESIGN.md §6 `GoalHero`, FR-GOAL-05, FR-GOAL-13): the goal ring beside how
+ * many goals are on track, and Today's line under a hairline with its figures in bold and the goal
+ * to watch in its status colour. It spans the page, the one glass hero on it.
+ */
+export function GoalHero({
+  goals,
+  line,
+  isToday,
+  reveal,
+}: {
+  goals: GoalProgress[];
+  line?: TodayLine | null;
+  isToday: boolean;
+  reveal: boolean;
+}) {
+  const total = goals.length;
+  const good = goals.filter((g) => goalTone(g.status) === 'good').length;
+  const count = Math.round(useAnimatedFigure(good, { revealFrom: reveal ? 0 : undefined }));
+  const parts = goalsLineParts(line);
+  const watch = (line?.items ?? []).find((i) => i.status === 'BEHIND' || i.status === 'OFF_TRACK');
+  const watchGoal = goals.find((g) => g.id && g.id === watch?.goalId);
+  const watchColour = goalColour(watch?.status, watchGoal?.severity);
+  return (
+    <GlassCard
+      hero
+      tint
+      className={`${styles.card} ${styles.wide} ${styles.hero}`}
+      aria-label="Your goals today"
+    >
+      <div className={styles.heroTop}>
+        <GoalRing
+          size={150}
+          stroke={13}
+          reveal={reveal}
+          label={`${good} of ${total} goals on track`}
+          segments={goals.map((g) => ({
+            progress: g.progress ?? 0,
+            colour: goalColour(g.status, g.severity),
+          }))}
+        >
+          <span className={styles.ringValue}>
+            {good}/{total}
+          </span>
+          <span className={styles.ringCaption}>on track</span>
+        </GoalRing>
+        <div aria-hidden>
+          <p className={styles.heroCount}>
+            {count} of {total}
+          </p>
+          <p className="muted">
+            {total === 1 ? 'goal' : 'goals'} on track{isToday ? ' today' : ''}
+          </p>
+        </div>
+      </div>
+      {parts && (
+        <p className={styles.heroLine} data-testid="goals-line">
+          {parts.map((p, i) =>
+            p.kind === 'watch' ? (
+              <strong key={i} className={styles.watch} style={{ color: watchColour }}>
+                <CircleAlert aria-hidden />
+                {p.text}
+              </strong>
+            ) : p.kind === 'figure' ? (
+              <strong key={i}>{p.text}</strong>
+            ) : (
+              <span key={i}>{p.text}</span>
+            ),
+          )}
+        </p>
+      )}
+    </GlassCard>
+  );
+}
+
+/**
+ * Your goals (FR-GOAL-04, FR-GOAL-05): the hero, then each goal with its figure, its bar and
+ * status. On the day's first open they rise in, once (DESIGN.md §4).
  */
 export function GoalsCard({
   goals,
   date,
   line,
+  isToday = true,
 }: {
   goals: GoalProgress[];
   date: string;
   line?: TodayLine | null;
+  isToday?: boolean;
 }) {
-  const said = goals.length === 0 ? null : goalsLineText(line);
+  const [reveal] = useState(() => goals.length > 0 && firstTime(`today-goals-${date}`));
   return (
-    <GlassCard className={`${styles.card} ${styles.wide}`} aria-labelledby="goals-title">
-      <header className={styles.cardHead}>
-        <h2 id="goals-title">Your goals</h2>
-        <span className="muted">{goals.length === 1 ? '1 goal' : `${goals.length} goals`}</span>
-      </header>
-      {goals.length === 0 ? (
-        <p className="muted">Your goals show here once you’ve set them with your coach.</p>
-      ) : (
-        <ul className={styles.goals}>
-          {goals.map((goal) => (
-            <GoalRow key={goal.id} goal={goal} date={date} />
-          ))}
-        </ul>
+    <>
+      {goals.length > 0 && (
+        <div className={`${styles.wide} ${reveal ? 'rise' : ''}`}>
+          <GoalHero goals={goals} line={line} isToday={isToday} reveal={reveal} />
+        </div>
       )}
-      {said && <p data-testid="goals-line">{said}</p>}
-    </GlassCard>
+      <GlassCard
+        className={`${styles.card} ${styles.wide} ${reveal ? 'rise' : ''}`}
+        style={{ '--rise-index': 1 } as CSSProperties}
+        aria-labelledby="goals-title"
+      >
+        <header className={styles.cardHead}>
+          <h2 id="goals-title">Your goals</h2>
+          <span className="muted">{goals.length === 1 ? '1 goal' : `${goals.length} goals`}</span>
+        </header>
+        {goals.length === 0 ? (
+          <p className="muted">Your goals show here once you’ve set them with your coach.</p>
+        ) : (
+          <ul className={styles.goals}>
+            {goals.map((goal) => (
+              <GoalRow key={goal.id} goal={goal} date={date} />
+            ))}
+          </ul>
+        )}
+      </GlassCard>
+    </>
   );
 }
 
 function GoalRow({ goal, date }: { goal: GoalProgress; date: string }) {
   const tone = goalTone(goal.status);
   const status = GOAL_STATUS[goal.status ?? ''] ?? MISSING;
+  const habit = goal.kind === 'HABIT';
+  const unit = goal.unit ?? '';
+  const counted =
+    !habit &&
+    goal.value != null &&
+    goal.target != null &&
+    goal.status !== 'PAUSED' &&
+    (goal.cadence === 'DAILY' || goal.cadence === 'WEEKLY');
+  const streak = goal.streak ?? 0;
+  const streakUnit = goal.cadence === 'WEEKLY' ? 'week' : 'day';
   const milestone = milestoneText(goal);
   return (
     <li className={styles.goal}>
-      {goal.kind === 'HABIT' && goal.id && (
-        <HabitTick id={goal.id} date={date} ticked={!!goal.ticked} name={goal.name ?? ''} />
-      )}
-      <div className={styles.goalText}>
-        <p className={styles.goalName}>{goal.name}</p>
-        {goal.summary && <p className="muted">{goal.summary}</p>}
-        {milestone && <p className={styles.milestone}>{milestone}</p>}
-      </div>
-      <div className={styles.goalBar}>
-        {goal.milestones ? (
-          <MilestoneTrack goal={goal} warn={tone === 'warn'} severity={goal.severity ?? 0} />
-        ) : (
-          <Bar
-            value={goal.progress ?? 0}
-            tone={tone === 'warn' ? 'warn' : 'brand'}
-            severity={goal.severity ?? 0}
-            label={`${goal.name}: ${Math.round(Math.min(1, Math.max(0, goal.progress ?? 0)) * 100)}%`}
-          />
+      <div className={styles.goalTop}>
+        <div className={styles.goalText}>
+          <p className={styles.goalName}>{goal.name}</p>
+          {goal.summary && goal.summary !== goal.name && <p className="muted">{goal.summary}</p>}
+          {milestone && <p className={styles.milestone}>{milestone}</p>}
+        </div>
+        {counted && (
+          <p className={styles.goalFigure}>
+            {goalAmount(goal.value, unit)} <small>/ {goalAmount(goal.target, unit)}</small>
+          </p>
+        )}
+        {habit && goal.id && (
+          <HabitTick id={goal.id} date={date} ticked={!!goal.ticked} name={goal.name ?? ''} />
         )}
       </div>
-      <StatusChip tone={tone} severity={goal.severity ?? 0}>
-        {status}
-      </StatusChip>
+      {!habit && goal.milestones && (
+        <MilestoneTrack goal={goal} warn={tone === 'warn'} severity={goal.severity ?? 0} />
+      )}
+      {!habit && !goal.milestones && (
+        <Bar
+          goal
+          value={goal.progress ?? 0}
+          tone={tone === 'good' ? 'good' : tone === 'warn' ? 'warn' : 'muted'}
+          severity={goal.severity ?? 0}
+          pace={paceShare(goal)}
+          label={`${goal.name}: ${Math.round(Math.min(1, Math.max(0, goal.progress ?? 0)) * 100)}%`}
+        />
+      )}
+      <div className={styles.goalMeta}>
+        <StatusChip tone={tone} severity={goal.severity ?? 0}>
+          {status}
+        </StatusChip>
+        {streak >= 3 && (goal.cadence === 'DAILY' || goal.cadence === 'WEEKLY') && (
+          <span className={styles.streak} aria-label={`${streak} ${streakUnit}s in a row`}>
+            <Flame aria-hidden />
+            {streak} {streakUnit}s
+          </span>
+        )}
+      </div>
     </li>
   );
 }

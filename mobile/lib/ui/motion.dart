@@ -102,11 +102,15 @@ class RiseIn extends StatefulWidget {
     required this.child,
     this.index = 0,
     this.play = true,
+    this.delay = Duration.zero,
   });
 
   final Widget child;
   final int index;
   final bool play;
+
+  /// Waits this long before the first step, for words that follow a ring.
+  final Duration delay;
 
   /// Cards after this many appear with the last one, so a long screen
   /// doesn't keep you waiting.
@@ -131,7 +135,7 @@ class _RiseInState extends State<RiseIn> with SingleTickerProviderStateMixin {
       return;
     }
     final steps = widget.index.clamp(0, RiseIn.maxStagger);
-    _delay = Timer(TokenMotion.stagger * steps, () {
+    _delay = Timer(widget.delay + TokenMotion.stagger * steps, () {
       if (mounted) _controller.forward();
     });
   }
@@ -258,7 +262,12 @@ abstract final class Haptics {
   /// A goal done for its period, or a ring closing.
   static Future<void> success() async {
     await HapticFeedback.mediumImpact();
-    await Future<void>.delayed(const Duration(milliseconds: 90));
+    if (successGap > Duration.zero) await Future<void>.delayed(successGap);
     await HapticFeedback.lightImpact();
   }
+
+  /// The pause between the success pattern's two taps. Tests set it to zero
+  /// so no timer is left behind.
+  @visibleForTesting
+  static Duration successGap = const Duration(milliseconds: 90);
 }

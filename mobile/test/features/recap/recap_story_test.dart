@@ -125,7 +125,8 @@ void main() {
   Future<FakeBackend> pumpToday(WidgetTester tester) async {
     tester.usePhoneScreen();
     final backend = FakeBackend();
-    backend.handlers['GET /api/v1/recap/week'] = (_) => FakeBackend.json(200, recap);
+    backend.handlers['GET /api/v1/recap/week'] = (_) =>
+        FakeBackend.json(200, recap);
     await tester.pumpApp(
       backend: backend,
       overrides: [clockProvider.overrideWithValue(() => monday)],

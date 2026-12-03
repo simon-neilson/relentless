@@ -12,17 +12,22 @@ import '../../l10n/app_localizations.dart';
 import '../../routing/app_routes.dart';
 import '../../theme/tokens.g.dart';
 import '../../ui/glass_card.dart';
+import '../../ui/goal_bar.dart';
+import '../../ui/motion.dart';
 import '../../ui/section_label.dart';
+import '../../ui/streak_chip.dart';
 import '../stats/stats_format.dart';
+import 'goal_hero.dart';
 import 'goals_data.dart';
-import 'goals_line.dart';
 import 'milestones.dart';
 
-/// Your goals on Today (FR-GOAL-05): one compact row per goal, in your order,
-/// each with its status, its figure and a bar. A by-date goal's bar has a
-/// tick where the pace line is today. A habit has a Tick button. Tapping a
-/// row opens how it's going: when it started, the pace, what's still needed,
-/// the last 7 periods, and the goal's chart in Trends.
+/// Your goals on Today (FR-GOAL-05): the goal hero with the ring, the count
+/// and Today's line, then one row per goal, in your order, each with its
+/// status, its figure and a bar. A by-date goal's bar has a tick where the
+/// pace line is today. A habit has a Tick button. Tapping a row opens how
+/// it's going: when it started, the pace, what's still needed, the last 7
+/// periods, and the goal's chart in Trends. On the day's first open the hero
+/// and rows rise in, once (DESIGN.md §4).
 class GoalsCard extends StatelessWidget {
   const GoalsCard({
     super.key,
@@ -30,11 +35,13 @@ class GoalsCard extends StatelessWidget {
     required this.date,
     this.openGoal,
     this.line,
+    this.isToday = true,
+    this.reveal = false,
   });
 
   final List<GoalProgress> goals;
 
-  /// Today's line, under the goals (FR-GOAL-13); null for none.
+  /// Today's line, in the hero (FR-GOAL-13); null for none.
   final TodayLine? line;
 
   /// The goal whose detail starts open, if any.
@@ -43,16 +50,20 @@ class GoalsCard extends StatelessWidget {
   /// The day shown, as the API writes it.
   final String date;
 
+  /// Whether the day shown is today, for the hero's words.
+  final bool isToday;
+
+  /// Plays the first-open entrance.
+  final bool reveal;
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final good = goals.where((g) => _good(g.status)).length;
-    final said = goals.isEmpty ? null : goalsLineText(l10n, line);
     final section = goals
         .map((g) => g.sectionId)
         .whereType<String>()
         .firstOrNull;
-    return GlassCard(
+    final card = GlassCard(
       child: Column(
         key: const ValueKey('goalsCard'),
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -61,13 +72,6 @@ class GoalsCard extends StatelessWidget {
             children: [
               SectionLabel(l10n.goalsTitle),
               const Spacer(),
-              if (goals.isNotEmpty)
-                Text(
-                  l10n.goalsOnTrack(good, goals.length),
-                  style: TokenText.caption.copyWith(
-                    color: TokenColors.textMuted,
-                  ),
-                ),
               if (section != null)
                 IconButton(
                   key: const ValueKey('editGoals'),
@@ -94,32 +98,46 @@ class GoalsCard extends StatelessWidget {
               child: Text(l10n.goalsSetUp),
             ),
           ],
-          for (final goal in goals) ...[
-            const SizedBox(height: TokenSpace.s12),
+          for (final (i, goal) in goals.indexed) ...[
+            if (i > 0)
+              Container(
+                height: 1,
+                margin: const EdgeInsets.symmetric(vertical: TokenSpace.s4),
+                color: TokenColors.borderGlass.withValues(alpha: 0.4),
+              ),
             GoalRow(
               key: ValueKey('goal-${goal.id}'),
               goal: goal,
               date: date,
               initiallyOpen: goal.id != null && goal.id == openGoal,
-            ),
-          ],
-          // INTEGRATION(goals): each figure in the line opens its Show the
-          // working (FR-GOAL-13, FR-TRD-06) once goals have their sheet.
-          if (said != null && said.isNotEmpty) ...[
-            const SizedBox(height: TokenSpace.s16),
-            Text(
-              said,
-              key: const ValueKey('goalsLine'),
-              style: TokenText.bodyS,
+              reveal: reveal,
             ),
           ],
         ],
       ),
     );
+    if (goals.isEmpty) return card;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        RiseIn(
+          play: reveal,
+          child: GoalHero(
+            goals: goals,
+            line: line,
+            isToday: isToday,
+            reveal: reveal,
+          ),
+        ),
+        const SizedBox(height: TokenSpace.s14),
+        RiseIn(play: reveal, index: 1, child: card),
+      ],
+    );
   }
 }
 
-bool _good(GoalProgressStatus? status) =>
+/// Done or on track.
+bool goalIsGood(GoalProgressStatus? status) =>
     status == GoalProgressStatus.done || status == GoalProgressStatus.onTrack;
 
 /// A status's colour (DESIGN.md §2): good when on track, running from
@@ -231,13 +249,22 @@ class GoalRow extends ConsumerStatefulWidget {
     required this.goal,
     required this.date,
     this.initiallyOpen = false,
+    this.reveal = false,
+    this.compact = false,
   });
 
   final GoalProgress goal;
   final String date;
 
+  /// Leaves out the words under the name and tightens the spacing, for a
+  /// small sample such as the welcome tour's.
+  final bool compact;
+
   /// Opens with its detail showing.
   final bool initiallyOpen;
+
+  /// Fills its bar from empty, for the day's first open.
+  final bool reveal;
 
   @override
   ConsumerState<GoalRow> createState() => _GoalRowState();
@@ -285,47 +312,94 @@ class _GoalRowState extends ConsumerState<GoalRow> {
     final name = goal.name ?? '';
     final figure = milestoneFigure(l10n, goal) ?? goalFigure(l10n, goal);
 
-    final summary = Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                name,
-                style: TokenText.body,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+    final right = habit ? null : _HeadlineFigure.forGoal(l10n, goal);
+    final streak = goal.streak ?? 0;
+    final summary = Padding(
+      padding: EdgeInsets.symmetric(
+        vertical: widget.compact ? TokenSpace.s4 : TokenSpace.s8,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // INTEGRATION(goals): a goal with something new carries its label
+          // above its name (New low, Slipped to behind, Back on track,
+          // Reached) once the API says what changed (FR-TRD-15).
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      name,
+                      style: TokenText.body.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    if (!widget.compact) ...[
+                      const SizedBox(height: 2),
+                      if (milestoneLead(l10n, goal) case final lead?)
+                        Text(
+                          lead,
+                          key: const ValueKey('milestoneLead'),
+                          style: TokenText.caption.copyWith(
+                            color: TokenColors.textPrimary,
+                          ),
+                        ),
+                      Text(
+                        right?.target ?? figure,
+                        style: TokenText.caption.copyWith(
+                          color: TokenColors.textMuted,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
               ),
-            ),
-            const SizedBox(width: TokenSpace.s8),
-            _StatusPill(
-              label: goalStatusLabel(l10n, goal.status),
-              colour: colour,
-            ),
+              if (right != null) ...[
+                const SizedBox(width: TokenSpace.s8),
+                right,
+              ],
+            ],
+          ),
+          if (!habit) ...[
+            const SizedBox(height: TokenSpace.s10),
+            if (goal.milestones != null)
+              MilestoneTrack(goal: goal, colour: colour)
+            else
+              GoalBar(
+                progress: (goal.progress ?? 0).toDouble(),
+                colour: colour,
+                pace: paceShare(goal),
+                mood: goalIsGood(goal.status)
+                    ? MotionMood.win
+                    : MotionMood.soft,
+                reveal: widget.reveal,
+              ),
           ],
-        ),
-        const SizedBox(height: TokenSpace.s4),
-        if (milestoneLead(l10n, goal) case final lead?)
-          Text(
-            lead,
-            key: const ValueKey('milestoneLead'),
-            style: TokenText.caption.copyWith(color: TokenColors.textPrimary),
+          const SizedBox(height: TokenSpace.s8),
+          Row(
+            children: [
+              _StatusPill(
+                label: goalStatusLabel(l10n, goal.status),
+                colour: colour,
+              ),
+              const Spacer(),
+              if (goal.cadence == GoalProgressCadence.daily ||
+                  goal.cadence == GoalProgressCadence.weekly)
+                StreakChip(
+                  count: streak,
+                  unit: goal.cadence == GoalProgressCadence.weekly
+                      ? StreakUnit.weeks
+                      : StreakUnit.days,
+                ),
+            ],
           ),
-        Text(
-          figure,
-          style: TokenText.caption.copyWith(color: TokenColors.textMuted),
-        ),
-        const SizedBox(height: TokenSpace.s8),
-        if (goal.milestones != null)
-          MilestoneTrack(goal: goal, colour: colour)
-        else
-          GoalBar(
-            progress: (goal.progress ?? 0).toDouble(),
-            colour: colour,
-            pace: paceShare(goal),
-          ),
-      ],
+        ],
+      ),
     );
 
     return Column(
@@ -386,6 +460,68 @@ class _GoalRowState extends ConsumerState<GoalRow> {
   }
 }
 
+/// A goal's figure on the right of its row, for a goal counted by the day
+/// or week: the figure in Title with "/ target" muted, moving from what it
+/// showed last. Its [target] goes under the goal's name in words.
+class _HeadlineFigure extends StatelessWidget {
+  const _HeadlineFigure({
+    required this.value,
+    required this.unit,
+    required this.of,
+    required this.target,
+  });
+
+  final num value;
+  final String unit;
+  final String of;
+  final String target;
+
+  /// Null for a goal that isn't counted by the day or week, or has nothing
+  /// to show yet: its row says it in words instead.
+  static _HeadlineFigure? forGoal(AppLocalizations l10n, GoalProgress goal) {
+    final value = goal.value;
+    final goalTarget = goal.target;
+    if (value == null ||
+        goalTarget == null ||
+        goal.status == GoalProgressStatus.paused) {
+      return null;
+    }
+    final unit = goal.unit ?? '';
+    final target = goalAmount(goalTarget, unit);
+    final words = switch (goal.cadence) {
+      GoalProgressCadence.daily => l10n.goalTargetDay(target, unit),
+      GoalProgressCadence.weekly => l10n.goalTargetWeek(target, unit),
+      _ => null,
+    };
+    if (words == null) return null;
+    return _HeadlineFigure(
+      value: value,
+      unit: unit,
+      of: l10n.goalFigureOf(target),
+      // A goal with no unit leaves no gap.
+      target: words.replaceAll('  ', ' '),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.baseline,
+      textBaseline: TextBaseline.alphabetic,
+      children: [
+        AnimatedFigure(
+          value: value,
+          format: (v) => goalAmount(v, unit),
+          style: TokenText.title,
+        ),
+        const SizedBox(width: TokenSpace.s4),
+        Text(of, style: TokenText.bodyS.copyWith(color: TokenColors.textMuted)),
+      ],
+    );
+  }
+}
+
 class _StatusPill extends StatelessWidget {
   const _StatusPill({required this.label, required this.colour});
 
@@ -404,77 +540,6 @@ class _StatusPill extends StatelessWidget {
         borderRadius: BorderRadius.circular(TokenRadius.pill),
       ),
       child: Text(label, style: TokenText.caption.copyWith(color: colour)),
-    );
-  }
-}
-
-/// A goal's bar: how full it is, in its status colour, with the pace line's
-/// tick for a by-date goal.
-class GoalBar extends StatelessWidget {
-  const GoalBar({
-    super.key,
-    required this.progress,
-    required this.colour,
-    this.pace,
-  });
-
-  final double progress;
-  final Color colour;
-
-  /// Where the pace line is today, 0 to 1; null for none.
-  final double? pace;
-
-  static const double _height = 6;
-  static const double _tickHeight = 14;
-
-  @override
-  Widget build(BuildContext context) {
-    final fill = progress.clamp(0.0, 1.0);
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final width = constraints.maxWidth;
-        return SizedBox(
-          height: _tickHeight,
-          child: Stack(
-            clipBehavior: Clip.none,
-            alignment: Alignment.centerLeft,
-            children: [
-              Container(
-                height: _height,
-                decoration: BoxDecoration(
-                  color: TokenColors.surfaceTrack,
-                  borderRadius: BorderRadius.circular(_height / 2),
-                ),
-              ),
-              AnimatedContainer(
-                duration: MediaQuery.of(context).disableAnimations
-                    ? Duration.zero
-                    : TokenMotion.slow,
-                curve: TokenMotion.ease,
-                width: fill <= 0 ? 0 : (width * fill).clamp(_height, width),
-                height: _height,
-                decoration: BoxDecoration(
-                  color: colour,
-                  borderRadius: BorderRadius.circular(_height / 2),
-                ),
-              ),
-              if (pace case final at?)
-                Positioned(
-                  key: const ValueKey('goalPaceTick'),
-                  left: (width * at - 1).clamp(0, width - 2),
-                  child: Container(
-                    width: 2,
-                    height: _tickHeight,
-                    decoration: BoxDecoration(
-                      color: TokenColors.textPrimary,
-                      border: Border.all(color: TokenColors.bgDeep, width: 0.5),
-                    ),
-                  ),
-                ),
-            ],
-          ),
-        );
-      },
     );
   }
 }
@@ -575,7 +640,7 @@ class GoalDetail extends StatelessWidget {
               ],
             ),
           ),
-        if (_ongoingLevel(goal) && !_good(goal.status))
+        if (_ongoingLevel(goal) && !goalIsGood(goal.status))
           Padding(
             padding: const EdgeInsets.only(bottom: TokenSpace.s4),
             child: Text(
@@ -593,6 +658,7 @@ class GoalDetail extends StatelessWidget {
             padding: const EdgeInsets.only(top: TokenSpace.s4),
             child: _GoalHistory(goal: goal, history: history),
           ),
+        if (goal.actions?.isNotEmpty ?? false) GoalActions(goal: goal),
         Wrap(
           spacing: TokenSpace.s8,
           children: [

@@ -1,0 +1,63 @@
+# The after-deploy check (TEST-STRATEGY §5.7, D41): once a deploy to prod finishes, sign in as the
+# made-up check account, read Today, and check the database, field encryption and the AI service
+# (through the Models API, which costs nothing). It reads only; nothing is rolled back.
+#
+# It needs the account (backend/README.md, "The after-deploy check account") in two secrets,
+# CHECK_ACCOUNT_EMAIL and CHECK_ACCOUNT_PASSWORD. Until they're set it does nothing.
+# A failure opens a GitHub issue, or comments on the open one.
+
+name: After deploy
+
+on:
+  workflow_run:
+    workflows: [Deploy]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: after-deploy
+  cancel-in-progress: false
+
+jobs:
+  check:
+    name: Check prod
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      CHECK_ACCOUNT_EMAIL: ${{ secrets.CHECK_ACCOUNT_EMAIL }}
+      CHECK_ACCOUNT_PASSWORD: ${{ secrets.CHECK_ACCOUNT_PASSWORD }}
+      # The address the app and the APK use (mobile/lib/api/api_config.dart).
+      BASE_URL: ${{ vars.PROD_API_URL || 'https://relentless-api-t6hxkpnk5a-ts.a.run.app' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Check
+        id: check
+        run: |
+          if [ -z "$CHECK_ACCOUNT_EMAIL" ] || [ -z "$CHECK_ACCOUNT_PASSWORD" ]; then
+            echo "::notice::The check account isn't set up yet (backend/README.md, \"The after-deploy check account\"). Skipping."
+            exit 0
+          fi
+          python3 -I tool/after_deploy_check.py
+
+      - name: Open or update an issue
+        if: ${{ failure() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          title="After-deploy check failed"
+          number=$(gh api "repos/$GITHUB_REPOSITORY/issues?state=open&per_page=100" \
+            --jq "[.[] | select(.title == \"$title\" and .pull_request == null)][0].number // empty")
+          body="The after-deploy check failed for ${GITHUB_SHA::7}. Run: $RUN_URL"
+          if [ -n "$number" ]; then
+            gh api "repos/$GITHUB_REPOSITORY/issues/$number/comments" -f body="$body" >/dev/null
+          else
+            gh api "repos/$GITHUB_REPOSITORY/issues" -f title="$title" -f body="$body" >/dev/null
+          fi

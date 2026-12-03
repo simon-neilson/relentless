@@ -15,6 +15,7 @@ import '../../ui/sync_pill.dart';
 import '../log/log_queue.dart';
 import '../../ui/error_message.dart';
 import '../../ui/glass_card.dart';
+import '../../ui/motion.dart';
 import '../../ui/section_label.dart';
 import '../../routing/app_routes.dart';
 import '../health_connect/sync/health_connect_screen.dart';
@@ -154,20 +155,24 @@ class TodayScreen extends ConsumerWidget {
   }) {
     final date = apiDate(day);
     final holding = isHoldingSteady(value, goals: goals?.goals);
+    final goalsCard = _goalsCard(goals, cards, date, isToday: !isPast);
+    // One hero a screen (DESIGN.md §2): with the goal hero up, the first
+    // standard card is a plain one.
+    final heroFree = goalsCard is! GoalsCard || goalsCard.goals.isEmpty;
     return [
       // Only for someone new, until they're set up.
       if (!isPast && ref.watch(gettingStartedProvider))
         const GettingStartedCard(),
       if (!isPast && ref.watch(showAddWhatYouDoProvider))
         const AddWhatYouDoCard(),
-      ?_goalsCard(goals, cards, date),
+      ?goalsCard,
       for (final key in cards)
         ...switch (key) {
           'energy' => [
             EnergyCard(
               day: value,
               date: day,
-              hero: cards.firstOrNull == 'energy',
+              hero: heroFree && cards.firstOrNull == 'energy',
               holding: holding,
             ),
             if (ref.watch(logQueueProvider).items.length case final waiting
@@ -178,7 +183,7 @@ class TodayScreen extends ConsumerWidget {
             BudgetCard(
               day: value,
               partial: value.partial ?? false,
-              hero: cards.firstOrNull == 'budget',
+              hero: heroFree && cards.firstOrNull == 'budget',
               holding: holding,
             ),
           ],
@@ -205,7 +210,12 @@ class TodayScreen extends ConsumerWidget {
 
   /// Your goals, less any hidden from Today or already covered by a standard
   /// card shown; null until they load, or when every goal is left out.
-  Widget? _goalsCard(GoalsResponse? goals, List<String> shown, String date) {
+  Widget? _goalsCard(
+    GoalsResponse? goals,
+    List<String> shown,
+    String date, {
+    required bool isToday,
+  }) {
     if (goals == null) return null;
     final list = [
       for (final goal in goals.goals ?? const <GoalProgress>[])
@@ -221,6 +231,9 @@ class TodayScreen extends ConsumerWidget {
       date: date,
       openGoal: openGoal,
       line: goals.line,
+      isToday: isToday,
+      // The day's first look at its goals plays the entrance, once.
+      reveal: list.isNotEmpty && Entrances.firstTime('today-goals-$date'),
     );
   }
 }
