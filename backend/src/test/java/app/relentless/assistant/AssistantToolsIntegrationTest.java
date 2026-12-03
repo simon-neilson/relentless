@@ -4,6 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import app.relentless.ai.AiTestConfig;
 import app.relentless.ai.RecordedClaude;
+import app.relentless.common.crypto.SealedValues;
+import app.relentless.common.db.RowLevelSecurity;
 import app.relentless.support.Consents;
 import app.relentless.support.IntegrationTest;
 import app.relentless.support.TestApi.TestUser;
@@ -20,6 +22,8 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 import tools.jackson.databind.JsonNode;
 
 /** The universal input's tools, against recorded Claude responses (FR-NLI-02, FR-NLI-03, FR-FOOD-09). */
@@ -30,6 +34,15 @@ class AssistantToolsIntegrationTest extends IntegrationTest {
 
     @Autowired
     private RecordedClaude claude;
+
+    @Autowired
+    private SealedValues sealed;
+
+    @Autowired
+    private RowLevelSecurity rowLevelSecurity;
+
+    @Autowired
+    private PlatformTransactionManager transactionManager;
 
     @AfterEach
     void reset() {
@@ -138,12 +151,7 @@ class AssistantToolsIntegrationTest extends IntegrationTest {
                 .enqueue("nutrition/two_flat_whites")
                 .enqueue("assistant/done_reply");
         send(user, conversation, "two flat whites");
-        assertThat(ownerJdbc()
-                        .queryForObject(
-                                "select phrase_normalised from app.estimate_cache where user_id = ?",
-                                String.class,
-                                user.id()))
-                .isEqualTo("two flat whites");
+        assertThat(opened(user, "estimate_cache", "phrase_normalised")).isEqualTo("two flat whites");
 
         // Off by default: the repeat goes to Claude, which can find the cached estimate.
         var patched = api.patch("/api/v1/settings", user.accessToken(), Map.of("ai.skipExactRepeats", true));
@@ -158,10 +166,7 @@ class AssistantToolsIntegrationTest extends IntegrationTest {
         assertThat(api.body(api.get("/api/v1/days/" + today(), user.accessToken()))
                         .get("entries"))
                 .hasSize(2);
-        assertThat(ownerJdbc()
-                        .queryForObject(
-                                "select hits from app.estimate_cache where user_id = ?", Integer.class, user.id()))
-                .isEqualTo(1);
+        assertThat(opened(user, "estimate_cache", "hits")).isEqualTo("1");
     }
 
     @Test
@@ -198,12 +203,8 @@ class AssistantToolsIntegrationTest extends IntegrationTest {
         assertThat(one.get("food").get("kcal").decimalValue()).isEqualByComparingTo("122");
         assertThat(one.get("food").get("proteinG").decimalValue()).isEqualByComparingTo("7");
         assertThat(one.get("assumptions").get(0).stringValue()).isEqualTo("Regular size");
-        assertThat(ownerJdbc()
-                        .queryForObject(
-                                "select hits from app.food_estimate where user_id = ? and food_normalised = 'flat white'",
-                                Integer.class,
-                                user.id()))
-                .isEqualTo(1);
+        assertThat(opened(user, "food_estimate", "food_normalised")).isEqualTo("flat white");
+        assertThat(opened(user, "food_estimate", "hits")).isEqualTo("1");
         assertThat(ownerJdbc()
                         .queryForList(
                                 "select task from app.usage_ledger where user_id = ? order by at",
@@ -501,5 +502,17 @@ class AssistantToolsIntegrationTest extends IntegrationTest {
     @SuppressWarnings("unused")
     private static Instant now() {
         return Instant.now();
+    }
+
+    /** The one row's encrypted value, opened with the person's key (SPEC FR-KEY-01). */
+    private String opened(TestUser user, String table, String column) {
+        byte[] stored = ownerJdbc()
+                .queryForObject(
+                        "select " + column + " from app." + table + " where user_id = ?", byte[].class, user.id());
+        assertThat(stored[0]).as("encrypted").isEqualTo((byte) 1);
+        return new TransactionTemplate(transactionManager).execute(tx -> {
+            rowLevelSecurity.bindUser(user.id());
+            return sealed.open(user.id(), table + "." + column, stored);
+        });
     }
 }
