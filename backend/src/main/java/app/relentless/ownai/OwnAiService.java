@@ -224,9 +224,7 @@ public class OwnAiService {
         connections.forgetAttempts(userId, clock.instant().minus(Duration.ofDays(1)));
         if (connections.endAttempt(attemptId, userId, outcome.name()) == 0
                 && !connections.attemptOutcome(attemptId).orElse("").equals(outcome.name())) {
-            String detail = outcome == Attempt.SAVED
-                    ? "Cancelled. Nothing was saved."
-                    : "It had already connected.";
+            String detail = outcome == Attempt.SAVED ? "Cancelled. Nothing was saved." : "It had already connected.";
             throw new ErrorResponseException(
                     HttpStatus.CONFLICT, ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, detail), null);
         }
