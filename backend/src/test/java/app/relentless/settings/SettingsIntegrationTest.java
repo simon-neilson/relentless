@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import app.relentless.support.IntegrationTest;
 import app.relentless.support.TestApi.TestUser;
+import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -114,6 +115,32 @@ class SettingsIntegrationTest extends IntegrationTest {
                 .isEqualTo(390);
         assertThat(setting(changed, "reminders.evening.enabled").get("value").booleanValue())
                 .isFalse();
+    }
+
+    @Test
+    void aChangedSettingIsStoredEncryptedUnlessWorkWithoutTheKeyReadsIt() {
+        TestUser user = api.registerUser();
+
+        JsonNode changed = api.body(api.patch(
+                "/api/v1/settings", user.accessToken(), Map.of("bmr.startKcal", 2345, "sync.hrRawRetentionDays", 9)));
+
+        assertThat(setting(changed, "bmr.startKcal").get("value").intValue()).isEqualTo(2345);
+        Map<String, Object> burn = ownerJdbc()
+                .queryForMap(
+                        "select value, sealed_value from app.setting where user_id = ? and key = 'bmr.startKcal'",
+                        user.id());
+        assertThat(burn.get("value")).isNull();
+        byte[] sealed = (byte[]) burn.get("sealed_value");
+        assertThat(sealed[0]).as("encrypted").isEqualTo((byte) 1);
+        assertThat(new String(sealed, StandardCharsets.ISO_8859_1)).doesNotContain("2345");
+        // The nightly retention rules read this one without the person's key.
+        assertThat(ownerJdbc()
+                        .queryForObject(
+                                "select (value #>> '{}')::int from app.setting"
+                                        + " where user_id = ? and key = 'sync.hrRawRetentionDays'",
+                                Integer.class,
+                                user.id()))
+                .isEqualTo(9);
     }
 
     private static JsonNode setting(JsonNode response, String key) {
