@@ -1269,6 +1269,65 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/calendar-feeds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Your calendar feeds */
+        get: operations["getCalendarFeeds"];
+        put?: never;
+        /**
+         * Subscribe to a calendar
+         * @description Reads the calendar straight away and saves it only once it reads. 422 says why it couldn't, in words for the person.
+         */
+        post: operations["addCalendarFeed"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/calendar-feeds/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Change a calendar's name and choices */
+        put: operations["updateCalendarFeed"];
+        post?: never;
+        /**
+         * Remove a calendar
+         * @description Forgets its link and everything it brought in.
+         */
+        delete: operations["removeCalendarFeed"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/calendar-feeds/{id}/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Read a calendar now */
+        post: operations["readCalendarFeed"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/changesets/last/undo": {
         parameters: {
             query?: never;
@@ -1374,6 +1433,43 @@ export interface paths {
         /** One answer, with its question */
         get: operations["getAnswer"];
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/coming-up": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What's coming up
+         * @description Items from your calendar feeds, from today, soonest first. A feed not read for a while is read first. Never sessions.
+         */
+        get: operations["getComingUp"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/coming-up/{id}/hidden": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Hide an item, or show it again */
+        put: operations["hideComingUp"];
         post?: never;
         delete?: never;
         options?: never;
@@ -5214,6 +5310,18 @@ export interface components {
             steps?: number | null;
             type?: string;
         };
+        /** @description A calendar to subscribe to. It's read straight away, and saved only once it reads. */
+        AddCalendarFeedRequest: {
+            /** Format: uuid */
+            categoryId?: string | null;
+            /** @description Defaults to true */
+            leaveOutRepeats?: boolean | null;
+            leaveOutWords?: string[] | null;
+            /** @description The calendar's iCal link, https:// or webcal:// */
+            link: string;
+            name: string;
+            onlyWords?: string[] | null;
+        };
         AddCoverageItemRequest: {
             hint?: string;
             /** @enum {string} */
@@ -6185,6 +6293,42 @@ export interface components {
             /** Format: int64 */
             tokensSaved?: number;
         };
+        /** @description A calendar you subscribe to. Its link is never returned. */
+        CalendarFeedView: {
+            /**
+             * Format: uuid
+             * @description The session category it relates to
+             */
+            categoryId?: string | null;
+            /** @description The site the link is on, shown in place of the link */
+            host?: string;
+            /** Format: uuid */
+            id?: string;
+            /**
+             * Format: int32
+             * @description How many of its items are coming up
+             */
+            itemCount?: number;
+            /** @description Why the last read failed: BAD_LINK, PRIVATE_ADDRESS, UNREACHABLE, TIMEOUT, NOT_FOUND, REFUSED, TOO_BIG or NOT_A_CALENDAR */
+            lastError?: string | null;
+            /** Format: date-time */
+            lastReadAt?: string | null;
+            /** @description Whether items that repeat, such as a timetable's classes, are left out */
+            leaveOutRepeats?: boolean;
+            /** @description Items whose title has one of these words are left out */
+            leaveOutWords?: string[];
+            /** @description The name you gave it */
+            name?: string;
+            /** @description Only items whose title has one of these words; empty for all */
+            onlyWords?: string[];
+            /** @enum {string} */
+            status?: "OK" | "FAILING";
+        };
+        CalendarFeedsResponse: {
+            feeds?: components["schemas"]["CalendarFeedView"][];
+            /** Format: int32 */
+            maxFeeds?: number;
+        };
         CatalogExerciseItem: {
             aliases?: string[];
             /** @enum {string} */
@@ -6346,6 +6490,36 @@ export interface components {
         };
         CoachOutputsResponse: {
             outputs?: components["schemas"]["CoachOutputSummary"][];
+        };
+        /** @description A date a calendar brought in. Never a session. */
+        ComingUpItemView: {
+            /**
+             * Format: date-time
+             * @description When it starts; null when it lasts all day
+             */
+            at?: string | null;
+            /** Format: uuid */
+            categoryId?: string | null;
+            /** Format: date */
+            day?: string;
+            /** Format: uuid */
+            feedId?: string;
+            feedName?: string;
+            hidden?: boolean;
+            /** Format: uuid */
+            id?: string;
+            title?: string;
+        };
+        ComingUpResponse: {
+            /**
+             * Format: int32
+             * @description How many of your feeds failed at their last read
+             */
+            failingFeeds?: number;
+            /** @description Whether you have any calendar feeds */
+            hasFeeds?: boolean;
+            /** @description Today's and the coming days' items, soonest first */
+            items?: components["schemas"]["ComingUpItemView"][];
         };
         /** @description Which of your session types each label becomes. A label that isn't here is never read. */
         ConnectSourceRequest: {
@@ -7635,6 +7809,9 @@ export interface components {
             restingBpm?: number | null;
             /** Format: int32 */
             samples?: number;
+        };
+        HideComingUpRequest: {
+            hidden?: boolean;
         };
         HistoryApplyResult: {
             changes?: components["schemas"]["EntityChange"][];
@@ -10249,6 +10426,15 @@ export interface components {
             storedAs?: "DAILY_ACTIVITY" | "EXERCISE" | "MEASUREMENT" | "SLEEP" | "HEART_RATE" | "NOT_IMPORTED";
             unit?: string | null;
         };
+        /** @description Changes a calendar's name and choices. It's read again with them. */
+        UpdateCalendarFeedRequest: {
+            /** Format: uuid */
+            categoryId?: string | null;
+            leaveOutRepeats?: boolean;
+            leaveOutWords: string[];
+            name: string;
+            onlyWords: string[];
+        };
         UpdateDraftRequest: {
             items?: components["schemas"]["DraftItemChange"][] | null;
             proposalDecisions?: components["schemas"]["DraftProposalDecision"][] | null;
@@ -12451,6 +12637,120 @@ export interface operations {
             };
         };
     };
+    getCalendarFeeds: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalendarFeedsResponse"];
+                };
+            };
+        };
+    };
+    addCalendarFeed: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddCalendarFeedRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalendarFeedsResponse"];
+                };
+            };
+        };
+    };
+    updateCalendarFeed: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateCalendarFeedRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalendarFeedsResponse"];
+                };
+            };
+        };
+    };
+    removeCalendarFeed: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalendarFeedsResponse"];
+                };
+            };
+        };
+    };
+    readCalendarFeed: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalendarFeedsResponse"];
+                };
+            };
+        };
+    };
     undoLastChangeset: {
         parameters: {
             query?: never;
@@ -12621,6 +12921,52 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["CoachOutput"];
                 };
+            };
+        };
+    };
+    getComingUp: {
+        parameters: {
+            query?: {
+                days?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ComingUpResponse"];
+                };
+            };
+        };
+    };
+    hideComingUp: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HideComingUpRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

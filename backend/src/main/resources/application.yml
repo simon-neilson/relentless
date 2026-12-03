@@ -175,6 +175,18 @@ relentless:
     name: ${OPERATOR_NAME:}
     privacy-email: ${PRIVACY_CONTACT_EMAIL:}
 
+  # Calendar feeds (SPEC FR-SRC-08): iCal links a person subscribes to, read while they use the app.
+  calendar-feeds:
+    # How far ahead a calendar's items are brought in, in days.
+    days-ahead: 60
+    # Opening the app reads a feed again once its last read is this old.
+    read-after: 6h
+    # How many days ahead the coach sees.
+    coach-days: 14
+    max-feeds: 10
+    max-bytes: 2MB
+    timeout: 15s
+
   # A person's own AI (SPEC §4.24). On: nothing changes for a person until they connect one and
   # agree to the consent naming the provider (FR-OWN-08). OWN_AI_ENABLED=false turns it off.
   own-ai:

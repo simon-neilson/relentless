@@ -61,6 +61,8 @@ class AppRoleGrantsIntegrationTest extends IntegrationTest {
             entry("body_photo_analysis", FULL),
             entry("override", NO_DELETE),
             entry("own_ai_connection", FULL),
+            entry("calendar_feed", FULL),
+            entry("coming_up_item", FULL),
             entry("draft", FULL),
             entry("draft_item", FULL),
             entry("ai_task_setting", FULL),
