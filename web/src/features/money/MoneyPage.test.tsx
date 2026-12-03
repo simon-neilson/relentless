@@ -4,8 +4,8 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, describe, expect, it } from 'vitest';
 import { PanelProvider } from '../../shell/panel';
-import { signedInApi, testClient, type FakeApi, type Handler } from '../../test/fakeApi';
-import { canSave, categoryBar, columnNames, money, recordsText } from './data';
+import { json, signedInApi, testClient, type FakeApi, type Handler } from '../../test/fakeApi';
+import { canSave, categoryBar, columnNames, money, recordsText, typedAmount, typedCents } from './data';
 import MoneyPage from './MoneyPage';
 
 // Money on the desk (FR-MON-12, FR-WEB-09): off until turned on, then the month and every record as
@@ -294,6 +294,107 @@ describe('Money files and accounts', () => {
     expect(canSave({ ...ready, newRecords: 0 })).toBe(false);
     expect(canSave({ ...ready, format: 'CSV' })).toBe(false);
     expect(columnNames({ headers: [], sample: [['a', 'b']] })).toEqual(['Column 1', 'Column 2']);
+  });
+});
+
+describe('Money budgets', () => {
+  it('sets a monthly budget in the goals section, with a limit per category and everything else', async () => {
+    await open({
+      'GET /api/v1/money/budgets': () => ({ budgets: [] }),
+      'GET /api/v1/context/sections': () => ({
+        sections: [
+          { id: 's1', type: 'profile', status: 'ACTIVE' },
+          { id: 's2', type: 'goals_phases', status: 'ACTIVE' },
+        ],
+      }),
+      'POST /api/v1/money/budgets': () => ({ id: 'b1' }),
+    });
+    await table();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Set a budget' }));
+    const form = screen.getByRole('form', { name: 'Set a budget' });
+    await userEvent.selectOptions(within(form).getByRole('combobox', { name: 'Limit 1 category' }), 'c1');
+    await userEvent.type(within(form).getByRole('textbox', { name: 'Limit 1 amount' }), '400');
+    await userEvent.click(within(form).getByRole('button', { name: 'Add a limit' }));
+    await userEvent.selectOptions(within(form).getByRole('combobox', { name: 'Limit 2 category' }), '*');
+    await userEvent.type(within(form).getByRole('textbox', { name: 'Limit 2 amount' }), '250.50');
+    expect(within(form).getByText('Total $651 a month')).toBeInTheDocument();
+    await userEvent.click(within(form).getByRole('button', { name: 'Save budget' }));
+
+    await expect.poll(() => server.to('POST /api/v1/money/budgets')).toHaveLength(1);
+    expect(server.to('POST /api/v1/money/budgets')[0]!.body).toEqual({
+      sectionId: 's2',
+      name: 'Monthly budget',
+      cadence: 'MONTHLY',
+      limits: [
+        { categoryId: 'c1', limitCents: 40_000 },
+        { categoryId: null, limitCents: 25_050 },
+      ],
+    });
+    expect(await screen.findByText('Budget saved.')).toBeInTheDocument();
+  });
+
+  it('asks for a category and an amount on every limit', async () => {
+    await open({ 'GET /api/v1/money/budgets': () => ({ budgets: [] }) });
+    await table();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Set a budget' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Save budget' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Give each limit a category and an amount.');
+    expect(server.to('POST /api/v1/money/budgets')).toHaveLength(0);
+  });
+
+  it('changes the limits of the budget the month is judged by, or removes it', async () => {
+    await open({
+      'GET /api/v1/goals': () => ({
+        goals: [
+          {
+            id: 'g1',
+            name: 'Monthly budget',
+            metric: 'money.budget.ab12',
+            cadence: 'MONTHLY',
+            status: 'ON_TRACK',
+            target: 500,
+            value: 120,
+          },
+        ],
+      }),
+      'GET /api/v1/money/budgets': () => ({
+        budgets: [
+          { id: 'b1', metric: 'money.budget.ab12', limits: [{ categoryId: 'c1', limitCents: 50_000 }] },
+        ],
+      }),
+      'PUT /api/v1/money/budgets/:id/limits': () => ({ id: 'b1' }),
+      'DELETE /api/v1/money/budgets/:id': () => json(204),
+    });
+    await table();
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Change budget' }));
+    const amount = screen.getByRole('textbox', { name: 'Limit 1 amount' });
+    expect(amount).toHaveValue('500');
+    await userEvent.clear(amount);
+    await userEvent.type(amount, '450');
+    await userEvent.click(screen.getByRole('button', { name: 'Save budget' }));
+    await expect.poll(() => server.to('PUT /api/v1/money/budgets/b1/limits')).toHaveLength(1);
+    expect(server.to('PUT /api/v1/money/budgets/b1/limits')[0]!.body).toEqual({
+      limits: [{ categoryId: 'c1', limitCents: 45_000 }],
+    });
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Change budget' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Remove budget' }));
+    expect(await screen.findByText('Remove this budget?')).toBeInTheDocument();
+    await userEvent.click(screen.getAllByRole('button', { name: 'Remove budget', hidden: true }).at(-1)!);
+    await expect.poll(() => server.to('DELETE /api/v1/money/budgets/b1')).toHaveLength(1);
+  });
+
+  it('reads typed amounts as cents', () => {
+    expect(typedCents('45')).toBe(4_500);
+    expect(typedCents('$1,250.5')).toBe(125_050);
+    expect(typedCents('0')).toBeNull();
+    expect(typedCents('12.345')).toBeNull();
+    expect(typedAmount(4_550)).toBe('45.50');
+    expect(typedAmount(4_500)).toBe('45');
   });
 });
 

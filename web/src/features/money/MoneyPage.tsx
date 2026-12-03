@@ -19,6 +19,7 @@ import {
   recordsText,
   toReview,
   useAddMoneyAccount,
+  useMoneyBudgets,
   useMoneyBatch,
   useMoneyCategories,
   useMoneyRecords,
@@ -33,6 +34,7 @@ import {
   type MoneyRecord,
   type MoneySummary,
 } from './data';
+import { BudgetEditor } from './MoneyBudget';
 import { MoneyFile } from './MoneyFile';
 import styles from './Money.module.css';
 
@@ -75,7 +77,7 @@ export function MoneyDesk() {
   return (
     <div className={styles.desk}>
       <div className={styles.top}>
-        {summary.data && <Month summary={summary.data} day={day} currency={currency} />}
+        {summary.data && <Month summary={summary.data} day={day} currency={currency} categories={list} />}
         {summary.data && <ByCategory summary={summary.data} day={day} currency={currency} />}
         {summary.data && (
           <Accounts
@@ -120,9 +122,26 @@ function TurnOn() {
   );
 }
 
-function Month({ summary, day, currency }: { summary: MoneySummary; day: string; currency: string }) {
+function Month({
+  summary,
+  day,
+  currency,
+  categories,
+}: {
+  summary: MoneySummary;
+  day: string;
+  currency: string;
+  categories: MoneyCategory[];
+}) {
+  const [editing, setEditing] = useState(false);
+  const [told, setTold] = useState<string | null>(null);
+  const budgets = useMoneyBudgets(true);
   const goals = (useGoals(day).data?.goals ?? []).filter((g) => g.metric?.startsWith('money.'));
-  const budget = goals.find((g) => g.metric?.startsWith('money.budget.'));
+  // The budget this money month is judged by, as on the phone.
+  const budget = goals.find((g) => g.metric?.startsWith('money.budget.') && g.cadence === 'MONTHLY');
+  const budgetView = budget
+    ? (budgets.data?.budgets ?? []).find((b) => b.metric === budget.metric)
+    : undefined;
   const others = goals.filter((g) => g !== budget);
   const to = parseIsoDate(summary.to);
   const now = parseIsoDate(day);
@@ -165,6 +184,34 @@ function Month({ summary, day, currency }: { summary: MoneySummary; day: string;
         </Link>
       )}
       {note && <p className="caption muted">{note}</p>}
+      {editing ? (
+        <BudgetEditor
+          budget={budgetView ?? null}
+          categories={categories}
+          currency={currency}
+          onDone={(outcome) => {
+            setEditing(false);
+            setTold(outcome === 'saved' ? 'Budget saved.' : outcome === 'removed' ? 'Budget removed.' : null);
+          }}
+        />
+      ) : (
+        <div className={styles.head}>
+          <Button
+            disabled={budget != null && budgetView == null}
+            onClick={() => {
+              setTold(null);
+              setEditing(true);
+            }}
+          >
+            {budget ? 'Change budget' : 'Set a budget'}
+          </Button>
+          {told && (
+            <span role="status" className="muted">
+              {told}
+            </span>
+          )}
+        </div>
+      )}
       {others.length > 0 && (
         <>
           <h3 className="label muted">Your money goals</h3>
