@@ -24,6 +24,7 @@ import 'log_features.dart';
 import 'log_navigation.dart';
 import 'log_settings.dart';
 import 'speech.dart';
+import 'toast_area.dart';
 import 'undo.dart';
 import 'voice_session.dart';
 import 'voice_widgets.dart';
@@ -337,7 +338,7 @@ class _QuickLogSheetState extends ConsumerState<QuickLogSheet> {
 
   void _heard(String words) {
     if (!mounted) return;
-    if (_settings.voiceAutoSend && !ref.read(logChatProvider).sending) {
+    if (_settings.voiceAutoSend && _chat.canSend) {
       voiceCue(sent: true);
       _send(words);
       return;
@@ -346,7 +347,7 @@ class _QuickLogSheetState extends ConsumerState<QuickLogSheet> {
   }
 
   void _send(String text) {
-    if (text.trim().isEmpty || ref.read(logChatProvider).sending) return;
+    if (text.trim().isEmpty || !_chat.canSend) return;
     _text.clear();
     unawaited(_chat.send(text, screen: widget.screen));
   }
@@ -371,60 +372,56 @@ class _QuickLogSheetState extends ConsumerState<QuickLogSheet> {
     // keyboard below it (showAppSheet).
     return SizedBox(
       height: height * 0.55,
-      child: ScaffoldMessenger(
-        child: Scaffold(
-          key: _scaffold,
-          backgroundColor: Colors.transparent,
-          body: Column(
-            children: [
-              Padding(
+      child: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              TokenLayout.screenPaddingX,
+              TokenSpace.s16,
+              TokenSpace.s8,
+              0,
+            ),
+            child: Row(
+              children: [
+                const CoachBadge(),
+                const SizedBox(width: TokenSpace.s10),
+                Expanded(
+                  child: Text(l10n.quickLogTitle, style: TokenText.title),
+                ),
+                TextButton(
+                  onPressed: () => Navigator.of(context).pop(const OpenLog()),
+                  child: Text(l10n.quickLogOpenInLog),
+                ),
+              ],
+            ),
+          ),
+          Expanded(
+            child: ToastArea(
+              scaffoldKey: _scaffold,
+              child: ListView.separated(
+                reverse: true,
                 padding: const EdgeInsets.fromLTRB(
                   TokenLayout.screenPaddingX,
-                  TokenSpace.s16,
+                  TokenSpace.s12,
+                  TokenLayout.screenPaddingX,
                   TokenSpace.s8,
-                  0,
                 ),
-                child: Row(
-                  children: [
-                    const CoachBadge(),
-                    const SizedBox(width: TokenSpace.s10),
-                    Expanded(
-                      child: Text(l10n.quickLogTitle, style: TokenText.title),
-                    ),
-                    TextButton(
-                      onPressed: () =>
-                          Navigator.of(context).pop(const OpenLog()),
-                      child: Text(l10n.quickLogOpenInLog),
-                    ),
-                  ],
-                ),
+                itemCount: children.length,
+                separatorBuilder: (_, _) =>
+                    const SizedBox(height: TokenSpace.s12),
+                itemBuilder: (_, index) =>
+                    children[children.length - 1 - index],
               ),
-              Expanded(
-                child: ListView.separated(
-                  reverse: true,
-                  padding: const EdgeInsets.fromLTRB(
-                    TokenLayout.screenPaddingX,
-                    TokenSpace.s12,
-                    TokenLayout.screenPaddingX,
-                    TokenSpace.s8,
-                  ),
-                  itemCount: children.length,
-                  separatorBuilder: (_, _) =>
-                      const SizedBox(height: TokenSpace.s12),
-                  itemBuilder: (_, index) =>
-                      children[children.length - 1 - index],
-                ),
-              ),
-              if (LogFeatures.voice) ListeningPanel(session: _voice),
-              Composer(
-                controller: _text,
-                onSend: _send,
-                sending: chat.sending,
-                mic: LogFeatures.voice ? MicButton(session: _voice) : null,
-              ),
-            ],
+            ),
           ),
-        ),
+          if (LogFeatures.voice) ListeningPanel(session: _voice),
+          Composer(
+            controller: _text,
+            onSend: _send,
+            sending: chat.sending && chat.side != null,
+            mic: LogFeatures.voice ? MicButton(session: _voice) : null,
+          ),
+        ],
       ),
     );
   }

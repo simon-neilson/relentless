@@ -601,25 +601,25 @@ health_sync_state.last_error READABLE
 health_sync_state.last_error_at READABLE
 health_sync_state.created_at READABLE
 health_sync_state.updated_at READABLE
-health_sync_state.ignored_through PENDING
+health_sync_state.ignored_through READABLE
 
 # hr_daily
 hr_daily.id READABLE
 hr_daily.user_id READABLE
 hr_daily.date READABLE
-hr_daily.min_bpm PENDING
-hr_daily.avg_bpm PENDING
-hr_daily.max_bpm PENDING
-hr_daily.resting_bpm PENDING
-hr_daily.samples_count PENDING
+hr_daily.min_bpm SEALED
+hr_daily.avg_bpm SEALED
+hr_daily.max_bpm SEALED
+hr_daily.resting_bpm SEALED
+hr_daily.samples_count SEALED
 hr_daily.last_sample_at READABLE
 hr_daily.created_at READABLE
 hr_daily.updated_at READABLE
 
 # hr_sample
 hr_sample.user_id READABLE
-hr_sample.at PENDING
-hr_sample.bpm PENDING
+hr_sample.at READABLE
+hr_sample.bpm SEALED
 hr_sample.created_at READABLE
 hr_sample.updated_at READABLE
 
@@ -944,10 +944,10 @@ sleep_session.user_id READABLE
 sleep_session.occurred_on READABLE
 sleep_session.start_at READABLE
 sleep_session.end_at READABLE
-sleep_session.stages PENDING
+sleep_session.stages SEALED
 sleep_session.source READABLE
 sleep_session.data_origin READABLE
-sleep_session.device PENDING
+sleep_session.device SEALED
 sleep_session.external_id READABLE
 sleep_session.created_at READABLE
 sleep_session.updated_at READABLE
@@ -969,7 +969,7 @@ source_connection.updated_at READABLE
 steps_by_hour.id READABLE
 steps_by_hour.user_id READABLE
 steps_by_hour.date READABLE
-steps_by_hour.hours PENDING
+steps_by_hour.hours SEALED
 steps_by_hour.created_at READABLE
 steps_by_hour.updated_at READABLE
 

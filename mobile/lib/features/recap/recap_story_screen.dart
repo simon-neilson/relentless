@@ -13,6 +13,7 @@ import '../../ui/motion.dart';
 import '../../ui/screen_background.dart';
 import 'recap_cards.dart';
 import 'recap_data.dart';
+import 'recap_share.dart';
 
 /// Your week (FR-COACH-11): a week told as a few full-screen cards. Tap the
 /// right side for the next card and the left for the one before, hold to
@@ -171,6 +172,13 @@ class _RecapStoryState extends State<RecapStory>
     }
   }
 
+  /// Share for the card showing (FR-COACH-12). The story waits meanwhile.
+  Future<void> _share() async {
+    _hold(true);
+    await showRecapShare(context, recap: widget.recap, index: _index);
+    if (mounted) _hold(false);
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -225,6 +233,14 @@ class _RecapStoryState extends State<RecapStory>
                         index: _index,
                         timer: _timer,
                       ),
+                    ),
+                    IconButton(
+                      tooltip: l10n.recapShare,
+                      icon: const Icon(
+                        LucideIcons.share2,
+                        color: TokenColors.textPrimary,
+                      ),
+                      onPressed: _share,
                     ),
                     IconButton(
                       tooltip: l10n.recapClose,
@@ -379,8 +395,6 @@ class _LastActions extends StatelessWidget {
             ),
           ),
           const SizedBox(height: TokenSpace.s8),
-          // INTEGRATION(sharing): add Share here, with its preview and Hide
-          // goal names (FR-COACH-12).
           Row(
             children: [
               Expanded(

@@ -40,7 +40,7 @@ To compare models, list them. Each case runs once per model, on that task:
 ANTHROPIC_API_KEY=... ./mvnw test -Dtest=EvalRunnerTest -Drelentless.evals=true -Devals.models=claude-haiku-5-5,claude-sonnet-5-5
 ```
 
-The runner prints a table with each case's result, latency and estimated A$ cost from the usage ledger. It also writes the table to `evals/results/` (not committed).
+The runner prints a table with each case's result, latency and estimated A$ cost from the usage ledger. It also writes the table to `evals/results/` (not committed), and fails if any case failed or the run stopped at its cap.
 
 Or run it on GitHub, with nothing to install: **Actions → Evals → Run workflow**, then choose what to run. The results are in the run's summary and its artifact.
 

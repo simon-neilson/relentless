@@ -2,6 +2,8 @@ package app.relentless.sync;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import app.relentless.common.crypto.SealedValues;
+import app.relentless.common.db.RowLevelSecurity;
 import app.relentless.support.Consents;
 import app.relentless.support.IntegrationTest;
 import app.relentless.support.TestApi.TestUser;
@@ -19,6 +21,8 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 import tools.jackson.databind.JsonNode;
 
 /**
@@ -32,6 +36,15 @@ class SyncIntegrationTest extends IntegrationTest {
     private static final String STATUS = "/api/v1/sync/status";
     private static final ZoneId SYDNEY = ZoneId.of("Australia/Sydney");
     private static final String SAMSUNG = "com.sec.android.app.shealth";
+
+    @Autowired
+    private SealedValues sealed;
+
+    @Autowired
+    private PlatformTransactionManager transactionManager;
+
+    @Autowired
+    private RowLevelSecurity rowLevelSecurity;
 
     @Autowired
     private GetSyncStatusTool tool;
@@ -125,10 +138,13 @@ class SyncIntegrationTest extends IntegrationTest {
 
         Map<String, Object> row = ownerJdbc()
                 .queryForMap(
-                        "select occurred_on, stages::text as stages, data_origin from app.sleep_session where user_id = ?",
-                        user.id());
+                        "select occurred_on, stages, data_origin from app.sleep_session where user_id = ?", user.id());
         assertThat(row.get("occurred_on").toString()).isEqualTo("2026-11-28");
-        assertThat(row.get("stages").toString()).contains("\"stage\": \"deep\"");
+        // The stages are sealed with the person's key (FR-KEY-01); the summaries read them back.
+        byte[] stages = (byte[]) row.get("stages");
+        assertThat(stages[0]).isEqualTo((byte) 1);
+        assertThat(new String(stages, java.nio.charset.StandardCharsets.ISO_8859_1))
+                .doesNotContain("deep");
         assertThat(row.get("data_origin")).isEqualTo(SAMSUNG);
     }
 
@@ -512,8 +528,14 @@ class SyncIntegrationTest extends IntegrationTest {
 
         assertThat(count("hr_sample", user)).isEqualTo(1);
         Map<String, Object> day = ownerJdbc().queryForMap("select * from app.hr_daily where user_id = ?", user.id());
-        assertThat(day.get("avg_bpm").toString()).isEqualTo("71.3");
-        assertThat(day.get("resting_bpm").toString()).isEqualTo("54");
+        assertThat(((byte[]) day.get("avg_bpm"))[0]).isEqualTo((byte) 1);
+        new TransactionTemplate(transactionManager).executeWithoutResult(tx -> {
+            rowLevelSecurity.bindUser(user.id());
+            assertThat(sealed.decimal(user.id(), "hr_daily.avg_bpm", day.get("avg_bpm")))
+                    .isEqualByComparingTo("71.3");
+            assertThat(sealed.integer(user.id(), "hr_daily.resting_bpm", day.get("resting_bpm")))
+                    .isEqualTo(54);
+        });
 
         // Keeping none sweeps out what was kept.
         api.patch("/api/v1/settings", user.accessToken(), Map.of("sync.hrRawRetentionDays", 0));

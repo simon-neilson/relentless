@@ -80,6 +80,14 @@ void main() {
       find.byType(RelentlessApp),
       matchesGoldenFile('images/your_week_goal.png'),
     );
+
+    // Share this card (FR-COACH-12): the preview, names hidden by default.
+    await tester.tap(find.byTooltip('Share this card'));
+    await tester.settle();
+    await expectLater(
+      find.byType(RelentlessApp),
+      matchesGoldenFile('images/your_week_share.png'),
+    );
   });
 
   testWidgets('trends tab, body and energy chart', skip: skipGoldens, (

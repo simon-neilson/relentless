@@ -74,6 +74,13 @@ class EvalRunnerTest extends IntegrationTest {
         System.out.println(report);
         Files.createDirectories(RESULTS);
         Files.writeString(RESULTS.resolve("run-" + Instant.now().toString().replace(':', '-') + ".md"), report);
+        // A failed case or a run stopped at the cap fails the run, so the Evals workflow goes red.
+        org.assertj.core.api.Assertions.assertThat(results)
+                .as("see the table above")
+                .hasSize(planned)
+                .allSatisfy(r -> org.assertj.core.api.Assertions.assertThat(r.passed())
+                        .as(r.caseId() + " on " + r.model() + ": " + r.why())
+                        .isTrue());
     }
 
     private Result run(JsonNode c, String model) {
