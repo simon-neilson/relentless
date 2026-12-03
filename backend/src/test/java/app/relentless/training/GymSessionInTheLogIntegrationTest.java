@@ -7,6 +7,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import app.relentless.support.IntegrationTest;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
@@ -113,6 +114,33 @@ class GymSessionInTheLogIntegrationTest extends IntegrationTest {
         assertThat(entry.get("occurredOn").stringValue()).isEqualTo("2026-11-12");
         assertThat(entry.get("time").stringValue()).isEqualTo("18:00:00");
         assertThat(entry.get("activity").get("durationMin").intValue()).isEqualTo(60);
+    }
+
+    @Test
+    void aSessionsNameFiguresAndSetsAreStoredEncrypted() {
+        TrainingFixture f = TrainingFixture.library(api);
+        String push = f.createBlock("Block 5").get("sessions").get(0).get("id").stringValue();
+        JsonNode done = new SessionLog(f).session(push, 1, Instant.parse("2026-11-20T07:00:00Z"), PUSH_WEEK_1);
+        String id = done.get("id").stringValue();
+
+        Map<String, Object> session =
+                ownerJdbc().queryForMap("select name, volume from app.workout_session where id = ?::uuid", id);
+        Map<String, Object> exercise = ownerJdbc()
+                .queryForList("select rep_min from app.workout_exercise where session_id = ?::uuid", id)
+                .getFirst();
+        Map<String, Object> set = ownerJdbc()
+                .queryForList("select reps, load_counted from app.set_entry where session_id = ?::uuid", id)
+                .getFirst();
+        for (Object stored : List.of(
+                session.get("name"),
+                session.get("volume"),
+                exercise.get("rep_min"),
+                set.get("reps"),
+                set.get("load_counted"))) {
+            assertThat(((byte[]) stored)[0]).isEqualTo((byte) 1);
+        }
+        assertThat(workout(f, id).get("name").stringValue())
+                .isEqualTo(done.get("name").stringValue());
     }
 
     private static Instant firstSetAt(String sessionId) {

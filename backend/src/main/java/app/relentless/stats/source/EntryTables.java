@@ -130,7 +130,8 @@ public class EntryTables implements DailyEntries {
             Set<UUID> excluded = overrides.excludedEntryIds(userId);
             for (Object[] row : watchRows) {
                 if (!excluded.contains((UUID) row[0])) {
-                    watchInLogged.merge(date(row[1]), ((Number) row[2]).doubleValue(), Double::sum);
+                    Integer watchKcal = sealed.integer(userId, "workout_session.watch_kcal", row[2]);
+                    watchInLogged.merge(date(row[1]), watchKcal.doubleValue(), Double::sum);
                 }
             }
         }
@@ -605,8 +606,8 @@ public class EntryTables implements DailyEntries {
         // on the session (FR-TRN-14). A device's own workout keeps its burn on its record.
         for (Object[] row : rows("""
                 select e.id, e.description, e.source, e.type, e.occurred_at, e.active_kcal, e.steps,
-                       e.duration_min, coalesce(w.watch_kcal, r.total_kcal, r.active_kcal), w.coach_kcal, w.kcal_source,
-                       w.coach_total_kcal, e.session_type_id
+                       e.duration_min, coalesce(r.total_kcal, r.active_kcal), w.coach_kcal, w.kcal_source,
+                       w.coach_total_kcal, e.session_type_id, w.watch_kcal
                 from {h-schema}activity_entry e
                 left join {h-schema}workout_session w on w.activity_entry_id = e.id and w.user_id = e.user_id
                 left join {h-schema}external_ref r on r.entity_id = e.id and r.user_id = e.user_id
@@ -623,6 +624,13 @@ public class EntryTables implements DailyEntries {
             row[1] = sealed.text(userId, "activity_entry.description", row[1]);
             row[3] = type;
             openDecimals(userId, "activity_entry", row, 5, List.of("active_kcal", "steps", "duration_min"));
+            // A gym session's watch figure, else the device record's own.
+            Integer watchKcal = sealed.integer(userId, "workout_session.watch_kcal", row[13]);
+            if (watchKcal != null) {
+                row[8] = watchKcal;
+            }
+            row[9] = sealed.integer(userId, "workout_session.coach_kcal", row[9]);
+            row[11] = sealed.integer(userId, "workout_session.coach_total_kcal", row[11]);
             if (DEVICE_DAY.equals(type)) {
                 // A device's day total has no record of its own burn (its record is the day).
                 row[8] = null;
