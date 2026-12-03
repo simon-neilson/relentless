@@ -660,7 +660,7 @@ class FakeBackend implements HttpClientAdapter {
               'key': 'strength',
               'name': 'Strength',
               'icon': 'dumbbell',
-              'setRecords': ['WEIGHT', 'REPS'],
+              'setRecords': ['weight', 'reps'],
               'archived': false,
               'metrics': metrics('sessions.workout.strength', 'Strength'),
             },
