@@ -20,6 +20,7 @@ import '../../ui/section_label.dart';
 import '../../ui/segmented.dart';
 import '../../ui/term_help.dart';
 import 'exercise_library_screen.dart' show equipmentLabel;
+import 'effort.dart';
 import 'exercise_merge.dart';
 import 'library_providers.dart';
 import 'report_widgets.dart';
@@ -634,7 +635,7 @@ class _Record extends StatelessWidget {
 /// One session's work on the exercise: the date, the session and its week
 /// (opening the session), the volume with its change, and every set as a
 /// button that opens the set sheet.
-class _SessionBlock extends StatelessWidget {
+class _SessionBlock extends ConsumerWidget {
   const _SessionBlock({
     required this.session,
     required this.exercise,
@@ -656,7 +657,8 @@ class _SessionBlock extends StatelessWidget {
   final ValueChanged<HistorySet> onSet;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final scale = ref.watch(effortScaleProvider);
     final l10n = AppLocalizations.of(context);
     final h = session;
     final on = h.occurredOn == null ? null : DateTime.parse(h.occurredOn!);
@@ -754,16 +756,21 @@ class _SessionBlock extends StatelessWidget {
                 _SetButton(
                   set: set,
                   exercise: exercise,
-                  text: setSummary(
+                  text: Effort.withFigures(
                     l10n,
-                    quantities,
-                    load: set.loadEntered,
-                    reps: set.reps,
-                    seconds: set.durationSeconds,
-                    meters: set.distanceMeters,
-                    count: set.count,
-                    value: set.value,
-                    unit: unit,
+                    scale,
+                    setSummary(
+                      l10n,
+                      quantities,
+                      load: set.loadEntered,
+                      reps: set.reps,
+                      seconds: set.durationSeconds,
+                      meters: set.distanceMeters,
+                      count: set.count,
+                      value: set.value,
+                      unit: unit,
+                    ),
+                    set.rpe,
                   ),
                   record: recordSets.contains(set.id),
                   onTap: set.id == null ? null : () => onSet(set),

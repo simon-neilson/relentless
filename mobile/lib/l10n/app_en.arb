@@ -949,6 +949,32 @@
   "trainDropSet": "Drop set",
   "trainWarmUp": "Warm-up",
   "trainWorkingSet": "Working",
+  "trainEffort": "Effort",
+  "trainEffortTitle": "How hard was it?",
+  "trainEffortScale": "Effort as",
+  "trainEffortRpe": "RPE",
+  "trainEffortRir": "Reps left",
+  "trainEffortRpeHint": "RPE 10 is all you had, 8 is two reps left in the tank.",
+  "trainEffortRirHint": "How many more reps you could have done. 0 is to failure.",
+  "trainEffortClear": "Clear effort",
+  "trainEffortRpeShort": "@ {value}",
+  "@trainEffortRpeShort": {
+    "description": "A set's effort as RPE, after its figures: 100 × 8 · @ 8",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "trainEffortRirShort": "{value} RIR",
+  "@trainEffortRirShort": {
+    "description": "A set's effort as reps in reserve, after its figures: 100 × 8 · 2 RIR",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
   "trainDuration": "Duration",
   "trainSets": "Sets",
   "trainFinish": "Finish",

@@ -20,6 +20,7 @@ abstract final class OverviewMath {
     int? count,
     num? value,
     required String kind,
+    num? rpe,
     num? bodyweight,
     int? rest,
     required DateTime at,
@@ -60,6 +61,7 @@ abstract final class OverviewMath {
       ..['distanceMeters'] = meters
       ..['count'] = count
       ..['value'] = value
+      ..['rpe'] = rpe
       ..['restSeconds'] = rest ?? row['restSeconds'] ?? exercise['restSeconds']
       ..['completedAt'] = at.toUtc().toIso8601String();
     cascadeRests(exercise);

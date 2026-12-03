@@ -2,9 +2,18 @@ import { Link } from 'react-router';
 import type { ExerciseView, WorkoutView } from '../../api/types';
 import { exercisePath } from './exercisePath';
 import { StatusChip } from '../../ui/StatusChip';
-import { isWeightAndReps, load, longDay, minutesBetween, percent, setFigures, volume } from './format';
+import {
+  isWeightAndReps,
+  load,
+  longDay,
+  minutesBetween,
+  percent,
+  setFigures,
+  volume,
+  withEffort,
+} from './format';
 import styles from './Train.module.css';
-import { useWorkout } from './data';
+import { useEffortScale, useWorkout } from './data';
 import { SessionManage } from './SessionManage';
 import { recordsWeight, useSessionCatalog } from './sessionMenu';
 import { useSetEditor, type SetContext } from './SetEditor';
@@ -124,6 +133,7 @@ export function WorkoutDetails({ id }: { id: string }) {
                 distanceMeters: set.distanceMeters,
                 count: set.count,
                 value: set.value,
+                rpe: set.rpe,
               },
               {
                 exerciseName: exercise.name ?? 'Exercise',
@@ -155,6 +165,8 @@ function ExerciseSets({
   onSet: (set: DoneSet) => void;
 }) {
   const sets = (exercise.sets ?? []).filter((s) => s.done);
+  const scale = useEffortScale();
+  const figures = (s: DoneSet) => withEffort(setFigures(exercise.records, s, exercise.unit), s.rpe, scale);
   // Kind, volume and ± kg are for weight and reps; any other set shows its own figures (FR-TRN-40).
   const weights = isWeightAndReps(exercise.records);
   return (
@@ -204,13 +216,13 @@ function ExerciseSets({
                     <button
                       type="button"
                       className={editorStyles.setButton}
-                      aria-label={`Set ${s.setNo} of ${exercise.name}, ${setFigures(exercise.records, s, exercise.unit)}. Edit`}
+                      aria-label={`Set ${s.setNo} of ${exercise.name}, ${figures(s)}. Edit`}
                       onClick={() => onSet(s)}
                     >
-                      {setFigures(exercise.records, s, exercise.unit)}
+                      {figures(s)}
                     </button>
                   ) : (
-                    setFigures(exercise.records, s, exercise.unit)
+                    figures(s)
                   )}
                 </td>
                 {weights && <td className={styles.num}>{signed(s.volumeChange)}</td>}

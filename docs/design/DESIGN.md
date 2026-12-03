@@ -373,6 +373,29 @@ One place per exercise, reached from its name anywhere; every done set is a butt
 - The exercise card's subtitle drops the rest ("Chest · Triceps · 6–10 reps"), since rest is per set.
 - The − and + weight buttons move by the learned step; their labels say it ("Increase weight by 7 kg"). Nothing else marks a learned step.
 
+### Live session: row ticks, the exercise's note and plates (FR-TRN-08, FR-TRN-20, D65)
+
+- Each set row ends in a 34 px tick circle inside a 48 px touch target: an outline in `accent.light` at 55% for a set still to do, filled `accent.light` with a `text.onGradient` check once done. Its label says what it does ("Log set 4, 80 kg × 8").
+- The exercise's note sits under the card's title on one line, ellipsised: a `pin` icon, Body S, on a warning-tinted surface (`status.warning` at 10%, border at 30%), with a `pencil` icon at the end. Tapping it edits it in a sheet.
+- Plates sheet (`showAppSheet`): the weight as the title, "20 kg bar · each side:", then the bar drawn with plates on each side, largest outermost, heights by size, each plate a solid colour keyed to its weight with its number on it; a row of plate chips under it; "Your plates: … · Change"; then Warm-up sets as a list and **Add n warm-ups** in the `BottomActionBar`.
+
+### The session notification (FR-TRN-10, D65)
+
+- An ongoing notification in the alarm category with the app's icon, its title the session and its time ("Push · 24 min"). Resting: "Rest 1:25" as a chronometer counting down, the next set as text, a progress bar, and actions −15 s, +15 s, Skip. A set up next: the exercise and set number, "Target 80 × 8 · last time 77.5 × 7", and actions **Done 80 × 8** and Open. Visible on the lock screen.
+
+### The watch (§4.27, D65)
+
+Previews: the watch screens and the phone's changes are attached to the spec's pull request.
+
+- **Ground.** True black at the edge, for battery on OLED, with the midnight glow (`bg.glow`) at the top of the circle. Everything is centred for a round screen; nothing sits in the corners.
+- **Type.** Space Grotesk for figures (50 sp for a set's weight and reps, 62 sp for the rest), Inter for labels (12–15 sp). The time and live heart rate run along the top edge as curved text.
+- **Colour.** Tokens as on the phone: targets in `text.target` with the word "target", your figures in `text.primary`, the ringed figure with an `accent.light` border on a 10% fill, heart rate in `status.error`'s pink, waiting items neutral (`text.muted`).
+- **Done** is Wear's edge button at the bottom, filled with the brand gradient; secondary actions (Skip) are the same shape in glass.
+- **The rest** is a ring around the edge, drawn with the brand gradient, emptying clockwise.
+- **Lists** (the start list, the exercises) are scaling lists of glass chips, the one up next tinted blue.
+- **Haptics.** A light tick per bezel step; the rest pattern (FR-TRN-10) when a rest ends; a short double tap when Done is confirmed.
+- **Ambient.** With the wrist down: outlines only, no gradient fills, the rest in white on black, updated once a second.
+
 ### Settings → Connection health (FR-SET-05)
 
 - Opened from a row in Settings under a new **Connection** label, with an activity icon: "Connection health", and a muted line from the last check ("All working · checked 9:41 am"), or "Check the server, AI and sync" before the first.

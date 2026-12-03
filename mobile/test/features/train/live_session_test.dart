@@ -380,6 +380,52 @@ void main() {
     await tester.pump(const Duration(seconds: 200));
   });
 
+  testWidgets('a set can carry its effort, as RPE or reps left (FR-TRN-12)', (
+    tester,
+  ) async {
+    final (backend, _) = await openLiveSession(tester);
+    await tester.tap(find.text('Start Push'));
+    await tester.settle();
+
+    // Out of the way until tapped.
+    await tester.ensureVisible(find.text('Effort'));
+    await tester.tap(find.text('Effort'));
+    await tester.settle();
+    expect(find.text('How hard was it?'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('effort-rpe-8.5')));
+    await tester.settle();
+    expect(find.text('@ 8.5'), findsOneWidget);
+
+    await tester.tap(find.text('Complete set 3'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    final sent = backend.requests
+        .where((r) => r.key == 'POST /api/v1/workouts/$workoutId/sets')
+        .last;
+    expect((sent.body! as Map)['rpe'], 8.5);
+    expect(find.textContaining('78.2 × 6 · @ 8.5'), findsOneWidget);
+    // The next set starts with none.
+    expect(find.text('Effort'), findsOneWidget);
+
+    // Reps left is the same measure: 2 left is RPE 8.
+    await tester.ensureVisible(find.text('Effort'));
+    await tester.tap(find.text('Effort'));
+    await tester.settle();
+    await tester.tap(find.text('Reps left'));
+    await tester.settle();
+    await tester.tap(find.byKey(const ValueKey('effort-rir-2')));
+    await tester.settle();
+    expect(find.text('2 RIR'), findsOneWidget);
+    await tester.tap(find.text('Complete set 4'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    final next = backend.requests
+        .where((r) => r.key == 'POST /api/v1/workouts/$workoutId/sets')
+        .last;
+    expect((next.body! as Map)['rpe'], 8);
+    await tester.pump(const Duration(seconds: 200));
+  });
+
   testWidgets('targets have their own colour until done (FR-TRN-09)', (
     tester,
   ) async {

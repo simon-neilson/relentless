@@ -437,6 +437,17 @@ class LiveSessionIntegrationTest extends IntegrationTest {
         String setId = live.get("exercises").get(0).get("sets").get(1).get("id").stringValue();
         live = api.body(api.patch("/api/v1/sets/" + setId, f.user.accessToken(), Map.of("reps", 8)));
         assertThat(live.get("volume").decimalValue()).isEqualByComparingTo("1505.6");
+
+        // Effort is optional, stored as RPE, kept by other changes and can be taken off (FR-TRN-12).
+        live = api.body(api.patch("/api/v1/sets/" + setId, f.user.accessToken(), Map.of("rpe", 8.5)));
+        assertThat(live.get("exercises").get(0).get("sets").get(1).get("rpe").decimalValue())
+                .isEqualByComparingTo("8.5");
+        live = api.body(api.patch("/api/v1/sets/" + setId, f.user.accessToken(), Map.of("reps", 8)));
+        assertThat(live.get("exercises").get(0).get("sets").get(1).get("rpe").decimalValue())
+                .isEqualByComparingTo("8.5");
+        live = api.body(api.patch("/api/v1/sets/" + setId, f.user.accessToken(), Map.of("clearRpe", true)));
+        assertThat(live.get("exercises").get(0).get("sets").get(1).get("rpe").isNull())
+                .isTrue();
         live = api.body(api.delete("/api/v1/sets/" + setId, f.user.accessToken(), null));
         assertThat(live.get("volume").decimalValue()).isEqualByComparingTo("720");
     }

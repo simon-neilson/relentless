@@ -8507,6 +8507,7 @@ export interface components {
             loadEntered?: number | null;
             /** Format: int32 */
             reps?: number | null;
+            rpe?: number | null;
             /** Format: int32 */
             setNo?: number;
             value?: number | null;
@@ -11144,6 +11145,7 @@ export interface components {
         };
         UpdateSetRequest: {
             bodyweightKg?: number;
+            clearRpe?: boolean;
             /** Format: int32 */
             count?: number;
             distanceMeters?: number;

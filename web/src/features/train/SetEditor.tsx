@@ -4,7 +4,9 @@ import { RotateCcw } from 'lucide-react';
 import { api } from '../../api/client';
 import { Button } from '../../ui/Button';
 import { problemText } from '../photos/data';
-import { setFigures } from './format';
+import { useSaveSetting } from '../settings/data';
+import { useEffortScale } from './data';
+import { EFFORT_CHOICES, fromRpe, setFigures, toRpe, withEffort, type EffortScale } from './format';
 import styles from './SetEditor.module.css';
 
 type Kind = 'WARMUP' | 'WORKING' | 'DROP';
@@ -23,6 +25,8 @@ export interface EditableSet {
   distanceMeters?: number | null;
   count?: number | null;
   value?: number | null;
+  /** Its effort as RPE (FR-TRN-12): null when none was given, left out where it isn't known. */
+  rpe?: number | null;
 }
 
 export interface SetContext {
@@ -131,6 +135,9 @@ function SetDialog({
   const [count, setCount] = useState(text(set.count));
   const [value, setValue] = useState(text(set.value));
   const [kind, setKind] = useState<Kind>(set.kind ?? 'WORKING');
+  const scale = useEffortScale();
+  const saveSetting = useSaveSetting();
+  const [rpe, setRpe] = useState<number | null>(set.rpe ?? null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -163,6 +170,7 @@ function SetDialog({
           count: set.count ?? undefined,
           value: set.value ?? undefined,
           kind: set.kind ?? undefined,
+          ...(set.rpe != null ? { rpe: set.rpe } : set.rpe === null ? { clearRpe: true } : {}),
         },
       }),
     );
@@ -185,9 +193,11 @@ function SetDialog({
       string,
       number
     >;
+    const effortChanged = rpe !== (set.rpe ?? null);
     const same =
       Object.entries(body).every(([key, v]) => (set as unknown as Record<string, unknown>)[key] === v) &&
-      kind === (set.kind ?? 'WORKING');
+      kind === (set.kind ?? 'WORKING') &&
+      !effortChanged;
     if (same) {
       onClose();
       return;
@@ -197,7 +207,11 @@ function SetDialog({
       await ok(
         api.PATCH('/api/v1/sets/{id}', {
           params: { path: { id: set.id } },
-          body: { ...body, ...(kind === (set.kind ?? 'WORKING') ? {} : { kind }) },
+          body: {
+            ...body,
+            ...(kind === (set.kind ?? 'WORKING') ? {} : { kind }),
+            ...(!effortChanged ? {} : rpe == null ? { clearRpe: true } : { rpe }),
+          },
         }),
       );
       onChanged({ message: `Set saved · ${context.exerciseName}`, undo: restore });
@@ -228,6 +242,7 @@ function SetDialog({
                 distanceMeters: set.distanceMeters ?? undefined,
                 count: set.count ?? undefined,
                 value: set.value ?? undefined,
+                rpe: set.rpe ?? undefined,
               },
             }),
           ),
@@ -269,7 +284,9 @@ function SetDialog({
           Set {set.setNo ?? ''} · {context.exerciseName}
         </h2>
         <p className="caption muted">
-          {[context.where, setFigures(context.records, set, context.unit)].filter(Boolean).join(' · ')}
+          {[context.where, withEffort(setFigures(context.records, set, context.unit), set.rpe, scale)]
+            .filter(Boolean)
+            .join(' · ')}
         </p>
         <div className={styles.fields}>
           {q.has('WEIGHT') && field('Weight', load, setLoad, 'kg')}
@@ -290,6 +307,12 @@ function SetDialog({
               </select>
             </label>
           )}
+          <EffortField
+            rpe={rpe}
+            scale={scale}
+            onChange={setRpe}
+            onScale={(next) => saveSetting.mutate({ key: 'training.effortScale', value: next })}
+          />
         </div>
         {error && (
           <p role="alert" className={styles.error}>
@@ -322,5 +345,53 @@ function SetDialog({
         </div>
       </form>
     </dialog>
+  );
+}
+
+/**
+ * A set's effort (FR-TRN-12), optional: RPE, or reps in reserve, as the account chooses. The
+ * choice of scale is kept for the phone too. Stored as RPE either way.
+ */
+function EffortField({
+  rpe,
+  scale,
+  onChange,
+  onScale,
+}: {
+  rpe: number | null;
+  scale: EffortScale;
+  onChange: (rpe: number | null) => void;
+  onScale: (scale: EffortScale) => void;
+}) {
+  const label = scale === 'rir' ? 'Reps left' : 'Effort (RPE)';
+  const current = rpe == null ? '' : String(fromRpe(rpe, scale));
+  const choices = EFFORT_CHOICES[scale];
+  return (
+    <div className={styles.field}>
+      <span className="caption muted">
+        {label}{' '}
+        <button
+          type="button"
+          className={styles.scaleSwitch}
+          onClick={() => onScale(scale === 'rir' ? 'rpe' : 'rir')}
+        >
+          {scale === 'rir' ? 'use RPE' : 'use reps left'}
+        </button>
+      </span>
+      <select
+        className={styles.input}
+        value={current}
+        aria-label={label}
+        onChange={(e) => onChange(e.target.value === '' ? null : toRpe(Number(e.target.value), scale))}
+      >
+        <option value="">–</option>
+        {current !== '' && !choices.includes(Number(current)) && <option value={current}>{current}</option>}
+        {choices.map((v) => (
+          <option key={v} value={String(v)}>
+            {v}
+          </option>
+        ))}
+      </select>
+    </div>
   );
 }
