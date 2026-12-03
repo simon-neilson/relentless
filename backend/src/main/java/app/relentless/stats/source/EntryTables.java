@@ -1,5 +1,6 @@
 package app.relentless.stats.source;
 
+import app.relentless.common.crypto.SealedValues;
 import app.relentless.engine.DayStatus;
 import app.relentless.engine.Provenance;
 import app.relentless.engine.ProvenanceMix;
@@ -59,6 +60,7 @@ public class EntryTables implements DailyEntries {
     static final String DEVICE_DAY = "device_day";
 
     private final EntityManager entityManager;
+    private final SealedValues sealed;
     private final DayService days;
     private final OverrideService overrides;
     private final SessionRegistryService registries;
@@ -67,8 +69,10 @@ public class EntryTables implements DailyEntries {
             EntityManager entityManager,
             DayService days,
             OverrideService overrides,
-            SessionRegistryService registries) {
+            SessionRegistryService registries,
+            SealedValues sealed) {
         this.entityManager = entityManager;
+        this.sealed = sealed;
         this.days = days;
         this.overrides = overrides;
         this.registries = registries;
@@ -92,6 +96,7 @@ public class EntryTables implements DailyEntries {
                 from {h-schema}food_entry
                 where user_id = :user and deleted_at is null and occurred_on between :from and :to
                 """, userId, from, to)) {
+            openDecimals(userId, "food_entry", row, 1, FOOD_VALUES);
             foodDays.computeIfAbsent(date(row[0]), d -> new FoodDay()).add(row);
         }
         Map<LocalDate, Food> food = new TreeMap<>();
@@ -578,8 +583,9 @@ public class EntryTables implements DailyEntries {
                 where user_id = :user and deleted_at is null and occurred_on between :from and :to
                 order by occurred_at nulls last, created_at
                 """, userId, date, date)) {
+            openDecimals(userId, "food_entry", row, 3, ITEM_FOOD_VALUES);
             food.add(new DayItems.FoodItem(
-                    row[0].toString(),
+                    sealed.text(userId, "food_entry.description", row[0]),
                     row[1].toString(),
                     instant(row[2]),
                     number(row[3]),
@@ -674,6 +680,21 @@ public class EntryTables implements DailyEntries {
             return offset.toInstant();
         }
         return (Instant) value;
+    }
+
+    /** Food values the day totals read, in the order the query selects them (from its second column). */
+    private static final List<String> FOOD_VALUES =
+            List.of("kcal", "protein_g", "carbs_g", "fat_g", "sugar_g", "fibre_g", "alcohol_std");
+
+    /** Food values a day's items read, in the order the query selects them (from its fourth column). */
+    private static final List<String> ITEM_FOOD_VALUES =
+            List.of("kcal", "protein_g", "carbs_g", "fat_g", "alcohol_std");
+
+    /** Opens the encrypted values a native query returned, in place (FR-KEY-01). */
+    private void openDecimals(UUID userId, String table, Object[] row, int first, List<String> columns) {
+        for (int i = 0; i < columns.size(); i++) {
+            row[first + i] = sealed.decimal(userId, table + "." + columns.get(i), row[first + i]);
+        }
     }
 
     private static Double number(Object value) {

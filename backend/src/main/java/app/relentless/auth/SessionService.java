@@ -1,5 +1,6 @@
 package app.relentless.auth;
 
+import app.relentless.common.crypto.SealingBackfill;
 import app.relentless.common.db.RowLevelSecurity;
 import app.relentless.privacy.AuditAction;
 import app.relentless.privacy.AuditActor;
@@ -41,6 +42,7 @@ public class SessionService {
     private final AuthProperties properties;
     private final Clock clock;
     private final ApplicationEventPublisher events;
+    private final SealingBackfill sealing;
 
     SessionService(
             RefreshTokenRepository refreshTokens,
@@ -50,7 +52,8 @@ public class SessionService {
             AuditService audit,
             AuthProperties properties,
             Clock clock,
-            ApplicationEventPublisher events) {
+            ApplicationEventPublisher events,
+            SealingBackfill sealing) {
         this.refreshTokens = refreshTokens;
         this.lookup = lookup;
         this.accessTokens = accessTokens;
@@ -59,6 +62,7 @@ public class SessionService {
         this.properties = properties;
         this.clock = clock;
         this.events = events;
+        this.sealing = sealing;
     }
 
     /** Starts a new phone app session for a user who has just proved who they are. */
@@ -202,6 +206,8 @@ public class SessionService {
     }
 
     private TokenResponse issueTokens(UUID userId, UUID sessionId, SessionKind kind, String device) {
+        // Someone using the app is when their waiting values get encrypted (FR-KEY-14).
+        sealing.sealSoon(userId);
         String refreshToken = OpaqueTokens.newRefreshToken();
         Duration ttl = kind.isWeb() ? properties.webRefreshTokenTtl() : properties.refreshTokenTtl();
         refreshTokens.save(new RefreshToken(

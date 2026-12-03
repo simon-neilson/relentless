@@ -88,7 +88,8 @@ class AnthropicClaudeGatewayTest {
     void streamingPassesEachPieceOfTextOnAndReturnsTheWholeMessage() {
         StaticListableBeanFactory beans = new StaticListableBeanFactory();
         beans.addBean("client", client);
-        AnthropicClaudeGateway gateway = new AnthropicClaudeGateway(beans.getBeanProvider(AnthropicClient.class));
+        AnthropicClaudeGateway gateway = new AnthropicClaudeGateway(
+                beans.getBeanProvider(AnthropicClient.class), app.relentless.ai.usage.RunSpendCap.none());
         List<String> pieces = new ArrayList<>();
 
         Message message = gateway.stream(

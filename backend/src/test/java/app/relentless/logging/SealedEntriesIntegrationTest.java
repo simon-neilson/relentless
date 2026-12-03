@@ -1,0 +1,101 @@
+package app.relentless.logging;
+
+import static app.relentless.logging.EntriesIntegrationTest.DAY;
+import static app.relentless.logging.EntriesIntegrationTest.food;
+import static org.assertj.core.api.Assertions.assertThat;
+
+import app.relentless.common.crypto.SealingBackfill;
+import app.relentless.common.db.RowLevelSecurity;
+import app.relentless.support.Consents;
+import app.relentless.support.IntegrationTest;
+import app.relentless.support.TestApi.TestUser;
+import java.nio.charset.StandardCharsets;
+import java.util.List;
+import java.util.Map;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
+import tools.jackson.databind.JsonNode;
+
+/** Food entries' values are encrypted with the person's own key (SPEC FR-KEY-01, FR-KEY-14). */
+class SealedEntriesIntegrationTest extends IntegrationTest {
+
+    @Autowired
+    SealingBackfill sealing;
+
+    @Autowired
+    RowLevelSecurity rowLevelSecurity;
+
+    @Autowired
+    PlatformTransactionManager transactionManager;
+
+    @Test
+    void aFoodEntrysValuesAreStoredEncryptedAndReadInTheClear() {
+        TestUser user = Consents.consentedUser(api);
+        log(user, food("Flat white", 120, "08:10"));
+
+        Map<String, Object> raw = ownerJdbc()
+                .queryForMap("select description, kcal, assumptions from app.food_entry where user_id = ?", user.id());
+        for (Object stored : raw.values()) {
+            byte[] bytes = (byte[]) stored;
+            assertThat(bytes[0]).as("encrypted").isEqualTo((byte) 1);
+            assertThat(new String(bytes, StandardCharsets.ISO_8859_1)).doesNotContain("Flat white", "120");
+        }
+
+        JsonNode day = api.body(api.get("/api/v1/days/" + DAY, user.accessToken()));
+        assertThat(day.get("totals").get("kcal").decimalValue()).isEqualByComparingTo("120");
+        JsonNode entry = day.get("entries").get(0);
+        assertThat(entry.get("description").stringValue()).isEqualTo("Flat white");
+        assertThat(entry.get("food").get("kcal").decimalValue()).isEqualByComparingTo("120");
+    }
+
+    @Test
+    void valuesWaitingToBeEncryptedAreReadAndThenEncrypted() {
+        TestUser user = Consents.consentedUser(api);
+        log(user, food("Banana", 105, null));
+        // As the migration leaves an existing row: the value as text, marked not yet encrypted.
+        ownerJdbc()
+                .update(
+                        "update app.food_entry set kcal = decode('00', 'hex') || convert_to('90.0', 'UTF8') where user_id = ?",
+                        user.id());
+
+        JsonNode day = api.body(api.get("/api/v1/days/" + DAY, user.accessToken()));
+        assertThat(day.get("totals").get("kcal").decimalValue()).isEqualByComparingTo("90");
+
+        new TransactionTemplate(transactionManager).executeWithoutResult(tx -> {
+            rowLevelSecurity.bindUser(user.id());
+            sealing.sealAll(user.id());
+        });
+
+        byte[] kcal = ownerJdbc()
+                .queryForObject("select kcal from app.food_entry where user_id = ?", byte[].class, user.id());
+        assertThat(kcal[0]).isEqualTo((byte) 1);
+        day = api.body(api.get("/api/v1/days/" + DAY, user.accessToken()));
+        assertThat(day.get("totals").get("kcal").decimalValue()).isEqualByComparingTo("90");
+    }
+
+    @Test
+    void aValueMovedToAnotherPersonsRowDoesntOpen() {
+        TestUser owner = Consents.consentedUser(api);
+        TestUser other = Consents.consentedUser(api);
+        log(owner, food("Toast", 200, null));
+        log(other, food("Apple", 80, null));
+        ownerJdbc()
+                .update(
+                        "update app.food_entry set kcal = (select kcal from app.food_entry where user_id = ?)"
+                                + " where user_id = ?",
+                        owner.id(),
+                        other.id());
+
+        assertThat(api.get("/api/v1/days/" + DAY, other.accessToken()))
+                .hasFailed()
+                .failure()
+                .hasMessageContaining("food_entry.kcal can't be decrypted");
+    }
+
+    private void log(TestUser user, Map<String, Object> entry) {
+        assertThat(api.post("/api/v1/entries", user.accessToken(), Map.of("entries", List.of(entry))))
+                .hasStatus2xxSuccessful();
+    }
+}

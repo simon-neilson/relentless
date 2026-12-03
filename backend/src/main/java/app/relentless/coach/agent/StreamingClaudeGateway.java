@@ -1,5 +1,6 @@
 package app.relentless.coach.agent;
 
+import app.relentless.ai.usage.RunSpendCap;
 import com.anthropic.client.AnthropicClient;
 import com.anthropic.core.RequestOptions;
 import com.anthropic.core.http.StreamResponse;
@@ -23,13 +24,16 @@ import org.springframework.stereotype.Component;
 class StreamingClaudeGateway implements ClaudeGateway {
 
     private final ObjectProvider<AnthropicClient> client;
+    private final RunSpendCap cap;
 
-    StreamingClaudeGateway(ObjectProvider<AnthropicClient> client) {
+    StreamingClaudeGateway(ObjectProvider<AnthropicClient> client, RunSpendCap cap) {
         this.client = client;
+        this.cap = cap;
     }
 
     @Override
     public BetaMessage send(MessageCreateParams params, Duration timeout, Consumer<String> onText) {
+        cap.check();
         RequestOptions options = RequestOptions.builder().timeout(timeout).build();
         BetaMessageAccumulator accumulator = BetaMessageAccumulator.create();
         try (StreamResponse<BetaRawMessageStreamEvent> stream =

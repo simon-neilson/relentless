@@ -19,6 +19,7 @@ import '../../ui/streak_chip.dart';
 import '../stats/stats_format.dart';
 import 'goal_hero.dart';
 import 'goals_data.dart';
+import 'milestones.dart';
 
 /// Your goals on Today (FR-GOAL-05): the goal hero with the ring, the count
 /// and Today's line, then one row per goal, in your order, each with its
@@ -309,6 +310,7 @@ class _GoalRowState extends ConsumerState<GoalRow> {
     final ticked = _ticking ?? goal.ticked ?? false;
     final noAnimation = MediaQuery.of(context).disableAnimations;
     final name = goal.name ?? '';
+    final figure = milestoneFigure(l10n, goal) ?? goalFigure(l10n, goal);
 
     final right = habit ? null : _HeadlineFigure.forGoal(l10n, goal);
     final streak = goal.streak ?? 0;
@@ -339,8 +341,16 @@ class _GoalRowState extends ConsumerState<GoalRow> {
                     ),
                     if (!widget.compact) ...[
                       const SizedBox(height: 2),
+                      if (milestoneLead(l10n, goal) case final lead?)
+                        Text(
+                          lead,
+                          key: const ValueKey('milestoneLead'),
+                          style: TokenText.caption.copyWith(
+                            color: TokenColors.textPrimary,
+                          ),
+                        ),
                       Text(
-                        right?.target ?? goalFigure(l10n, goal),
+                        right?.target ?? figure,
                         style: TokenText.caption.copyWith(
                           color: TokenColors.textMuted,
                         ),
@@ -357,13 +367,18 @@ class _GoalRowState extends ConsumerState<GoalRow> {
           ),
           if (!habit) ...[
             const SizedBox(height: TokenSpace.s10),
-            GoalBar(
-              progress: (goal.progress ?? 0).toDouble(),
-              colour: colour,
-              pace: paceShare(goal),
-              mood: goalIsGood(goal.status) ? MotionMood.win : MotionMood.soft,
-              reveal: widget.reveal,
-            ),
+            if (goal.milestones != null)
+              MilestoneTrack(goal: goal, colour: colour)
+            else
+              GoalBar(
+                progress: (goal.progress ?? 0).toDouble(),
+                colour: colour,
+                pace: paceShare(goal),
+                mood: goalIsGood(goal.status)
+                    ? MotionMood.win
+                    : MotionMood.soft,
+                reveal: widget.reveal,
+              ),
           ],
           const SizedBox(height: TokenSpace.s8),
           Row(
@@ -398,9 +413,12 @@ class _GoalRowState extends ConsumerState<GoalRow> {
                 container: true,
                 button: true,
                 expanded: _open,
-                label:
-                    '$name, ${goalStatusLabel(l10n, goal.status)}, '
-                    '${goalFigure(l10n, goal)}',
+                label: [
+                  name,
+                  goalStatusLabel(l10n, goal.status),
+                  ?milestoneLead(l10n, goal),
+                  figure,
+                ].join(', '),
                 child: InkWell(
                   onTap: () => setState(() => _open = !_open),
                   borderRadius: BorderRadius.circular(TokenRadius.chip),
@@ -630,7 +648,12 @@ class GoalDetail extends StatelessWidget {
               style: TokenText.caption.copyWith(color: TokenColors.textMuted),
             ),
           ),
-        if (history.isNotEmpty)
+        if (goal.milestones != null)
+          Padding(
+            padding: const EdgeInsets.only(top: TokenSpace.s4),
+            child: MilestoneDetail(goal: goal),
+          )
+        else if (history.isNotEmpty)
           Padding(
             padding: const EdgeInsets.only(top: TokenSpace.s4),
             child: _GoalHistory(goal: goal, history: history),
@@ -638,6 +661,18 @@ class GoalDetail extends StatelessWidget {
         Wrap(
           spacing: TokenSpace.s8,
           children: [
+            if (goal.milestones != null || (goal.canBreakDown ?? false))
+              Consumer(
+                builder: (context, ref, _) => TextButton(
+                  key: const ValueKey('goalMilestones'),
+                  onPressed: () => openMilestones(context, ref, goal),
+                  child: Text(
+                    goal.milestones != null
+                        ? l10n.milestoneChange
+                        : l10n.milestoneBreakDown,
+                  ),
+                ),
+              ),
             if (goal.sectionId case final section?)
               TextButton(
                 key: const ValueKey('editGoal'),
@@ -668,6 +703,7 @@ class GoalDetail extends StatelessWidget {
     GoalProgress goal,
   ) => [
     ?_targetRow(l10n, goal),
+    ...MilestoneDetail.rows(l10n, goal),
     ...switch (goal.cadence) {
       GoalProgressCadence.byDate => _byDateRows(l10n, goal),
       _ when _ongoingLevel(goal) => _ongoingRows(l10n, goal),

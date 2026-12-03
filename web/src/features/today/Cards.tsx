@@ -18,6 +18,8 @@ import { digest } from '../coach/markdown';
 import { energyBudget, levelInWords, type EnergyBudget } from './budget';
 import { dayKeys } from './data';
 import { goalsLineParts } from './goalsLine';
+import { milestoneText } from './milestones';
+import { MilestoneTrack } from './MilestoneTrack';
 import { Ring } from './Ring';
 import styles from './Today.module.css';
 
@@ -199,12 +201,14 @@ function GoalRow({ goal, date }: { goal: GoalProgress; date: string }) {
     (goal.cadence === 'DAILY' || goal.cadence === 'WEEKLY');
   const streak = goal.streak ?? 0;
   const streakUnit = goal.cadence === 'WEEKLY' ? 'week' : 'day';
+  const milestone = milestoneText(goal);
   return (
     <li className={styles.goal}>
       <div className={styles.goalTop}>
         <div className={styles.goalText}>
           <p className={styles.goalName}>{goal.name}</p>
           {goal.summary && goal.summary !== goal.name && <p className="muted">{goal.summary}</p>}
+          {milestone && <p className={styles.milestone}>{milestone}</p>}
         </div>
         {counted && (
           <p className={styles.goalFigure}>
@@ -215,7 +219,10 @@ function GoalRow({ goal, date }: { goal: GoalProgress; date: string }) {
           <HabitTick id={goal.id} date={date} ticked={!!goal.ticked} name={goal.name ?? ''} />
         )}
       </div>
-      {!habit && (
+      {!habit && goal.milestones && (
+        <MilestoneTrack goal={goal} warn={tone === 'warn'} severity={goal.severity ?? 0} />
+      )}
+      {!habit && !goal.milestones && (
         <Bar
           goal
           value={goal.progress ?? 0}
