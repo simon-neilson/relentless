@@ -880,8 +880,15 @@ public class Explainer {
         EngineParams p = snapshot.params();
         String key = Metrics.measurementKey(figure).orElseThrow();
         boolean ewma = p.trendMethod().equals("ewma");
-        List<String> keys =
-                ewma ? List.of("trend.method", "trend.weightAlpha") : List.of("trend.method", "trend.windowDays");
+        List<String> keys = ewma
+                ? List.of(
+                        "trend.method",
+                        "trend.weightAlpha",
+                        "trend.restartGapDays",
+                        "trend.restartReadings",
+                        "trend.restartPct")
+                : List.of("trend.method", "trend.windowDays", "trend.restartGapDays");
+        boolean restarted = metrics.trendRestarts(key, snapshot).contains(day);
         MetricSeries trend =
                 metrics.series(figure, snapshot, snapshot.earliest().orElse(day), day);
         List<Reading> readings = Reading.firstPerDay(snapshot.readings(key));
@@ -925,11 +932,15 @@ public class Explainer {
         String formula;
         String worked;
         if (ewma) {
-            formula = "T = T(yesterday) + α × (W − T(yesterday)) on days with a reading; otherwise T = T(yesterday)";
-            worked = todays == null || yesterday == null
-                    ? "No reading on " + Fmt.date(day) + ", so T = " + Fmt.kg(today)
-                    : "T = " + Fmt.kg(yesterday) + " + " + Fmt.number(p.trendWeightAlpha(), 2) + " × ("
-                            + Fmt.kg(todays.value()) + " − " + Fmt.kg(yesterday) + ") = " + Fmt.kg(today);
+            formula = "T = T(yesterday) + α × (W − T(yesterday)) on days with a reading; otherwise T = T(yesterday)."
+                    + " It starts again from recent readings after a long gap, or when they all sit well away from it";
+            worked = restarted
+                    ? "The trend started again on " + Fmt.date(day) + " from your recent readings, so T = "
+                            + Fmt.kg(today)
+                    : todays == null || yesterday == null
+                            ? "No reading on " + Fmt.date(day) + ", so T = " + Fmt.kg(today)
+                            : "T = " + Fmt.kg(yesterday) + " + " + Fmt.number(p.trendWeightAlpha(), 2) + " × ("
+                                    + Fmt.kg(todays.value()) + " − " + Fmt.kg(yesterday) + ") = " + Fmt.kg(today);
         } else {
             formula = "T = mean of the readings in the last trend.windowDays days";
             worked = "T = mean of " + used + " readings = " + Fmt.kg(today);
@@ -952,7 +963,7 @@ public class Explainer {
                 formula,
                 worked,
                 List.of(
-                        new Step("T(yesterday)", "Yesterday's trend", r(yesterday), trend.unit()),
+                        new Step("T(yesterday)", "Yesterday's trend", restarted ? null : r(yesterday), trend.unit()),
                         new Step("W", "Today's reading", todays == null ? null : todays.value(), trend.unit()),
                         new Step(
                                 ewma ? "α" : "N",
@@ -967,7 +978,11 @@ public class Explainer {
                 inputs,
                 settings(p, descriptions, keys),
                 summary,
-                List.of(),
+                restarted
+                        ? List.of("The trend started again on " + Fmt.date(day)
+                                + ": the readings before it no longer described where you are (a long gap, or recent"
+                                + " readings all well away from it), so it doesn't lag behind them.")
+                        : List.of(),
                 EngineSettings.hash(p));
     }
 

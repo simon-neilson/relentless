@@ -664,6 +664,24 @@ public class Metrics {
                 EstimateCatalog.standard().weightDays());
     }
 
+    /**
+     * The dates a measurement's trend started again from fresh readings (§5.2): a change of
+     * definition, a reading after a long gap, or readings well away from an old trend.
+     */
+    public java.util.NavigableSet<LocalDate> trendRestarts(String key, Snapshot snapshot) {
+        java.util.NavigableSet<LocalDate> restarts =
+                new java.util.TreeSet<>(model.trendLine(snapshot.readings(key), snapshot.today(), snapshot.params())
+                        .restarts());
+        Reading last = null;
+        for (Reading reading : Reading.firstPerDay(snapshot.readings(key))) {
+            if (last != null && last.definitionGroup() != reading.definitionGroup()) {
+                restarts.add(reading.date());
+            }
+            last = reading;
+        }
+        return restarts;
+    }
+
     private MetricSeries trend(String metric, String key, Snapshot snapshot, LocalDate from, LocalDate to) {
         List<Reading> readings = Reading.firstPerDay(snapshot.readings(key));
         // Weight's trend is already on the timeline; other types use the same trend settings (§5.2).

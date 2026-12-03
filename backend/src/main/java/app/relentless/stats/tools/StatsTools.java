@@ -67,7 +67,8 @@ public class StatsTools {
                 "get_stats",
                 "Computes one figure for a metric over a window, such as average protein over the last 7 days"
                         + " or drinking days per week this month. Returns null when there's no data. Always"
-                        + " report coverage when it's low.",
+                        + " report coverage when it's low. confidence says how many readings stand behind the figure"
+                        + " (NONE, FEW, EARLY from 3, FIRM from 7) with a note to qualify it with.",
                 schema,
                 (userId, input) -> stats.stat(
                         userId,
@@ -86,7 +87,9 @@ public class StatsTools {
         return tool(
                 "get_trend",
                 "A metric's trend over a window: the latest trend, its change and weekly slope, lows and"
-                        + " highs, and the daily values with the trend.",
+                        + " highs, and the daily values with the trend. restartedOn is when the trend last started"
+                        + " again from fresh readings; change and slope run from there inside the window."
+                        + " confidence counts the readings since then, with a note to qualify it with.",
                 schema,
                 (userId, input) -> stats.trend(userId, text(input, "metric"), text(input, "window")));
     }

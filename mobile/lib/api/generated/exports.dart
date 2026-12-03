@@ -652,6 +652,8 @@ export 'stats/models/estimate_summary.dart';
 export 'stats/models/estimate_summary_latest.dart';
 export 'stats/models/estimate_term.dart';
 export 'stats/models/estimates_response.dart';
+export 'stats/models/figure_confidence.dart';
+export 'stats/models/figure_confidence_tier.dart';
 export 'stats/models/measure_view.dart';
 export 'stats/models/metric_days.dart';
 export 'stats/models/metric_normal.dart';

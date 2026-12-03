@@ -7577,6 +7577,30 @@
         ],
         "type": "object"
       },
+      "FigureConfidence": {
+        "properties": {
+          "note": {
+            "type": "string"
+          },
+          "noun": {
+            "type": "string"
+          },
+          "readings": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "tier": {
+            "enum": [
+              "NONE",
+              "FEW",
+              "EARLY",
+              "FIRM"
+            ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "FigurePicture": {
         "properties": {
           "daysLogged": {
@@ -16610,6 +16634,9 @@
           "available": {
             "type": "boolean"
           },
+          "confidence": {
+            "$ref": "#/components/schemas/FigureConfidence"
+          },
           "coverage": {
             "format": "double",
             "type": "number"
@@ -16629,6 +16656,13 @@
           },
           "provenanceMix": {
             "$ref": "#/components/schemas/Mix"
+          },
+          "restartedOn": {
+            "format": "date",
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "series": {
             "items": {
@@ -17747,6 +17781,9 @@
               "null"
             ]
           },
+          "confidence": {
+            "$ref": "#/components/schemas/FigureConfidence"
+          },
           "coverage": {
             "format": "double",
             "type": "number"
@@ -17787,6 +17824,13 @@
           },
           "provenanceMix": {
             "$ref": "#/components/schemas/Mix"
+          },
+          "restartedOn": {
+            "format": "date",
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "series": {
             "items": {

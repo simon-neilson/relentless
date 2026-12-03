@@ -247,4 +247,24 @@ class EnergyModelTest {
                         day(0)))
                 .hasMessageContaining("Two inputs");
     }
+
+    @Test
+    void estimatedBmrDoesntReadATrendRestartAsAWeightChange() {
+        // An old weigh-in of 90, then weigh-ins around 95 from day 18: the trend starts again on day 20.
+        // Measured across the restart, the 5 kg jump would read as a surplus of about 1,800 kcal a day.
+        List<DayInput> days = new ArrayList<>();
+        for (int n = 0; n <= 27; n++) {
+            days.add(closed(n, 2000, 0));
+        }
+        List<Reading> weighIns = new ArrayList<>(List.of(weighIn(0, 90)));
+        for (int n = 18; n <= 27; n++) {
+            weighIns.add(weighIn(n, 95));
+        }
+        Timeline timeline = model.run(new EngineInputs(days, weighIns, BodyProfile.UNKNOWN), params, day(27));
+
+        assertThat(timeline.on(day(20)).trendWeight()).isEqualTo(95);
+        BmrPoint point = timeline.on(day(27)).bmr();
+        assertThat(point.trendFrom()).isEqualTo(day(20));
+        assertThat(point.trendChange()).isCloseTo(0, within(1e-9));
+    }
 }

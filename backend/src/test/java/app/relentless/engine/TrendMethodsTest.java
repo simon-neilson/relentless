@@ -49,6 +49,75 @@ class TrendMethodsTest {
     }
 
     @Test
+    void ewmaStartsAgainFromReadingsThatAllSitWellAwayFromIt() {
+        // An old reading of 90, then three a long way above it. α = 0.1 would take weeks to catch up:
+        // day 3: 90 + 0.1 × (95 − 90) = 90.5; day 4: 90.5 + 0.1 × (96 − 90.5) = 91.05; day 5 is the
+        // third reading more than 2.5% above, so the trend starts again from their mean, 95.5.
+        TrendLine line = ewma.line(
+                List.of(weighIn(0, 90), weighIn(3, 95), weighIn(4, 96), weighIn(5, 95.5), weighIn(6, 95)),
+                day(7),
+                TestParams.defaults());
+
+        assertThat(line.values().get(day(3))).isCloseTo(90.5, within(1e-9));
+        assertThat(line.values().get(day(4))).isCloseTo(91.05, within(1e-9));
+        assertThat(line.values().get(day(5))).isCloseTo(95.5, within(1e-9));
+        assertThat(line.values().get(day(6))).isCloseTo(95.45, within(1e-9)); // 95.5 + 0.1 × (95 − 95.5)
+        assertThat(line.restarts()).containsExactly(day(5));
+    }
+
+    @Test
+    void ewmaKeepsItsCourseThroughOrdinarySwings() {
+        // Readings within 2.5% of the trend, or a run broken by one close to it, never start it again.
+        TrendLine line = ewma.line(
+                List.of(
+                        weighIn(0, 80),
+                        weighIn(1, 81.5),
+                        weighIn(2, 78.6),
+                        weighIn(3, 83),
+                        weighIn(4, 83),
+                        weighIn(5, 80.5),
+                        weighIn(6, 83),
+                        weighIn(7, 76),
+                        weighIn(8, 84)),
+                day(8),
+                TestParams.defaults());
+
+        assertThat(line.restarts()).isEmpty();
+    }
+
+    @Test
+    void ewmaStartsAgainFromTheFirstReadingAfterALongGap() {
+        TrendLine line = ewma.line(List.of(weighIn(0, 70), weighIn(40, 71)), day(41), TestParams.defaults());
+
+        assertThat(line.values().get(day(39))).isEqualTo(70);
+        assertThat(line.values().get(day(40))).isEqualTo(71);
+        assertThat(line.restarts()).containsExactly(day(40));
+    }
+
+    @Test
+    void theRestartRulesCanBeTurnedOff() {
+        EngineParams off = TestParams.with("trend.restartReadings", 0, "trend.restartGapDays", 0);
+
+        TrendLine line = ewma.line(
+                List.of(weighIn(0, 90), weighIn(3, 95), weighIn(4, 96), weighIn(5, 95.5), weighIn(60, 95)),
+                day(60),
+                off);
+
+        assertThat(line.restarts()).isEmpty();
+        assertThat(line.values().get(day(5))).isCloseTo(91.05 + 0.1 * (95.5 - 91.05), within(1e-9));
+    }
+
+    @Test
+    void rollingMeanMarksAReadingAfterALongGapAsARestart() {
+        EngineParams params = TestParams.with("trend.method", "rollingMean");
+
+        TrendLine line = rolling.line(List.of(weighIn(0, 70), weighIn(1, 70), weighIn(40, 72)), day(40), params);
+
+        assertThat(line.restarts()).containsExactly(day(40));
+        assertThat(line.values().get(day(40))).isEqualTo(72);
+    }
+
+    @Test
     void nothingBeforeTheFirstReadingOrWithoutReadings() {
         assertThat(ewma.trend(List.of(), day(3), TestParams.defaults())).isEmpty();
         assertThat(ewma.trend(List.of(weighIn(5, 80)), day(3), TestParams.defaults()))

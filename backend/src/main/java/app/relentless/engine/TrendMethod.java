@@ -14,10 +14,16 @@ public interface TrendMethod {
     String name();
 
     /**
-     * The trend on every date from the first reading up to {@code to}. Dates before the first reading
-     * have no trend and aren't in the map. A change of definition group starts the trend again.
+     * The trend on every date from the first reading up to {@code to}, with the dates it started
+     * again. Dates before the first reading have no trend and aren't in the map. A change of
+     * definition group starts the trend again.
      *
      * @param readings at most one per day, in date order (see {@link Reading#firstPerDay})
      */
-    NavigableMap<LocalDate, Double> trend(List<Reading> readings, LocalDate to, EngineParams params);
+    TrendLine line(List<Reading> readings, LocalDate to, EngineParams params);
+
+    /** The trend alone; see {@link #line}. */
+    default NavigableMap<LocalDate, Double> trend(List<Reading> readings, LocalDate to, EngineParams params) {
+        return line(readings, to, params).values();
+    }
 }

@@ -185,7 +185,13 @@ public class StatsService {
         ResolvedWindow resolved = snapshot.resolve(window);
         MetricSeries series = metrics.series(metric, snapshot, resolved.from(), resolved.to());
         List<DailyValue> complete = series.complete();
-        Double value = aggregation.apply(complete, resolved);
+        LocalDate restart = restartIn(snapshot, metric, resolved);
+        List<DailyValue> judged = complete;
+        if (restart != null && (aggregation == Aggregation.DELTA || aggregation == Aggregation.SLOPE)) {
+            // The trend started again from fresh readings: its jump there isn't a change (§5.2).
+            judged = complete.stream().filter(v -> !v.date().isBefore(restart)).toList();
+        }
+        Double value = aggregation.apply(judged, resolved);
         List<Point> points = withSeries
                 ? series.values().stream()
                         .map(v -> new Point(v.date(), round(v.value()), v.partial(), v.reconstructed()))
@@ -203,7 +209,60 @@ public class StatsService {
                 complete.size(),
                 series.available(),
                 points,
-                EngineSettings.hash(snapshot.params()));
+                EngineSettings.hash(snapshot.params()),
+                confidence(snapshot, metric, resolved, complete),
+                restart);
+    }
+
+    /**
+     * How many readings stand behind a figure, as a tier (FR-COACH-13). A trend counts real readings
+     * since it last started again; Estimated BMR and the smoothed deficit count the logged days they
+     * look back over; anything else counts the days with a value.
+     */
+    FigureConfidence confidence(Snapshot snapshot, String metric, ResolvedWindow window, List<DailyValue> complete) {
+        LocalDate end = window.to().isAfter(snapshot.today()) ? snapshot.today() : window.to();
+        String noun = FigureConfidence.noun(metric);
+        var key = Metrics.measurementKey(metric);
+        if (Metrics.isTrend(metric) && key.isPresent()) {
+            LocalDate restart = metrics.trendRestarts(key.get(), snapshot).floor(end);
+            LocalDate from = restart != null && restart.isAfter(window.from()) ? restart : window.from();
+            return FigureConfidence.of(readingDays(snapshot, key.get(), from, end), noun);
+        }
+        if (metric.startsWith("bmr.")) {
+            return FigureConfidence.of(
+                    loggedDays(snapshot, end.minusDays(snapshot.params().bmrWindowDays() - 1L), end), noun);
+        }
+        if (metric.equals("energy.balanceSmoothed")) {
+            return FigureConfidence.of(
+                    loggedDays(snapshot, end.minusDays(snapshot.params().energySmoothingDays() - 1L), end), noun);
+        }
+        return FigureConfidence.of(
+                (int) complete.stream().map(DailyValue::date).distinct().count(), noun);
+    }
+
+    /** The last date a trend metric started again inside the window (§5.2), or null. */
+    private LocalDate restartIn(Snapshot snapshot, String metric, ResolvedWindow window) {
+        var key = Metrics.measurementKey(metric);
+        if (!Metrics.isTrend(metric) || key.isEmpty()) {
+            return null;
+        }
+        LocalDate end = window.to().isAfter(snapshot.today()) ? snapshot.today() : window.to();
+        LocalDate restart = metrics.trendRestarts(key.get(), snapshot).floor(end);
+        return restart != null && restart.isAfter(window.from()) ? restart : null;
+    }
+
+    private static int readingDays(Snapshot snapshot, String key, LocalDate from, LocalDate to) {
+        return (int) snapshot.readings(key).stream()
+                .map(Reading::date)
+                .filter(d -> !d.isBefore(from) && !d.isAfter(to))
+                .distinct()
+                .count();
+    }
+
+    private static int loggedDays(Snapshot snapshot, LocalDate from, LocalDate to) {
+        return (int) snapshot.inputs().subMap(from, true, to, true).values().stream()
+                .filter(DayInput::intakeComplete)
+                .count();
     }
 
     /**
@@ -237,7 +296,9 @@ public class StatsService {
                 .map(v -> new Reading(v.date(), null, v.value(), 0, Provenance.PRECISE))
                 .toList();
         NavigableMap<LocalDate, Double> trendLine;
+        java.util.NavigableSet<LocalDate> restarts = new java.util.TreeSet<>();
         if (Metrics.measurementKey(metric).isPresent()) {
+            restarts.addAll(metrics.trendRestarts(Metrics.measurementKey(metric).get(), snapshot));
             MetricSeries trend = metrics.series(
                     "measurement." + Metrics.measurementKey(metric).get() + ".trend",
                     snapshot,
@@ -246,7 +307,9 @@ public class StatsService {
             trendLine = new TreeMap<>();
             trend.values().forEach(v -> trendLine.put(v.date(), v.value()));
         } else {
-            trendLine = model.trend(readings, snapshot.today(), snapshot.params());
+            var line = model.trendLine(readings, snapshot.today(), snapshot.params());
+            trendLine = line.values();
+            restarts.addAll(line.restarts());
         }
 
         NavigableMap<LocalDate, Double> rawByDate = new TreeMap<>();
@@ -275,9 +338,17 @@ public class StatsService {
         List<Double> trends =
                 points.stream().map(TrendPoint::trend).filter(t -> t != null).toList();
         Double latest = trends.isEmpty() ? null : trends.getLast();
-        Double change = trends.size() < 2 ? null : round(trends.getLast() - trends.getFirst());
+        // Change and slope run from the last restart inside the window: the jump there isn't a change.
+        LocalDate restartedOn = restarts.floor(end);
+        LocalDate changeFrom =
+                restartedOn != null && restartedOn.isAfter(resolved.from()) ? restartedOn : resolved.from();
+        List<Double> sinceRestart = points.stream()
+                .filter(p -> p.trend() != null && !p.date().isBefore(changeFrom))
+                .map(TrendPoint::trend)
+                .toList();
+        Double change = sinceRestart.size() < 2 ? null : round(sinceRestart.getLast() - sinceRestart.getFirst());
         List<DailyValue> trendValues = points.stream()
-                .filter(p -> p.trend() != null)
+                .filter(p -> p.trend() != null && !p.date().isBefore(changeFrom))
                 .map(p -> new DailyValue(p.date(), p.trend(), ProvenanceMix.NONE, false, false))
                 .toList();
         Double slope = Aggregation.SLOPE.apply(trendValues, resolved);
@@ -297,7 +368,15 @@ public class StatsService {
                 inWindow.complete().size(),
                 raw.available(),
                 points,
-                EngineSettings.hash(snapshot.params()));
+                EngineSettings.hash(snapshot.params()),
+                restartedOn,
+                FigureConfidence.of(
+                        (int) inWindow.complete().stream()
+                                .map(DailyValue::date)
+                                .filter(d -> !d.isBefore(changeFrom))
+                                .distinct()
+                                .count(),
+                        FigureConfidence.noun(rawMetric)));
     }
 
     DayResponse day(Snapshot snapshot, LocalDate date) {
@@ -390,8 +469,14 @@ public class StatsService {
 
         Integer startKcal = snapshot.params().bmrStartKcal();
         Double startBmr = startKcal != null ? Double.valueOf(startKcal) : startingEstimate(snapshot, window.from());
-        ChartDay first =
-                days.stream().filter(d -> d.weightTrend() != null).findFirst().orElse(null);
+        // The weight's change runs from the trend's last restart inside the window (§5.2).
+        LocalDate restart =
+                metrics.trendRestarts(SnapshotLoader.WEIGHT, snapshot).floor(end);
+        LocalDate changeFrom = restart != null && restart.isAfter(window.from()) ? restart : window.from();
+        ChartDay first = days.stream()
+                .filter(d -> d.weightTrend() != null && !d.date().isBefore(changeFrom))
+                .findFirst()
+                .orElse(null);
         ChartDay last = days.reversed().stream()
                 .filter(d -> d.weightTrend() != null)
                 .findFirst()

@@ -10,6 +10,11 @@ import java.util.Map;
  * come from settings, whose defaults live in {@code settings/defaults.yml} (P1): this class holds no
  * defaults of its own, and {@link #from} fails if a key is missing.
  *
+ * @param trendRestartGapDays the trend starts again from the first reading after more than this many
+ *     days without one; 0 is off (SPEC §5.2)
+ * @param trendRestartReadings the trend starts again from this many readings in a row that all sat
+ *     well away from it on one side; 0 is off
+ * @param trendRestartPct how far away, as a percentage of the trend, counts as well away
  * @param bmrStartKcal the starting BMR estimate, or null when unset (Mifflin–St Jeor is used)
  * @param bmrHoldToBand hold an observed value outside the plausible band to the band's edge before
  *     it's blended in (SPEC §5.3)
@@ -19,6 +24,9 @@ public record EngineParams(
         String trendMethod,
         double trendWeightAlpha,
         int trendWindowDays,
+        int trendRestartGapDays,
+        int trendRestartReadings,
+        double trendRestartPct,
         String bmrMethod,
         int bmrWindowDays,
         int bmrKcalPerKg,
@@ -42,6 +50,9 @@ public record EngineParams(
             "trend.method",
             "trend.weightAlpha",
             "trend.windowDays",
+            "trend.restartGapDays",
+            "trend.restartReadings",
+            "trend.restartPct",
             "bmr.method",
             "bmr.windowDays",
             "bmr.kcalPerKg",
@@ -66,6 +77,9 @@ public record EngineParams(
         if (bmrBandLow > bmrBandHigh) {
             throw new IllegalArgumentException("bmr.bandLow can't be above bmr.bandHigh");
         }
+        if (trendRestartGapDays < 0 || trendRestartReadings < 0 || trendRestartPct < 0) {
+            throw new IllegalArgumentException("The trend's restart settings can't be negative");
+        }
     }
 
     /**
@@ -84,6 +98,9 @@ public record EngineParams(
                 text(values, "trend.method"),
                 number(values, "trend.weightAlpha"),
                 integer(values, "trend.windowDays"),
+                integer(values, "trend.restartGapDays"),
+                integer(values, "trend.restartReadings"),
+                number(values, "trend.restartPct"),
                 text(values, "bmr.method"),
                 integer(values, "bmr.windowDays"),
                 integer(values, "bmr.kcalPerKg"),
@@ -109,6 +126,9 @@ public record EngineParams(
         map.put("trend.method", trendMethod);
         map.put("trend.weightAlpha", trendWeightAlpha);
         map.put("trend.windowDays", trendWindowDays);
+        map.put("trend.restartGapDays", trendRestartGapDays);
+        map.put("trend.restartReadings", trendRestartReadings);
+        map.put("trend.restartPct", trendRestartPct);
         map.put("bmr.method", bmrMethod);
         map.put("bmr.windowDays", bmrWindowDays);
         map.put("bmr.kcalPerKg", bmrKcalPerKg);

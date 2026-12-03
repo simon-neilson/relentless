@@ -34,8 +34,9 @@ import java.util.TreeMap;
  *   <li>An observed value outside the plausible band is held to its edge before it's blended in: a
  *       week of water, a new scale or a gap in logging can say a resting burn of 40 kcal, and the
  *       estimate shouldn't chase it. The day is flagged, and the estimate itself is never clamped.
- *   <li>If the weight's definition changed inside the window (FR-MEAS-05), the trend starts again
- *       there, so ΔT is measured from the change.
+ *   <li>If the trend started again inside the window (§5.2: the weight's definition changed, a
+ *       weigh-in came after a long gap, or the weigh-ins sat well away from an old trend), ΔT is
+ *       measured from the restart.
  * </ul>
  */
 public final class WindowedBmr implements BmrMethod {
@@ -159,7 +160,7 @@ public final class WindowedBmr implements BmrMethod {
 
     /**
      * The weight trend's change over the window: from the day before it, or from its first trend
-     * inside it when weigh-ins start there, or from a restart when the weight's definition changed.
+     * inside it when weigh-ins start there, or from a restart (§5.2) when the trend started again.
      */
     private record TrendSpan(LocalDate from, Double start, Double end, Double change, Integer span) {
 
@@ -172,7 +173,7 @@ public final class WindowedBmr implements BmrMethod {
                 from = firstInWindow != null && !firstInWindow.isAfter(day) ? firstInWindow : null;
                 start = from == null ? null : inputs.trend().get(from);
             }
-            // The trend started again from a reading when the definition changed: the jump isn't weight.
+            // The trend started again from fresh readings (§5.2): the jump isn't weight.
             LocalDate restart = inputs.trendRestarts().floor(day);
             if (restart != null && from != null && restart.isAfter(from)) {
                 from = restart;

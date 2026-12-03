@@ -148,6 +148,7 @@ class MetricScreen extends ConsumerWidget {
             label: l10n.metricLatestTrend,
             value: StatsFormat.inUnit(t.latest, unit),
             unit: unit,
+            note: _confidenceNote(l10n, t.confidence),
             onTap: isMeasurement && t.latest != null
                 ? () => showWorking(
                     context,
@@ -349,4 +350,15 @@ class _MetricChartState extends ConsumerState<_MetricChart> {
       ),
     );
   }
+}
+
+/// A few words under the latest trend while few readings stand behind it
+/// (FR-COACH-13): used, and said to be early. Nothing once it's firm.
+String? _confidenceNote(AppLocalizations l10n, FigureConfidence? confidence) {
+  final readings = confidence?.readings ?? 0;
+  return switch (confidence?.tier) {
+    FigureConfidenceTier.few => l10n.trendFewReadings(readings),
+    FigureConfidenceTier.early => l10n.trendEarlyRead(readings),
+    _ => null,
+  };
 }

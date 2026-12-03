@@ -27,6 +27,9 @@ settingNames:
   trend.method: How weight is smoothed
   trend.weightAlpha: How fast smoothed weight follows a weigh-in
   trend.windowDays: Days smoothed weight looks back
+  trend.restartGapDays: Start again after a long gap
+  trend.restartReadings: Start again when weigh-ins move away
+  trend.restartPct: How far away counts
 
 cards:
   - figure: bmr.estimate
@@ -113,10 +116,12 @@ cards:
       - Your weigh-ins, from you or your devices
     ignores:
       - Days with no weigh-in, which it carries across
+      - An old weigh-in your recent ones have clearly moved away from, which it starts again without
     cantTell:
       - Water from fat or muscle
       - Why a weigh-in jumped (time of day, a different scale, salt)
-    settings: [trend.method, trend.weightAlpha, trend.windowDays]
+    settings: [trend.method, trend.weightAlpha, trend.windowDays, trend.restartGapDays, trend.restartReadings,
+      trend.restartPct]
 
   - figure: aggregate
     name: Totals and averages

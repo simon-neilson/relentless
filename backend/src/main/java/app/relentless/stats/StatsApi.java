@@ -42,6 +42,9 @@ public final class StatsApi {
      * @param available false while nothing supplies this metric yet
      * @param series the daily values, when asked for
      * @param paramsHash the engine parameter set used (FR-ENG-04)
+     * @param confidence how many readings stand behind the value, as a tier (FR-COACH-13)
+     * @param restartedOn for a trend, the date inside the window it started again from fresh readings
+     *     (§5.2); a delta or slope runs from there
      */
     public record StatResponse(
             String metric,
@@ -55,7 +58,9 @@ public final class StatsApi {
             int daysUsed,
             boolean available,
             @Schema(nullable = true) List<Point> series,
-            String paramsHash) {}
+            String paramsHash,
+            FigureConfidence confidence,
+            @Schema(nullable = true) LocalDate restartedOn) {}
 
     /**
      * @param value the day's raw value (a weigh-in), or null
@@ -73,8 +78,11 @@ public final class StatsApi {
      * A metric's trend from {@code GET /trends}.
      *
      * @param latest the trend at the end of the window
-     * @param change the trend's change over the window
-     * @param slopePerWeek the least-squares change per week of the trend
+     * @param change the trend's change over the window, or since it started again inside it
+     * @param slopePerWeek the least-squares change per week of the trend, over the same days
+     * @param restartedOn the last date on or before the window's end the trend started again from
+     *     fresh readings (§5.2): after a long gap, or when they all sat well away from it
+     * @param confidence how many readings stand behind the trend since then, as a tier (FR-COACH-13)
      * @param lowest the lowest trend in the window
      * @param highest the highest trend in the window
      */
@@ -93,7 +101,9 @@ public final class StatsApi {
             int daysUsed,
             boolean available,
             List<TrendPoint> series,
-            String paramsHash) {}
+            String paramsHash,
+            @Schema(nullable = true) LocalDate restartedOn,
+            FigureConfidence confidence) {}
 
     /** Estimated BMR on a day, with the flags Show the working explains. */
     public record BmrView(
@@ -192,7 +202,7 @@ public final class StatsApi {
     /**
      * The headline figures under the chart.
      *
-     * @param weightChange the trend's change over the window
+     * @param weightChange the trend's change over the window, or since it started again inside it (§5.2)
      */
     public record ChartSummary(
             @Schema(nullable = true) Double weightTrend,

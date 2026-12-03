@@ -250,6 +250,22 @@ function ChipFigure({ series, latest }: { series: Series; latest: number | null 
 
 const dayMonth = new Intl.DateTimeFormat('en-AU', { day: 'numeric', month: 'short' });
 
+/**
+ * A few words after the readings while few stand behind the trend since it last started again
+ * (FR-COACH-13): it's used, and said to be early. Nothing once it's firm.
+ */
+export function earlyRead(trend: import('./data').TrendResponse): string {
+  const confidence = trend.confidence;
+  if (!confidence) return '';
+  const restarted =
+    trend.restartedOn && trend.window?.from && trend.restartedOn > trend.window.from
+      ? `, trend started again ${dayMonth.format(new Date(`${trend.restartedOn}T00:00:00`))}`
+      : '';
+  if (confidence.tier === 'EARLY') return ` · early read${restarted}`;
+  if (confidence.tier === 'FEW') return ` · too few readings for a direction yet${restarted}`;
+  return restarted ? ` · ${restarted.slice(2)}` : '';
+}
+
 function Summary({
   series,
   trends,
@@ -290,7 +306,7 @@ function Summary({
                 <span className="muted">
                   {' '}
                   · {count} {count === 1 ? 'reading' : 'readings'} ({Math.round((trend.coverage ?? 0) * 100)}%
-                  of days)
+                  of days){earlyRead(trend)}
                 </span>
               </dd>
               <dd>
