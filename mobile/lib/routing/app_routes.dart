@@ -205,6 +205,9 @@ abstract final class AppRoutes {
   /// Settings → AI → Your own AI (FR-OWN-11).
   static const ownAi = '/settings/own-ai';
 
+  /// Settings → Your key: who can unlock the account's data (SPEC §4.23).
+  static const yourKey = '/settings/your-key';
+
   /// The phones and browsers signed in to the account (FR-WEB-04).
   static const signedInDevices = '/settings/devices';
 

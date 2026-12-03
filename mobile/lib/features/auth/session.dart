@@ -7,6 +7,7 @@ import '../../core/device_store.dart';
 import '../../core/device_timezone.dart';
 import '../../core/view_cache.dart';
 import '../consent/consents_complete.dart';
+import '../key/device_key.dart';
 import '../lock/app_lock.dart';
 import '../lock/app_lock_settings.dart';
 import '../profile/profile_setup.dart';
@@ -162,6 +163,9 @@ class SessionController extends Notifier<SessionStatus> {
 
   Future<void> _end({bool forgetGoogle = true}) async {
     await _tokens.clear();
+    // The server removes this phone's copy of the key with its session.
+    await ref.read(deviceKeyStoreProvider).clear();
+    ref.read(keyLockProvider.notifier).unlocked();
     await ref.read(sectionDraftStoreProvider).clearAll();
     await ref.read(consentsCompleteProvider.notifier).forget();
     await ref.read(profileSetupDoneProvider.notifier).forget();

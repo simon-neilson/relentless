@@ -10,6 +10,7 @@ environment:
 
 dependencies:
   camera: ^0.12.2
+  cryptography: ^2.9.0
   dio: ^5.11.1
   file_selector: ^1.1.0
   flutter:

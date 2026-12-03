@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'core/build_info.dart';
 import 'features/ai/simulated_ai_banner.dart';
+import 'features/key/unlock_key_screen.dart';
 import 'features/lock/lock_screen.dart';
 import 'features/reminders/reminders.dart';
 import 'l10n/app_localizations.dart';
@@ -28,7 +29,9 @@ class RelentlessApp extends ConsumerWidget {
       // screenshot shows which build it's from (temporary, see BuildInfo).
       // The simulated-AI strip does too, so no test screen passes for prod.
       builder: (context, child) => BuildLabel(
-        child: SimulatedAiBanner(child: AppLockGate(child: child!)),
+        child: SimulatedAiBanner(
+          child: AppLockGate(child: KeyLockGate(child: child!)),
+        ),
       ),
       localizationsDelegates: const [
         AppLocalizations.delegate,

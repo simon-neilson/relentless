@@ -7777,5 +7777,80 @@
   "moneyOpen": "Open Money",
   "@moneyOpen": {
     "description": "Settings → Money: open the Money screen."
-  }
+  },
+  "keyTitle": "Your key",
+  "keySettingsSubtitle": "Who can unlock your data",
+  "keyStandard": "Standard",
+  "keyStandardBody": "Your data is encrypted with a key of your own. If you lose access, we can restore it.",
+  "keyPrivate": "Private",
+  "keyPrivateBody": "Only you hold the key. Relentless can read your data only while you're using it, and a copy of our database or backups shows nothing.",
+  "keyCopies": "Copies of your key",
+  "keyCopyRelentless": "Relentless's copy",
+  "keyCopyRecovery": "Recovery code",
+  "keyCopyPasskey": "A passkey",
+  "keyCopyDevice": "A device",
+  "keyCopyAdded": "Added {date}",
+  "@keyCopyAdded": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "keyCopyUsed": "last used {date}",
+  "@keyCopyUsed": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "keyRemove": "Remove",
+  "keyRemoveTitle": "Remove {name}?",
+  "@keyRemoveTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "keyRemoveBody": "It will no longer unlock your data. At least one other copy has to be left.",
+  "keyApproveDevice": "Approve a device",
+  "keyApproveDeviceSubtitle": "Let a new phone or browser unlock your data",
+  "keyApproveDeviceBody": "Type the six digits the new device shows.",
+  "keyApproveCode": "Code",
+  "keyApprove": "Approve",
+  "keyApproved": "Approved. The new device is unlocked.",
+  "keyApproveNoMatch": "No device is waiting with that code. Check it and try again.",
+  "keyNewRecovery": "New recovery code",
+  "keyNewRecoverySubtitle": "Replaces your old one",
+  "keyNewRecoveryTitle": "Make a new recovery code?",
+  "keyNewRecoveryBody": "Your old recovery code stops working as soon as the new one is made.",
+  "keyNewRecoveryMake": "Make one",
+  "keyRecoveryTitle": "Your recovery code",
+  "keyRecoveryBody": "Save or print it now: it's shown only this once. It unlocks your data if you lose every device.",
+  "keyRecoveryCopy": "Copy",
+  "keyRecoveryCheckBack": "Type its last four characters",
+  "keySaved": "I've saved it",
+  "keyGoPrivate": "Go Private",
+  "keyGoPrivateTitle": "Go Private?",
+  "keyGoPrivateBody": "Only your devices, passkey and recovery code will unlock your data.\n\nIf you lose every device, your passkey and your recovery code, your data can't be recovered, by you or by us.\n\nRelentless can read your data only while you're using it. The coach still sends what it needs to the AI provider, as it does now.\n\nSupport can't look at your data. To get help with a figure, you send us an export.",
+  "keyContinue": "Continue",
+  "keyNowPrivate": "You're Private. Only your copies unlock your data.",
+  "keyGoStandard": "Go back to Standard",
+  "keyGoStandardTitle": "Go back to Standard?",
+  "keyNowStandard": "You're on Standard again.",
+  "keyAuthReason": "Confirm it's you to change who can unlock your data",
+  "keyUnlockTitle": "Unlock your data",
+  "keyUnlockBody": "Your data is Private, and this phone doesn't hold a copy of your key yet.",
+  "keyApproveFromOther": "Approve from another device",
+  "keyApproveHow": "On a phone or browser that's unlocked, open Settings, then Your key, then Approve a device, and type this code.",
+  "keyApproveWaiting": "Waiting for approval",
+  "keyApproveExpired": "That code expired. Codes last 10 minutes.",
+  "keyApproveAgain": "Get a new code",
+  "keyEnterRecovery": "Enter your recovery code",
+  "keyRecoveryField": "Recovery code",
+  "keyUnlock": "Unlock",
+  "keyRecoveryWrong": "That recovery code didn't unlock your data. Check it and try again.",
+  "keyNoRecovery": "Your account has no recovery code. Approve this phone from another device instead."
 }
