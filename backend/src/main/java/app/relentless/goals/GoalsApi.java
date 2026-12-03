@@ -114,6 +114,7 @@ public final class GoalsApi {
             @Schema(nullable = true) GoalMilestones milestones,
             boolean canBreakDown,
             List<GoalAction> actions,
+            @Schema(nullable = true) LocalDate judgedTo,
             @Schema(nullable = true) LocalDate pausedOn) {}
 
     /** What can be done with a goal at a turn in its life (FR-GOAL-22). */
@@ -392,6 +393,10 @@ public final class GoalsApi {
         SHORT_THIS_WEEK,
         /** {@code amount} over the week's limit. */
         OVER_THIS_WEEK,
+        /** {@code amount} still to go this money month (FR-MON-10). */
+        SHORT_THIS_MONTH,
+        /** {@code amount} over the money month's limit, or its pace. */
+        OVER_THIS_MONTH,
         /** A week's average {@code amount} a day under the target. */
         UNDER_A_DAY_THIS_WEEK,
         /** A week's average {@code amount} a day over the target. */

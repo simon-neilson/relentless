@@ -51,23 +51,36 @@ class PrivacyController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @Operation(
             summary = "Delete your account and all its data",
-            description = "Asks the user to sign in with Google again, and sends that fresh ID token. An account"
-                    + " made before Google sign-in that isn't linked yet sends its password instead.")
+            description = "Asks the user to sign in again with Google or Apple, whichever the account has, and"
+                    + " sends that fresh ID token (with the nonce, for Apple). An account made before Google"
+                    + " sign-in that isn't linked yet sends its password instead. An account with Apple linked"
+                    + " has its Apple tokens revoked with Apple (FR-IOS-02).")
     void delete(CurrentUser user, @Valid @RequestBody DeleteAccountRequest request, HttpServletRequest http) {
-        deletions.delete(user.id(), request.googleIdToken(), request.password(), http.getRemoteAddr());
+        deletions.delete(
+                user.id(),
+                new AccountDeletionService.Confirmation(
+                        request.googleIdToken(),
+                        request.appleIdentityToken(),
+                        request.appleNonce(),
+                        request.password()),
+                http.getRemoteAddr());
     }
 
     /**
      * @param googleIdToken a fresh Google ID token for the account's linked Google account
-     * @param password for an account that isn't linked to Google yet
+     * @param appleIdentityToken or a fresh Apple ID token for the account's linked Apple account
+     * @param appleNonce the raw nonce the app made for that Apple sign-in
+     * @param password for an account that isn't linked to Google or Apple yet
      */
     record DeleteAccountRequest(
             @Size(max = 4096) String googleIdToken,
+            @Size(max = 8192) String appleIdentityToken,
+            @Size(max = 256) String appleNonce,
             @Size(max = 128) String password) {
 
         @Override
         public String toString() {
-            return "DeleteAccountRequest[googleIdToken=***, password=***]";
+            return "DeleteAccountRequest[googleIdToken=***, appleIdentityToken=***, appleNonce=***, password=***]";
         }
     }
 }

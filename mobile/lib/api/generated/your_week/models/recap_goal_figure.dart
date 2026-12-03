@@ -4,6 +4,7 @@ enum RecapGoalFigure {
   daysMet("DAYS_MET"),
   daysTicked("DAYS_TICKED"),
   weekTotal("WEEK_TOTAL"),
+  monthSoFar("MONTH_SO_FAR"),
   changeByDate("CHANGE_BY_DATE"),
   changeOngoing("CHANGE_ONGOING"),
   noData("NO_DATA");

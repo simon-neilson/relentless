@@ -1,21 +1,26 @@
 package app.relentless.money;
 
 import app.relentless.privacy.ExportContributor;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 
-/** Exports your money: settings, accounts, categories, records and balances (FR-MON-15, FR-DATA-01). */
+/** Exports your money: settings, accounts, categories, records, balances, rules and bank files (FR-MON-15, FR-DATA-01). */
 @Component
 @Order(90)
 class MoneyExportContributor implements ExportContributor {
 
     private final MoneyService money;
+    private final MoneyImportService imports;
+    private final MoneyCategorisingService categorising;
 
-    MoneyExportContributor(MoneyService money) {
+    MoneyExportContributor(MoneyService money, MoneyImportService imports, MoneyCategorisingService categorising) {
         this.money = money;
+        this.imports = imports;
+        this.categorising = categorising;
     }
 
     @Override
@@ -25,6 +30,9 @@ class MoneyExportContributor implements ExportContributor {
 
     @Override
     public List<Map<String, Object>> export(UUID userId) {
-        return money.export(userId);
+        List<Map<String, Object>> out = new ArrayList<>(money.export(userId));
+        out.addAll(categorising.export(userId));
+        out.addAll(imports.export(userId));
+        return out;
     }
 }

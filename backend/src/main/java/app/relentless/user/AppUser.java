@@ -1,5 +1,7 @@
 package app.relentless.user;
 
+import app.relentless.common.crypto.SealedValues;
+import app.relentless.common.crypto.ValueChecks;
 import app.relentless.common.persistence.AbstractEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -26,6 +28,15 @@ public class AppUser extends AbstractEntity {
     /** The Google account's stable id (the ID token's {@code sub}), once linked. */
     private String googleSubject;
 
+    /** The Apple account's stable id (the ID token's {@code sub}), once linked (FR-IOS-02). */
+    private String appleSubject;
+
+    /**
+     * Apple's refresh token, sealed by the server's key ({@code ServerSealer}), kept only to revoke
+     * it when the account is deleted.
+     */
+    private byte[] appleRefreshToken;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private UserStatus status;
@@ -43,12 +54,20 @@ public class AppUser extends AbstractEntity {
     @Column(nullable = false)
     private DayOfWeek weekStart;
 
-    private LocalDate dob;
+    // Date of birth, sex and height are health data (SPEC FR-KEY-01), encrypted with the account's
+    // key. They're opened on demand, not on load, because sign-in loads the account before any key
+    // is unlocked.
 
-    @Enumerated(EnumType.STRING)
-    private Sex sex;
+    static final String DOB = "app_user.dob";
+    static final String SEX = "app_user.sex";
+    static final String HEIGHT_CM = "app_user.height_cm";
 
-    private BigDecimal heightCm;
+    private byte[] dob;
+
+    private byte[] sex;
+
+    @Column(name = "height_cm")
+    private byte[] heightCm;
 
     protected AppUser() {}
 
@@ -81,6 +100,32 @@ public class AppUser extends AbstractEntity {
 
     public String getGoogleSubject() {
         return googleSubject;
+    }
+
+    /** A new account that signs in with Apple (FR-IOS-02). */
+    public static AppUser withApple(
+            UUID id, String email, String appleSubject, String timezone, Units units, DayOfWeek weekStart) {
+        AppUser user = new AppUser(id, email, null, timezone, units, weekStart);
+        user.appleSubject = appleSubject;
+        return user;
+    }
+
+    public String getAppleSubject() {
+        return appleSubject;
+    }
+
+    /** Binds the account to an Apple account. Like Google, it ends the password. */
+    public void linkApple(String appleSubject) {
+        this.appleSubject = appleSubject;
+        this.passwordHash = null;
+    }
+
+    public byte[] getAppleRefreshToken() {
+        return appleRefreshToken == null ? null : appleRefreshToken.clone();
+    }
+
+    public void setAppleRefreshToken(byte[] sealed) {
+        this.appleRefreshToken = sealed == null ? null : sealed.clone();
     }
 
     /** Binds the account to a Google account, which from then on is the only way in. */
@@ -125,27 +170,33 @@ public class AppUser extends AbstractEntity {
         this.weekStart = weekStart;
     }
 
-    public LocalDate getDob() {
-        return dob;
+    /** In a transaction bound to this account, like every opened value. */
+    public LocalDate getDob(SealedValues sealed) {
+        return sealed.date(getId(), DOB, dob);
     }
 
-    public void setDob(LocalDate dob) {
-        this.dob = dob;
+    public void setDob(SealedValues sealed, LocalDate dob) {
+        this.dob = dob == null ? null : sealed.seal(getId(), DOB, dob.toString());
     }
 
-    public Sex getSex() {
-        return sex;
+    public Sex getSex(SealedValues sealed) {
+        String stored = sealed.text(getId(), SEX, sex);
+        return stored == null ? null : Sex.valueOf(stored);
     }
 
-    public void setSex(Sex sex) {
-        this.sex = sex;
+    public void setSex(SealedValues sealed, Sex sex) {
+        this.sex = sex == null ? null : sealed.seal(getId(), SEX, sex.name());
     }
 
-    public BigDecimal getHeightCm() {
-        return heightCm;
+    public BigDecimal getHeightCm(SealedValues sealed) {
+        return sealed.decimal(getId(), HEIGHT_CM, heightCm);
     }
 
-    public void setHeightCm(BigDecimal heightCm) {
-        this.heightCm = heightCm;
+    public void setHeightCm(SealedValues sealed, BigDecimal heightCm) {
+        ValueChecks.between("height", heightCm, 50, 272);
+        this.heightCm = heightCm == null
+                ? null
+                : sealed.seal(
+                        getId(), HEIGHT_CM, ValueChecks.scaled(heightCm, 1).toPlainString());
     }
 }

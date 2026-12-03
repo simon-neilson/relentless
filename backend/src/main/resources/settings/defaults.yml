@@ -173,6 +173,14 @@ settings:
     description: >-
       An item on To check that's left this many days leaves the card, and what it was about stays
       as it was (FR-TRD-16)
+  - key: money.earlyRoomShare
+    type: decimal
+    default: 0.25
+    min: 0
+    max: 0.5
+    description: >-
+      A limit each money month allows this share of what's left on top of the month's pace, for
+      bills that fall early (FR-MON-11)
 
   - key: goals.milestoneMinWeeks
     type: integer

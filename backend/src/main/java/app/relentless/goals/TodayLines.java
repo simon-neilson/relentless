@@ -135,6 +135,8 @@ final class TodayLines {
                                 goal.comparator(),
                                 TodayLineFix.UNDER_A_DAY_THIS_WEEK,
                                 TodayLineFix.OVER_A_DAY_THIS_WEEK);
+            case MONTHLY ->
+                gap(value, low, high, goal.comparator(), TodayLineFix.SHORT_THIS_MONTH, TodayLineFix.OVER_THIS_MONTH);
             case BY_DATE -> {
                 Double line = goal.expected();
                 if (line == null || Math.abs(value - line) < 1e-9) {

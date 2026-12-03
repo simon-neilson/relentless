@@ -64,6 +64,7 @@ class UserIsolationIntegrationTest extends IntegrationTest {
     /** Operations anyone may call without signing in, and why. */
     private static final Map<String, String> PUBLIC = Map.ofEntries(
             Map.entry("POST /api/v1/auth/google", "signs in"),
+            Map.entry("POST /api/v1/auth/apple", "signs in"),
             Map.entry("POST /api/v1/auth/login", "signs in"),
             Map.entry("POST /api/v1/auth/refresh", "takes a refresh token in its body"),
             Map.entry("POST /api/v1/auth/logout", "takes a refresh token in its body"),
@@ -77,6 +78,7 @@ class UserIsolationIntegrationTest extends IntegrationTest {
      */
     private static final Set<String> NOT_SWEPT = Set.of(
             "POST /api/v1/auth/google",
+            "POST /api/v1/auth/apple",
             "POST /api/v1/auth/login",
             "POST /api/v1/auth/refresh",
             "POST /api/v1/auth/logout",
@@ -85,6 +87,8 @@ class UserIsolationIntegrationTest extends IntegrationTest {
             "POST /api/v1/auth/web/logout",
             "GET /api/v1/auth/google/link",
             "POST /api/v1/auth/google/link",
+            "GET /api/v1/auth/apple/link",
+            "POST /api/v1/auth/apple/link",
             "DELETE /api/v1/me",
             "POST /api/v1/me/consents");
 

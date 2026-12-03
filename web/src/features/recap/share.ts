@@ -25,6 +25,8 @@ export function goalKind(goal: Pick<RecapGoal, 'kind' | 'cadence'>): string {
   switch (goal.cadence) {
     case 'WEEKLY':
       return 'Weekly goal';
+    case 'MONTHLY':
+      return 'Monthly goal';
     case 'BY_DATE':
       return 'Goal by a date';
     case 'ONGOING':

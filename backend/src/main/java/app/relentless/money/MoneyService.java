@@ -71,6 +71,7 @@ public class MoneyService {
     private final RowLevelSecurity rowLevelSecurity;
     private final AppUserRepository users;
     private final Clock clock;
+    private final MoneyCategoriserFactory categoriser;
 
     MoneyService(
             MoneyProperties properties,
@@ -84,7 +85,8 @@ public class MoneyService {
             ChangesetService changesets,
             RowLevelSecurity rowLevelSecurity,
             AppUserRepository users,
-            Clock clock) {
+            Clock clock,
+            MoneyCategoriserFactory categoriser) {
         this.properties = properties;
         this.starters = starters;
         this.settings = settings;
@@ -97,6 +99,7 @@ public class MoneyService {
         this.rowLevelSecurity = rowLevelSecurity;
         this.users = users;
         this.clock = clock;
+        this.categoriser = categoriser;
     }
 
     // --- Settings (FR-MON-01, FR-MON-10, FR-MON-15) ---
@@ -454,6 +457,12 @@ public class MoneyService {
         if (rCategoryId != null) {
             category(userId, rCategoryId);
             t.categorise(rCategoryId, true);
+        } else {
+            // Your rules, then the starter words (FR-MON-05).
+            MoneyCategoriser.Placed placed = categoriser.forUser(userId).place(rAccountId, rAmountCents, clean);
+            if (placed != null) {
+                t.categorise(placed.categoryId(), placed.confirmed());
+            }
         }
         transactions.save(t);
         Changeset changeset = changesets.open(
@@ -610,7 +619,7 @@ public class MoneyService {
     }
 
     /** The person's settings, once they've turned Money on (FR-MON-01). */
-    private MoneySettings on(UUID userId) {
+    MoneySettings on(UUID userId) {
         available();
         rowLevelSecurity.bindUser(userId);
         MoneySettings s = settings.findById(userId).orElse(null);
@@ -620,8 +629,13 @@ public class MoneyService {
         return s;
     }
 
+    /** The day the person's money month starts (FR-MON-10): the 1st until they choose another. */
+    public int monthStartDay(UUID userId) {
+        return settings.findById(userId).map(MoneySettings::getMonthStartDay).orElse(1);
+    }
+
     /** Today on the person's own calendar. Banks date records by calendar day, so no day cutoff applies. */
-    private LocalDate today(UUID userId) {
+    LocalDate today(UUID userId) {
         ZoneId zone =
                 users.findById(userId).map(AppUser::getTimezone).map(ZoneId::of).orElse(ZoneId.of("UTC"));
         return LocalDate.ofInstant(clock.instant(), zone);
@@ -639,7 +653,7 @@ public class MoneyService {
         }
     }
 
-    private MoneyAccount account(UUID userId, UUID id) {
+    MoneyAccount account(UUID userId, UUID id) {
         return accounts.findByIdAndUserId(id, userId)
                 .orElseThrow(() -> Problems.notFound("There's no such money account."));
     }

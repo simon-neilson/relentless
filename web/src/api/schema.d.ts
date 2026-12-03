@@ -240,6 +240,47 @@ export interface paths {
         patch: operations["updateAiTask"];
         trace?: never;
     };
+    "/api/v1/auth/apple": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sign in with Apple
+         * @description Signs in the account linked to the Apple account (FR-IOS-02). An account with the same email that Apple has verified is linked on the way, unless the email is one of Apple's private relay addresses: that account links from Settings while signed in. An Apple account with no Relentless account needs an invite code to make one: without it the answer is 403. 503 when Sign in with Apple isn't set up, and the app hides the button.
+         */
+        post: operations["apple"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/apple/link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Whether your account is linked to an Apple account */
+        get: operations["appleLinkStatus"];
+        put?: never;
+        /**
+         * Link your account to an Apple account
+         * @description Signs in with Apple from then on, beside Google. An Apple account linked to another Relentless account can't be linked (409). Ends the password of an account made before Google sign-in, as linking Google does. 503 when Sign in with Apple isn't set up.
+         */
+        post: operations["linkApple"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/google": {
         parameters: {
             query?: never;
@@ -2740,7 +2781,7 @@ export interface paths {
         post?: never;
         /**
          * Delete your account and all its data
-         * @description Asks the user to sign in with Google again, and sends that fresh ID token. An account made before Google sign-in that isn't linked yet sends its password instead.
+         * @description Asks the user to sign in again with Google or Apple, whichever the account has, and sends that fresh ID token (with the nonce, for Apple). An account made before Google sign-in that isn't linked yet sends its password instead. An account with Apple linked has its Apple tokens revoked with Apple (FR-IOS-02).
          */
         delete: operations["delete"];
         options?: never;
@@ -3155,6 +3196,128 @@ export interface paths {
         patch: operations["updateMoneyCategory"];
         trace?: never;
     };
+    "/api/v1/money/imports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Your bank files, newest first, without their records */
+        get: operations["getMoneyImports"];
+        put?: never;
+        /**
+         * Read a bank file into a draft to review
+         * @description CSV, OFX, QFX or QIF from internet banking, up to 5 MB. A CSV's columns are matched by code, or from a file of the same shape before. The account is the one given, or matched from the file's own account number or where files of this shape went last time. Nothing is saved until the draft is.
+         */
+        post: operations["uploadMoneyImport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/money/imports/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A bank file: its counts, notes and records */
+        get: operations["getMoneyImport"];
+        put?: never;
+        post?: never;
+        /** Throw a draft away */
+        delete: operations["deleteMoneyImport"];
+        options?: never;
+        head?: never;
+        /**
+         * Choose a draft's account, or correct a CSV's mapping
+         * @description The counts and records are worked out again.
+         */
+        patch: operations["patchMoneyImport"];
+        trace?: never;
+    };
+    "/api/v1/money/imports/{id}/commit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Save a draft's new records
+         * @description One changeset, so Undo takes the whole file back, with its statement balance and the days the account is loaded to. Records already here aren't added again. A CSV's mapping is kept for the next file of the same shape.
+         */
+        post: operations["commitMoneyImport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/money/rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Your categorising rules, in the order they're tried */
+        get: operations["getMoneyRules"];
+        put?: never;
+        /**
+         * Add a rule, tried before the others
+         * @description Records whose cleaned description holds the text, within the amount range and in the account when given, go to the category, confirmed. With applyToPast, the matching records already here that you haven't placed yourself move too, as one change you can undo.
+         */
+        post: operations["createMoneyRule"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/money/rules/order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Put your rules in the order to try them */
+        put: operations["putMoneyRuleOrder"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/money/rules/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Change a rule */
+        put: operations["putMoneyRule"];
+        post?: never;
+        /**
+         * Remove a rule
+         * @description Records it placed stay where they are.
+         */
+        delete: operations["deleteMoneyRule"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/money/settings": {
         parameters: {
             query?: never;
@@ -3217,6 +3380,26 @@ export interface paths {
          * @description Something that happened, never in the future. Negative for money out. Undo is in the history.
          */
         post: operations["createMoneyTransaction"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/money/transactions/batch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Place many records in one category, or delete them
+         * @description One change, so Undo takes it back whole. Placing a record confirms its category.
+         */
+        post: operations["batchMoneyTransactions"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3944,7 +4127,7 @@ export interface paths {
         };
         /**
          * Each day's sleep, heart rate and hourly steps
-         * @description Daily summaries from Health Connect, never raw samples: the sleep that ended each day, with its stages, the day's heart rate, and steps hour by hour. Days with none are left out. At most a year.
+         * @description Daily summaries from the phone's health hubs, never raw samples: the sleep that ended each day, with its stages, the day's heart rate, and steps hour by hour. Days with none are left out. At most a year.
          */
         get: operations["getDeviceDailySummaries"];
         put?: never;
@@ -3974,6 +4157,30 @@ export interface paths {
          * @description Forgets where syncing had got to. With deleteData=true, also deletes everything Health Connect brought in; measurements logged by hand are kept.
          */
         delete: operations["disconnectHealthConnect"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sync/healthkit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send a batch of Apple Health records
+         * @description As for Health Connect, with Apple Health's own ids and sync state (FR-DEV-11): a sample's UUID is its id. Where both hubs send the same day, each figure is the larger of the two (FR-DEV-12). Needs health-data consent.
+         */
+        post: operations["syncAppleHealth"];
+        /**
+         * Disconnect Apple Health
+         * @description Forgets where Apple Health's syncing had got to; Health Connect is left as it is. With deleteData=true, also deletes everything Apple Health brought in; a day both hubs sent keeps Health Connect's figures, and measurements logged by hand are kept.
+         */
+        delete: operations["disconnectAppleHealth"];
         options?: never;
         head?: never;
         patch?: never;
@@ -4025,7 +4232,7 @@ export interface paths {
         };
         /**
          * Where syncing stands
-         * @description Each data type from the registry, whether it's on, when it last synced and arrived, counts, errors and the changes token to read from next.
+         * @description Each data type the hub reads, whether it's on, when it last synced and arrived, counts, errors and the changes token to read from next. Without a hub, the one synced most recently.
          */
         get: operations["getSyncStatus"];
         put?: never;
@@ -4903,6 +5110,22 @@ export interface components {
             rows?: string[];
             text?: string;
             yes?: boolean;
+        };
+        AppleLinkRequest: {
+            authorizationCode?: string;
+            identityToken: string;
+            nonce: string;
+        };
+        AppleLinkStatus: {
+            linked?: boolean;
+        };
+        AppleSignInRequest: {
+            authorizationCode?: string;
+            identityToken: string;
+            inviteCode?: string;
+            nonce: string;
+            preferredName?: string;
+            timezone: string;
         };
         ApplyRequest: {
             activate?: boolean;
@@ -5845,7 +6068,7 @@ export interface components {
         };
         CreateTargetRequest: {
             /** @enum {string} */
-            cadence: "DAILY" | "WEEKLY" | "BY_DATE" | "ONGOING";
+            cadence: "DAILY" | "WEEKLY" | "MONTHLY" | "BY_DATE" | "ONGOING";
             /** @enum {string} */
             comparator: "AT_LEAST" | "AT_MOST" | "EQUAL" | "BETWEEN";
             metric: string;
@@ -5960,7 +6183,7 @@ export interface components {
         };
         DataSetTarget: {
             /** @enum {string} */
-            cadence?: "DAILY" | "WEEKLY" | "BY_DATE" | "ONGOING";
+            cadence?: "DAILY" | "WEEKLY" | "MONTHLY" | "BY_DATE" | "ONGOING";
             /** @enum {string} */
             comparator?: "AT_LEAST" | "AT_MOST" | "EQUAL" | "BETWEEN";
             metric?: string;
@@ -6062,6 +6285,8 @@ export interface components {
             days?: components["schemas"]["DaySummary"][];
         };
         DeleteAccountRequest: {
+            appleIdentityToken?: string;
+            appleNonce?: string;
             googleIdToken?: string;
             password?: string;
         };
@@ -6259,7 +6484,7 @@ export interface components {
             /** @enum {string|null} */
             provenance?: "PRECISE" | "ESTIMATED" | "RECONSTRUCTED" | null;
             /** @enum {string} */
-            source?: "CHAT" | "PHOTO" | "FORM" | "IMPORT" | "BACKFILL" | "ESTIMATE" | "HEALTH_CONNECT" | "WORKOUT" | "SOURCE";
+            source?: "CHAT" | "PHOTO" | "FORM" | "IMPORT" | "BACKFILL" | "ESTIMATE" | "HEALTH_CONNECT" | "APPLE_HEALTH" | "WORKOUT" | "SOURCE";
             /** Format: time-local */
             time?: string | null;
         };
@@ -6774,7 +6999,7 @@ export interface components {
         GoalProgress: {
             actions?: ("KEEP" | "RAISE" | "RETIRE" | "MOVE_DATE" | "KEEP_GOING" | "REPLAN" | "REACTIVATE" | "PAUSE" | "RESUME")[];
             /** @enum {string} */
-            cadence?: "DAILY" | "WEEKLY" | "BY_DATE" | "ONGOING";
+            cadence?: "DAILY" | "WEEKLY" | "MONTHLY" | "BY_DATE" | "ONGOING";
             canBreakDown?: boolean;
             /** @enum {string} */
             comparator?: "AT_LEAST" | "AT_MOST" | "EQUAL" | "BETWEEN";
@@ -6786,6 +7011,8 @@ export interface components {
             history?: ("DONE" | "ON_TRACK" | "BEHIND" | "OFF_TRACK" | "TO_GO" | "TOO_EARLY" | "NO_DATA" | "PAUSED")[];
             /** Format: uuid */
             id?: string;
+            /** Format: date */
+            judgedTo?: string | null;
             /** @enum {string} */
             kind?: "MEASURED" | "HABIT";
             metric?: string | null;
@@ -7559,6 +7786,18 @@ export interface components {
             /** Format: date */
             onDate: string;
         };
+        MoneyBatchRequest: {
+            /** Format: uuid */
+            categoryId?: string | null;
+            delete?: boolean | null;
+            ids: string[];
+        };
+        MoneyBatchResponse: {
+            /** Format: int32 */
+            changed?: number;
+            /** Format: uuid */
+            changesetId?: string | null;
+        };
         MoneyCategoriesResponse: {
             categories?: components["schemas"]["MoneyCategoryView"][];
         };
@@ -7590,6 +7829,124 @@ export interface components {
             parentId?: string | null;
             /** Format: int32 */
             position?: number;
+        };
+        MoneyCsvMapping: {
+            /** Format: int32 */
+            amountColumn?: number | null;
+            /** Format: int32 */
+            balanceColumn?: number | null;
+            /** Format: int32 */
+            dateColumn?: number;
+            dateFormat: string;
+            descriptionColumns: number[];
+            header?: boolean;
+            /** Format: int32 */
+            moneyInColumn?: number | null;
+            /** Format: int32 */
+            moneyOutColumn?: number | null;
+            negate?: boolean;
+        };
+        MoneyImportRequest: {
+            /** Format: uuid */
+            accountId?: string | null;
+            mapping?: components["schemas"]["MoneyCsvMapping"];
+        };
+        MoneyImportRowView: {
+            /** Format: int64 */
+            amountCents?: number;
+            categoryConfirmed?: boolean;
+            /** Format: uuid */
+            categoryId?: string | null;
+            description?: string | null;
+            duplicate?: boolean;
+            /** Format: date */
+            occurredOn?: string;
+        };
+        MoneyImportView: {
+            /** Format: uuid */
+            accountId?: string | null;
+            accountMatchedBy?: string | null;
+            /** Format: uuid */
+            changesetId?: string | null;
+            dateFormats?: string[];
+            /** Format: int32 */
+            duplicates?: number;
+            fileName?: string | null;
+            format?: string;
+            /** Format: date */
+            from?: string | null;
+            headers?: string[];
+            /** Format: uuid */
+            id?: string;
+            /** Format: int64 */
+            inCents?: number;
+            mapping?: components["schemas"]["MoneyCsvMapping"];
+            mappingSaved?: boolean;
+            /** Format: int32 */
+            newRecords?: number;
+            notes?: string[];
+            /** Format: int64 */
+            outCents?: number;
+            /** Format: int32 */
+            placedByRules?: number;
+            /** Format: int32 */
+            records?: number;
+            rows?: components["schemas"]["MoneyImportRowView"][];
+            sample?: string[][];
+            /** Format: int64 */
+            statementBalanceCents?: number | null;
+            /** Format: date */
+            statementBalanceOn?: string | null;
+            status?: string;
+            /** Format: int32 */
+            suggested?: number;
+            /** Format: date */
+            to?: string | null;
+            /** Format: int32 */
+            unreadable?: number;
+        };
+        MoneyImportsResponse: {
+            imports?: components["schemas"]["MoneyImportView"][];
+        };
+        MoneyRuleOrderRequest: {
+            ids: string[];
+        };
+        MoneyRuleRequest: {
+            /** Format: uuid */
+            accountId?: string | null;
+            applyToPast?: boolean | null;
+            /** Format: uuid */
+            categoryId: string;
+            matchText: string;
+            /** Format: int64 */
+            maxCents?: number | null;
+            /** Format: int64 */
+            minCents?: number | null;
+        };
+        MoneyRuleResult: {
+            /** Format: int32 */
+            applied?: number;
+            /** Format: uuid */
+            changesetId?: string | null;
+            rule?: components["schemas"]["MoneyRuleView"];
+        };
+        MoneyRuleView: {
+            /** Format: uuid */
+            accountId?: string | null;
+            /** Format: uuid */
+            categoryId?: string;
+            /** Format: uuid */
+            id?: string;
+            matchText?: string;
+            /** Format: int64 */
+            maxCents?: number | null;
+            /** Format: int64 */
+            minCents?: number | null;
+            /** Format: int32 */
+            position?: number;
+        };
+        MoneyRulesResponse: {
+            rules?: components["schemas"]["MoneyRuleView"][];
         };
         MoneySettingsRequest: {
             coachCanSee?: boolean | null;
@@ -8124,7 +8481,7 @@ export interface components {
             /** Format: double */
             aheadOfLine?: number | null;
             /** @enum {string} */
-            cadence?: "DAILY" | "WEEKLY" | "BY_DATE" | "ONGOING";
+            cadence?: "DAILY" | "WEEKLY" | "MONTHLY" | "BY_DATE" | "ONGOING";
             /** Format: double */
             change?: number | null;
             /** @enum {string} */
@@ -8137,7 +8494,7 @@ export interface components {
             /** Format: date */
             due?: string | null;
             /** @enum {string} */
-            figure?: "DAYS_MET" | "DAYS_TICKED" | "WEEK_TOTAL" | "CHANGE_BY_DATE" | "CHANGE_ONGOING" | "NO_DATA";
+            figure?: "DAYS_MET" | "DAYS_TICKED" | "WEEK_TOTAL" | "MONTH_SO_FAR" | "CHANGE_BY_DATE" | "CHANGE_ONGOING" | "NO_DATA";
             /** Format: uuid */
             id?: string;
             /** @enum {string} */
@@ -8156,7 +8513,7 @@ export interface components {
         };
         RecapMoment: {
             /** @enum {string} */
-            cadence?: "DAILY" | "WEEKLY" | "BY_DATE" | "ONGOING";
+            cadence?: "DAILY" | "WEEKLY" | "MONTHLY" | "BY_DATE" | "ONGOING";
             /** Format: int32 */
             count?: number | null;
             /** Format: uuid */
@@ -8178,7 +8535,7 @@ export interface components {
             /** Format: uuid */
             goalId?: string | null;
             /** @enum {string} */
-            kind?: "WEEK_TARGET" | "EACH_DAY" | "TICKS" | "BACK_TO_LINE" | "KEEP_MOVING" | "NEXT_MILESTONE" | "KEEP_GOING" | "SET_GOALS" | "NOTHING_JUDGED";
+            kind?: "WEEK_TARGET" | "MONTH_LEFT" | "EACH_DAY" | "TICKS" | "BACK_TO_LINE" | "KEEP_MOVING" | "NEXT_MILESTONE" | "KEEP_GOING" | "SET_GOALS" | "NOTHING_JUDGED";
             name?: string | null;
             unit?: string | null;
         };
@@ -8994,6 +9351,11 @@ export interface components {
             /** Format: int32 */
             updated?: number;
         };
+        /**
+         * @description A phone's health hub (FR-DEV-12)
+         * @enum {string}
+         */
+        SyncHub: "HEALTH_CONNECT" | "APPLE_HEALTH";
         SyncStatus: {
             /** Format: int32 */
             backgroundIntervalMinutes?: number;
@@ -9001,6 +9363,7 @@ export interface components {
             historyDays?: number;
             /** Format: int32 */
             hrRawRetentionDays?: number;
+            hub?: components["schemas"]["SyncHub"];
             /** Format: date-time */
             lastSyncedAt?: string | null;
             /** Format: int32 */
@@ -9010,7 +9373,7 @@ export interface components {
         };
         Target: {
             /** @enum {string} */
-            cadence?: "DAILY" | "WEEKLY" | "BY_DATE" | "ONGOING";
+            cadence?: "DAILY" | "WEEKLY" | "MONTHLY" | "BY_DATE" | "ONGOING";
             /** @enum {string} */
             comparator?: "AT_LEAST" | "AT_MOST" | "EQUAL" | "BETWEEN";
             /** Format: uuid */
@@ -9042,7 +9405,7 @@ export interface components {
         };
         TargetVersion: {
             /** @enum {string} */
-            cadence?: "DAILY" | "WEEKLY" | "BY_DATE" | "ONGOING";
+            cadence?: "DAILY" | "WEEKLY" | "MONTHLY" | "BY_DATE" | "ONGOING";
             /** Format: date-time */
             changedAt?: string;
             /** @enum {string} */
@@ -9206,7 +9569,7 @@ export interface components {
             /** Format: date */
             due?: string | null;
             /** @enum {string} */
-            fix?: "SHORT_TODAY" | "OVER_TODAY" | "SHORT_THIS_WEEK" | "OVER_THIS_WEEK" | "UNDER_A_DAY_THIS_WEEK" | "OVER_A_DAY_THIS_WEEK" | "ABOVE_LINE" | "BELOW_LINE" | "ABOVE_TARGET" | "BELOW_TARGET" | "TICK_TODAY" | "STATUS" | "NO_DATA" | "TOO_EARLY";
+            fix?: "SHORT_TODAY" | "OVER_TODAY" | "SHORT_THIS_WEEK" | "OVER_THIS_WEEK" | "SHORT_THIS_MONTH" | "OVER_THIS_MONTH" | "UNDER_A_DAY_THIS_WEEK" | "OVER_A_DAY_THIS_WEEK" | "ABOVE_LINE" | "BELOW_LINE" | "ABOVE_TARGET" | "BELOW_TARGET" | "TICK_TODAY" | "STATUS" | "NO_DATA" | "TOO_EARLY";
             /** Format: uuid */
             goalId?: string;
             name?: string;
@@ -9416,7 +9779,7 @@ export interface components {
         };
         UpdateTargetRequest: {
             /** @enum {string} */
-            cadence?: "DAILY" | "WEEKLY" | "BY_DATE" | "ONGOING";
+            cadence?: "DAILY" | "WEEKLY" | "MONTHLY" | "BY_DATE" | "ONGOING";
             /** @enum {string} */
             comparator?: "AT_LEAST" | "AT_MOST" | "EQUAL" | "BETWEEN";
             /** Format: int32 */
@@ -9954,6 +10317,72 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["AiTaskSettings"];
                 };
+            };
+        };
+    };
+    apple: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AppleSignInRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TokenResponse"];
+                };
+            };
+        };
+    };
+    appleLinkStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AppleLinkStatus"];
+                };
+            };
+        };
+    };
+    linkApple: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AppleLinkRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -14481,6 +14910,260 @@ export interface operations {
             };
         };
     };
+    getMoneyImports: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MoneyImportsResponse"];
+                };
+            };
+        };
+    };
+    uploadMoneyImport: {
+        parameters: {
+            query?: {
+                /** @description The account the records are for, if you know it */
+                accountId?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MoneyImportView"];
+                };
+            };
+        };
+    };
+    getMoneyImport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MoneyImportView"];
+                };
+            };
+        };
+    };
+    deleteMoneyImport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    patchMoneyImport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MoneyImportRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MoneyImportView"];
+                };
+            };
+        };
+    };
+    commitMoneyImport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MoneyImportView"];
+                };
+            };
+        };
+    };
+    getMoneyRules: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MoneyRulesResponse"];
+                };
+            };
+        };
+    };
+    createMoneyRule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MoneyRuleRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MoneyRuleResult"];
+                };
+            };
+        };
+    };
+    putMoneyRuleOrder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MoneyRuleOrderRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MoneyRulesResponse"];
+                };
+            };
+        };
+    };
+    putMoneyRule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MoneyRuleRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MoneyRuleResult"];
+                };
+            };
+        };
+    };
+    deleteMoneyRule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     getMoneySettings: {
         parameters: {
             query?: never;
@@ -14592,6 +15275,30 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MoneyTransactionView"];
+                };
+            };
+        };
+    };
+    batchMoneyTransactions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MoneyBatchRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MoneyBatchResponse"];
                 };
             };
         };
@@ -15754,9 +16461,57 @@ export interface operations {
             };
         };
     };
-    ignoreQuietTypes: {
+    syncAppleHealth: {
         parameters: {
             query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SyncBatchRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyncBatchResponse"];
+                };
+            };
+        };
+    };
+    disconnectAppleHealth: {
+        parameters: {
+            query?: {
+                deleteData?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DisconnectResponse"];
+                };
+            };
+        };
+    };
+    ignoreQuietTypes: {
+        parameters: {
+            query?: {
+                hub?: components["schemas"]["SyncHub"];
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -15780,7 +16535,9 @@ export interface operations {
     };
     stopIgnoringType: {
         parameters: {
-            query?: never;
+            query?: {
+                hub?: components["schemas"]["SyncHub"];
+            };
             header?: never;
             path: {
                 key: string;
@@ -15802,7 +16559,9 @@ export interface operations {
     };
     getSyncStatus: {
         parameters: {
-            query?: never;
+            query?: {
+                hub?: components["schemas"]["SyncHub"];
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -15822,7 +16581,9 @@ export interface operations {
     };
     updateSyncType: {
         parameters: {
-            query?: never;
+            query?: {
+                hub?: components["schemas"]["SyncHub"];
+            };
             header?: never;
             path: {
                 key: string;

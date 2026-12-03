@@ -31,6 +31,7 @@ final class TargetWords {
         switch (cadence) {
             case DAILY -> words.append(" a day");
             case WEEKLY -> words.append(" a week");
+            case MONTHLY -> words.append(" a month");
             case BY_DATE -> {
                 if (validTo != null) {
                     words.append(" by ").append(validTo);

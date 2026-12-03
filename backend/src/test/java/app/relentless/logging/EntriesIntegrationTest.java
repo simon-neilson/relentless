@@ -297,23 +297,34 @@ class EntriesIntegrationTest extends IntegrationTest {
     @Test
     void aTypeOfYourOwnCanBeAddedAndLogged() {
         TestUser user = Consents.consentedUser(api);
-        assertThat(api.post(
-                        "/api/v1/measurement-types",
-                        user.accessToken(),
-                        Map.of(
-                                "key",
-                                "calf",
-                                "label",
-                                "Calf",
-                                "unit",
-                                "cm",
-                                "valueKind",
-                                "NUMBER",
-                                "definition",
-                                Map.of("what", "Widest part of the calf", "how", "", "timing", "", "equipment", ""))))
-                .hasStatus(HttpStatus.CREATED);
+        MvcTestResult created = api.post(
+                "/api/v1/measurement-types",
+                user.accessToken(),
+                Map.of(
+                        "key",
+                        "calf",
+                        "label",
+                        "Calf",
+                        "unit",
+                        "cm",
+                        "valueKind",
+                        "NUMBER",
+                        "definition",
+                        Map.of("what", "Widest part of the calf", "how", "", "timing", "", "equipment", "")));
+        assertThat(created).hasStatus(HttpStatus.CREATED);
+        // Its key is random, so the type's id doesn't show its name, and its words are encrypted
+        // with the person's key (SPEC FR-KEY-01).
+        String key = api.body(created).get("key").stringValue();
+        assertThat(key).startsWith("m_").doesNotContain("calf");
+        byte[] label = ownerJdbc()
+                .queryForObject(
+                        "select label from app.measurement_type where user_id = ? and key = ?",
+                        byte[].class,
+                        user.id(),
+                        key);
+        assertThat(label[0]).isEqualTo((byte) 1);
 
-        assertThat(log(user, measurement("calf", 41.5, null))).hasStatus(HttpStatus.CREATED);
+        assertThat(log(user, measurement(key, 41.5, null))).hasStatus(HttpStatus.CREATED);
     }
 
     // --- Helpers ---

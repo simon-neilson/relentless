@@ -11,6 +11,7 @@ import app.relentless.context.targets.TargetsApi;
 import app.relentless.goals.GoalsApi.GoalKind;
 import app.relentless.goals.GoalsApi.GoalProgress;
 import app.relentless.goals.GoalsApi.GoalsResponse;
+import app.relentless.money.MoneyService;
 import app.relentless.settings.SettingsService;
 import app.relentless.stats.MetricSeries;
 import app.relentless.stats.Metrics;
@@ -26,6 +27,7 @@ import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -53,6 +55,7 @@ public class GoalsService {
     private final MovingWith movingWith;
     private final ObjectProvider<TodayLayouts> layouts;
     private final GoalPauses pauses;
+    private final MoneyService money;
 
     GoalsService(
             TargetService targets,
@@ -64,7 +67,8 @@ public class GoalsService {
             RowLevelSecurity rowLevelSecurity,
             MovingWith movingWith,
             ObjectProvider<TodayLayouts> layouts,
-            GoalPauses pauses) {
+            GoalPauses pauses,
+            MoneyService money) {
         this.targets = targets;
         this.loader = loader;
         this.metrics = metrics;
@@ -75,6 +79,7 @@ public class GoalsService {
         this.movingWith = movingWith;
         this.layouts = layouts;
         this.pauses = pauses;
+        this.money = money;
     }
 
     /** Every goal that applies on the date, in the user's order, with how it's going that day. */
@@ -215,7 +220,19 @@ public class GoalsService {
             String metric,
             boolean additive,
             boolean measurable,
-            boolean paused) {}
+            boolean paused,
+            @Nullable LocalDate judgedTo) {
+
+        Figures(
+                TreeMap<LocalDate, Double> values,
+                TreeSet<LocalDate> readings,
+                String metric,
+                boolean additive,
+                boolean measurable,
+                boolean paused) {
+            this(values, readings, metric, additive, measurable, paused, null);
+        }
+    }
 
     /** Reads a goal's figures from {@code from} to {@code date}. */
     Figures figures(UUID userId, TargetsApi.Target t, Snapshot snapshot, LocalDate from, LocalDate date) {
@@ -247,7 +264,14 @@ public class GoalsService {
         }
         // A trend's days of real readings, such as weigh-ins; every day with a figure otherwise.
         readings.addAll(Metrics.isTrend(metric) ? series.dayWeights().keySet() : values.keySet());
-        return new Figures(values, readings, metric, series.additive(), series.available(), false);
+        // Money's figures stop at the last day every account is covered for (FR-MON-09): days
+        // after it are unknown, and with none at all nothing in the window is.
+        LocalDate judgedTo = null;
+        if (metrics.stopsWhereComplete(metric)) {
+            LocalDate last = values.isEmpty() ? from.minusDays(1) : values.lastKey();
+            judgedTo = last.isBefore(date) ? last : null;
+        }
+        return new Figures(values, readings, metric, series.additive(), series.available(), false, judgedTo);
     }
 
     /** The day a goal started from: its first valid day, or the day it was added. */
@@ -290,7 +314,11 @@ public class GoalsService {
         TargetsApi.Target t = goal.target();
         boolean habit = TargetService.isHabit(t.metric());
         LocalDate startedOn = startedOn(goal, snapshot);
-        LocalDate from = startedOn.isBefore(date.minusDays(LOOKBACK_DAYS)) ? startedOn : date.minusDays(LOOKBACK_DAYS);
+        // Far enough back for the history: 8 weeks, or 8 money months.
+        LocalDate back = t.cadence() == TargetCadence.MONTHLY
+                ? date.minusMonths(GoalMaths.HISTORY + 1)
+                : date.minusDays(LOOKBACK_DAYS);
+        LocalDate from = startedOn.isBefore(back) ? startedOn : back;
         if (plan != null && plan.start().due().isBefore(from)) {
             from = plan.start().due();
         }
@@ -307,8 +335,15 @@ public class GoalsService {
                 startedOn,
                 t.cadence() == TargetCadence.BY_DATE ? t.validTo() : null,
                 habit);
-        GoalMaths.Days days =
-                new GoalMaths.Days(figures.values(), snapshot.today(), snapshot.weekStart(), figures.readings());
+        boolean monthly = t.cadence() == TargetCadence.MONTHLY;
+        GoalMaths.Days days = new GoalMaths.Days(
+                figures.values(),
+                snapshot.today(),
+                snapshot.weekStart(),
+                figures.readings(),
+                monthly ? money.monthStartDay(userId) : 1,
+                monthly ? settings.value(userId, "money.earlyRoomShare").asDouble() : 0,
+                figures.judgedTo());
         return new Prepared(
                 goal, t, habit, figures.metric(), figures.measurable(), figures.paused(), startedOn, spec, days, null);
     }
@@ -409,6 +444,7 @@ public class GoalsService {
                 milestones,
                 canBreakDown,
                 actions,
+                measurable && days.beyond(date) && j.status() != GoalsApi.GoalStatus.NO_DATA ? days.judgedTo() : null,
                 p.pausedOn());
     }
 

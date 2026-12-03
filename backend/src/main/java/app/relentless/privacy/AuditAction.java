@@ -12,6 +12,8 @@ public enum AuditAction {
     AUTH_REFRESH_TOKEN_REUSED,
     /** An account was linked to a Google account, which from then on is its only sign-in. */
     AUTH_GOOGLE_LINKED,
+    /** An account was linked to an Apple account (FR-IOS-02). */
+    AUTH_APPLE_LINKED,
     /** An admin command gave an account a new password, such as the after-deploy check account. */
     AUTH_PASSWORD_CHANGED,
     INVITE_CREATED,
@@ -39,7 +41,9 @@ public enum AuditAction {
     BODY_PHOTOS_ERASED,
     /** Health Connect was disconnected, keeping the data it brought in (FR-DEV-08). */
     HEALTH_CONNECT_DISCONNECTED,
-    /** Health Connect was disconnected and the data it brought in deleted (FR-DEV-08). */
+    /** Apple Health was disconnected, keeping the data it brought in (FR-DEV-08, FR-DEV-12). */
+    APPLE_HEALTH_DISCONNECTED,
+    /** A hub was disconnected and the data it brought in deleted (FR-DEV-08). */
     DEVICE_DATA_DELETED,
     /** A source was connected, or its mapping changed (FR-SRC-02). */
     SOURCE_CONNECTED,

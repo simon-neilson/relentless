@@ -1,8 +1,10 @@
 package app.relentless.money;
 
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
@@ -187,4 +189,154 @@ public final class MoneyApi {
 
     /** @param spentCents this category's spending in the month, its children's included */
     public record MoneyCategoryFigure(UUID categoryId, String name, long spentCents) {}
+
+    // --- Bank files (FR-MON-06) ---
+
+    /**
+     * How a CSV's columns are read, each counted from 0: an amount column, or a money-out and a
+     * money-in column. Matched by code from the file and saved for files of the same shape.
+     *
+     * @param header whether the first row is a header
+     * @param dateFormat one of the import's {@code dateFormats}
+     * @param descriptionColumns joined with spaces, in this order
+     * @param negate turns signs round, for a file that shows spending as positive
+     */
+    public record MoneyCsvMapping(
+            boolean header,
+            @Min(0) int dateColumn,
+            @NotNull String dateFormat,
+            @Schema(nullable = true) @Nullable @Min(0) Integer amountColumn,
+            @Schema(nullable = true) @Nullable @Min(0) Integer moneyOutColumn,
+            @Schema(nullable = true) @Nullable @Min(0) Integer moneyInColumn,
+            @NotNull @Size(max = 10) List<@Min(0) Integer> descriptionColumns,
+            @Schema(nullable = true) @Nullable @Min(0) Integer balanceColumn,
+            boolean negate) {}
+
+    /** A record in a file, cleaned as it would be saved. */
+    /**
+     * @param categoryId where it would go: by your rules (confirmed) or the starter words (a
+     *     suggestion); null when nothing places it, so it waits in To review (FR-MON-05)
+     */
+    public record MoneyImportRowView(
+            LocalDate occurredOn,
+            long amountCents,
+            @Schema(nullable = true) @Nullable String description,
+            boolean duplicate,
+            @Schema(nullable = true) @Nullable UUID categoryId,
+            boolean categoryConfirmed) {}
+
+    /**
+     * A bank file brought in (FR-MON-06): a draft to review, then saved.
+     *
+     * @param status DRAFT or SAVED
+     * @param format CSV, OFX or QIF (QFX reads as OFX)
+     * @param accountId the account its records go into; null until one is chosen or matched
+     * @param accountMatchedBy CHOSEN, FILE (the file's own account number) or MAPPING (where files of
+     *     this shape went last time); null with no account
+     * @param headers a CSV's header row; empty with no header or for other formats
+     * @param sample a CSV's first rows, with long numbers masked, to check the mapping against
+     * @param mapping a CSV's mapping; null for other formats, or when it couldn't be matched
+     * @param mappingSaved whether the mapping came from a file of the same shape before
+     * @param records the records read; new records plus duplicates
+     * @param placedByRules new records your rules place
+     * @param suggested new records the starter words suggest a category for, to confirm
+     * @param unreadable rows left out because their date or amount couldn't be read
+     * @param from the first day in the file
+     * @param to the last day in the file
+     * @param outCents money out among the new records, as a positive number
+     * @param inCents money in among the new records
+     * @param statementBalanceCents the balance the file states, saved as a reading (FR-MON-08)
+     * @param notes things to know before saving
+     * @param rows the records, newest first, at most 2,000; empty once saved and in lists
+     * @param changesetId once saved, the changeset that undoes it
+     */
+    public record MoneyImportView(
+            UUID id,
+            String status,
+            String format,
+            @Schema(nullable = true) @Nullable String fileName,
+            @Schema(nullable = true) @Nullable UUID accountId,
+            @Schema(nullable = true) @Nullable String accountMatchedBy,
+            List<String> headers,
+            List<List<String>> sample,
+            @Schema(nullable = true) @Nullable MoneyCsvMapping mapping,
+            List<String> dateFormats,
+            boolean mappingSaved,
+            int records,
+            int newRecords,
+            int duplicates,
+            int placedByRules,
+            int suggested,
+            int unreadable,
+            @Schema(nullable = true) @Nullable LocalDate from,
+            @Schema(nullable = true) @Nullable LocalDate to,
+            long outCents,
+            long inCents,
+            @Schema(nullable = true) @Nullable Long statementBalanceCents,
+            @Schema(nullable = true) @Nullable LocalDate statementBalanceOn,
+            List<String> notes,
+            List<MoneyImportRowView> rows,
+            @Schema(nullable = true) @Nullable UUID changesetId) {}
+
+    /** Choose the account, or correct a CSV's mapping. Fields left out stay as they are. */
+    public record MoneyImportRequest(
+            @Schema(nullable = true) @Nullable UUID accountId,
+            @Schema(nullable = true) @Nullable @Valid MoneyCsvMapping mapping) {}
+
+    public record MoneyImportsResponse(List<MoneyImportView> imports) {}
+
+    // --- Rules and review (FR-MON-05) ---
+
+    /**
+     * A rule: records whose cleaned description holds the text, within the amount range and in the
+     * account when given, go to the category. Tried in order; the first that matches wins.
+     *
+     * @param minCents the least amount, signed, so money out is negative
+     */
+    public record MoneyRuleView(
+            UUID id,
+            int position,
+            String matchText,
+            @Schema(nullable = true) @Nullable Long minCents,
+            @Schema(nullable = true) @Nullable Long maxCents,
+            @Schema(nullable = true) @Nullable UUID accountId,
+            UUID categoryId) {}
+
+    /**
+     * A new rule goes first, so it wins over older ones; reorder to change that.
+     *
+     * @param applyToPast also place the records already here that match and that you haven't placed
+     *     yourself, as one change you can undo (the Always of FR-MON-05)
+     */
+    public record MoneyRuleRequest(
+            @NotBlank @Size(max = 100) String matchText,
+            @Schema(nullable = true) @Nullable Long minCents,
+            @Schema(nullable = true) @Nullable Long maxCents,
+            @Schema(nullable = true) @Nullable UUID accountId,
+            @NotNull UUID categoryId,
+            @Schema(nullable = true) @Nullable Boolean applyToPast) {}
+
+    /**
+     * @param applied records already here that the rule placed
+     * @param changesetId undoes those; null when there were none
+     */
+    public record MoneyRuleResult(
+            MoneyRuleView rule,
+            int applied,
+            @Schema(nullable = true) @Nullable UUID changesetId) {}
+
+    public record MoneyRulesResponse(List<MoneyRuleView> rules) {}
+
+    /** Every one of your rules, in the order to try them. */
+    public record MoneyRuleOrderRequest(
+            @NotNull @Size(max = 1000) List<UUID> ids) {}
+
+    /** Place many records in one category, or delete them, as one change you can undo. */
+    public record MoneyBatchRequest(
+            @NotNull @Size(min = 1, max = 2000) List<UUID> ids,
+            @Schema(nullable = true) @Nullable UUID categoryId,
+            @Schema(nullable = true) @Nullable Boolean delete) {}
+
+    public record MoneyBatchResponse(
+            int changed, @Schema(nullable = true) @Nullable UUID changesetId) {}
 }

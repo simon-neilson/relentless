@@ -1,16 +1,18 @@
 package app.relentless.library;
 
+import app.relentless.common.crypto.Sealed;
+import app.relentless.common.crypto.ValueChecks;
 import app.relentless.common.persistence.AbstractEntity;
 import app.relentless.logging.MealSlot;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
+import jakarta.persistence.PrePersist;
+import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
 import java.time.Instant;
 import java.util.UUID;
-import org.hibernate.annotations.JdbcTypeCode;
-import org.hibernate.type.SqlTypes;
 
 /** Foods eaten together, such as a usual breakfast (FR-FOOD-05). */
 @Entity
@@ -20,24 +22,36 @@ class MealTemplate extends AbstractEntity {
     @Column(nullable = false)
     private UUID userId;
 
+    // Encrypted with the person's key (SPEC FR-KEY-01); checkValues checks what the database did.
+
+    @Sealed("meal_template.name")
     @Column(nullable = false)
     private String name;
 
     /** {@code LibraryApi.MealItem} list, as JSON. */
-    @JdbcTypeCode(SqlTypes.JSON)
+    @Sealed("meal_template.items")
     @Column(nullable = false)
     private String items;
 
     @Enumerated(EnumType.STRING)
     private MealSlot mealSlot;
 
+    @Sealed("meal_template.use_count")
     @Column(nullable = false)
-    private int useCount;
+    private Integer useCount = 0;
 
     private Instant lastUsedAt;
     private Instant archivedAt;
 
     protected MealTemplate() {}
+
+    @PrePersist
+    @PreUpdate
+    void checkValues() {
+        ValueChecks.text("name", name, 1, 120);
+        ValueChecks.required("items", items);
+        ValueChecks.atLeast("use count", useCount, 0);
+    }
 
     MealTemplate(UUID id, UUID userId, String name, String items, MealSlot mealSlot) {
         super(id);

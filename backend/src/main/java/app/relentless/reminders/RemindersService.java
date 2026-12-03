@@ -40,6 +40,12 @@ public class RemindersService {
     static final int MAX_QUIET = 8;
 
     private final JdbcTemplate jdbc;
+    /** A reminder's name, encrypted (SPEC FR-KEY-01); when it's due stays readable, to schedule it. */
+    private static final String REMINDER_NAME = "custom_reminder.name";
+
+    /** A session template's name, encrypted (SPEC FR-KEY-01). */
+    private static final String TEMPLATE_NAME = "session_template.name";
+
     private final SealedValues sealed;
     private final RowLevelSecurity rowLevelSecurity;
     private final TargetService targets;
@@ -98,7 +104,7 @@ public class RemindersService {
                 """,
                 id,
                 userId,
-                request.name().strip(),
+                sealed.seal(userId, REMINDER_NAME, request.name().strip()),
                 mask(request.days()),
                 request.minuteOfDay(),
                 request.tie() == null ? null : request.tie().name(),
@@ -117,7 +123,7 @@ public class RemindersService {
                 set name = ?, days = ?, minute_of_day = ?, tie_kind = ?, tie_id = ?, updated_at = now()
                 where user_id = ? and id = ?
                 """,
-                request.name().strip(),
+                sealed.seal(userId, REMINDER_NAME, request.name().strip()),
                 mask(request.days()),
                 request.minuteOfDay(),
                 request.tie() == null ? null : request.tie().name(),
@@ -187,7 +193,7 @@ public class RemindersService {
                 """,
                 (rs, i) -> new Row(
                         rs.getObject(1, UUID.class),
-                        rs.getString(2),
+                        sealed.text(userId, REMINDER_NAME, rs.getBytes(2)),
                         rs.getInt(3),
                         rs.getInt(4),
                         rs.getString(5) == null ? null : ReminderTie.valueOf(rs.getString(5)),
@@ -256,7 +262,10 @@ public class RemindersService {
                 select st.id, st.name, b.status = 'ACTIVE' from session_template st join block b on b.id = st.block_id
                 where st.user_id = ? and st.id = ?
                 """,
-                (rs, i) -> new Session(rs.getObject(1, UUID.class), rs.getString(2), rs.getBoolean(3)),
+                (rs, i) -> new Session(
+                        rs.getObject(1, UUID.class),
+                        sealed.text(userId, TEMPLATE_NAME, rs.getBytes(2)),
+                        rs.getBoolean(3)),
                 userId,
                 templateId);
         if (tied.isEmpty()) {
@@ -276,10 +285,14 @@ public class RemindersService {
 
     /** The active block's sessions, in order. */
     List<Session> activeSessions(UUID userId) {
-        return jdbc.query("""
+        return jdbc.query(
+                """
                 select st.id, st.name from session_template st join block b on b.id = st.block_id
                 where st.user_id = ? and b.status = 'ACTIVE' order by st.ord
-                """, (rs, i) -> new Session(rs.getObject(1, UUID.class), rs.getString(2), true), userId);
+                """,
+                (rs, i) -> new Session(
+                        rs.getObject(1, UUID.class), sealed.text(userId, TEMPLATE_NAME, rs.getBytes(2)), true),
+                userId);
     }
 
     private boolean done(UUID userId, Row row, LocalDate date) {

@@ -1,10 +1,14 @@
 package app.relentless.bodyphoto;
 
+import app.relentless.common.crypto.Sealed;
+import app.relentless.common.crypto.ValueChecks;
 import app.relentless.common.persistence.AbstractEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
+import jakarta.persistence.PrePersist;
+import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -42,6 +46,8 @@ class BodyPhoto extends AbstractEntity {
     @Column(nullable = false)
     private BodyPose pose;
 
+    /** Encrypted with the person's key (SPEC FR-KEY-01). The pose is a kind and stays readable. */
+    @Sealed("body_photo.note")
     private String note;
 
     /** The processed PNG, encrypted ({@code FieldCipher#encryptBytes}). Null once purged. */
@@ -54,6 +60,12 @@ class BodyPhoto extends AbstractEntity {
     private Instant deletedAt;
 
     protected BodyPhoto() {}
+
+    @PrePersist
+    @PreUpdate
+    void checkValues() {
+        ValueChecks.text("note", note, 0, 500);
+    }
 
     BodyPhoto(UUID id, UUID userId, State state, byte[] image, String figures) {
         super(id);

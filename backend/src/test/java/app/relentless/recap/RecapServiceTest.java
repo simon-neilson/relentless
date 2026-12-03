@@ -74,6 +74,7 @@ class RecapServiceTest {
                 milestones,
                 false,
                 List.of(),
+                null,
                 null);
     }
 

@@ -1,6 +1,6 @@
 # iPhone support: design
 
-- Status: agreed, 2 December 2026 (D32 to D34, SPEC §14). Nothing is built yet. There's no test iPhone yet, so only the server slices (2 and 3) and the unsigned CI build (part of 1) can go ahead; the rest waits for one.
+- Status: agreed, 2 December 2026 (D32 to D34, SPEC §14). There's no test iPhone yet, so only the server slices (2 and 3) and the unsigned CI build (part of 1) can go ahead; the rest waits for one. On 3 December the owner also held the app slices until the Android visual lift is done. Built: slice 2's server side (`/auth/apple`, linking, revoking on deletion) and slice 3 (Apple Health as a hub on the server).
 - Spec: §4.20 (FR-IOS-01 to FR-IOS-11), FR-DEV-11, FR-DEV-12, FR-ACC-01, FR-PHOTO-09, §8.2, §8.4, §8.5, §11.3, §11.4, §12, M10 in §13.
 - Shared with the web client: one API. The web client's design adds `X-Relentless-Client` and `/me/sessions` (§8.5); the iPhone app sends `ios/<version>` and lists its sessions there. Neither client has an endpoint of its own except sign-in.
 
@@ -30,7 +30,9 @@ Target: iOS 17 or later, iPhone only (`UIDeviceFamily` 1), bundle ID `app.relent
 - `AppleIdTokenVerifier` beside the Google one: Apple's keys from `https://appleid.apple.com/auth/keys` (cached), RS256, issuer, audience `app.relentless`, expiry, and `nonce` equal to SHA-256 of the raw nonce.
 - At the first Apple sign-in the server swaps the authorisation code for Apple's refresh token (`/auth/token`, with a client secret it signs with the Sign in with Apple key, ES256) and keeps it encrypted in `app_user.apple_refresh_token`. Deleting the account calls Apple's `/auth/revoke` with it, as Apple requires. If the swap fails, sign-in still works and deletion revokes nothing, logged without detail.
 - Flyway `V{timestamp}__apple_sign_in.sql`: `apple_subject` (unique where not null) and `apple_refresh_token`.
-- Configuration: `APPLE_TEAM_ID`, `APPLE_SIWA_KEY_ID` (repo variables) and the key itself from Secret Manager (`apple-siwa-key`). Unset, `/auth/apple` answers 503 and the app hides the button, like Google today.
+- Configuration: `APPLE_TEAM_ID`, `APPLE_SIWA_KEY_ID` (repo variables) and the key itself from Secret Manager (`apple-siwa-key`), as `APPLE_SIWA_KEY` on Cloud Run. Unset, `/auth/apple` answers 503 and the app hides the button, like Google today. `APPLE_CLIENT_IDS` (default `app.relentless`) lists the audiences Apple ID tokens may have.
+- Apple's refresh token is sealed with the server's own Cloud KMS key (`ServerSealer`), not the person's data key, so deleting the account can revoke it whether or not their key is unlocked (FR-KEY-01). It's bound to the account, so it won't open on another row.
+- Deleting the account (`DELETE /me`) takes a fresh Apple ID token and its nonce (`appleIdentityToken`, `appleNonce`) beside `googleIdToken`. An account with both accepts either.
 - Settings → **Sign-in methods** lists Google and Apple with Link or Linked, on both platforms. On Android, Apple shows as "Linked on iPhone" or isn't shown. Signed-in devices come from the web design's `/me/sessions` (FR-WEB-04).
 - **Apple on the web** (FR-WEB-02, Should) needs an Apple **Services ID** for the web origin and its return URL. The server then accepts that Services ID as a second audience for Apple ID tokens. It's a step for the owner at the time, not part of M10.
 
@@ -64,9 +66,10 @@ Details that matter:
 The API and tables are already neutral about where a record came from, except that the source is hard-coded as Health Connect. The changes:
 
 - `POST /sync/{hub}` and `DELETE /sync/{hub}`, with `hub` = `health-connect` or `healthkit`. The old paths are the `health-connect` hub, so phones on older builds keep working. Same request body: `SyncBatchRequest` is already in ids, versions, origins and tokens.
-- `ExternalRef.source` takes the hub. `health_sync_state` gains a `hub` column (default `health_connect`), in its key.
+- The status, type switches and ignored types take `?hub=HEALTH_CONNECT|APPLE_HEALTH` (default Health Connect; the status without one shows the hub synced most recently). The status says which hub it is, and each type's `record` is that hub's own name for it. Counts and sources still cover both hubs, as FR-DEV-12 asks.
+- `ExternalRef.source` takes the hub, and so does `sleep_session.source`. `health_sync_state` gains a `hub` column (default `health_connect`), in its key.
 - `EntrySource` gains `APPLE_HEALTH`, and every `== HEALTH_CONNECT` test (about eight: `EntryTables`, `OverrideService`, `LoggedEntries`, `BodyPhotoService`, `ChangeMeta`, `EntryService`) becomes `source.isDevice()`, so the engine treats both alike.
-- **Daily totals across hubs** (FR-DEV-12). Each hub's day totals are kept as its own device-day entry. The day's figure for each metric is the larger of the hubs', with the hours of the hub that won. One phone of each kind is rare, but this keeps the rule true when it happens.
+- **Daily totals across hubs** (FR-DEV-12). The day keeps its one device-day entry, so the engine and every screen are unchanged. Each hub's own totals are kept beside it in `device_day_hub` (sealed with the person's key), and the entry's figure for each metric is the larger of the hubs', with the hours of the hub whose steps won. Each hub's daily-total refs point at the same entry. A day synced before this has no `device_day_hub` row, so its figures are read back from its refs' versions. Disconnecting one hub with its data deleted works the shared days out again from the other hub alone; heart rate and hourly steps are per person, so they go only when no other hub is in use.
 - Readings and sessions need nothing new: the 30-minute larger-wins and longer-session rules already compare by app, and a HealthKit app is just another app.
 
 ## 4. Background sync
