@@ -29,7 +29,7 @@ class RowLevelSecurityIntegrationTest extends IntegrationTest {
             "setting",
             "audit_event",
             "context_section",
-            "user_data_key",
+            "data_key_copy",
             "coverage_template",
             "coverage_state",
             "external_ref",

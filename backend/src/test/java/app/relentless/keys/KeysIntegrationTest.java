@@ -1,0 +1,266 @@
+package app.relentless.keys;
+
+import static app.relentless.support.Consents.consentedUser;
+import static org.assertj.core.api.Assertions.assertThat;
+
+import app.relentless.support.IntegrationTest;
+import app.relentless.support.TestApi.TestUser;
+import java.nio.charset.StandardCharsets;
+import java.security.SecureRandom;
+import java.util.Base64;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.test.context.TestPropertySource;
+import org.springframework.test.web.servlet.assertj.MvcTestResult;
+import tools.jackson.databind.JsonNode;
+
+/** Your key (SPEC §4.23): copies, custody and unlocking a request with a copy's secret. */
+@TestPropertySource(properties = "relentless.privacy.user-keys.private-offered=true")
+class KeysIntegrationTest extends IntegrationTest {
+
+    private static final String KEY = "/api/v1/me/key";
+    private static final String SECTIONS = "/api/v1/context/sections";
+    private static final String NOTE = "Made-up note: knee surgery years ago, cleared for all training.";
+    private static final SecureRandom RANDOM = new SecureRandom();
+
+    @Test
+    void aNewAccountIsStandardWithRelentlesssCopyOnly() {
+        TestUser user = consentedUser(api);
+        writeHealthNote(user, null);
+
+        JsonNode status = api.body(api.get(KEY, user.accessToken()));
+
+        assertThat(status.get("custody").stringValue()).isEqualTo("STANDARD");
+        assertThat(kinds(status)).containsExactly("KMS");
+    }
+
+    @Test
+    void privateNeedsARecoveryCodeAndAHeldCopyFirst() {
+        TestUser user = consentedUser(api);
+        writeHealthNote(user, null);
+
+        assertThat(api.post(KEY + "/private", user.accessToken(), null)).hasStatus(HttpStatus.CONFLICT);
+        api.post(KEY + "/recovery-code", user.accessToken(), null);
+        assertThat(api.post(KEY + "/private", user.accessToken(), null)).hasStatus(HttpStatus.CONFLICT);
+    }
+
+    @Test
+    void aPrivateAccountsDataOpensOnlyWithOneOfItsCopies() {
+        TestUser user = consentedUser(api);
+        writeHealthNote(user, null);
+        byte[] device = secret();
+        UUID deviceCopy = addDeviceCopy(user, device);
+        String code = api.body(api.post(KEY + "/recovery-code", user.accessToken(), null))
+                .get("code")
+                .stringValue();
+        assertThat(code).matches("([A-Z2-7]{4}-){7}[A-Z2-7]{4}");
+
+        JsonNode status = api.body(api.post(KEY + "/private", user.accessToken(), null));
+
+        assertThat(status.get("custody").stringValue()).isEqualTo("PRIVATE");
+        assertThat(kinds(status)).containsExactlyInAnyOrder("DEVICE", "RECOVERY");
+        assertThat(ownerJdbc()
+                        .queryForObject(
+                                "select count(*) from app.data_key_copy where user_id = ? and kind = 'KMS'",
+                                Integer.class,
+                                user.id()))
+                .isZero();
+
+        // Locked without a copy, or with the wrong secret.
+        assertThat(readHealthNote(user, null)).hasStatus(HttpStatus.LOCKED);
+        assertThat(readHealthNote(user, header(deviceCopy, secret()))).hasStatus(HttpStatus.LOCKED);
+        assertThat(api.body(readHealthNote(user, null)).get("type").stringValue())
+                .endsWith("/key-locked");
+
+        // Open with this device's copy, or with the recovery code.
+        assertThat(note(readHealthNote(user, header(deviceCopy, device)))).isEqualTo(NOTE);
+        UUID recoveryCopy = copyOfKind(user, deviceCopy, device, "RECOVERY");
+        byte[] codeSecret = code.replace("-", "").getBytes(StandardCharsets.US_ASCII);
+        assertThat(note(readHealthNote(user, header(recoveryCopy, codeSecret)))).isEqualTo(NOTE);
+
+        // A copy of one account never opens another's.
+        TestUser other = consentedUser(api);
+        writeHealthNote(other, null);
+        addDeviceCopy(other, secret());
+        api.post(KEY + "/recovery-code", other.accessToken(), null);
+        assertThat(api.post(KEY + "/private", other.accessToken(), null)).hasStatusOk();
+        assertThat(readHealthNote(other, header(recoveryCopy, codeSecret))).hasStatus(HttpStatus.LOCKED);
+    }
+
+    @Test
+    void aDevicesCopyOpensOnlyForItsSessionAndGoesWhenItSignsOut() {
+        TestUser user = consentedUser(api);
+        writeHealthNote(user, null);
+        byte[] device = secret();
+        UUID deviceCopy = addDeviceCopy(user, device);
+        api.post(KEY + "/recovery-code", user.accessToken(), null);
+        api.post(KEY + "/private", user.accessToken(), null);
+
+        // Signed in again elsewhere: a new session, which this device's copy doesn't open.
+        TestUser elsewhere = signInAgain(user);
+        assertThat(readHealthNote(elsewhere, header(deviceCopy, device))).hasStatus(HttpStatus.LOCKED);
+
+        assertThat(api.logout(user.refreshToken())).hasStatus(HttpStatus.NO_CONTENT);
+        assertThat(ownerJdbc()
+                        .queryForObject(
+                                "select count(*) from app.data_key_copy where id = ?", Integer.class, deviceCopy))
+                .isZero();
+    }
+
+    @Test
+    void goingBackToStandardNeedsAnUnlockedRequest() {
+        TestUser user = consentedUser(api);
+        writeHealthNote(user, null);
+        byte[] device = secret();
+        UUID deviceCopy = addDeviceCopy(user, device);
+        api.post(KEY + "/recovery-code", user.accessToken(), null);
+        api.post(KEY + "/private", user.accessToken(), null);
+
+        assertThat(send(HttpMethod.POST, KEY + "/standard", user, null, null)).hasStatus(HttpStatus.LOCKED);
+        MvcTestResult back = send(HttpMethod.POST, KEY + "/standard", user, header(deviceCopy, device), null);
+
+        assertThat(back).hasStatusOk();
+        assertThat(api.body(back).get("custody").stringValue()).isEqualTo("STANDARD");
+        assertThat(note(readHealthNote(user, null))).isEqualTo(NOTE);
+    }
+
+    @Test
+    void aPrivateAccountKeepsAtLeastOneCopyAndRelentlesssCopyCantBeRemoved() {
+        TestUser user = consentedUser(api);
+        writeHealthNote(user, null);
+        JsonNode kms = api.body(api.get(KEY, user.accessToken())).get("copies").get(0);
+        assertThat(api.delete(KEY + "/copies/" + kms.get("id").stringValue(), user.accessToken(), null))
+                .hasStatus(HttpStatus.CONFLICT);
+
+        byte[] device = secret();
+        UUID deviceCopy = addDeviceCopy(user, device);
+        api.post(KEY + "/recovery-code", user.accessToken(), null);
+        api.post(KEY + "/private", user.accessToken(), null);
+        UUID recovery = copyOfKind(user, deviceCopy, device, "RECOVERY");
+
+        assertThat(api.delete(KEY + "/copies/" + recovery, user.accessToken(), null))
+                .hasStatus(HttpStatus.NO_CONTENT);
+        assertThat(api.delete(KEY + "/copies/" + deviceCopy, user.accessToken(), null))
+                .hasStatus(HttpStatus.CONFLICT);
+    }
+
+    @Test
+    void aMalformedKeyHeaderIsRefused() {
+        TestUser user = consentedUser(api);
+
+        assertThat(readHealthNote(user, "not-a-key")).hasStatus(HttpStatus.BAD_REQUEST);
+    }
+
+    @Test
+    void deletingTheAccountErasesItsKeyFirst() {
+        TestUser user = consentedUser(api);
+        writeHealthNote(user, null);
+
+        assertThat(api.delete("/api/v1/me", user.accessToken(), Map.of("googleIdToken", googleToken(user))))
+                .hasStatus(HttpStatus.NO_CONTENT);
+
+        assertThat(ownerJdbc()
+                        .queryForObject(
+                                "select count(*) from app.data_key_copy where user_id = ?", Integer.class, user.id()))
+                .isZero();
+    }
+
+    private UUID addDeviceCopy(TestUser user, byte[] secret) {
+        MvcTestResult added = api.post(
+                KEY + "/copies",
+                user.accessToken(),
+                Map.of("kind", "DEVICE", "label", "Test phone", "secret", encode(secret)));
+        assertThat(added).hasStatus(HttpStatus.CREATED);
+        return UUID.fromString(api.body(added).get("id").stringValue());
+    }
+
+    private UUID copyOfKind(TestUser user, UUID unlockCopy, byte[] secret, String kind) {
+        JsonNode status = api.body(send(HttpMethod.GET, KEY, user, header(unlockCopy, secret), null));
+        for (JsonNode copy : status.get("copies")) {
+            if (copy.get("kind").stringValue().equals(kind)) {
+                return UUID.fromString(copy.get("id").stringValue());
+            }
+        }
+        throw new AssertionError("No " + kind + " copy");
+    }
+
+    private void writeHealthNote(TestUser user, String key) {
+        JsonNode section = healthSection(user, key);
+        Map<String, Object> body = new HashMap<>();
+        body.put("bodyMd", NOTE);
+        body.put("expectedVersion", section.get("version").intValue());
+        assertThat(send(HttpMethod.PATCH, SECTIONS + "/" + section.get("id").stringValue(), user, key, body))
+                .hasStatusOk();
+    }
+
+    private MvcTestResult readHealthNote(TestUser user, String key) {
+        return send(HttpMethod.GET, SECTIONS, user, key, null);
+    }
+
+    private JsonNode healthSection(TestUser user, String key) {
+        for (JsonNode section : api.body(readHealthNote(user, key)).get("sections")) {
+            if (section.get("type").stringValue().equals("health_medical")) {
+                return section;
+            }
+        }
+        throw new AssertionError("No health section");
+    }
+
+    private String note(MvcTestResult sections) {
+        for (JsonNode section : api.body(sections).get("sections")) {
+            if (section.get("type").stringValue().equals("health_medical")) {
+                return section.get("bodyMd").stringValue();
+            }
+        }
+        throw new AssertionError("No health section");
+    }
+
+    private TestUser signInAgain(TestUser user) {
+        MvcTestResult result = api.signInWithGoogle(googleToken(user), null);
+        assertThat(result).hasStatusOk();
+        return TestUser.from(user.email(), user.googleSubject(), api.body(result));
+    }
+
+    private MvcTestResult send(HttpMethod method, String path, TestUser user, String key, Object body) {
+        var request = mvc.method(method).uri(path).header(HttpHeaders.AUTHORIZATION, "Bearer " + user.accessToken());
+        if (key != null) {
+            request.header("X-Relentless-Key", key);
+        }
+        if (body != null) {
+            request.contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(body));
+        }
+        return request.exchange();
+    }
+
+    private static List<String> kinds(JsonNode status) {
+        return status.get("copies")
+                .valueStream()
+                .map(c -> c.get("kind").stringValue())
+                .toList();
+    }
+
+    private static String header(UUID copy, byte[] secret) {
+        return copy + "." + encode(secret);
+    }
+
+    private static byte[] secret() {
+        byte[] secret = new byte[32];
+        RANDOM.nextBytes(secret);
+        return secret;
+    }
+
+    private static String encode(byte[] bytes) {
+        return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
+    }
+
+    private static String googleToken(TestUser user) {
+        return app.relentless.support.TestApi.googleToken(user);
+    }
+}

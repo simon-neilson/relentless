@@ -41,7 +41,8 @@ class AppRoleGrantsIntegrationTest extends IntegrationTest {
             entry("audit_event", READ_APPEND),
             entry("context_section", FULL),
             entry("context_section_version", READ_APPEND),
-            entry("user_data_key", READ_APPEND),
+            // Copies of data keys are added and removed; only when one was last used changes (FR-KEY-03).
+            entry("data_key_copy", NO_UPDATE),
             entry("coverage_template", FULL),
             entry("coverage_state", FULL),
             entry("day", NO_DELETE),

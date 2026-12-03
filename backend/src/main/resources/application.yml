@@ -151,6 +151,11 @@ relentless:
     local-secret: ""
     # An unwrapped data key stays in memory this long, so a run of requests asks Cloud KMS once.
     data-key-cache: 5m
+  # Your key (SPEC §4.23). Private custody stays off until unlocking works on the phone and the
+  # web and has been tried on real phones (FR-KEY-14).
+  privacy:
+    user-keys:
+      private-offered: ${PRIVATE_CUSTODY_OFFERED:false}
 
   anthropic:
     api-key: ${ANTHROPIC_API_KEY:}

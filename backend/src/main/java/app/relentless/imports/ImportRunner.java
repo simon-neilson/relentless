@@ -2,6 +2,7 @@ package app.relentless.imports;
 
 import app.relentless.ai.AgentEvent;
 import app.relentless.ai.AgentLoop;
+import app.relentless.common.crypto.KeyUnlock;
 import app.relentless.common.web.Problems;
 import app.relentless.imports.ImportsApi.ImportView;
 import app.relentless.progress.ProgressReporter;
@@ -79,7 +80,7 @@ class ImportRunner implements DisposableBean {
         loop.checkCanRun(userId, conversation);
         ImportView queued = imports.queueItemised(userId, id, conversation);
         if (queued.status() == ImportStatus.QUEUED) {
-            background.submit(() -> itemise(userId, id, conversation));
+            background.submit(KeyUnlock.carry(() -> itemise(userId, id, conversation)));
         }
         return queued;
     }
