@@ -3893,6 +3893,7 @@
   "syncQueuedWaiting": "Saved on phone · sends when you're online",
   "syncQueuedBehindQuestion": "Saved on phone · sends after you answer above",
   "syncQueuedSending": "Sending…",
+  "syncQueuedNext": "Goes next",
   "syncQueuedExplain": "This hasn't been sent yet. It's saved on this phone and sends by itself when you're back online. Then the coach logs it at the time you wrote it.",
   "syncQueuedRemove": "Remove it",
   "syncPillOffline": "Offline · {count} on phone",

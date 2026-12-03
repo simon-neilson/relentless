@@ -18,6 +18,32 @@ void main() {
       'POST /api/v1/conversations/${FakeLogBackend.conversationId}/answers';
 
   group('the Log tab (§7.4 Log)', () {
+    testWidgets('the toast after a save never covers the composer', (
+      tester,
+    ) async {
+      final log = await openLog(tester);
+      log.onMessage = (text, screen) => [
+        log.logged([log.food('Latte', kcal: 150)], summary: 'Logged a latte'),
+      ];
+
+      await tester.say('1 latte');
+
+      // The toast itself, inside the snackbar's margin.
+      final toast = tester.getRect(
+        find
+            .descendant(
+              of: find.byType(SnackBar),
+              matching: find.byType(Material),
+            )
+            .first,
+      );
+      final input = tester.getRect(find.byType(TextField).last);
+      expect(toast.bottom, lessThanOrEqualTo(input.top));
+      // Nor the newest message, by the composer.
+      final said = tester.getRect(find.text('1 latte').last);
+      expect(toast.bottom, lessThanOrEqualTo(said.top));
+    });
+
     testWidgets('opens today\'s chat, with a welcome when it\'s empty', (
       tester,
     ) async {
