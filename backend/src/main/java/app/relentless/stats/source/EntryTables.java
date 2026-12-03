@@ -238,7 +238,7 @@ public class EntryTables implements DailyEntries {
         // Workouts a device recorded on its own: their full burn as the device measured it, kept on
         // its record (the total where the device gave one, else its active kcal).
         Query workouts = entityManager.createNativeQuery("""
-                select e.id, e.occurred_on, coalesce(r.total_kcal, r.active_kcal), e.type, e.session_type_id
+                select e.id, e.occurred_on, r.total_kcal, e.type, e.session_type_id, r.active_kcal
                 from {h-schema}activity_entry e
                 join {h-schema}external_ref r on r.entity_id = e.id and r.user_id = e.user_id
                      and r.link = 'own' and r.entity_type = 'activity_entry'
@@ -247,6 +247,7 @@ public class EntryTables implements DailyEntries {
                 """);
         workouts.setParameter("devices", DEVICES);
         for (Object[] row : rows(workouts, userId, from, to)) {
+            row[2] = recordKcal(userId, row[2], row[5]);
             String type = activityType(userId, row[3]);
             if (excluded.contains(uuid(row[0])) || DEVICE_DAY.equals(type)) {
                 continue;
@@ -289,6 +290,15 @@ public class EntryTables implements DailyEntries {
         }
 
         return days;
+    }
+
+    /**
+     * A device workout's burn as its record keeps it, encrypted (SPEC FR-KEY-01): the total where
+     * the device gave one, else its active kcal.
+     */
+    private BigDecimal recordKcal(UUID userId, Object total, Object active) {
+        BigDecimal kcal = sealed.decimal(userId, "external_ref.total_kcal", total);
+        return kcal != null ? kcal : sealed.decimal(userId, "external_ref.active_kcal", active);
     }
 
     private static final String FLOORS = "Floors climbed ";
@@ -608,8 +618,8 @@ public class EntryTables implements DailyEntries {
         // on the session (FR-TRN-14). A device's own workout keeps its burn on its record.
         for (Object[] row : rows("""
                 select e.id, e.description, e.source, e.type, e.occurred_at, e.active_kcal, e.steps,
-                       e.duration_min, coalesce(r.total_kcal, r.active_kcal), w.coach_kcal, w.kcal_source,
-                       w.coach_total_kcal, e.session_type_id, w.watch_kcal
+                       e.duration_min, r.total_kcal, w.coach_kcal, w.kcal_source,
+                       w.coach_total_kcal, e.session_type_id, w.watch_kcal, r.active_kcal
                 from {h-schema}activity_entry e
                 left join {h-schema}workout_session w on w.activity_entry_id = e.id and w.user_id = e.user_id
                 left join {h-schema}external_ref r on r.entity_id = e.id and r.user_id = e.user_id
@@ -626,6 +636,7 @@ public class EntryTables implements DailyEntries {
             row[1] = sealed.text(userId, "activity_entry.description", row[1]);
             row[3] = type;
             openDecimals(userId, "activity_entry", row, 5, List.of("active_kcal", "steps", "duration_min"));
+            row[8] = recordKcal(userId, row[8], row[14]);
             // A gym session's watch figure, else the device record's own.
             Integer watchKcal = sealed.integer(userId, "workout_session.watch_kcal", row[13]);
             if (watchKcal != null) {

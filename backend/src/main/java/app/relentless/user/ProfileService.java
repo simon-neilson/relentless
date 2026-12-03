@@ -1,5 +1,6 @@
 package app.relentless.user;
 
+import app.relentless.common.crypto.SealedValues;
 import app.relentless.common.db.RowLevelSecurity;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
@@ -10,16 +11,18 @@ public class ProfileService {
 
     private final AppUserRepository users;
     private final RowLevelSecurity rowLevelSecurity;
+    private final SealedValues sealed;
 
-    public ProfileService(AppUserRepository users, RowLevelSecurity rowLevelSecurity) {
+    public ProfileService(AppUserRepository users, RowLevelSecurity rowLevelSecurity, SealedValues sealed) {
         this.users = users;
         this.rowLevelSecurity = rowLevelSecurity;
+        this.sealed = sealed;
     }
 
     @Transactional(readOnly = true)
     public ProfileResponse get(UUID userId) {
         rowLevelSecurity.bindUser(userId);
-        return ProfileResponse.from(load(userId));
+        return ProfileResponse.from(load(userId), sealed);
     }
 
     @Transactional
@@ -39,15 +42,15 @@ public class ProfileService {
             user.setWeekStart(request.weekStart());
         }
         if (request.dob() != null) {
-            user.setDob(request.dob());
+            user.setDob(sealed, request.dob());
         }
         if (request.sex() != null) {
-            user.setSex(request.sex());
+            user.setSex(sealed, request.sex());
         }
         if (request.heightCm() != null) {
-            user.setHeightCm(request.heightCm());
+            user.setHeightCm(sealed, request.heightCm());
         }
-        return ProfileResponse.from(users.saveAndFlush(user));
+        return ProfileResponse.from(users.saveAndFlush(user), sealed);
     }
 
     private AppUser load(UUID userId) {

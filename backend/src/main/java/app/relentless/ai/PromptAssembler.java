@@ -1,5 +1,6 @@
 package app.relentless.ai;
 
+import app.relentless.common.crypto.SealedValues;
 import app.relentless.logging.EntriesApi;
 import app.relentless.logging.EntryKind;
 import app.relentless.logging.EntrySource;
@@ -48,12 +49,15 @@ public class PromptAssembler {
     private final ContextSource context;
     private final ObjectProvider<TargetSource> targets;
     private final AppUserRepository users;
+    private final SealedValues sealed;
     private final Map<String, String> instructions = new ConcurrentHashMap<>();
 
-    PromptAssembler(ContextSource context, ObjectProvider<TargetSource> targets, AppUserRepository users) {
+    PromptAssembler(
+            ContextSource context, ObjectProvider<TargetSource> targets, AppUserRepository users, SealedValues sealed) {
         this.context = context;
         this.targets = targets;
         this.users = users;
+        this.sealed = sealed;
     }
 
     /** The system prompt for a task, for callers in a transaction bound to the user. */
@@ -203,19 +207,19 @@ public class PromptAssembler {
                     .append(escape(user.getPreferredName().strip()))
                     .append('\n');
         }
-        if (user.getDob() != null) {
+        if (user.getDob(sealed) != null) {
             p.append("Age: ")
-                    .append(Period.between(user.getDob(), date).getYears())
+                    .append(Period.between(user.getDob(sealed), date).getYears())
                     .append('\n');
         }
-        if (user.getSex() != null) {
+        if (user.getSex(sealed) != null) {
             p.append("Sex: ")
-                    .append(user.getSex().name().toLowerCase(Locale.ROOT))
+                    .append(user.getSex(sealed).name().toLowerCase(Locale.ROOT))
                     .append('\n');
         }
-        if (user.getHeightCm() != null) {
+        if (user.getHeightCm(sealed) != null) {
             p.append("Height: ")
-                    .append(user.getHeightCm().stripTrailingZeros().toPlainString())
+                    .append(user.getHeightCm(sealed).stripTrailingZeros().toPlainString())
                     .append(" cm\n");
         }
         p.append("Units: ")

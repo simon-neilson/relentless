@@ -1,5 +1,6 @@
 package app.relentless.goals;
 
+import app.relentless.common.crypto.SealedValues;
 import app.relentless.common.db.RowLevelSecurity;
 import app.relentless.context.targets.StatsTargets;
 import app.relentless.context.targets.TargetService;
@@ -59,7 +60,13 @@ public class TodayLayouts {
 
     static final List<String> VITALS_TILES = List.of("sleep.duration", "heart.resting");
 
+    /** The saved layout is encrypted with the person's key (SPEC FR-KEY-01). */
+    static final String CARDS = "today_layout.cards";
+
+    static final String METRICS = "today_layout.metrics";
+
     private final JdbcTemplate jdbc;
+    private final SealedValues sealed;
     private final RowLevelSecurity rowLevelSecurity;
     private final JsonMapper json;
     private final EntryService entries;
@@ -68,12 +75,14 @@ public class TodayLayouts {
 
     TodayLayouts(
             JdbcTemplate jdbc,
+            SealedValues sealed,
             RowLevelSecurity rowLevelSecurity,
             JsonMapper json,
             EntryService entries,
             TargetService targets,
             SettingsService settings) {
         this.jdbc = jdbc;
+        this.sealed = sealed;
         this.rowLevelSecurity = rowLevelSecurity;
         this.json = json;
         this.entries = entries;
@@ -141,24 +150,28 @@ public class TodayLayouts {
                 : List.copyOf(new LinkedHashSet<>(layout.metrics()));
         jdbc.update(
                 """
-                insert into today_layout (user_id, cards, metrics) values (?, ?::jsonb, ?::jsonb)
+                insert into today_layout (user_id, cards, metrics) values (?, ?, ?)
                 on conflict (user_id) do update
                     set cards = excluded.cards, metrics = excluded.metrics, updated_at = now()
-                """, userId, json.writeValueAsString(cards), metrics == null ? null : json.writeValueAsString(metrics));
+                """,
+                userId,
+                sealed.seal(userId, CARDS, json.writeValueAsString(cards)),
+                metrics == null ? null : sealed.seal(userId, METRICS, json.writeValueAsString(metrics)));
         return resolve(cards, metrics, foodInUse(userId));
     }
 
     private record Stored(List<TodayCard> cards, List<String> metrics) {}
 
     private Stored stored(UUID userId) {
-        List<Map<String, Object>> rows = jdbc.queryForList(
-                "select cards::text as cards, metrics::text as metrics from today_layout where user_id = ?", userId);
+        List<Map<String, Object>> rows =
+                jdbc.queryForList("select cards, metrics from today_layout where user_id = ?", userId);
         if (rows.isEmpty()) {
             return new Stored(List.of(), null);
         }
         Map<String, Object> row = rows.getFirst();
-        List<TodayCard> cards = json.readValue((String) row.get("cards"), new TypeReference<List<TodayCard>>() {});
-        String metrics = (String) row.get("metrics");
+        List<TodayCard> cards =
+                json.readValue(sealed.text(userId, CARDS, row.get("cards")), new TypeReference<List<TodayCard>>() {});
+        String metrics = sealed.text(userId, METRICS, row.get("metrics"));
         return new Stored(
                 cards, metrics == null ? null : json.readValue(metrics, new TypeReference<List<String>>() {}));
     }

@@ -96,6 +96,11 @@ class SealedEntriesIntegrationTest extends IntegrationTest {
                 .update(
                         "insert into app.hr_sample (user_id, at, bpm) values (?, now(), decode('00', 'hex') || convert_to('61', 'UTF8'))",
                         user.id());
+        // The profile's height, kept on the account's own row.
+        ownerJdbc()
+                .update(
+                        "update app.app_user set height_cm = decode('00', 'hex') || convert_to('170.0', 'UTF8') where id = ?",
+                        user.id());
         // And the history's state of it, which the app may change only to encrypt.
         ownerJdbc()
                 .update(
@@ -120,6 +125,9 @@ class SealedEntriesIntegrationTest extends IntegrationTest {
         byte[] bpm =
                 ownerJdbc().queryForObject("select bpm from app.hr_sample where user_id = ?", byte[].class, user.id());
         assertThat(bpm[0]).isEqualTo((byte) 1);
+        byte[] height =
+                ownerJdbc().queryForObject("select height_cm from app.app_user where id = ?", byte[].class, user.id());
+        assertThat(height[0]).isEqualTo((byte) 1);
         day = api.body(api.get("/api/v1/days/" + DAY, user.accessToken()));
         assertThat(day.get("totals").get("kcal").decimalValue()).isEqualByComparingTo("90");
     }
