@@ -24,7 +24,7 @@ class GoalWeeksTest {
     private static GoalsService.Prepared prepared(Spec spec, TreeMap<LocalDate, Double> values, boolean habit) {
         Days days = new Days(values, TODAY, DayOfWeek.MONDAY, new TreeSet<>(values.keySet()));
         return new GoalsService.Prepared(
-                null, null, habit, habit ? null : "activity.steps", true, false, STARTED, spec, days, null);
+                null, null, habit, habit ? null : "activity.steps", true, false, STARTED, spec, days);
     }
 
     private static GoalWeek week(GoalsService.Prepared p) {
@@ -63,6 +63,7 @@ class GoalWeeksTest {
                 false,
                 java.util.List.of(),
                 null,
+                java.util.List.of(),
                 null);
         return GoalWeeks.of(p, progress, MONDAY);
     }
@@ -166,11 +167,11 @@ class GoalWeeksTest {
         }
         Days days = new Days(values, TODAY, DayOfWeek.MONDAY);
         var p = new GoalsService.Prepared(
-                null, null, false, "activity.steps", true, false, MONDAY.minusWeeks(2), spec, days, null);
+                null, null, false, "activity.steps", true, false, MONDAY.minusWeeks(2), spec, days);
         assertThat(week(p).bestWeek()).isTrue();
 
         var oneWeek = new GoalsService.Prepared(
-                null, null, false, "activity.steps", true, false, MONDAY.minusWeeks(1), spec, days, null);
+                null, null, false, "activity.steps", true, false, MONDAY.minusWeeks(1), spec, days);
         assertThat(week(oneWeek).bestWeek()).isFalse();
     }
 

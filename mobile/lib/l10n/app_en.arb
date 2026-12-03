@@ -5458,6 +5458,10 @@
   "@goalPace": {
     "description": "Opened goal: where a weekly goal should be by now."
   },
+  "goalJudgedTo": "Judged to",
+  "@goalJudgedTo": {
+    "description": "Opened goal: the last day its figures are complete for, such as the last day every bank account is loaded (FR-MON-09). The date follows."
+  },
   "goalLastDays": "Last {count} days",
   "@goalLastDays": {
     "description": "Opened goal: the label for the dots of the days before.",

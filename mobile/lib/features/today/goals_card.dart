@@ -737,9 +737,26 @@ class GoalDetail extends StatelessWidget {
     ...switch (goal.cadence) {
       GoalProgressCadence.byDate => _byDateRows(l10n, goal),
       _ when _ongoingLevel(goal) => _ongoingRows(l10n, goal),
-      GoalProgressCadence.weekly => _weeklyRows(l10n, goal),
+      GoalProgressCadence.weekly ||
+      GoalProgressCadence.monthly => _weeklyRows(l10n, goal),
       _ => const <(String, String)>[],
     },
+    if (goal.judgedTo != null) (l10n.goalJudgedTo, _date(goal.judgedTo)),
+    // A goal made of several, such as a budget's limits (FR-MON-11).
+    for (final part in goal.parts ?? const <GoalPart>[])
+      (
+        part.name ?? '',
+        [
+          '${goalAmount(part.value, goal.unit ?? '')} '
+              '${l10n.goalFigureOf(_amount(goal, part.target))}',
+          goalStatusLabel(
+            l10n,
+            part.status == null
+                ? null
+                : GoalProgressStatus.fromJson(part.status!.value),
+          ),
+        ].join(' · '),
+      ),
   ];
 
   /// The goal in words, less its name, which the row already shows.

@@ -105,11 +105,11 @@ class SessionBurnsIntegrationTest extends IntegrationTest {
         java.util.UUID type = java.util.UUID.randomUUID();
         ownerJdbc().update("""
                 insert into app.session_category (id, user_id, key, name, burns_energy, exercise)
-                values (?, ?, 'glimmering', 'Glimmering', false, false)
+                values (?, ?, 'glimmering', decode('00', 'hex') || convert_to('Glimmering', 'UTF8'), false, false)
                 """, category, f.user.id());
         ownerJdbc().update("""
                 insert into app.session_type (id, user_id, category_id, key, name)
-                values (?, ?, ?, 'twinkle', 'Twinkle')
+                values (?, ?, ?, 'twinkle', decode('00', 'hex') || convert_to('Twinkle', 'UTF8'))
                 """, type, f.user.id(), category);
         SessionLog log = new SessionLog(f);
         JsonNode workout = log.start(push, 1, now.minus(Duration.ofMinutes(60)));

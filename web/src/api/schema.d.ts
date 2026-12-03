@@ -3161,6 +3161,65 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/money/budgets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Your budgets and their limits */
+        get: operations["getMoneyBudgets"];
+        put?: never;
+        /**
+         * Add a budget
+         * @description One goal, at most the sum of its limits each money month or week, judged on pace like any goal. Goals shows a line for each limit. It counts once toward how many goals you keep.
+         */
+        post: operations["createMoneyBudget"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/money/budgets/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A budget and its limits */
+        get: operations["getMoneyBudget"];
+        put?: never;
+        post?: never;
+        /** Remove a budget and its goal */
+        delete: operations["deleteMoneyBudget"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/money/budgets/{id}/limits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Change a budget's limits
+         * @description All of them, in order. The goal's target moves to their sum, as a new version of the goal.
+         */
+        put: operations["putMoneyBudgetLimits"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/money/categories": {
         parameters: {
             query?: never;
@@ -6991,6 +7050,20 @@ export interface components {
             goal?: components["schemas"]["GoalProgress"];
             moving?: components["schemas"]["MovingFigure"][];
         };
+        GoalPart: {
+            /** Format: double */
+            expected?: number | null;
+            metric?: string;
+            name?: string;
+            /** Format: double */
+            progress?: number;
+            /** @enum {string} */
+            status?: "DONE" | "ON_TRACK" | "BEHIND" | "OFF_TRACK" | "TO_GO" | "TOO_EARLY" | "NO_DATA" | "PAUSED";
+            /** Format: double */
+            target?: number;
+            /** Format: double */
+            value?: number | null;
+        };
         GoalPlace: {
             /** Format: uuid */
             id: string;
@@ -7020,6 +7093,7 @@ export interface components {
             name?: string;
             /** Format: double */
             neededPerWeek?: number | null;
+            parts?: components["schemas"]["GoalPart"][];
             /** Format: date */
             pausedOn?: string | null;
             /** Format: date */
@@ -7797,6 +7871,36 @@ export interface components {
             changed?: number;
             /** Format: uuid */
             changesetId?: string | null;
+        };
+        MoneyBudgetLimitView: {
+            /** Format: uuid */
+            categoryId?: string | null;
+            /** Format: int64 */
+            limitCents?: number;
+        };
+        MoneyBudgetLimitsRequest: {
+            limits: components["schemas"]["MoneyBudgetLimitView"][];
+        };
+        MoneyBudgetRequest: {
+            /** @enum {string|null} */
+            cadence?: "DAILY" | "WEEKLY" | "MONTHLY" | "BY_DATE" | "ONGOING" | null;
+            limits: components["schemas"]["MoneyBudgetLimitView"][];
+            name: string;
+            /** Format: uuid */
+            sectionId: string;
+        };
+        MoneyBudgetView: {
+            /** Format: uuid */
+            id?: string;
+            limits?: components["schemas"]["MoneyBudgetLimitView"][];
+            metric?: string;
+            /** Format: uuid */
+            targetId?: string;
+            /** Format: int64 */
+            totalCents?: number;
+        };
+        MoneyBudgetsResponse: {
+            budgets?: components["schemas"]["MoneyBudgetView"][];
         };
         MoneyCategoriesResponse: {
             categories?: components["schemas"]["MoneyCategoryView"][];
@@ -14836,6 +14940,118 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MoneyAccountView"];
+                };
+            };
+        };
+    };
+    getMoneyBudgets: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MoneyBudgetsResponse"];
+                };
+            };
+        };
+    };
+    createMoneyBudget: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MoneyBudgetRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MoneyBudgetView"];
+                };
+            };
+        };
+    };
+    getMoneyBudget: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MoneyBudgetView"];
+                };
+            };
+        };
+    };
+    deleteMoneyBudget: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    putMoneyBudgetLimits: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MoneyBudgetLimitsRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MoneyBudgetView"];
                 };
             };
         };

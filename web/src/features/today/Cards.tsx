@@ -234,6 +234,22 @@ function GoalRow({ goal, date }: { goal: GoalProgress; date: string }) {
           label={`${goal.name}: ${Math.round(Math.min(1, Math.max(0, goal.progress ?? 0)) * 100)}%`}
         />
       )}
+      {!habit && (goal.parts?.length ?? 0) > 0 && (
+        // A goal made of several, such as a budget's limits (FR-MON-11).
+        <ul className={styles.goalParts}>
+          {goal.parts?.map((part) => (
+            <li key={part.metric}>
+              <span>{part.name}</span>
+              <span>
+                {goalAmount(part.value, unit)} <small>/ {goalAmount(part.target, unit)}</small>
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {goal.judgedTo && (
+        <p className="muted">Judged to {judgedDay.format(new Date(`${goal.judgedTo}T00:00:00`))}</p>
+      )}
       <div className={styles.goalMeta}>
         <StatusChip tone={tone} severity={goal.severity ?? 0}>
           {status}
@@ -248,6 +264,9 @@ function GoalRow({ goal, date }: { goal: GoalProgress; date: string }) {
     </li>
   );
 }
+
+/** The last day a goal's figures are complete for (FR-MON-09), such as "24 Nov". */
+const judgedDay = new Intl.DateTimeFormat('en-AU', { day: 'numeric', month: 'short' });
 
 function HabitTick({ id, date, ticked, name }: { id: string; date: string; ticked: boolean; name: string }) {
   const client = useQueryClient();
