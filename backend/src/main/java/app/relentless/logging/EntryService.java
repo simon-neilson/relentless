@@ -958,11 +958,7 @@ public class EntryService {
         Optional<SessionRegistry.Type> type = DEVICE_DAY.equals(s.type())
                 ? Optional.empty()
                 : context.sessions()
-                        .resolve(
-                                e.sessionTypeId(),
-                                s.type(),
-                                s.source() == EntrySource.HEALTH_CONNECT,
-                                s.source() == EntrySource.WORKOUT);
+                        .resolve(e.sessionTypeId(), s.type(), s.source().isDevice(), s.source() == EntrySource.WORKOUT);
         boolean burns = type.map(SessionRegistry.Type::burns).orElse(true);
         return new EntriesApi.ActivityView(
                 s.type(),
@@ -1068,7 +1064,7 @@ public class EntryService {
         return switch (source) {
             case CHAT, PHOTO -> Provenance.ESTIMATED;
             case BACKFILL, ESTIMATE -> Provenance.RECONSTRUCTED;
-            case FORM, IMPORT, HEALTH_CONNECT, WORKOUT, SOURCE -> Provenance.PRECISE;
+            case FORM, IMPORT, HEALTH_CONNECT, APPLE_HEALTH, WORKOUT, SOURCE -> Provenance.PRECISE;
         };
     }
 

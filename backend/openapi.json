@@ -5791,6 +5791,7 @@
               "BACKFILL",
               "ESTIMATE",
               "HEALTH_CONNECT",
+              "APPLE_HEALTH",
               "WORKOUT",
               "SOURCE"
             ],
@@ -15687,6 +15688,14 @@
         },
         "type": "object"
       },
+      "SyncHub": {
+        "description": "A phone's health hub (FR-DEV-12)",
+        "enum": [
+          "HEALTH_CONNECT",
+          "APPLE_HEALTH"
+        ],
+        "type": "string"
+      },
       "SyncStatus": {
         "properties": {
           "backgroundIntervalMinutes": {
@@ -15700,6 +15709,9 @@
           "hrRawRetentionDays": {
             "format": "int32",
             "type": "integer"
+          },
+          "hub": {
+            "$ref": "#/components/schemas/SyncHub"
           },
           "lastSyncedAt": {
             "format": "date-time",
@@ -26871,7 +26883,7 @@
     },
     "/api/v1/sync/daily": {
       "get": {
-        "description": "Daily summaries from Health Connect, never raw samples: the sleep that ended each day, with its stages, the day's heart rate, and steps hour by hour. Days with none are left out. At most a year.",
+        "description": "Daily summaries from the phone's health hubs, never raw samples: the sleep that ended each day, with its stages, the day's heart rate, and steps hour by hour. Days with none are left out. At most a year.",
         "operationId": "getDeviceDailySummaries",
         "parameters": [
           {
@@ -26974,10 +26986,84 @@
         ]
       }
     },
+    "/api/v1/sync/healthkit": {
+      "delete": {
+        "description": "Forgets where Apple Health's syncing had got to; Health Connect is left as it is. With deleteData=true, also deletes everything Apple Health brought in; a day both hubs sent keeps Health Connect's figures, and measurements logged by hand are kept.",
+        "operationId": "disconnectAppleHealth",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "deleteData",
+            "required": false,
+            "schema": {
+              "default": false,
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DisconnectResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Disconnect Apple Health",
+        "tags": [
+          "Device sync"
+        ]
+      },
+      "post": {
+        "description": "As for Health Connect, with Apple Health's own ids and sync state (FR-DEV-11): a sample's UUID is its id. Where both hubs send the same day, each figure is the larger of the two (FR-DEV-12). Needs health-data consent.",
+        "operationId": "syncAppleHealth",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SyncBatchRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncBatchResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Send a batch of Apple Health records",
+        "tags": [
+          "Device sync"
+        ]
+      }
+    },
     "/api/v1/sync/ignored": {
       "post": {
         "description": "Stops warning about types that have stopped arriving (STALE), for example from a watch that isn't worn. Each stays ignored only until newer data of it arrives, then it's tracked as usual. Types that aren't stale are left as they are.",
         "operationId": "ignoreQuietTypes",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "hub",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/SyncHub",
+              "default": "HEALTH_CONNECT"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -27017,6 +27103,15 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "in": "query",
+            "name": "hub",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/SyncHub",
+              "default": "HEALTH_CONNECT"
+            }
           }
         ],
         "responses": {
@@ -27039,8 +27134,18 @@
     },
     "/api/v1/sync/status": {
       "get": {
-        "description": "Each data type from the registry, whether it's on, when it last synced and arrived, counts, errors and the changes token to read from next.",
+        "description": "Each data type the hub reads, whether it's on, when it last synced and arrived, counts, errors and the changes token to read from next. Without a hub, the one synced most recently.",
         "operationId": "getSyncStatus",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "hub",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/SyncHub"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {
@@ -27069,6 +27174,15 @@
             "required": true,
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "hub",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/SyncHub",
+              "default": "HEALTH_CONNECT"
             }
           }
         ],

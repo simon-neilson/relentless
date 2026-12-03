@@ -14,6 +14,9 @@ interface SleepSessionRepository extends JpaRepository<SleepSession, UUID> {
 
     List<SleepSession> findByUserIdOrderByStartAtAsc(UUID userId);
 
+    /** One hub's sleep: {@code source} is {@link Hub#id()}. */
+    List<SleepSession> findByUserIdAndSourceOrderByStartAtAsc(UUID userId, String source);
+
     List<SleepSession> findByUserIdAndOccurredOnBetweenOrderByStartAtAsc(UUID userId, LocalDate from, LocalDate to);
 
     @Modifying

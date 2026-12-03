@@ -11,14 +11,12 @@ import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 
 /**
- * The dedupe key for one synced record (FR-DEV-04): its Health Connect id, what it became, and the
- * version last seen, so syncing again never makes a duplicate and an unchanged record is skipped.
+ * The dedupe key for one synced record (FR-DEV-04): its id in its hub or connected source, what it
+ * became, and the version last seen, so syncing again never makes a duplicate and an unchanged record is skipped.
  */
 @Entity
 @Table(name = "external_ref")
 public class ExternalRef extends AbstractEntity {
-
-    static final String HEALTH_CONNECT = "health_connect";
 
     @Column(nullable = false)
     private UUID userId;
@@ -63,11 +61,10 @@ public class ExternalRef extends AbstractEntity {
 
     protected ExternalRef() {}
 
-    ExternalRef(UUID userId, String recordType, String externalId) {
-        this(userId, HEALTH_CONNECT, recordType, externalId);
-    }
-
-    /** A record from a connected source (SPEC §4.21), keyed by the source's own id for it. */
+    /**
+     * A record from a hub ({@link Hub#id()}) or a connected source (SPEC §4.21), keyed by its own id
+     * there.
+     */
     ExternalRef(UUID userId, String source, String recordType, String externalId) {
         super(UUID.randomUUID());
         this.userId = userId;

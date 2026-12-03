@@ -10,7 +10,7 @@
 # where), how, timing (when) and equipment, and optionally a purpose: what it's for, so two types at
 # different sites (waist at navel and waist at midpoint) can't be mixed up (FR-MEAS-01).
 
-version: 3
+version: 4
 
 types:
   - key: weight
@@ -168,6 +168,17 @@ types:
       how: As the device measures it
       timing: Overnight or on waking
       equipment: The same watch or strap each time
+
+  - key: hrv_sdnn
+    label: Heart rate variability (SDNN)
+    unit: ms
+    kind: NUMBER
+    purpose: Apple Watch measures SDNN, a different measure from RMSSD, so the two are never compared
+    definition:
+      what: Heart rate variability (SDNN)
+      how: As the device measures it
+      timing: Overnight or on waking
+      equipment: The same watch each time
 
   - key: spo2
     label: SpO2

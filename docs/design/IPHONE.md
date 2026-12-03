@@ -1,6 +1,6 @@
 # iPhone support: design
 
-- Status: agreed, 2 December 2026 (D32 to D34, SPEC §14). There's no test iPhone yet, so only the server slices (2 and 3) and the unsigned CI build (part of 1) can go ahead; the rest waits for one. On 3 December the owner also held the app slices until the Android visual lift is done. Built: slice 2's server side (`/auth/apple`, linking, revoking on deletion).
+- Status: agreed, 2 December 2026 (D32 to D34, SPEC §14). There's no test iPhone yet, so only the server slices (2 and 3) and the unsigned CI build (part of 1) can go ahead; the rest waits for one. On 3 December the owner also held the app slices until the Android visual lift is done. Built: slice 2's server side (`/auth/apple`, linking, revoking on deletion) and slice 3 (Apple Health as a hub on the server).
 - Spec: §4.20 (FR-IOS-01 to FR-IOS-11), FR-DEV-11, FR-DEV-12, FR-ACC-01, FR-PHOTO-09, §8.2, §8.4, §8.5, §11.3, §11.4, §12, M10 in §13.
 - Shared with the web client: one API. The web client's design adds `X-Relentless-Client` and `/me/sessions` (§8.5); the iPhone app sends `ios/<version>` and lists its sessions there. Neither client has an endpoint of its own except sign-in.
 
@@ -66,9 +66,10 @@ Details that matter:
 The API and tables are already neutral about where a record came from, except that the source is hard-coded as Health Connect. The changes:
 
 - `POST /sync/{hub}` and `DELETE /sync/{hub}`, with `hub` = `health-connect` or `healthkit`. The old paths are the `health-connect` hub, so phones on older builds keep working. Same request body: `SyncBatchRequest` is already in ids, versions, origins and tokens.
-- `ExternalRef.source` takes the hub. `health_sync_state` gains a `hub` column (default `health_connect`), in its key.
+- The status, type switches and ignored types take `?hub=HEALTH_CONNECT|APPLE_HEALTH` (default Health Connect; the status without one shows the hub synced most recently). The status says which hub it is, and each type's `record` is that hub's own name for it. Counts and sources still cover both hubs, as FR-DEV-12 asks.
+- `ExternalRef.source` takes the hub, and so does `sleep_session.source`. `health_sync_state` gains a `hub` column (default `health_connect`), in its key.
 - `EntrySource` gains `APPLE_HEALTH`, and every `== HEALTH_CONNECT` test (about eight: `EntryTables`, `OverrideService`, `LoggedEntries`, `BodyPhotoService`, `ChangeMeta`, `EntryService`) becomes `source.isDevice()`, so the engine treats both alike.
-- **Daily totals across hubs** (FR-DEV-12). Each hub's day totals are kept as its own device-day entry. The day's figure for each metric is the larger of the hubs', with the hours of the hub that won. One phone of each kind is rare, but this keeps the rule true when it happens.
+- **Daily totals across hubs** (FR-DEV-12). The day keeps its one device-day entry, so the engine and every screen are unchanged. Each hub's own totals are kept beside it in `device_day_hub` (sealed with the person's key), and the entry's figure for each metric is the larger of the hubs', with the hours of the hub whose steps won. Each hub's daily-total refs point at the same entry. A day synced before this has no `device_day_hub` row, so its figures are read back from its refs' versions. Disconnecting one hub with its data deleted works the shared days out again from the other hub alone; heart rate and hourly steps are per person, so they go only when no other hub is in use.
 - Readings and sessions need nothing new: the 30-minute larger-wins and longer-session rules already compare by app, and a HealthKit app is just another app.
 
 ## 4. Background sync
