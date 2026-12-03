@@ -1,5 +1,6 @@
 package app.relentless.common.crypto;
 
+import app.relentless.common.demo.DemoUsers;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
@@ -20,7 +21,9 @@ import org.springframework.stereotype.Service;
  * So the database, or a backup of it, can't read these fields by itself.
  *
  * <p>Each value is bound to its user and to a field name. Moved to another user's row, or to
- * another column, it no longer decrypts.
+ * another column, it no longer decrypts. Demo accounts are the exception: they share one key, and
+ * their values are bound to "demo" rather than the account, so a demo account can be copied
+ * ({@link DemoKeyring}).
  *
  * <p>Call both methods inside a transaction already bound to the user (see {@link
  * app.relentless.common.db.RowLevelSecurity}).
@@ -38,10 +41,14 @@ public class FieldCipher {
     private static final int TAG_BITS = 128;
 
     private final DataKeys dataKeys;
+    private final DemoKeyring demoKeyring;
+    private final DemoUsers demoUsers;
     private final SecureRandom random = new SecureRandom();
 
-    FieldCipher(DataKeys dataKeys) {
+    FieldCipher(DataKeys dataKeys, DemoKeyring demoKeyring, DemoUsers demoUsers) {
         this.dataKeys = dataKeys;
+        this.demoKeyring = demoKeyring;
+        this.demoUsers = demoUsers;
     }
 
     /**
@@ -53,7 +60,7 @@ public class FieldCipher {
         byte[] nonce = new byte[NONCE_BYTES];
         random.nextBytes(nonce);
         try {
-            Cipher cipher = cipher(Cipher.ENCRYPT_MODE, dataKeys.forUser(userId), nonce, userId, field);
+            Cipher cipher = cipher(Cipher.ENCRYPT_MODE, keyFor(userId), nonce, owner(userId), field);
             byte[] ciphertext = cipher.doFinal(plaintext.getBytes(StandardCharsets.UTF_8));
             ByteBuffer stored = ByteBuffer.allocate(nonce.length + ciphertext.length)
                     .put(nonce)
@@ -79,7 +86,7 @@ public class FieldCipher {
             byte[] ciphertext = new byte[buffer.remaining()];
             buffer.get(ciphertext);
 
-            Cipher cipher = cipher(Cipher.DECRYPT_MODE, dataKeys.forUser(userId), nonce, userId, field);
+            Cipher cipher = cipher(Cipher.DECRYPT_MODE, keyFor(userId), nonce, owner(userId), field);
             return new String(cipher.doFinal(ciphertext), StandardCharsets.UTF_8);
         } catch (KeyLockedException e) {
             // Not a bad value: the account is Private and this request didn't unlock it (FR-KEY-04).
@@ -98,7 +105,7 @@ public class FieldCipher {
         byte[] nonce = new byte[NONCE_BYTES];
         random.nextBytes(nonce);
         try {
-            Cipher cipher = cipher(Cipher.ENCRYPT_MODE, dataKeys.forUser(userId), nonce, userId, field);
+            Cipher cipher = cipher(Cipher.ENCRYPT_MODE, keyFor(userId), nonce, owner(userId), field);
             byte[] ciphertext = cipher.doFinal(plaintext);
             if (ciphertext.length > Integer.MAX_VALUE - 1 - NONCE_BYTES) {
                 throw new IllegalArgumentException("Too large to encrypt: " + field);
@@ -127,7 +134,7 @@ public class FieldCipher {
             buffer.get(nonce);
             byte[] ciphertext = new byte[buffer.remaining()];
             buffer.get(ciphertext);
-            Cipher cipher = cipher(Cipher.DECRYPT_MODE, dataKeys.forUser(userId), nonce, userId, field);
+            Cipher cipher = cipher(Cipher.DECRYPT_MODE, keyFor(userId), nonce, owner(userId), field);
             return cipher.doFinal(ciphertext);
         } catch (KeyLockedException e) {
             // Not a bad value: the account is Private and this request didn't unlock it (FR-KEY-04).
@@ -137,12 +144,20 @@ public class FieldCipher {
         }
     }
 
-    private static Cipher cipher(int mode, SecretKey key, byte[] nonce, UUID userId, String field)
+    private SecretKey keyFor(UUID userId) {
+        return demoUsers.isDemo(userId) ? demoKeyring.key() : dataKeys.forUser(userId);
+    }
+
+    private String owner(UUID userId) {
+        return demoUsers.isDemo(userId) ? DemoKeyring.OWNER : userId.toString();
+    }
+
+    private static Cipher cipher(int mode, SecretKey key, byte[] nonce, String owner, String field)
             throws GeneralSecurityException {
         Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
         cipher.init(mode, key, new GCMParameterSpec(TAG_BITS, nonce));
         // Checked on decryption but not stored: ties the value to its user and field.
-        cipher.updateAAD((userId + "|" + field).getBytes(StandardCharsets.UTF_8));
+        cipher.updateAAD((owner + "|" + field).getBytes(StandardCharsets.UTF_8));
         return cipher;
     }
 }

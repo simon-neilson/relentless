@@ -7,6 +7,9 @@ import 'profile_response_week_start.dart';
 class ProfileResponse {
   const ProfileResponse({
     this.createdAt,
+
+    /// A shared demo account of made-up data (FR-ACC-12)
+    this.demo,
     this.dob,
     this.email,
     this.heightCm,
@@ -25,6 +28,7 @@ class ProfileResponse {
     createdAt: json.containsKey("createdAt")
         ? DateTime.parse(json["createdAt"] as String).toUtc()
         : null,
+    demo: json.containsKey("demo") ? json["demo"] as bool : null,
     dob: json.containsKey("dob") ? json["dob"] as String? : null,
     email: json.containsKey("email") ? json["email"] as String : null,
     heightCm: json.containsKey("heightCm") ? json["heightCm"] as num? : null,
@@ -52,6 +56,9 @@ class ProfileResponse {
 
   final DateTime? createdAt;
 
+  /// A shared demo account of made-up data (FR-ACC-12)
+  final bool? demo;
+
   final String? dob;
 
   final String? email;
@@ -72,6 +79,7 @@ class ProfileResponse {
 
   static const _knownKeys = <String>{
     "createdAt",
+    "demo",
     "dob",
     "email",
     "heightCm",
@@ -90,6 +98,7 @@ class ProfileResponse {
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     if (this.createdAt != null)
       "createdAt": this.createdAt?.toUtc().toIso8601String(),
+    if (this.demo != null) "demo": this.demo,
     if (this.dob != null) "dob": this.dob,
     if (this.email != null) "email": this.email,
     if (this.heightCm != null) "heightCm": this.heightCm,

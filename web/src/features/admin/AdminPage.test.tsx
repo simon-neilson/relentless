@@ -249,6 +249,32 @@ describe('admin formats', () => {
     expect(sinceText('2026-12-02', new Date(2026, 11, 2))).toBe('Today');
   });
 
+  it('lists the demo profiles and saves one as a new profile', async () => {
+    const demo = {
+      id: 'p1',
+      name: 'Made-up person',
+      summary: 'Wears a watch',
+      builtIn: true,
+      opened: true,
+      fedUntil: '2026-12-02T09:00:00Z',
+      fedBy: 'Made-up person',
+      createdAt: '2026-12-01T00:00:00Z',
+    };
+    await open('/admin?view=demo', true, {
+      'GET /api/v1/admin/demo-profiles': () => ({ enabled: true, profiles: [demo] }),
+      'POST /api/v1/admin/demo-profiles/:id/copy': () => ({ ...demo, id: 'p2', builtIn: false }),
+    });
+
+    expect(await screen.findByText('Made-up person')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Save as a new profile' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Save as new' }));
+
+    await waitFor(() => expect(server.to('POST /api/v1/admin/demo-profiles/p1/copy')).toHaveLength(1));
+    expect(server.to('POST /api/v1/admin/demo-profiles/p1/copy')[0]?.body).toMatchObject({
+      name: 'Made-up person, saved',
+    });
+  });
+
   it('quotes CSV cells that need it', () => {
     expect(
       tableText(

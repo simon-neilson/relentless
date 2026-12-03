@@ -39,6 +39,11 @@ class AuthLookup {
                 jdbc.queryForObject("select app.auth_user_id_by_refresh_token(?)", UUID.class, (Object) tokenHash));
     }
 
+    /** The account an active session belongs to; empty once it has ended. */
+    Optional<UUID> sessionUser(UUID sessionId) {
+        return Optional.ofNullable(jdbc.queryForObject("select app.auth_session_user(?)", UUID.class, sessionId));
+    }
+
     boolean isSessionActive(UUID sessionId) {
         return Boolean.TRUE.equals(jdbc.queryForObject("select app.auth_session_active(?)", Boolean.class, sessionId));
     }

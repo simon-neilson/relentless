@@ -430,6 +430,18 @@
         },
         "type": "object"
       },
+      "AdminAiDemoUse": {
+        "properties": {
+          "calls": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "costAud": {
+            "type": "number"
+          }
+        },
+        "type": "object"
+      },
       "AdminAiFigures": {
         "properties": {
           "cacheReadTokens": {
@@ -532,6 +544,9 @@
           "costPerPersonMonthAud": {
             "type": "number"
           },
+          "demo": {
+            "$ref": "#/components/schemas/AdminAiDemoUse"
+          },
           "from": {
             "format": "date",
             "type": "string"
@@ -596,6 +611,76 @@
           "day": {
             "format": "date",
             "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "AdminDemoProfile": {
+        "properties": {
+          "builtIn": {
+            "type": "boolean"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "fedBy": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "fedUntil": {
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "opened": {
+            "type": "boolean"
+          },
+          "summary": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "AdminDemoProfileRequest": {
+        "properties": {
+          "name": {
+            "maxLength": 60,
+            "minLength": 0,
+            "type": "string"
+          },
+          "summary": {
+            "maxLength": 200,
+            "minLength": 0,
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "type": "object"
+      },
+      "AdminDemoProfilesResponse": {
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "profiles": {
+            "items": {
+              "$ref": "#/components/schemas/AdminDemoProfile"
+            },
+            "type": "array"
           }
         },
         "type": "object"
@@ -5158,6 +5243,52 @@
         },
         "required": [
           "externalId"
+        ],
+        "type": "object"
+      },
+      "DemoProfileOption": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "summary": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "DemoProfilesResponse": {
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "profiles": {
+            "items": {
+              "$ref": "#/components/schemas/DemoProfileOption"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "DemoSignInRequest": {
+        "properties": {
+          "profileId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "timezone": {
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "profileId",
+          "timezone"
         ],
         "type": "object"
       },
@@ -10484,6 +10615,69 @@
         },
         "type": "object"
       },
+      "MetricNormal": {
+        "properties": {
+          "days": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "high": {
+            "format": "double",
+            "type": "number"
+          },
+          "highest": {
+            "format": "double",
+            "type": "number"
+          },
+          "label": {
+            "type": "string"
+          },
+          "low": {
+            "format": "double",
+            "type": "number"
+          },
+          "lowest": {
+            "format": "double",
+            "type": "number"
+          },
+          "median": {
+            "format": "double",
+            "type": "number"
+          },
+          "metric": {
+            "type": "string"
+          },
+          "unit": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "value": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "MetricNormals": {
+        "properties": {
+          "date": {
+            "format": "date",
+            "type": "string"
+          },
+          "normals": {
+            "items": {
+              "$ref": "#/components/schemas/MetricNormal"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
       "MetricsWithData": {
         "properties": {
           "metrics": {
@@ -12720,6 +12914,10 @@
           "createdAt": {
             "format": "date-time",
             "type": "string"
+          },
+          "demo": {
+            "description": "A shared demo account of made-up data (FR-ACC-12)",
+            "type": "boolean"
           },
           "dob": {
             "format": "date",
@@ -18093,6 +18291,26 @@
         },
         "type": "object"
       },
+      "WebDemoSignInRequest": {
+        "properties": {
+          "profileId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "sharedComputer": {
+            "type": "boolean"
+          },
+          "timezone": {
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "profileId",
+          "timezone"
+        ],
+        "type": "object"
+      },
       "WebSignInRequest": {
         "properties": {
           "idToken": {
@@ -18609,6 +18827,171 @@
         ]
       }
     },
+    "/api/v1/admin/demo-profiles": {
+      "get": {
+        "description": "Every demo profile the sign-in screen offers, in its order. Admins only (FR-ADM-14).",
+        "operationId": "getAdminDemoProfiles",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminDemoProfilesResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "The demo profiles",
+        "tags": [
+          "Admin"
+        ]
+      }
+    },
+    "/api/v1/admin/demo-profiles/{id}": {
+      "delete": {
+        "description": "Deletes the profile and its accounts, signing out everyone in it. Admins only (FR-ADM-14).",
+        "operationId": "deleteAdminDemoProfile",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "summary": "Delete a demo profile",
+        "tags": [
+          "Admin"
+        ]
+      },
+      "patch": {
+        "description": "Changes its name and line in the chooser. Admins only (FR-ADM-14).",
+        "operationId": "describeAdminDemoProfile",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminDemoProfileRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminDemoProfile"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Rename a demo profile",
+        "tags": [
+          "Admin"
+        ]
+      }
+    },
+    "/api/v1/admin/demo-profiles/{id}/copy": {
+      "post": {
+        "description": "Copies the profile as it is now, with everything changed in it, into a new profile with its own shared account. Reset puts the new one back to this copy. Admins only (FR-ADM-14).",
+        "operationId": "saveAdminDemoProfileAs",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminDemoProfileRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminDemoProfile"
+                }
+              }
+            },
+            "description": "Created"
+          }
+        },
+        "summary": "Save a demo profile as a new one",
+        "tags": [
+          "Admin"
+        ]
+      }
+    },
+    "/api/v1/admin/demo-profiles/{id}/reset": {
+      "post": {
+        "description": "Puts the profile back as it was saved: a built-in one is built again from its made-up person, a copy goes back to how it was when saved. Anyone signed in to it stays signed in. Admins only (FR-ADM-14).",
+        "operationId": "resetAdminDemoProfile",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminDemoProfile"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Reset a demo profile",
+        "tags": [
+          "Admin"
+        ]
+      }
+    },
     "/api/v1/admin/engagement": {
       "get": {
         "description": "For each of the app's functions: people, requests, its share of active days, and the previous period's requests. Admins only (FR-ADM-08).",
@@ -19044,6 +19427,60 @@
         ]
       }
     },
+    "/api/v1/auth/demo": {
+      "get": {
+        "description": "Shared accounts of made-up people that anyone can open from the sign-in screen, with no password (FR-ACC-12). Empty, with enabled false, when the server offers none.",
+        "operationId": "getDemoProfiles",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DemoProfilesResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [],
+        "summary": "The demo accounts to choose from",
+        "tags": [
+          "Auth"
+        ]
+      },
+      "post": {
+        "description": "Opens the chosen demo profile's shared account (FR-ACC-12). It's built the first time it's opened, and moved forward to today when it was last opened on an earlier day. 404 when there's no such profile, 429 after too many demo sign-ins from one address.",
+        "operationId": "signInToDemo",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DemoSignInRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TokenResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [],
+        "summary": "Sign in to a demo account",
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
     "/api/v1/auth/google": {
       "post": {
         "description": "Signs in the account linked to the Google account. An account made before Google sign-in, with the same email that Google has verified, is linked on the way. A Google account with no Relentless account needs an invite code to make one: without it the answer is 403, and the app asks for the code.",
@@ -19207,6 +19644,50 @@
         },
         "security": [],
         "summary": "Swap a refresh token for new tokens",
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/api/v1/auth/web/demo": {
+      "post": {
+        "description": "Opens the chosen demo profile's shared account (FR-ACC-12), as the app's demo sign-in does. The refresh token is set as an HttpOnly cookie; the access token is in the body.",
+        "operationId": "webSignInToDemo",
+        "parameters": [
+          {
+            "description": "web/<version>",
+            "in": "header",
+            "name": "X-Relentless-Client",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WebDemoSignInRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebAccessToken"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [],
+        "summary": "Sign in to a demo account on the web",
         "tags": [
           "Auth"
         ]
@@ -27914,6 +28395,51 @@
           }
         },
         "summary": "Show the working for a calculated figure",
+        "tags": [
+          "Stats"
+        ]
+      }
+    },
+    "/api/v1/stats/normal": {
+      "get": {
+        "description": "The middle half (25th to 75th percentile) of the person's own daily figures over the stats.normalDays days before the date, for each metric with data on at least stats.normalMinDays of them. Others are left out. At most 20.",
+        "operationId": "getNormals",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "date",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Such as activity.steps, sleep.duration or heart.resting",
+            "in": "query",
+            "name": "metrics",
+            "required": true,
+            "schema": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MetricNormals"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Your normal for each metric on a day (FR-TRD-13)",
         "tags": [
           "Stats"
         ]

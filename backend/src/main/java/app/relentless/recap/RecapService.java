@@ -32,6 +32,7 @@ import app.relentless.stats.MetricSeries;
 import app.relentless.stats.Metrics;
 import app.relentless.stats.Snapshot;
 import app.relentless.stats.SnapshotLoader;
+import app.relentless.stats.YourNormal;
 import app.relentless.stats.source.DailyValue;
 import app.relentless.stats.source.DayRecord;
 import java.time.LocalDate;
@@ -436,7 +437,6 @@ public class RecapService {
     }
 
     /** The person's figures against their usual, leaving out any with a goal (FR-COACH-11, FR-TRD-13). */
-    // INTEGRATION(normal): read the normal from the stats service once FR-TRD-13 is built (M14), so both agree.
     List<RecapFigure> figures(Snapshot snapshot, LocalDate start, LocalDate end, Set<String> goalMetrics, int minDays) {
         List<RecapFigure> found = new ArrayList<>();
         for (String metric : FIGURES) {
@@ -466,11 +466,11 @@ public class RecapService {
             Double usual = null;
             Double change = null;
             RecapAgainstUsual against = RecapAgainstUsual.UNKNOWN;
-            if (before.size() >= USUAL_MIN_DAYS) {
-                List<Double> sorted = before.stream().sorted().toList();
-                low = round(percentile(sorted, 0.25));
-                high = round(percentile(sorted, 0.75));
-                usual = round(percentile(sorted, 0.5));
+            var normal = YourNormal.of(before, USUAL_MIN_DAYS);
+            if (normal.isPresent()) {
+                low = round(normal.get().low());
+                high = round(normal.get().high());
+                usual = round(normal.get().median());
                 change = round(average - usual);
                 against = average > high
                         ? RecapAgainstUsual.ABOVE
@@ -572,10 +572,7 @@ public class RecapService {
 
     /** The value at a share of the way through sorted figures, between neighbours. */
     static double percentile(List<Double> sorted, double share) {
-        double at = share * (sorted.size() - 1);
-        int lo = (int) Math.floor(at);
-        int hi = (int) Math.ceil(at);
-        return sorted.get(lo) + (sorted.get(hi) - sorted.get(lo)) * (at - lo);
+        return YourNormal.percentile(sorted, share);
     }
 
     static LocalDate weekOf(LocalDate date, Snapshot snapshot) {

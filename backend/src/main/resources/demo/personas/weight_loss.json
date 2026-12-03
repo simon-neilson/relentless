@@ -1,0 +1,84 @@
+{
+  "key": "weight_loss",
+  "name": "Marcus, 46",
+  "summary": "Losing weight with a smart scale and food logging. A dated goal broken into milestones, plus protein, calories, drinks and waist.",
+  "position": 2,
+  "seed": 2202,
+  "historyDays": 120,
+  "profile": { "preferredName": "Marcus", "ageYears": 46, "sex": "MALE", "heightCm": 181, "units": "METRIC", "weekStart": "MONDAY" },
+  "sections": [
+    {
+      "type": "profile",
+      "bodyMd": "Made-up demo person. Desk job, long commute. Played football until his thirties and put on weight since. Walks the dog most days."
+    },
+    {
+      "type": "goals_phases",
+      "bodyMd": "Phase: steady fat loss, about half a kilo a week, keeping strength.\n\n- Reach 88 kg in about three months.\n- 140 g of protein a day.\n- Under 2,100 kcal a day.\n- No more than 8 drinks a week.\n- Waist under 98 cm.",
+      "targets": [
+        { "name": "Reach 88 kg", "metric": "measurement.weight", "comparator": "AT_MOST", "value": 88, "unit": "kg", "cadence": "BY_DATE", "validTo": "+84d", "rationale": "Last weighed this at 35.", "origin": "USER" },
+        { "name": "Protein 140 g a day", "metric": "intake.protein", "comparator": "AT_LEAST", "value": 140, "unit": "g", "cadence": "DAILY", "rationale": "Keeps muscle while eating less.", "origin": "COACH" },
+        { "name": "Under 2,100 kcal a day", "metric": "intake.kcal", "comparator": "AT_MOST", "value": 2100, "unit": "kcal", "cadence": "DAILY", "rationale": "About 500 under his burn.", "origin": "COACH" },
+        { "name": "No more than 8 drinks a week", "metric": "alcohol_std_drinks", "comparator": "AT_MOST", "value": 8, "unit": "std drinks", "cadence": "WEEKLY", "rationale": "Weekends were undoing the week.", "origin": "USER" },
+        { "name": "Waist under 98 cm", "metric": "measurement.waist", "comparator": "AT_MOST", "value": 98, "unit": "cm", "cadence": "ONGOING", "rationale": "Under 98 cm cuts the health risk.", "origin": "USER" }
+      ]
+    },
+    {
+      "type": "nutrition",
+      "bodyMd": "Likes simple meals he can repeat. Eggs or oats for breakfast, a sandwich or leftovers for lunch. Weekends are the hard part: a beer or two and takeaway."
+    },
+    {
+      "type": "coach_persona",
+      "bodyMd": "Straight talking. Show the numbers. Weekly review on Sunday evening."
+    }
+  ],
+  "device": {
+    "origin": "app.relentless.demo.phone",
+    "model": "Demo phone",
+    "steps": { "start": 7200, "end": 9300, "noise": 1600 },
+    "weekendFactor": 1.1,
+    "sleepHours": { "start": 6.6, "end": 6.9, "noise": 0.5 },
+    "bedtime": "22:50",
+    "weight": { "kg": { "start": 99.6, "end": 93.4, "noise": 0.45 }, "perWeek": 6, "fromScale": true, "time": "06:35" }
+  },
+  "readings": [
+    { "typeKey": "waist", "value": { "start": 107, "end": 101.5, "noise": 0.4 }, "everyDays": 14, "time": "06:40" }
+  ],
+  "food": {
+    "daysLogged": 0.88,
+    "breakfast": [
+      { "name": "Scrambled eggs on toast", "kcal": 420, "proteinG": 26, "carbsG": 30, "fatG": 21 },
+      { "name": "Oats with milk and a banana", "kcal": 380, "proteinG": 15, "carbsG": 62, "fatG": 8 },
+      { "name": "Greek yoghurt with berries", "kcal": 260, "proteinG": 22, "carbsG": 24, "fatG": 7 }
+    ],
+    "lunch": [
+      { "name": "Chicken salad sandwich", "kcal": 510, "proteinG": 36, "carbsG": 44, "fatG": 19 },
+      { "name": "Leftover beef stir-fry with rice", "kcal": 620, "proteinG": 38, "carbsG": 70, "fatG": 18 },
+      { "name": "Tuna and bean salad", "kcal": 430, "proteinG": 40, "carbsG": 28, "fatG": 16 }
+    ],
+    "dinner": [
+      { "name": "Grilled salmon, potatoes and greens", "kcal": 640, "proteinG": 44, "carbsG": 48, "fatG": 28 },
+      { "name": "Spaghetti bolognese", "kcal": 720, "proteinG": 38, "carbsG": 86, "fatG": 22 },
+      { "name": "Chicken curry with rice", "kcal": 760, "proteinG": 42, "carbsG": 84, "fatG": 26 },
+      { "name": "Steak and salad", "kcal": 590, "proteinG": 52, "carbsG": 14, "fatG": 34 }
+    ],
+    "snacks": [
+      { "name": "Protein shake", "kcal": 160, "proteinG": 30, "carbsG": 6, "fatG": 2 },
+      { "name": "An apple", "kcal": 80, "proteinG": 0, "carbsG": 21, "fatG": 0 },
+      { "name": "Handful of almonds", "kcal": 170, "proteinG": 6, "carbsG": 6, "fatG": 15 }
+    ],
+    "snacksPerDay": { "min": 0, "max": 2 },
+    "drinks": {
+      "items": [
+        { "name": "Schooner of beer", "kcal": 160, "proteinG": 1, "carbsG": 13, "fatG": 0, "alcoholStd": 1.6 },
+        { "name": "Glass of red wine", "kcal": 125, "proteinG": 0, "carbsG": 4, "fatG": 0, "alcoholStd": 1.4 }
+      ],
+      "days": ["FRIDAY", "SATURDAY"],
+      "perDay": { "min": 1, "max": 3 },
+      "time": "18:45"
+    }
+  },
+  "activities": [
+    { "word": "walk", "title": "Dog walk", "fromWatch": true, "exerciseType": "WALKING", "days": ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY", "SUNDAY"], "chance": 0.7, "time": "18:00", "minutes": { "min": 25, "max": 50 }, "distanceKm": { "min": 2, "max": 4.5 }, "activeKcal": { "min": 110, "max": 230 } }
+  ],
+  "milestones": ["Reach 88 kg"]
+}

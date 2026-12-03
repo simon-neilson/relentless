@@ -6,6 +6,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -24,12 +25,44 @@ class AuthController {
     private final GoogleSignInService google;
     private final AppleSignInService apple;
     private final SessionService sessions;
+    private final DemoSignInService demo;
 
-    AuthController(AuthService auth, GoogleSignInService google, AppleSignInService apple, SessionService sessions) {
+    AuthController(
+            AuthService auth,
+            GoogleSignInService google,
+            AppleSignInService apple,
+            SessionService sessions,
+            DemoSignInService demo) {
         this.auth = auth;
         this.google = google;
         this.apple = apple;
         this.sessions = sessions;
+        this.demo = demo;
+    }
+
+    @GetMapping("/demo")
+    @Operation(
+            operationId = "getDemoProfiles",
+            summary = "The demo accounts to choose from",
+            description = "Shared accounts of made-up people that anyone can open from the sign-in screen, with no"
+                    + " password (FR-ACC-12). Empty, with enabled false, when the server offers none.")
+    AuthRequests.DemoProfilesResponse demoProfiles() {
+        return new AuthRequests.DemoProfilesResponse(
+                demo.enabled(),
+                demo.profiles().stream()
+                        .map(p -> new AuthRequests.DemoProfileOption(p.id(), p.name(), p.summary()))
+                        .toList());
+    }
+
+    @PostMapping("/demo")
+    @Operation(
+            operationId = "signInToDemo",
+            summary = "Sign in to a demo account",
+            description = "Opens the chosen demo profile's shared account (FR-ACC-12). It's built the first time it's"
+                    + " opened, and moved forward to today when it was last opened on an earlier day. 404 when"
+                    + " there's no such profile, 429 after too many demo sign-ins from one address.")
+    TokenResponse signInToDemo(@Valid @RequestBody AuthRequests.DemoSignInRequest request, HttpServletRequest http) {
+        return demo.signIn(request.profileId(), request.timezone(), SessionKind.APP, null, http.getRemoteAddr());
     }
 
     @PostMapping("/google")

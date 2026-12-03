@@ -69,7 +69,18 @@ public class AppUser extends AbstractEntity {
     @Column(name = "height_cm")
     private byte[] heightCm;
 
+    /** A shared account of made-up data, opened from the sign-in screen (FR-ACC-12). */
+    @Column(nullable = false)
+    private boolean demo;
+
     protected AppUser() {}
+
+    /** A new demo account: no email of its own, and no way in but the demo sign-in. */
+    public static AppUser demo(UUID id, String timezone, Units units, DayOfWeek weekStart) {
+        AppUser user = new AppUser(id, "demo-" + id + "@demo.invalid", null, timezone, units, weekStart);
+        user.demo = true;
+        return user;
+    }
 
     /** A new account that signs in with Google. */
     public AppUser(UUID id, String email, String googleSubject, String timezone, Units units, DayOfWeek weekStart) {
@@ -80,6 +91,10 @@ public class AppUser extends AbstractEntity {
         this.timezone = timezone;
         this.units = units;
         this.weekStart = weekStart;
+    }
+
+    public boolean isDemo() {
+        return demo;
     }
 
     public boolean isActive() {

@@ -11,6 +11,7 @@ class MetricTile extends StatelessWidget {
     required this.value,
     this.unit,
     this.note,
+    this.footer,
     this.onTap,
   });
 
@@ -18,6 +19,10 @@ class MetricTile extends StatelessWidget {
   final String value;
   final String? unit;
   final String? note;
+
+  /// Shown under the value in place of [note], such as your normal
+  /// (`NormalBand`, SPEC FR-TRD-13).
+  final Widget? footer;
 
   /// Opens Show the working, or does what the tile offers, such as
   /// refreshing steps.
@@ -71,7 +76,10 @@ class MetricTile extends StatelessWidget {
                     style: TokenText.displayM,
                   ),
                 ),
-                if (note != null) ...[
+                if (footer != null) ...[
+                  const SizedBox(height: TokenSpace.s8),
+                  footer!,
+                ] else if (note != null) ...[
                   const SizedBox(height: TokenSpace.s4),
                   Text(
                     note!,

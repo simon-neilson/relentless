@@ -182,7 +182,10 @@ class AdminAiUsage {
                 (int) people,
                 perPersonMonth,
                 groups(calls, by, then),
-                ownAi(all));
+                ownAi(all),
+                demoUse(
+                        first.atStartOfDay(zone).toInstant(),
+                        last.plusDays(1).atStartOfDay(zone).toInstant()));
     }
 
     /** Calls on people's own AI, by provider, busiest first. */
@@ -205,6 +208,17 @@ class AdminAiUsage {
                 members.stream().mapToLong(Call::outputTokens).sum())));
         out.sort(Comparator.comparingLong(AdminOwnAiProvider::calls).reversed().thenComparing(AdminOwnAiProvider::key));
         return out;
+    }
+
+    /** What the demo accounts' AI cost in [from, to), as one figure (FR-ADM-14). */
+    AdminApi.AdminAiDemoUse demoUse(Instant from, Instant to) {
+        Object[] row = (Object[]) entityManager
+                .createNativeQuery("select * from admin_demo_ai(:from, :to)")
+                .setParameter("from", Timestamp.from(from))
+                .setParameter("to", Timestamp.from(to))
+                .getSingleResult();
+        return new AdminApi.AdminAiDemoUse(
+                ((Number) row[0]).longValue(), ((BigDecimal) row[1]).setScale(2, RoundingMode.HALF_UP));
     }
 
     List<Call> calls(Instant from, Instant to) {

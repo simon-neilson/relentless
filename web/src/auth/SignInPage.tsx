@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { googleClientId, renderGoogleButton } from './google';
 import { NoAccountError, SignInUnavailableError, session, type SignedOutReason } from './session';
 import { Wordmark } from '../ui/Wordmark';
+import { DemoChooser } from './DemoChooser';
 import styles from './SignInPage.module.css';
 
 const HEADINGS: Record<NonNullable<SignedOutReason> | 'none', { title: string; line: string }> = {
@@ -76,10 +77,16 @@ export function SignInPage({ reason }: { reason: SignedOutReason }) {
             {error}
           </p>
         )}
+        <DemoChooser sharedComputer={shared} initiallyOpen={isDemoLink()} />
         <p className={`${styles.footer} muted`}>
           New to Relentless? Set it up in the app first: logging, your watch and the gym happen on your phone.
         </p>
       </div>
     </main>
   );
+}
+
+/** The demo link, `/demo`, opens the chooser straight away. */
+function isDemoLink(): boolean {
+  return typeof window !== 'undefined' && window.location.pathname.replace(/\/+$/, '') === '/demo';
 }

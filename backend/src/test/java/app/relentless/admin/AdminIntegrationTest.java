@@ -78,6 +78,8 @@ class AdminIntegrationTest extends IntegrationTest {
             "activeWeek4",
             "goalCheckWeek4",
             "ai",
+            // The demo accounts' AI, apart (FR-ADM-14).
+            "demo",
             "monthToDateAud",
             "projectedMonthAud",
             "costPerActivePersonMonthAud",
@@ -246,7 +248,8 @@ class AdminIntegrationTest extends IntegrationTest {
                 .get("schemas");
         Set<String> fields = new TreeSet<>();
         for (String name : schemas.propertyNames()) {
-            if (name.startsWith("Admin")) {
+            // Demo profiles hold made-up people only (FR-ADM-14), so their names aren't a person's.
+            if (name.startsWith("Admin") && !name.startsWith("AdminDemo")) {
                 JsonNode properties = schemas.get(name).get("properties");
                 if (properties != null) {
                     fields.addAll(properties.propertyNames());
@@ -260,6 +263,10 @@ class AdminIntegrationTest extends IntegrationTest {
         JsonNode paths = api.body(api.get("/v3/api-docs", user.accessToken())).get("paths");
         List<String> admin = new ArrayList<>();
         for (String path : paths.propertyNames()) {
+            if (path.startsWith("/api/v1/admin/demo-profiles/")) {
+                // Changes to demo profiles are the console's one kind of change (FR-ADM-14).
+                continue;
+            }
             if (path.startsWith("/api/v1/admin")) {
                 assertThat(paths.get(path).has("get"))
                         .as(path + " is read-only")
