@@ -315,3 +315,66 @@
   font-size: var(--type-caption-size);
   color: var(--color-text-muted);
 }
+
+/* Your own AI (FR-OWN-11): the connect form and what each model can do. */
+.ownAiForm {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.fieldset {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.fieldset legend {
+  padding: 0;
+  margin-bottom: 4px;
+}
+
+.choice {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  cursor: pointer;
+}
+
+.choice input {
+  margin-top: 4px;
+  accent-color: var(--color-accent-light);
+}
+
+.abilities {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  font-size: var(--type-caption-size);
+}
+
+.can,
+.cant {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.can svg,
+.cant svg {
+  width: 14px;
+  height: 14px;
+}
+
+.can svg {
+  color: var(--color-status-good);
+}
+
+.cant {
+  color: var(--color-text-muted);
+  text-decoration: line-through;
+}
