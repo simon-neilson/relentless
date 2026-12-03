@@ -562,6 +562,15 @@ class ImportsIntegrationTest extends IntegrationTest {
                                 user.id()))
                 .isEqualTo(2);
 
+        // The file, its rows and what was staged are encrypted with the person's key (SPEC FR-KEY-01).
+        for (Object stored : ownerJdbc()
+                .queryForMap("select file_name, rows, staged from app.import_job where id = ?::uuid", id(job))
+                .values()) {
+            assertThat(((byte[]) stored)[0]).isEqualTo((byte) 1);
+            assertThat(new String((byte[]) stored, java.nio.charset.StandardCharsets.ISO_8859_1))
+                    .doesNotContain("tuna");
+        }
+
         // Running it again while the draft is open adds nothing and calls nobody.
         JsonNode again = run(user, id(job));
         assertThat(again.get("status").stringValue()).isEqualTo("READY");
