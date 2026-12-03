@@ -20,6 +20,7 @@ import '../train/rest_buzz_section.dart';
 import 'advanced_tools.dart';
 import 'connection_health/connection_health.dart';
 import 'connection_health/connection_health_screen.dart';
+import 'own_ai/own_ai.dart';
 
 /// Whether the phone can check a fingerprint, face or screen lock at all.
 final _canLockProvider = FutureProvider.autoDispose<bool>(
@@ -27,8 +28,9 @@ final _canLockProvider = FutureProvider.autoDispose<bool>(
 );
 
 /// Settings (FR-SET-01). For now: the app lock, reminders, the rest timer's
-/// vibration, Health Connect, connection health (FR-SET-05), signed-in
-/// devices (FR-WEB-04), the tour replay and signing out.
+/// vibration, Health Connect, your own AI (FR-OWN-11), connection health
+/// (FR-SET-05), signed-in devices (FR-WEB-04), the tour replay and signing
+/// out.
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
 
@@ -143,6 +145,21 @@ class SettingsScreen extends ConsumerWidget {
                 onTap: () => context.push(AppRoutes.sources),
               ),
             ),
+            if (ref.watch(ownAiOfferedProvider)) ...[
+              const SizedBox(height: TokenSpace.s24),
+              SectionLabel(l10n.settingsAi),
+              const SizedBox(height: TokenSpace.s8),
+              GlassCard(
+                padding: EdgeInsets.zero,
+                child: ListTile(
+                  leading: const Icon(LucideIcons.sparkles),
+                  title: Text(l10n.ownAiTitle),
+                  subtitle: Text(_ownAiSubtitle(l10n, ref)),
+                  trailing: const Icon(LucideIcons.chevronRight),
+                  onTap: () => context.push(AppRoutes.ownAi),
+                ),
+              ),
+            ],
             const SizedBox(height: TokenSpace.s24),
             SectionLabel(l10n.settingsConnection),
             const SizedBox(height: TokenSpace.s8),
@@ -215,6 +232,14 @@ class SettingsScreen extends ConsumerWidget {
         ),
       ),
     );
+  }
+
+  /// Which AI runs the coach now (FR-OWN-11).
+  String _ownAiSubtitle(AppLocalizations l10n, WidgetRef ref) {
+    final connection = ref.watch(ownAiStatusProvider).value?.connection;
+    return connection == null
+        ? l10n.ownAiSettingsOff
+        : l10n.ownAiSettingsOn(connection.providerLabel ?? '');
   }
 
   /// The last check's summary this run, or what the check does.

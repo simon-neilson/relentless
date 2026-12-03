@@ -41,6 +41,9 @@ enum HealthAction {
 
   /// Warn about it again.
   warnAgain,
+
+  /// Open Your own AI (FR-OWN-05).
+  openOwnAi,
 }
 
 /// One row of the screen (DESIGN `HealthRow`).
@@ -162,6 +165,8 @@ class _ConnectionHealthScreenState
         await context.push(AppRoutes.healthConnect);
       case HealthAction.openUsage:
         await context.push(AppRoutes.usage);
+      case HealthAction.openOwnAi:
+        await context.push(AppRoutes.ownAi);
       case HealthAction.reviewConsent:
         await context.push(AppRoutes.dataPrivacy);
       case HealthAction.syncNow:
@@ -353,6 +358,9 @@ List<(String, List<HealthLine>)> healthSections(
           l10n.healthAiBudget,
           (s) => _budget(l10n, s),
         ),
+        // Only when one is connected (FR-OWN-05).
+        if (report.services[ServiceHealthKey.ownAi] case final own?)
+          _ownAi(l10n, own),
       ],
     ),
     (
@@ -630,6 +638,32 @@ HealthLine _budget(AppLocalizations l10n, ServiceHealth s) {
     meaning: meaning,
     todo: todo,
     action: action,
+  );
+}
+
+/// Your own AI, from its last calls: it's never called just to check, since
+/// that would cost on the person's own account (FR-OWN-05).
+HealthLine _ownAi(AppLocalizations l10n, ServiceHealth s) {
+  final provider = s.model ?? '';
+  final failing = s.state == ServiceHealthState.attention;
+  final why = switch (s.reason) {
+    ServiceHealthReason.keyRejected => l10n.ownAiFailureKey,
+    ServiceHealthReason.modelUnavailable => l10n.ownAiFailureModel,
+    ServiceHealthReason.busy => l10n.ownAiFailureBusy,
+    ServiceHealthReason.unreachable => l10n.ownAiFailureUnavailable,
+    _ => l10n.ownAiFailureOther,
+  };
+  return HealthLine(
+    icon: LucideIcons.sparkles,
+    name: l10n.healthOwnAi,
+    status: _status(s.state),
+    meaning: failing
+        ? l10n.healthOwnAiFailing(provider, why)
+        : s.lastOkAt == null
+        ? l10n.healthOwnAiNoCalls(provider)
+        : l10n.healthOwnAiOk(provider),
+    todo: failing ? l10n.healthOwnAiTodo : null,
+    action: HealthAction.openOwnAi,
   );
 }
 
@@ -968,6 +1002,7 @@ class _HealthRow extends StatelessWidget {
         HealthAction.connect => l10n.healthActionConnect,
         HealthAction.setUp => l10n.healthActionSetUp,
         HealthAction.openUsage => l10n.healthActionOpenUsage,
+        HealthAction.openOwnAi => l10n.healthActionOpenOwnAi,
         HealthAction.reviewConsent => l10n.healthActionReviewConsent,
         HealthAction.syncNow => l10n.healthActionSyncNow,
         HealthAction.seeWhich => l10n.healthActionSeeWhich,
