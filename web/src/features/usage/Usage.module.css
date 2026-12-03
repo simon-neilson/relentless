@@ -1,0 +1,133 @@
+/* AI usage (FR-AI-05): a reading page, one column at the reading width, like Settings. */
+
+.column {
+  display: flex;
+  flex-direction: column;
+  gap: var(--card-gap);
+  max-width: 760px;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.card h2,
+.card p {
+  margin: 0;
+}
+
+.spent {
+  font-size: var(--type-display-m-size);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.row,
+.historyRow {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--color-border-glass);
+}
+
+.rows > li:last-child,
+.rows > li:last-child .historyRow {
+  border-bottom: 0;
+}
+
+.historyRow {
+  width: 100%;
+  padding: 10px 8px;
+  margin: 0 -8px;
+  box-sizing: content-box;
+  border-radius: 8px;
+  border-left: 0;
+  border-right: 0;
+  border-top: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.historyRow:hover {
+  background: var(--color-surface-pill);
+}
+
+.historyRow[aria-pressed='true'] {
+  background: var(--color-surface-pill);
+  box-shadow: inset 3px 0 0 var(--color-accent-light);
+}
+
+.rowText {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.rowLabel {
+  font-weight: 600;
+}
+
+.amount {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.budgetForm {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.budgetForm p {
+  flex-basis: 100%;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.input {
+  height: 38px;
+  width: 140px;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 1px solid var(--color-border-glass);
+  background: var(--color-surface-pill);
+  color: var(--color-text-primary);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+}
+
+.input:focus {
+  outline: none;
+  border-color: var(--color-accent-light);
+}
+
+.input[aria-invalid='true'] {
+  border-color: var(--color-status-error);
+}
+
+.problem {
+  color: var(--color-status-error);
+  font-size: var(--type-caption-size);
+  font-weight: 600;
+}

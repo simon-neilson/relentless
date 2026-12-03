@@ -578,6 +578,46 @@ void main() {
       expect(find.text('Entry saved'), findsOneWidget);
     });
 
+    testWidgets('a food on a card can be saved to my foods', (tester) async {
+      final log = await openLog(tester);
+      log.onMessage = (_, _) => [
+        log.logged([log.food('Flat white', kcal: 120)]),
+      ];
+      await tester.say('flat white');
+      final id = log.entries.keys.single;
+      log.backend.handlers['POST /api/v1/library/foods/from-entry/$id'] = (_) =>
+          FakeBackend.json(200, {
+            'food': {
+              'id': 'f1',
+              'name': 'Flat white',
+              'basis': 'PER_PIECE',
+              'kcal': 120,
+            },
+            'created': true,
+            'linked': 2,
+          });
+
+      await tester.openProcessed('flat white');
+      await tester.tap(find.bySemanticsLabel('Edit'));
+      await tester.settle();
+      final save = find.text('Save to my foods');
+      await tester.ensureVisible(save);
+      await tester.tap(save);
+      await tester.settle();
+
+      expect(
+        log.backend.sentTo('POST /api/v1/library/foods/from-entry/$id'),
+        hasLength(1),
+      );
+      expect(
+        find.text(
+          'Saved to your foods as Flat white, per piece. '
+          '2 entries of it are linked.',
+        ),
+        findsOneWidget,
+      );
+    });
+
     testWidgets('an entry of several is picked to edit', (tester) async {
       final log = await openLog(tester);
       log.onMessage = (_, _) => [

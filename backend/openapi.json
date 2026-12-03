@@ -7681,6 +7681,21 @@
         },
         "type": "object"
       },
+      "FoodSavedFromEntry": {
+        "properties": {
+          "created": {
+            "type": "boolean"
+          },
+          "food": {
+            "$ref": "#/components/schemas/FoodItemView"
+          },
+          "linked": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "FoodSuggestion": {
         "properties": {
           "description": {
@@ -7688,6 +7703,10 @@
           },
           "example": {
             "$ref": "#/components/schemas/EntryInput"
+          },
+          "food": {
+            "$ref": "#/components/schemas/FoodItemInput",
+            "type": "null"
           },
           "times": {
             "format": "int32",
@@ -25327,6 +25346,46 @@
           }
         },
         "summary": "Add a food to your library",
+        "tags": [
+          "Library"
+        ]
+      }
+    },
+    "/api/v1/library/foods/from-entry/{entryId}": {
+      "post": {
+        "operationId": "saveLibraryFoodFromEntry",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "entryId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FoodSavedFromEntry"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Save a logged food to your library, per 100 g, 100 ml, piece or serving, and link its entries",
         "tags": [
           "Library"
         ]

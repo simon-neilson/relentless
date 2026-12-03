@@ -214,6 +214,68 @@ class LibraryIntegrationTest extends IntegrationTest {
                 .hasStatus(HttpStatus.NOT_FOUND);
     }
 
+    @Test
+    void aLoggedFoodSavesPerHundredGramsAndLinksItsEntriesInAnyAmount() {
+        TestUser user = Consents.consentedUser(api);
+        String today = java.time.LocalDateTime.now(java.time.ZoneId.of("Australia/Sydney"))
+                .minusHours(3)
+                .toLocalDate()
+                .toString();
+        JsonNode first = logEntry(user, today, "80 g test crisps", 80, "g", 400);
+        logEntry(user, today, "test crisps, 100 g", 100, "g", 500);
+        logEntry(user, today, "Test crisps 50g", 50, "g", 250);
+        logEntry(user, today, "1 cup test crisps", 1, "cup", 300);
+
+        JsonNode suggestions = api.body(api.get("/api/v1/library/suggestions", user.accessToken()));
+        JsonNode crisps = suggestions.get("foods").get(0);
+        assertThat(crisps.get("times").intValue()).isEqualTo(4);
+        assertThat(crisps.get("food").get("name").stringValue()).isEqualToIgnoringCase("test crisps");
+
+        var saved =
+                api.post("/api/v1/library/foods/from-entry/" + first.get("id").stringValue(), user.accessToken(), null);
+        assertThat(saved).hasStatus(HttpStatus.OK);
+        JsonNode body = api.body(saved);
+        assertThat(body.get("created").booleanValue()).isTrue();
+        assertThat(body.get("linked").intValue())
+                .as("the cup can't scale per 100 g")
+                .isEqualTo(3);
+        assertThat(body.get("food").get("name").stringValue()).isEqualTo("test crisps");
+        assertThat(body.get("food").get("basis").stringValue()).isEqualTo("PER_100G");
+        assertThat(body.get("food").get("kcal").decimalValue()).isEqualByComparingTo("500");
+
+        String food = body.get("food").get("id").stringValue();
+        JsonNode more = logFood(user, food, Map.of("occurredOn", DAY, "quantity", 30));
+        assertThat(more.get("food").get("kcal").decimalValue()).isEqualByComparingTo("150");
+
+        JsonNode suggestionsAfter = api.body(api.get("/api/v1/library/suggestions", user.accessToken()));
+        assertThat(suggestionsAfter.get("foods")).isEmpty();
+
+        JsonNode again = api.body(api.post(
+                "/api/v1/library/foods/from-entry/" + first.get("id").stringValue(), user.accessToken(), null));
+        assertThat(again.get("created").booleanValue()).isFalse();
+        assertThat(again.get("food").get("id").stringValue()).isEqualTo(food);
+        assertThat(again.get("linked").intValue()).isZero();
+    }
+
+    private JsonNode logEntry(TestUser user, String day, String description, double quantity, String unit, int kcal) {
+        var result = api.post(
+                "/api/v1/entries",
+                user.accessToken(),
+                Map.of(
+                        "entries",
+                        List.of(Map.of(
+                                "kind",
+                                "FOOD",
+                                "occurredOn",
+                                day,
+                                "description",
+                                description,
+                                "food",
+                                Map.of("kcal", kcal, "quantity", quantity, "unit", unit, "mealSlot", "SNACK")))));
+        assertThat(result).hasStatus(HttpStatus.CREATED);
+        return api.body(result).get("entries").get(0);
+    }
+
     private void assertSealed(String query, TestUser user, String... hidden) {
         for (Object stored : ownerJdbc().queryForMap(query, user.id()).values()) {
             byte[] bytes = (byte[]) stored;

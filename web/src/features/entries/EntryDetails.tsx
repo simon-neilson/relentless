@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { RotateCcw, Trash2 } from 'lucide-react';
-import { api } from '../../api/client';
+import { BookmarkPlus, RotateCcw, Trash2 } from 'lucide-react';
+import { api, data } from '../../api/client';
 import type { Entry } from '../../api/types';
 import { formatTime } from '../../lib/dates';
 import { oneDp, whole } from '../../lib/format';
 import { Button } from '../../ui/Button';
 import { GlassCard } from '../../ui/GlassCard';
+import { libraryKeys } from '../library/data';
 import { EntryBadge } from './EntryBadge';
 import { classOf, CLASS_LABEL, kindOf, MEAL_SLOT, SOURCE_LABEL } from './entryClass';
 import styles from './EntryDetails.module.css';
@@ -36,6 +37,21 @@ export function EntryDetails({ entry }: { entry: Entry }) {
       void refresh();
     },
   });
+
+  // Saved per 100 g, 100 ml, piece or serving, with earlier entries of the same food linked (FR-FOOD-05).
+  const save = useMutation({
+    mutationFn: async () =>
+      data(
+        await api.POST('/api/v1/library/foods/from-entry/{entryId}', {
+          params: { path: { entryId: entry.id! } },
+        }),
+      ),
+    onSuccess: () => {
+      void client.invalidateQueries({ queryKey: libraryKeys.all });
+      void client.invalidateQueries({ queryKey: ['day'] });
+    },
+  });
+  const canSave = entry.food != null && entry.food.kcal != null && !entry.deleted;
 
   const slot = entry.food?.mealSlot ? MEAL_SLOT[entry.food.mealSlot] : kindOf(entry).name;
   const heading = [slot, formatTime(entry.time)].filter(Boolean).join(' · ');
@@ -96,12 +112,51 @@ export function EntryDetails({ entry }: { entry: Entry }) {
               Delete
             </Button>
           )}
-          {(remove.isError || restore.isError) && <span className="muted">That didn’t work. Try again.</span>}
+          {canSave &&
+            !deleted &&
+            (save.data ? (
+              <span className="muted">{savedLine(save.data)}</span>
+            ) : entry.food?.foodItemId ? (
+              <span className="muted">In your foods.</span>
+            ) : (
+              <Button
+                icon={<BookmarkPlus aria-hidden />}
+                onClick={() => save.mutate()}
+                disabled={save.isPending}
+              >
+                Save to my foods
+              </Button>
+            ))}
+          {(remove.isError || restore.isError || save.isError) && (
+            <span className="muted">That didn’t work. Try again.</span>
+          )}
         </div>
       </GlassCard>
     </div>
   );
 }
+
+/** "Saved to your foods as potato chips, per 100 g. 3 entries of it are linked." */
+export function savedLine(saved: {
+  food?: { name?: string; basis?: string };
+  created?: boolean;
+  linked?: number;
+}): string {
+  const basis = BASIS[saved.food?.basis ?? ''] ?? '';
+  const what = saved.created
+    ? `Saved to your foods as ${saved.food?.name ?? 'a food'}${basis ? `, ${basis}` : ''}.`
+    : `Already in your foods as ${saved.food?.name ?? 'a food'}.`;
+  const linked = saved.linked ?? 0;
+  if (linked === 0) return what;
+  return `${what} ${linked === 1 ? '1 entry of it is' : `${linked} entries of it are`} linked.`;
+}
+
+const BASIS: Record<string, string> = {
+  PER_100G: 'per 100 g',
+  PER_100ML: 'per 100 ml',
+  PER_PIECE: 'per piece',
+  PER_SERVING: 'per serving',
+};
 
 function figures(entry: Entry): string[] {
   const out: string[] = [];

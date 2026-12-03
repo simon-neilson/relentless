@@ -312,8 +312,15 @@ export function mealInput(draft: MealDraft): Checked<MealInput> {
   return { ok: true, input: { name, mealSlot: draft.mealSlot || null, items } };
 }
 
-/** A suggested food, as a new food to save: per serving, with the numbers it was logged with. */
+/**
+ * A suggested food, as a new food to save: worked out per 100 g, 100 ml, piece or serving by the
+ * server when it could be, otherwise per serving with the numbers it was logged with.
+ */
 export function suggestedFood(suggestion: FoodSuggestion): Partial<FoodInput> {
+  if (suggestion.food) {
+    const f = suggestion.food;
+    return { ...f, aliases: f.aliases ?? [], provenance: f.provenance ?? 'ESTIMATED' };
+  }
   const food = suggestion.example?.food;
   return {
     name: suggestion.description,

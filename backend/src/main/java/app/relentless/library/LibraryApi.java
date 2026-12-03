@@ -193,10 +193,26 @@ public final class LibraryApi {
     /**
      * Something logged often that isn't in the library yet, offered for saving (FR-FOOD-05).
      *
-     * @param times how often it was logged in the last 60 days
-     * @param example the latest entry's numbers, to start the library item from
+     * @param description the food's name, without the amount of any one entry
+     * @param times how often it was logged in the last 60 days, in any amount
+     * @param example the latest entry's numbers
+     * @param food the latest entry worked out per 100 g, per 100 ml, per piece or per serving, to
+     *     save as it is
      */
-    public record FoodSuggestion(String description, int times, EntryInput example) {}
+    public record FoodSuggestion(
+            String description,
+            int times,
+            EntryInput example,
+            @Schema(nullable = true) FoodItemInput food) {}
+
+    /**
+     * A logged food saved to the library (FR-FOOD-05).
+     *
+     * @param food the library food: new, or the one already saved under that name
+     * @param created whether it was added now, rather than found already saved
+     * @param linked how many logged entries of it, this one included, now point at it
+     */
+    public record FoodSavedFromEntry(FoodItemView food, boolean created, int linked) {}
 
     /** Foods logged together on several days, offered as a meal template. */
     public record MealSuggestion(
