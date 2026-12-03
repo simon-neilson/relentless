@@ -8,6 +8,7 @@ import '../../l10n/app_localizations.dart';
 import '../../routing/app_routes.dart';
 import '../../theme/tokens.g.dart';
 import 'beat_last_time.dart';
+import 'effort.dart';
 import 'live_session.dart';
 import 'quantity_controls.dart';
 import 'set_flow.dart';
@@ -224,7 +225,7 @@ class LiveExerciseCard extends ConsumerWidget {
   );
 }
 
-class _SetRow extends StatelessWidget {
+class _SetRow extends ConsumerWidget {
   const _SetRow({
     required this.exercise,
     required this.set,
@@ -236,14 +237,20 @@ class _SetRow extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final scale = ref.watch(effortScaleProvider);
     final l10n = AppLocalizations.of(context);
     final done = set.done == true;
     final warm = set.kind?.value == 'WARMUP';
     final last = set.last;
     final suggestion = set.suggestion;
     final today = done
-        ? figuresOf(l10n, exercise, set.toJson())
+        ? Effort.withFigures(
+            l10n,
+            scale,
+            figuresOf(l10n, exercise, set.toJson()),
+            set.rpe,
+          )
         : suggestion?.load == null
         ? '–'
         : TrainFormat.set(suggestion!.load, suggestion.reps);
@@ -477,12 +484,15 @@ class _CurrentSet extends ConsumerWidget {
               case final beat?)
             _BeatLastTimeHint(beat: beat),
           const SizedBox(height: 6),
-          // Warm-up and drop sets are for weights.
-          if (isWeightAndReps(quantities))
-            _KindChips(
-              selected: state.draftKind,
-              onSelected: controller.setKind,
-            ),
+          // Warm-up and drop sets are for weights; effort is for any set,
+          // and stays out of the way until tapped (FR-TRN-12).
+          _KindChips(
+            kinds: isWeightAndReps(quantities),
+            selected: state.draftKind,
+            onSelected: controller.setKind,
+            rpe: state.draftRpe,
+            onRpe: controller.setRpe,
+          ),
           _RestAfter(seconds: state.draftRest ?? exercise.restSeconds ?? 90),
           // A set already logged: Save set in the dock puts changes right,
           // and Do again adds another like it (FR-TRN-12).
@@ -632,32 +642,50 @@ class _Steppers extends ConsumerWidget {
   }
 }
 
-/// Working set, warm-up or drop set.
+/// Working set, warm-up or drop set, when [kinds], and the set's effort.
 class _KindChips extends StatelessWidget {
-  const _KindChips({required this.selected, required this.onSelected});
+  const _KindChips({
+    required this.kinds,
+    required this.selected,
+    required this.onSelected,
+    required this.rpe,
+    required this.onRpe,
+  });
 
+  final bool kinds;
   final String selected;
   final void Function(String kind) onSelected;
+  final num? rpe;
+  final ValueChanged<num?> onRpe;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    return Row(
-      children: [
-        for (final (kind, label) in [
-          ('WORKING', l10n.trainWorkingSet),
-          ('WARMUP', l10n.trainWarmUp),
-          ('DROP', l10n.trainDropSet),
-        ]) ...[
-          ChoiceChip(
-            label: Text(label),
-            selected: selected == kind,
-            onSelected: (_) => onSelected(kind),
-            visualDensity: VisualDensity.compact,
-          ),
-          const SizedBox(width: 6),
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: Wrap(
+        spacing: 6,
+        runSpacing: 4,
+        children: [
+          if (kinds)
+            for (final (kind, label) in [
+              ('WORKING', l10n.trainWorkingSet),
+              ('WARMUP', l10n.trainWarmUp),
+              ('DROP', l10n.trainDropSet),
+            ])
+              ChoiceChip(
+                label: Text(label),
+                selected: selected == kind,
+                onSelected: (_) => onSelected(kind),
+                // The fill says which is chosen; no tick, so the effort
+                // chip fits on the same line.
+                showCheckmark: false,
+                labelPadding: const EdgeInsets.symmetric(horizontal: 2),
+                visualDensity: VisualDensity.compact,
+              ),
+          EffortChip(rpe: rpe, onChanged: onRpe),
         ],
-      ],
+      ),
     );
   }
 }

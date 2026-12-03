@@ -600,7 +600,7 @@ Building a block by hand means choosing every exercise, set, rep range and rest.
   - swap an exercise for another (the template stays as it is)
   - add an unplanned exercise
   - mark a set as a warm-up (not counted in volume) or a drop set
-  - add RPE (effort) and notes
+  - add effort and notes. **Effort** is optional and out of the way: an Effort chip beside the set's kind, empty until tapped, opens a small picker (Simon, 3 Dec 2026). It's entered as **RPE** (6 to 10, in halves) or **reps in reserve** (RIR, 0 to 5), whichever the person picks in the picker, and that choice is remembered for the phone and the web (`training.effortScale`). The two are one measure, so one value is stored, as RPE: RIR 2 is RPE 8, RIR 0 is RPE 10 (to failure). It's shown the way it was chosen, "100 × 8 @ 8" or "100 × 8 · 2 RIR", wherever the set is: the live session, a session's summary, an exercise's page, the set's editor (FR-TRN-48) and the web. It can be cleared. The coach sees it with the session's sets.
   - log sets by voice ("107 for 8"), per FR-NLI-04
 - **FR-TRN-13** (Must) Finishing shows a summary:
   - the duration
@@ -658,7 +658,7 @@ Building a block by hand means choosing every exercise, set, rep range and rest.
   - **On the web** the page has its own address under Libraries, so it can be bookmarked and refreshed. A record or a point on the chart leads to its session in the table.
 - **FR-TRN-48** (Must) **Every set shown opens its editor** (D61, Simon, 3 Dec 2026: "any time a set is shown, there should be click through to edit").
   - **Wherever a done set is shown**: a session's summary, an exercise's page, a record, most reps at a weight, a stall's best and latest set, and the web's session panel. Tapping or clicking it opens the set's editor. Planned sets in the live session keep their own flow (FR-TRN-09).
-  - **The editor** names the set (its number, exercise, day and session) and changes its figures (weight and reps, or what the set records), its kind (warm-up, working, drop set), or deletes it. It shows how the weight is counted (FR-TRN-22). It opens the whole session too. On the phone it's a sheet with the live session's steppers; on the web, a small editor by the set where the figures are typed, Enter saves and Esc closes.
+  - **The editor** names the set (its number, exercise, day and session) and changes its figures (weight and reps, or what the set records), its kind (warm-up, working, drop set) and its effort (FR-TRN-12), or deletes it. It shows how the weight is counted (FR-TRN-22). It opens the whole session too. On the phone it's a sheet with the live session's steppers; on the web, a small editor by the set where the figures are typed, Enter saves and Esc closes.
   - **Saving** works out the session's volume, comparisons, records and calories again, as for any change to a session (FR-TRN-25, FR-TRN-14), and shows Undo (FR-HIST-02), which puts the set back as it was. Records of later sessions of the exercise are worked out again too, since they compare against it.
   - **Logged under the wrong exercise?** The editor can move that session's sets of the exercise to another one. Records of both are worked out again, and it can be undone.
 - **FR-TRN-26** (Should) **Past training.** Training done before Relentless can be loaded from a file, made from a spreadsheet or another app: finished blocks named as in the file, their sessions on the days they were done, and every set.
@@ -3203,6 +3203,7 @@ These are starter templates and are editable configuration. ● marks core items
 | `training.fatigueRepDrop` | 0 | Reps below today's suggestion that lower the next set by one step (0 is off) |
 | `training.secondaryMuscleWeight` | 0.5 | Share of a set's volume credited to secondary muscles |
 | `training.pairsEnteredAs` | `bothTogether` | Dumbbell pairs and two-sided exercises: `bothTogether` (enter the total, counted as entered) or `eachSide` (enter one side, counted twice) |
+| `training.effortScale` | `rpe` | How a set's effort is entered and shown: `rpe` (1 to 10) or `rir` (reps in reserve, shown as 10 − RPE). Stored as RPE either way (FR-TRN-12) |
 | `training.bodyweightSource` | `dayWeighInElseTrend` | Bodyweight for bodyweight-based weight rules: `dayWeighInElseTrend` or `trend` |
 | `training.defaultRestSeconds` | 90 | Rest time for new exercises |
 | `training.blockInterview.maxQuestions` | 4 | Most questions the block interview asks after "Here's what I'll go with" (FR-TRN-33) |

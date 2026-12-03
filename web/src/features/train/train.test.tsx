@@ -7,7 +7,19 @@ import { describe, expect, it } from 'vitest';
 import type { BlockGrid, BlockItem, WorkoutItem } from '../../api/types';
 import { PanelProvider } from '../../shell/panel';
 import { BlockGridTable } from './BlockGridTable';
-import { arrowPercent, clock, isWeightAndReps, load, percent, set, setFigures, volume } from './format';
+import {
+  arrowPercent,
+  clock,
+  effort,
+  isWeightAndReps,
+  load,
+  percent,
+  set,
+  setFigures,
+  toRpe,
+  volume,
+  withEffort,
+} from './format';
 import { gridRows, gridToDelimited, initiallyOpen, shadeOf } from './grid';
 import { changeOf, sortWorkouts } from './SessionsTable';
 import { recordsWeight, type SessionCategoriesResponse } from './sessionMenu';
@@ -206,6 +218,17 @@ describe('sessions and blocks', () => {
     expect(clock(null)).toBe('–');
     expect(isWeightAndReps(['TIME'])).toBe(false);
     expect(isWeightAndReps(undefined)).toBe(true);
+  });
+
+  it('shows effort as RPE or reps left, one measure stored as RPE (FR-TRN-12)', () => {
+    expect(toRpe(2, 'rir')).toBe(8);
+    expect(toRpe(8.5, 'rpe')).toBe(8.5);
+    expect(effort(8, 'rpe')).toBe('@ 8');
+    expect(effort(7.5, 'rpe')).toBe('@ 7.5');
+    expect(effort(8, 'rir')).toBe('2 RIR');
+    expect(effort(null, 'rir')).toBe('');
+    expect(withEffort('100 × 8', 9, 'rpe')).toBe('100 × 8 · @ 9');
+    expect(withEffort('100 × 8', undefined, 'rpe')).toBe('100 × 8');
   });
 
   it('puts the running block first, then planned, then finished', () => {

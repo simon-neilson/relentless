@@ -99,6 +99,10 @@ abstract final class DeviceKeys {
   /// before the server answers.
   static const goalsLayout = 'ui.goalsLayout';
 
+  /// How a set's effort is entered (`training.effortScale`, FR-TRN-12): rpe
+  /// or rir, kept so a session with no signal shows it right.
+  static const effortScale = 'training.effortScale';
+
   /// The milestone moments that have played on this phone, and those
   /// closed, by goal id and milestone (FR-GOAL-20). No figures.
   static const milestoneMoments = 'goals.milestoneMoments';
@@ -111,6 +115,7 @@ abstract final class DeviceKeys {
     demoAccount,
     addWhatYouDoHidden,
     goalsLayout,
+    effortScale,
     milestoneMoments,
     advancedTools,
     dailyTotalsVersion,

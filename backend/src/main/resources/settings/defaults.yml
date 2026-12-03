@@ -549,6 +549,12 @@ settings:
     choices: [bothTogether, eachSide]
     description: Dumbbell pairs and two-sided exercises are entered as both together and counted as entered, or as one side counted twice
 
+  - key: training.effortScale
+    type: choice
+    default: rpe
+    choices: [rpe, rir]
+    description: How a set's effort is entered and shown, as RPE (1 to 10) or reps in reserve; it's stored as RPE either way
+
   - key: training.bodyweightSource
     type: choice
     default: dayWeighInElseTrend
