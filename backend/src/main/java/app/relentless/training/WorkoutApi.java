@@ -13,7 +13,9 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Request and response shapes for {@code /api/v1/workouts}, {@code /api/v1/sets} and {@code
@@ -340,8 +342,14 @@ public final class WorkoutApi {
             @Size(max = 1000) String notes,
             UUID sessionTypeId) {}
 
-    /** @param endedAt leave out for now */
-    public record FinishWorkoutRequest(Instant endedAt) {}
+    /**
+     * @param endedAt leave out for now
+     * @param totals figures for the session type's recorded totals, by key, such as how many records
+     *     a money check-in reviewed (FR-TRN-39, FR-MON-13); none if left out
+     */
+    public record FinishWorkoutRequest(
+            Instant endedAt,
+            @Schema(nullable = true) @Nullable Map<String, @NotNull @DecimalMin("0") BigDecimal> totals) {}
 
     /**
      * Logs a set, or replaces it when the id is already known: safe to resend after being offline.

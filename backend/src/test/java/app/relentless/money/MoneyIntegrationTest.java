@@ -175,6 +175,50 @@ class MoneyIntegrationTest extends IntegrationTest {
         assertThat(moneyCategories).isEqualTo(1);
     }
 
+    @Test
+    void aCheckInRecordsWhatItReviewedWithTheSession() {
+        TestUser user = Consents.consentedUser(api);
+        turnOn(user);
+        JsonNode checkIn = moneyCategory(user).get("types").get(0);
+        String metric = null;
+        for (JsonNode m : checkIn.get("metrics")) {
+            if (m.get("metric").stringValue().endsWith(".records_reviewed")) {
+                metric = m.get("metric").stringValue();
+            }
+        }
+        assertThat(metric).isNotNull();
+        String id = UUID.randomUUID().toString();
+        assertThat(api.post(
+                        "/api/v1/workouts",
+                        user.accessToken(),
+                        Map.of(
+                                "id",
+                                id,
+                                "name",
+                                "Check-in",
+                                "sessionTypeId",
+                                checkIn.get("id").stringValue())))
+                .hasStatus(HttpStatus.CREATED);
+
+        // Only the type's own recorded totals, and the session stays open when one isn't.
+        assertThat(api.post(
+                        "/api/v1/workouts/" + id + "/finish",
+                        user.accessToken(),
+                        Map.of("totals", Map.of("made_up", 1))))
+                .hasStatus(HttpStatus.UNPROCESSABLE_CONTENT);
+        assertThat(api.post(
+                        "/api/v1/workouts/" + id + "/finish",
+                        user.accessToken(),
+                        Map.of("totals", Map.of("records_reviewed", 6, "records_categorised", 4))))
+                .hasStatusOk();
+
+        LocalDate today = LocalDate.now(ZoneId.of(TestApi.TIMEZONE));
+        String window = "&window=range:" + today + ".." + today + "&aggregation=sum";
+        JsonNode value = api.body(api.get("/api/v1/stats?metric=" + metric + window, user.accessToken()))
+                .get("value");
+        assertThat(value.doubleValue()).isEqualTo(6);
+    }
+
     /** The person's Money session category, or null when they have none. */
     private JsonNode moneyCategory(TestUser user) {
         for (JsonNode c : api.body(api.get("/api/v1/session-categories", user.accessToken()))
