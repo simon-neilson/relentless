@@ -199,14 +199,17 @@ void main() {
             'status': 'FINISHED',
             'exercises': <Object?>[],
           });
-      return FakeBackend.json(201, {
+      final started = {
         'id': workoutId,
         'name': body['name'],
         'sessionTypeId': body['sessionTypeId'],
         'status': 'ACTIVE',
         'startedAt': '2026-12-15T09:00:00Z',
         'exercises': <Object?>[],
-      });
+      };
+      handlers['GET /api/v1/workouts/$workoutId'] = (_) =>
+          FakeBackend.json(200, started);
+      return FakeBackend.json(201, started);
     };
     await tester.pumpApp(backend: backend, overrides: [today]);
     await tester.skipSplash();
