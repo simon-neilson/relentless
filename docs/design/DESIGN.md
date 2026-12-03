@@ -405,7 +405,7 @@ Mock-up with made-up figures: https://claude.ai/artifact/T3hHsBRjvoYXBcRhy3LwXu
 - **Never red.** The story uses `status.good`, `status.behind` and the muted colour only. A bar short of a daily target is muted, not coloured, and a day with no session is left plain.
 - **Motion by mood.** On a win the ring and bars draw in with `motion.slow` and the hero counts up, then a light haptic. On a goal that slipped, the card fades in at twice `motion.slow` with no count-up and no haptic. Moving between cards is a `motion.base` cross-fade with an 8 px slide. Reduced motion: no auto-advance, fades only, final figures.
 - **Today's card** is a hero-style card at the top of Today: a small goal ring, "Your week · 23–29 Nov", the verdict in title type and one line naming the best moment.
-- **The last card** has **Read your coach's review** as the one gradient button, with Earlier weeks, Share and Done as quiet pills under it, pinned in a `BottomActionBar`.
+- **The last card** has **Read your coach's review** as the one gradient button, with Earlier weeks and Done as quiet pills under it, pinned in a `BottomActionBar`. **Share** is an icon beside the close button on every card; it pauses the story and opens a preview of the card as a 4 by 5 image, with the card's glow, the week's dates and the wordmark, and **Hide names** on. On the web each panel has the same Share icon beside its label.
 - **The web** (FR-WEB-16) is one page: the verdict across the top in a glass hero, with the previous week and the coach's review beside it, then the cards in a grid of glass panels, each with its hero at about 40 pt.
 
 ---

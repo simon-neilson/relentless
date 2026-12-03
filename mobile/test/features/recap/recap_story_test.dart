@@ -1,6 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' show MediaQuery;
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:relentless/core/clock.dart';
+import 'package:relentless/features/privacy/share_file.dart';
+import 'package:relentless/features/recap/recap_share.dart';
 import 'package:relentless/features/recap/recap_story_screen.dart';
 
 import '../../helpers/app_harness.dart';
@@ -12,14 +15,17 @@ void main() {
   // A Monday: the first day of the week after the story's.
   final monday = DateTime(2026, 6, 15, 10);
 
-  Future<FakeBackend> pumpToday(WidgetTester tester) async {
+  Future<FakeBackend> pumpToday(
+    WidgetTester tester, {
+    List<Override> overrides = const [],
+  }) async {
     tester.usePhoneScreen();
     final backend = FakeBackend();
     backend.handlers['GET /api/v1/recap/week'] = (_) =>
         FakeBackend.json(200, recapWeek);
     await tester.pumpApp(
       backend: backend,
-      overrides: [clockProvider.overrideWithValue(() => monday)],
+      overrides: [clockProvider.overrideWithValue(() => monday), ...overrides],
     );
     await tester.skipSplash();
     return backend;
@@ -103,5 +109,62 @@ void main() {
     await tester.pump(const Duration(seconds: 10));
     await tester.settle();
     expect(find.text('1 of 2'), findsOneWidget);
+  });
+
+  testWidgets('a card shares as an image made on the phone, with names '
+      'hidden by default (FR-COACH-12)', (tester) async {
+    final shared = <({String name, String mimeType, int size})>[];
+    await pumpToday(
+      tester,
+      overrides: [
+        shareFileProvider.overrideWithValue(({
+          required name,
+          required mimeType,
+          required bytes,
+        }) async {
+          shared.add((name: name, mimeType: mimeType, size: bytes.length));
+        }),
+      ],
+    );
+    await tester.tap(find.text('1 of 2 goals on track'));
+    await tester.settle();
+    await tester.tapAt(const Offset(200, 400));
+    await tester.settle();
+
+    await tester.tap(find.byTooltip('Share this card'));
+    await tester.settle();
+    final dialog = find.byType(RecapShareDialog);
+    expect(dialog, findsOneWidget);
+    // The goal's name gives way to its kind, and the image has no button.
+    expect(
+      find.descendant(of: dialog, matching: find.text('DAILY GOAL')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: dialog, matching: find.text('WALK MORE')),
+      findsNothing,
+    );
+    expect(
+      find.descendant(of: dialog, matching: find.text('Open goal')),
+      findsNothing,
+    );
+
+    await tester.tap(find.text('Hide names'));
+    await tester.settle();
+    expect(
+      find.descendant(of: dialog, matching: find.text('WALK MORE')),
+      findsOneWidget,
+    );
+
+    await tester.runAsync(() async {
+      await tester.tap(find.text('Share image'));
+      await Future<void>.delayed(const Duration(milliseconds: 500));
+    });
+    await tester.settle();
+    expect(shared, hasLength(1));
+    expect(shared.single.name, 'your-week-2026-06-08.png');
+    expect(shared.single.mimeType, 'image/png');
+    expect(shared.single.size, greaterThan(1000));
+    expect(find.byType(RecapShareDialog), findsNothing);
   });
 }
