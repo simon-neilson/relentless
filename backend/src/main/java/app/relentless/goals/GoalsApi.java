@@ -112,7 +112,21 @@ public final class GoalsApi {
             @Schema(nullable = true) GoalMilestones milestones,
             boolean canBreakDown,
             List<GoalAction> actions,
-            @Schema(nullable = true) LocalDate judgedTo) {}
+            @Schema(nullable = true) LocalDate judgedTo,
+            List<GoalPart> parts) {}
+
+    /**
+     * One part of a goal made of several, such as a budget's limit for a category (FR-MON-11),
+     * judged on its own by the goal's rule.
+     */
+    public record GoalPart(
+            String name,
+            String metric,
+            double target,
+            @Schema(nullable = true) Double value,
+            GoalStatus status,
+            double progress,
+            @Schema(nullable = true) Double expected) {}
 
     /** What can be done with a goal at a turn in its life (FR-GOAL-22). */
     public enum GoalAction {

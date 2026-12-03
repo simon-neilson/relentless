@@ -7643,6 +7643,52 @@
         },
         "type": "object"
       },
+      "GoalPart": {
+        "properties": {
+          "expected": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "metric": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "progress": {
+            "format": "double",
+            "type": "number"
+          },
+          "status": {
+            "enum": [
+              "DONE",
+              "ON_TRACK",
+              "BEHIND",
+              "OFF_TRACK",
+              "TO_GO",
+              "TOO_EARLY",
+              "NO_DATA",
+              "PAUSED"
+            ],
+            "type": "string"
+          },
+          "target": {
+            "format": "double",
+            "type": "number"
+          },
+          "value": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
       "GoalPlace": {
         "properties": {
           "id": {
@@ -7770,6 +7816,12 @@
               "number",
               "null"
             ]
+          },
+          "parts": {
+            "items": {
+              "$ref": "#/components/schemas/GoalPart"
+            },
+            "type": "array"
           },
           "periodFrom": {
             "format": "date",
@@ -10712,6 +10764,118 @@
               "string",
               "null"
             ]
+          }
+        },
+        "type": "object"
+      },
+      "MoneyBudgetLimitView": {
+        "properties": {
+          "categoryId": {
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "limitCents": {
+            "format": "int64",
+            "maximum": 100000000000,
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "MoneyBudgetLimitsRequest": {
+        "properties": {
+          "limits": {
+            "items": {
+              "$ref": "#/components/schemas/MoneyBudgetLimitView"
+            },
+            "maxItems": 50,
+            "minItems": 1,
+            "type": "array"
+          }
+        },
+        "required": [
+          "limits"
+        ],
+        "type": "object"
+      },
+      "MoneyBudgetRequest": {
+        "properties": {
+          "cadence": {
+            "enum": [
+              "DAILY",
+              "WEEKLY",
+              "MONTHLY",
+              "BY_DATE",
+              "ONGOING",
+              null
+            ],
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "limits": {
+            "items": {
+              "$ref": "#/components/schemas/MoneyBudgetLimitView"
+            },
+            "maxItems": 50,
+            "minItems": 1,
+            "type": "array"
+          },
+          "name": {
+            "maxLength": 100,
+            "minLength": 0,
+            "type": "string"
+          },
+          "sectionId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "limits",
+          "name",
+          "sectionId"
+        ],
+        "type": "object"
+      },
+      "MoneyBudgetView": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "limits": {
+            "items": {
+              "$ref": "#/components/schemas/MoneyBudgetLimitView"
+            },
+            "type": "array"
+          },
+          "metric": {
+            "type": "string"
+          },
+          "targetId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "totalCents": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "MoneyBudgetsResponse": {
+        "properties": {
+          "budgets": {
+            "items": {
+              "$ref": "#/components/schemas/MoneyBudgetView"
+            },
+            "type": "array"
           }
         },
         "type": "object"
@@ -24965,6 +25129,155 @@
           }
         },
         "summary": "Add a balance read off an account",
+        "tags": [
+          "Money"
+        ]
+      }
+    },
+    "/api/v1/money/budgets": {
+      "get": {
+        "operationId": "getMoneyBudgets",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MoneyBudgetsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Your budgets and their limits",
+        "tags": [
+          "Money"
+        ]
+      },
+      "post": {
+        "description": "One goal, at most the sum of its limits each money month or week, judged on pace like any goal. Goals shows a line for each limit. It counts once toward how many goals you keep.",
+        "operationId": "createMoneyBudget",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MoneyBudgetRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MoneyBudgetView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Add a budget",
+        "tags": [
+          "Money"
+        ]
+      }
+    },
+    "/api/v1/money/budgets/{id}": {
+      "delete": {
+        "operationId": "deleteMoneyBudget",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "summary": "Remove a budget and its goal",
+        "tags": [
+          "Money"
+        ]
+      },
+      "get": {
+        "operationId": "getMoneyBudget",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MoneyBudgetView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "A budget and its limits",
+        "tags": [
+          "Money"
+        ]
+      }
+    },
+    "/api/v1/money/budgets/{id}/limits": {
+      "put": {
+        "description": "All of them, in order. The goal's target moves to their sum, as a new version of the goal.",
+        "operationId": "putMoneyBudgetLimits",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MoneyBudgetLimitsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MoneyBudgetView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Change a budget's limits",
         "tags": [
           "Money"
         ]
