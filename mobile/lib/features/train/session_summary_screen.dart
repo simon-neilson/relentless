@@ -20,6 +20,7 @@ import '../log/day_data.dart';
 import '../log/entry_sheet.dart';
 import '../log/log_settings.dart';
 import '../log/undo.dart';
+import 'session_kinds_providers.dart';
 import 'session_review.dart';
 import 'set_edit_sheet.dart';
 import 'set_quantities.dart';
@@ -36,7 +37,9 @@ import 'training_providers.dart';
 /// the session itself. It closes with [SessionDeleted] when the session goes.
 ///
 /// A session whose type has a headline total (FR-TRN-40) leads with it, and
-/// is compared with last time on it, instead of on volume.
+/// is compared with last time on it, instead of on volume. One whose type
+/// records no weight and has no headline, such as study, leads with its
+/// minutes, with no comparison, and shows no volume or kg.
 class SessionSummaryScreen extends ConsumerWidget {
   const SessionSummaryScreen({
     super.key,
@@ -183,12 +186,13 @@ class _Summary extends ConsumerWidget {
     }
   }
 
-  String _shareText(AppLocalizations l10n) {
+  String _shareText(AppLocalizations l10n, _Comparison comparison) {
     final s = workout.summary!;
+    final percent = comparison.percent;
     final lines = [
       _title(l10n),
-      '${TrainFormat.volume(workout.volume)} kg'
-          '${s.percentChange == null ? '' : ' (${TrainFormat.percent(s.percentChange)})'}',
+      '${comparison.value} ${comparison.unit(l10n)}'
+          '${percent == null ? '' : ' (${TrainFormat.percent(percent)})'}',
       for (final e in s.byExercise ?? const <ExerciseTotal>[])
         '${e.name}: ${TrainFormat.volume(e.volume)}'
             '${e.percentChange == null ? '' : ' ${TrainFormat.percent(e.percentChange)}'}',
@@ -206,6 +210,11 @@ class _Summary extends ConsumerWidget {
     final s = workout.summary!;
     // Finished offline: worked out on the phone until the server has it.
     final onPhone = ref.watch(finishedOnPhoneProvider(workout.id!));
+    final categories = ref.watch(sessionCategoriesProvider);
+    final weights = showsWeights(workout, categories) ?? true;
+    final kind = kindOf(categories.value ?? const [], workout.sessionTypeId);
+    final comparison = _Comparison(workout, weights: weights);
+    final byExercise = s.byExercise ?? const <ExerciseTotal>[];
     return Column(
       children: [
         Expanded(
@@ -219,9 +228,27 @@ class _Summary extends ConsumerWidget {
                 fromList: fromList,
               ),
               const SizedBox(height: 12),
-              _AgainstLastTime(_Comparison(workout)),
+              _AgainstLastTime(comparison),
               const SizedBox(height: 12),
-              _Tiles(summary: s, onPhone: onPhone),
+              _Tiles(
+                summary: s,
+                onPhone: onPhone,
+                weights: weights,
+                // The hero has the minutes when there's no other figure.
+                duration: weights || comparison.headline != null,
+                // A session whose type burns nothing has no burn to show.
+                burns: s.activeKcal != null || kind?.type.burnsEnergy != false,
+              ),
+              if (workout.notes case final notes? when notes.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                _Card(
+                  label: l10n.trainNotes,
+                  children: [
+                    const SizedBox(height: 6),
+                    Text(notes, style: TokenText.bodyS),
+                  ],
+                ),
+              ],
               if (onPhone) ...[
                 const SizedBox(height: 10),
                 const _OnPhoneNote(),
@@ -238,24 +265,26 @@ class _Summary extends ConsumerWidget {
                   ),
                 ],
               ),
-              const SizedBox(height: 12),
-              _Card(
-                label: l10n.trainByExercise,
-                children: [
-                  for (final e in s.byExercise ?? const <ExerciseTotal>[]) ...[
-                    _ExerciseLine(e),
-                    _SetPills(
-                      exercises: [
-                        for (final x
-                            in workout.exercises ?? const <ExerciseView>[])
-                          if (x.exerciseId == e.exerciseId) x,
-                      ],
-                      onTap: (exercise, set) =>
-                          _editSet(context, ref, exercise, set),
-                    ),
+              if (weights || byExercise.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                _Card(
+                  label: l10n.trainByExercise,
+                  children: [
+                    for (final e in byExercise) ...[
+                      _ExerciseLine(e),
+                      _SetPills(
+                        exercises: [
+                          for (final x
+                              in workout.exercises ?? const <ExerciseView>[])
+                            if (x.exerciseId == e.exerciseId) x,
+                        ],
+                        onTap: (exercise, set) =>
+                            _editSet(context, ref, exercise, set),
+                      ),
+                    ],
                   ],
-                ],
-              ),
+                ),
+              ],
               if ((s.records ?? const []).isNotEmpty) ...[
                 const SizedBox(height: 12),
                 _Card(
@@ -293,7 +322,7 @@ class _Summary extends ConsumerWidget {
                   icon: const Icon(LucideIcons.share, size: 16),
                   label: Text(l10n.trainShare),
                   onPressed: () => SharePlus.instance.share(
-                    ShareParams(text: _shareText(l10n)),
+                    ShareParams(text: _shareText(l10n, comparison)),
                   ),
                 ),
               ),
@@ -370,36 +399,46 @@ class _Heading extends StatelessWidget {
 /// The session against last time: on its type's headline total when it has
 /// one (FR-TRN-40), otherwise on volume.
 class _Comparison {
-  _Comparison(this.workout)
+  _Comparison(this.workout, {this.weights = true})
     : headline = TrainFeatures.quantities ? workout.summary!.headline : null;
 
   final WorkoutView workout;
   final WorkoutViewSummaryHeadline? headline;
 
+  /// Whether the session is weights; one that isn't, with no headline, is
+  /// its minutes, with nothing to compare (FR-TRN-40).
+  final bool weights;
+
+  bool get _minutes => headline == null && !weights;
+
   /// Last time's figure, if there was a last time.
   num? get previous => switch (headline) {
     final h? => h.previousValue,
+    null when _minutes => null,
     null => workout.previousVolume,
   };
 
   bool get beat => switch (headline) {
     final h? => _beats(h),
-    null => workout.beatPrevious == true,
+    null => !_minutes && workout.beatPrevious == true,
   };
 
   /// Against last time, in percent; null with nothing to compare.
   num? get percent => switch (headline) {
     final h? => _change(h),
+    null when _minutes => null,
     null => workout.summary!.percentChange,
   };
 
   String get value => switch (headline) {
     final h? => TrainFormat.load(h.value),
+    null when _minutes => '${workout.summary!.durationMinutes ?? 0}',
     null => TrainFormat.volume(workout.volume),
   };
 
   String unit(AppLocalizations l10n) => switch (headline) {
     final h? => h.unit ?? '',
+    null when _minutes => l10n.trainMinutesUnit,
     null => l10n.trainKg,
   };
 
@@ -557,35 +596,49 @@ class _PercentPill extends StatelessWidget {
 /// Duration, sets, distance or count when the session has them, and the
 /// active burn, which a session finished offline has once it's back online.
 class _Tiles extends StatelessWidget {
-  const _Tiles({required this.summary, required this.onPhone});
+  const _Tiles({
+    required this.summary,
+    required this.onPhone,
+    this.weights = true,
+    this.duration = true,
+    this.burns = true,
+  });
 
   final WorkoutViewSummary summary;
   final bool onPhone;
+
+  /// Whether the session is weights: one that isn't shows sets only when it
+  /// has some.
+  final bool weights;
+
+  /// Whether to show its length, which the hero shows when it has nothing
+  /// else to lead with.
+  final bool duration;
+
+  /// Whether its type burns energy, so its active burn has a place.
+  final bool burns;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final s = summary;
     final totals = TrainFeatures.quantities ? s.quantities : null;
-    return Row(
-      children: [
+    final tiles = <Widget>[
+      if (duration)
         _Tile(
           label: l10n.trainDuration,
           value: l10n.trainMinutes(s.durationMinutes ?? 0),
         ),
-        const SizedBox(width: 8),
+      if (weights || (s.sets ?? 0) > 0)
         _Tile(label: l10n.trainSets, value: '${s.sets ?? 0}'),
-        if ((totals?.meters ?? 0) > 0) ...[
-          const SizedBox(width: 8),
-          _Tile(
-            label: l10n.trainDistance,
-            value: TrainFormat.distance(totals!.meters),
-          ),
-        ] else if ((totals?.count ?? 0) > 0) ...[
-          const SizedBox(width: 8),
-          _Tile(label: l10n.trainCount, value: '${totals!.count}'),
-        ],
-        const SizedBox(width: 8),
+      if ((totals?.meters ?? 0) > 0)
+        _Tile(
+          label: l10n.trainDistance,
+          value: TrainFormat.distance(totals!.meters),
+        )
+      else if ((totals?.count ?? 0) > 0)
+        _Tile(label: l10n.trainCount, value: '${totals!.count}'),
+      if (burns)
         _Tile(
           label: l10n.trainActive,
           value: s.activeKcal != null
@@ -594,6 +647,14 @@ class _Tiles extends StatelessWidget {
               ? l10n.trainKcalWhenOnline
               : '–',
         ),
+    ];
+    if (tiles.isEmpty) return const SizedBox.shrink();
+    return Row(
+      children: [
+        for (final (i, tile) in tiles.indexed) ...[
+          if (i > 0) const SizedBox(width: 8),
+          tile,
+        ],
       ],
     );
   }

@@ -46,3 +46,23 @@ export function usesBlocks(category: SessionCategoryView | undefined): boolean {
     (t) => !t.archived && (t.setRecords ?? []).includes('WEIGHT') && (t.setRecords ?? []).includes('REPS'),
   );
 }
+
+export type SessionCategoriesResponse = components['schemas']['SessionCategoriesResponse'];
+
+/**
+ * Whether a session of the type [typeId] is weights (FR-TRN-40): its sets record a weight, so it's
+ * counted in volume, in kg, against last time. A session with no type, or one whose type isn't
+ * known yet, is taken to be one, as every session was before types.
+ */
+export function recordsWeight(
+  catalog: SessionCategoriesResponse | undefined,
+  typeId: string | null | undefined,
+): boolean {
+  if (!typeId || !catalog) return true;
+  for (const category of catalog.categories ?? []) {
+    const type = (category.types ?? []).find((t) => t.id === typeId);
+    // The server names quantities in lower case; case doesn't count.
+    if (type) return (type.setRecords ?? []).some((r) => r.toUpperCase() === 'WEIGHT');
+  }
+  return true;
+}

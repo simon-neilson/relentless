@@ -21,6 +21,7 @@ import 'rest_alerts.dart';
 import 'rest_done_view.dart';
 import 'rest_pill.dart';
 import 'rest_timer.dart';
+import 'session_kinds_providers.dart';
 import 'session_prompts.dart';
 import 'set_feedback.dart';
 import 'set_quantities.dart';
@@ -187,13 +188,22 @@ class _LiveSessionScreenState extends ConsumerState<LiveSessionScreen> {
     final workout = ref.read(liveSessionProvider).workout;
     final done = workout?.setsDone ?? 0;
     final left = (workout?.setsPlanned ?? 0) - done;
+    // A session with no sets, such as study or practice, is its time.
+    final started = workout?.startedAt;
+    final minutes = started == null
+        ? 0
+        : ref.read(clockProvider)().difference(started).inMinutes;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         title: Text(l10n.trainFinishTitle),
         // Only warn about sets left out when some really are.
         content: Text(
-          left > 0 ? l10n.trainFinishBody(left) : l10n.trainFinishAllDone(done),
+          left > 0
+              ? l10n.trainFinishBody(left)
+              : (workout?.setsPlanned ?? 0) == 0
+              ? l10n.trainFinishTimedBody(minutes < 0 ? 0 : minutes)
+              : l10n.trainFinishAllDone(done),
         ),
         actions: [
           TextButton(
@@ -222,10 +232,14 @@ class _LiveSessionScreenState extends ConsumerState<LiveSessionScreen> {
   /// What the dock's button does: logs or saves the set open, then, with
   /// this exercise done, goes to the next set left, and with every set done
   /// finishes the session.
+  ///
+  /// A session that records no weight ([weights] false) can finish whenever
+  /// it's done, with or without sets (FR-TRN-40).
   ({String label, IconData icon, VoidCallback? onTap}) _dockAction(
     AppLocalizations l10n,
-    LiveSessionState state,
-  ) {
+    LiveSessionState state, {
+    required bool weights,
+  }) {
     final controller = ref.read(liveSessionProvider.notifier);
     final workout = state.workout;
     if (state.currentSetNo case final setNo?) {
@@ -251,7 +265,7 @@ class _LiveSessionScreenState extends ConsumerState<LiveSessionScreen> {
         );
       }
     }
-    if ((workout?.setsDone ?? 0) > 0) {
+    if ((workout?.setsDone ?? 0) > 0 || (!weights && workout != null)) {
       return (
         label: l10n.trainFinish,
         icon: LucideIcons.flag,
@@ -290,7 +304,10 @@ class _LiveSessionScreenState extends ConsumerState<LiveSessionScreen> {
           );
 
     final lastWeek = state.currentSet?.last;
-    final dock = _dockAction(l10n, state);
+    final weights = workout == null
+        ? true
+        : showsWeights(workout, ref.watch(sessionCategoriesProvider)) ?? true;
+    final dock = _dockAction(l10n, state, weights: weights);
 
     return ScreenBackground(
       child: Scaffold(

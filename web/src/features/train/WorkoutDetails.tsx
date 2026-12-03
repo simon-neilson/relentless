@@ -1,22 +1,32 @@
 import type { ExerciseView, WorkoutView } from '../../api/types';
 import { StatusChip } from '../../ui/StatusChip';
-import { longDay, minutesBetween, percent, set, volume } from './format';
+import { isWeightAndReps, load, longDay, minutesBetween, percent, setFigures, volume } from './format';
 import styles from './Train.module.css';
 import { useWorkout } from './data';
+import { recordsWeight, useSessionCatalog } from './sessionMenu';
 
 const KIND: Record<string, string> = { WARMUP: 'Warm-up', WORKING: 'Working', DROP: 'Drop set' };
 
-/** A session in the side panel: its totals against last time, then every exercise's sets. */
+/**
+ * A session in the side panel: its totals against last time, then every exercise's sets. A session
+ * whose type records no weight, such as study, shows its minutes and its type's own totals instead
+ * of volume in kg (FR-TRN-40).
+ */
 export function WorkoutDetails({ id }: { id: string }) {
   const workout = useWorkout(id);
+  const catalog = useSessionCatalog();
   if (workout.isPending) return <p className="muted">Loading the session…</p>;
   if (workout.isError) return <p className="muted">This session couldn’t load.</p>;
   const view = workout.data;
   const minutes = view.summary?.durationMinutes ?? minutesBetween(view.startedAt, view.endedAt);
+  const weights =
+    (view.exercises ?? []).some((e) => isWeightAndReps(e.records)) ||
+    recordsWeight(catalog.data, view.sessionTypeId);
   const change =
-    view.previousVolume && view.previousVolume > 0
+    weights && view.previousVolume && view.previousVolume > 0
       ? ((view.volume ?? 0) / view.previousVolume - 1) * 100
       : null;
+  const headline = view.summary?.headline;
 
   return (
     <div className={styles.details}>
@@ -30,20 +40,41 @@ export function WorkoutDetails({ id }: { id: string }) {
       </header>
       {view.status === 'ACTIVE' && <StatusChip tone="muted">Under way on your phone</StatusChip>}
       <dl className={styles.figures}>
-        <div>
-          <dt className="label">Volume</dt>
-          <dd>{volume(view.volume)} kg</dd>
-        </div>
-        <div>
-          <dt className="label">Last time</dt>
-          <dd>{view.previousVolume == null ? 'None yet' : `${volume(view.previousVolume)} kg`}</dd>
-        </div>
-        <div>
-          <dt className="label">Sets</dt>
-          <dd>
-            {view.setsDone ?? 0} of {view.setsPlanned ?? 0}
-          </dd>
-        </div>
+        {weights ? (
+          <>
+            <div>
+              <dt className="label">Volume</dt>
+              <dd>{volume(view.volume)} kg</dd>
+            </div>
+            <div>
+              <dt className="label">Last time</dt>
+              <dd>{view.previousVolume == null ? 'None yet' : `${volume(view.previousVolume)} kg`}</dd>
+            </div>
+          </>
+        ) : (
+          <>
+            <div>
+              <dt className="label">Time</dt>
+              <dd>{minutes == null ? '–' : `${minutes} min`}</dd>
+            </div>
+            {headline?.value != null && (
+              <div>
+                <dt className="label">{headline.name}</dt>
+                <dd>
+                  {load(headline.value)} {headline.unit}
+                </dd>
+              </div>
+            )}
+          </>
+        )}
+        {(weights || (view.setsPlanned ?? 0) > 0) && (
+          <div>
+            <dt className="label">Sets</dt>
+            <dd>
+              {view.setsDone ?? 0} of {view.setsPlanned ?? 0}
+            </dd>
+          </div>
+        )}
         {view.summary?.activeKcal != null && (
           <div>
             <dt className="label">Active</dt>
@@ -78,14 +109,18 @@ export function WorkoutDetails({ id }: { id: string }) {
 
 function ExerciseSets({ exercise }: { exercise: ExerciseView }) {
   const sets = (exercise.sets ?? []).filter((s) => s.done);
+  // Kind, volume and ± kg are for weight and reps; any other set shows its own figures (FR-TRN-40).
+  const weights = isWeightAndReps(exercise.records);
   return (
     <section className={styles.exerciseBlock} aria-label={exercise.name}>
       <header className={styles.exerciseBlockHead}>
         <h3>{exercise.name}</h3>
-        <span className="muted">
-          {volume(exercise.volume)} kg
-          {exercise.previousVolume != null && ` · last ${volume(exercise.previousVolume)} kg`}
-        </span>
+        {weights && (
+          <span className="muted">
+            {volume(exercise.volume)} kg
+            {exercise.previousVolume != null && ` · last ${volume(exercise.previousVolume)} kg`}
+          </span>
+        )}
       </header>
       {sets.length === 0 ? (
         <p className="caption muted">No sets done</p>
@@ -94,22 +129,24 @@ function ExerciseSets({ exercise }: { exercise: ExerciseView }) {
           <thead>
             <tr>
               <th scope="col">Set</th>
-              <th scope="col">Kind</th>
+              {weights && <th scope="col">Kind</th>}
               <th scope="col" className={styles.num}>
-                kg × reps
+                {weights ? 'kg × reps' : 'Done'}
               </th>
-              <th scope="col" className={styles.num}>
-                ± kg
-              </th>
+              {weights && (
+                <th scope="col" className={styles.num}>
+                  ± kg
+                </th>
+              )}
             </tr>
           </thead>
           <tbody>
             {sets.map((s) => (
               <tr key={s.setNo}>
                 <td>{s.setNo}</td>
-                <td>{KIND[s.kind ?? 'WORKING'] ?? ''}</td>
-                <td className={styles.num}>{set(s.loadEntered, s.reps)}</td>
-                <td className={styles.num}>{signed(s.volumeChange)}</td>
+                {weights && <td>{KIND[s.kind ?? 'WORKING'] ?? ''}</td>}
+                <td className={styles.num}>{setFigures(exercise.records, s, exercise.unit)}</td>
+                {weights && <td className={styles.num}>{signed(s.volumeChange)}</td>}
               </tr>
             ))}
           </tbody>
