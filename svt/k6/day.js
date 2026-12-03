@@ -11,7 +11,7 @@ import http from 'k6/http';
 import { check, sleep } from 'k6';
 import exec from 'k6/execution';
 import { Counter, Rate, Trend } from 'k6/metrics';
-import { BASE, call, daysAgo, foodEntry, makeUser, random, refresh, signIn, uuid } from './lib.js';
+import { BASE, GATE, call, daysAgo, foodEntry, makeUser, random, refresh, signIn, uuid } from './lib.js';
 
 const TEST = __ENV.TEST || 'load';
 const USERS = Number(__ENV.USERS || 50);
@@ -48,9 +48,15 @@ const THRESHOLDS = {
   },
 };
 
+// Tier 2 runs from a GitHub runner far from Sydney, so times measured here include the trip; the
+// workflow reads the real latency from Cloud Run instead (svt/cloudrun.py). Only errors and
+// duplicates pass or fail it here.
+const TIER2 = __ENV.TIER === '2';
+const TIER2_THRESHOLDS = { server_errors: ['count==0'], duplicate_entries: ['count==0'] };
+
 export const options = {
   scenarios: { day: SCENARIOS[TEST] },
-  thresholds: THRESHOLDS[TEST],
+  thresholds: TIER2 ? TIER2_THRESHOLDS : THRESHOLDS[TEST],
   setupTimeout: '15m',
   teardownTimeout: '10m',
   summaryTrendStats: ['avg', 'p(50)', 'p(95)', 'p(99)', 'max'],
@@ -178,7 +184,7 @@ export function teardown(data) {
   for (const user of data.users) {
     const tokens = signIn(user.subject);
     const res = http.get(`${BASE}/api/v1/entries?from=${daysAgo(1)}&to=${today}`, {
-      headers: { Authorization: `Bearer ${tokens.accessToken}` },
+      headers: { ...GATE, Authorization: `Bearer ${tokens.accessToken}` },
       tags: { name: 'count entries' },
     });
     recovered.add(res.status === 200);

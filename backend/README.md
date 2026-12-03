@@ -282,6 +282,18 @@ DB_URL_APP="$(gcloud secrets versions access latest --secret=db-url-app --projec
 
 Enter the printed code in the app to register.
 
+### The after-deploy check account
+
+After each deploy, the **After deploy** workflow signs in to prod as a made-up account, reads Today, and checks the database, field encryption and the AI service (through the Models API, which costs nothing). A failure opens a GitHub issue; nothing is rolled back (TEST-STRATEGY §5.7). The account signs in with a password, holds no data, and has agreed to the terms, privacy and health data only, never to AI processing, so the check can't call Claude.
+
+Make it once from your Mac, like an invite. The password is printed once:
+
+```bash
+DB_URL_APP="$(gcloud secrets versions access latest --secret=db-url-app --project=relentless-prod-4f56)" java -jar target/relentless-api.jar --make-check-account
+```
+
+Then, in GitHub, add two repository secrets (**Settings → Secrets and variables → Actions**): `CHECK_ACCOUNT_EMAIL` (`deploy-check@relentless.invalid`) and `CHECK_ACCOUNT_PASSWORD` (the printed password). Running the command again gives the account a new password. Until the secrets exist, the workflow does nothing. The account shows up in the admin console's people list as one more member.
+
 ### The admin role
 
 The admin console (SPEC §4.22) is for accounts with the admin role. Nothing in the API or the apps can give it: the operator runs a database function as the owner role, and every grant and removal is audited. The database URL goes straight from Secret Manager into the container's environment and is never printed. Put the account's email in place of `you@example.com`:
