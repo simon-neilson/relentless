@@ -7,6 +7,7 @@ import java.util.List;
 import javax.crypto.SecretKey;
 import javax.crypto.spec.SecretKeySpec;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.SmartInitializingSingleton;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 
@@ -20,7 +21,7 @@ import org.springframework.stereotype.Component;
  * memory once read.
  */
 @Component
-class DemoKeyring {
+class DemoKeyring implements SmartInitializingSingleton {
 
     /** What the shared key's values are bound to, in place of an account's id. */
     static final String OWNER = "demo";
@@ -38,6 +39,24 @@ class DemoKeyring {
         this.wrapper = wrapper;
     }
 
+    /**
+     * Makes the key the first time the server starts, before it takes any request, so reading it
+     * never writes.
+     */
+    @Override
+    public void afterSingletonsInstantiated() {
+        if (stored().isEmpty()) {
+            KeyWrapper keyWrapper = wrapper.getObject();
+            byte[] fresh = new byte[KEY_BYTES];
+            random.nextBytes(fresh);
+            jdbc.update(
+                    "insert into app.demo_keyring (id, wrapped_key, wrapped_by) values (1, ?, ?) on conflict do nothing",
+                    keyWrapper.wrap(fresh, CONTEXT),
+                    keyWrapper.id());
+            Arrays.fill(fresh, (byte) 0);
+        }
+    }
+
     SecretKey key() {
         SecretKey current = key;
         if (current != null) {
@@ -52,19 +71,11 @@ class DemoKeyring {
     }
 
     private SecretKey load() {
-        KeyWrapper keyWrapper = wrapper.getObject();
         List<byte[]> stored = stored();
         if (stored.isEmpty()) {
-            byte[] fresh = new byte[KEY_BYTES];
-            random.nextBytes(fresh);
-            jdbc.update(
-                    "insert into app.demo_keyring (id, wrapped_key, wrapped_by) values (1, ?, ?) on conflict do nothing",
-                    keyWrapper.wrap(fresh, CONTEXT),
-                    keyWrapper.id());
-            Arrays.fill(fresh, (byte) 0);
-            stored = stored();
+            throw new IllegalStateException("The demo key is made when the server starts, and it isn't there");
         }
-        byte[] raw = keyWrapper.unwrap(stored.getFirst(), CONTEXT);
+        byte[] raw = wrapper.getObject().unwrap(stored.getFirst(), CONTEXT);
         SecretKey unwrapped = new SecretKeySpec(raw, "AES");
         Arrays.fill(raw, (byte) 0);
         return unwrapped;
