@@ -6,6 +6,7 @@ import static app.relentless.training.TrainingProblems.problem;
 import app.relentless.common.db.RowLevelSecurity;
 import app.relentless.consent.ConsentKind;
 import app.relentless.consent.ConsentService;
+import app.relentless.user.WeightUnit;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.util.Comparator;
@@ -45,6 +46,7 @@ public class BlockService {
     private final RowLevelSecurity rowLevelSecurity;
     private final ConsentService consents;
     private final Clock clock;
+    private final GymUnits gymUnits;
 
     BlockService(
             BlockRepository blocks,
@@ -54,7 +56,9 @@ public class BlockService {
             RowLevelSecurity rowLevelSecurity,
             ConsentService consents,
             Clock clock,
-            SessionEnergy energy) {
+            SessionEnergy energy,
+            GymUnits gymUnits) {
+        this.gymUnits = gymUnits;
         this.energy = energy;
         this.blocks = blocks;
         this.exercises = exercises;
@@ -202,6 +206,7 @@ public class BlockService {
                         .map(SplitTemplates.Item::exercise)
                         .toList(),
                 exercises.lookup());
+        WeightUnit gymDefault = gymUnits.gymDefault(userId);
         return new BlockApi.BlockDraft(
                 template.name(),
                 template.weeks(),
@@ -215,12 +220,13 @@ public class BlockService {
                                                     e.getId(),
                                                     e.getName(),
                                                     e.getWeightRule(),
-                                                    e.getWeightStep(),
+                                                    e.stepIn(e.unit(gymDefault)),
                                                     e.getDefaultRestSeconds(),
                                                     i.sets(),
                                                     i.repMin(),
                                                     i.repMax(),
-                                                    i.restSeconds());
+                                                    i.restSeconds(),
+                                                    e.unit(gymDefault));
                                         })
                                         .toList()))
                         .toList());
@@ -292,6 +298,7 @@ public class BlockService {
                 .map(BlockApi.TemplateExerciseInput::exerciseId)
                 .collect(Collectors.toSet());
         Map<UUID, Exercise> library = exercises.byId(userId, wanted);
+        WeightUnit gymDefault = gymUnits.gymDefault(userId);
         if (!library.keySet().containsAll(wanted)) {
             throw problem(HttpStatus.UNPROCESSABLE_CONTENT, "No such exercise");
         }
@@ -343,7 +350,8 @@ public class BlockService {
                         e.repMin(),
                         e.repMax(),
                         e.restSeconds(),
-                        e.startLoad(),
+                        // The builder's start load is in the exercise's unit (FR-TRN-49).
+                        library.get(e.exerciseId()).unit(gymDefault).toKg(e.startLoad()),
                         Boolean.TRUE.equals(e.supersetWithNext()),
                         e.notes() == null ? "" : e.notes().strip());
                 item.target(e.targetSeconds(), e.targetMeters(), e.targetCount());
@@ -367,6 +375,7 @@ public class BlockService {
     }
 
     BlockApi.BlockItem toApi(Block block, Map<UUID, Exercise> library) {
+        WeightUnit gymDefault = gymUnits.gymDefault(block.getUserId());
         return new BlockApi.BlockItem(
                 block.getId(),
                 block.getName(),
@@ -382,32 +391,34 @@ public class BlockService {
                                 s.getName(),
                                 s.getSessionTypeId(),
                                 s.getExercises().stream()
-                                        .map(e -> item(e, library.get(e.getExerciseId())))
+                                        .map(e -> item(e, library.get(e.getExerciseId()), gymDefault))
                                         .toList(),
                                 s.clinicianPlan()))
                         .toList());
     }
 
-    private static BlockApi.TemplateExerciseItem item(TemplateExercise e, Exercise exercise) {
+    private static BlockApi.TemplateExerciseItem item(TemplateExercise e, Exercise exercise, WeightUnit gymDefault) {
         int rest = e.getRestSeconds() != null ? e.getRestSeconds() : exercise.getDefaultRestSeconds();
+        WeightUnit unit = exercise.unit(gymDefault);
         return new BlockApi.TemplateExerciseItem(
                 e.getId(),
                 e.getOrd(),
                 e.getExerciseId(),
                 exercise.getName(),
                 exercise.getWeightRule(),
-                exercise.getWeightStep(),
+                exercise.stepIn(unit),
                 e.getSets(),
                 e.getRepMin(),
                 e.getRepMax(),
                 rest,
                 e.getRestSeconds() == null,
-                e.getStartLoad(),
+                unit.fromKg(e.getStartLoad(), 2),
                 e.isSupersetWithNext(),
                 e.getNotes(),
                 e.getDurationSeconds(),
                 e.getDistanceMeters(),
-                e.getCount());
+                e.getCount(),
+                unit);
     }
 
     private void requireRoom(UUID userId) {

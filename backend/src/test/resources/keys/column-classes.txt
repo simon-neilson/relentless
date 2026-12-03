@@ -82,6 +82,8 @@ app_user.member_no READABLE
 app_user.demo READABLE
 app_user.public_key READABLE
 app_user.private_key ENCRYPTED
+app_user.gym_weight_unit READABLE
+app_user.body_weight_unit READABLE
 
 # audit_event
 audit_event.id READABLE
@@ -520,6 +522,9 @@ exercise.catalog_key SEALED
 exercise.session_type_id READABLE
 exercise.records READABLE
 exercise.unit SEALED
+exercise.weight_unit READABLE
+exercise.weight_step_unit READABLE
+exercise.base_load_unit READABLE
 
 # exercise_merge
 exercise_merge.id READABLE
@@ -1196,6 +1201,8 @@ set_entry.duration_s SEALED
 set_entry.distance_m SEALED
 set_entry.count SEALED
 set_entry.value SEALED
+set_entry.entered_unit READABLE
+set_entry.entered_amount SEALED
 
 # setting
 setting.id READABLE

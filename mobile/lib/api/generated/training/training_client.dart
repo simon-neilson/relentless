@@ -56,6 +56,8 @@ import 'models/muscle_report.dart' as models show MuscleReport;
 import 'models/next_session.dart' as models show NextSession;
 import 'models/plan_record.dart' as models show PlanRecord;
 import 'models/refine_block_request.dart' as models show RefineBlockRequest;
+import 'models/relabel_sets_request.dart' as models show RelabelSetsRequest;
+import 'models/relabel_sets_response.dart' as models show RelabelSetsResponse;
 import 'models/remove_exercise_response.dart'
     as models
     show RemoveExerciseResponse;
@@ -1257,6 +1259,53 @@ class TrainingClient {
       cancelToken: cancelToken,
     );
     return models.ExerciseMergeResult.fromJson(
+      response.data as Map<String, Object?>,
+    );
+  }
+
+  /// Say an exercise's sets were typed in kg or lb
+  ///
+  /// The numbers stay and the unit changes (66 kg becomes 66 lb), for sets typed in the wrong unit (FR-TRN-49). Records, comparisons, volumes and burns are worked out again. To undo, send the ids it returns with the unit they were in.
+  Future<models.RelabelSetsResponse> postExercisesByIdRelabelSets({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "http://localhost", "description": "Generated server url"},
+      ],
+      "openapi.security": [
+        {"bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "bearer": {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String id,
+    required models.RelabelSetsRequest body,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(id))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "POST",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "application/json",
+      headers: {
+        for (final entry
+            in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+      },
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/exercises/" + Uri.encodeComponent(id) + "/relabel-sets",
+      options: _options,
+      data: convert.jsonEncode(body),
+      cancelToken: cancelToken,
+    );
+    return models.RelabelSetsResponse.fromJson(
       response.data as Map<String, Object?>,
     );
   }

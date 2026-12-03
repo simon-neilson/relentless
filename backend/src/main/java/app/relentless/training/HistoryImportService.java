@@ -19,6 +19,7 @@ import app.relentless.training.HistoryImportApi.HistoryImportTemplate;
 import app.relentless.training.HistoryImportApi.HistoryImportTemplateExercise;
 import app.relentless.training.HistoryImportApi.HistoryImportWorkout;
 import app.relentless.training.HistoryImportApi.HistoryImportWorkoutExercise;
+import app.relentless.user.WeightUnit;
 import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.Instant;
@@ -530,13 +531,18 @@ public class HistoryImportService {
                     exercise.getWeightRule().needsBodyweight() ? bodyweight(userId, w, bodyweightSource) : null;
             int setNo = 1;
             for (HistoryImportSet s : e.sets()) {
-                BigDecimal entered = entered(exercise.getWeightRule(), s.load(), bodyweight);
+                WeightUnit unit = s.unit() == null ? WeightUnit.KG : s.unit();
+                BigDecimal entered = entered(
+                        exercise.getWeightRule(), java.util.Objects.requireNonNull(unit.toKg(s.load())), bodyweight);
+                // As written when the load is what was entered; worked out from bodyweight otherwise.
+                BigDecimal typed = exercise.getWeightRule().needsBodyweight() ? unit.fromKg(entered, 2) : s.load();
                 SetEntry set = new SetEntry(UUID.randomUUID(), userId, session.getId());
                 set.placeIn(we, setNo++);
                 set.record(
                         SetKind.WORKING,
-                        TrainingMaths.kg(entered),
-                        TrainingMaths.kg(exercise.counted(entered, bodyweight)),
+                        typed,
+                        unit,
+                        exercise.counted(entered, bodyweight),
                         bodyweight,
                         exercise.getWeightRule(),
                         s.reps(),

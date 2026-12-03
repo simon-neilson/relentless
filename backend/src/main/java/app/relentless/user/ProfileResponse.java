@@ -14,6 +14,13 @@ public record ProfileResponse(
         @Schema(nullable = true) String preferredName,
         String timezone,
         Units units,
+
+        @Schema(description = "Gym weights' default unit; an exercise can have its own (FR-TRN-49)")
+        WeightUnit gymWeightUnit,
+
+        @Schema(description = "Body weight's unit (FR-MEAS-02)")
+        WeightUnit bodyWeightUnit,
+
         DayOfWeek weekStart,
         @Schema(nullable = true) LocalDate dob,
         @Schema(nullable = true) Sex sex,
@@ -30,6 +37,8 @@ public record ProfileResponse(
                 user.getPreferredName(),
                 user.getTimezone(),
                 user.getUnits(),
+                user.getGymWeightUnit(),
+                user.getBodyWeightUnit(),
                 user.getWeekStart(),
                 user.getDob(sealed),
                 user.getSex(sealed),

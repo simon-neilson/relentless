@@ -1,6 +1,7 @@
 package app.relentless.training;
 
 import app.relentless.sessions.SessionCatalog.SetRecord;
+import app.relentless.user.WeightUnit;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.DecimalMax;
@@ -15,6 +16,7 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 
 /** Request and response shapes for {@code /api/v1/exercises} and {@code /api/v1/muscles}. */
 public final class ExerciseApi {
@@ -43,8 +45,11 @@ public final class ExerciseApi {
     /**
      * An exercise in the library.
      *
-     * @param baseLoad the fixed base in kg, for {@code BASE_PLUS} only
-     * @param weightStep how far the weight steppers move, in kg of entered weight
+     * @param baseLoad the fixed base, for {@code BASE_PLUS} only, in {@code weightUnit}
+     * @param weightStep how far the weight steppers move, in {@code weightUnit}
+     * @param weightUnit the unit its weights are in: its own, else the gym-weights default
+     *     (FR-TRN-49)
+     * @param ownWeightUnit its own unit; null when it follows the default
      * @param reviewed false while the muscles, equipment, rule and step are a proposal to check
      * @param archivedAt set when it was archived; archived exercises keep their history
      * @param mergedIntoId set when it was merged into another exercise
@@ -70,7 +75,25 @@ public final class ExerciseApi {
             @Schema(nullable = true) String catalogKey,
             List<SetRecord> records,
             @Schema(nullable = true) String unit,
-            @Schema(nullable = true) UUID sessionTypeId) {}
+            @Schema(nullable = true) UUID sessionTypeId,
+            WeightUnit weightUnit,
+            @Schema(nullable = true) WeightUnit ownWeightUnit) {}
+
+    /** An exercise's own unit for weights, or the gym-weights default (FR-TRN-49). */
+    public enum WeightUnitChoice {
+        DEFAULT,
+        KG,
+        LB;
+
+        /** The exercise's own unit: null for the default. */
+        WeightUnit own() {
+            return switch (this) {
+                case DEFAULT -> null;
+                case KG -> WeightUnit.KG;
+                case LB -> WeightUnit.LB;
+            };
+        }
+    }
 
     public record ExerciseMuscleItem(UUID muscleId, String key, String name, String groupKey, MuscleRole role) {}
 
@@ -85,6 +108,8 @@ public final class ExerciseApi {
      * @param records what each set records; leave out to start from its session type's (FR-TRN-40)
      * @param unit the unit of a number it records, such as a score
      * @param sessionTypeId its session type; leave out for the type every exercise so far is
+     * @param weightUnit its own unit for weights; leave out to follow the gym-weights default.
+     *     baseLoad and weightStep are in the unit it ends up with (FR-TRN-49)
      */
     public record CreateExerciseRequest(
             @NotBlank @Size(max = MAX_NAME) String name,
@@ -101,7 +126,38 @@ public final class ExerciseApi {
             @Size(max = MAX_MUSCLES) List<@Valid MuscleAssignment> muscles,
             @Size(min = 1, max = 7) List<@NotNull SetRecord> records,
             @Size(max = 20) String unit,
-            UUID sessionTypeId) {}
+            UUID sessionTypeId,
+            @Schema(nullable = true) @Nullable WeightUnitChoice weightUnit) {
+
+        public CreateExerciseRequest(
+                String name,
+                List<String> aliases,
+                Equipment equipment,
+                WeightRule weightRule,
+                BigDecimal baseLoad,
+                BigDecimal weightStep,
+                Integer defaultRestSeconds,
+                String notes,
+                List<MuscleAssignment> muscles,
+                List<SetRecord> records,
+                String unit,
+                UUID sessionTypeId) {
+            this(
+                    name,
+                    aliases,
+                    equipment,
+                    weightRule,
+                    baseLoad,
+                    weightStep,
+                    defaultRestSeconds,
+                    notes,
+                    muscles,
+                    records,
+                    unit,
+                    sessionTypeId,
+                    null);
+        }
+    }
 
     /**
      * Changes the fields that are present.
@@ -109,6 +165,9 @@ public final class ExerciseApi {
      * @param reviewed true confirms the proposed muscles, equipment, rule and step
      * @param recalculatePastSets when the weight rule or base changes: true recounts the sets
      *     already logged under the new rule, false keeps them as they were counted
+     * @param weightUnit its own unit for weights, or DEFAULT to follow the gym-weights default
+     *     (FR-TRN-49). Sets already logged keep theirs: relabel them with {@code POST
+     *     /exercises/{id}/relabel-sets}. baseLoad and weightStep are in the unit it ends up with
      */
     public record UpdateExerciseRequest(
             @Size(max = MAX_NAME) String name,
@@ -126,7 +185,59 @@ public final class ExerciseApi {
             Boolean reviewed,
             Boolean recalculatePastSets,
             @Size(min = 1, max = 7) List<@NotNull SetRecord> records,
-            @Size(max = 20) String unit) {}
+            @Size(max = 20) String unit,
+            @Schema(nullable = true) @Nullable WeightUnitChoice weightUnit) {
+
+        public UpdateExerciseRequest(
+                String name,
+                List<String> aliases,
+                Equipment equipment,
+                WeightRule weightRule,
+                BigDecimal baseLoad,
+                BigDecimal weightStep,
+                Integer defaultRestSeconds,
+                String notes,
+                List<MuscleAssignment> muscles,
+                Boolean reviewed,
+                Boolean recalculatePastSets,
+                List<SetRecord> records,
+                String unit) {
+            this(
+                    name,
+                    aliases,
+                    equipment,
+                    weightRule,
+                    baseLoad,
+                    weightStep,
+                    defaultRestSeconds,
+                    notes,
+                    muscles,
+                    reviewed,
+                    recalculatePastSets,
+                    records,
+                    unit,
+                    null);
+        }
+    }
+
+    /**
+     * Says the exercise's sets were typed in {@code unit} (FR-TRN-49): the numbers stay, so 66 kg
+     * becomes 66 lb. Records, comparisons, volumes and burns are worked out again.
+     *
+     * @param setIds the sets to relabel; leave out for every set of the exercise typed in the other
+     *     unit. To undo, send the ids a relabel returned, with the unit they were in
+     */
+    public record RelabelSetsRequest(
+            @NotNull WeightUnit unit,
+
+            @Schema(nullable = true) @Nullable @Size(max = 5000)
+            List<@NotNull UUID> setIds) {}
+
+    /**
+     * @param setIds the sets relabelled
+     * @param from the unit they were typed in before, to undo with
+     */
+    public record RelabelSetsResponse(List<UUID> setIds, WeightUnit unit, WeightUnit from) {}
 
     /**
      * Exercises in the library that are likely the same one, to offer a merge (FR-TRN-02).

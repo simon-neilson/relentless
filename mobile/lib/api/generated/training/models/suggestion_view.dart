@@ -2,6 +2,7 @@
 
 class SuggestionView {
   const SuggestionView({
+    this.amount,
     this.basis,
     this.load,
     this.reps,
@@ -9,6 +10,7 @@ class SuggestionView {
   });
 
   factory SuggestionView.fromJson(Map<String, Object?> json) => SuggestionView(
+    amount: json.containsKey("amount") ? json["amount"] as num? : null,
     basis: json.containsKey("basis") ? json["basis"] as String : null,
     load: json.containsKey("load") ? json["load"] as num? : null,
     reps: json.containsKey("reps") ? json["reps"] as int? : null,
@@ -18,19 +20,22 @@ class SuggestionView {
     },
   );
 
+  final num? amount;
+
   final String? basis;
 
   final num? load;
 
   final int? reps;
 
-  static const _knownKeys = <String>{"basis", "load", "reps"};
+  static const _knownKeys = <String>{"amount", "basis", "load", "reps"};
 
   final Map<String, Object?> additionalProperties;
 
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
+    if (this.amount != null) "amount": this.amount,
     if (this.basis != null) "basis": this.basis,
     if (this.load != null) "load": this.load,
     if (this.reps != null) "reps": this.reps,

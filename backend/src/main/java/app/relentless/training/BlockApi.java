@@ -1,5 +1,6 @@
 package app.relentless.training;
 
+import app.relentless.user.WeightUnit;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.DecimalMax;
@@ -67,8 +68,10 @@ public final class BlockApi {
     /**
      * @param restSeconds the rest in effect: the template's, or the exercise's default
      * @param restIsDefault true when the template doesn't set its own rest
-     * @param startLoad the entered load to suggest when there's no history yet
+     * @param startLoad the entered load to suggest when there's no history yet, in {@code weightUnit}
      * @param supersetWithNext done back to back with the next exercise
+     * @param weightStep in {@code weightUnit}
+     * @param weightUnit the exercise's unit for weights (FR-TRN-49)
      */
     public record TemplateExerciseItem(
             UUID id,
@@ -87,7 +90,8 @@ public final class BlockApi {
             String notes,
             @Schema(nullable = true) Integer targetSeconds,
             @Schema(nullable = true) BigDecimal targetMeters,
-            @Schema(nullable = true) Integer targetCount) {}
+            @Schema(nullable = true) Integer targetCount,
+            WeightUnit weightUnit) {}
 
     /**
      * A whole block, as the builder saves it. On an edit, sessions and exercises that carry the id
@@ -140,7 +144,10 @@ public final class BlockApi {
             @NotNull @Min(1) @Max(100) Integer repMin,
             @NotNull @Min(1) @Max(100) Integer repMax,
             @Min(0) @Max(900) Integer restSeconds,
-            @DecimalMin("0") @DecimalMax("9999") BigDecimal startLoad,
+
+            @Schema(description = "In the exercise's unit for weights (FR-TRN-49)") @DecimalMin("0") @DecimalMax("9999")
+            BigDecimal startLoad,
+
             Boolean supersetWithNext,
             @Size(max = 300) String notes,
             @Min(1) @Max(86400) Integer targetSeconds,
@@ -199,7 +206,8 @@ public final class BlockApi {
             @Schema(nullable = true) String notes,
             @Schema(nullable = true) Integer targetSeconds,
             @Schema(nullable = true) BigDecimal targetMeters,
-            @Schema(nullable = true) Integer targetCount) {
+            @Schema(nullable = true) Integer targetCount,
+            WeightUnit weightUnit) {
 
         public BlockDraftExercise(
                 UUID exerciseId,
@@ -210,7 +218,8 @@ public final class BlockApi {
                 int sets,
                 int repMin,
                 int repMax,
-                Integer restSeconds) {
+                Integer restSeconds,
+                WeightUnit weightUnit) {
             this(
                     exerciseId,
                     exerciseName,
@@ -225,7 +234,8 @@ public final class BlockApi {
                     null,
                     null,
                     null,
-                    null);
+                    null,
+                    weightUnit);
         }
     }
 }

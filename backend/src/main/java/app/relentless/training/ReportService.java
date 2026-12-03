@@ -5,6 +5,7 @@ import static app.relentless.training.TrainingProblems.notFound;
 import app.relentless.common.db.RowLevelSecurity;
 import app.relentless.settings.SettingsService;
 import app.relentless.training.ReportApi.CellStatus;
+import app.relentless.user.WeightUnit;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.DayOfWeek;
@@ -45,6 +46,8 @@ public class ReportService {
     private final SettingsService settings;
     private final RowLevelSecurity rowLevelSecurity;
 
+    private final GymUnits gymUnits;
+
     ReportService(
             BlockService blocks,
             ExerciseService exercises,
@@ -53,7 +56,9 @@ public class ReportService {
             TrainingHistory history,
             UserCalendar calendar,
             SettingsService settings,
-            RowLevelSecurity rowLevelSecurity) {
+            RowLevelSecurity rowLevelSecurity,
+            GymUnits gymUnits) {
+        this.gymUnits = gymUnits;
         this.blocks = blocks;
         this.exercises = exercises;
         this.sessions = sessions;
@@ -352,8 +357,19 @@ public class ReportService {
                         bestE1rmSet,
                         bestVolumeSession == null ? null : bestVolumeSession.getId(),
                         bestVolumeSession == null ? null : bestVolumeSession.getOccurredOn()),
-                Stalls.weeksWithoutImprovement(List.copyOf(weekly.values())));
+                Stalls.weeksWithoutImprovement(List.copyOf(weekly.values())),
+                gymUnits.of(userId, exercise),
+                exercise.getWeightUnit(),
+                typedIn(all, WeightUnit.KG),
+                typedIn(all, WeightUnit.LB));
         return new ExerciseDetail(report, latest, maxReps);
+    }
+
+    /** How many of the sets have a weight typed in {@code unit}. */
+    private static int typedIn(List<SetEntry> of, WeightUnit unit) {
+        return (int) of.stream()
+                .filter(s -> s.loadEnteredOrNull() != null && s.getEnteredUnit() == unit)
+                .count();
     }
 
     private static ReportApi.BestSet bestSet(WorkoutSession session, SetEntry e, int maxReps) {
@@ -364,7 +380,9 @@ public class ReportService {
                 e.getReps(),
                 TrainingMaths.e1rm(e.getLoadCounted(), e.getReps(), maxReps),
                 e.getId(),
-                session.getId());
+                session.getId(),
+                e.enteredAmountOrNull(),
+                e.getEnteredUnit());
     }
 
     // --- The exercises list (FR-TRN-47) ---
@@ -434,11 +452,15 @@ public class ReportService {
             for (int reps = Math.max(1, latest.reps() + 1); reps <= maxReps; reps++) {
                 BigDecimal e1rm = TrainingMaths.e1rm(latest.loadCounted(), reps, maxReps);
                 if (e1rm != null && e1rm.compareTo(best.e1rm()) > 0) {
-                    return new ReportApi.StallTarget(latest.loadEntered(), reps);
+                    return new ReportApi.StallTarget(
+                            latest.loadEntered(), reps, latest.enteredAmount(), latest.enteredUnit());
                 }
             }
         }
-        return best.reps() + 1 <= maxReps ? new ReportApi.StallTarget(best.loadEntered(), best.reps() + 1) : null;
+        return best.reps() + 1 <= maxReps
+                ? new ReportApi.StallTarget(
+                        best.loadEntered(), best.reps() + 1, best.enteredAmount(), best.enteredUnit())
+                : null;
     }
 
     // --- By muscle and group (FR-TRN-18) ---
@@ -658,7 +680,9 @@ public class ReportService {
                         s.getDurationSeconds(),
                         s.getDistanceMeters(),
                         s.getCount(),
-                        s.getValue()))
+                        s.getValue(),
+                        s.enteredAmountOrNull(),
+                        s.getEnteredUnit()))
                 .toList();
     }
 
@@ -666,7 +690,8 @@ public class ReportService {
         // The block grid covers sets of weight and reps (FR-TRN-40).
         return of.stream()
                 .filter(SetEntry::isWeightAndReps)
-                .map(s -> new ReportApi.GridSet(s.getLoadEntered(), s.getReps(), s.getKind()))
+                .map(s -> new ReportApi.GridSet(
+                        s.getLoadEntered(), s.getReps(), s.getKind(), s.enteredAmountOrNull(), s.getEnteredUnit()))
                 .toList();
     }
 
