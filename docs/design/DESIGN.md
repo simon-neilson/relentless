@@ -348,6 +348,18 @@ Three tabs, Exercise, Muscles and Sessions, each a list of `GlassCard`s 14 apart
 - **Body photos screen.** A `Segmented` pose filter, then a grid of thumbnails, newest first, with the date under each. "Compare" selects two: they open side by side, with an Overlay toggle that stacks them with a slider (the earlier in `accent.light` tint, the later in white). Under them, each figure's change with ±, a "real change" tick when it's bigger than the uncertainty.
 - Every body photo screen sets the window as secure: no screenshots, and a blank preview in the app switcher.
 
+### Your week (FR-COACH-11, FR-COACH-12, FR-WEB-16)
+
+Mock-up with made-up figures: https://claude.ai/artifact/T3hHsBRjvoYXBcRhy3LwXu
+
+- **A story, full screen.** Each card fills the screen over the screen gradient, with a glow behind its hero tinted by its mood: `status.good` for a goal on track or done, `accent.blue` for a level goal, `accent.light` for moments, `entry.out` for sessions, `text.target` for your figures, and a faint `status.behind` for a goal that slipped. A row of thin bars at the top shows the cards (filled, filling, to come); a close button sits at the top right.
+- **One hero per card**, in the display font at about 76 pt, with a line of title type under it that says what it is ("6 of 7 / days at 8,000 steps or more"). Then one picture: the goal ring (one segment per goal, as on Today's hero), the week's 7 bars with the target dashed in `text.target`, the trend line with the line to the target, a week strip of day marks, or the normal band (FR-TRD-13). Then chips: the status with its icon and word, the streak.
+- **Never red.** The story uses `status.good`, `status.behind` and the muted colour only. A bar short of a daily target is muted, not coloured, and a day with no session is left plain.
+- **Motion by mood.** On a win the ring and bars draw in with `motion.slow` and the hero counts up, then a light haptic. On a goal that slipped, the card fades in at twice `motion.slow` with no count-up and no haptic. Moving between cards is a `motion.base` cross-fade with an 8 px slide. Reduced motion: no auto-advance, fades only, final figures.
+- **Today's card** is a hero-style card at the top of Today: a small goal ring, "Your week · 23–29 Nov", the verdict in title type and one line naming the best moment.
+- **The last card** has **Read your coach's review** as the one gradient button, with Earlier weeks, Share and Done as quiet pills under it, pinned in a `BottomActionBar`.
+- **The web** (FR-WEB-16) is one page: the verdict across the top in a glass hero, with the previous week and the coach's review beside it, then the cards in a grid of glass panels, each with its hero at about 40 pt.
+
 ---
 
 ## 9. App icon
