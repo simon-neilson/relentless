@@ -88,8 +88,11 @@ describe('your session categories in the navigation (FR-TRN-46)', () => {
   it('shows blocks only where a type records weight and reps', () => {
     const category = (records: string[]) =>
       ({ types: [{ id: 't', archived: false, setRecords: records }] }) as SessionCategoryView;
+    // The server's own spelling is lower case.
+    expect(usesBlocks(category(['weight', 'reps']))).toBe(true);
     expect(usesBlocks(category(['WEIGHT', 'REPS']))).toBe(true);
-    expect(usesBlocks(category(['TIME']))).toBe(false);
+    expect(usesBlocks(category(['time']))).toBe(false);
+    expect(usesBlocks(category(['weight', 'time']))).toBe(false);
     expect(usesBlocks(undefined)).toBe(true);
   });
 });

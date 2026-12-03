@@ -25,7 +25,7 @@ Map<String, Object?> _catalog() {
               'key': type.toLowerCase().replaceAll(' ', '_'),
               'name': type,
               'icon': 'star',
-              'setRecords': ['TIME'],
+              'setRecords': ['time'],
               'archived': false,
               'metrics': <Object?>[],
             },

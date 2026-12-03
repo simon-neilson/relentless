@@ -31,6 +31,20 @@ import 'session_type_picker.dart';
 import 'train_format.dart';
 import 'training_providers.dart';
 
+/// Whether a category's live types record weight and reps, so blocks, the
+/// grid and reports apply; true until the category is known. The server sends
+/// what a set records in lower case ("weight", "reps"); any case reads the
+/// same.
+bool usesBlocks(SessionCategoryView? category) =>
+    category == null ||
+    (category.types ?? const <SessionTypeView>[]).any((t) {
+      if (t.archived == true) return false;
+      final records = {
+        for (final r in t.setRecords ?? const <String>[]) r.toLowerCase(),
+      };
+      return records.contains('weight') && records.contains('reps');
+    });
+
 /// A session category's screen (SPEC §7.4, FR-TRN-46), opened from its
 /// button in the bar: the next session with its volume to beat, or the
 /// session under way, then everything else training has. The block parts
@@ -167,14 +181,7 @@ class TrainScreen extends ConsumerWidget {
         .firstOrNull;
     // Blocks, the grid and reports are for types whose exercises record
     // weight and reps. Until the category is known, they show as before.
-    final blocks =
-        category == null ||
-        (category.types ?? const <SessionTypeView>[]).any(
-          (t) =>
-              t.archived != true &&
-              (t.setRecords ?? const []).contains('WEIGHT') &&
-              (t.setRecords ?? const []).contains('REPS'),
-        );
+    final blocks = usesBlocks(category);
     final under = next.value?.activeWorkoutId;
 
     if (!blocks) {
