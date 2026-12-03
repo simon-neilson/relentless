@@ -195,6 +195,8 @@ class AdminIntegrationTest extends IntegrationTest {
         call(admin, "nutritionist", "claude-opus-5-5", "0.100000", 2000, false, null, "2019-03-02T02:00:00Z");
         call(member, "assistant", "claude-haiku-5-5", "0.020000", 600, true, null, "2019-03-10T03:00:00Z");
         call(member, "assistant", "claude-sonnet-5-5", "0.030000", 900, false, "refusal", "2019-03-10T04:00:00Z");
+        // On the member's own AI: counted apart, never in the costs (FR-OWN-09).
+        call(member, "assistant", "own:made-up/made-up-large", "0", 700, false, null, "2019-03-10T05:00:00Z");
         // Outside the period: the day after it ends, in the admin's timezone (Sydney, UTC+11).
         call(member, "ask", "claude-opus-5-5", "5.000000", 100, false, null, "2019-03-28T13:30:00Z");
 
