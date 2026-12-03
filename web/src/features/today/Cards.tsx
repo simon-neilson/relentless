@@ -18,7 +18,7 @@ import { digest } from '../coach/markdown';
 import { energyBudget, levelInWords, type EnergyBudget } from './budget';
 import { dayKeys } from './data';
 import { goalsLineParts } from './goalsLine';
-import { milestoneText } from './milestones';
+import { milestoneReachedText, milestoneText } from './milestones';
 import { MilestoneTrack } from './MilestoneTrack';
 import { Ring } from './Ring';
 import styles from './Today.module.css';
@@ -202,10 +202,12 @@ function GoalRow({ goal, date }: { goal: GoalProgress; date: string }) {
   const streak = goal.streak ?? 0;
   const streakUnit = goal.cadence === 'WEEKLY' ? 'week' : 'day';
   const milestone = milestoneText(goal);
+  const reached = milestoneReachedText(goal, date);
   return (
     <li className={styles.goal}>
       <div className={styles.goalTop}>
         <div className={styles.goalText}>
+          {reached && <p className={styles.milestoneReached}>{reached}</p>}
           <p className={styles.goalName}>{goal.name}</p>
           {goal.summary && goal.summary !== goal.name && <p className="muted">{goal.summary}</p>}
           {milestone && <p className={styles.milestone}>{milestone}</p>}

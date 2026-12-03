@@ -1,5 +1,6 @@
 package app.relentless.sync;
 
+import app.relentless.common.crypto.SealedValues;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.List;
@@ -10,15 +11,20 @@ import org.springframework.stereotype.Repository;
 /**
  * Raw heart-rate samples. Plain SQL rather than JPA: there are many a day, and they're only ever
  * added in bulk, swept by age and deleted. Runs in the caller's transaction, so row-level security
- * applies.
+ * applies. Each reading is sealed with the person's key (FR-KEY-01); its time stays readable, as it
+ * keys the row and the retention sweep.
  */
 @Repository
 class HrSamples {
 
-    private final JdbcTemplate jdbc;
+    static final String BPM = "hr_sample.bpm";
 
-    HrSamples(JdbcTemplate jdbc) {
+    private final JdbcTemplate jdbc;
+    private final SealedValues sealed;
+
+    HrSamples(JdbcTemplate jdbc, SealedValues sealed) {
         this.jdbc = jdbc;
+        this.sealed = sealed;
     }
 
     /** Adds samples, replacing any at the same instant. */
@@ -29,7 +35,7 @@ class HrSamples {
                 """, samples, 500, (statement, sample) -> {
             statement.setObject(1, userId);
             statement.setTimestamp(2, Timestamp.from(sample.at()));
-            statement.setShort(3, (short) sample.bpm());
+            statement.setBytes(3, sealed.seal(userId, BPM, Integer.toString(sample.bpm())));
         });
     }
 
@@ -45,7 +51,8 @@ class HrSamples {
     List<Sample> all(UUID userId) {
         return jdbc.query(
                 "select at, bpm from hr_sample where user_id = ? order by at",
-                (row, n) -> new Sample(row.getTimestamp("at").toInstant(), row.getInt("bpm")),
+                (row, n) -> new Sample(
+                        row.getTimestamp("at").toInstant(), sealed.integer(userId, BPM, row.getBytes("bpm"))),
                 userId);
     }
 

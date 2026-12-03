@@ -91,6 +91,17 @@ class SealedEntriesIntegrationTest extends IntegrationTest {
                 .update(
                         "update app.food_entry set kcal = decode('00', 'hex') || convert_to('90.0', 'UTF8') where user_id = ?",
                         user.id());
+        // A raw heart-rate sample, which plain SQL writes and the time keys.
+        ownerJdbc()
+                .update(
+                        "insert into app.hr_sample (user_id, at, bpm) values (?, now(), decode('00', 'hex') || convert_to('61', 'UTF8'))",
+                        user.id());
+        // And the history's state of it, which the app may change only to encrypt.
+        ownerJdbc()
+                .update(
+                        "update app.entity_revision set after = decode('00', 'hex') || convert_to('{\"kcal\":90.0}', 'UTF8')"
+                                + " where user_id = ?",
+                        user.id());
 
         JsonNode day = api.body(api.get("/api/v1/days/" + DAY, user.accessToken()));
         assertThat(day.get("totals").get("kcal").decimalValue()).isEqualByComparingTo("90");
@@ -103,6 +114,12 @@ class SealedEntriesIntegrationTest extends IntegrationTest {
         byte[] kcal = ownerJdbc()
                 .queryForObject("select kcal from app.food_entry where user_id = ?", byte[].class, user.id());
         assertThat(kcal[0]).isEqualTo((byte) 1);
+        byte[] after = ownerJdbc()
+                .queryForObject("select after from app.entity_revision where user_id = ?", byte[].class, user.id());
+        assertThat(after[0]).isEqualTo((byte) 1);
+        byte[] bpm =
+                ownerJdbc().queryForObject("select bpm from app.hr_sample where user_id = ?", byte[].class, user.id());
+        assertThat(bpm[0]).isEqualTo((byte) 1);
         day = api.body(api.get("/api/v1/days/" + DAY, user.accessToken()));
         assertThat(day.get("totals").get("kcal").decimalValue()).isEqualByComparingTo("90");
     }

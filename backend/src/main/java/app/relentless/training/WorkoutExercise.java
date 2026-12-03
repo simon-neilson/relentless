@@ -1,8 +1,12 @@
 package app.relentless.training;
 
+import app.relentless.common.crypto.Sealed;
+import app.relentless.common.crypto.ValueChecks;
 import app.relentless.common.persistence.AbstractEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.PrePersist;
+import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
 import java.util.UUID;
 
@@ -29,21 +33,38 @@ public class WorkoutExercise extends AbstractEntity {
     private UUID templateExerciseId;
 
     @Column(nullable = false)
-    private int plannedSets;
+    @Sealed("workout_exercise.planned_sets")
+    private Integer plannedSets;
 
     @Column(nullable = false)
-    private int repMin;
+    @Sealed("workout_exercise.rep_min")
+    private Integer repMin;
 
     @Column(nullable = false)
-    private int repMax;
+    @Sealed("workout_exercise.rep_max")
+    private Integer repMax;
 
     @Column(name = "rest_s", nullable = false)
-    private int restSeconds;
+    @Sealed("workout_exercise.rest_s")
+    private Integer restSeconds;
 
     @Column(nullable = false)
     private boolean supersetWithNext;
 
     protected WorkoutExercise() {}
+
+    /** What the database checked before these values were encrypted (FR-KEY-01). */
+    @PrePersist
+    @PreUpdate
+    void checkValues() {
+        ValueChecks.between("planned sets", ValueChecks.required("planned sets", plannedSets), 0, 12);
+        ValueChecks.between("lowest reps", ValueChecks.required("lowest reps", repMin), 1, 100);
+        ValueChecks.between("highest reps", ValueChecks.required("highest reps", repMax), 1, 100);
+        ValueChecks.between("rest", ValueChecks.required("rest", restSeconds), 0, 900);
+        if (repMin > repMax) {
+            throw new IllegalArgumentException("A record's lowest reps can't be above its highest");
+        }
+    }
 
     WorkoutExercise(UUID id, UUID userId, UUID sessionId) {
         super(id);

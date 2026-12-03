@@ -91,8 +91,13 @@ abstract final class DeviceKeys {
   /// The Add what you do card on Today was hidden (FR-TRN-46).
   static const addWhatYouDoHidden = 'menu.addWhatYouDoHidden';
 
+  /// The milestone moments that have played on this phone, and those
+  /// closed, by goal id and milestone (FR-GOAL-20). No figures.
+  static const milestoneMoments = 'goals.milestoneMoments';
+
   static const all = {
     addWhatYouDoHidden,
+    milestoneMoments,
     advancedTools,
     dailyTotalsVersion,
     setupStep,

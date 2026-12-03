@@ -57,7 +57,7 @@ class TrainingMetrics implements MetricProvider {
             values = stats.bestE1rm(userId, exercise(userId, name(metric, E1RM)), from, to);
         } else {
             String name = name(metric, VOLUME + ".");
-            values = sessions.existsByUserIdAndNameIgnoreCase(userId, name)
+            values = sessions.findNames(userId).stream().anyMatch(name::equalsIgnoreCase)
                     ? stats.volume(userId, from, to, name, null)
                     : stats.volume(userId, from, to, null, exercise(userId, name));
         }

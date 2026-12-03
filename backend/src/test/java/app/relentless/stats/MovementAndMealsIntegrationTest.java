@@ -180,11 +180,11 @@ class MovementAndMealsIntegrationTest extends IntegrationTest {
         }
         ownerJdbc()
                 .update(
-                        "insert into app.steps_by_hour (id, user_id, date, hours) values (?, ?, ?, ?::jsonb)",
+                        "insert into app.steps_by_hour (id, user_id, date, hours) values (?, ?, ?, ?)",
                         UUID.randomUUID(),
                         user.id(),
                         on,
-                        hours.toString());
+                        WaitingValues.of(hours.toString()));
     }
 
     private void sleep(LocalDate endedOn, java.time.LocalDateTime start, java.time.LocalDateTime end) {

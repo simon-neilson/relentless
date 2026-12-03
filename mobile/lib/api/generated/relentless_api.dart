@@ -41,7 +41,8 @@ import 'exports.dart'
         TrainingClient,
         UploadsClient,
         UsageClient,
-        YourKeyClient;
+        YourKeyClient,
+        YourWeekClient;
 
 export 'exports.dart';
 
@@ -117,4 +118,5 @@ final class RelentlessApi {
   late final clients.UploadsClient uploads = clients.UploadsClient(_client);
   late final clients.UsageClient usage = clients.UsageClient(_client);
   late final clients.YourKeyClient yourKey = clients.YourKeyClient(_client);
+  late final clients.YourWeekClient yourWeek = clients.YourWeekClient(_client);
 }

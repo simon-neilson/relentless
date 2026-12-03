@@ -1,10 +1,14 @@
 package app.relentless.training;
 
+import app.relentless.common.crypto.Sealed;
+import app.relentless.common.crypto.ValueChecks;
 import app.relentless.common.persistence.AbstractEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
+import jakarta.persistence.PrePersist;
+import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
 import java.math.BigDecimal;
 import java.time.Duration;
@@ -41,10 +45,13 @@ public class SetEntry extends AbstractEntity {
     private SetKind kind;
 
     /** Null for a set of an exercise that records no weight (FR-TRN-40). */
+    @Sealed("set_entry.load_entered")
     private BigDecimal loadEntered;
 
+    @Sealed("set_entry.load_counted")
     private BigDecimal loadCounted;
 
+    @Sealed("set_entry.bodyweight_used")
     private BigDecimal bodyweightUsed;
 
     @Enumerated(EnumType.STRING)
@@ -52,35 +59,59 @@ public class SetEntry extends AbstractEntity {
     private WeightRule weightRule;
 
     /** Null for a set of an exercise that records no reps. */
+    @Sealed("set_entry.reps")
     private Integer reps;
 
     @Column(name = "duration_s")
+    @Sealed("set_entry.duration_s")
     private Integer durationSeconds;
 
     @Column(name = "distance_m")
+    @Sealed("set_entry.distance_m")
     private BigDecimal distanceMeters;
 
+    @Sealed("set_entry.count")
     private Integer count;
 
     /** A number with the exercise's own unit, such as a score or a level. */
+    @Sealed("set_entry.value")
     private BigDecimal value;
 
+    @Sealed("set_entry.rpe")
     private BigDecimal rpe;
 
+    @Sealed("set_entry.suggested_load")
     private BigDecimal suggestedLoad;
 
+    @Sealed("set_entry.suggested_reps")
     private Integer suggestedReps;
 
     @Column(nullable = false)
     private Instant completedAt;
 
     @Column(name = "rest_s_actual")
+    @Sealed("set_entry.rest_s_actual")
     private Integer restSecondsActual;
 
-    @Column(nullable = false)
+    @Sealed("set_entry.notes")
     private String notes = "";
 
     protected SetEntry() {}
+
+    /** What the database checked before these values were encrypted (FR-KEY-01). */
+    @PrePersist
+    @PreUpdate
+    void checkValues() {
+        ValueChecks.atLeast("entered load", loadEntered, 0);
+        ValueChecks.atLeast("counted load", loadCounted, 0);
+        ValueChecks.between("reps", reps, 0, 200);
+        ValueChecks.between("rpe", rpe, 1, 10);
+        ValueChecks.atLeast("rest", restSecondsActual, 0);
+        ValueChecks.text("notes", notes, 0, 300);
+        ValueChecks.between("time", durationSeconds, 0, 86400);
+        ValueChecks.between("distance", distanceMeters, 0, 1000000);
+        ValueChecks.between("count", count, 0, 100000);
+    }
 
     SetEntry(UUID id, UUID userId, UUID sessionId) {
         super(id);
@@ -229,12 +260,12 @@ public class SetEntry extends AbstractEntity {
             Integer restSecondsActual,
             String notes) {
         this.kind = kind;
-        this.loadEntered = loadEntered;
-        this.loadCounted = loadCounted;
-        this.bodyweightUsed = bodyweightUsed;
+        this.loadEntered = ValueChecks.scaled(loadEntered, 2);
+        this.loadCounted = ValueChecks.scaled(loadCounted, 2);
+        this.bodyweightUsed = ValueChecks.scaled(bodyweightUsed, 2);
         this.weightRule = weightRule;
         this.reps = reps;
-        this.rpe = rpe;
+        this.rpe = ValueChecks.scaled(rpe, 1);
         this.completedAt = completedAt;
         this.restSecondsActual = restSecondsActual;
         this.notes = notes;
@@ -243,20 +274,20 @@ public class SetEntry extends AbstractEntity {
     /** What the set recorded besides weight and reps (FR-TRN-40); each null when not recorded. */
     void quantities(Integer durationSeconds, BigDecimal distanceMeters, Integer count, BigDecimal value) {
         this.durationSeconds = durationSeconds;
-        this.distanceMeters = distanceMeters;
+        this.distanceMeters = ValueChecks.scaled(distanceMeters, 1);
         this.count = count;
-        this.value = value;
+        this.value = ValueChecks.scaled(value, 2);
     }
 
     void suggested(BigDecimal load, Integer reps) {
-        this.suggestedLoad = load;
+        this.suggestedLoad = ValueChecks.scaled(load, 2);
         this.suggestedReps = reps;
     }
 
     void recount(WeightRule rule, BigDecimal counted) {
         this.weightRule = rule;
         if (loadEntered != null) {
-            this.loadCounted = counted;
+            this.loadCounted = ValueChecks.scaled(counted, 2);
         }
     }
 
