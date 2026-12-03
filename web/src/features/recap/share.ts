@@ -266,7 +266,14 @@ export function drawShareImage(canvas: HTMLCanvasElement, content: ShareContent)
   ctx.fillText(content.dates, pad, height - pad);
   ctx.fillStyle = cssVar('--color-text-primary');
   ctx.font = `700 32px ${display}`;
+  // The wordmark, closed by its full stop: a drawn dot in accent blue (DESIGN.md §2).
   const mark = 'RELENTLESS';
-  ctx.fillText(mark, width - pad - ctx.measureText(mark).width, height - pad);
+  const dot = 6;
+  const x = width - pad - dot * 2 - 4 - ctx.measureText(mark).width;
+  ctx.fillText(mark, x, height - pad);
+  ctx.fillStyle = cssVar('--color-accent-blue');
+  ctx.beginPath();
+  ctx.arc(width - pad - dot, height - pad - dot, dot, 0, Math.PI * 2);
+  ctx.fill();
   return true;
 }
