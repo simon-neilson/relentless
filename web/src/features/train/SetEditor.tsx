@@ -1,0 +1,326 @@
+import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { RotateCcw } from 'lucide-react';
+import { api } from '../../api/client';
+import { Button } from '../../ui/Button';
+import { problemText } from '../photos/data';
+import { setFigures } from './format';
+import styles from './SetEditor.module.css';
+
+type Kind = 'WARMUP' | 'WORKING' | 'DROP';
+
+/** A done set, wherever it's shown, with what's needed to change it, delete it and put it back. */
+export interface EditableSet {
+  id: string;
+  workoutId: string;
+  /** The session's entry for the exercise, to log the set again on Undo of a delete. */
+  workoutExerciseId?: string | null;
+  setNo?: number | null;
+  kind?: Kind | null;
+  loadEntered?: number | null;
+  reps?: number | null;
+  durationSeconds?: number | null;
+  distanceMeters?: number | null;
+  count?: number | null;
+  value?: number | null;
+}
+
+export interface SetContext {
+  exerciseName: string;
+  /** What the exercise records (FR-TRN-40); weight and reps when it says nothing. */
+  records?: readonly string[] | null;
+  unit?: string | null;
+  /** "Tue 24 Nov · Push": where the set was done. */
+  where?: string;
+  /** Opens the whole session, when the set isn't already shown in it. */
+  openSession?: () => void;
+}
+
+interface Change {
+  message: string;
+  undo: () => Promise<void>;
+}
+
+const KINDS: { value: Kind; label: string }[] = [
+  { value: 'WARMUP', label: 'Warm-up' },
+  { value: 'WORKING', label: 'Working' },
+  { value: 'DROP', label: 'Drop set' },
+];
+
+async function ok(result: Promise<{ response: Response }>) {
+  const { response } = await result;
+  if (!response.ok) throw new Error(String(response.status));
+}
+
+/**
+ * Every done set opens its editor (FR-TRN-48, D61): `edit(set, context)` shows a small dialog with
+ * the set's figures typed in (Enter saves, Esc closes), its kind, and Delete. Each change can be
+ * undone from the bar it leaves. Anything showing training is loaded again after a change.
+ */
+export function useSetEditor(): { edit: (set: EditableSet, context: SetContext) => void; ui: ReactNode } {
+  const client = useQueryClient();
+  const [open, setOpen] = useState<{ set: EditableSet; context: SetContext } | null>(null);
+  const [change, setChange] = useState<Change | null>(null);
+  const [undoFailed, setUndoFailed] = useState(false);
+  const refresh = () => client.invalidateQueries({ queryKey: ['train'] });
+  return {
+    edit: (set, context) => setOpen({ set, context }),
+    ui: (
+      <>
+        {open && (
+          <SetDialog
+            set={open.set}
+            context={open.context}
+            onClose={() => setOpen(null)}
+            onChanged={(done) => {
+              setOpen(null);
+              setUndoFailed(false);
+              setChange(done);
+              void refresh();
+            }}
+          />
+        )}
+        {change && (
+          <div className={styles.undoBar} role="status">
+            <span>{undoFailed ? 'That couldn’t be undone. Try again.' : change.message}</span>
+            <Button
+              variant="ghost"
+              icon={<RotateCcw aria-hidden size={16} />}
+              onClick={async () => {
+                try {
+                  await change.undo();
+                  setChange(null);
+                  void refresh();
+                } catch {
+                  setUndoFailed(true);
+                }
+              }}
+            >
+              Undo
+            </Button>
+            <Button variant="ghost" onClick={() => setChange(null)}>
+              Dismiss
+            </Button>
+          </div>
+        )}
+      </>
+    ),
+  };
+}
+
+function SetDialog({
+  set,
+  context,
+  onClose,
+  onChanged,
+}: {
+  set: EditableSet;
+  context: SetContext;
+  onClose: () => void;
+  onChanged: (change: Change) => void;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const id = useId();
+  const q = new Set(context.records && context.records.length > 0 ? context.records : ['WEIGHT', 'REPS']);
+  const weights = q.has('WEIGHT') && q.has('REPS');
+  const text = (n: number | null | undefined) => (n == null ? '' : String(n));
+  const [load, setLoad] = useState(text(set.loadEntered));
+  const [reps, setReps] = useState(text(set.reps));
+  const [seconds, setSeconds] = useState(text(set.durationSeconds));
+  const [meters, setMeters] = useState(text(set.distanceMeters));
+  const [count, setCount] = useState(text(set.count));
+  const [value, setValue] = useState(text(set.value));
+  const [kind, setKind] = useState<Kind>(set.kind ?? 'WORKING');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const dialog = ref.current;
+    // Where a browser has no modal dialogs, it's shown open in place.
+    if (dialog && !dialog.open) {
+      if (dialog.showModal) dialog.showModal();
+      else dialog.setAttribute('open', '');
+    }
+    return () => dialog?.close?.();
+  }, []);
+
+  const number = (raw: string): number | undefined | 'bad' => {
+    if (raw.trim() === '') return undefined;
+    const n = Number(raw.replace(',', '.'));
+    return Number.isFinite(n) && n >= 0 ? n : 'bad';
+  };
+
+  // Puts the set back as it was before this dialog changed it.
+  const restore = () =>
+    ok(
+      api.PATCH('/api/v1/sets/{id}', {
+        params: { path: { id: set.id } },
+        body: {
+          loadEntered: set.loadEntered ?? undefined,
+          reps: set.reps ?? undefined,
+          durationSeconds: set.durationSeconds ?? undefined,
+          distanceMeters: set.distanceMeters ?? undefined,
+          count: set.count ?? undefined,
+          value: set.value ?? undefined,
+          kind: set.kind ?? undefined,
+        },
+      }),
+    );
+
+  async function save(event: FormEvent) {
+    event.preventDefault();
+    const figures = {
+      loadEntered: q.has('WEIGHT') ? number(load) : undefined,
+      reps: q.has('REPS') ? number(reps) : undefined,
+      durationSeconds: q.has('TIME') ? number(seconds) : undefined,
+      distanceMeters: q.has('DISTANCE') ? number(meters) : undefined,
+      count: q.has('COUNT') ? number(count) : undefined,
+      value: q.has('NUMBER') ? number(value) : undefined,
+    };
+    if (Object.values(figures).includes('bad')) {
+      setError('Use numbers of 0 or more.');
+      return;
+    }
+    const body = Object.fromEntries(Object.entries(figures).filter(([, v]) => v !== undefined)) as Record<
+      string,
+      number
+    >;
+    const same =
+      Object.entries(body).every(([key, v]) => (set as unknown as Record<string, unknown>)[key] === v) &&
+      kind === (set.kind ?? 'WORKING');
+    if (same) {
+      onClose();
+      return;
+    }
+    setBusy(true);
+    try {
+      await ok(
+        api.PATCH('/api/v1/sets/{id}', {
+          params: { path: { id: set.id } },
+          body: { ...body, ...(kind === (set.kind ?? 'WORKING') ? {} : { kind }) },
+        }),
+      );
+      onChanged({ message: `Set saved · ${context.exerciseName}`, undo: restore });
+    } catch (problem) {
+      setError(problemText(problem, 'The set couldn’t be saved.'));
+      setBusy(false);
+    }
+  }
+
+  async function remove() {
+    setBusy(true);
+    try {
+      await ok(api.DELETE('/api/v1/sets/{id}', { params: { path: { id: set.id } } }));
+      onChanged({
+        message: `Set deleted · ${context.exerciseName}`,
+        undo: () =>
+          ok(
+            api.POST('/api/v1/workouts/{id}/sets', {
+              params: { path: { id: set.workoutId } },
+              body: {
+                id: set.id,
+                workoutExerciseId: set.workoutExerciseId!,
+                setNo: set.setNo ?? 1,
+                kind: set.kind ?? undefined,
+                loadEntered: set.loadEntered ?? undefined,
+                reps: set.reps ?? undefined,
+                durationSeconds: set.durationSeconds ?? undefined,
+                distanceMeters: set.distanceMeters ?? undefined,
+                count: set.count ?? undefined,
+                value: set.value ?? undefined,
+              },
+            }),
+          ),
+      });
+    } catch (problem) {
+      setError(problemText(problem, 'The set couldn’t be deleted.'));
+      setBusy(false);
+    }
+  }
+
+  const field = (label: string, raw: string, onChange: (v: string) => void, suffix?: string) => (
+    <label className={styles.field}>
+      <span className="caption muted">{label}</span>
+      <span className={styles.inputRow}>
+        <input
+          className={styles.input}
+          inputMode="decimal"
+          value={raw}
+          onChange={(e) => onChange(e.target.value)}
+          aria-label={label}
+        />
+        {suffix && <span className="muted">{suffix}</span>}
+      </span>
+    </label>
+  );
+
+  return (
+    <dialog
+      ref={ref}
+      className={styles.dialog}
+      aria-labelledby={`${id}-title`}
+      onCancel={(event) => {
+        event.preventDefault();
+        onClose();
+      }}
+    >
+      <form onSubmit={save}>
+        <h2 id={`${id}-title`} className={styles.title}>
+          Set {set.setNo ?? ''} · {context.exerciseName}
+        </h2>
+        <p className="caption muted">
+          {[context.where, setFigures(context.records, set, context.unit)].filter(Boolean).join(' · ')}
+        </p>
+        <div className={styles.fields}>
+          {q.has('WEIGHT') && field('Weight', load, setLoad, 'kg')}
+          {q.has('REPS') && field('Reps', reps, setReps)}
+          {q.has('TIME') && field('Time', seconds, setSeconds, 'seconds')}
+          {q.has('DISTANCE') && field('Distance', meters, setMeters, 'm')}
+          {q.has('COUNT') && field('Count', count, setCount)}
+          {q.has('NUMBER') && field(context.unit || 'Value', value, setValue)}
+          {weights && (
+            <label className={styles.field}>
+              <span className="caption muted">Kind</span>
+              <select className={styles.input} value={kind} onChange={(e) => setKind(e.target.value as Kind)}>
+                {KINDS.map((k) => (
+                  <option key={k.value} value={k.value}>
+                    {k.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+        </div>
+        {error && (
+          <p role="alert" className={styles.error}>
+            {error}
+          </p>
+        )}
+        <div className={styles.actions}>
+          <Button type="button" variant="ghost" disabled={busy || !set.workoutExerciseId} onClick={remove}>
+            Delete set
+          </Button>
+          {context.openSession && (
+            <Button
+              type="button"
+              variant="ghost"
+              onClick={() => {
+                onClose();
+                context.openSession!();
+              }}
+            >
+              Open the session
+            </Button>
+          )}
+          <span className={styles.grow} />
+          <Button type="button" variant="ghost" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button type="submit" variant="primary" disabled={busy}>
+            {busy ? 'Saving…' : 'Save'}
+          </Button>
+        </div>
+      </form>
+    </dialog>
+  );
+}

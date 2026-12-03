@@ -2,6 +2,7 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
+import { MemoryRouter } from 'react-router';
 import { describe, expect, it } from 'vitest';
 import type { BlockGrid, BlockItem, WorkoutItem } from '../../api/types';
 import { PanelProvider } from '../../shell/panel';
@@ -71,7 +72,9 @@ const grid = {
 function wrap(children: ReactNode) {
   return (
     <QueryClientProvider client={new QueryClient()}>
-      <PanelProvider>{children}</PanelProvider>
+      <MemoryRouter>
+        <PanelProvider>{children}</PanelProvider>
+      </MemoryRouter>
     </QueryClientProvider>
   );
 }

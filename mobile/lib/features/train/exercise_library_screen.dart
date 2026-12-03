@@ -1,10 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../api/api_problem.dart';
-import '../../api/api_providers.dart';
 import '../../api/generated/relentless_api.dart';
 import '../../l10n/app_localizations.dart';
 import '../../routing/app_routes.dart';
@@ -13,13 +13,17 @@ import '../../ui/bottom_insets.dart';
 import '../../ui/error_message.dart';
 import '../../ui/screen_background.dart';
 import '../../ui/section_label.dart';
+import '../../ui/segmented.dart';
+import 'exercise_merge.dart';
 import 'library_providers.dart';
 import 'train_format.dart';
 import 'weight_rules.dart';
 
-/// The exercise library (FR-TRN-01, FR-TRN-02): filter by muscle group or
-/// search, see each exercise's equipment, muscles, rule and step, review the
-/// ones imported from your log, and add, edit or remove.
+/// The exercise library (FR-TRN-01, FR-TRN-02, FR-TRN-47): every exercise
+/// with its history at a glance, most recent first (or by muscle, or A–Z).
+/// Tapping one opens its page; likely duplicates can be compared and merged.
+final _day = DateFormat('d MMM');
+
 class ExerciseLibraryScreen extends ConsumerStatefulWidget {
   const ExerciseLibraryScreen({super.key});
 
@@ -28,9 +32,12 @@ class ExerciseLibraryScreen extends ConsumerStatefulWidget {
       _ExerciseLibraryScreenState();
 }
 
+enum _Order { recent, byMuscle, az }
+
 class _ExerciseLibraryScreenState extends ConsumerState<ExerciseLibraryScreen> {
   String? _group;
   String _query = '';
+  _Order _order = _Order.recent;
 
   @override
   Widget build(BuildContext context) {
@@ -38,6 +45,9 @@ class _ExerciseLibraryScreenState extends ConsumerState<ExerciseLibraryScreen> {
     final exercises = ref.watch(exercisesProvider);
     final groups =
         ref.watch(musclesProvider).value ?? const <MuscleGroupItem>[];
+    final summaries =
+        ref.watch(exerciseSummariesProvider).value ??
+        const <String, ExerciseSummary>{};
     return ScreenBackground(
       child: Scaffold(
         backgroundColor: Colors.transparent,
@@ -60,7 +70,7 @@ class _ExerciseLibraryScreenState extends ConsumerState<ExerciseLibraryScreen> {
           ],
         ),
         body: switch (exercises) {
-          AsyncData(:final value) => _list(context, value, groups),
+          AsyncData(:final value) => _list(context, value, groups, summaries),
           AsyncError(:final error) => Padding(
             padding: const EdgeInsets.all(TokenLayout.screenPaddingX),
             child: Column(
@@ -83,6 +93,7 @@ class _ExerciseLibraryScreenState extends ConsumerState<ExerciseLibraryScreen> {
     BuildContext context,
     List<ExerciseItem> all,
     List<MuscleGroupItem> groups,
+    Map<String, ExerciseSummary> summaries,
   ) {
     final l10n = AppLocalizations.of(context);
     final q = _query.trim().toLowerCase();
@@ -95,15 +106,41 @@ class _ExerciseLibraryScreenState extends ConsumerState<ExerciseLibraryScreen> {
       return (e.name ?? '').toLowerCase().contains(q) ||
           (e.aliases ?? const []).any((a) => a.toLowerCase().contains(q));
     }).toList();
+    int byName(ExerciseItem a, ExerciseItem b) =>
+        (a.name ?? '').toLowerCase().compareTo((b.name ?? '').toLowerCase());
+    String? lastDone(ExerciseItem e) => summaries[e.id]?.lastDone;
     final toReview = all.where((e) => e.reviewed == false).length;
-    final byGroup = <String, List<ExerciseItem>>{};
-    for (final e in shown) {
-      final primary = (e.muscles ?? const [])
-          .where((m) => m.role?.value == 'PRIMARY')
-          .firstOrNull;
-      byGroup.putIfAbsent(primary?.groupKey ?? '', () => []).add(e);
+    // Each section: its label and its exercises, in the order chosen.
+    final sections = <(String, List<ExerciseItem>)>[];
+    switch (_order) {
+      case _Order.recent:
+        final done = shown.where((e) => lastDone(e) != null).toList()
+          ..sort((a, b) => lastDone(b)!.compareTo(lastDone(a)!));
+        final notYet = shown.where((e) => lastDone(e) == null).toList()
+          ..sort(byName);
+        if (done.isNotEmpty) sections.add((l10n.trainDoneLately, done));
+        if (notYet.isNotEmpty) sections.add((l10n.trainNotDoneYet, notYet));
+      case _Order.byMuscle:
+        final byGroup = <String, List<ExerciseItem>>{};
+        for (final e in shown) {
+          final primary = (e.muscles ?? const [])
+              .where((m) => m.role?.value == 'PRIMARY')
+              .firstOrNull;
+          byGroup.putIfAbsent(primary?.groupKey ?? '', () => []).add(e);
+        }
+        for (final key in [for (final g in groups) g.key ?? '', '']) {
+          if (byGroup[key] case final items?) {
+            sections.add((
+              key.isEmpty
+                  ? l10n.trainNoMuscles
+                  : groups.firstWhere((g) => g.key == key).name ?? key,
+              items,
+            ));
+          }
+        }
+      case _Order.az:
+        if (shown.isNotEmpty) sections.add(('', shown..sort(byName)));
     }
-    final order = [for (final g in groups) g.key ?? '', ''];
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 24).clearSystemBar(context),
       children: [
@@ -113,6 +150,17 @@ class _ExerciseLibraryScreenState extends ConsumerState<ExerciseLibraryScreen> {
             hintText: l10n.trainSearchExercises,
           ),
           onChanged: (text) => setState(() => _query = text),
+        ),
+        const SizedBox(height: 10),
+        Segmented<_Order>(
+          semanticLabel: l10n.trainSortLabel,
+          segments: [
+            (_Order.recent, l10n.trainSortRecent),
+            (_Order.byMuscle, l10n.trainSortByMuscle),
+            (_Order.az, l10n.trainSortAz),
+          ],
+          selected: _order,
+          onSelected: (order) => setState(() => _order = order),
         ),
         const SizedBox(height: 10),
         SizedBox(
@@ -166,17 +214,15 @@ class _ExerciseLibraryScreenState extends ConsumerState<ExerciseLibraryScreen> {
             const SizedBox(height: 10),
             _DuplicatesCard(group: group),
           ],
-        for (final key in order)
-          if (byGroup[key] case final items?) ...[
-            const SizedBox(height: 14),
-            SectionLabel(
-              key.isEmpty
-                  ? l10n.trainNoMuscles
-                  : groups.firstWhere((g) => g.key == key).name ?? key,
-            ),
+        for (final (label, items) in sections) ...[
+          const SizedBox(height: 14),
+          if (label.isNotEmpty) ...[
+            SectionLabel(label),
             const SizedBox(height: 6),
-            for (final e in items) _ExerciseTile(exercise: e),
           ],
+          for (final e in items)
+            _ExerciseTile(exercise: e, summary: summaries[e.id]),
+        ],
         if (shown.isEmpty) ...[
           const SizedBox(height: 24),
           Text(
@@ -214,9 +260,12 @@ class _FilterChip extends StatelessWidget {
 }
 
 class _ExerciseTile extends ConsumerWidget {
-  const _ExerciseTile({required this.exercise});
+  const _ExerciseTile({required this.exercise, this.summary});
 
   final ExerciseItem exercise;
+
+  /// Its history at a glance: last done, its best set that day, sessions.
+  final ExerciseSummary? summary;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -233,11 +282,22 @@ class _ExerciseTile extends ConsumerWidget {
     final detail = [
       equipmentLabel(l10n, e.equipment?.value),
       if (muscles.isNotEmpty) muscles,
-      rule == WeightRule.asShown
-          ? rule.title(l10n).toLowerCase()
-          : rule.title(l10n),
-      l10n.trainStepKg(TrainFormat.load(e.weightStep)),
+      if (rule != WeightRule.asShown) rule.title(l10n),
     ].join(' · ');
+    final s = summary;
+    final history = s?.lastDone == null
+        ? l10n.trainNotDoneYet
+        : [
+            _day.format(DateTime.parse(s!.lastDone!)),
+            if (s.lastBest case final best?)
+              l10n.trainBestShort(
+                TrainFormat.set(
+                  best.loadEntered ?? best.loadCounted,
+                  best.reps,
+                ),
+              ),
+            l10n.trainSessionsN(s.sessions ?? 0),
+          ].join(' · ');
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: Material(
@@ -250,7 +310,9 @@ class _ExerciseTile extends ConsumerWidget {
           borderRadius: BorderRadius.circular(TokenRadius.tile),
           onTap: () async {
             await context.push(AppRoutes.trainExercise(e.id!));
-            ref.invalidate(exercisesProvider);
+            ref
+              ..invalidate(exercisesProvider)
+              ..invalidate(exerciseSummariesProvider);
           },
           child: Padding(
             padding: const EdgeInsets.all(12),
@@ -281,6 +343,15 @@ class _ExerciseTile extends ConsumerWidget {
                         e.name ?? '',
                         style: TokenText.bodyS.copyWith(
                           fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      Text(
+                        history,
+                        style: TokenText.caption.copyWith(
+                          fontSize: 12,
+                          color: s?.lastDone == null
+                              ? TokenColors.textMuted
+                              : TokenColors.textPrimary,
                         ),
                       ),
                       Text(
@@ -323,8 +394,9 @@ String equipmentLabel(AppLocalizations l10n, String? equipment) =>
       _ => l10n.trainEquipmentOther,
     };
 
-/// A group of exercises that look like the same one (FR-TRN-02), with a
-/// merge: pick the one to keep, and the others move into it.
+/// A group of exercises that look like the same one (FR-TRN-02, D61):
+/// compare them and pick the one to keep, or say they're not the same so it
+/// stops asking.
 class _DuplicatesCard extends ConsumerWidget {
   const _DuplicatesCard({required this.group});
 
@@ -334,7 +406,7 @@ class _DuplicatesCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     return Container(
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
       decoration: BoxDecoration(
         color: TokenColors.accentBlue.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(TokenRadius.tile),
@@ -342,99 +414,33 @@ class _DuplicatesCard extends ConsumerWidget {
           color: TokenColors.accentLight.withValues(alpha: 0.35),
         ),
       ),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  l10n.trainDuplicatesTitle,
-                  style: TokenText.bodyS.copyWith(fontSize: 13),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  group.map((e) => e.name ?? '').join(' · '),
-                  style: TokenText.caption.copyWith(
-                    color: TokenColors.textMuted,
-                  ),
-                ),
-              ],
-            ),
+          Text(
+            l10n.trainDuplicatesTitle,
+            style: TokenText.bodyS.copyWith(fontSize: 13),
           ),
-          TextButton(
-            onPressed: () => _merge(context, ref),
-            child: Text(l10n.trainDuplicatesMerge),
+          const SizedBox(height: 2),
+          Text(
+            group.map((e) => e.name ?? '').join(' · '),
+            style: TokenText.caption.copyWith(color: TokenColors.textMuted),
           ),
-        ],
-      ),
-    );
-  }
-
-  Future<void> _merge(BuildContext context, WidgetRef ref) async {
-    final l10n = AppLocalizations.of(context);
-    final messenger = ScaffoldMessenger.of(context);
-    final keep = await showAppSheet<ExerciseItem>(
-      context: context,
-      backgroundColor: TokenColors.bgBase,
-      builder: (context) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Padding(
-              padding: const EdgeInsets.all(16),
-              child: Text(l10n.trainDuplicatesKeep, style: TokenText.title),
-            ),
-            for (final e in group)
-              ListTile(
-                minTileHeight: 52,
-                title: Text(l10n.trainDuplicatesKeepThis(e.name ?? '')),
-                onTap: () => Navigator.of(context).pop(e),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.end,
+            children: [
+              TextButton(
+                onPressed: () => notTheSame(context, ref, group),
+                child: Text(l10n.trainNotTheSame),
               ),
-          ],
-        ),
-      ),
-    );
-    if (keep == null || !context.mounted) return;
-    final others = group.where((e) => e.id != keep.id).toList();
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(l10n.trainMergeTitle),
-        content: Text(
-          l10n.trainDuplicatesBody(
-            others.map((e) => e.name ?? '').join(', '),
-            keep.name ?? '',
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: Text(l10n.cancel),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            child: Text(l10n.trainDuplicatesMerge),
+              TextButton(
+                onPressed: () => compareAndMerge(context, ref, group),
+                child: Text(l10n.trainCompareAndMerge),
+              ),
+            ],
           ),
         ],
       ),
     );
-    if (ok != true) return;
-    try {
-      for (final other in others) {
-        await ref
-            .read(apiProvider)
-            .training
-            .postExercisesByIdMerge(
-              id: other.id!,
-              body: MergeExerciseRequest(intoId: keep.id!),
-            );
-      }
-    } on Object catch (error) {
-      messenger.showSnackBar(
-        SnackBar(content: Text(ApiProblem.from(error).message(l10n))),
-      );
-    }
-    ref.invalidate(exercisesProvider);
   }
 }

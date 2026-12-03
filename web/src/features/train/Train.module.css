@@ -675,3 +675,26 @@
 .selectedRow td:first-child {
   box-shadow: inset 3px 0 0 var(--color-accent-light);
 }
+
+/* An exercise's page (FR-TRN-47, D61). */
+.exercisePage {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 1080px;
+}
+
+.exercisePage h2 {
+  margin: 0;
+}
+
+.setButtons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.stallNote {
+  margin: 12px 0 0;
+  color: var(--color-status-warning);
+}

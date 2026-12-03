@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:relentless/features/train/block_builder_screen.dart';
 import 'package:relentless/features/train/exercise_library_screen.dart';
 import 'package:relentless/features/train/exercise_picker.dart';
+import 'package:relentless/features/train/exercise_screen.dart';
 
 import '../../helpers/app_harness.dart';
 import '../../helpers/fake_backend.dart';
@@ -20,7 +21,7 @@ void main() {
   }
 
   testWidgets(
-    'the library lists exercises by group, with the ones to check (FR-TRN-01, FR-TRN-02)',
+    'the library lists exercises with their history, most recent first, by muscle or A–Z (FR-TRN-01, FR-TRN-02, FR-TRN-47)',
     (tester) async {
       await openTrain(tester);
       await tester.tapText('Exercises');
@@ -28,17 +29,28 @@ void main() {
 
       expect(find.byType(ExerciseLibraryScreen), findsOneWidget);
       expect(find.text('All · 2'), findsOneWidget);
+      // Recent first: the one done lately, then the one not done yet.
+      expect(find.text('DONE LATELY'), findsOneWidget);
       expect(find.text('Unilateral Bench Machine'), findsOneWidget);
+      expect(find.text('22 Nov · best 98.2 × 7 · 2 sessions'), findsOneWidget);
+      expect(find.text('Machine · Mid chest'), findsOneWidget);
       expect(
-        find.text('Machine · Mid chest · as shown · step 10 kg'),
-        findsOneWidget,
+        tester.getTopLeft(find.text('Unilateral Bench Machine')).dy,
+        lessThan(
+          tester.getTopLeft(find.text('Bulgarian Split Squats (smith)')).dy,
+        ),
       );
+      expect(find.text('Not done yet'), findsOneWidget);
       expect(
         find.text(
           '1 exercises are proposals. Check their muscles, rule and step once.',
         ),
         findsOneWidget,
       );
+
+      await tester.tap(find.text('By muscle'));
+      await tester.settle();
+      expect(find.text('DONE LATELY'), findsNothing);
 
       await tester.tap(find.widgetWithText(ChoiceChip, 'Legs'));
       await tester.settle();
@@ -48,7 +60,7 @@ void main() {
   );
 
   testWidgets(
-    'exercises that look like the same one are offered as a merge, keeping the one you pick (FR-TRN-02)',
+    'exercises that look like the same one are compared side by side, merged with Undo, or marked not the same (FR-TRN-02)',
     (tester) async {
       final backend = await openTrain(tester);
       backend.handlers['GET /api/v1/exercises/duplicates'] = (_) =>
@@ -56,34 +68,34 @@ void main() {
             'groups': [
               {
                 'exercises': [
-                  {'id': 'ex-bench', 'name': 'Unilateral Bench Machine'},
                   {'id': 'ex-bss', 'name': 'Bulgarian Split Squats (smith)'},
+                  {'id': 'ex-bench', 'name': 'Unilateral Bench Machine'},
                 ],
               },
             ],
           });
       backend.handlers['POST /api/v1/exercises/ex-bss/merge'] = (_) =>
           FakeBackend.json(200, {
-            'id': 'ex-bench',
-            'name': 'Unilateral Bench Machine',
+            'exercise': {'id': 'ex-bench', 'name': 'Unilateral Bench Machine'},
+            'mergeId': 'merge-1',
           });
+      backend.handlers['POST /api/v1/exercises/merges/merge-1/undo'] = (_) =>
+          FakeBackend.json(200, {
+            'id': 'ex-bss',
+            'name': 'Bulgarian Split Squats (smith)',
+          });
+      backend.handlers['POST /api/v1/exercises/duplicates/dismiss'] = (_) =>
+          FakeBackend.json(204, '');
       await tester.tapText('Exercises');
       await tester.settle();
 
       expect(find.text('These look like the same exercise'), findsOneWidget);
-      await tester.tap(find.widgetWithText(TextButton, 'Merge'));
+      await tester.tap(find.text('Compare and merge'));
       await tester.settle();
-      await tester.tap(find.text('Keep Unilateral Bench Machine'));
-      await tester.settle();
-      expect(
-        find.text(
-          'Bulgarian Split Squats (smith) becomes an alias of Unilateral '
-          'Bench Machine. Its sets, history and records move there, and it’s '
-          'archived.',
-        ),
-        findsOneWidget,
-      );
-      await tester.tap(find.widgetWithText(TextButton, 'Merge').last);
+      // The one with more history is picked to keep.
+      expect(find.text('Keep which one?'), findsOneWidget);
+      expect(find.text('Merge into Unilateral Bench Machine'), findsOneWidget);
+      await tester.tap(find.text('Merge into Unilateral Bench Machine'));
       await tester.settle();
 
       final merge =
@@ -94,18 +106,39 @@ void main() {
                   .body!
               as Map;
       expect(merge['intoId'], 'ex-bench');
+      expect(find.text('Merged into Unilateral Bench Machine'), findsOneWidget);
+      await tester.tap(find.text('Undo'));
+      await tester.settle();
+      expect(
+        backend.sentTo('POST /api/v1/exercises/merges/merge-1/undo'),
+        hasLength(1),
+      );
+
+      await tester.tap(find.text('Not the same'));
+      await tester.settle();
+      final dismissed =
+          backend
+                  .sentTo('POST /api/v1/exercises/duplicates/dismiss')
+                  .single
+                  .body!
+              as Map;
+      expect(dismissed['exerciseIds'], ['ex-bss', 'ex-bench']);
     },
   );
 
   testWidgets(
-    'editing an exercise changes how its weight is counted, and asks about past sets (FR-TRN-22)',
+    "an exercise's settings sit behind the pencil on its page; changing how weight is counted asks about past sets (FR-TRN-22, FR-TRN-47)",
     (tester) async {
       final backend = await openTrain(tester);
       await tester.tapText('Exercises');
       await tester.settle();
       await tester.tap(find.text('Bulgarian Split Squats (smith)'));
       await tester.settle();
+      expect(find.byType(ExerciseScreen), findsOneWidget);
+      expect(find.text('Edit exercise'), findsNothing);
 
+      await tester.tap(find.byTooltip('Edit details'));
+      await tester.settle();
       expect(find.text('Edit exercise'), findsOneWidget);
       await tester.tap(find.text('Each side, both sides'));
       await tester.pump();
@@ -126,9 +159,10 @@ void main() {
       expect(patch['weightRule'], 'EACH_SIDE');
       expect(patch['recalculatePastSets'], isTrue);
       expect(patch['reviewed'], isTrue);
-      // Saved, signed in: the form closes with no error.
+      // Saved, signed in: the form closes with no error, back on the page.
       expect(find.text('Something went wrong. Try again.'), findsNothing);
       expect(find.text('Edit exercise'), findsNothing);
+      expect(find.byType(ExerciseScreen), findsOneWidget);
     },
   );
 
@@ -238,28 +272,37 @@ void main() {
     });
   });
 
-  testWidgets('a duplicate can be merged into another exercise (FR-TRN-02)', (
-    tester,
-  ) async {
-    final backend = await openTrain(tester);
-    await tester.tapText('Exercises');
-    await tester.settle();
-    await tester.tap(find.text('Bulgarian Split Squats (smith)'));
-    await tester.settle();
+  testWidgets(
+    "an exercise's page merges it with another, likely matches first (FR-TRN-02)",
+    (tester) async {
+      final backend = await openTrain(tester);
+      backend.handlers['POST /api/v1/exercises/ex-bss/merge'] = (_) =>
+          FakeBackend.json(200, {
+            'exercise': {'id': 'ex-bench', 'name': 'Unilateral Bench Machine'},
+            'mergeId': 'merge-1',
+          });
+      await tester.tapText('Exercises');
+      await tester.settle();
+      await tester.tap(find.text('Bulgarian Split Squats (smith)'));
+      await tester.settle();
 
-    await tester.tap(find.byTooltip('Merge into another'));
-    await tester.settle();
-    await tester.tap(find.text('Unilateral Bench Machine').last);
-    await tester.settle();
-    expect(find.text('Merge these exercises?'), findsOneWidget);
-    await tester.tap(find.text('Merge into another').last);
-    await tester.settle();
+      await tester.tap(find.byTooltip('More'));
+      await tester.settle();
+      await tester.tap(find.text('Merge with another exercise'));
+      await tester.settle();
+      expect(find.text('2 sessions · 15 Nov to 22 Nov'), findsOneWidget);
+      await tester.tap(find.text('Unilateral Bench Machine').last);
+      await tester.settle();
+      expect(find.text('Keep which one?'), findsOneWidget);
+      await tester.tap(find.text('Merge into Unilateral Bench Machine'));
+      await tester.settle();
 
-    final merge = backend.requests.lastWhere(
-      (r) => r.key == 'POST /api/v1/exercises/ex-bss/merge',
-    );
-    expect(merge.body, {'intoId': 'ex-bench'});
-  });
+      final merge = backend.requests.lastWhere(
+        (r) => r.key == 'POST /api/v1/exercises/ex-bss/merge',
+      );
+      expect(merge.body, {'intoId': 'ex-bench'});
+    },
+  );
 
   testWidgets('the picker filters by muscle group and equipment (FR-TRN-06)', (
     tester,

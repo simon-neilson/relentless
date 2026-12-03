@@ -11,6 +11,7 @@ export const trainKeys = {
   sessions: (blockId: string | null) => ['train', 'report', 'sessions', blockId] as const,
   muscles: (by: MuscleBy, weeks: number) => ['train', 'report', 'muscles', by, weeks] as const,
   exercise: (id: string) => ['train', 'report', 'exercise', id] as const,
+  summaries: ['train', 'report', 'exercises'] as const,
 };
 
 export type MuscleBy = 'muscle' | 'group';
@@ -92,5 +93,30 @@ export function useExerciseReport(exerciseId: string) {
           params: { path: { exerciseId } },
         }),
       ),
+  });
+}
+
+/** Every exercise's history at a glance (FR-TRN-47): sessions, sets, first and last done, last best. */
+export function useExerciseSummaries() {
+  return useQuery({
+    queryKey: trainKeys.summaries,
+    queryFn: async () => {
+      const result = data(await api.GET('/api/v1/training/reports/exercises'));
+      return new Map((result.exercises ?? []).map((s) => [s.exerciseId!, s]));
+    },
+  });
+}
+
+/** An exercise's page over a period: from a day, or all of it when [from] is null. */
+export function useExercisePage(exerciseId: string, from: string | null) {
+  return useQuery({
+    queryKey: [...trainKeys.exercise(exerciseId), from] as const,
+    queryFn: async () =>
+      data(
+        await api.GET('/api/v1/training/reports/exercises/{exerciseId}', {
+          params: { path: { exerciseId }, query: from ? { from } : {} },
+        }),
+      ),
+    placeholderData: (previous) => previous,
   });
 }

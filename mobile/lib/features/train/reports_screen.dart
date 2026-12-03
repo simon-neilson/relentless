@@ -19,29 +19,10 @@ import '../../ui/screen_background.dart';
 import '../../ui/section_label.dart';
 import '../../ui/segmented.dart';
 import '../../ui/stat_line.dart';
-import '../../ui/term_help.dart';
 import 'body_map.dart';
 import 'report_widgets.dart';
+import 'set_edit_sheet.dart';
 import 'train_format.dart';
-
-/// The exercises with a history to report: a counted set in a finished
-/// session. Others have nothing to show, so they aren't offered.
-final _loggedExercisesProvider = FutureProvider.autoDispose<List<ExerciseItem>>(
-  (ref) async =>
-      (await ref.watch(apiProvider).training.getExercises(logged: true))
-          .exercises ??
-      const [],
-  retry: (_, _) => null,
-);
-
-final _exerciseReportProvider = FutureProvider.autoDispose
-    .family<ExerciseReport, String>(
-      (ref, id) => ref
-          .watch(apiProvider)
-          .training
-          .getTrainingReportsExercisesByExerciseId(exerciseId: id),
-      retry: (_, _) => null,
-    );
 
 final _muscleReportProvider = FutureProvider.autoDispose
     .family<MuscleReport, (String, int)>(
@@ -58,14 +39,11 @@ final _sessionReportProvider = FutureProvider.autoDispose<SessionReport>(
   retry: (_, _) => null,
 );
 
-/// Training reports (FR-TRN-17 to FR-TRN-19): by exercise, by muscle or group
-/// with the body map, and by session and block.
+/// Training reports (FR-TRN-18, FR-TRN-19): by muscle or group with the
+/// body map, and by session and block. An exercise's history is its own page
+/// (FR-TRN-47).
 class ReportsScreen extends StatefulWidget {
-  const ReportsScreen({super.key, this.exercise});
-
-  /// The exercise to show first: its id, name or an alias, as the coach's
-  /// `navigate` gives it (FR-NLI-02). The first exercise if none matches.
-  final String? exercise;
+  const ReportsScreen({super.key});
 
   @override
   State<ReportsScreen> createState() => _ReportsScreenState();
@@ -73,19 +51,12 @@ class ReportsScreen extends StatefulWidget {
 
 class _ReportsScreenState extends State<ReportsScreen>
     with SingleTickerProviderStateMixin {
-  late final _tabs = TabController(length: 3, vsync: this);
-  late String? _exercise = widget.exercise;
+  late final _tabs = TabController(length: 2, vsync: this);
 
   @override
   void dispose() {
     _tabs.dispose();
     super.dispose();
-  }
-
-  /// Opens the Exercise tab on [id], as a stall's "See history" does.
-  void _showExercise(String id) {
-    setState(() => _exercise = id);
-    _tabs.animateTo(0);
   }
 
   @override
@@ -104,7 +75,6 @@ class _ReportsScreenState extends State<ReportsScreen>
           bottom: TabBar(
             controller: _tabs,
             tabs: [
-              Tab(text: l10n.trainByExerciseTab),
               Tab(text: l10n.trainByMuscleTab),
               Tab(text: l10n.trainBySessionTab),
             ],
@@ -113,12 +83,10 @@ class _ReportsScreenState extends State<ReportsScreen>
         body: TabBarView(
           controller: _tabs,
           children: [
-            _ExerciseTab(
-              wanted: _exercise,
-              onChanged: (id) => setState(() => _exercise = id),
-            ),
             const _MuscleTab(),
-            _SessionTab(onShowExercise: _showExercise),
+            _SessionTab(
+              onShowExercise: (id) => context.push(AppRoutes.trainExercise(id)),
+            ),
           ],
         ),
       ),
@@ -161,352 +129,6 @@ final _day = DateFormat('d MMM');
 
 String _date(String? iso) =>
     iso == null ? '' : _day.format(DateTime.parse(iso));
-
-// --- By exercise (FR-TRN-17) ---
-
-class _ExerciseTab extends ConsumerWidget {
-  const _ExerciseTab({required this.wanted, required this.onChanged});
-
-  /// The exercise asked for: an id, name or alias.
-  final String? wanted;
-  final ValueChanged<String> onChanged;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = AppLocalizations.of(context);
-    final exercises = ref.watch(_loggedExercisesProvider);
-    return _async(
-      context,
-      exercises,
-      () => ref.invalidate(_loggedExercisesProvider),
-      (all) {
-        if (all.isEmpty) {
-          return Center(child: Text(l10n.trainNoHistory, style: reportMuted));
-        }
-        final id = matching(all, wanted)?.id ?? all.first.id!;
-        final report = ref.watch(_exerciseReportProvider(id));
-        return ListView(
-          padding: _listPadding(context),
-          children: [
-            DropdownButtonFormField<String>(
-              key: ValueKey(id),
-              initialValue: id,
-              isExpanded: true,
-              decoration: InputDecoration(labelText: l10n.trainExercise),
-              items: [
-                for (final e in all)
-                  DropdownMenuItem(
-                    value: e.id,
-                    child: Text(e.name ?? '', overflow: TextOverflow.ellipsis),
-                  ),
-              ],
-              onChanged: (v) {
-                if (v != null) onChanged(v);
-              },
-            ),
-            const SizedBox(height: TokenSpace.s12),
-            _async(
-              context,
-              report,
-              () => ref.invalidate(_exerciseReportProvider(id)),
-              (r) => _ExerciseReportView(r),
-            ),
-          ],
-        );
-      },
-    );
-  }
-}
-
-class _ExerciseReportView extends StatelessWidget {
-  const _ExerciseReportView(this.report);
-
-  final ExerciseReport report;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final history = report.history ?? const <ExerciseSession>[];
-    if (history.isEmpty) return Text(l10n.trainNoHistory, style: reportMuted);
-    final records = report.records;
-    final stalled = report.stallWeeks ?? 0;
-    final latest = history.last;
-    final reps = records?.mostRepsAtLoad ?? const <RepsAtLoad>[];
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        GlassCard(
-          hero: true,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: StatLine(
-                      label: l10n.trainBestE1rm,
-                      value: TrainFormat.load(records?.bestE1rm),
-                      unit: l10n.trainKg,
-                      onTap: () => showTermHelp(
-                        context,
-                        term: l10n.trainE1rm,
-                        meaning: l10n.termE1rmMeaning,
-                      ),
-                    ),
-                  ),
-                  Expanded(
-                    child: StatLine(
-                      label: l10n.trainHeaviest,
-                      value: TrainFormat.load(records?.heaviestLoad),
-                      unit: l10n.trainKg,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: TokenSpace.s12),
-              StatLine(
-                label: l10n.trainBestVolume,
-                value: TrainFormat.volume(records?.bestVolume),
-                unit: l10n.trainKg,
-                onTap: () => showTermHelp(
-                  context,
-                  term: l10n.trainVolume,
-                  meaning: l10n.termVolumeMeaning,
-                ),
-              ),
-              const SizedBox(height: TokenSpace.s14),
-              if (stalled > 0)
-                StatusPill(
-                  icon: LucideIcons.hourglass,
-                  text: l10n.trainStalledFor(stalled),
-                  colour: TokenColors.statusWarning,
-                )
-              else
-                StatusPill(
-                  icon: LucideIcons.trendingUp,
-                  text: l10n.trainImproving,
-                  colour: TokenColors.accentLight,
-                ),
-            ],
-          ),
-        ),
-        _gap,
-        ReportCard(
-          label: l10n.trainOverTime,
-          children: [
-            SizedBox(
-              height: 150,
-              child: Semantics(
-                label: l10n.trainChartSemantics(history.length),
-                child: CustomPaint(
-                  painter: _LinesPainter([
-                    [for (final h in history) h.bestE1rm?.toDouble()],
-                    [for (final h in history) h.volume?.toDouble()],
-                  ]),
-                ),
-              ),
-            ),
-            const SizedBox(height: TokenSpace.s4),
-            Row(
-              children: [
-                Text(_date(history.first.occurredOn), style: reportMuted),
-                const Spacer(),
-                if (history.length > 1)
-                  Text(_date(latest.occurredOn), style: reportMuted),
-              ],
-            ),
-            const SizedBox(height: TokenSpace.s10),
-            Wrap(
-              spacing: TokenSpace.s16,
-              runSpacing: TokenSpace.s4,
-              children: [
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const _Key(color: TokenColors.textPrimary),
-                    const SizedBox(width: 6),
-                    TermHelp(
-                      term: l10n.trainE1rm,
-                      meaning: l10n.termE1rmMeaning,
-                      style: reportMuted,
-                    ),
-                    Text(
-                      ' ${TrainFormat.load(latest.bestE1rm)} ${l10n.trainKg}',
-                      style: reportMuted.copyWith(
-                        color: TokenColors.textPrimary,
-                      ),
-                    ),
-                  ],
-                ),
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const _Key(color: TokenColors.accentLight, dashed: true),
-                    const SizedBox(width: 6),
-                    Text(l10n.trainVolume, style: reportMuted),
-                    Text(
-                      ' ${TrainFormat.volume(latest.volume)} ${l10n.trainKg}',
-                      style: reportMuted.copyWith(
-                        color: TokenColors.textPrimary,
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ],
-        ),
-        if (reps.isNotEmpty) ...[
-          _gap,
-          ReportCard(
-            label: l10n.trainMostRepsLabel,
-            children: [
-              Wrap(
-                spacing: TokenSpace.s8,
-                runSpacing: TokenSpace.s8,
-                children: [
-                  for (final m in reps.take(6))
-                    _SetPill(
-                      TrainFormat.set(m.load, m.reps),
-                      note: _date(m.occurredOn),
-                    ),
-                ],
-              ),
-            ],
-          ),
-        ],
-        _gap,
-        ReportCard(
-          label: l10n.trainHistory,
-          trailing: l10n.trainKg,
-          children: [
-            for (final (i, h) in history.reversed.indexed) ...[
-              if (i > 0) const ReportDivider(),
-              _HistoryRow(
-                session: h,
-                previous: history.length - 2 - i >= 0
-                    ? history[history.length - 2 - i]
-                    : null,
-              ),
-            ],
-          ],
-        ),
-      ],
-    );
-  }
-}
-
-/// One session's work on the exercise: the date, the session and its week,
-/// the sets, and the volume with its change on the time before.
-class _HistoryRow extends StatelessWidget {
-  const _HistoryRow({required this.session, this.previous});
-
-  final ExerciseSession session;
-  final ExerciseSession? previous;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final h = session;
-    final on = h.occurredOn == null ? null : DateTime.parse(h.occurredOn!);
-    final before = previous?.volume;
-    final change = before == null || before == 0 || h.volume == null
-        ? null
-        : (h.volume! - before) / before * 100;
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: TokenSpace.s10),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SizedBox(
-            width: 40,
-            child: Column(
-              children: [
-                Text(
-                  on == null ? '' : DateFormat('d').format(on),
-                  style: TokenText.title.copyWith(height: 1.1),
-                ),
-                Text(
-                  on == null ? '' : DateFormat('MMM').format(on).toUpperCase(),
-                  style: TokenText.label.copyWith(
-                    fontSize: 10,
-                    color: TokenColors.textMuted,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: TokenSpace.s12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  [
-                    h.sessionName ?? '',
-                    if (h.weekNo != null) l10n.trainWeekShort(h.weekNo!),
-                  ].join(' · '),
-                  style: reportFigure,
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  (h.sets ?? const <HistorySet>[])
-                      .map((s) => TrainFormat.set(s.loadEntered, s.reps))
-                      .join('  ·  '),
-                  style: reportMuted,
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: TokenSpace.s8),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Text(TrainFormat.volume(h.volume), style: reportFigure),
-              if (change != null)
-                Text(
-                  changeText(change),
-                  style: reportMuted.copyWith(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w600,
-                    color: changeColour(change),
-                  ),
-                ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// A set as a pill, "98.2 × 8", with a muted note such as its date.
-class _SetPill extends StatelessWidget {
-  const _SetPill(this.text, {this.note});
-
-  final String text;
-  final String? note;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-    decoration: BoxDecoration(
-      color: TokenColors.surfacePill,
-      borderRadius: BorderRadius.circular(TokenRadius.chip),
-      border: Border.all(color: TokenColors.borderGlass),
-    ),
-    child: Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(text, style: reportFigure),
-        if (note != null && note!.isNotEmpty)
-          Text(note!, style: reportMuted.copyWith(fontSize: 11)),
-      ],
-    ),
-  );
-}
 
 // --- By muscle and group (FR-TRN-18) ---
 
@@ -1173,38 +795,62 @@ class _StallsCard extends StatelessWidget {
   }
 }
 
-class _StallTile extends StatelessWidget {
+class _StallTile extends ConsumerWidget {
   const _StallTile({required this.stall, required this.onShowExercise});
 
   final Stall stall;
   final ValueChanged<String> onShowExercise;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final s = stall;
     final best = s.best;
     final latest = s.latest;
     final target = s.target;
     final router = GoRouter.maybeOf(context);
-    Widget fact(String label, num? load, int? reps, num? e1rm, String? on) =>
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(label, style: reportMuted.copyWith(fontSize: 11)),
-              const SizedBox(height: 2),
-              Text(
-                l10n.trainStallTargetSet(TrainFormat.load(load), reps ?? 0),
-                style: reportFigure,
-              ),
-              Text(
-                l10n.trainStallSetDetail(TrainFormat.volume(e1rm), _date(on)),
-                style: reportMuted.copyWith(fontSize: 11),
-              ),
-            ],
-          ),
-        );
+    Widget fact(
+      String label,
+      num? load,
+      int? reps,
+      num? e1rm,
+      String? on,
+      String? setId,
+      String? workoutId,
+    ) => Expanded(
+      child: InkWell(
+        borderRadius: BorderRadius.circular(TokenRadius.chip),
+        // Every set shown opens its editor (FR-TRN-48).
+        onTap: setId == null || workoutId == null
+            ? null
+            : () async {
+                final changed = await openSetEditor(
+                  context,
+                  ref,
+                  workoutId: workoutId,
+                  setId: setId,
+                  onOpenSession: () =>
+                      context.push(AppRoutes.trainSessionView(workoutId)),
+                );
+                if (changed) ref.invalidate(_sessionReportProvider);
+              },
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(label, style: reportMuted.copyWith(fontSize: 11)),
+            const SizedBox(height: 2),
+            Text(
+              l10n.trainStallTargetSet(TrainFormat.load(load), reps ?? 0),
+              style: reportFigure,
+            ),
+            Text(
+              l10n.trainStallSetDetail(TrainFormat.volume(e1rm), _date(on)),
+              style: reportMuted.copyWith(fontSize: 11),
+            ),
+          ],
+        ),
+      ),
+    );
     return Container(
       padding: const EdgeInsets.fromLTRB(14, 12, 14, 4),
       decoration: BoxDecoration(
@@ -1244,6 +890,8 @@ class _StallTile extends StatelessWidget {
                     best.reps,
                     best.e1rm,
                     best.occurredOn,
+                    best.setId,
+                    best.workoutId,
                   ),
                 if (latest != null)
                   fact(
@@ -1252,6 +900,8 @@ class _StallTile extends StatelessWidget {
                     latest.reps,
                     latest.e1rm,
                     latest.occurredOn,
+                    latest.setId,
+                    latest.workoutId,
                   ),
               ],
             ),
@@ -1329,116 +979,4 @@ class _StallTile extends StatelessWidget {
       ),
     );
   }
-}
-
-class _Key extends StatelessWidget {
-  const _Key({required this.color, this.dashed = false});
-
-  final Color color;
-  final bool dashed;
-
-  @override
-  Widget build(BuildContext context) => SizedBox(
-    width: 18,
-    height: 3,
-    child: dashed
-        ? Row(
-            children: [
-              for (var i = 0; i < 3; i++)
-                Expanded(
-                  child: Container(
-                    margin: const EdgeInsets.only(right: 2),
-                    color: color,
-                  ),
-                ),
-            ],
-          )
-        : ColoredBox(color: color),
-  );
-}
-
-/// Two series over the sessions, each scaled to its own range: e1RM solid,
-/// volume dashed (DESIGN.md §1: lines differ by dash, not just colour).
-class _LinesPainter extends CustomPainter {
-  _LinesPainter(this.series);
-
-  final List<List<double?>> series;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final grid = Paint()..color = TokenColors.chartGrid;
-    for (var i = 0; i <= 3; i++) {
-      canvas.drawLine(
-        Offset(0, size.height * i / 3),
-        Offset(size.width, size.height * i / 3),
-        grid,
-      );
-    }
-    for (final (index, values) in series.indexed) {
-      final known = values.whereType<double>();
-      if (known.isEmpty) continue;
-      final lo = known.reduce((a, b) => a < b ? a : b);
-      final hi = known.reduce((a, b) => a > b ? a : b);
-      final span = hi - lo == 0 ? 1 : hi - lo;
-      final points = <Offset>[
-        for (final (i, v) in values.indexed)
-          if (v != null)
-            Offset(
-              values.length == 1
-                  ? size.width / 2
-                  : size.width * i / (values.length - 1),
-              size.height - 6 - (size.height - 12) * (v - lo) / span,
-            ),
-      ];
-      final paint = Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = index == 0 ? 2.5 : 2
-        ..color = index == 0
-            ? TokenColors.textPrimary
-            : TokenColors.accentLight;
-      for (var i = 1; i < points.length; i++) {
-        if (index == 1) {
-          _dashed(canvas, points[i - 1], points[i], paint);
-        } else {
-          canvas.drawLine(points[i - 1], points[i], paint);
-        }
-      }
-      for (final p in points) {
-        canvas.drawCircle(p, 2.5, paint..style = PaintingStyle.fill);
-        paint.style = PaintingStyle.stroke;
-      }
-    }
-  }
-
-  static void _dashed(Canvas canvas, Offset a, Offset b, Paint paint) {
-    final length = (b - a).distance;
-    final direction = (b - a) / length;
-    for (var d = 0.0; d < length; d += 10) {
-      canvas.drawLine(
-        a + direction * d,
-        a + direction * (d + 6 > length ? length : d + 6),
-        paint,
-      );
-    }
-  }
-
-  @override
-  bool shouldRepaint(_LinesPainter old) => old.series != series;
-}
-
-/// The exercise [wanted] names: by id, or by name or alias in any case.
-@visibleForTesting
-ExerciseItem? matching(List<ExerciseItem> all, String? wanted) {
-  final key = wanted?.trim().toLowerCase();
-  if (key == null || key.isEmpty) return null;
-  for (final exercise in all) {
-    if (exercise.id == wanted) return exercise;
-  }
-  for (final exercise in all) {
-    if (exercise.name?.toLowerCase() == key ||
-        (exercise.aliases ?? const []).any((a) => a.toLowerCase() == key)) {
-      return exercise;
-    }
-  }
-  return null;
 }

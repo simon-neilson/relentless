@@ -1,10 +1,14 @@
+import { Link } from 'react-router';
 import type { ExerciseView, WorkoutView } from '../../api/types';
+import { exercisePath } from './exercisePath';
 import { StatusChip } from '../../ui/StatusChip';
 import { isWeightAndReps, load, longDay, minutesBetween, percent, setFigures, volume } from './format';
 import styles from './Train.module.css';
 import { useWorkout } from './data';
 import { SessionManage } from './SessionManage';
 import { recordsWeight, useSessionCatalog } from './sessionMenu';
+import { useSetEditor, type SetContext } from './SetEditor';
+import editorStyles from './SetEditor.module.css';
 
 const KIND: Record<string, string> = { WARMUP: 'Warm-up', WORKING: 'Working', DROP: 'Drop set' };
 
@@ -16,6 +20,7 @@ const KIND: Record<string, string> = { WARMUP: 'Warm-up', WORKING: 'Working', DR
 export function WorkoutDetails({ id }: { id: string }) {
   const workout = useWorkout(id);
   const catalog = useSessionCatalog();
+  const editor = useSetEditor();
   if (workout.isPending) return <p className="muted">Loading the session…</p>;
   if (workout.isError) return <p className="muted">This session couldn’t load.</p>;
   const view = workout.data;
@@ -101,22 +106,69 @@ export function WorkoutDetails({ id }: { id: string }) {
         </section>
       )}
       {(view.exercises ?? []).map((exercise) => (
-        <ExerciseSets key={exercise.id} exercise={exercise} />
+        <ExerciseSets
+          key={exercise.id}
+          workout={view}
+          exercise={exercise}
+          onSet={(set) =>
+            editor.edit(
+              {
+                id: set.id!,
+                workoutId: view.id!,
+                workoutExerciseId: exercise.id,
+                setNo: set.setNo,
+                kind: set.kind,
+                loadEntered: set.loadEntered,
+                reps: set.reps,
+                durationSeconds: set.durationSeconds,
+                distanceMeters: set.distanceMeters,
+                count: set.count,
+                value: set.value,
+              },
+              {
+                exerciseName: exercise.name ?? 'Exercise',
+                records: exercise.records,
+                unit: exercise.unit,
+                where: [longDay(view.occurredOn), view.name].filter(Boolean).join(' · '),
+              } satisfies SetContext,
+            )
+          }
+        />
       ))}
+      {editor.ui}
       {view.notes && <p className={styles.selectable}>{view.notes}</p>}
       <SessionManage key={`${view.id}:${view.name}:${view.startedAt}:${view.endedAt}`} view={view} />
     </div>
   );
 }
 
-function ExerciseSets({ exercise }: { exercise: ExerciseView }) {
+type DoneSet = NonNullable<ExerciseView['sets']>[number];
+
+/** An exercise's done sets; each set's figures open its editor (FR-TRN-48), and its name its page. */
+function ExerciseSets({
+  workout,
+  exercise,
+  onSet,
+}: {
+  workout: WorkoutView;
+  exercise: ExerciseView;
+  onSet: (set: DoneSet) => void;
+}) {
   const sets = (exercise.sets ?? []).filter((s) => s.done);
   // Kind, volume and ± kg are for weight and reps; any other set shows its own figures (FR-TRN-40).
   const weights = isWeightAndReps(exercise.records);
   return (
     <section className={styles.exerciseBlock} aria-label={exercise.name}>
       <header className={styles.exerciseBlockHead}>
-        <h3>{exercise.name}</h3>
+        <h3>
+          {exercise.exerciseId ? (
+            <Link to={exercisePath(exercise.exerciseId)} className={styles.linkButton}>
+              {exercise.name}
+            </Link>
+          ) : (
+            exercise.name
+          )}
+        </h3>
         {weights && (
           <span className="muted">
             {volume(exercise.volume)} kg
@@ -147,7 +199,20 @@ function ExerciseSets({ exercise }: { exercise: ExerciseView }) {
               <tr key={s.setNo}>
                 <td>{s.setNo}</td>
                 {weights && <td>{KIND[s.kind ?? 'WORKING'] ?? ''}</td>}
-                <td className={styles.num}>{setFigures(exercise.records, s, exercise.unit)}</td>
+                <td className={styles.num}>
+                  {s.id && workout.status !== 'ACTIVE' ? (
+                    <button
+                      type="button"
+                      className={editorStyles.setButton}
+                      aria-label={`Set ${s.setNo} of ${exercise.name}, ${setFigures(exercise.records, s, exercise.unit)}. Edit`}
+                      onClick={() => onSet(s)}
+                    >
+                      {setFigures(exercise.records, s, exercise.unit)}
+                    </button>
+                  ) : (
+                    setFigures(exercise.records, s, exercise.unit)
+                  )}
+                </td>
                 {weights && <td className={styles.num}>{signed(s.volumeChange)}</td>}
               </tr>
             ))}
