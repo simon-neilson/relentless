@@ -34,6 +34,11 @@ class AuthLookup {
                 jdbc.queryForObject("select app.auth_user_id_by_apple_subject(?)", UUID.class, subject));
     }
 
+    Optional<UUID> userIdByMicrosoftSubject(String subject) {
+        return Optional.ofNullable(
+                jdbc.queryForObject("select app.auth_user_id_by_microsoft_subject(?)", UUID.class, subject));
+    }
+
     Optional<UUID> userIdByRefreshTokenHash(byte[] tokenHash) {
         return Optional.ofNullable(
                 jdbc.queryForObject("select app.auth_user_id_by_refresh_token(?)", UUID.class, (Object) tokenHash));

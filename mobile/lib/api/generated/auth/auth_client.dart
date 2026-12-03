@@ -7,6 +7,10 @@ import 'package:dio/dio.dart' show Dio, Options, ResponseType, CancelToken;
 import 'models/apple_link_request.dart' as models show AppleLinkRequest;
 import 'models/apple_link_status.dart' as models show AppleLinkStatus;
 import 'models/apple_sign_in_request.dart' as models show AppleSignInRequest;
+import 'models/browser_link_request.dart' as models show BrowserLinkRequest;
+import 'models/browser_sign_in_request.dart'
+    as models
+    show BrowserSignInRequest;
 import 'models/demo_profiles_response.dart' as models show DemoProfilesResponse;
 import 'models/demo_sign_in_request.dart' as models show DemoSignInRequest;
 import 'models/google_link_request.dart' as models show GoogleLinkRequest;
@@ -14,9 +18,14 @@ import 'models/google_link_status.dart' as models show GoogleLinkStatus;
 import 'models/google_sign_in_request.dart' as models show GoogleSignInRequest;
 import 'models/login_request.dart' as models show LoginRequest;
 import 'models/refresh_token_request.dart' as models show RefreshTokenRequest;
+import 'models/sign_in_methods.dart' as models show SignInMethods;
+import 'models/sign_in_providers.dart' as models show SignInProviders;
 import 'models/signed_in_device.dart' as models show SignedInDevice;
 import 'models/token_response.dart' as models show TokenResponse;
 import 'models/web_access_token.dart' as models show WebAccessToken;
+import 'models/web_browser_sign_in_request.dart'
+    as models
+    show WebBrowserSignInRequest;
 import 'models/web_demo_sign_in_request.dart'
     as models
     show WebDemoSignInRequest;
@@ -133,6 +142,167 @@ class AuthClient {
       "/api/v1/auth/apple/link",
       options: _options,
       data: convert.jsonEncode(body),
+      cancelToken: cancelToken,
+    );
+  }
+
+  /// Link your account to the Microsoft or Apple account in a ticket
+  ///
+  /// Signs in with it from then on, beside the others. One linked to another Relentless account can't be linked (409). Ends the password of an account made before Google sign-in.
+  Future<void> postAuthBrowserLink({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "http://localhost", "description": "Generated server url"},
+      ],
+      "openapi.security": [
+        {"bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "bearer": {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required models.BrowserLinkRequest body,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "POST",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "application/json",
+      headers: {
+        for (final entry
+            in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+      },
+      validateStatus: (status) => status != null && (status == 204),
+    );
+    await _transport.request<dynamic>(
+      "/api/v1/auth/browser/link",
+      options: _options,
+      data: convert.jsonEncode(body),
+      cancelToken: cancelToken,
+    );
+  }
+
+  /// Sign in with a ticket from the browser
+  ///
+  /// Signs in the account linked to the Microsoft or Apple account in the ticket. An account with the same email that the provider vouches for is linked on the way. With no Relentless account, an invite code makes one; without it the answer is 403. 401 for a ticket that has run out, or a verifier that doesn't match.
+  Future<models.TokenResponse> postAuthBrowserSignIn({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "http://localhost", "description": "Generated server url"},
+      ],
+      "openapi.security": [],
+      "openapi.securitySchemes": {},
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required models.BrowserSignInRequest body,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "POST",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "application/json",
+      headers: {
+        for (final entry
+            in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+      },
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/auth/browser/sign-in",
+      options: _options,
+      data: convert.jsonEncode(body),
+      cancelToken: cancelToken,
+    );
+    return models.TokenResponse.fromJson(response.data as Map<String, Object?>);
+  }
+
+  /// Where Microsoft or Apple posts its answer
+  ///
+  /// Called by the provider through the browser, never by the app.
+  Future<void> postAuthBrowserByProviderCallback({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "http://localhost", "description": "Generated server url"},
+      ],
+      "openapi.security": [],
+      "openapi.securitySchemes": {},
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String provider,
+    Map<String, Object?>? body,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(provider))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "POST",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "application/x-www-form-urlencoded",
+      headers: {
+        for (final entry
+            in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+      },
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    await _transport.request<dynamic>(
+      "/api/v1/auth/browser/" + Uri.encodeComponent(provider) + "/callback",
+      options: _options,
+      data: body == null ? null : body,
+      cancelToken: cancelToken,
+    );
+  }
+
+  /// Start signing in through the browser
+  ///
+  /// Opened in a browser, not called: sends it to Microsoft or Apple. When that's done, the browser comes back to the app (client=app) or the web (client=web) with a ticket, or with an error: cancelled, failed, too-many or unavailable.
+  Future<void> getAuthBrowserByProviderStart({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "http://localhost", "description": "Generated server url"},
+      ],
+      "openapi.security": [],
+      "openapi.securitySchemes": {},
+    },
+    CancelToken? cancelToken,
+    Options? options,
+
+    /// microsoft or apple
+    required String provider,
+
+    /// app or web
+    required String client,
+
+    /// base64url SHA-256 of a random verifier the client keeps
+    String? challenge,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(provider))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    await _transport.request<dynamic>(
+      "/api/v1/auth/browser/" + Uri.encodeComponent(provider) + "/start",
+      options: _options,
+      queryParameters: <String, Object?>{
+        "client": client,
+        if (challenge != null) "challenge": challenge,
+      },
       cancelToken: cancelToken,
     );
   }
@@ -386,6 +556,68 @@ class AuthClient {
     );
   }
 
+  /// How your account signs in
+  Future<models.SignInMethods> getAuthMethods({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "http://localhost", "description": "Generated server url"},
+      ],
+      "openapi.security": [
+        {"bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "bearer": {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/auth/methods",
+      options: _options,
+      cancelToken: cancelToken,
+    );
+    return models.SignInMethods.fromJson(response.data as Map<String, Object?>);
+  }
+
+  /// Which ways in this server offers
+  ///
+  /// The app and the web show a button only for a provider that's set up.
+  Future<models.SignInProviders> getAuthProviders({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "http://localhost", "description": "Generated server url"},
+      ],
+      "openapi.security": [],
+      "openapi.securitySchemes": {},
+    },
+    CancelToken? cancelToken,
+    Options? options,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/auth/providers",
+      options: _options,
+      cancelToken: cancelToken,
+    );
+    return models.SignInProviders.fromJson(
+      response.data as Map<String, Object?>,
+    );
+  }
+
   /// Swap a refresh token for new tokens
   ///
   /// Each refresh token works once.
@@ -421,6 +653,49 @@ class AuthClient {
       cancelToken: cancelToken,
     );
     return models.TokenResponse.fromJson(response.data as Map<String, Object?>);
+  }
+
+  /// Sign in to the web client with Microsoft or Apple
+  ///
+  /// Hands in the ticket that came back from the browser sign-in (D59). As with Google, only an existing account can sign in on the web: one with no Relentless account gets 403.
+  Future<models.WebAccessToken> postAuthWebBrowser({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "http://localhost", "description": "Generated server url"},
+      ],
+      "openapi.security": [],
+      "openapi.securitySchemes": {},
+    },
+    CancelToken? cancelToken,
+    Options? options,
+
+    /// web/<version>
+    required String xRelentlessClient,
+    required models.WebBrowserSignInRequest body,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "POST",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "application/json",
+      headers: {
+        for (final entry
+            in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+        "X-Relentless-Client": xRelentlessClient,
+      },
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/auth/web/browser",
+      options: _options,
+      data: convert.jsonEncode(body),
+      cancelToken: cancelToken,
+    );
+    return models.WebAccessToken.fromJson(
+      response.data as Map<String, Object?>,
+    );
   }
 
   /// Sign in to a demo account on the web

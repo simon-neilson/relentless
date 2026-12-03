@@ -26,7 +26,7 @@ void main() {
   }) async {
     final fake = await tester.pumpApp(backend: backend, overrides: overrides);
     await tester.skipSplash();
-    if (!fake.googleLinked) {
+    if (!fake.googleLinked && !fake.microsoftLinked) {
       // An account made before Google sign-in is asked to link first.
       await tester.pumpAndSettle();
       await tester.tap(find.text('Not now'));
@@ -608,6 +608,29 @@ void main() {
 
       expect(find.byType(SignInScreen), findsOneWidget);
       expect(await const FlutterSecureStorage().read(key: 'auth.tokens'), null);
+    });
+
+    testWidgets('an account that signs in with Microsoft confirms with it', (
+      tester,
+    ) async {
+      final backend = await openDataPrivacy(
+        tester,
+        backend: FakeBackend(googleLinked: false, microsoftLinked: true),
+      );
+
+      await tester.tapText('Delete my account');
+      await tester.pumpAndSettle();
+      expect(
+        find.text('To confirm, sign in with your Microsoft account again.'),
+        findsOneWidget,
+      );
+      await tester.tap(button('Delete account'));
+      await tester.pumpAndSettle();
+
+      final sent = backend.sentTo('DELETE /api/v1/me').single.body! as Map;
+      expect(sent['browserTicket'], FakeBackend.goodBrowserTicket);
+      expect(sent['browserVerifier'], isNotEmpty);
+      expect(find.byType(SignInScreen), findsOneWidget);
     });
 
     testWidgets('does nothing when cancelled', (tester) async {

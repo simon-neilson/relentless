@@ -186,6 +186,38 @@ Relentless is invite-only. Everyone gets their own account, and nobody can see a
 
 **When someone leaves,** they delete their account in the app (Profile → Data & privacy → Delete account), which removes everything of theirs.
 
+
+## 10. Sign in with Microsoft (once, about 10 minutes)
+
+Microsoft sign-in (SPEC FR-ACC-13, D59) takes personal Microsoft accounts (Outlook, Hotmail, Live) and work or school accounts. It needs one app registration in Microsoft Entra. Its ID isn't a secret, and there's no client secret to keep or renew: the ID token comes straight back to the API.
+
+1. Open [App registrations](https://entra.microsoft.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade) and sign in with your own Microsoft account. Use a directory (tenant) of your own, never an employer's. If it says you have no directory, create a free Azure account at [azure.microsoft.com/free](https://azure.microsoft.com/free) with the same Microsoft account: it makes one, and app registrations cost nothing.
+2. Press **New registration**. Name it **Relentless**. Under **Supported account types**, choose **Accounts in any organizational directory and personal Microsoft accounts**. Under **Redirect URI**, choose **Web** and paste `https://relentless-api-t6hxkpnk5a-ts.a.run.app/api/v1/auth/browser/microsoft/callback`. Press **Register**.
+3. Copy the **Application (client) ID** from the overview.
+4. Open **Authentication**. Under **Implicit grant and hybrid flows**, tick **ID tokens**, and save.
+5. Open **Token configuration**, press **Add optional claim**, choose **ID**, tick **email** and **xms_edov**, and add them (accept turning on the Microsoft Graph email permission if it asks). `xms_edov` says when a work account's organisation has proved it owns the email's domain, which is when the API trusts that email.
+6. Set the client ID and the API's public address on Cloud Run (both kept across deploys):
+
+   ```bash
+   gcloud run services update relentless-api --project relentless-prod-4f56 --region australia-southeast1 --update-env-vars "MICROSOFT_CLIENT_ID=PASTE-THE-CLIENT-ID,PUBLIC_URL=https://relentless-api-t6hxkpnk5a-ts.a.run.app"
+   ```
+
+The buttons appear on the phone and the web as soon as the new revision is serving; no new APK is needed beyond the one with this change. Until then they stay hidden. A work account whose organisation only lets apps from verified publishers in may need its IT admin's approval the first time.
+
+## 11. Sign in with Apple on Android and the web (after §7, about 10 minutes)
+
+Apple has no sign-in sheet on Android, so Android and the web use Apple's web sign-in (FR-ACC-13). It needs §7's Apple Developer account, App ID (step 2) and Sign in with Apple key (step 5), with the key on Cloud Run, plus one Services ID. Apple no longer asks for a file to prove the domain.
+
+1. In [Identifiers](https://developer.apple.com/account/resources/identifiers/list), press **+**, choose **Services IDs**, describe it as **Relentless web sign-in**, with the identifier `app.relentless.signin`. Register it, then open it.
+2. Tick **Sign in with Apple** and press **Configure**. Choose `app.relentless` as the primary App ID. Under **Domains and Subdomains** put `relentless-api-t6hxkpnk5a-ts.a.run.app`, and under **Return URLs** put `https://relentless-api-t6hxkpnk5a-ts.a.run.app/api/v1/auth/browser/apple/callback`. Press **Done**, **Continue**, then **Save**.
+3. Tell the API about it, with the Apple settings from §7:
+
+   ```bash
+   gcloud run services update relentless-api --project relentless-prod-4f56 --region australia-southeast1 --update-env-vars "APPLE_SERVICES_ID=app.relentless.signin,PUBLIC_URL=https://relentless-api-t6hxkpnk5a-ts.a.run.app"
+   ```
+
+The API also needs `APPLE_TEAM_ID`, `APPLE_SIWA_KEY_ID` and the `apple-siwa-key` secret as `APPLE_SIWA_KEY` (§7, step 5), which the iPhone needs too. Until all of them are set, the Apple button stays hidden on Android and the web.
+
 ## What I set up
 
 - **Tools.** Everything installed and checked with `flutter doctor`.

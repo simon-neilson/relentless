@@ -122,6 +122,27 @@ relentless:
       team-id: ${APPLE_TEAM_ID:}
       key-id: ${APPLE_SIWA_KEY_ID:}
       private-key: ${APPLE_SIWA_KEY:}
+      # Apple's web sign-in, for Android and the web (D59): APPLE_SERVICES_ID is the Services ID
+      # whose return URL is <PUBLIC_URL>/api/v1/auth/browser/apple/callback. Not secret. Unset,
+      # only the iPhone signs in with Apple.
+      services-id: ${APPLE_SERVICES_ID:}
+      authorize-uri: https://appleid.apple.com/auth/authorize
+    # Sign in with Microsoft (D59): personal (Outlook, Hotmail, Live) and work or school accounts,
+    # through the "common" endpoint. MICROSOFT_CLIENT_ID is the Entra app registration's
+    # application (client) ID; its redirect URI is <PUBLIC_URL>/api/v1/auth/browser/microsoft/callback.
+    # Not secret, and there's no client secret: the ID token comes straight back. Unset, it's off.
+    microsoft:
+      client-id: ${MICROSOFT_CLIENT_ID:}
+      authorize-uri: https://login.microsoftonline.com/common/oauth2/v2.0/authorize
+      jwk-set-uri: https://login.microsoftonline.com/common/discovery/v2.0/keys
+      consumer-tenant-id: 9188040d-6c67-4c5b-b112-36a304b66dad
+    # Sign-in through the browser, for Microsoft and for Apple outside the iPhone (D59).
+    # PUBLIC_URL is the API's public address; unset, the address each request came to.
+    browser:
+      public-url: ${PUBLIC_URL:}
+      app-return-url: relentless-auth://signed-in
+      state-ttl: 10m
+      ticket-ttl: 5m
 
   # Temporary testing tool (feedback item O3): save your profile data set to a file and load it
   # into another account, at /api/v1/me/dataset. Set false, or DATASET_TOOL_ENABLED=false, to turn

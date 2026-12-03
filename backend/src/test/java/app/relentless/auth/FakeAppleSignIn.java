@@ -28,14 +28,23 @@ public final class FakeAppleSignIn implements AppleIdTokenVerifier, AppleTokens 
     }
 
     public static String token(String subject, String email, boolean emailVerified, boolean privateRelay) {
+        return token(subject, email, emailVerified, privateRelay, NONCE);
+    }
+
+    /** A token for Apple's web sign-in, carrying the nonce the server sent Apple. */
+    public static String token(
+            String subject, String email, boolean emailVerified, boolean privateRelay, String nonce) {
         return String.join(
-                "|", PREFIX, subject, email, Boolean.toString(emailVerified), Boolean.toString(privateRelay), NONCE);
+                "|", PREFIX, subject, email, Boolean.toString(emailVerified), Boolean.toString(privateRelay), nonce);
     }
 
     @Override
     public AppleIdentity verify(String identityToken, String rawNonce) {
         String[] parts = identityToken.split("\\|", -1);
-        if (parts.length != 6 || !parts[0].equals(PREFIX) || !parts[5].equals(rawNonce)) {
+        // Apple's web sign-in is given the nonce's SHA-256, which the browser tests only see.
+        boolean nonceMatches = parts.length == 6
+                && (parts[5].equals(rawNonce) || parts[5].equals(AppleJwksIdTokenVerifier.sha256Hex(rawNonce)));
+        if (parts.length != 6 || !parts[0].equals(PREFIX) || !nonceMatches) {
             throw new InvalidAppleTokenException();
         }
         return new AppleIdentity(
@@ -56,7 +65,7 @@ public final class FakeAppleSignIn implements AppleIdTokenVerifier, AppleTokens 
     }
 
     @Override
-    public Optional<String> refreshToken(String clientId, String authorizationCode) {
+    public Optional<String> refreshToken(String clientId, String authorizationCode, String redirectUri) {
         return authorizationCode.startsWith("code-")
                 ? Optional.of("refresh-" + authorizationCode.substring("code-".length()))
                 : Optional.empty();

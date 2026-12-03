@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:relentless/features/auth/browser_sign_in.dart';
 import 'package:relentless/features/auth/google_id_tokens.dart';
 import 'package:relentless/features/auth/link_google_screen.dart';
 import 'package:relentless/features/auth/register_screen.dart';
@@ -14,6 +15,7 @@ import 'package:relentless/ui/gradient_button.dart';
 
 import '../../helpers/app_harness.dart';
 import '../../helpers/fake_backend.dart';
+import '../../helpers/fake_browser.dart';
 import '../../helpers/fake_google.dart';
 
 void main() {
@@ -117,6 +119,67 @@ void main() {
       await tester.settle();
 
       expect(backend.requests, isEmpty);
+    });
+  });
+
+  group('sign-in with Microsoft or Apple (D59)', () {
+    testWidgets('their buttons show only once the server has them set up', (
+      tester,
+    ) async {
+      await tester.pumpApp(signedIn: false);
+      await tester.skipSplash();
+      await tester.pumpAndSettle();
+
+      expect(find.text('Continue with Microsoft'), findsNothing);
+      expect(find.text('Continue with Apple'), findsNothing);
+    });
+
+    testWidgets('signing in with Microsoft hands in the browser\'s ticket', (
+      tester,
+    ) async {
+      final browser = FakeBrowserSignIn();
+      final backend = await tester.pumpApp(
+        signedIn: false,
+        browser: browser,
+        backend: FakeBackend(
+          microsoftAvailable: true,
+          appleInBrowserAvailable: true,
+        ),
+      );
+      await tester.skipSplash();
+      await tester.pumpAndSettle();
+      expect(find.text('Continue with Apple'), findsOneWidget);
+
+      await tester.tap(find.text('Continue with Microsoft'));
+      await tester.pumpAndSettle();
+
+      expect(browser.asked, [BrowserProvider.microsoft]);
+      final sent =
+          backend.sentTo('POST /api/v1/auth/browser/sign-in').single.body!
+              as Map;
+      expect(sent['ticket'], FakeBrowserSignIn.goodTicket);
+      expect(sent['verifier'], FakeBrowserSignIn.verifier);
+      expect(sent['timezone'], 'Australia/Sydney');
+      expect(find.byType(SignInScreen), findsNothing);
+    });
+
+    testWidgets('cancelling in the browser says nothing', (tester) async {
+      final browser = FakeBrowserSignIn()
+        ..failure = BrowserSignInFailure.canceled;
+      final backend = await tester.pumpApp(
+        signedIn: false,
+        browser: browser,
+        backend: FakeBackend(microsoftAvailable: true),
+      );
+      await tester.skipSplash();
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Continue with Microsoft'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(SignInScreen), findsOneWidget);
+      expect(find.byType(ErrorMessage), findsNothing);
+      expect(backend.sentTo('POST /api/v1/auth/browser/sign-in'), isEmpty);
     });
   });
 
@@ -415,7 +478,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(AppShell), findsOneWidget);
-      expect(backend.sentTo('GET /api/v1/auth/google/link'), isNotEmpty);
+      expect(backend.sentTo('GET /api/v1/auth/methods'), isNotEmpty);
     });
   });
 

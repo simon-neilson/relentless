@@ -76,6 +76,7 @@ app_user.created_at READABLE
 app_user.updated_at READABLE
 app_user.google_subject READABLE
 app_user.apple_subject READABLE
+app_user.microsoft_subject READABLE
 app_user.apple_refresh_token READABLE
 app_user.member_no READABLE
 app_user.demo READABLE

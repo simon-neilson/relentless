@@ -1,9 +1,22 @@
-import { render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { act, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { fakeApi, type FakeApi } from '../test/fakeApi';
 import { SignInPage } from './SignInPage';
+
+let server: FakeApi | undefined;
+
+afterEach(() => {
+  server?.restore();
+  server = undefined;
+  sessionStorage.clear();
+});
+
+const NONE = { google: false, apple: false, appleInBrowser: false, microsoft: false };
 
 describe('sign-in', () => {
   it('offers the shared-computer choice and points newcomers to the app', () => {
+    server = fakeApi({ 'GET /api/v1/auth/providers': () => NONE });
     render(<SignInPage reason={undefined} />);
 
     expect(screen.getByRole('heading', { name: 'Your coach, at your desk' })).toBeInTheDocument();
@@ -12,14 +25,37 @@ describe('sign-in', () => {
   });
 
   it('says why after the idle lock', () => {
+    server = fakeApi({ 'GET /api/v1/auth/providers': () => NONE });
     render(<SignInPage reason="locked" />);
 
     expect(screen.getByRole('heading', { name: 'Locked after 30 minutes away' })).toBeInTheDocument();
   });
 
-  it('says so when this build has no Google client ID, rather than showing a broken button', () => {
+  it('says so when nothing is set up, rather than showing a broken button', async () => {
+    server = fakeApi({ 'GET /api/v1/auth/providers': () => NONE });
     render(<SignInPage reason={undefined} />);
 
-    expect(screen.getByRole('alert')).toHaveTextContent("Google sign-in isn't set up for this build.");
+    expect(await screen.findByRole('alert')).toHaveTextContent("Sign-in isn't set up for this build.");
+    expect(screen.queryByRole('button', { name: /Microsoft|Apple/ })).not.toBeInTheDocument();
+  });
+
+  it('offers Microsoft and Apple once the server has them, and leaves for the provider', async () => {
+    server = fakeApi({
+      'GET /api/v1/auth/providers': () => ({ ...NONE, microsoft: true, appleInBrowser: true }),
+    });
+    const assign = vi.fn();
+    vi.stubGlobal('location', { ...window.location, assign, pathname: '/trends', search: '' });
+    render(<SignInPage reason={undefined} />);
+
+    expect(await screen.findByRole('button', { name: 'Continue with Apple' })).toBeInTheDocument();
+    await act(async () => userEvent.click(screen.getByRole('button', { name: 'Continue with Microsoft' })));
+
+    expect(assign).toHaveBeenCalledWith(
+      expect.stringMatching(/^\/api\/v1\/auth\/browser\/microsoft\/start\?client=web&challenge=[\w-]{43}$/),
+    );
+    expect(JSON.parse(sessionStorage.getItem('relentless-browser-sign-in')!)).toMatchObject({
+      returnTo: '/trends',
+      sharedComputer: false,
+    });
   });
 });

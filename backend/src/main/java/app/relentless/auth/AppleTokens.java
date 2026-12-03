@@ -13,10 +13,12 @@ public interface AppleTokens {
     boolean available();
 
     /**
-     * @param clientId the bundle ID the ID token was issued for
+     * @param clientId the bundle ID or Services ID the ID token was issued for
+     * @param redirectUri the return URL of Apple's web sign-in, which Apple wants again for a code
+     *     that came from it; null for the iPhone's sign-in sheet
      * @return Apple's refresh token, or empty if Apple refused the code or couldn't be reached
      */
-    Optional<String> refreshToken(String clientId, String authorizationCode);
+    Optional<String> refreshToken(String clientId, String authorizationCode, String redirectUri);
 
     /**
      * Revokes a refresh token, trying each configured client ID until Apple accepts one (Apple wants

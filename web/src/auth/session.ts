@@ -24,9 +24,9 @@ interface AccessToken {
 type Message =
   { type: 'token'; token: string; expiresAt: number } | { type: 'signedOut'; reason: SignedOutReason };
 
-/** A Google account with no Relentless account: it has to be set up in the app first. */
+/** An account with no Relentless account: it has to be set up in the app first. */
 export class NoAccountError extends Error {}
-/** Google sign-in isn't configured on the server yet (ADR 0003). */
+/** That sign-in isn't configured on the server yet (ADR 0003, D59). */
 export class SignInUnavailableError extends Error {}
 
 /** Too many demo sign-ins from this address for now. */
@@ -160,6 +160,16 @@ export const session = {
   async signIn(idToken: string, sharedComputer: boolean): Promise<void> {
     const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
     const response = await post('/google', { idToken, timezone, sharedComputer });
+    if (response.status === 403) throw new NoAccountError();
+    if (response.status === 503) throw new SignInUnavailableError();
+    if (!response.ok) throw new Error(`Sign-in failed (${response.status})`);
+    accept((await response.json()) as AccessToken, true);
+  },
+
+  /** Hands in the ticket that came back from a Microsoft or Apple sign-in (D59). */
+  async signInWithTicket(ticket: string, verifier: string, sharedComputer: boolean): Promise<void> {
+    const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    const response = await post('/browser', { ticket, verifier, timezone, sharedComputer });
     if (response.status === 403) throw new NoAccountError();
     if (response.status === 503) throw new SignInUnavailableError();
     if (!response.ok) throw new Error(`Sign-in failed (${response.status})`);

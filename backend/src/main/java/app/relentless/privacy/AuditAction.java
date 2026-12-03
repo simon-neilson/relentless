@@ -14,6 +14,8 @@ public enum AuditAction {
     AUTH_GOOGLE_LINKED,
     /** An account was linked to an Apple account (FR-IOS-02). */
     AUTH_APPLE_LINKED,
+    /** An account was linked to a Microsoft account (D59). */
+    AUTH_MICROSOFT_LINKED,
     /** An admin command gave an account a new password, such as the after-deploy check account. */
     AUTH_PASSWORD_CHANGED,
     INVITE_CREATED,
