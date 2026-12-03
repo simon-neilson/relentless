@@ -16,6 +16,7 @@ import '../../ui/section_label.dart';
 import '../stats/stats_format.dart';
 import 'goals_data.dart';
 import 'goals_line.dart';
+import 'milestones.dart';
 
 /// Your goals on Today (FR-GOAL-05): one compact row per goal, in your order,
 /// each with its status, its figure and a bar. A by-date goal's bar has a
@@ -282,6 +283,7 @@ class _GoalRowState extends ConsumerState<GoalRow> {
     final ticked = _ticking ?? goal.ticked ?? false;
     final noAnimation = MediaQuery.of(context).disableAnimations;
     final name = goal.name ?? '';
+    final figure = milestoneFigure(l10n, goal) ?? goalFigure(l10n, goal);
 
     final summary = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -304,16 +306,25 @@ class _GoalRowState extends ConsumerState<GoalRow> {
           ],
         ),
         const SizedBox(height: TokenSpace.s4),
+        if (milestoneLead(l10n, goal) case final lead?)
+          Text(
+            lead,
+            key: const ValueKey('milestoneLead'),
+            style: TokenText.caption.copyWith(color: TokenColors.textPrimary),
+          ),
         Text(
-          goalFigure(l10n, goal),
+          figure,
           style: TokenText.caption.copyWith(color: TokenColors.textMuted),
         ),
         const SizedBox(height: TokenSpace.s8),
-        GoalBar(
-          progress: (goal.progress ?? 0).toDouble(),
-          colour: colour,
-          pace: paceShare(goal),
-        ),
+        if (goal.milestones != null)
+          MilestoneTrack(goal: goal, colour: colour)
+        else
+          GoalBar(
+            progress: (goal.progress ?? 0).toDouble(),
+            colour: colour,
+            pace: paceShare(goal),
+          ),
       ],
     );
 
@@ -328,9 +339,12 @@ class _GoalRowState extends ConsumerState<GoalRow> {
                 container: true,
                 button: true,
                 expanded: _open,
-                label:
-                    '$name, ${goalStatusLabel(l10n, goal.status)}, '
-                    '${goalFigure(l10n, goal)}',
+                label: [
+                  name,
+                  goalStatusLabel(l10n, goal.status),
+                  ?milestoneLead(l10n, goal),
+                  figure,
+                ].join(', '),
                 child: InkWell(
                   onTap: () => setState(() => _open = !_open),
                   borderRadius: BorderRadius.circular(TokenRadius.chip),
@@ -569,7 +583,12 @@ class GoalDetail extends StatelessWidget {
               style: TokenText.caption.copyWith(color: TokenColors.textMuted),
             ),
           ),
-        if (history.isNotEmpty)
+        if (goal.milestones != null)
+          Padding(
+            padding: const EdgeInsets.only(top: TokenSpace.s4),
+            child: MilestoneDetail(goal: goal),
+          )
+        else if (history.isNotEmpty)
           Padding(
             padding: const EdgeInsets.only(top: TokenSpace.s4),
             child: _GoalHistory(goal: goal, history: history),
@@ -577,6 +596,18 @@ class GoalDetail extends StatelessWidget {
         Wrap(
           spacing: TokenSpace.s8,
           children: [
+            if (goal.milestones != null || (goal.canBreakDown ?? false))
+              Consumer(
+                builder: (context, ref, _) => TextButton(
+                  key: const ValueKey('goalMilestones'),
+                  onPressed: () => openMilestones(context, ref, goal),
+                  child: Text(
+                    goal.milestones != null
+                        ? l10n.milestoneChange
+                        : l10n.milestoneBreakDown,
+                  ),
+                ),
+              ),
             if (goal.sectionId case final section?)
               TextButton(
                 key: const ValueKey('editGoal'),
@@ -607,6 +638,7 @@ class GoalDetail extends StatelessWidget {
     GoalProgress goal,
   ) => [
     ?_targetRow(l10n, goal),
+    ...MilestoneDetail.rows(l10n, goal),
     ...switch (goal.cadence) {
       GoalProgressCadence.byDate => _byDateRows(l10n, goal),
       _ when _ongoingLevel(goal) => _ongoingRows(l10n, goal),

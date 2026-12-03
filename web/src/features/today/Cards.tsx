@@ -15,6 +15,8 @@ import { digest } from '../coach/markdown';
 import { energyBudget, levelInWords, type EnergyBudget } from './budget';
 import { dayKeys } from './data';
 import { goalsLineText } from './goalsLine';
+import { milestoneText } from './milestones';
+import { MilestoneTrack } from './MilestoneTrack';
 import { Ring } from './Ring';
 import styles from './Today.module.css';
 
@@ -73,6 +75,7 @@ export function GoalsCard({
 function GoalRow({ goal, date }: { goal: GoalProgress; date: string }) {
   const tone = goalTone(goal.status);
   const status = GOAL_STATUS[goal.status ?? ''] ?? MISSING;
+  const milestone = milestoneText(goal);
   return (
     <li className={styles.goal}>
       {goal.kind === 'HABIT' && goal.id && (
@@ -81,14 +84,19 @@ function GoalRow({ goal, date }: { goal: GoalProgress; date: string }) {
       <div className={styles.goalText}>
         <p className={styles.goalName}>{goal.name}</p>
         {goal.summary && <p className="muted">{goal.summary}</p>}
+        {milestone && <p className={styles.milestone}>{milestone}</p>}
       </div>
       <div className={styles.goalBar}>
-        <Bar
-          value={goal.progress ?? 0}
-          tone={tone === 'warn' ? 'warn' : 'brand'}
-          severity={goal.severity ?? 0}
-          label={`${goal.name}: ${Math.round(Math.min(1, Math.max(0, goal.progress ?? 0)) * 100)}%`}
-        />
+        {goal.milestones ? (
+          <MilestoneTrack goal={goal} warn={tone === 'warn'} severity={goal.severity ?? 0} />
+        ) : (
+          <Bar
+            value={goal.progress ?? 0}
+            tone={tone === 'warn' ? 'warn' : 'brand'}
+            severity={goal.severity ?? 0}
+            label={`${goal.name}: ${Math.round(Math.min(1, Math.max(0, goal.progress ?? 0)) * 100)}%`}
+          />
+        )}
       </div>
       <StatusChip tone={tone} severity={goal.severity ?? 0}>
         {status}
