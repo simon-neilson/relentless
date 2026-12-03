@@ -133,6 +133,11 @@ class MoneyAccount extends AbstractEntity {
         }
     }
 
+    /** Puts back the day it was covered to, when a load is undone (FR-HIST-02). */
+    void restoreCoveredTo(@Nullable LocalDate day) {
+        this.coveredTo = day;
+    }
+
     void archive(Instant at) {
         this.archivedAt = at;
     }

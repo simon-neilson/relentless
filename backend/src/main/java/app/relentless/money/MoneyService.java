@@ -610,7 +610,7 @@ public class MoneyService {
     }
 
     /** The person's settings, once they've turned Money on (FR-MON-01). */
-    private MoneySettings on(UUID userId) {
+    MoneySettings on(UUID userId) {
         available();
         rowLevelSecurity.bindUser(userId);
         MoneySettings s = settings.findById(userId).orElse(null);
@@ -621,7 +621,7 @@ public class MoneyService {
     }
 
     /** Today on the person's own calendar. Banks date records by calendar day, so no day cutoff applies. */
-    private LocalDate today(UUID userId) {
+    LocalDate today(UUID userId) {
         ZoneId zone =
                 users.findById(userId).map(AppUser::getTimezone).map(ZoneId::of).orElse(ZoneId.of("UTC"));
         return LocalDate.ofInstant(clock.instant(), zone);
@@ -639,7 +639,7 @@ public class MoneyService {
         }
     }
 
-    private MoneyAccount account(UUID userId, UUID id) {
+    MoneyAccount account(UUID userId, UUID id) {
         return accounts.findByIdAndUserId(id, userId)
                 .orElseThrow(() -> Problems.notFound("There's no such money account."));
     }

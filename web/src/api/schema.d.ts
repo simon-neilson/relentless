@@ -3156,6 +3156,69 @@ export interface paths {
         patch: operations["updateMoneyCategory"];
         trace?: never;
     };
+    "/api/v1/money/imports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Your bank files, newest first, without their records */
+        get: operations["getMoneyImports"];
+        put?: never;
+        /**
+         * Read a bank file into a draft to review
+         * @description CSV, OFX, QFX or QIF from internet banking, up to 5 MB. A CSV's columns are matched by code, or from a file of the same shape before. The account is the one given, or matched from the file's own account number or where files of this shape went last time. Nothing is saved until the draft is.
+         */
+        post: operations["uploadMoneyImport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/money/imports/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A bank file: its counts, notes and records */
+        get: operations["getMoneyImport"];
+        put?: never;
+        post?: never;
+        /** Throw a draft away */
+        delete: operations["deleteMoneyImport"];
+        options?: never;
+        head?: never;
+        /**
+         * Choose a draft's account, or correct a CSV's mapping
+         * @description The counts and records are worked out again.
+         */
+        patch: operations["patchMoneyImport"];
+        trace?: never;
+    };
+    "/api/v1/money/imports/{id}/commit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Save a draft's new records
+         * @description One changeset, so Undo takes the whole file back, with its statement balance and the days the account is loaded to. Records already here aren't added again. A CSV's mapping is kept for the next file of the same shape.
+         */
+        post: operations["commitMoneyImport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/money/settings": {
         parameters: {
             query?: never;
@@ -7580,6 +7643,77 @@ export interface components {
             parentId?: string | null;
             /** Format: int32 */
             position?: number;
+        };
+        MoneyCsvMapping: {
+            /** Format: int32 */
+            amountColumn?: number | null;
+            /** Format: int32 */
+            balanceColumn?: number | null;
+            /** Format: int32 */
+            dateColumn?: number;
+            dateFormat: string;
+            descriptionColumns: number[];
+            header?: boolean;
+            /** Format: int32 */
+            moneyInColumn?: number | null;
+            /** Format: int32 */
+            moneyOutColumn?: number | null;
+            negate?: boolean;
+        };
+        MoneyImportRequest: {
+            /** Format: uuid */
+            accountId?: string | null;
+            mapping?: components["schemas"]["MoneyCsvMapping"];
+        };
+        MoneyImportRowView: {
+            /** Format: int64 */
+            amountCents?: number;
+            description?: string | null;
+            duplicate?: boolean;
+            /** Format: date */
+            occurredOn?: string;
+        };
+        MoneyImportView: {
+            /** Format: uuid */
+            accountId?: string | null;
+            accountMatchedBy?: string | null;
+            /** Format: uuid */
+            changesetId?: string | null;
+            dateFormats?: string[];
+            /** Format: int32 */
+            duplicates?: number;
+            fileName?: string | null;
+            format?: string;
+            /** Format: date */
+            from?: string | null;
+            headers?: string[];
+            /** Format: uuid */
+            id?: string;
+            /** Format: int64 */
+            inCents?: number;
+            mapping?: components["schemas"]["MoneyCsvMapping"];
+            mappingSaved?: boolean;
+            /** Format: int32 */
+            newRecords?: number;
+            notes?: string[];
+            /** Format: int64 */
+            outCents?: number;
+            /** Format: int32 */
+            records?: number;
+            rows?: components["schemas"]["MoneyImportRowView"][];
+            sample?: string[][];
+            /** Format: int64 */
+            statementBalanceCents?: number | null;
+            /** Format: date */
+            statementBalanceOn?: string | null;
+            status?: string;
+            /** Format: date */
+            to?: string | null;
+            /** Format: int32 */
+            unreadable?: number;
+        };
+        MoneyImportsResponse: {
+            imports?: components["schemas"]["MoneyImportView"][];
         };
         MoneySettingsRequest: {
             coachCanSee?: boolean | null;
@@ -14445,6 +14579,146 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MoneyCategoryView"];
+                };
+            };
+        };
+    };
+    getMoneyImports: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MoneyImportsResponse"];
+                };
+            };
+        };
+    };
+    uploadMoneyImport: {
+        parameters: {
+            query?: {
+                /** @description The account the records are for, if you know it */
+                accountId?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MoneyImportView"];
+                };
+            };
+        };
+    };
+    getMoneyImport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MoneyImportView"];
+                };
+            };
+        };
+    };
+    deleteMoneyImport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    patchMoneyImport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MoneyImportRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MoneyImportView"];
+                };
+            };
+        };
+    };
+    commitMoneyImport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MoneyImportView"];
                 };
             };
         };

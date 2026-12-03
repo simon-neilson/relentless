@@ -771,6 +771,34 @@ money_category.archived_at READABLE
 money_category.created_at READABLE
 money_category.updated_at READABLE
 
+# money_file_mapping
+money_file_mapping.id READABLE
+money_file_mapping.user_id READABLE
+money_file_mapping.signature READABLE
+money_file_mapping.mapping READABLE
+money_file_mapping.account_id READABLE
+money_file_mapping.created_at READABLE
+money_file_mapping.updated_at READABLE
+
+# money_import
+money_import.id READABLE
+money_import.user_id READABLE
+money_import.account_id READABLE
+money_import.format READABLE
+money_import.file_name SEALED
+money_import.content SEALED
+money_import.mapping READABLE
+money_import.signature READABLE
+money_import.status READABLE
+money_import.new_records READABLE
+money_import.duplicates READABLE
+money_import.covered_from READABLE
+money_import.covered_to READABLE
+money_import.changeset_id READABLE
+money_import.saved_at READABLE
+money_import.created_at READABLE
+money_import.updated_at READABLE
+
 # money_settings
 money_settings.user_id READABLE
 money_settings.enabled READABLE
