@@ -14,6 +14,7 @@ import 'package:relentless/features/log/log_queue.dart';
 import 'package:relentless/features/startup/splash_screen.dart';
 import 'package:relentless/features/log/universal_input.dart';
 import 'package:relentless/core/device_timezone.dart';
+import 'package:relentless/features/auth/browser_sign_in.dart';
 import 'package:relentless/features/auth/google_id_tokens.dart';
 import 'package:relentless/features/auth/session.dart';
 import 'package:relentless/features/auth/token_store.dart';
@@ -27,6 +28,7 @@ import 'package:shared_preferences_platform_interface/in_memory_shared_preferenc
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 
 import 'fake_backend.dart';
+import 'fake_browser.dart';
 import 'fake_device_auth.dart';
 import 'fake_google.dart';
 import 'fake_notifications.dart';
@@ -78,11 +80,13 @@ List<Override> fakeOverrides({
   required FakeDeviceAuth deviceAuth,
   FakeNotificationGateway? notifications,
   FakeGoogleIdTokens? google,
+  FakeBrowserSignIn? browser,
   FakeSessionPrompts? sessionPrompts,
   FakeSetTimerNotice? setTimer,
   Future<String>? startup,
 }) => [
   googleIdTokensProvider.overrideWithValue(google ?? FakeGoogleIdTokens()),
+  browserSignInProvider.overrideWithValue(browser ?? FakeBrowserSignIn()),
   deviceStoreProvider.overrideWithValue(store),
   viewCacheProvider.overrideWithValue(MemoryViewCache()),
   queuedPhotoStoreProvider.overrideWithValue(MemoryQueuedPhotoStore()),
@@ -144,6 +148,7 @@ extension AppHarness on WidgetTester {
     FakeDeviceAuth? deviceAuth,
     FakeNotificationGateway? notifications,
     FakeGoogleIdTokens? google,
+    FakeBrowserSignIn? browser,
     FakeSessionPrompts? sessionPrompts,
     FakeSetTimerNotice? setTimer,
     SharedPreferencesWithCache? store,
@@ -179,6 +184,7 @@ extension AppHarness on WidgetTester {
               deviceAuth: deviceAuth ?? FakeDeviceAuth(),
               notifications: notifications,
               google: google,
+              browser: browser,
               sessionPrompts: sessionPrompts,
               setTimer: setTimer,
               startup: startup,

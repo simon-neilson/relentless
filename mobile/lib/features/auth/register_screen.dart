@@ -10,12 +10,16 @@ import '../../theme/tokens.g.dart';
 import '../../ui/error_message.dart';
 import '../../ui/form_page.dart';
 import '../../ui/gradient_button.dart';
+import 'browser_failure_message.dart';
+import 'browser_sign_in.dart';
 import 'google_failure_message.dart';
 import 'google_id_tokens.dart';
+import 'provider_button.dart';
 import 'session.dart';
 
-/// Create an account with an invite code and a Google account (FR-ACC-01).
-/// The email comes from Google and the timezone from the phone. On success the
+/// Create an account with an invite code and a Google account (FR-ACC-01), or
+/// a Microsoft or Apple account once the server has them set up (D58). The
+/// email comes from that account and the timezone from the phone. On success the
 /// router moves on to consent.
 class RegisterScreen extends ConsumerStatefulWidget {
   const RegisterScreen({super.key});
@@ -39,7 +43,8 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     super.dispose();
   }
 
-  Future<void> _submit(String timezone) async {
+  /// With Google, or with [provider] through the browser.
+  Future<void> _submit(String timezone, [BrowserProvider? provider]) async {
     if (!_form.currentState!.validate()) return;
     final l10n = AppLocalizations.of(context);
     setState(() {
@@ -48,16 +53,28 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
       _fieldErrors = const {};
     });
     final name = _preferredName.text.trim();
+    final session = ref.read(sessionProvider.notifier);
     try {
-      await ref
-          .read(sessionProvider.notifier)
-          .signInWithGoogle(
-            inviteCode: _inviteCode.text.trim(),
-            timezone: timezone,
-            preferredName: name.isEmpty ? null : name,
-          );
+      if (provider == null) {
+        await session.signInWithGoogle(
+          inviteCode: _inviteCode.text.trim(),
+          timezone: timezone,
+          preferredName: name.isEmpty ? null : name,
+        );
+      } else {
+        await session.signInWithBrowser(
+          provider,
+          inviteCode: _inviteCode.text.trim(),
+          timezone: timezone,
+          preferredName: name.isEmpty ? null : name,
+        );
+      }
     } on GoogleSignInFailure catch (failure) {
       if (mounted) setState(() => _error = googleFailureMessage(failure, l10n));
+    } on BrowserSignInFailure catch (failure) {
+      if (mounted) {
+        setState(() => _error = browserFailureMessage(failure, l10n));
+      }
     } on ApiProblem catch (problem) {
       if (mounted) {
         setState(() {
@@ -76,10 +93,15 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     // UTC only if the phone won't say. It can be changed on the profile later.
     final timezone = ref.watch(deviceTimezoneProvider).value ?? 'UTC';
     final available = ref.watch(googleIdTokensProvider).available;
+    final providers = ref.watch(signInProvidersProvider).value;
+    final others = [
+      for (final provider in BrowserProvider.values)
+        if (browserProviderAvailable(providers, provider)) provider,
+    ];
 
     return FormPage(
       title: l10n.registerTitle,
-      intro: l10n.registerIntro,
+      intro: others.isEmpty ? l10n.registerIntro : l10n.registerIntroAny,
       children: [
         Form(
           key: _form,
@@ -130,6 +152,13 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                 busy: _busy,
                 onPressed: available ? () => _submit(timezone) : null,
               ),
+              for (final provider in others) ...[
+                const SizedBox(height: TokenSpace.s12),
+                ProviderButton(
+                  provider: provider,
+                  onPressed: _busy ? null : () => _submit(timezone, provider),
+                ),
+              ],
               const SizedBox(height: TokenSpace.s8),
               TextButton(
                 onPressed: () => context.go(AppRoutes.signIn),

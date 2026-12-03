@@ -17,6 +17,9 @@ class FakeBackend implements HttpClientAdapter {
     this.googleAccountKnown = true,
     this.googleLinked = true,
     this.logsFood = true,
+    this.microsoftAvailable = false,
+    this.appleInBrowserAvailable = false,
+    this.microsoftLinked = false,
   }) {
     consents = [
       for (final kind in ['TERMS', 'PRIVACY', 'HEALTH_DATA', 'AI_PROCESSING'])
@@ -168,6 +171,15 @@ class FakeBackend implements HttpClientAdapter {
           : problem(400, "That file isn't a Relentless profile data set."),
       'DELETE /api/v1/me': (request) {
         final body = request.body! as Map;
+        if (!googleLinked && microsoftLinked) {
+          return body['browserTicket'] == goodBrowserTicket
+              ? ResponseBody.fromString('', 204)
+              : problem(
+                  403,
+                  'Sign in again with the Microsoft account linked to this '
+                  'account.',
+                );
+        }
         return switch (googleLinked) {
           true when body['googleIdToken'] == goodGoogleToken =>
             ResponseBody.fromString('', 204),
@@ -293,6 +305,30 @@ class FakeBackend implements HttpClientAdapter {
       },
       'GET /api/v1/auth/google/link': (_) =>
           json(200, {'linked': googleLinked}),
+      'GET /api/v1/auth/methods': (_) => json(200, {
+        'google': googleLinked,
+        'apple': false,
+        'microsoft': microsoftLinked,
+        'password': !googleLinked && !microsoftLinked,
+      }),
+      'GET /api/v1/auth/providers': (_) => json(200, {
+        'google': true,
+        'apple': false,
+        'appleInBrowser': appleInBrowserAvailable,
+        'microsoft': microsoftAvailable,
+      }),
+      'POST /api/v1/auth/browser/sign-in': (request) {
+        final body = request.body! as Map;
+        if (body['ticket'] != goodBrowserTicket) {
+          return problem(401, "That sign-in didn't work. Try again.");
+        }
+        if (googleAccountKnown) return json(200, tokens());
+        return switch (body['inviteCode']) {
+          null => problem(403, 'Creating an account needs an invite code.'),
+          goodInviteCode => json(200, tokens()),
+          _ => problem(400, 'The invite code is invalid or has expired.'),
+        };
+      },
       'POST /api/v1/auth/google/link': (request) {
         if ((request.body! as Map)['idToken'] != goodGoogleToken) {
           return problem(401, "The Google sign-in didn't work. Try again.");
@@ -369,6 +405,7 @@ class FakeBackend implements HttpClientAdapter {
   static const goodPassword = 'correct-horse-battery';
   static const goodInviteCode = 'GOOD-CODE';
   static const goodGoogleToken = 'google-id-token';
+  static const goodBrowserTicket = 'browser-ticket';
 
   /// Whether the Google account the user picks already has an account.
   bool googleAccountKnown;
@@ -376,6 +413,13 @@ class FakeBackend implements HttpClientAdapter {
   /// Whether the signed-in account is linked to Google. False is an account
   /// made before Google sign-in.
   bool googleLinked;
+
+  /// Whether the server offers Microsoft, and Apple through the browser (D58).
+  bool microsoftAvailable;
+  bool appleInBrowserAvailable;
+
+  /// Whether the signed-in account signs in with Microsoft.
+  bool microsoftLinked;
 
   final handlers = <String, ResponseBody Function(FakeRequest request)>{};
 

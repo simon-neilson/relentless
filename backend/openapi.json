@@ -28643,10 +28643,6 @@
       "name": "Auth"
     },
     {
-      "description": "Sign in with Google or Apple, registration and sessions (FR-ACC-01, FR-ACC-02, FR-IOS-02)",
-      "name": "Auth"
-    },
-    {
       "description": "Progress photos: processed on the server, only the processed image kept (§4.17)",
       "name": "Body photos"
     },
