@@ -1,5 +1,6 @@
 package app.relentless.keys;
 
+import app.relentless.admin.AdminAccess;
 import app.relentless.auth.SessionEnded;
 import app.relentless.common.crypto.ApprovalSeal;
 import app.relentless.common.crypto.UserKeys;
@@ -35,6 +36,7 @@ class KeysService {
     private final RowLevelSecurity rowLevelSecurity;
     private final AuditService audit;
     private final KeysProperties properties;
+    private final AdminAccess admins;
     private final KeyApprovalRepository approvals;
     private final Clock clock;
     private final SecureRandom random = new SecureRandom();
@@ -50,12 +52,14 @@ class KeysService {
             RowLevelSecurity rowLevelSecurity,
             AuditService audit,
             KeysProperties properties,
+            AdminAccess admins,
             KeyApprovalRepository approvals,
             Clock clock) {
         this.keys = keys;
         this.rowLevelSecurity = rowLevelSecurity;
         this.audit = audit;
         this.properties = properties;
+        this.admins = admins;
         this.approvals = approvals;
         this.clock = clock;
     }
@@ -209,7 +213,7 @@ class KeysService {
 
     @Transactional
     KeyStatusResponse goPrivate(UUID userId) {
-        if (!properties.privateOffered()) {
+        if (!privateOffered(userId)) {
             throw new ErrorResponseException(HttpStatus.NOT_FOUND);
         }
         rowLevelSecurity.bindUser(userId);
@@ -245,8 +249,18 @@ class KeysService {
                 keys.custody(userId) == UserKeys.Custody.PRIVATE ? KeyCustody.PRIVATE : KeyCustody.STANDARD;
         return new KeyStatusResponse(
                 custody,
-                properties.privateOffered(),
+                privateOffered(userId),
                 keys.copies(userId).stream().map(KeysService::view).toList());
+    }
+
+    /**
+     * Whether this account may choose Private: everyone once the operator's switch is on, and admins
+     * before that, so Private can be tried on real phones without offering it to anyone else.
+     */
+    private boolean privateOffered(UUID userId) {
+        boolean offered = properties.privateOffered() || admins.isAdmin(userId);
+        rowLevelSecurity.bindUser(userId);
+        return offered;
     }
 
     private static KeyCopyView view(UserKeys.CopyView copy) {
