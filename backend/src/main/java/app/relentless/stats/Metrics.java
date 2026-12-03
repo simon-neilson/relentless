@@ -45,7 +45,7 @@ import org.springframework.stereotype.Component;
 public class Metrics {
 
     private static final Pattern MEASUREMENT = Pattern.compile("measurement\\.([a-z][a-zA-Z0-9_]{0,39})(\\.trend)?");
-    private static final List<String> PROVIDED_PREFIXES = List.of("heart.", "sleep.", "training.");
+    private static final List<String> PROVIDED_PREFIXES = List.of("heart.", "sleep.", "training.", "money.");
     private static final Pattern ESTIMATE = Pattern.compile("estimate\\.([a-z][a-zA-Z0-9]{0,39})");
     private static final Pattern SESSIONS = Pattern.compile("sessions(\\.[a-z][a-z0-9_]{0,39}){2,3}");
 
