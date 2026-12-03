@@ -724,7 +724,8 @@ public final class EvidenceBmr implements BmrMethod {
      * would lead or end the stretch.
      */
     private static List<Reading> stretch(List<Reading> used, List<LocalDate> logged) {
-        int edge = STAND_IN_DAYS / 2;
+        // In days, as the counts it's set against are: one width on both sides of each comparison.
+        long edge = STAND_IN_DAYS / 2;
         int from = 0;
         for (int i = 0; i < used.size(); i++) {
             if (!used.get(i).date().isAfter(logged.getFirst())) {
