@@ -1,14 +1,16 @@
 package app.relentless.drafts;
 
+import app.relentless.common.crypto.Sealed;
+import app.relentless.common.crypto.ValueChecks;
 import app.relentless.common.persistence.AbstractEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
+import jakarta.persistence.PrePersist;
+import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
 import java.util.UUID;
-import org.hibernate.annotations.JdbcTypeCode;
-import org.hibernate.type.SqlTypes;
 
 /** Proposed entries awaiting review: from a back-fill, an import or a photo (SPEC §3). */
 @Entity
@@ -26,17 +28,24 @@ class Draft extends AbstractEntity {
     @Column(nullable = false)
     private DraftStatus status;
 
-    @Column(nullable = false)
+    @Sealed("draft.title")
     private String title;
 
     private UUID conversationId;
     private UUID importJobId;
 
-    @JdbcTypeCode(SqlTypes.JSON)
-    @Column(nullable = false)
+    @Sealed("draft.proposals")
     private String proposals;
 
     protected Draft() {}
+
+    /** What the database checked before these values were encrypted (FR-KEY-01). */
+    @PrePersist
+    @PreUpdate
+    void checkValues() {
+        ValueChecks.text("title", title, 1, 200);
+        ValueChecks.required("proposals", proposals);
+    }
 
     Draft(
             UUID id,
