@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import app.relentless.support.IntegrationTest;
 import app.relentless.support.TestApi.TestUser;
+import app.relentless.support.WaitingValues;
 import java.sql.Date;
 import java.sql.Timestamp;
 import java.time.LocalDate;
@@ -168,9 +169,10 @@ class AdminEngagementIntegrationTest extends IntegrationTest {
         ownerJdbc()
                 .update(
                         "insert into app.context_section (id, user_id, type, title, created_at)"
-                                + " values (?, ?, 'goals_and_phases', 'Goals', ?)",
+                                + " values (?, ?, 'goals_and_phases', ?, ?)",
                         section,
                         user.id(),
+                        WaitingValues.of("Goals"),
                         at);
         ownerJdbc()
                 .update(

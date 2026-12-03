@@ -145,16 +145,14 @@ class ContextSectionEditingIntegrationTest extends IntegrationTest {
         Map<String, Object> row = ownerJdbc()
                 .queryForMap("select body_md, body_encrypted from app.context_section where id = ?", uuid(health));
         assertThat(row.get("body_encrypted")).isEqualTo(true);
-        assertThat((String) row.get("body_md")).startsWith("v1.").doesNotContain("Asthma");
+        assertSealed((byte[]) row.get("body_md"), "Asthma");
         assertThat(ownerJdbc()
                         .queryForList(
                                 "select body_md from app.context_section_version where section_id = ? and version = 2",
-                                String.class,
+                                byte[].class,
                                 uuid(health)))
                 .singleElement()
-                .asString()
-                .startsWith("v1.")
-                .doesNotContain("Asthma");
+                .satisfies(stored -> assertSealed(stored, "Asthma"));
         assertThat(auditActions(user.id())).doesNotContain("SENSITIVE_CONTEXT_READ");
 
         assertThat(section(user, "health_medical").get("bodyMd").stringValue()).isEqualTo(HEALTH_NOTE);
@@ -165,7 +163,7 @@ class ContextSectionEditingIntegrationTest extends IntegrationTest {
     }
 
     @Test
-    void otherSectionsAreStoredAsWritten() {
+    void otherSectionsAreSealedButTheirReadsArentAudited() {
         TestUser user = consentedUser();
         JsonNode training = section(user, "training");
         assertThat(training.get("sensitive").booleanValue()).isFalse();
@@ -173,10 +171,11 @@ class ContextSectionEditingIntegrationTest extends IntegrationTest {
         change(user, training, Map.of("bodyMd", "Upper/lower split."));
         section(user, "training");
 
-        assertThat(ownerJdbc()
+        assertSealed(
+                ownerJdbc()
                         .queryForObject(
-                                "select body_md from app.context_section where id = ?", String.class, uuid(training)))
-                .isEqualTo("Upper/lower split.");
+                                "select body_md from app.context_section where id = ?", byte[].class, uuid(training)),
+                "Upper/lower");
         assertThat(auditActions(user.id())).doesNotContain("SENSITIVE_CONTEXT_READ");
     }
 
@@ -356,5 +355,12 @@ class ContextSectionEditingIntegrationTest extends IntegrationTest {
         return ownerJdbc()
                 .queryForObject(
                         "select count(*) from app.context_section_version where user_id = ?", Integer.class, userId);
+    }
+
+    /** Encrypted with the person's key (FR-KEY-01), with no trace of the text. */
+    private static void assertSealed(byte[] stored, String text) {
+        assertThat(stored[0]).isEqualTo((byte) 1);
+        assertThat(new String(stored, java.nio.charset.StandardCharsets.ISO_8859_1))
+                .doesNotContain(text);
     }
 }

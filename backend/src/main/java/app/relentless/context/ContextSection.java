@@ -1,10 +1,14 @@
 package app.relentless.context;
 
+import app.relentless.common.crypto.Sealed;
+import app.relentless.common.crypto.ValueChecks;
 import app.relentless.common.persistence.AbstractEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
+import jakarta.persistence.PrePersist;
+import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
 import jakarta.persistence.Version;
 import java.time.LocalDate;
@@ -31,10 +35,10 @@ public class ContextSection extends AbstractEntity {
     @Column(nullable = false)
     private String type;
 
-    @Column(nullable = false)
+    @Sealed("context_section.title")
     private String title;
 
-    @Column(nullable = false)
+    @Sealed("context_section.body_md")
     private String bodyMd;
 
     private LocalDate validFrom;
@@ -58,6 +62,14 @@ public class ContextSection extends AbstractEntity {
     private boolean bodyEncrypted;
 
     protected ContextSection() {}
+
+    /** What the database checked before the title was encrypted (FR-KEY-01). */
+    @PrePersist
+    @PreUpdate
+    void checkValues() {
+        ValueChecks.text("title", title, 1, 80);
+        ValueChecks.required("text", bodyMd);
+    }
 
     /** An empty draft of one of the user's own types. */
     ContextSection(UUID id, UUID userId, String type, String title) {
