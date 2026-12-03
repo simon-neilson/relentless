@@ -11,6 +11,8 @@ import '../../l10n/app_localizations.dart';
 import '../../routing/app_routes.dart';
 import '../../theme/tokens.g.dart';
 import '../../ui/bottom_insets.dart';
+import '../shell/app_tab.dart';
+import '../shell/goals_layout.dart';
 import 'chat_item.dart';
 import 'chat_widgets.dart';
 import 'composer.dart';
@@ -118,7 +120,10 @@ class _UniversalInputState extends ConsumerState<UniversalInput> {
   }
 
   @override
-  Widget build(BuildContext context) => widget.child;
+  Widget build(BuildContext context) {
+    ref.listen(goalsLayoutProvider, (_, _) => _entry?.markNeedsBuild());
+    return widget.child;
+  }
 
   /// Where the top screen is, pushed ones included (the URL leaves them out).
   String get _path {
@@ -136,6 +141,11 @@ class _UniversalInputState extends ConsumerState<UniversalInput> {
         hidesQuickLog(_path)) {
       return const SizedBox.shrink();
     }
+    // In the Goals layout the bar's ＋ does its job wherever the bar shows
+    // (FR-NLI-11).
+    if (ref.read(goalsLayoutProvider) && underTheBar(_path)) {
+      return const SizedBox.shrink();
+    }
     final l10n = AppLocalizations.of(context);
     return Positioned(
       right: TokenLayout.screenPaddingX,
@@ -144,36 +154,52 @@ class _UniversalInputState extends ConsumerState<UniversalInput> {
         icon: LucideIcons.mic,
         tooltip: l10n.quickLogOpen,
         size: 56,
-        onPressed: () => _open(context),
+        onPressed: () => openQuickLog(this.context, ref),
       ),
     );
   }
+}
 
-  Future<void> _open(BuildContext context) async {
-    unawaited(HapticFeedback.selectionClick());
-    final screen = screenContext(_path, ref.read(clockProvider));
-    // The day view's route keeps the day it opened on; swiping moves on.
-    if (screen['screen'] == 'day') {
-      if (ref.read(shownDayProvider) case final day?) {
-        screen['date'] = isoDate(day);
-      }
-    }
-    final shown = await showAppSheet<CoachNavigationRequest>(
-      context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      useRootNavigator: true,
-      builder: (_) => QuickLogSheet(screen: screen),
-    );
-    if (shown == null || !mounted) return;
-    switch (shown) {
-      case OpenLog():
-        _router?.go(AppRoutes.log);
-      case OpenCoachScreen(:final signal):
-        openCoachScreen(this.context, signal.navigation);
+/// Opens the quick log over the screen on top (FR-NLI-01, FR-NLI-11), with
+/// what's on screen as context (FR-NLI-04), then goes where it asks: the
+/// full Log chat, or a coach screen.
+Future<void> openQuickLog(BuildContext context, WidgetRef ref) async {
+  unawaited(HapticFeedback.selectionClick());
+  final router = GoRouter.of(context);
+  String path;
+  try {
+    path = router.state.matchedLocation;
+  } on Object {
+    path = '';
+  }
+  final screen = screenContext(path, ref.read(clockProvider));
+  // The day view's route keeps the day it opened on; swiping moves on.
+  if (screen['screen'] == 'day') {
+    if (ref.read(shownDayProvider) case final day?) {
+      screen['date'] = isoDate(day);
     }
   }
+  final shown = await showAppSheet<CoachNavigationRequest>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    useRootNavigator: true,
+    builder: (_) => QuickLogSheet(screen: screen),
+  );
+  if (shown == null || !context.mounted) return;
+  switch (shown) {
+    case OpenLog():
+      router.go(AppRoutes.log);
+    case OpenCoachScreen(:final signal):
+      openCoachScreen(context, signal.navigation);
+  }
 }
+
+/// Whether [path] is one of the bottom bar's tabs, or a screen inside one,
+/// so the bar shows under it.
+bool underTheBar(String path) => AppTab.values.any(
+  (tab) => path == tab.path || path.startsWith('${tab.path}/'),
+);
 
 /// Screens whose own buttons sit where the floating button would: the live
 /// session, the camera, and the tour.

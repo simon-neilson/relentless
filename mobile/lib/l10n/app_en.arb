@@ -17,6 +17,14 @@
   "tabTrain": "Train",
   "tabTrends": "Trends",
   "tabCoach": "Coach",
+  "tabGoals": "Goals",
+  "@tabGoals": {
+    "description": "The Goals tab in the Goals layout (D51): each goal, then every other chart."
+  },
+  "tabAdd": "Add",
+  "@tabAdd": {
+    "description": "The + button in the middle of the bottom bar in the Goals layout (FR-NLI-11). It opens the quick log over any screen."
+  },
   "tabSemantics": "{label}, tab {position} of {count}",
   "@tabSemantics": {
     "description": "Screen-reader label for a bottom-bar tab.",
@@ -49,6 +57,16 @@
   "todayPlaceholder": "Your energy ring, macros, timeline and watch metrics will live here.",
   "logPlaceholder": "Chat with your coach to log food, drink, activity and measurements, for any day.",
   "trainPlaceholder": "Your next session, live logging with the rest timer, and your training blocks.",
+  "goalsPlaceholder": "Each goal with its chart and what's moving with it, then every other chart.",
+  "goalsEverythingElse": "Everything else",
+  "@goalsEverythingElse": {
+    "description": "Section title on the Goals tab, above every chart that isn't a goal's (FR-GOAL-15)."
+  },
+  "menuGoalsLayout": "Goals layout",
+  "@menuGoalsLayout": {
+    "description": "Switch in Settings, Menu that turns on the Goals layout while it's being tried (D51)."
+  },
+  "menuGoalsLayoutBody": "Goals gets its own tab with your charts under it, and + opens the log from any screen. Switch it off to go back.",
   "trendsPlaceholder": "Your body and energy chart, with the working behind every figure.",
   "coachPlaceholder": "Your morning briefing, weekly reviews, and anything you want to ask.",
   "profileTitle": "Profile",

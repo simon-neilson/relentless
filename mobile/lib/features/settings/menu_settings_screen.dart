@@ -13,6 +13,7 @@ import '../../ui/glass_card.dart';
 import '../../ui/screen_background.dart';
 import '../../ui/section_label.dart';
 import '../../ui/session_icons.dart';
+import '../shell/goals_layout.dart';
 import '../shell/session_menu.dart';
 import '../train/session_kinds_providers.dart';
 
@@ -114,6 +115,8 @@ class _MenuSettingsState extends ConsumerState<MenuSettingsScreen> {
               ).clearSystemBar(context),
               children: [
                 Text(l10n.menuSettingsIntro, style: muted),
+                const SizedBox(height: TokenSpace.s16),
+                const _GoalsLayoutSwitch(),
                 const SizedBox(height: TokenSpace.s16),
                 SectionLabel(l10n.menuInTheMenu),
                 if (items.isEmpty)
@@ -271,6 +274,39 @@ class _MainTypeSheet extends StatelessWidget {
             onTap: () => Navigator.of(context).pop(type.id),
           ),
       ],
+    );
+  }
+}
+
+/// Goals layout (D51), while it's behind a switch: the account's own setting,
+/// so it follows them to the web and a new phone.
+class _GoalsLayoutSwitch extends ConsumerWidget {
+  const _GoalsLayoutSwitch();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    return GlassCard(
+      padding: EdgeInsets.zero,
+      child: SwitchListTile(
+        key: const ValueKey('goalsLayoutSwitch'),
+        title: Text(l10n.menuGoalsLayout),
+        subtitle: Text(
+          l10n.menuGoalsLayoutBody,
+          style: TokenText.caption.copyWith(color: TokenColors.textMuted),
+        ),
+        value: ref.watch(goalsLayoutProvider),
+        onChanged: (on) async {
+          final messenger = ScaffoldMessenger.of(context);
+          try {
+            await ref.read(goalsLayoutProvider.notifier).set(on);
+          } on Object catch (error) {
+            messenger.showSnackBar(
+              SnackBar(content: Text(ApiProblem.from(error).message(l10n))),
+            );
+          }
+        },
+      ),
     );
   }
 }

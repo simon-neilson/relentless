@@ -2925,6 +2925,7 @@ These are starter templates and are editable configuration. ● marks core items
 | `goals.milestoneWeeks` | 4 | Weeks between milestones in a plan, until the person picks 2 or 6 (FR-GOAL-18) |
 | `goals.maxMilestones` | 12 | Most milestones a goal can have (FR-GOAL-18) |
 | `today.foodRecentDays` | 14 | Food logged within this many days shows Today's food cards (FR-TRD-12) |
+| `ui.goalsLayout` | false | The Goals layout, while it's behind a switch (§7.3, D51) |
 | `today.checkDays` | 7 | Days an unanswered item stays on To check (FR-TRD-16) |
 | `recap.todayDays` | 3 | Days at the start of a week that Today offers the last week's story (FR-COACH-11) |
 | `recap.minDays` | 3 | A week needs data on this many of its days, or a goal judged, to have a story (FR-COACH-11) |

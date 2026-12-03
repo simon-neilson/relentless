@@ -167,6 +167,7 @@ final routerProvider = Provider<GoRouter>((ref) {
                         offerName: state.uri.queryParameters['name'],
                       ),
                       AppTab.trends => const TrendsScreen(),
+                      AppTab.goals => const TrendsScreen(asGoals: true),
                       _ => PlaceholderTab(tab: tab),
                     },
                     routes: [

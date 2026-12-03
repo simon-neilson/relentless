@@ -30,8 +30,14 @@ import 'trends_data.dart';
 
 /// Trends (SPEC §7.4, FR-TRD-02 to FR-TRD-05): the body and energy chart first,
 /// with its headline figures, each showing its working, then the other charts.
+///
+/// [asGoals] makes it the Goals tab of the Goals layout (FR-GOAL-15, D51):
+/// your goals first, with a way to set them when there are none, then every
+/// other chart under Everything else.
 class TrendsScreen extends ConsumerStatefulWidget {
-  const TrendsScreen({super.key});
+  const TrendsScreen({super.key, this.asGoals = false});
+
+  final bool asGoals;
 
   @override
   ConsumerState<TrendsScreen> createState() => _TrendsScreenState();
@@ -54,8 +60,16 @@ class _TrendsScreenState extends ConsumerState<TrendsScreen> {
         await ref.read(bodyEnergyProvider(range.window).future);
       },
       child: TabPage(
-        title: l10n.tabTrends,
+        title: widget.asGoals ? l10n.tabGoals : l10n.tabTrends,
         children: [
+          if (widget.asGoals) ...[
+            // INTEGRATION(goals-tab): the 7-day ring strip above the goals,
+            // and a card per goal opening its page (FR-GOAL-15, FR-GOAL-16).
+            GoalsSection.goalsOf(ref) == null
+                ? const _NoGoals()
+                : const GoalsSection(),
+            SectionLabel(l10n.goalsEverythingElse),
+          ],
           const PeriodPicker(),
           if (syncing)
             Padding(
@@ -68,7 +82,8 @@ class _TrendsScreenState extends ConsumerState<TrendsScreen> {
           // While a chart reloads, such as after a sync, the last one stays.
           ...switch (chart) {
             AsyncValue(:final value?) => [
-              if (GoalsSection.goalsOf(ref) != null) const GoalsSection(),
+              if (!widget.asGoals && GoalsSection.goalsOf(ref) != null)
+                const GoalsSection(),
               _ChartCard(
                 chart: value,
                 lines: _lines,
@@ -98,6 +113,34 @@ class _TrendsScreenState extends ConsumerState<TrendsScreen> {
             _ => [_Loading(label: l10n.trendsLoading)],
           },
           if (LogFeatures.bodyPhotos) const _BodyPhotosCard(),
+        ],
+      ),
+    );
+  }
+}
+
+/// The Goals tab with no goals yet: a way to set them with the coach, as
+/// Today's goals card offers (FR-GOAL-05).
+class _NoGoals extends StatelessWidget {
+  const _NoGoals();
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return GlassCard(
+      child: Column(
+        key: const ValueKey('goalsTabEmpty'),
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            l10n.goalsEmpty,
+            style: TokenText.bodyS.copyWith(color: TokenColors.textMuted),
+          ),
+          const SizedBox(height: TokenSpace.s8),
+          TextButton(
+            onPressed: () => context.push(AppRoutes.yourCoach),
+            child: Text(l10n.goalsSetUp),
+          ),
         ],
       ),
     );

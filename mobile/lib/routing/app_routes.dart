@@ -19,6 +19,7 @@ abstract final class AppRoutes {
   static const log = '/log';
   static const train = '/train';
   static const trends = '/trends';
+  static const goals = '/goals';
   static const coach = '/coach';
 
   /// The Coach tab's screens (SPEC §4.9): a question, a review, an answer,

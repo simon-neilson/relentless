@@ -6,7 +6,7 @@
 # Each setting has: key, type (integer, decimal, boolean or choice), default, and optionally
 # min, max, choices, nullable (may be unset) and description.
 
-version: 8
+version: 9
 
 settings:
   # --- User settings (FR-SET-01). Units, timezone and week start are on the profile. ---
@@ -152,6 +152,16 @@ settings:
     description: >-
       Food logged within this many days shows Today's food cards, Calories left, the energy ring
       and Macros, unless you've set them yourself (FR-TRD-12)
+
+  # The app's layout (SPEC §7.3).
+
+  - key: ui.goalsLayout
+    type: boolean
+    default: false
+    description: >-
+      The Goals layout: Today, Goals, the + button, your categories and Coach in the bottom bar,
+      in place of Today, Log, your categories, Trends and Coach (D51). Off until it becomes the
+      default
 
   # Goals and milestones (SPEC §4.18).
 
