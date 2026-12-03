@@ -4,6 +4,7 @@ import { api, data } from '../api/client';
 import { session } from './session';
 import { useSession } from './useSession';
 import { useIdleLock } from './useIdleLock';
+import { KeyGate } from './KeyGate';
 import { SignInPage } from './SignInPage';
 import styles from './AuthGate.module.css';
 
@@ -32,7 +33,11 @@ export function AuthGate({ children }: { children: ReactNode }) {
     );
   }
   if (status === 'signedOut') return <SignInPage reason={reason} />;
-  return <Locking>{children}</Locking>;
+  return (
+    <Locking>
+      <KeyGate>{children}</KeyGate>
+    </Locking>
+  );
 }
 
 function Locking({ children }: { children: ReactNode }) {
