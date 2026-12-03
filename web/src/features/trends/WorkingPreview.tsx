@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { X } from 'lucide-react';
 import type { components } from '../../api/schema';
-import { change as signed, whole } from '../../lib/format';
+import { change as signed, nearest, whole } from '../../lib/format';
 import { Button } from '../../ui/Button';
 import { IconButton } from '../../ui/IconButton';
 import { Segmented } from '../../ui/Segmented';
@@ -27,6 +27,8 @@ export function settingValueText(key: string, value: unknown): string {
   if (typeof value === 'number') {
     if (key.endsWith('Days')) return Math.round(value) === 1 ? '1 day' : `${Math.round(value)} days`;
     if (PERCENT_KEYS.has(key)) return `${Math.round(value * 100)}%`;
+    // Settings held as a percentage already, such as how far a weigh-in swings.
+    if (key.endsWith('Pct')) return `${Number.isInteger(value) ? whole(value) : String(value)}%`;
     return Number.isInteger(value) ? whole(value) : String(value);
   }
   return String(value);
@@ -137,9 +139,10 @@ function PreviewBody({
   onRange: (r: Range) => void;
 }) {
   const unit = preview.unit === 'kcal' ? 'kcal a day' : (preview.unit ?? '');
+  // From the two figures as they're shown, so the three numbers add up.
   const left =
     preview.figure === 'bmr.estimate' && preview.now != null && preview.proposed != null
-      ? preview.proposed - preview.now
+      ? nearest(preview.proposed) - nearest(preview.now)
       : null;
   const b = preview.workingProposed?.bmr;
   return (
@@ -160,8 +163,8 @@ function PreviewBody({
         </div>
         {b?.observed != null && (
           <p className="muted caption">
-            Redone: eaten {whole(b.meanIntake)} − active {whole(b.meanActive)} − stored{' '}
-            {whole(b.impliedBalance)} = {whole(b.observed)} a day
+            Redone: eaten {whole(b.meanIntake)} − (resting {whole(b.observed)} + active {whole(b.meanActive)})
+            = weight change {signed(b.impliedBalance, 0)}, a day
           </p>
         )}
         {left != null && Math.abs(left) >= 1 && (

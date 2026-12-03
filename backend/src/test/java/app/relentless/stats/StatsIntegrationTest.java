@@ -115,9 +115,16 @@ class StatsIntegrationTest extends IntegrationTest {
         assertThat(chart.get("coverage").get("intake").doubleValue()).isBetween(0.6, 0.85);
         JsonNode last = chart.get("days").get(238);
         assertThat(last.get("date").stringValue()).isEqualTo("2026-08-08");
-        assertThat(last.get("bmrLeaningOnPrior").booleanValue()).isTrue();
-        // The week's sum is outside the expected range, so it's held to the range and the day is flagged.
-        assertThat(last.get("bmrLowConfidence").booleanValue()).isTrue();
+        // Months of weigh-ins and logged days pin the figure: it stands on its own data, inside the
+        // expected range, though the last sparse weeks say something too far out to count.
+        assertThat(last.get("bmrConfidence").stringValue()).isEqualTo("FIRM");
+        assertThat(last.get("bmrLeaningOnPrior").booleanValue()).isFalse();
+        assertThat(last.get("bmrLowConfidence").booleanValue()).isFalse();
+        // The first day has only the starting figure to go on.
+        JsonNode first = chart.get("days").get(0);
+        assertThat(first.get("bmr").doubleValue()).isEqualTo(2200);
+        assertThat(first.get("bmrConfidence").stringValue()).isEqualTo("STARTING");
+        assertThat(first.get("bmrLeaningOnPrior").booleanValue()).isTrue();
         assertThat(chart.get("params").get("bmr.windowDays").intValue()).isEqualTo(21);
         long newLows = 0;
         for (JsonNode day : chart.get("days")) {
@@ -148,19 +155,48 @@ class StatsIntegrationTest extends IntegrationTest {
     void showTheWorkingForEstimatedBmr() {
         JsonNode panel = get("/api/v1/stats/explain?figure=bmr.estimate&date=2026-08-08");
 
-        assertThat(panel.get("formula").stringValue()).contains("B_raw = λ × B_used + (1 − λ) × prior");
-        assertThat(panel.get("worked").stringValue()).contains("B_raw = ").contains("2,200");
+        assertThat(panel.get("formula").stringValue()).startsWith("eaten − (resting + active) = weight change");
+        assertThat(panel.get("worked").stringValue()).contains("these days = ").contains("figure = ");
         assertThat(panel.get("window").get("days").intValue()).isEqualTo(21);
         assertThat(panel.get("inputs").size()).isEqualTo(21);
-        assertThat(panel.get("coverage").doubleValue()).isLessThan(0.7);
-        assertThat(panel.get("notes").get(0).stringValue()).startsWith("Mixed with your starting figure");
-        assertThat(panel.get("settings").findValuesAsString("key")).contains("bmr.minCoverage", "bmr.smoothingBeta");
+        // The settings the method in use reads, and none that only the earlier method does.
+        assertThat(panel.get("settings").findValuesAsString("key"))
+                .contains("bmr.method", "bmr.windowDays", "bmr.weighInSwingPct", "bmr.daySwingPct")
+                .doesNotContain("bmr.minCoverage", "bmr.smoothingBeta", "bmr.weightReconstructed");
         assertThat(panel.get("settings").get(0).get("description").stringValue())
                 .isNotBlank();
-        assertThat(panel.get("summary").stringValue()).contains("mixed with your starting figure");
+
+        // The sheet: the figure and how sure it is, why in two lines, and the one thing to do.
+        JsonNode bmr = panel.get("bmr");
+        assertThat(bmr.get("method").stringValue()).isEqualTo("evidence");
+        assertThat(bmr.get("confidence").stringValue()).isEqualTo("FIRM");
+        assertThat(bmr.get("confidenceLabel").stringValue()).isEqualTo("Firm");
+        assertThat(bmr.get("plusMinus").doubleValue()).isBetween(100.0, 250.0);
+        assertThat(bmr.get("why")).hasSize(2);
+        assertThat(bmr.get("why").get(0).stringValue())
+                .startsWith("5 of the 17 days between your weigh-ins are logged, which puts it at ");
+        assertThat(panel.get("summary").stringValue())
+                .contains(bmr.get("why").get(0).stringValue());
+        assertThat(bmr.get("next").stringValue()).isNotBlank();
+
+        // The weight change is read from the weigh-ins, over the days between the first and last.
+        assertThat(bmr.get("fromWeighIns").booleanValue()).isTrue();
+        assertThat(bmr.get("weighIns").size()).isEqualTo(13);
+        assertThat(bmr.get("periodDays").intValue()).isEqualTo(17);
+        assertThat(bmr.get("daysLogged").intValue()).isEqualTo(5);
+        // eaten − (resting + active) = weight change
+        assertThat(bmr.get("meanIntake").doubleValue()
+                        - bmr.get("observed").doubleValue()
+                        - bmr.get("meanActive").doubleValue())
+                .isCloseTo(bmr.get("impliedBalance").doubleValue(), within(1.5));
+        // Five light days out of seventeen say something too far from the figure to be right, so it
+        // hardly moves, and what to do is about the logging.
+        assertThat(bmr.get("held").booleanValue()).isTrue();
+        assertThat(Math.abs(bmr.get("estimate").doubleValue() - bmr.get("previous").doubleValue()))
+                .isLessThan(10);
+        assertThat(bmr.get("next").stringValue()).startsWith("The days you logged are too light");
 
         // The values the app draws, and the same day looking back other numbers of days.
-        JsonNode bmr = panel.get("bmr");
         assertThat(bmr.get("prior").doubleValue()).isEqualTo(2200);
         assertThat(bmr.get("estimate").doubleValue())
                 .isEqualTo(panel.get("value").doubleValue());
@@ -171,6 +207,30 @@ class StatsIntegrationTest extends IntegrationTest {
         assertThat(yours.get("yours").booleanValue()).isTrue();
         assertThat(yours.get("estimate").doubleValue())
                 .isEqualTo(bmr.get("estimate").doubleValue());
+    }
+
+    @Test
+    void showTheWorkingForTheEarlierMethod() {
+        api.patch("/api/v1/settings", user.accessToken(), Map.of("bmr.method", "windowed"));
+        JsonNode panel = get("/api/v1/stats/explain?figure=bmr.estimate&date=2026-08-08");
+
+        assertThat(panel.get("formula").stringValue()).contains("B_raw = λ × sum used + (1 − λ) × starting figure");
+        assertThat(panel.get("worked").stringValue()).contains("B_raw = ").contains("2,200");
+        assertThat(panel.get("coverage").doubleValue()).isLessThan(0.7);
+        assertThat(panel.get("notes").get(0).stringValue()).startsWith("Mixed with your starting figure");
+        assertThat(panel.get("settings").findValuesAsString("key"))
+                .contains("bmr.minCoverage", "bmr.smoothingBeta")
+                .doesNotContain("bmr.weighInSwingPct");
+
+        JsonNode bmr = panel.get("bmr");
+        assertThat(bmr.get("method").stringValue()).isEqualTo("windowed");
+        // It reads the smoothed weight, and works out no margin, so it claims none.
+        assertThat(bmr.get("fromWeighIns").booleanValue()).isFalse();
+        assertThat(bmr.get("confidence").isNull()).isTrue();
+        assertThat(bmr.get("plusMinus").isNull()).isTrue();
+        assertThat(bmr.get("why")).hasSize(2);
+        assertThat(bmr.get("estimate").doubleValue())
+                .isEqualTo(panel.get("value").doubleValue());
     }
 
     @Test
@@ -281,15 +341,15 @@ class StatsIntegrationTest extends IntegrationTest {
     @Test
     void changingAParameterRecalculatesEverything() {
         JsonNode before = get("/api/v1/stats/days/2026-08-08");
-        api.patch("/api/v1/settings", user.accessToken(), Map.of("bmr.minCoverage", 0, "bmr.holdToBand", false));
+        // Days that say something far from the figure count in full again, so the sparse last weeks
+        // drag it down.
+        api.patch("/api/v1/settings", user.accessToken(), Map.of("bmr.holdToBand", false));
         JsonNode after = get("/api/v1/stats/days/2026-08-08");
 
         assertThat(after.get("paramsHash").stringValue())
                 .isNotEqualTo(before.get("paramsHash").stringValue());
         assertThat(after.get("estimatedBmr").get("value").doubleValue())
-                .isLessThan(before.get("estimatedBmr").get("value").doubleValue() - 400);
-        assertThat(after.get("estimatedBmr").get("lowConfidence").booleanValue())
-                .isTrue();
+                .isLessThan(before.get("estimatedBmr").get("value").doubleValue() - 150);
     }
 
     private JsonNode get(String path) {

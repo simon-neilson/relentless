@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useState, type FormEvent, type ReactNode } from 'react';
 import { EyeOff, Pencil, Plus, RotateCcw, Trash2 } from 'lucide-react';
 import type { Entry } from '../../api/types';
 import { formatTime } from '../../lib/dates';
@@ -99,18 +99,24 @@ export function DayWorking({
               <DeviceFigure iso={iso} metric={device} label={m.label} />
             ) : isFoodMetric(m.metric) ? (
               <FoodEntries iso={iso} />
-            ) : (
-              <p className="muted caption">
-                Worked out from your other data, so it changes when they do. It can’t be changed here.
-              </p>
-            )}
+            ) : null}
             {key ? (
               <details className={styles.explanation}>
                 <summary>How the trend is worked out</summary>
                 <TrendWorking metric={m.metric} figure={workingFigure(m.metric)!} date={iso} unit={unit} />
               </details>
             ) : (
-              <Working figure={workingFigure(m.metric)} date={iso} />
+              <Working
+                figure={workingFigure(m.metric)}
+                date={iso}
+                caption={
+                  device || isFoodMetric(m.metric) ? null : (
+                    <p className="muted caption">
+                      Worked out from your other data, so it changes when they do. It can’t be changed here.
+                    </p>
+                  )
+                }
+              />
             )}
           </GlassCard>
         );
@@ -119,12 +125,30 @@ export function DayWorking({
   );
 }
 
-function Working({ figure, date }: { figure: string | null; date: string }) {
+/**
+ * A figure's working, under the line that says where the figure comes from. How sure the figure is,
+ * where its working says, goes above that line, next to the figure.
+ */
+function Working({ figure, date, caption }: { figure: string | null; date: string; caption: ReactNode }) {
   const explanation = useExplanation(figure, date);
-  if (!figure) return null;
-  if (explanation.isPending) return <p className="muted">Working it out…</p>;
-  if (explanation.isError) return <p className="muted">The working couldn’t be loaded.</p>;
-  return <ExplanationView explanation={explanation.data} />;
+  if (!figure) return caption;
+  if (explanation.isPending) {
+    return (
+      <>
+        {caption}
+        <p className="muted">Working it out…</p>
+      </>
+    );
+  }
+  if (explanation.isError) {
+    return (
+      <>
+        {caption}
+        <p className="muted">The working couldn’t be loaded.</p>
+      </>
+    );
+  }
+  return <ExplanationView explanation={explanation.data} caption={caption} />;
 }
 
 /** The last change made here, with Undo, as the phone's toast (FR-HIST-02). */

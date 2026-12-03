@@ -24,6 +24,7 @@ import '../health_connect/sync/health_sync_controller.dart';
 import '../log/log_features.dart';
 import '../shell/tab_page.dart';
 import '../stats/balance_words.dart';
+import '../stats/bmr_confidence.dart';
 import '../stats/show_working.dart';
 import '../stats/stats_format.dart';
 import '../train/session_kinds_providers.dart';
@@ -486,9 +487,11 @@ class _Headlines extends StatelessWidget {
                   unit: l10n.kcal,
                   note: lowConfidence
                       ? l10n.bmrLowConfidence
-                      : leaning
-                      ? l10n.bmrLeaningOnStart
-                      : null,
+                      : bmrConfidenceNote(
+                          l10n,
+                          confidence: last?.bmrConfidence?.value,
+                          leaningOnPrior: leaning,
+                        ),
                   warning: lowConfidence,
                   onTap: summary?.bmr == null
                       ? null

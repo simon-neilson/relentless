@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import type { DayResponse, Entry } from '../../api/types';
 import { PanelProvider, usePanel } from '../../shell/panel';
 import { classOf, entryAmount, kindOf } from '../entries/entryClass';
-import { BudgetCard, tileFigure } from './Cards';
+import { BudgetCard, EnergyCard, tileFigure } from './Cards';
 import { Timeline } from './Timeline';
 
 // Made-up figures.
@@ -73,6 +73,51 @@ describe('Calories left', () => {
     expect(
       screen.getByText(/Holding steady · on course to finish 1,500 kcal under level/),
     ).toBeInTheDocument();
+  });
+});
+
+describe('Energy', () => {
+  const withBmr = (estimatedBmr: DayResponse['estimatedBmr']) =>
+    ({ ...day, activeKcal: 300, balance: -1500, estimatedBmr }) as DayResponse;
+
+  it('says how far resting burn can be leaned on, in the words its working uses', () => {
+    const early = { value: 1800, coverage: 1, lowConfidence: false, leaningOnPrior: false };
+    const { unmount } = render(
+      wrap(<EnergyCard day={withBmr({ ...early, confidence: 'EARLY' })} share={0.5} holding={false} />),
+    );
+    expect(screen.getByText('so far, of 1,800 today · Early read')).toBeInTheDocument();
+    unmount();
+
+    render(
+      wrap(
+        <EnergyCard
+          day={withBmr({ ...early, confidence: 'STARTING', leaningOnPrior: true })}
+          share={1}
+          holding={false}
+        />,
+      ),
+    );
+    expect(screen.getByText('Starting figure')).toBeInTheDocument();
+  });
+
+  it('says nothing of a firm figure, and warns of one outside the expected range', () => {
+    const firm = { value: 1800, coverage: 1, lowConfidence: false, leaningOnPrior: false };
+    const { unmount } = render(
+      wrap(<EnergyCard day={withBmr({ ...firm, confidence: 'FIRM' })} share={1} holding={false} />),
+    );
+    expect(screen.queryByText(/Early read|Starting figure|Low confidence/)).not.toBeInTheDocument();
+    unmount();
+
+    render(
+      wrap(
+        <EnergyCard
+          day={withBmr({ ...firm, confidence: 'EARLY', lowConfidence: true })}
+          share={1}
+          holding={false}
+        />,
+      ),
+    );
+    expect(screen.getByText('Low confidence')).toBeInTheDocument();
   });
 });
 

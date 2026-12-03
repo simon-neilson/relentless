@@ -119,7 +119,22 @@ class EnergyModelTest {
         assertThat(result.intakeKcal()).isEqualTo(0);
         assertThat(result.balance()).isEqualTo(-2300);
         assertThat(result.balanceSmoothed()).isEqualTo(-2300);
-        assertThat(result.bmr().coverage()).isGreaterThan(0);
+    }
+
+    @Test
+    void aFastingDayCountsAsADayLoggedAtNothing() {
+        // Between two weigh-ins it's a logged day with 0 eaten, not a missing one.
+        Timeline timeline = model.run(
+                new EngineInputs(
+                        List.of(Days.fasting(0, 300)), List.of(weighIn(0, 90), weighIn(1, 90)), BodyProfile.UNKNOWN),
+                params,
+                day(1));
+
+        BmrPoint point = timeline.on(day(1)).bmr();
+        assertThat(point.daysUsed()).isEqualTo(1);
+        assertThat(point.coverage()).isEqualTo(1);
+        assertThat(point.meanIntake()).isZero();
+        assertThat(point.observed()).isEqualTo(-300);
     }
 
     @Test
@@ -249,7 +264,7 @@ class EnergyModelTest {
     }
 
     @Test
-    void estimatedBmrDoesntReadATrendRestartAsAWeightChange() {
+    void theEarlierMethodDoesntReadATrendRestartAsAWeightChange() {
         // An old weigh-in of 90, then weigh-ins around 95 from day 18: the trend starts again on day 20.
         // Measured across the restart, the 5 kg jump would read as a surplus of about 1,800 kcal a day.
         List<DayInput> days = new ArrayList<>();
@@ -260,11 +275,50 @@ class EnergyModelTest {
         for (int n = 18; n <= 27; n++) {
             weighIns.add(weighIn(n, 95));
         }
-        Timeline timeline = model.run(new EngineInputs(days, weighIns, BodyProfile.UNKNOWN), params, day(27));
+        Timeline timeline = model.run(
+                new EngineInputs(days, weighIns, BodyProfile.UNKNOWN),
+                params.with(Map.of("bmr.method", "windowed")),
+                day(27));
 
         assertThat(timeline.on(day(20)).trendWeight()).isEqualTo(95);
         BmrPoint point = timeline.on(day(27)).bmr();
-        assertThat(point.trendFrom()).isEqualTo(day(20));
-        assertThat(point.trendChange()).isCloseTo(0, within(1e-9));
+        assertThat(point.weightSource()).isEqualTo(BmrPoint.WeightSource.TREND);
+        assertThat(point.periodFrom()).isEqualTo(day(20));
+        assertThat(point.weightChange()).isCloseTo(0, within(1e-9));
+    }
+
+    @Test
+    void anOldWeighInBeforeTheDaysItLooksBackOverIsntPartOfTheChange() {
+        // The same weigh-ins, read by the default method: the ten around 95 are the change, 0 kg.
+        // The old 90 is outside the 21 days, so the smoothed weight catching up from it never comes
+        // into the sum.
+        List<DayInput> days = new ArrayList<>();
+        for (int n = 0; n <= 27; n++) {
+            days.add(closed(n, 2000, 0));
+        }
+        List<Reading> weighIns = new ArrayList<>(List.of(weighIn(0, 90)));
+        for (int n = 18; n <= 27; n++) {
+            weighIns.add(weighIn(n, 95));
+        }
+        Timeline timeline = model.run(new EngineInputs(days, weighIns, BodyProfile.UNKNOWN), params, day(27));
+
+        BmrPoint point = timeline.on(day(27)).bmr();
+        assertThat(point.weightSource()).isEqualTo(BmrPoint.WeightSource.WEIGH_INS);
+        assertThat(point.periodFrom()).isEqualTo(day(18));
+        assertThat(point.weighIns()).isEqualTo(10);
+        assertThat(point.weightChange()).isCloseTo(0, within(1e-9));
+        assertThat(point.observed()).isCloseTo(2000, within(1e-9));
+        // Days 18 to 20 still saw the old 90, and read 5 kg gained in under three weeks: a sum too
+        // far out to be right, which hardly counted. The figure never left the neighbourhood.
+        assertThat(timeline.on(day(19)).bmr().held()).isTrue();
+        for (int n = 18; n <= 27; n++) {
+            assertThat(timeline.on(day(n)).bmr().estimate()).as("day %s", n).isCloseTo(2000, within(160.0));
+        }
+    }
+
+    @Test
+    void theDefaultMethodReadsActualWeighIns() {
+        assertThat(params.bmrMethod()).isEqualTo(EvidenceBmr.NAME);
+        assertThat(model.bmrMethodNames()).containsExactlyInAnyOrder("evidence", "windowed");
     }
 }

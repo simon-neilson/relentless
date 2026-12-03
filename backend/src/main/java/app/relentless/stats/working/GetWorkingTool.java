@@ -90,9 +90,7 @@ class GetWorkingTool implements CoachTool {
     @Override
     public ToolResult call(ToolCall call) {
         String figure = text(call.input(), "figure");
-        Optional<CalculationCards.Card> card =
-                figure == null || figure.equals("aggregate") ? Optional.empty() : cards.find(figure);
-        if (card.isEmpty()) {
+        if (figure == null || figure.equals("aggregate") || cards.find(figure).isEmpty()) {
             return error("There's no working sheet for that figure.");
         }
         LocalDate date;
@@ -107,6 +105,8 @@ class GetWorkingTool implements CoachTool {
             rowLevelSecurity.bindUser(call.userId());
             return loader.load(call.userId()).params().asSettings();
         });
+        // The card for the method in use: what it uses, and the settings that move it.
+        Optional<CalculationCards.Card> card = cards.find(figure, current);
 
         ObjectNode out = json.createObjectNode();
         out.put("figure", explanation.figure());

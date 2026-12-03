@@ -2,43 +2,89 @@
 
 import 'bmr_history_day.dart';
 import 'bmr_look_back.dart';
+import 'bmr_weigh_in.dart';
+import 'bmr_working_confidence.dart';
+import 'bmr_working_weigh_in_to_check.dart';
 
 class ExplanationBmr {
   const ExplanationBmr({
     this.bandHigh,
     this.bandLow,
+    this.confidence,
+    this.confidenceLabel,
     this.coverage,
+    this.dayNotes,
+    this.daysFilledLater,
+    this.daysLogged,
     this.estimate,
+    this.flag,
+    this.fromWeighIns,
     this.gap,
     this.held,
     this.history,
     this.impliedBalance,
     this.kcalPerKg,
-    this.lambda,
     this.lookBack,
+    this.loose,
+    this.marginNote,
     this.meanActive,
     this.meanIntake,
+    this.method,
     this.minCoverage,
+    this.moved,
+    this.next,
     this.observed,
+    this.observedPlusMinus,
     this.observedUsed,
+    this.periodDays,
+    this.periodFrom,
+    this.periodTo,
+    this.plusMinus,
     this.previous,
+    this.previousPlusMinus,
     this.prior,
     this.priorFromProfile,
     this.raw,
-    this.smoothingBeta,
-    this.trendChange,
-    this.trendEnd,
-    this.trendFrom,
-    this.trendSpanDays,
-    this.trendStart,
+    this.smoothedOff,
+    this.weighInNotes,
+    this.weighInToCheck,
+    this.weighIns,
+    this.weighInsLeftOut,
+    this.weightChange,
+    this.weightEnd,
+    this.weightStart,
+    this.why,
     this.additionalProperties = const {},
   });
 
   factory ExplanationBmr.fromJson(Map<String, Object?> json) => ExplanationBmr(
     bandHigh: json.containsKey("bandHigh") ? json["bandHigh"] as num? : null,
     bandLow: json.containsKey("bandLow") ? json["bandLow"] as num? : null,
+    confidence: json.containsKey("confidence")
+        ? json["confidence"] == null
+              ? null
+              : BmrWorkingConfidence.fromJson(json["confidence"])
+        : null,
+    confidenceLabel: json.containsKey("confidenceLabel")
+        ? json["confidenceLabel"] as String?
+        : null,
     coverage: json.containsKey("coverage") ? json["coverage"] as num : null,
+    dayNotes: json.containsKey("dayNotes")
+        ? (json["dayNotes"] as List<Object?>)
+              .map((item) => item as String)
+              .toList()
+        : null,
+    daysFilledLater: json.containsKey("daysFilledLater")
+        ? json["daysFilledLater"] as int
+        : null,
+    daysLogged: json.containsKey("daysLogged")
+        ? json["daysLogged"] as int
+        : null,
     estimate: json.containsKey("estimate") ? json["estimate"] as num? : null,
+    flag: json.containsKey("flag") ? json["flag"] as String? : null,
+    fromWeighIns: json.containsKey("fromWeighIns")
+        ? json["fromWeighIns"] as bool
+        : null,
     gap: json.containsKey("gap") ? json["gap"] as String? : null,
     held: json.containsKey("held") ? json["held"] as bool : null,
     history: json.containsKey("history")
@@ -52,11 +98,14 @@ class ExplanationBmr {
         ? json["impliedBalance"] as num?
         : null,
     kcalPerKg: json.containsKey("kcalPerKg") ? json["kcalPerKg"] as int : null,
-    lambda: json.containsKey("lambda") ? json["lambda"] as num : null,
     lookBack: json.containsKey("lookBack")
         ? (json["lookBack"] as List<Object?>)
               .map((item) => BmrLookBack.fromJson(item as Map<String, Object?>))
               .toList()
+        : null,
+    loose: json.containsKey("loose") ? json["loose"] as bool : null,
+    marginNote: json.containsKey("marginNote")
+        ? json["marginNote"] as String?
         : null,
     meanActive: json.containsKey("meanActive")
         ? json["meanActive"] as num?
@@ -64,34 +113,70 @@ class ExplanationBmr {
     meanIntake: json.containsKey("meanIntake")
         ? json["meanIntake"] as num?
         : null,
+    method: json.containsKey("method") ? json["method"] as String : null,
     minCoverage: json.containsKey("minCoverage")
         ? json["minCoverage"] as num
         : null,
+    moved: json.containsKey("moved") ? json["moved"] as num : null,
+    next: json.containsKey("next") ? json["next"] as String : null,
     observed: json.containsKey("observed") ? json["observed"] as num? : null,
+    observedPlusMinus: json.containsKey("observedPlusMinus")
+        ? json["observedPlusMinus"] as num?
+        : null,
     observedUsed: json.containsKey("observedUsed")
         ? json["observedUsed"] as num?
         : null,
+    periodDays: json.containsKey("periodDays")
+        ? json["periodDays"] as int?
+        : null,
+    periodFrom: json.containsKey("periodFrom")
+        ? json["periodFrom"] as String?
+        : null,
+    periodTo: json.containsKey("periodTo") ? json["periodTo"] as String? : null,
+    plusMinus: json.containsKey("plusMinus") ? json["plusMinus"] as num? : null,
     previous: json.containsKey("previous") ? json["previous"] as num? : null,
+    previousPlusMinus: json.containsKey("previousPlusMinus")
+        ? json["previousPlusMinus"] as num?
+        : null,
     prior: json.containsKey("prior") ? json["prior"] as num? : null,
     priorFromProfile: json.containsKey("priorFromProfile")
         ? json["priorFromProfile"] as bool
         : null,
     raw: json.containsKey("raw") ? json["raw"] as num? : null,
-    smoothingBeta: json.containsKey("smoothingBeta")
-        ? json["smoothingBeta"] as num
+    smoothedOff: json.containsKey("smoothedOff")
+        ? json["smoothedOff"] as bool
         : null,
-    trendChange: json.containsKey("trendChange")
-        ? json["trendChange"] as num?
+    weighInNotes: json.containsKey("weighInNotes")
+        ? (json["weighInNotes"] as List<Object?>)
+              .map((item) => item as String)
+              .toList()
         : null,
-    trendEnd: json.containsKey("trendEnd") ? json["trendEnd"] as num? : null,
-    trendFrom: json.containsKey("trendFrom")
-        ? json["trendFrom"] as String?
+    weighInToCheck: json.containsKey("weighInToCheck")
+        ? json["weighInToCheck"] == null
+              ? null
+              : BmrWorkingWeighInToCheck.fromJson(
+                  json["weighInToCheck"] as Map<String, Object?>,
+                )
         : null,
-    trendSpanDays: json.containsKey("trendSpanDays")
-        ? json["trendSpanDays"] as int?
+    weighIns: json.containsKey("weighIns")
+        ? (json["weighIns"] as List<Object?>)
+              .map((item) => BmrWeighIn.fromJson(item as Map<String, Object?>))
+              .toList()
         : null,
-    trendStart: json.containsKey("trendStart")
-        ? json["trendStart"] as num?
+    weighInsLeftOut: json.containsKey("weighInsLeftOut")
+        ? (json["weighInsLeftOut"] as List<Object?>)
+              .map((item) => BmrWeighIn.fromJson(item as Map<String, Object?>))
+              .toList()
+        : null,
+    weightChange: json.containsKey("weightChange")
+        ? json["weightChange"] as num?
+        : null,
+    weightEnd: json.containsKey("weightEnd") ? json["weightEnd"] as num? : null,
+    weightStart: json.containsKey("weightStart")
+        ? json["weightStart"] as num?
+        : null,
+    why: json.containsKey("why")
+        ? (json["why"] as List<Object?>).map((item) => item as String).toList()
         : null,
     additionalProperties: {
       for (final entry in json.entries)
@@ -103,9 +188,23 @@ class ExplanationBmr {
 
   final num? bandLow;
 
+  final BmrWorkingConfidence? confidence;
+
+  final String? confidenceLabel;
+
   final num? coverage;
 
+  final List<String>? dayNotes;
+
+  final int? daysFilledLater;
+
+  final int? daysLogged;
+
   final num? estimate;
+
+  final String? flag;
+
+  final bool? fromWeighIns;
 
   final String? gap;
 
@@ -117,21 +216,41 @@ class ExplanationBmr {
 
   final int? kcalPerKg;
 
-  final num? lambda;
-
   final List<BmrLookBack>? lookBack;
+
+  final bool? loose;
+
+  final String? marginNote;
 
   final num? meanActive;
 
   final num? meanIntake;
 
+  final String? method;
+
   final num? minCoverage;
+
+  final num? moved;
+
+  final String? next;
 
   final num? observed;
 
+  final num? observedPlusMinus;
+
   final num? observedUsed;
 
+  final int? periodDays;
+
+  final String? periodFrom;
+
+  final String? periodTo;
+
+  final num? plusMinus;
+
   final num? previous;
+
+  final num? previousPlusMinus;
 
   final num? prior;
 
@@ -139,45 +258,71 @@ class ExplanationBmr {
 
   final num? raw;
 
-  final num? smoothingBeta;
+  final bool? smoothedOff;
 
-  final num? trendChange;
+  final List<String>? weighInNotes;
 
-  final num? trendEnd;
+  final BmrWorkingWeighInToCheck? weighInToCheck;
 
-  final String? trendFrom;
+  final List<BmrWeighIn>? weighIns;
 
-  final int? trendSpanDays;
+  final List<BmrWeighIn>? weighInsLeftOut;
 
-  final num? trendStart;
+  final num? weightChange;
+
+  final num? weightEnd;
+
+  final num? weightStart;
+
+  final List<String>? why;
 
   static const _knownKeys = <String>{
     "bandHigh",
     "bandLow",
+    "confidence",
+    "confidenceLabel",
     "coverage",
+    "dayNotes",
+    "daysFilledLater",
+    "daysLogged",
     "estimate",
+    "flag",
+    "fromWeighIns",
     "gap",
     "held",
     "history",
     "impliedBalance",
     "kcalPerKg",
-    "lambda",
     "lookBack",
+    "loose",
+    "marginNote",
     "meanActive",
     "meanIntake",
+    "method",
     "minCoverage",
+    "moved",
+    "next",
     "observed",
+    "observedPlusMinus",
     "observedUsed",
+    "periodDays",
+    "periodFrom",
+    "periodTo",
+    "plusMinus",
     "previous",
+    "previousPlusMinus",
     "prior",
     "priorFromProfile",
     "raw",
-    "smoothingBeta",
-    "trendChange",
-    "trendEnd",
-    "trendFrom",
-    "trendSpanDays",
-    "trendStart",
+    "smoothedOff",
+    "weighInNotes",
+    "weighInToCheck",
+    "weighIns",
+    "weighInsLeftOut",
+    "weightChange",
+    "weightEnd",
+    "weightStart",
+    "why",
   };
 
   final Map<String, Object?> additionalProperties;
@@ -187,32 +332,61 @@ class ExplanationBmr {
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     if (this.bandHigh != null) "bandHigh": this.bandHigh,
     if (this.bandLow != null) "bandLow": this.bandLow,
+    if (this.confidence != null) "confidence": this.confidence?.toJson(),
+    if (this.confidenceLabel != null) "confidenceLabel": this.confidenceLabel,
     if (this.coverage != null) "coverage": this.coverage,
+    if (this.dayNotes != null)
+      "dayNotes": this.dayNotes?.map((item) => item).toList(),
+    if (this.daysFilledLater != null) "daysFilledLater": this.daysFilledLater,
+    if (this.daysLogged != null) "daysLogged": this.daysLogged,
     if (this.estimate != null) "estimate": this.estimate,
+    if (this.flag != null) "flag": this.flag,
+    if (this.fromWeighIns != null) "fromWeighIns": this.fromWeighIns,
     if (this.gap != null) "gap": this.gap,
     if (this.held != null) "held": this.held,
     if (this.history != null)
       "history": this.history?.map((item) => item.toJson()).toList(),
     if (this.impliedBalance != null) "impliedBalance": this.impliedBalance,
     if (this.kcalPerKg != null) "kcalPerKg": this.kcalPerKg,
-    if (this.lambda != null) "lambda": this.lambda,
     if (this.lookBack != null)
       "lookBack": this.lookBack?.map((item) => item.toJson()).toList(),
+    if (this.loose != null) "loose": this.loose,
+    if (this.marginNote != null) "marginNote": this.marginNote,
     if (this.meanActive != null) "meanActive": this.meanActive,
     if (this.meanIntake != null) "meanIntake": this.meanIntake,
+    if (this.method != null) "method": this.method,
     if (this.minCoverage != null) "minCoverage": this.minCoverage,
+    if (this.moved != null) "moved": this.moved,
+    if (this.next != null) "next": this.next,
     if (this.observed != null) "observed": this.observed,
+    if (this.observedPlusMinus != null)
+      "observedPlusMinus": this.observedPlusMinus,
     if (this.observedUsed != null) "observedUsed": this.observedUsed,
+    if (this.periodDays != null) "periodDays": this.periodDays,
+    if (this.periodFrom != null) "periodFrom": this.periodFrom,
+    if (this.periodTo != null) "periodTo": this.periodTo,
+    if (this.plusMinus != null) "plusMinus": this.plusMinus,
     if (this.previous != null) "previous": this.previous,
+    if (this.previousPlusMinus != null)
+      "previousPlusMinus": this.previousPlusMinus,
     if (this.prior != null) "prior": this.prior,
     if (this.priorFromProfile != null)
       "priorFromProfile": this.priorFromProfile,
     if (this.raw != null) "raw": this.raw,
-    if (this.smoothingBeta != null) "smoothingBeta": this.smoothingBeta,
-    if (this.trendChange != null) "trendChange": this.trendChange,
-    if (this.trendEnd != null) "trendEnd": this.trendEnd,
-    if (this.trendFrom != null) "trendFrom": this.trendFrom,
-    if (this.trendSpanDays != null) "trendSpanDays": this.trendSpanDays,
-    if (this.trendStart != null) "trendStart": this.trendStart,
+    if (this.smoothedOff != null) "smoothedOff": this.smoothedOff,
+    if (this.weighInNotes != null)
+      "weighInNotes": this.weighInNotes?.map((item) => item).toList(),
+    if (this.weighInToCheck != null)
+      "weighInToCheck": this.weighInToCheck?.toJson(),
+    if (this.weighIns != null)
+      "weighIns": this.weighIns?.map((item) => item.toJson()).toList(),
+    if (this.weighInsLeftOut != null)
+      "weighInsLeftOut": this.weighInsLeftOut
+          ?.map((item) => item.toJson())
+          .toList(),
+    if (this.weightChange != null) "weightChange": this.weightChange,
+    if (this.weightEnd != null) "weightEnd": this.weightEnd,
+    if (this.weightStart != null) "weightStart": this.weightStart,
+    if (this.why != null) "why": this.why?.map((item) => item).toList(),
   };
 }

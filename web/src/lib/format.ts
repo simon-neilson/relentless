@@ -9,13 +9,31 @@ const oneDpFormat = new Intl.NumberFormat('en-AU', {
   maximumFractionDigits: 1,
 });
 
+const twoDpFormat = new Intl.NumberFormat('en-AU', {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+});
+const toFourDpFormat = new Intl.NumberFormat('en-AU', {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 4,
+});
+const oneOrTwoDpFormat = new Intl.NumberFormat('en-AU', {
+  minimumFractionDigits: 1,
+  maximumFractionDigits: 2,
+});
+
 const minus = (text: string) => text.replace(/-/g, '−');
 
 type Num = number | null | undefined;
 
+/** To the nearest whole number, a half going away from zero, as the phone and the server round. */
+export function nearest(value: number): number {
+  return Math.sign(value) * Math.round(Math.abs(value)) || 0;
+}
+
 /** 1,954, or −1,052. */
 export function whole(value: Num): string {
-  return value == null ? MISSING : minus(wholeFormat.format(Math.round(value) || 0));
+  return value == null ? MISSING : minus(wholeFormat.format(nearest(value)));
 }
 
 /** 100.3 */
@@ -23,10 +41,30 @@ export function oneDp(value: Num): string {
   return value == null ? MISSING : minus(oneDpFormat.format(value));
 }
 
-/** +0.4 or −15.1: a change, with its sign. */
-export function change(value: Num, places: 0 | 1 = 1): string {
+/** 1.93 */
+export function twoDp(value: Num): string {
+  return value == null ? MISSING : minus(twoDpFormat.format(value));
+}
+
+/**
+ * A number in a table of working: whole when it is one (21, not 21.00), else to two places, and up
+ * to four for a share under 1 (0.0394).
+ */
+export function tidy(value: Num): string {
   if (value == null) return MISSING;
-  const text = places === 0 ? whole(value) : oneDp(value);
+  if (Number.isInteger(value)) return whole(value);
+  return Math.abs(value) < 1 ? minus(toFourDpFormat.format(value)) : twoDp(value);
+}
+
+/** A weigh-in as it was entered: 89.4, or 8.95 when it has a hundredth. */
+export function weighIn(kg: Num): string {
+  return kg == null ? MISSING : minus(oneOrTwoDpFormat.format(kg));
+}
+
+/** +0.4 or −15.1: a change, with its sign. */
+export function change(value: Num, places: 0 | 1 | 2 = 1): string {
+  if (value == null) return MISSING;
+  const text = places === 0 ? whole(value) : places === 2 ? twoDp(value) : oneDp(value);
   return value > 0 ? `+${text}` : text;
 }
 

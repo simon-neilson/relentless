@@ -216,8 +216,9 @@ public class StatsService {
 
     /**
      * How many readings stand behind a figure, as a tier (FR-COACH-13). A trend counts real readings
-     * since it last started again; Estimated BMR and the smoothed deficit count the logged days they
-     * look back over; anything else counts the days with a value.
+     * since it last started again; the smoothed deficit counts the logged days it looks back over;
+     * Estimated BMR's tier follows how tightly its data pins it (§5.3), or counts logged days for a
+     * method that doesn't say; anything else counts the days with a value.
      */
     FigureConfidence confidence(Snapshot snapshot, String metric, ResolvedWindow window, List<DailyValue> complete) {
         LocalDate end = window.to().isAfter(snapshot.today()) ? snapshot.today() : window.to();
@@ -229,8 +230,13 @@ public class StatsService {
             return FigureConfidence.of(readingDays(snapshot, key.get(), from, end), noun);
         }
         if (metric.startsWith("bmr.")) {
-            return FigureConfidence.of(
-                    loggedDays(snapshot, end.minusDays(snapshot.params().bmrWindowDays() - 1L), end), noun);
+            int logged = loggedDays(snapshot, end.minusDays(snapshot.params().bmrWindowDays() - 1L), end);
+            DayResult result = snapshot.timeline().on(end);
+            BmrPoint bmr = result == null ? null : result.bmr();
+            // A method that says how tightly the data pins the figure is taken at its word.
+            return bmr == null || bmr.confidence() == null
+                    ? FigureConfidence.of(logged, noun)
+                    : RestingBurnExplainer.figureConfidence(bmr, logged);
         }
         if (metric.equals("energy.balanceSmoothed")) {
             return FigureConfidence.of(
@@ -463,6 +469,7 @@ public class StatsService {
                     bmr == null ? null : round(bmr.estimate()),
                     bmr != null && bmr.lowConfidence(),
                     bmr != null && bmr.leaningOnPrior(),
+                    bmr == null ? null : StatsApi.BmrConfidence.of(bmr.confidence()),
                     weightNewLow,
                     waistNewLow));
         }
@@ -535,14 +542,16 @@ public class StatsService {
 
     private static BmrView bmrView(BmrPoint bmr) {
         if (bmr == null) {
-            return new BmrView(null, false, false, 0, null);
+            return new BmrView(null, false, false, 0, null, null, null);
         }
         return new BmrView(
                 round(bmr.estimate()),
                 bmr.lowConfidence(),
                 bmr.leaningOnPrior(),
                 StatsApi.round(bmr.coverage(), 3),
-                bmr.prior() == null ? null : round(bmr.prior().kcal()));
+                bmr.prior() == null ? null : round(bmr.prior().kcal()),
+                StatsApi.BmrConfidence.of(bmr.confidence()),
+                RestingBurnExplainer.plusMinus(bmr.estimateSd()));
     }
 
     private MeasureView measure(Snapshot snapshot, String key, LocalDate date) {

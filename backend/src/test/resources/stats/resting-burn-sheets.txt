@@ -1,0 +1,659 @@
+The resting burn sheet (Show the working, FR-TRD-06) as each of a spread of made-up people reads it:
+the figure, why in two lines, anything about their weigh-ins, the one thing to do next, the equation,
+and then the full working behind a tap. Every figure is invented.
+
+Written by RestingBurnExplainerTest. After a change you meant, regenerate it from backend/:
+
+    ./mvnw test -Dtest=RestingBurnExplainerTest -Dsnapshot.update=true
+
+=== steady ===
+Who: I've logged everything I eat and weighed in every morning for two months.
+
+Resting burn: 2,090 kcal a day · Firm · give or take 150
+Your weigh-ins and logged days from 10 June to 30 June put it at 2,173, give or take 240.
+That's in line with your figure: today it went from 2,088 to 2,090.
+Next: Nothing to do: it keeps itself up to date as you weigh in and log.
+An average day, 10 June to 30 June:
+Eaten 2,500 − (Resting 2,173 + Active 450) = Weight change −123
+kcal a day · 20 of 20 days logged · 21 weigh-ins · weight −0.32 kg
+
+See the full working:
+Give or take 150 means your resting burn is most likely between 1,940 and 2,240: about two times in three it's inside that. It allows for your weight's day-to-day swings and for days that aren't logged, not for food or activity logged wrong.
+weight change = 7,700 × (−0.32) kg ÷ 20 days = −123 kcal a day
+these days = 2,500 − 450 − (−123) = 2,173
+margin from the weigh-ins = 7,700 × √2 × 0.449 kg ÷ 20 days = 244
+margin = 244 (every day logged), shown as 240
+share = 153² ÷ (153² + 244² × 20) = 1.9%
+figure = 2,088 + 0.0192 × (2,173 − 2,088) = 2,090
+give or take = 153 × √(1 − 0.0192) = 151, shown as 150
+
+=== steady, a past day ===
+Who: The same, looking at the sheet for a day last week.
+
+Resting burn: 2,082 kcal a day · Firm · give or take 160
+Your weigh-ins and logged days from 5 June to 25 June put it at 2,162, give or take 240.
+That's in line with your figure: that day it went from 2,080 to 2,082.
+Next: Nothing to do: it keeps itself up to date as you weigh in and log.
+An average day, 5 June to 25 June:
+Eaten 2,500 − (Resting 2,162 + Active 450) = Weight change −112
+kcal a day · 20 of 20 days logged · 21 weigh-ins · weight −0.29 kg
+
+See the full working:
+Give or take 160 means your resting burn is most likely between 1,920 and 2,240: about two times in three it's inside that. It allows for your weight's day-to-day swings and for days that aren't logged, not for food or activity logged wrong.
+weight change = 7,700 × (−0.29) kg ÷ 20 days = −112 kcal a day
+these days = 2,500 − 450 − (−112) = 2,162
+margin from the weigh-ins = 7,700 × √2 × 0.449 kg ÷ 20 days = 245
+margin = 245 (every day logged), shown as 240
+share = 157² ÷ (157² + 245² × 20) = 2.0%
+figure = 2,080 + 0.0201 × (2,162 − 2,080) = 2,082
+give or take = 157 × √(1 − 0.0201) = 155, shown as 160
+
+=== an old weigh-in, then this week's ===
+Who: I weighed in three weeks ago, then nothing until this week, when I've weighed in four times and logged my food. The app filled in the days in between for me. My smoothed weight still shows about what I weighed three weeks ago.
+
+Resting burn: 1,740 kcal a day · Early read · give or take 250
+6 of the 20 days between your weigh-ins were logged at the time, which puts it at 1,357, give or take 290.
+It's moving there from your starting figure, a little each day: today it went from 1,755 to 1,740.
+• Your smoothed weight rose 0.6 kg over these days, where your weigh-ins rose 1.9 kg. It's a slow average still catching up with them, so it isn't used here.
+Next: Keep weighing in and logging: it firms up as the days add up.
+An average day, 10 June to 30 June:
+Eaten 2,600 − (Resting 1,357 + Active 500) = Weight change +743
+kcal a day · 6 of 20 days logged · 5 weigh-ins · weight +1.93 kg
+
+See the full working:
+Days · Days filled in later aren't counted: they're estimates, and some are worked out from this figure.
+Days · Days that aren't counted are taken to be like the ones that are, which widens the give or take.
+Give or take 250 means your resting burn is most likely between 1,490 and 1,990: about two times in three it's inside that. It allows for your weight's day-to-day swings and for days that aren't logged, not for food or activity logged wrong.
+weight change = 7,700 × 1.93 kg ÷ 20 days = 743 kcal a day
+these days = 2,600 − 500 − 743 = 1,357
+margin from the weigh-ins = 7,700 × √2 × 0.447 kg ÷ 20 days = 243
+margin from days not logged = 439 × √(1 ÷ 6 − 1 ÷ 20) = 150
+margin = √(243² + 150²) = 286, shown as 290
+share = 259² ÷ (259² + 286² × 20) = 3.9%
+figure = 1,755 + 0.0394 × (1,357 − 1,755) = 1,740
+give or take = 259 × √(1 − 0.0394) = 254, shown as 250
+
+=== an old weigh-in, then this week's, looking back a week ===
+Who: The same, but I've set resting burn to look back over 7 days.
+
+Resting burn: 1,812 kcal a day · Early read · give or take 270
+Your 4 weigh-ins span only 6 days, and put it at 1,946, give or take 810.
+That's too wide to move it far from your starting figure yet: today it went from 1,810 to 1,812.
+• Your smoothed weight, now 88.6 kg, has been below every one of these weigh-ins, by 1.4 kg on average. It's a slow average that hasn't caught up, so it isn't used here.
+Next: To narrow it, look back over more than 7 days (in Calculations).
+An average day, 24 June to 30 June:
+Eaten 2,600 − (Resting 1,946 + Active 500) = Weight change +154
+kcal a day · 6 of 6 days logged · 4 weigh-ins · weight +0.12 kg
+
+See the full working:
+Give or take 270 means your resting burn is most likely between 1,540 and 2,080: about two times in three it's inside that. It allows for your weight's day-to-day swings and for days that aren't logged, not for food or activity logged wrong.
+weight change = 7,700 × 0.12 kg ÷ 6 days = 154 kcal a day
+these days = 2,600 − 500 − 154 = 1,946
+margin from the weigh-ins = 7,700 × √2 × 0.449 kg ÷ 6 days = 814
+margin = 814 (every day logged), shown as 810
+share = 269² ÷ (269² + 814² × 6) = 1.8%
+figure = 1,810 + 0.0179 × (1,946 − 1,810) = 1,812
+give or take = 269 × √(1 − 0.0179) = 267, shown as 270
+
+=== nothing yet ===
+Who: I've just set up my profile. I haven't logged anything.
+
+Resting burn: none yet
+There's no resting burn yet. It starts with your first weigh-in, which gives you a starting figure.
+
+=== first weigh-in ===
+Who: I joined today. I've weighed in once and logged breakfast.
+
+Resting burn: 1,754 kcal a day · Starting figure · give or take 260
+One weigh-in so far, and it takes two to see your weight change.
+For now it's your starting figure, worked out from your height, weight, age and sex.
+Next: To check it against your own data, weigh in again in a few days and log what you eat until then.
+An average day:
+Eaten ? − (Resting ? + Active ?) = Weight change ?
+Your own numbers go here once there's a weight change to measure.
+
+See the full working:
+Give or take 260 means your resting burn is most likely between 1,490 and 2,010: about two times in three it's inside that. It allows for your weight's day-to-day swings and for days that aren't logged, not for food or activity logged wrong.
+these days: nothing (one weigh-in so far, and it takes two to see a change)
+figure = 1,754 (unchanged)
+
+=== three days in ===
+Who: I joined three days ago. I've logged what I ate each day and weighed in twice.
+
+Resting burn: 1,763 kcal a day · Early read · give or take 260
+Your 2 weigh-ins are only 3 days apart, and put it at 2,670, give or take 1,490.
+That's too wide to move it far from your starting figure yet: today it went from 1,754 to 1,763.
+Next: Keep weighing in and logging: a longer run of weigh-ins narrows it.
+An average day, 27 June to 30 June:
+Eaten 2,300 − (Resting 2,670 + Active 400) = Weight change −770
+kcal a day · 3 of 3 days logged · 2 weigh-ins · weight −0.30 kg
+
+See the full working:
+Give or take 260 means your resting burn is most likely between 1,500 and 2,020: about two times in three it's inside that. It allows for your weight's day-to-day swings and for days that aren't logged, not for food or activity logged wrong.
+weight change = 7,700 × (−0.30) kg ÷ 3 days = −770 kcal a day
+these days = 2,300 − 400 − (−770) = 2,670
+margin from the weigh-ins = 7,700 × √2 × 0.411 kg ÷ 3 days = 1,493
+margin = 1,493 (every day logged), shown as 1,490
+share = 263² ÷ (263² + 1,493² × 3) = 1.0%
+figure = 1,754 + 0.0102 × (2,670 − 1,754) = 1,763
+give or take = 263 × √(1 − 0.0102) = 262, shown as 260
+
+=== ten days in ===
+Who: I joined ten days ago. I've logged everything and weighed in every day.
+
+Resting burn: 1,813 kcal a day · Early read · give or take 240
+Your weigh-ins and logged days from 20 June to 30 June put it at 2,285, give or take 450.
+It's moving there from your starting figure, a little each day: today it went from 1,798 to 1,813.
+Next: Keep weighing in and logging: it firms up as the days add up.
+An average day, 20 June to 30 June:
+Eaten 2,300 − (Resting 2,285 + Active 400) = Weight change −385
+kcal a day · 10 of 10 days logged · 11 weigh-ins · weight −0.50 kg
+
+See the full working:
+Give or take 240 means your resting burn is most likely between 1,570 and 2,050: about two times in three it's inside that. It allows for your weight's day-to-day swings and for days that aren't logged, not for food or activity logged wrong.
+weight change = 7,700 × (−0.50) kg ÷ 10 days = −385 kcal a day
+these days = 2,300 − 400 − (−385) = 2,285
+margin from the weigh-ins = 7,700 × √2 × 0.411 kg ÷ 10 days = 447
+margin = 447 (every day logged), shown as 450
+share = 249² ÷ (249² + 447² × 10) = 3.0%
+figure = 1,798 + 0.0300 × (2,285 − 1,798) = 1,813
+give or take = 249 × √(1 − 0.0300) = 245, shown as 240
+
+=== back after two months, first weigh-in ===
+Who: I used the app for four months, stopped for two, and weighed in again this morning.
+
+Resting burn: 2,131 kcal a day · Firm · give or take 180
+Only 1 of the 70 days between your weigh-ins is logged, which puts it at 1,752, give or take 530.
+That's too few logged days to move it far from where your earlier data put it: today it went from 2,132 to 2,131.
+Next: Log your food on more days from here on: every logged day between your weigh-ins narrows it.
+An average day, 21 Apr to 30 June:
+Eaten 2,400 − (Resting 1,752 + Active 450) = Weight change +198
+kcal a day · 1 of 70 days logged · 2 weigh-ins · weight +1.80 kg
+
+See the full working:
+Days · Days that aren't counted are taken to be like the ones that are, which widens the give or take.
+Give or take 180 means your resting burn is most likely between 1,950 and 2,310: about two times in three it's inside that. It allows for your weight's day-to-day swings and for days that aren't logged, not for food or activity logged wrong.
+weight change = 7,700 × 1.80 kg ÷ 70 days = 198 kcal a day
+these days = 2,400 − 450 − 198 = 1,752
+margin from the weigh-ins = 7,700 × √2 × 0.453 kg ÷ 70 days = 71
+margin from days not logged = 533 × √(1 ÷ 1 − 1 ÷ 70) = 529
+margin = √(71² + 529²) = 534, shown as 530
+share = 177² ÷ (177² + 534² × 70) = 0.2%
+figure = 2,132 + 0.0016 × (1,752 − 2,132) = 2,131
+give or take = 177 × √(1 − 0.0016) = 176, shown as 180
+
+=== back after two months, a week in ===
+Who: I used the app for four months, stopped for two, and have been logging and weighing in again for a week.
+
+Resting burn: 2,131 kcal a day · Firm · give or take 170
+Your 7 weigh-ins span only 6 days, and put it at 2,259, give or take 830.
+That's too wide to move it far from where your earlier data put it: today it went from 2,130 to 2,131.
+Next: Keep weighing in and logging: a longer run of weigh-ins narrows it.
+An average day, 24 June to 30 June:
+Eaten 2,700 − (Resting 2,259 + Active 300) = Weight change +141
+kcal a day · 6 of 6 days logged · 7 weigh-ins · weight +0.11 kg
+
+See the full working:
+Give or take 170 means your resting burn is most likely between 1,960 and 2,300: about two times in three it's inside that. It allows for your weight's day-to-day swings and for days that aren't logged, not for food or activity logged wrong.
+weight change = 7,700 × 0.11 kg ÷ 6 days = 141 kcal a day
+these days = 2,700 − 300 − 141 = 2,259
+margin from the weigh-ins = 7,700 × √2 × 0.458 kg ÷ 6 days = 831
+margin = 831 (every day logged), shown as 830
+share = 175² ÷ (175² + 831² × 6) = 0.7%
+figure = 2,130 + 0.0073 × (2,259 − 2,130) = 2,131
+give or take = 175 × √(1 − 0.0073) = 174, shown as 170
+
+=== a weigh-in typed wrong ===
+Who: I log and weigh in every day. Four days ago I typed 8.95 instead of 89.5.
+
+Resting burn: 2,090 kcal a day · Firm · give or take 150
+Your weigh-ins and logged days from 10 June to 30 June put it at 2,166, give or take 240.
+That's in line with your figure: today it went from 2,088 to 2,090.
+• The weigh-in of 8.95 kg on 26 June is left out: it's too far from your others to be a weight.
+Next: Correct or delete the weigh-in of 8.95 kg on 26 June.
+An average day, 10 June to 30 June:
+Eaten 2,500 − (Resting 2,166 + Active 450) = Weight change −116
+kcal a day · 20 of 20 days logged · 20 weigh-ins · weight −0.30 kg
+
+See the full working:
+Give or take 150 means your resting burn is most likely between 1,940 and 2,240: about two times in three it's inside that. It allows for your weight's day-to-day swings and for days that aren't logged, not for food or activity logged wrong.
+weight change = 7,700 × (−0.30) kg ÷ 20 days = −116 kcal a day
+these days = 2,500 − 450 − (−116) = 2,166
+margin from the weigh-ins = 7,700 × √2 × 0.449 kg ÷ 20 days = 244
+margin = 244 (every day logged), shown as 240
+share = 153² ÷ (153² + 244² × 20) = 1.9%
+figure = 2,088 + 0.0192 × (2,166 − 2,088) = 2,090
+give or take = 153 × √(1 − 0.0192) = 151, shown as 150
+
+=== two digits swapped ===
+Who: I log and weigh in every day. Ten days ago I typed 98.7 instead of 89.7.
+
+Resting burn: 2,076 kcal a day · Firm · give or take 150
+Your weigh-ins and logged days from 10 June to 30 June put it at 2,162, give or take 240.
+That's in line with your figure: today it went from 2,074 to 2,076.
+• The weigh-in of 98.7 kg on 20 June is left out: it's 8.9 kg above the weigh-ins either side of it.
+Next: Check the weigh-in of 98.7 kg on 20 June, and correct or delete it if it's wrong.
+An average day, 10 June to 30 June:
+Eaten 2,500 − (Resting 2,162 + Active 450) = Weight change −112
+kcal a day · 20 of 20 days logged · 20 weigh-ins · weight −0.29 kg
+
+See the full working:
+Give or take 150 means your resting burn is most likely between 1,930 and 2,230: about two times in three it's inside that. It allows for your weight's day-to-day swings and for days that aren't logged, not for food or activity logged wrong.
+weight change = 7,700 × (−0.29) kg ÷ 20 days = −112 kcal a day
+these days = 2,500 − 450 − (−112) = 2,162
+margin from the weigh-ins = 7,700 × √2 × 0.449 kg ÷ 20 days = 244
+margin = 244 (every day logged), shown as 240
+share = 153² ÷ (153² + 244² × 20) = 1.9%
+figure = 2,074 + 0.0193 × (2,162 − 2,074) = 2,076
+give or take = 153 × √(1 − 0.0193) = 152, shown as 150
+
+=== today's weigh-in is 6 kg up ===
+Who: I log and weigh in most days. This morning the scale said 6 kg more than usual.
+
+Resting burn: 2,086 kcal a day · Firm · give or take 150
+Your weigh-ins and logged days from 10 June to 30 June put it at 1,345, give or take 250.
+That's a long way from your figure, so it counts for less: today it went from 2,095 to 2,086.
+Next: Check the weigh-in of 95.6 kg on 30 June: it's 6.1 kg above the line through your others.
+An average day, 10 June to 30 June:
+Eaten 2,500 − (Resting 1,345 + Active 450) = Weight change +705
+kcal a day · 20 of 20 days logged · 19 weigh-ins · weight +1.83 kg
+
+See the full working:
+Give or take 150 means your resting burn is most likely between 1,940 and 2,240: about two times in three it's inside that. It allows for your weight's day-to-day swings and for days that aren't logged, not for food or activity logged wrong.
+weight change = 7,700 × 1.83 kg ÷ 20 days = 705 kcal a day
+these days = 2,500 − 450 − 705 = 1,345
+margin from the weigh-ins = 7,700 × √2 × 0.450 kg ÷ 20 days = 245
+margin = 245 (every day logged), shown as 250
+share = 153² ÷ (153² + 245² × 20) = 1.9%
+far from the figure: 750 away, over 2 × √(153² + 245²) = 578, so share × (578 ÷ 750)² = 1.1%
+figure = 2,095 + 0.0114 × (1,345 − 2,095) = 2,086
+give or take = 153 × √(1 − 0.0114) = 152, shown as 150
+
+=== a new scale ===
+Who: I log and weigh in every day. Five days ago I bought a new scale, and it reads about 3 kg heavier.
+
+Resting burn: 2,047 kcal a day · Firm · give or take 150
+Your weigh-ins and logged days from 10 June to 30 June put it at 957, give or take 260.
+That's too far from your figure to be right, so it hardly counts: today it went from 2,052 to 2,047.
+• Your weigh-ins rose 2.8 kg in 20 days, faster than body fat changes. Part is water, which reads as a lower resting burn, so these days count for less.
+Next: Check that your weigh-ins from 10 June to 30 June are right and from one scale. If so, there's nothing to do: water passes, and a real change brings your figure with it.
+An average day, 10 June to 30 June:
+Eaten 2,500 − (Resting 957 + Active 450) = Weight change +1,093
+kcal a day · 20 of 20 days logged · 21 weigh-ins · weight +2.84 kg
+
+See the full working:
+Give or take 150 means your resting burn is most likely between 1,900 and 2,200: about two times in three it's inside that. It allows for your weight's day-to-day swings and for days that aren't logged, not for food or activity logged wrong.
+weight change = 7,700 × 2.84 kg ÷ 20 days = 1,093 kcal a day
+these days = 2,500 − 450 − 1,093 = 957
+margin from the weigh-ins = 7,700 × √2 × 0.452 kg ÷ 20 days = 246
+margin from a fast change = 7,700 × (2.84 − 2.58) kg ÷ 20 days = 97
+margin = √(246² + 97²) = 265, shown as 260
+share = 154² ÷ (154² + 265² × 20) = 1.7%
+far from the figure: 1,095 away, over 2 × √(154² + 246²) = 581, so share × (581 ÷ 1,095)² = 0.5%
+flagged: past 3 × that distance, 872, it's too far out to be right
+figure = 2,052 + 0.0047 × (957 − 2,052) = 2,047
+give or take = 154 × √(1 − 0.0047) = 154, shown as 150
+
+=== an old weigh-in inside the days looked back over ===
+Who: I weighed in every day until about three weeks ago, once more 18 days ago, and every day this week. This week's weigh-ins are nearly 5 kg higher than the one 18 days ago. I've logged my food throughout.
+
+Resting burn: 2,006 kcal a day · Early read · give or take 190
+Your weigh-ins and logged days from 12 June to 30 June put it at −30, give or take 1,370.
+That's too far from your figure to be right, so it hardly counts: today it stays at 2,006.
+• Your weigh-ins rose 5.0 kg in 18 days, faster than body fat changes. Part is water, which reads as a lower resting burn, so these days count for less.
+Next: Check that your weigh-ins from 12 June to 30 June are right and from one scale. If so, there's nothing to do: water passes, and a real change brings your figure with it.
+An average day, 12 June to 30 June:
+Eaten 2,600 − (Resting −30 + Active 500) = Weight change +2,130
+kcal a day · 18 of 18 days logged · 8 weigh-ins · weight +4.98 kg
+
+See the full working:
+Give or take 190 means your resting burn is most likely between 1,820 and 2,200: about two times in three it's inside that. It allows for your weight's day-to-day swings and for days that aren't logged, not for food or activity logged wrong.
+weight change = 7,700 × 4.98 kg ÷ 18 days = 2,130 kcal a day
+these days = 2,600 − 500 − 2,130 = −30
+margin from the weigh-ins = 7,700 × √2 × 0.445 kg ÷ 18 days = 269
+margin from a fast change = 7,700 × (4.90 − 1.77) kg ÷ 18 days = 1,339 (the change from 12 June to 26 June)
+margin = √(269² + 1,339²) = 1,366, shown as 1,370
+share = 191² ÷ (191² + 1,366² × 18) = 0.1%
+far from the figure: 2,036 away, over 2 × √(191² + 269²) = 661, so share × (661 ÷ 2,036)² = 0.011%
+flagged: past 3 × that distance, 991, it's too far out to be right
+figure = 2,006 + 0.0001 × (−30 − 2,006) = 2,006
+give or take = 191 × √(1 − 0.0001) = 191, shown as 190
+
+=== days filled in later ===
+Who: I've weighed in every day for two weeks but never logged food on the day. Yesterday I had the app fill in the days I'd missed.
+
+Resting burn: 1,831 kcal a day · Starting figure · give or take 270
+The days between your weigh-ins were filled in later, so there's nothing logged at the time to work it out from.
+For now it's your starting figure, worked out from your height, weight, age and sex.
+Next: Log what you eat on the day from here on.
+An average day, 18 June to 30 June:
+Eaten ? − (Resting ? + Active ?) = Weight change −321
+kcal a day · 0 of 12 days logged · 13 weigh-ins · weight −0.50 kg
+
+See the full working:
+Days · Days filled in later aren't counted: they're estimates, and some are worked out from this figure.
+Give or take 270 means your resting burn is most likely between 1,560 and 2,100: about two times in three it's inside that. It allows for your weight's day-to-day swings and for days that aren't logged, not for food or activity logged wrong.
+these days: nothing (no food logged at the time between your weigh-ins)
+figure = 1,831 (unchanged)
+
+=== few days logged ===
+Who: I weigh in every day. I logged my food carefully until three weeks ago, then only the last three days.
+
+Resting burn: 2,081 kcal a day · Firm · give or take 160
+Only 3 of the 20 days between your weigh-ins are logged, which puts it at 2,173, give or take 370.
+That's in line with your figure: today it went from 2,080 to 2,081.
+Next: Log your food on more days from here on: every logged day between your weigh-ins narrows it.
+An average day, 10 June to 30 June:
+Eaten 2,500 − (Resting 2,173 + Active 450) = Weight change −123
+kcal a day · 3 of 20 days logged · 21 weigh-ins · weight −0.32 kg
+
+See the full working:
+Days · Days that aren't counted are taken to be like the ones that are, which widens the give or take.
+Give or take 160 means your resting burn is most likely between 1,920 and 2,240: about two times in three it's inside that. It allows for your weight's day-to-day swings and for days that aren't logged, not for food or activity logged wrong.
+weight change = 7,700 × (−0.32) kg ÷ 20 days = −123 kcal a day
+these days = 2,500 − 450 − (−123) = 2,173
+margin from the weigh-ins = 7,700 × √2 × 0.449 kg ÷ 20 days = 244
+margin from days not logged = 520 × √(1 ÷ 3 − 1 ÷ 20) = 277
+margin = √(244² + 277²) = 369, shown as 370
+share = 161² ÷ (161² + 369² × 20) = 0.9%
+figure = 2,080 + 0.0094 × (2,173 − 2,080) = 2,081
+give or take = 161 × √(1 − 0.0094) = 160, shown as 160
+
+=== one day in three logged ===
+Who: I weigh in most days and log my food about one day in three.
+
+Resting burn: 1,804 kcal a day · Firm · give or take 150
+6 of the 20 days between your weigh-ins are logged, which puts it at 1,858, give or take 250.
+That's in line with your figure: today it went from 1,803 to 1,804.
+Next: Nothing to do: it keeps itself up to date as you weigh in and log.
+An average day, 10 June to 30 June:
+Eaten 2,050 − (Resting 1,858 + Active 300) = Weight change −108
+kcal a day · 6 of 20 days logged · 21 weigh-ins · weight −0.28 kg
+
+See the full working:
+Days · Days that aren't counted are taken to be like the ones that are, which widens the give or take.
+Give or take 150 means your resting burn is most likely between 1,650 and 1,950: about two times in three it's inside that. It allows for your weight's day-to-day swings and for days that aren't logged, not for food or activity logged wrong.
+weight change = 7,700 × (−0.28) kg ÷ 20 days = −108 kcal a day
+these days = 2,050 − 300 − (−108) = 1,858
+margin from the weigh-ins = 7,700 × √2 × 0.372 kg ÷ 20 days = 202
+margin from days not logged = 451 × √(1 ÷ 6 − 1 ÷ 20) = 154
+margin = √(202² + 154²) = 254, shown as 250
+share = 150² ÷ (150² + 254² × 20) = 1.7%
+figure = 1,803 + 0.0171 × (1,858 − 1,803) = 1,804
+give or take = 150 × √(1 − 0.0171) = 149, shown as 150
+
+=== logs only the lighter days ===
+Who: I weigh in every day and my weight has been steady. I logged everything until three weeks ago. Since then I've logged about one day in three, on the days I ate well.
+
+Resting burn: 1,986 kcal a day · Firm · give or take 150
+6 of the 20 days between your weigh-ins are logged, which puts it at 1,139, give or take 300.
+That's a long way from your figure, so it counts for less: today it went from 1,991 to 1,986.
+Next: The days you logged are too light for what your weight did. Log more of the days between your weigh-ins, the bigger ones too.
+An average day, 10 June to 30 June:
+Eaten 1,500 − (Resting 1,139 + Active 450) = Weight change −89
+kcal a day · 6 of 20 days logged · 21 weigh-ins · weight −0.23 kg
+
+See the full working:
+Days · Days that aren't counted are taken to be like the ones that are, which widens the give or take.
+Give or take 150 means your resting burn is most likely between 1,840 and 2,140: about two times in three it's inside that. It allows for your weight's day-to-day swings and for days that aren't logged, not for food or activity logged wrong.
+weight change = 7,700 × (−0.23) kg ÷ 20 days = −89 kcal a day
+these days = 1,500 − 450 − (−89) = 1,139
+margin from the weigh-ins = 7,700 × √2 × 0.448 kg ÷ 20 days = 244
+margin from days not logged = 498 × √(1 ÷ 6 − 1 ÷ 20) = 170
+margin = √(244² + 170²) = 298, shown as 300
+share = 146² ÷ (146² + 298² × 20) = 1.2%
+far from the figure: 852 away, over 2 × √(146² + 244²) = 569, so share × (569 ÷ 852)² = 0.5%
+figure = 1,991 + 0.0053 × (1,139 − 1,991) = 1,986
+give or take = 146 × √(1 − 0.0053) = 145, shown as 150
+
+=== no weigh-ins lately ===
+Who: I log my food every day. I weighed in daily for a month, but not for the last four weeks.
+
+Resting burn: 2,144 kcal a day · Early read · give or take 180
+No weigh-ins in the last 21 days, so there's no weight change to work it out from.
+It stays at 2,144, where your earlier weigh-ins and logged days left it.
+Next: Weigh in: it picks up from your last weigh-in and the days logged since.
+An average day:
+Eaten ? − (Resting ? + Active ?) = Weight change ?
+Your own numbers go here once there's a weight change to measure.
+
+See the full working:
+Give or take 180 means your resting burn is most likely between 1,960 and 2,320: about two times in three it's inside that. It allows for your weight's day-to-day swings and for days that aren't logged, not for food or activity logged wrong.
+these days: nothing (no weigh-ins in the days it looks back over, so the weight change can't be seen)
+figure = 2,144 (unchanged)
+
+=== weighs in, never logs food ===
+Who: I weigh in every morning. I don't log what I eat.
+
+Resting burn: 1,704 kcal a day · Starting figure · give or take 260
+No food is logged between your weigh-ins, so there's nothing to work it out from.
+For now it's your starting figure, worked out from your height, weight, age and sex.
+Next: Nothing you need to do: a starting figure is a fair estimate. Logging what you eat between weigh-ins would check it against your own data.
+An average day, 10 June to 30 June:
+Eaten ? − (Resting ? + Active ?) = Weight change −158
+kcal a day · 0 of 20 days logged · 21 weigh-ins · weight −0.41 kg
+
+See the full working:
+Give or take 260 means your resting burn is most likely between 1,440 and 1,960: about two times in three it's inside that. It allows for your weight's day-to-day swings and for days that aren't logged, not for food or activity logged wrong.
+these days: nothing (no food logged at the time between your weigh-ins)
+figure = 1,704 (unchanged)
+
+=== logs food, never weighs in ===
+Who: I log everything I eat. I've never weighed in.
+
+Resting burn: no figure yet
+No weigh-ins yet, so there's no weight change to work it out from.
+There's no figure yet: a starting figure needs your weight.
+Next: Weigh in: one weigh-in gives you a starting figure, and a second a few days later starts to check it.
+An average day:
+Eaten ? − (Resting ? + Active ?) = Weight change ?
+Your own numbers go here once there's a weight change to measure.
+
+See the full working:
+• There's no starting figure yet: it's worked out from your height, age, sex and weight, and there's no weigh-in to take your weight from.
+these days: nothing (no weigh-ins in the days it looks back over, so the weight change can't be seen)
+figure: none yet
+
+=== a starting figure set by hand ===
+Who: I set my own starting resting burn in Calculations. I haven't logged anything else.
+
+Resting burn: 2,100 kcal a day · Starting figure · give or take 320
+No weigh-ins yet, so there's no weight change to work it out from.
+For now it's the starting figure you set.
+Next: To check it against your own data, weigh in a few days apart and log what you eat between.
+An average day:
+Eaten ? − (Resting ? + Active ?) = Weight change ?
+Your own numbers go here once there's a weight change to measure.
+
+See the full working:
+Give or take 320 means your resting burn is most likely between 1,780 and 2,420: about two times in three it's inside that. It allows for your weight's day-to-day swings and for days that aren't logged, not for food or activity logged wrong.
+these days: nothing (no weigh-ins in the days it looks back over, so the weight change can't be seen)
+figure = 2,100 (unchanged)
+
+=== weekly weigh-ins ===
+Who: I log my food every day and weigh in once a week, on the same morning. I'm slowly losing weight.
+
+Resting burn: 1,949 kcal a day · Firm · give or take 140
+Your weigh-ins and logged days from 16 June to 30 June put it at 2,015, give or take 270.
+That's in line with your figure: today it went from 1,948 to 1,949.
+• Your smoothed weight, now 69.8 kg, has been above every one of these weigh-ins, by 0.8 kg on average. It's a slow average that hasn't caught up, so it isn't used here.
+Next: Nothing to do: it keeps itself up to date as you weigh in and log.
+An average day, 16 June to 30 June:
+Eaten 2,200 − (Resting 2,015 + Active 350) = Weight change −165
+kcal a day · 14 of 14 days logged · 3 weigh-ins · weight −0.30 kg
+
+See the full working:
+Give or take 140 means your resting burn is most likely between 1,810 and 2,090: about two times in three it's inside that. It allows for your weight's day-to-day swings and for days that aren't logged, not for food or activity logged wrong.
+weight change = 7,700 × (−0.30) kg ÷ 14 days = −165 kcal a day
+these days = 2,200 − 350 − (−165) = 2,015
+margin from the weigh-ins = 7,700 × √2 × 0.345 kg ÷ 14 days = 269
+margin = 269 (every day logged), shown as 270
+share = 137² ÷ (137² + 269² × 14) = 1.8%
+figure = 1,948 + 0.0184 × (2,015 − 1,948) = 1,949
+give or take = 137 × √(1 − 0.0184) = 136, shown as 140
+
+=== two weeks into a diet ===
+Who: I started a diet two weeks ago. I log everything and weigh in daily, and I've lost nearly 3 kg already.
+
+Resting burn: 2,048 kcal a day · Early read · give or take 270
+Your weigh-ins and logged days from 16 June to 30 June put it at 2,929, give or take 650.
+That's too wide to move it far from your starting figure yet: today it went from 2,037 to 2,048.
+• Your weigh-ins fell 2.9 kg in 14 days, faster than body fat changes. Part is water, which reads as a higher resting burn, so these days count for less.
+Next: Keep weighing in and logging: the days count in full once the fast change is behind the days it looks back over.
+An average day, 16 June to 30 June:
+Eaten 1,700 − (Resting 2,929 + Active 350) = Weight change −1,579
+kcal a day · 14 of 14 days logged · 15 weigh-ins · weight −2.87 kg
+
+See the full working:
+Give or take 270 means your resting burn is most likely between 1,780 and 2,320: about two times in three it's inside that. It allows for your weight's day-to-day swings and for days that aren't logged, not for food or activity logged wrong.
+• Your smoothed weight fell 1.5 kg over these days, where your weigh-ins fell 2.9 kg. It's a slow average still catching up with them, so it isn't used here.
+weight change = 7,700 × (−2.87) kg ÷ 14 days = −1,579 kcal a day
+these days = 1,700 − 350 − (−1,579) = 2,929
+margin from the weigh-ins = 7,700 × √2 × 0.473 kg ÷ 14 days = 368
+margin from a fast change = 7,700 × (2.87 − 1.89) kg ÷ 14 days = 541
+margin = √(368² + 541²) = 654, shown as 650
+share = 270² ÷ (270² + 654² × 14) = 1.2%
+figure = 2,037 + 0.0120 × (2,929 − 2,037) = 2,048
+give or take = 270 × √(1 − 0.0120) = 268, shown as 270
+
+=== a month in, looking back a week ===
+Who: I've logged and weighed in daily for a month. I've set resting burn to look back over 7 days.
+
+Resting burn: 1,902 kcal a day · Early read · give or take 220
+Your 7 weigh-ins span only 6 days, and put it at 2,193, give or take 760.
+That's too wide to move it far from your starting figure yet: today it went from 1,897 to 1,902.
+Next: To narrow it, look back over more than 7 days (in Calculations).
+An average day, 24 June to 30 June:
+Eaten 2,400 − (Resting 2,193 + Active 400) = Weight change −193
+kcal a day · 6 of 6 days logged · 7 weigh-ins · weight −0.15 kg
+
+See the full working:
+Give or take 220 means your resting burn is most likely between 1,680 and 2,120: about two times in three it's inside that. It allows for your weight's day-to-day swings and for days that aren't logged, not for food or activity logged wrong.
+weight change = 7,700 × (−0.15) kg ÷ 6 days = −193 kcal a day
+these days = 2,400 − 400 − (−193) = 2,193
+margin from the weigh-ins = 7,700 × √2 × 0.417 kg ÷ 6 days = 757
+margin = 757 (every day logged), shown as 760
+share = 224² ÷ (224² + 757² × 6) = 1.4%
+figure = 1,897 + 0.0144 × (2,193 − 1,897) = 1,902
+give or take = 224 × √(1 − 0.0144) = 223, shown as 220
+
+=== logs only part of each day ===
+Who: I weigh in every day. I log breakfast and lunch but rarely dinner or snacks, and my weight has been steady for three months.
+
+Resting burn: 754 kcal a day · Below the expected range
+Your weigh-ins and logged days from 10 June to 30 June put it at 600, give or take 240.
+That's below the range expected for you (1,372 to 2,470), which usually means food that wasn't logged.
+Next: Check for days logged only in part, or activity counted twice.
+An average day, 10 June to 30 June:
+Eaten 1,200 − (Resting 600 + Active 600) = Weight change 0
+kcal a day · 20 of 20 days logged · 21 weigh-ins · weight 0.00 kg
+
+See the full working:
+Give or take 140 is how tightly your weigh-ins and logged days pin the figure. It can't allow for food or activity logged wrong, the usual reason a figure is outside the expected range.
+• 754 kcal is below the expected range of 1,372–2,470 kcal around your starting figure. It's flagged, not corrected.
+weight change = 7,700 × 0.00 kg ÷ 20 days = 0 kcal a day
+these days = 1,200 − 600 − 0 = 600
+margin from the weigh-ins = 7,700 × √2 × 0.450 kg ÷ 20 days = 245
+margin = 245 (every day logged), shown as 240
+share = 140² ÷ (140² + 245² × 20) = 1.6%
+figure = 756 + 0.0160 × (600 − 756) = 754
+give or take = 140 × √(1 − 0.0160) = 139, shown as 140
+
+=== far more eaten than the range allows ===
+Who: I log everything and weigh in daily. I eat a lot and my weight has been steady for three months. I train hard but my watch doesn't record it.
+
+Resting burn: 3,192 kcal a day · Above the expected range
+Your weigh-ins and logged days from 10 June to 30 June put it at 3,600, give or take 220.
+That's above the range expected for you (1,297 to 2,335), which usually means activity that wasn't logged.
+Next: Check for food logged twice, or activity that wasn't logged.
+An average day, 10 June to 30 June:
+Eaten 3,900 − (Resting 3,600 + Active 300) = Weight change 0
+kcal a day · 20 of 20 days logged · 21 weigh-ins · weight 0.00 kg
+
+See the full working:
+Give or take 150 is how tightly your weigh-ins and logged days pin the figure. It can't allow for food or activity logged wrong, the usual reason a figure is outside the expected range.
+• 3,192 kcal is above the expected range of 1,297–2,335 kcal around your starting figure. It's flagged, not corrected.
+weight change = 7,700 × 0.00 kg ÷ 20 days = 0 kcal a day
+these days = 3,900 − 300 − 0 = 3,600
+margin from the weigh-ins = 7,700 × √2 × 0.400 kg ÷ 20 days = 218
+margin = 218 (every day logged), shown as 220
+share = 155² ÷ (155² + 218² × 20) = 2.5%
+figure = 3,182 + 0.0247 × (3,600 − 3,182) = 3,192
+give or take = 155 × √(1 − 0.0247) = 153, shown as 150
+
+=== no profile, ten days in ===
+Who: I never filled in my height, date of birth or sex. I've logged everything and weighed in daily for ten days.
+
+Resting burn: 2,192 kcal a day · Early read · give or take 470
+Your weigh-ins and logged days from 20 June to 30 June put it at 2,285, give or take 450.
+That's in line with your figure: today it went from 2,180 to 2,192.
+Next: Keep weighing in and logging: it firms up as the days add up.
+An average day, 20 June to 30 June:
+Eaten 2,300 − (Resting 2,285 + Active 400) = Weight change −385
+kcal a day · 10 of 10 days logged · 11 weigh-ins · weight −0.50 kg
+
+See the full working:
+Give or take 470 means your resting burn is most likely between 1,720 and 2,660: about two times in three it's inside that. It allows for your weight's day-to-day swings and for days that aren't logged, not for food or activity logged wrong.
+• There's no starting figure: add your height, date of birth and sex to your profile, or set one in Calculations.
+weight change = 7,700 × (−0.50) kg ÷ 10 days = −385 kcal a day
+these days = 2,300 − 400 − (−385) = 2,285
+margin from the weigh-ins = 7,700 × √2 × 0.411 kg ÷ 10 days = 447
+margin = 447 (every day logged), shown as 450
+share = 498² ÷ (498² + 447² × 10) = 11.0%
+figure = 2,180 + 0.1101 × (2,285 − 2,180) = 2,192
+give or take = 498 × √(1 − 0.1101) = 469, shown as 470
+
+=== no profile, three days in ===
+Who: I never filled in my height, date of birth or sex. I've logged for three days and weighed in twice.
+
+Resting burn: no figure yet
+Your 2 weigh-ins are only 3 days apart, and put it at 2,670, give or take 1,490.
+That's too wide to stand as your figure, and there's no starting figure to fall back on.
+Next: Add your height, date of birth and sex to your profile for a starting figure, or keep weighing in and logging until they pin it.
+An average day, 27 June to 30 June:
+Eaten 2,300 − (Resting 2,670 + Active 400) = Weight change −770
+kcal a day · 3 of 3 days logged · 2 weigh-ins · weight −0.30 kg
+
+See the full working:
+• There's no starting figure: add your height, date of birth and sex to your profile, or set one in Calculations.
+weight change = 7,700 × (−0.30) kg ÷ 3 days = −770 kcal a day
+these days = 2,300 − 400 − (−770) = 2,670
+margin from the weigh-ins = 7,700 × √2 × 0.411 kg ÷ 3 days = 1,493
+margin = 1,493 (every day logged), shown as 1,490
+figure: none yet (the margin is over 25% of these days' 2,670, and there's no starting figure)
+
+=== no profile, only food ===
+Who: I never filled in my profile. I've logged my food for five days and haven't weighed in.
+
+Resting burn: no figure yet
+No weigh-ins yet, so there's no weight change to work it out from.
+There's no figure yet, and no starting figure to stand in for one.
+Next: Add your height, date of birth and sex to your profile, and weigh in: together they give you a starting figure.
+An average day:
+Eaten ? − (Resting ? + Active ?) = Weight change ?
+Your own numbers go here once there's a weight change to measure.
+
+See the full working:
+• There's no starting figure: add your height, date of birth and sex to your profile, or set one in Calculations.
+these days: nothing (no weigh-ins in the days it looks back over, so the weight change can't be seen)
+figure: none yet
+
+=== the earlier method ===
+Who: I've logged everything and weighed in daily for two months. In Calculations I chose the earlier resting burn method.
+
+Resting burn: 2,162 kcal a day
+Looking back 21 days, your logged days and smoothed weight put it at 2,171.
+It moves 15% of the way there each day: today it went from 2,160 to 2,162.
+Next: Nothing to do: it keeps itself up to date as you weigh in and log.
+An average day, 9 June to 30 June:
+Eaten 2,500 − (Resting 2,171 + Active 450) = Weight change −121
+kcal a day · 20 of 21 days logged · 22 weigh-ins · weight −0.33 kg
+
+See the full working:
+coverage = 20.0 ÷ 21 = 95%
+sum = 2,500 − 450 − 7,700 × (−0.33) ÷ 21 = 2,171
+sum used = 2,171
+λ = 1.00
+B_raw = 1.00 × 2,171 + 0.00 × 1,827 = 2,171
+B = 2,160 + 0.15 × (2,171 − 2,160) = 2,162
+

@@ -103,10 +103,11 @@ String settingValueText(AppLocalizations l10n, String key, Object? value) {
     }.contains(key)) {
       return StatsFormat.percent(value);
     }
-    if (value is int || value == value.roundToDouble()) {
-      return StatsFormat.whole(value);
-    }
-    return value.toString();
+    final text = value is int || value == value.roundToDouble()
+        ? StatsFormat.whole(value)
+        : value.toString();
+    // Settings held as a percentage already, such as how far a weigh-in swings.
+    return key.endsWith('Pct') ? '$text%' : text;
   }
   return value.toString();
 }
@@ -258,8 +259,9 @@ class _WorkingPreviewScreenState extends ConsumerState<WorkingPreviewScreen> {
     final unit = f.unit == 'kcal' ? l10n.workingPerDay : (f.unit ?? '');
     final now = f.now;
     final next = f.proposed;
+    // From the two figures as they're shown, so the three numbers add up.
     final leftChange = f.figure == 'bmr.estimate' && now != null && next != null
-        ? next - now
+        ? next.round() - now.round()
         : null;
     return [
       GlassCard(
@@ -288,7 +290,7 @@ class _WorkingPreviewScreenState extends ConsumerState<WorkingPreviewScreen> {
                 ),
               ],
             ),
-            if (f.workingProposed?.bmr != null) ...[
+            if (f.workingProposed?.bmr?.observed != null) ...[
               const SizedBox(height: TokenSpace.s10),
               Text(
                 _equation(l10n, f.workingProposed!.bmr!),
@@ -384,9 +386,9 @@ class _WorkingPreviewScreenState extends ConsumerState<WorkingPreviewScreen> {
   String _equation(AppLocalizations l10n, ExplanationBmr b) =>
       l10n.workingPreviewEquation(
         StatsFormat.whole(b.meanIntake),
-        StatsFormat.whole(b.meanActive),
-        StatsFormat.whole(b.impliedBalance),
         StatsFormat.whole(b.observed),
+        StatsFormat.whole(b.meanActive),
+        StatsFormat.change(b.impliedBalance, places: 0),
       );
 
   String? _moveLabel(AppLocalizations l10n, String? key) => switch (key) {

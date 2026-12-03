@@ -400,7 +400,7 @@ The phone is where you log. A web client, for a computer, is where you sit down 
     - That estimated activity only stands in for a day the device doesn't have. If Health Connect syncs the day later, the device's figures count and the estimate's steps and kcal don't, so nothing counts twice.
   - **Macros.** The person's own split of protein, carbs, fat, sugar, fibre and alcohol over their last 28 logged days before the gap (`backfill.typicalDays`), looking back up to a year, so a gap after a sparse stretch doesn't learn it from a handful of untypical days, scaled to the day's estimate, so calories follow from the macros as for any food (FR-FOOD-01). With fewer than 3 logged days, a standard 25% protein, 45% carbs and 30% fat.
   - **The entries.** Each day gets a food entry, "Backfilled estimate", and an activity entry where one was estimated. They're `reconstructed`, with source `estimate`, and carry their working as assumptions: the weight change and weigh-ins, the smoothing, the burn, the food and what was already logged, and the macro split. They're saved together as one change that can be undone, and each can be edited or deleted like any other entry.
-  - **Used like any other entry.** Their kcal and macros count in every total, chart, deficit, target and coach view, as if logged. Charts mark the days as reconstructed (FR-TRD-03). In Estimated BMR they count at `bmr.weightReconstructed` (0.5), since part of each estimate comes from the BMR itself.
+  - **Used like any other entry.** Their kcal and macros count in every total, chart, deficit, target and coach view, as if logged. Charts mark the days as reconstructed (FR-TRD-03). The one figure they don't count in is Estimated BMR (§5.3; Simon, 3 Dec 2026): each estimate is worked out from the BMR itself, so it can't be evidence for it. Show the working marks those days "filled in later, not counted". (The earlier `windowed` method counts them at `bmr.weightReconstructed`, 0.5.)
   - **The prompt.** The Log's gap card offers the newest bounded gap: "No food logged from Fri 20 Nov to Thu 26 Nov. Your weight says a deficit of about 540 kcal a day." **Review estimate** opens the days one by one with their working, then **Save**, with Undo on the toast. **Tell me instead** starts the conversational back-fill (FR-BACK-03). Gaps that can't be estimated keep the FR-BACK-07 card.
   - A saved estimate doesn't change when later weigh-ins arrive. Deleting it (Undo, or deleting the entries) brings the gap back, to estimate again.
 - **FR-BACK-09** (Should) **Backfill history**: the same estimates across the whole history at once, for history loaded from a file (decided with Simon, 30 Nov 2026).
@@ -809,7 +809,7 @@ Not every session is lifting. People also run, play sport, study, and do exercis
   - **The same everywhere.** It's worked out on the server (`GET /recap/week`), so the phone and the web say the same, and its words live in the strings files.
 - **FR-COACH-12** (Should) **Sharing a card** (D56). **Share** on a story card makes an image of that card, on the phone or in the browser, and opens the system's share sheet or a download. A preview comes first, with **Hide names**, on by default (3 Dec 2026), which swaps each goal's name for its kind ("Weekly goal") and the person's session categories and types for plain numbers ("Session kind 1"), since those can say more about someone than they'd want public. The image carries the card's figures, the week's dates and the app's name, and nothing else: no account name or photo. Nothing is sent to Relentless's server, and nothing is shared unless the person chooses to.
 - **FR-COACH-13** (Must) **Early reads** (Simon, 3 Dec 2026). Data is used once there's a little of it, qualified, rather than held back until it's statistically settled: three or four readings are enough to start.
-  - **Tiers.** Every figure from the stats service (§5.5) carries a confidence tier from how many readings stand behind it: **none** (0), **few** (1 or 2: a reading, not yet a direction or a typical figure), **early** (3 to 6) and **firm** (7 or more), with a short note such as "Early read, based on 4 weigh-ins". A reading is what the figure is made of: a weigh-in or measurement for a trend, counted since the trend last started again (§5.2); a logged day for intake, Estimated BMR (over the days it looks back) and the smoothed deficit; a day with a session for training figures; otherwise a day with a value.
+  - **Tiers.** Every figure from the stats service (§5.5) carries a confidence tier from how many readings stand behind it: **none** (0), **few** (1 or 2: a reading, not yet a direction or a typical figure), **early** (3 to 6) and **firm** (7 or more), with a short note such as "Early read, based on 4 weigh-ins". A reading is what the figure is made of: a weigh-in or measurement for a trend, counted since the trend last started again (§5.2); a logged day for intake and the smoothed deficit; a day with a session for training figures; otherwise a day with a value. Estimated BMR's tier comes from how tightly its data pins it (§5.3), not from a count: a starting figure is **few**, an early read **early** and a firm figure **firm**, each with its give or take in the note.
   - **The coach uses early reads.** At the early tier it gives concrete guidance from the figure and says in a few words that it's early. It never tells the person to ignore a figure or to wait weeks for it to settle. With few readings it gives what was measured and what the next readings will show, and still says what to do today. A goal that's Too early (FR-GOAL-04) still has its figure given as an early read.
   - **A trend that started again** (§5.2) is reported as it is now, with its confidence and its change since the restart, never as wrong or to be ignored.
   - Coverage and the provenance mix (§5) still qualify a figure as before. Goal statuses are unchanged: a direction still needs the readings FR-GOAL-04 asks for.
@@ -1841,25 +1841,80 @@ Tₜ = Tₜ₋₁                      on days without
   - **After a long gap:** the first reading after more than `trend.restartGapDays` (28) days without one starts the trend again from it.
   - **When the readings move away:** `trend.restartReadings` (3) readings in a row, inside a week, that each sit more than `trend.restartPct` (2.5%) of the trend away from it on the same side start it again from their mean. With `ewma` only: a rolling mean drops an old reading by itself. Inside a week, so a sudden shift (a stale reading, a new scale) counts but the ordinary lag behind a steady change read once a week doesn't.
   - A setting of 0 turns its rule off. A change of definition (FR-MEAS-05) also starts the trend again.
-  - The jump at a restart isn't a change in the measurement: Estimated BMR measures `ΔT` from it (§5.3), and a trend's change and slope run from it (§5.5). Show the working says the trend started again and why.
+  - The jump at a restart isn't a change in the measurement: a trend's change and slope run from it (§5.5), and so does `ΔT` in Estimated BMR's earlier `windowed` method (§5.3; the default method reads the weigh-ins themselves, never the trend). Show the working says the trend started again and why.
 - **Other measurements.** Waist and other measurements use the same trend settings unless they're set per type.
 - **Several weigh-ins in a day.** The first is used, or the one that best matches the measurement definition (FR-MEAS-04).
 
 ### 5.3 Estimated BMR (smoothed)
 
-Your weight change shows what your real energy balance was over a period, at about 7,700 kcal per kg. **Estimated BMR** is the gap between that and what you logged:
+One equation holds a person's energy together (Simon, 3 Dec 2026):
 
 ```
-implied daily balance = 7,700 × change in trend weight ÷ days
-Estimated BMR         = average intake − average activity − implied daily balance
+eaten − (resting + active) = weight change
 ```
 
-**Worked example.** Over 21 days you averaged 2,300 kcal in and 700 kcal of activity, and trend weight fell 1.2 kg.
+Eaten and active burn are logged, and the weight change is weighed, at about 7,700 kcal per kg. **Estimated BMR** (resting burn) is the one term nothing measures, so it's the one worked out from the other three:
 
-- The implied daily balance is 7,700 × −1.2 ÷ 21 = −440 kcal.
-- So Estimated BMR = 2,300 − 700 + 440 = **2,040 kcal**.
+```
+weight change, a day = 7,700 × change in weight ÷ days
+Estimated BMR        = average eaten − average active − weight change, a day
+```
 
-In full, for a window of `N = bmr.windowDays` days (default 21) ending on day `d`, using closed days only:
+**Worked example.** Your first and last weigh-ins of the last three weeks are 20 days apart, and the line through all of them fell 1.2 kg. Over those days you averaged 2,300 kcal eaten and 700 kcal of activity.
+
+- The weight change is 7,700 × −1.2 ÷ 20 = −462 kcal a day.
+- So those days put Estimated BMR at 2,300 − 700 + 462 = **2,062 kcal**.
+
+That is one stretch of days' answer, the **sum**, and how far it can be trusted depends on how much stands behind it. `bmr.method` chooses how the weight change is read and how far each day's sum moves the figure. The default is `evidence` (Simon, 3 Dec 2026), which holds to three rules for any person, any look-back and every term of the equation:
+
+- **Actuals first.** The weight change is read from the weigh-ins themselves, never from trend weight (§5.2), a slow average that can sit well behind them after a gap or a quick change. Where the two disagree, the trend is the one that's behind. Only what was recorded at the time counts: a day filled in later (`reconstructed`) is an estimate, and a backfilled estimate (FR-BACK-08) is worked out from Estimated BMR itself, so counting it would hand the figure its own answer. A weight filled in later isn't a weigh-in either.
+- **Low volume means less certainty, never wrong data.** Few weigh-ins, weigh-ins close together or few logged days make a sum looser, not wrong. A loose sum moves the figure a little and a tight one a lot. Nothing is set aside for being sparse, and nothing sparse is treated as exact.
+- **Every figure says how sure it is.** The sum and the figure each carry a ±, shown as "give or take", and the figure is a **starting figure**, an **early read** or **firm**.
+
+For the `N = bmr.windowDays` days (default 21) ending on day `d`:
+
+```
+weigh-ins  the measured weigh-ins in those days, one a day; with only one, the one before it too
+slope      the least-squares line through them, kg a day, from the first (day a) to the last (b)
+Ī, Ā       weighted mean intake and active kcal (effective values, FR-HIST-04) over the days
+           a … b − 1 logged at the time: w(day) is the share of its intake logged at the time,
+           estimated entries at bmr.weightEstimated (1.0), anything filled in later at 0
+sum        Ī − Ā − ρ · slope                         ρ = bmr.kcalPerKg (7700)
+± of sum   s = √(s_w² + s_d² + s_f²), from the three things that can put a sum out:
+  s_w      ρ · √2 · σ ÷ (b − a)                      σ = bmr.weighInSwingPct (0.5) % of the weigh-ins' mean
+  s_d      δ · √(1 ÷ Σw − 1 ÷ (b − a))               δ = bmr.daySwingPct (25) % of B(d−1)
+  s_f      ρ · beyond ÷ (b − a)                      beyond = max(0, |change| − fastest); fastest =
+                                                     bmr.fastestChangePct (1) % of the weigh-ins' mean a week
+prior      bmr.startKcal if set,
+           else Mifflin–St Jeor(profile, trend weight) × bmr.priorFactor (1.0)
+P⁻         min(τ², P(d−1) + q²)                      τ = bmr.startSpreadPct (15) % of the prior
+                                                     q² = bmr.driftPerWeek (40)² ÷ 7
+K          P⁻ ÷ (P⁻ + s² · (b − a)), cut when the sum is too far out to be right (below)
+B(d)       B(d−1) + K · (sum − B(d−1))
+P(d)       (1 − K) · P⁻                              the figure's ± is √P(d)
+```
+
+- **The three parts of a sum's ±.**
+  - **Weigh-ins (`s_w`).** A weigh-in sits about `σ` from the weight it measures, mostly water, and water moves neighbouring days together. So the change between the first and last day can be out by `√2 · σ` however many weigh-ins lie between: more of them steady the line against one odd reading, but they don't narrow the change the way independent readings would. Weigh-ins a few days apart pin a change loosely, and three weeks apart tightly.
+  - **Days not logged (`s_d`).** The logged days stand in for the days between the weigh-ins that weren't logged. That costs nothing when every day is logged, and about a whole day's swing `δ` when one day stands for many. `δ` is taken from the figure, not from the logged days' own spread, so a run of light days can't make itself look certain.
+  - **A fast change (`s_f`).** The equation prices every kilo at `ρ`, as body tissue. Weight that moves faster than about 1% of itself a week isn't all tissue: the first weeks of a diet shed water, and a few days back on usual eating put it back. The kilos beyond that rate are water at the least, and the sum would read them as resting burn, too high when weight falls and too low when it rises. Their energy is added to the sum's ±, so those days count for less; the sum itself is never changed. Water takes days to settle, so the kilos are counted from the look-back that showed the most of them: today's, or an earlier one that ended fewer than `N ÷ 2` days ago and whose weigh-ins span a week or more, each read as it would be today.
+- **How the figure moves.** `P` is the figure's own uncertainty, squared. It starts at the starting figure's (`τ²`), shrinks as sums count, and grows a little each day on its own (`q²`), so a figure nothing has checked for a while loosens again, never past where it started. `K` is the share of the way the figure moves towards a day's sum. Each day's sum shares all but a day of its period with the day before's, so its weight is divided by the period's days (the `b − a` beside `s²`).
+- **Two weigh-ins make a change.** With one weigh-in in the days it looks back over, the one before it is used too and the period runs from it, however long ago it was: the days between count for what's logged in them. With none there, or one in all, there's no sum.
+- **With no sum the figure holds** where it is. Nothing pulls it back to the starting figure, and it's never blended with one. Until a sum has counted, the figure is the starting figure.
+- **With no starting figure** (no profile and none set) there's nothing to weigh a sum against, so the first sum whose ± is within 25% of itself becomes the figure: a week and a half or so between the first and last weigh-in, with every day logged. Until then there's no figure, since a first few days' sum can be thousands of kcal out.
+- **A sum far out counts for less.** With `bmr.holdToBand` on (the default), a sum further than twice its usual distance from the figure, taking the figure's ± and the weigh-ins' (`s_w`) together, has `K` cut by (that distance ÷ how far out it is)², so the further out it is the less it moves the figure. Past three times, it's too far out to be right and the day is flagged. A weigh-in that's off, a new scale or a run of days logged only in part can't drag the figure, and every budget built on it, away. The sum itself is never changed.
+- **A weigh-in left out.** Two kinds are left out of the line and named on the sheet, since one such point would tilt it for as long as it's in the days looked back over. They stay in the person's data, to correct or delete.
+  - **A slip:** with three or more weigh-ins, one more than 15% from their median is a mistyped figure or the wrong unit, not a weight.
+  - **A stray:** one above both the weigh-in before it and the one after, or below both, by more than five swings (`σ`) and what a fast real change could add over the days between. Two digits swapped, another scale, a weigh-in dressed. The latest weigh-in can't be judged until there's one after it, so a real change, which the weigh-ins after it share, always stays in; the sheet asks for a far-out latest weigh-in to be checked.
+- **How sure it is.** The figure is a **starting figure** until a sum has counted, then an **early read** until its ± has shrunk to two thirds of the starting figure's (with no starting figure, to 10% of the figure itself), and **firm** after that. The ± is shown to the nearest 10 kcal. It allows for weigh-ins swinging, days not logged and a fast change, not for food or activity logged wrong.
+- **What it absorbs.** Because the figure is worked out from what's logged, it also absorbs any consistent error in logged food and activity. That's useful: it calibrates the deficit to the real weight change. It's also why the figure follows the logging when days are logged only in part. Show the working (FR-TRD-06) makes this visible.
+- **Plausibility.** If `B` leaves the band `prior × [bmr.bandLow 0.75, bmr.bandHigh 1.35]`, it's flagged `lowConfidence` with a reason, but not clamped. The flag stands in place of the confidence: a figure outside the band says more about the logging than about the person. Claude is told, and explains it.
+- **Trend weight isn't used**, and the sheet says so when it disagrees with the weigh-ins: when three or more of the weigh-ins used all sit on one side of it, each by more than `σ` and by `2σ` or more on average, or when reading the weight change from it instead would move the sum by more than the sum's ± and the figure's. It says which one is behind: the trend, a slow average, never the weigh-ins (§5.2 starts a trend again once it has lost touch).
+- **A change of definition.** Weigh-ins are compared only within one definition group (FR-MEAS-05): the latest one's.
+- **Looking back fewer days.** With `bmr.windowDays` at 7, weigh-ins are at most 6 days apart, so `s_w` is about three times what it is over 20 days: the figure stays an early read, moves slowly, and the sheet's next step is to look back further.
+- **What it can't do.** Water gained or lost no faster than fat could go can't be told from fat. It reads as resting burn for as long as it's in the days looked back over, a few hundred kcal for a kilo, and the ± is what allows for it. The latest weigh-in can't be checked until another follows it. And it can't know whether the days that weren't logged were like the ones that were.
+
+**The earlier method**, `windowed`, is kept so the two can be compared in a preview (FR-ENG-05). It reads the weight change from trend weight and moves the figure by the same share whatever stands behind the sum. For a window of `N` days ending on day `d`, using closed days only:
 
 ```
 w(day)    provenance weight: precise 1.0,
@@ -1870,22 +1925,15 @@ coverage  = Σ w(day) / N
 Ā         = weighted mean active kcal over the same days (effective values, FR-HIST-04)
 ΔT        = trend(d) − trend(d − N)                          (kg)
 B_obs     = Ī − Ā − ρ · ΔT / N                               ρ = bmr.kcalPerKg (7700)
-prior     = bmr.startKcal if set,
-            else Mifflin–St Jeor(profile, trend weight) × bmr.priorFactor (1.0)
 λ         = min(1, coverage / bmr.minCoverage (0.7))
 B_raw(d)  = λ · B_obs + (1 − λ) · prior
 B(d)      = B(d−1) + β · (B_raw(d) − B(d−1))                β = bmr.smoothingBeta (0.15)
 ```
 
-- **What it absorbs.** Because the estimate is derived from what you log, it also absorbs any consistent error in logged food and activity.
-  - That's useful: it calibrates your deficit to your real weight change.
-  - It's also why the estimate can drift when logging thins out.
-  - Show the working (FR-TRD-06) makes this visible.
-- **Sparse data.** When coverage is low, `B_raw` leans towards the starting estimate instead of collapsing. This fixes the August dip to around 1,000 kcal in the old chart.
-- **Plausibility.** If `B` leaves the band `prior × [bmr.bandLow 0.75, bmr.bandHigh 1.35]`, it's flagged `lowConfidence` with a reason, but not clamped. Claude is told, and explains it.
-- **An odd week.** With `bmr.holdToBand` on (the default), a day's `B_obs` outside the band is held to the band's edge before it's blended: `B_used = min(max(B_obs, prior × bandLow), prior × bandHigh)`, and `B_raw = λ · B_used + (1 − λ) · prior`. The day is flagged `lowConfidence`, saying what drove it: a weight change too fast to be tissue (likely water, salt, a different scale or time of day, or few weigh-ins) or logging that doesn't add up. `B` itself is still never clamped. This stops one week from dragging the estimate, and every budget built on it, towards nonsense: a 7-day window with a 1.4 kg water swing reads as a surplus of about 1,500 kcal a day and a resting burn near zero (2 Dec 2026).
-- **A change of definition, or a restart.** If the weight's definition changes inside the window (FR-MEAS-05), or the trend starts again there for another reason (§5.2), `ΔT` is measured from the restart rather than across it.
-- **Method.** `bmr.method` chooses the method. The default is `windowed`, shown above. More methods can be added and compared (§5.8).
+- **Sparse data.** When coverage is low, `B_raw` leans towards the starting estimate instead of collapsing.
+- **An odd week.** With `bmr.holdToBand` on, a day's `B_obs` outside the plausible band is held to the band's edge before it's blended, and the day is flagged `lowConfidence`, saying what drove it. `B` itself is never clamped.
+- **A change of definition, or a restart.** If the weight's definition changes inside the window (FR-MEAS-05), or the trend starts again there (§5.2), `ΔT` is measured from the restart rather than across it.
+- It gives no ± and no confidence, and its settings (`bmr.minCoverage`, `bmr.smoothingBeta`, `bmr.weightReconstructed`) do nothing under `evidence`, whose own (`bmr.weighInSwingPct`, `bmr.daySwingPct`, `bmr.fastestChangePct`, `bmr.driftPerWeek`, `bmr.startSpreadPct`) do nothing under it. More methods can be added and compared (§5.8).
 
 ### 5.4 Daily energy balance
 
@@ -3035,17 +3083,22 @@ These are starter templates and are editable configuration. ● marks core items
 | `trend.restartGapDays` | 28 | Start the trend again from the first reading after more than this many days without one; 0 is off (§5.2) |
 | `trend.restartReadings` | 3 | Start the trend again when this many readings in a row, inside a week, all sit well away from it on one side, from their mean; 0 is off |
 | `trend.restartPct` | 2.5 | How far from the trend, as a percentage of it, counts as well away |
-| `bmr.method` | `windowed` | Estimated BMR method (§5.3) |
-| `bmr.windowDays` | 21 | Window for Estimated BMR |
-| `bmr.kcalPerKg` | 7700 | Energy per kg of change in trend weight |
-| `bmr.minCoverage` | 0.7 | Coverage needed to fully trust the observed value |
+| `bmr.method` | `evidence` | Estimated BMR method (§5.3): `evidence` reads the weight change from the weigh-ins and moves the figure by how much data stands behind it; `windowed` is the earlier method, which reads it from trend weight |
+| `bmr.windowDays` | 21 | How many days Estimated BMR looks back over for weigh-ins (7 to 90). More days pin a weight change tighter, so the figure firms up sooner |
+| `bmr.kcalPerKg` | 7700 | Energy per kg of weight change |
+| `bmr.weighInSwingPct` | 0.5 | How far a weigh-in swings from day to day with water and food, as a percentage of the weight. Sets how loosely weigh-ins a few days apart pin a weight change (`evidence`) |
+| `bmr.daySwingPct` | 25 | How far one day's eating, less its activity, usually sits from the usual, as a percentage of resting burn. Sets how loosely a few logged days stand for the days between weigh-ins that weren't logged (`evidence`) |
+| `bmr.fastestChangePct` | 1 | About the fastest body fat changes a weight, as a percentage of it a week (0.25 to 5). Weigh-ins that move faster are part water, so those days count for less, and a weigh-in that far out of line with the ones either side is left out (`evidence`) |
+| `bmr.driftPerWeek` | 40 | How far resting burn itself may drift in a week, kcal. Higher lets new data move the figure sooner (`evidence`) |
+| `bmr.startSpreadPct` | 15 | How far off the starting figure may be, as a percentage of it. Higher lets the first weeks of data move the figure further (`evidence`) |
+| `bmr.minCoverage` | 0.7 | Coverage needed to fully trust the observed value (`windowed`) |
 | `bmr.weightEstimated` | 1.0 | Weight given to estimated days |
-| `bmr.weightReconstructed` | 0.5 | Weight given to reconstructed days |
-| `bmr.smoothingBeta` | 0.15 | Smoothing for Estimated BMR |
+| `bmr.weightReconstructed` | 0.5 | Weight given to reconstructed days (`windowed`; `evidence` never counts them) |
+| `bmr.smoothingBeta` | 0.15 | Smoothing for Estimated BMR (`windowed`) |
 | `bmr.startKcal` | (unset) | Your starting BMR estimate, e.g. 2200, also drawn as the Start BMR line |
 | `bmr.priorFactor` | 1.0 | Multiplier on Mifflin–St Jeor when no starting estimate is set |
 | `bmr.bandLow` / `bmr.bandHigh` | 0.75 / 1.35 | Plausible band relative to the starting estimate (an estimate outside is flagged, not clamped) |
-| `bmr.holdToBand` | true | Hold a day's observed value to the plausible band before it's blended in (§5.3) |
+| `bmr.holdToBand` | true | Make a sum that's far out count for less, so one odd week can't drag the figure away (§5.3): under `evidence` its share is cut the further out it is; under `windowed` it's held to the plausible band's edge |
 | `energy.smoothingDays` | 14 | Window for the smoothed deficit |
 | `training.e1rmMaxReps` | 12 | Highest rep count used for estimated one-rep max |
 | `training.progression` | `doubleProgression` | Method for suggested next-set weights (§5.6) |

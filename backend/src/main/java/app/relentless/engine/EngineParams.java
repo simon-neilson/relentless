@@ -16,8 +16,18 @@ import java.util.Map;
  *     well away from it on one side; 0 is off
  * @param trendRestartPct how far away, as a percentage of the trend, counts as well away
  * @param bmrStartKcal the starting BMR estimate, or null when unset (Mifflin–St Jeor is used)
- * @param bmrHoldToBand hold an observed value outside the plausible band to the band's edge before
- *     it's blended in (SPEC §5.3)
+ * @param bmrHoldToBand hold a sum that's far out before it's counted (SPEC §5.3): {@code evidence}
+ *     holds it within three of its own standard deviations of the figure, {@code windowed} to the
+ *     plausible band's edge
+ * @param bmrWeighInSwingPct how far a weigh-in swings from day to day with water and food, as a
+ *     percentage of weight: what makes a weight change read from few weigh-ins uncertain
+ * @param bmrDriftPerWeek how far resting burn itself may drift in a week, kcal: what lets an old
+ *     figure loosen so new data can move it
+ * @param bmrStartSpreadPct how far off the starting figure may be, as a percentage of it
+ * @param bmrDaySwingPct how far one day's eating, less its activity, sits from the usual, as a
+ *     percentage of the resting burn: what makes a sum read from few logged days uncertain
+ * @param bmrFastestChangePct about the fastest a body's weight really changes, as a percentage of
+ *     it a week: a change faster than this is part water, which a sum would read as resting burn
  */
 public record EngineParams(
         int dayCutoffHour,
@@ -39,6 +49,11 @@ public record EngineParams(
         double bmrBandLow,
         double bmrBandHigh,
         boolean bmrHoldToBand,
+        double bmrWeighInSwingPct,
+        double bmrDriftPerWeek,
+        double bmrStartSpreadPct,
+        double bmrDaySwingPct,
+        double bmrFastestChangePct,
         int energySmoothingDays,
         ActiveKcalSource activeKcalSource,
         double kcalPerStepPerKg,
@@ -65,6 +80,11 @@ public record EngineParams(
             "bmr.bandLow",
             "bmr.bandHigh",
             "bmr.holdToBand",
+            "bmr.weighInSwingPct",
+            "bmr.driftPerWeek",
+            "bmr.startSpreadPct",
+            "bmr.daySwingPct",
+            "bmr.fastestChangePct",
             "energy.smoothingDays",
             "activity.activeKcalSource",
             "activity.kcalPerStepPerKg",
@@ -79,6 +99,14 @@ public record EngineParams(
         }
         if (trendRestartGapDays < 0 || trendRestartReadings < 0 || trendRestartPct < 0) {
             throw new IllegalArgumentException("The trend's restart settings can't be negative");
+        }
+        if (bmrWeighInSwingPct <= 0 || bmrDriftPerWeek < 0 || bmrStartSpreadPct <= 0 || bmrDaySwingPct < 0) {
+            throw new IllegalArgumentException(
+                    "bmr.weighInSwingPct and bmr.startSpreadPct must be above zero, and bmr.driftPerWeek and"
+                            + " bmr.daySwingPct can't be negative");
+        }
+        if (bmrFastestChangePct <= 0) {
+            throw new IllegalArgumentException("bmr.fastestChangePct must be above zero");
         }
     }
 
@@ -113,6 +141,11 @@ public record EngineParams(
                 number(values, "bmr.bandLow"),
                 number(values, "bmr.bandHigh"),
                 bool(values, "bmr.holdToBand"),
+                number(values, "bmr.weighInSwingPct"),
+                number(values, "bmr.driftPerWeek"),
+                number(values, "bmr.startSpreadPct"),
+                number(values, "bmr.daySwingPct"),
+                number(values, "bmr.fastestChangePct"),
                 integer(values, "energy.smoothingDays"),
                 ActiveKcalSource.fromSetting(text(values, "activity.activeKcalSource")),
                 number(values, "activity.kcalPerStepPerKg"),
@@ -141,6 +174,11 @@ public record EngineParams(
         map.put("bmr.bandLow", bmrBandLow);
         map.put("bmr.bandHigh", bmrBandHigh);
         map.put("bmr.holdToBand", bmrHoldToBand);
+        map.put("bmr.weighInSwingPct", bmrWeighInSwingPct);
+        map.put("bmr.driftPerWeek", bmrDriftPerWeek);
+        map.put("bmr.startSpreadPct", bmrStartSpreadPct);
+        map.put("bmr.daySwingPct", bmrDaySwingPct);
+        map.put("bmr.fastestChangePct", bmrFastestChangePct);
         map.put("energy.smoothingDays", energySmoothingDays);
         map.put("activity.activeKcalSource", activeKcalSource.setting());
         map.put("activity.kcalPerStepPerKg", kcalPerStepPerKg);

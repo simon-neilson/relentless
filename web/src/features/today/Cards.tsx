@@ -426,9 +426,13 @@ export function EnergyCard({ day, share, holding }: EnergyProps) {
   const bmrSoFar = fullBmr == null ? null : fullBmr * share;
   const fraction = intake == null || out == null || out <= 0 ? 0 : intake / out;
 
+  // How far it can be leaned on, in the words its working uses (SPEC §5.3). The earlier method has
+  // no such tiers, so it says what it's leaning on.
   let bmrNote: string | null = null;
   if (bmr?.lowConfidence) bmrNote = 'Low confidence';
-  else if (bmr?.leaningOnPrior) bmrNote = 'Leaning on your starting estimate';
+  else if (bmr?.confidence === 'STARTING') bmrNote = 'Starting figure';
+  else if (bmr?.confidence === 'EARLY') bmrNote = 'Early read';
+  else if (bmr?.confidence == null && bmr?.leaningOnPrior) bmrNote = 'Leaning on your starting estimate';
   if (share < 1 && fullBmr != null) {
     const ofDay = `so far, of ${whole(fullBmr)} today`;
     bmrNote = bmrNote ? `${ofDay} · ${bmrNote}` : ofDay;

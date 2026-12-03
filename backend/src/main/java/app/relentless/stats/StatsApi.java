@@ -105,13 +105,49 @@ public final class StatsApi {
             @Schema(nullable = true) LocalDate restartedOn,
             FigureConfidence confidence) {}
 
-    /** Estimated BMR on a day, with the flags Show the working explains. */
+    /**
+     * Estimated BMR on a day, with the flags Show the working explains.
+     *
+     * @param lowConfidence the figure is outside the expected range around the starting figure
+     * @param leaningOnPrior the figure rests on the starting figure rather than on data
+     * @param confidence how much the figure can be leaned on; null for a method that doesn't say, or
+     *     with no figure
+     * @param plusMinus how far out the figure may be, kcal, to the nearest 10; null likewise
+     */
     public record BmrView(
             @Schema(nullable = true) Double value,
             boolean lowConfidence,
             boolean leaningOnPrior,
             double coverage,
-            @Schema(nullable = true) Double startingEstimate) {}
+            @Schema(nullable = true) Double startingEstimate,
+            @Schema(nullable = true) BmrConfidence confidence,
+            @Schema(nullable = true) Double plusMinus) {}
+
+    /** How much a resting burn figure can be leaned on (SPEC §5.3), from how tightly its data pins it. */
+    public enum BmrConfidence {
+        /** No sum has counted yet: it's the starting figure. */
+        STARTING("Starting figure"),
+        /** Data is moving it and it's still loosely pinned. */
+        EARLY("Early read"),
+        /** Pinned by the data. */
+        FIRM("Firm");
+
+        private final String label;
+
+        BmrConfidence(String label) {
+            this.label = label;
+        }
+
+        /** The words the app shows for it. */
+        public String label() {
+            return label;
+        }
+
+        /** The engine's confidence as the API gives it; null for null. */
+        public static BmrConfidence of(app.relentless.engine.BmrPoint.Confidence confidence) {
+            return confidence == null ? null : valueOf(confidence.name());
+        }
+    }
 
     /**
      * A measurement as Today shows it.
@@ -181,6 +217,8 @@ public final class StatsApi {
      *
      * @param logged the day's intake is complete, so it counts towards the energy figures
      * @param bmr Estimated BMR (smoothed)
+     * @param bmrConfidence how much that day's Estimated BMR can be leaned on; null for a method that
+     *     doesn't say, or with no figure
      */
     public record ChartDay(
             LocalDate date,
@@ -196,6 +234,7 @@ public final class StatsApi {
             @Schema(nullable = true) Double bmr,
             boolean bmrLowConfidence,
             boolean bmrLeaningOnPrior,
+            @Schema(nullable = true) BmrConfidence bmrConfidence,
             boolean weightNewLow,
             boolean waistNewLow) {}
 

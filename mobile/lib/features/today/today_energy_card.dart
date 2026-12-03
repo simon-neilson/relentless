@@ -10,6 +10,7 @@ import '../../ui/energy_ring.dart';
 import '../../ui/glass_card.dart';
 import '../../ui/stat_line.dart';
 import '../stats/balance_words.dart';
+import '../stats/bmr_confidence.dart';
 import '../stats/show_working.dart';
 import '../stats/stats_format.dart';
 import 'holding_steady.dart';
@@ -153,7 +154,7 @@ String balanceSpoken(
 }
 
 /// The note under Estimated BMR, and whether it's a warning: low confidence,
-/// leaning on the starting estimate, and on an open day the whole day's figure.
+/// how far it can be leaned on, and on an open day the whole day's figure.
 (String?, bool) bmrNote(
   AppLocalizations l10n,
   BmrView? bmr,
@@ -164,8 +165,12 @@ String balanceSpoken(
   if (bmr?.lowConfidence ?? false) {
     note = l10n.bmrLowConfidence;
     warning = true;
-  } else if (bmr?.leaningOnPrior ?? false) {
-    note = l10n.bmrLeaningOnStart;
+  } else {
+    note = bmrConfidenceNote(
+      l10n,
+      confidence: bmr?.confidence?.value,
+      leaningOnPrior: bmr?.leaningOnPrior ?? false,
+    );
   }
   if (figures.share < 1 && figures.fullBmr != null) {
     final ofDay = l10n.bmrOfDay(StatsFormat.whole(figures.fullBmr));

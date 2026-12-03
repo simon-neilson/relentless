@@ -135,36 +135,37 @@ class WorkingPanel extends ConsumerWidget {
     AppLocalizations l10n,
     Explanation e,
   ) {
-    final pictures = e.bmr != null;
+    final bmr = e.bmr;
+    final pictures = bmr != null;
     return [
       Semantics(
         header: true,
         child: Text(e.label ?? '', style: TokenText.title),
       ),
       const SizedBox(height: TokenSpace.s4),
-      Text.rich(
-        TextSpan(
-          text: StatsFormat.inUnit(e.value, e.unit),
-          children: [
-            if (e.unit != null)
-              TextSpan(
-                text: ' ${pictures ? l10n.workingPerDay : e.unit}',
-                style: TokenText.caption.copyWith(color: TokenColors.textMuted),
-              ),
-          ],
+      if (pictures && e.value == null)
+        Text(l10n.workingNoFigure, style: TokenText.displayL)
+      else
+        Text.rich(
+          TextSpan(
+            text: StatsFormat.inUnit(e.value, e.unit),
+            children: [
+              if (e.unit != null)
+                TextSpan(
+                  text: ' ${pictures ? l10n.workingPerDay : e.unit}',
+                  style: TokenText.caption.copyWith(
+                    color: TokenColors.textMuted,
+                  ),
+                ),
+            ],
+          ),
+          style: TokenText.displayXL,
         ),
-        style: TokenText.displayXL,
-      ),
-      // Resting burn is shown as pictures (FR-TRD-06): the sum, what's driving
-      // it, how it got to today's figure and the last 4 weeks. Its notes and
-      // paragraph move into How it's worked out.
+      // Resting burn leads with the answer (FR-TRD-06): how sure it is, why in
+      // two lines, the one thing to do and the equation it's solved from. Its
+      // pictures and notes are a tap away, in See the full working.
       if (pictures) ...[
-        const SizedBox(height: TokenSpace.s4),
-        Text(
-          l10n.workingBmrLead,
-          style: TokenText.bodyS.copyWith(color: TokenColors.textMuted),
-        ),
-        const SizedBox(height: TokenSpace.s14),
+        const SizedBox(height: TokenSpace.s8),
         BmrWorkingView(explanation: e),
         const SizedBox(height: TokenLayout.cardGap),
         CoachSuggestionsCard(figure: e.figure ?? query.figure, date: e.date),
@@ -180,12 +181,12 @@ class WorkingPanel extends ConsumerWidget {
         ],
         for (final note in e.notes ?? const <String>[]) ...[
           const SizedBox(height: TokenSpace.s10),
-          _Note(note),
+          WorkingNote(note),
         ],
       ] else ...[
         for (final note in e.notes ?? const <String>[]) ...[
           const SizedBox(height: TokenSpace.s10),
-          _Note(note),
+          WorkingNote(note),
         ],
         // In layers (app review, recommendation 16): one plain sentence, then
         // the numbers that went in, then how it's worked out for anyone who
@@ -208,9 +209,7 @@ class WorkingPanel extends ConsumerWidget {
           _Row(
             leading: '',
             title: step.label ?? '',
-            trailing: step.value == null
-                ? StatsFormat.missing
-                : '${StatsFormat.twoDp(step.value)}${step.unit == null ? '' : ' ${step.unit}'}',
+            trailing: _stepValue(step.value, step.unit),
           ),
       ],
       const SizedBox(height: TokenSpace.s12),
@@ -221,19 +220,28 @@ class WorkingPanel extends ConsumerWidget {
           tilePadding: EdgeInsets.zero,
           childrenPadding: EdgeInsets.zero,
           expandedCrossAxisAlignment: CrossAxisAlignment.start,
-          title: Text(l10n.workingHow, style: TokenText.bodyS),
+          title: Text(
+            pictures ? l10n.workingFull : l10n.workingHow,
+            style: TokenText.bodyS,
+          ),
           trailing: const Icon(
             LucideIcons.chevronDown,
             size: 18,
             color: TokenColors.textMuted,
           ),
           children: [
-            if (pictures)
-              for (final note in e.notes ?? const <String>[]) ...[
-                const SizedBox(height: TokenSpace.s10),
-                _Note(note),
-              ],
-            if (pictures || e.picture != null) ...[
+            if (bmr != null) ...[
+              const SizedBox(height: TokenSpace.s4),
+              BmrFullWorking(explanation: e),
+              // What's already said, above the fold or with the picture of
+              // the days, isn't said again.
+              for (final note in e.notes ?? const <String>[])
+                if (!(bmr.weighInNotes ?? const <String>[]).contains(note) &&
+                    !(bmr.dayNotes ?? const <String>[]).contains(note)) ...[
+                  const SizedBox(height: TokenSpace.s10),
+                  WorkingNote(note),
+                ],
+            ] else if (e.picture != null) ...[
               const SizedBox(height: TokenSpace.s14),
               Text(e.summary ?? '', style: TokenText.bodyS),
             ],
@@ -242,6 +250,16 @@ class WorkingPanel extends ConsumerWidget {
         ),
       ),
     ];
+  }
+
+  /// A number in the working, as the lines above it show it: whole kcal, and
+  /// anything else without places it doesn't need.
+  static String _stepValue(num? value, String? unit) {
+    if (value == null) return StatsFormat.missing;
+    final text = unit == 'kcal'
+        ? StatsFormat.whole(value)
+        : StatsFormat.tidy(value);
+    return unit == null ? text : '$text $unit';
   }
 
   /// How the figure is worked out: the formula with the user's numbers, the
@@ -259,6 +277,11 @@ class WorkingPanel extends ConsumerWidget {
         SectionLabel(l10n.workingWithYourNumbers),
         const SizedBox(height: TokenSpace.s8),
         _Code(e.worked ?? ''),
+        const SizedBox(height: TokenSpace.s8),
+        Text(
+          l10n.workingRounded,
+          style: TokenText.caption.copyWith(color: TokenColors.textMuted),
+        ),
       ],
       const SizedBox(height: TokenSpace.s20),
       SectionLabel(l10n.workingWindow),
@@ -272,14 +295,21 @@ class WorkingPanel extends ConsumerWidget {
           ),
           style: TokenText.bodyS,
         ),
-      const SizedBox(height: TokenSpace.s4),
-      Text(
-        l10n.workingCoverage(StatsFormat.percent(e.coverage), e.daysUsed ?? 0),
-        style: TokenText.bodyS.copyWith(color: TokenColors.textMuted),
-      ),
-      if (e.provenanceMix case final Mix mix) ...[
-        const SizedBox(height: TokenSpace.s8),
-        ProvenanceBar(mix: mix),
+      // Resting burn's picture of its days says how many counted, so it isn't
+      // said again here.
+      if (e.bmr == null) ...[
+        const SizedBox(height: TokenSpace.s4),
+        Text(
+          l10n.workingCoverage(
+            StatsFormat.percent(e.coverage),
+            e.daysUsed ?? 0,
+          ),
+          style: TokenText.bodyS.copyWith(color: TokenColors.textMuted),
+        ),
+        if (e.provenanceMix case final Mix mix) ...[
+          const SizedBox(height: TokenSpace.s8),
+          ProvenanceBar(mix: mix),
+        ],
       ],
       if ((e.steps ?? const []).isNotEmpty) ...[
         const SizedBox(height: TokenSpace.s20),
@@ -289,9 +319,7 @@ class WorkingPanel extends ConsumerWidget {
           _Row(
             leading: step.symbol ?? '',
             title: step.label ?? '',
-            trailing: step.value == null
-                ? StatsFormat.missing
-                : '${StatsFormat.twoDp(step.value)}${step.unit == null ? '' : ' ${step.unit}'}',
+            trailing: _stepValue(step.value, step.unit),
           ),
       ],
       if ((e.inputs ?? const []).isNotEmpty) ...[
@@ -376,43 +404,6 @@ class ProvenanceBar extends StatelessWidget {
           style: TokenText.caption.copyWith(color: TokenColors.textMuted),
         ),
       ],
-    );
-  }
-}
-
-class _Note extends StatelessWidget {
-  const _Note(this.text);
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    final warning =
-        text.startsWith('Low confidence') ||
-        text.startsWith("Can't be trusted");
-    return Container(
-      padding: const EdgeInsets.all(TokenSpace.s12),
-      decoration: BoxDecoration(
-        color: TokenColors.surfacePill,
-        borderRadius: BorderRadius.circular(TokenRadius.tile),
-        border: Border.all(
-          color: warning ? TokenColors.statusWarning : TokenColors.borderGlass,
-        ),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(
-            warning ? LucideIcons.triangleAlert : LucideIcons.info,
-            size: 18,
-            color: warning
-                ? TokenColors.statusWarning
-                : TokenColors.accentLight,
-          ),
-          const SizedBox(width: TokenSpace.s10),
-          Expanded(child: Text(text, style: TokenText.bodyS)),
-        ],
-      ),
     );
   }
 }

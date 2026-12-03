@@ -10,6 +10,7 @@ import '../../theme/tokens.g.dart';
 import '../../ui/bottom_insets.dart';
 import '../../ui/glass_card.dart';
 import '../../ui/screen_background.dart';
+import '../../ui/section_label.dart';
 import '../coaching/live_run.dart';
 import 'bmr_working.dart';
 import 'show_working.dart';
@@ -270,10 +271,18 @@ class _FigureHeader extends StatelessWidget {
             ),
             style: TokenText.title,
           ),
+          // As on the sheet: how sure the figure is, then the sum behind it,
+          // named as the days it's an average of.
+          if (b != null) ...[
+            const SizedBox(height: TokenSpace.s4),
+            BmrConfidenceLine(b: b),
+          ],
           const SizedBox(height: TokenSpace.s12),
-          if (b != null && b.observed != null)
-            BmrEquation(b: b)
-          else
+          if (b != null && b.observed != null) ...[
+            SectionLabel(BmrEquation.heading(l10n, b)),
+            const SizedBox(height: TokenSpace.s8),
+            BmrEquation(b: b),
+          ] else
             Text(
               e.summary ?? '',
               style: TokenText.bodyS.copyWith(color: TokenColors.textMuted),

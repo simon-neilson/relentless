@@ -334,7 +334,8 @@ void main() {
     expect(bmrShareAt(day, DateTime(2026, 6, 16, 1)), 1);
   });
 
-  testWidgets('resting burn shows its working as pictures', (tester) async {
+  testWidgets('resting burn opens its working: the answer first, the sums a '
+      'tap away', (tester) async {
     await pumpToday(tester);
 
     await tester.tap(find.text('Resting burn'));
@@ -342,36 +343,40 @@ void main() {
 
     expect(find.byType(WorkingPanel), findsOneWidget);
     expect(find.text('SHOW THE WORKING'), findsOneWidget);
-    // The sum first, in plain words (FR-TRD-06).
+    // The answer first (FR-TRD-06): the figure, how sure it is, and why.
+    expect(find.text('1,812 kcal a day', findRichText: true), findsOneWidget);
+    expect(find.text('Early read'), findsOneWidget);
+    expect(find.text('give or take 270'), findsOneWidget);
     expect(
-      find.text("THIS WEEK'S SUM · A DAY, LOOKING BACK 7 DAYS"),
+      find.textContaining('Your 4 weigh-ins span only 6 days'),
       findsOneWidget,
     );
-    expect(find.text('stored as weight'), findsOneWidget);
-    expect(find.text('Looks back 7 days'), findsOneWidget);
-    expect(find.text('7 days (yours)'), findsOneWidget);
-    expect(find.text('Weight rose 1.29 kg'), findsOneWidget);
-    expect(find.text('Likely water'), findsOneWidget);
-    expect(find.text('6 of 7 days logged'), findsOneWidget);
-    expect(find.text('FROM 241 TO TODAY\'S 1,630'), findsOneWidget);
-    // No engine words, and the notes and formula are a layer down.
+    // No engine words, and the formula is a layer down.
     expect(find.textContaining('window'), findsNothing);
-    expect(find.text('Your numbers'.toUpperCase()), findsNothing);
-    expect(find.textContaining("Can't be trusted this week"), findsNothing);
+    expect(find.text('FORMULA'), findsNothing);
+    final sheet = find
+        .descendant(
+          of: find.byType(WorkingPanel),
+          matching: find.byType(Scrollable),
+        )
+        .first;
     await tester.scrollUntilVisible(
-      find.text("How it's worked out"),
+      find.text('See the full working'),
       300,
-      scrollable: find
-          .descendant(
-            of: find.byType(WorkingPanel),
-            matching: find.byType(Scrollable),
-          )
-          .first,
+      scrollable: sheet,
     );
-    await tester.tap(find.text("How it's worked out"));
+    await centre(tester, find.text('See the full working'));
+    await tester.tap(find.text('See the full working'));
     await tester.settle();
-    expect(find.textContaining("Can't be trusted this week"), findsOneWidget);
-    expect(find.textContaining('B_raw = 0.34 × 1,030'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('FORMULA'),
+      300,
+      scrollable: sheet,
+    );
+    expect(
+      find.textContaining('these days = 2,600 − 500 − 154 = 1,946'),
+      findsOneWidget,
+    );
   });
 
   testWidgets(
@@ -399,7 +404,7 @@ void main() {
       await tester.settle();
       expect(find.text('Days it looks back'), findsOneWidget);
       expect(find.text('7 days → 21 days'), findsOneWidget);
-      expect(find.text("Today's figure: 1,630 → 1,880"), findsOneWidget);
+      expect(find.text("Today's figure: 1,812 → 1,740"), findsOneWidget);
       expect(
         find.text(
           'Two of the days it looks back over were logged only in part.',
@@ -415,7 +420,7 @@ void main() {
         find.text('7 days → 21 days · suggested by your coach'),
         findsOneWidget,
       );
-      expect(find.text('Calories left today: 250 kcal more'), findsOneWidget);
+      expect(find.text('Calories left today: 72 kcal less'), findsOneWidget);
       expect(find.text('PAST DAYS, RECALCULATED'), findsOneWidget);
       final preview = backend.sentTo('POST /api/v1/calc-profiles/preview').last;
       expect((preview.body! as Map)['figure'], 'bmr.estimate');
@@ -472,7 +477,7 @@ void main() {
       final asked = backend.sentTo('POST /api/v1/stats/working/questions');
       expect(asked.single.options.data, {
         'figure': 'bmr.estimate',
-        'date': '2026-08-08',
+        'date': '2026-06-30',
         'question': 'What would make it steadier?',
         'followUpOf': null,
       });

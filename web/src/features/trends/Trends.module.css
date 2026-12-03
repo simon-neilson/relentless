@@ -404,6 +404,11 @@
   border-bottom: 1px solid var(--color-border-glass);
 }
 
+.steps td {
+  padding-left: 8px;
+  white-space: nowrap;
+}
+
 .notes {
   margin: 0;
   padding-left: 18px;

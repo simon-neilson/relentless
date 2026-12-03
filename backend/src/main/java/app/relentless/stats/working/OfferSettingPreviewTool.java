@@ -87,11 +87,15 @@ class OfferSettingPreviewTool implements CoachTool {
         String figure = text(input, "figure");
         String key = text(input, "setting");
         JsonNode value = input == null ? null : input.get("value");
-        Optional<CalculationCards.Card> card =
-                figure == null || figure.equals("aggregate") ? Optional.empty() : cards.find(figure);
-        if (card.isEmpty()) {
+        if (figure == null || figure.equals("aggregate") || cards.find(figure).isEmpty()) {
             return error("There's no working sheet for that figure.");
         }
+        Map<String, Object> settings = transactions.execute(status -> {
+            rowLevelSecurity.bindUser(call.userId());
+            return loader.load(call.userId()).params().asSettings();
+        });
+        // The card for the method in use: a setting another method reads would change nothing.
+        Optional<CalculationCards.Card> card = cards.find(figure, settings);
         if (key == null || !card.get().settings().contains(key)) {
             return error("That figure doesn't use that setting. It uses "
                     + String.join(", ", card.get().settings()) + ".");
@@ -105,10 +109,7 @@ class OfferSettingPreviewTool implements CoachTool {
             return error(problem.get() + " Allowed: " + WorkingSuggestionsService.range(definition) + ".");
         }
         Object plain = WorkingSuggestionsService.plain(value);
-        Object current = transactions.execute(status -> {
-            rowLevelSecurity.bindUser(call.userId());
-            return loader.load(call.userId()).params().asSettings().get(key);
-        });
+        Object current = settings.get(key);
         if (WorkingSuggestionsService.same(plain, current)) {
             return error("That's the setting's value now.");
         }

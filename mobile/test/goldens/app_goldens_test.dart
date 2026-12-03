@@ -183,7 +183,7 @@ void main() {
     );
   });
 
-  testWidgets('show the working, Estimated BMR', skip: skipGoldens, (
+  testWidgets('show the working, resting burn', skip: skipGoldens, (
     tester,
   ) async {
     tester.usePhoneScreen();
@@ -201,7 +201,7 @@ void main() {
   });
 
   testWidgets(
-    'show the working, resting burn as pictures, whole sheet',
+    'show the working, resting burn, whole sheet',
     skip: skipGoldens,
     (tester) async {
       // A tall screen, so the whole sheet shows in one image (FR-TRD-06).
@@ -299,11 +299,12 @@ void main() {
             task: 'working_ask',
             question: 'What would make it steadier?',
             body:
-                'It looks back only 7 days {{stat:s1}}, so one jump in your '
-                'smoothed weight moves it a lot. Looking back 3 weeks would '
-                'spread that jump over more days.\n\n'
-                "> It can't tell water from fat, so it can't say how much of "
-                'that jump was water.\n\n'
+                'It looks back only 7 days {{stat:s1}}, and 4 weigh-ins over 6 '
+                "days can't pin a weight change: a day's swing is as big as "
+                'the change itself. Looking back 3 weeks would bring in more '
+                'weigh-ins and narrow it.\n\n'
+                "> It can't tell water from fat, so a few days of weigh-ins "
+                'can read high or low.\n\n'
                 '{{preview:bmr.windowDays=21|Days it looks back|7}}',
           ),
         ),

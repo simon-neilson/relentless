@@ -168,5 +168,7 @@ describe('preview markers', () => {
     expect(screen.queryByText(/preview:/)).not.toBeInTheDocument();
     expect(settingValueText('trend.weightAlpha', 0.1)).toBe('10%');
     expect(settingValueText('bmr.holdToBand', true)).toBe('On');
+    expect(settingValueText('bmr.weighInSwingPct', 0.5)).toBe('0.5%');
+    expect(settingValueText('bmr.fastestChangePct', 1)).toBe('1%');
   });
 });

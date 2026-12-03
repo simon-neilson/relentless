@@ -6154,40 +6154,61 @@ export interface components {
             estimate?: number | null;
             held?: boolean;
             /** Format: double */
-            observed?: number | null;
-            /** Format: double */
-            raw?: number | null;
+            plusMinus?: number | null;
         };
         BmrLookBack: {
+            confidenceLabel?: string | null;
             /** Format: int32 */
             days?: number;
             /** Format: double */
             estimate?: number | null;
             /** Format: double */
-            stored?: number | null;
+            plusMinus?: number | null;
             /** Format: double */
             sum?: number | null;
+            /** Format: double */
+            sumPlusMinus?: number | null;
             yours?: boolean;
         };
         BmrView: {
+            /** @enum {string|null} */
+            confidence?: "STARTING" | "EARLY" | "FIRM" | null;
             /** Format: double */
             coverage?: number;
             leaningOnPrior?: boolean;
             lowConfidence?: boolean;
             /** Format: double */
+            plusMinus?: number | null;
+            /** Format: double */
             startingEstimate?: number | null;
             /** Format: double */
             value?: number | null;
+        };
+        BmrWeighIn: {
+            /** Format: date */
+            date?: string;
+            /** Format: double */
+            kg?: number;
         };
         BmrWorking: {
             /** Format: double */
             bandHigh?: number | null;
             /** Format: double */
             bandLow?: number | null;
+            /** @enum {string|null} */
+            confidence?: "STARTING" | "EARLY" | "FIRM" | null;
+            confidenceLabel?: string | null;
             /** Format: double */
             coverage?: number;
+            dayNotes?: string[];
+            /** Format: int32 */
+            daysFilledLater?: number;
+            /** Format: int32 */
+            daysLogged?: number;
             /** Format: double */
             estimate?: number | null;
+            flag?: string | null;
+            fromWeighIns?: boolean;
             gap?: string | null;
             held?: boolean;
             history?: components["schemas"]["BmrHistoryDay"][];
@@ -6195,38 +6216,54 @@ export interface components {
             impliedBalance?: number | null;
             /** Format: int32 */
             kcalPerKg?: number;
-            /** Format: double */
-            lambda?: number;
             lookBack?: components["schemas"]["BmrLookBack"][];
+            loose?: boolean;
+            marginNote?: string | null;
             /** Format: double */
             meanActive?: number | null;
             /** Format: double */
             meanIntake?: number | null;
+            method?: string;
             /** Format: double */
             minCoverage?: number;
             /** Format: double */
+            moved?: number;
+            next?: string;
+            /** Format: double */
             observed?: number | null;
             /** Format: double */
+            observedPlusMinus?: number | null;
+            /** Format: double */
             observedUsed?: number | null;
+            /** Format: int32 */
+            periodDays?: number | null;
+            /** Format: date */
+            periodFrom?: string | null;
+            /** Format: date */
+            periodTo?: string | null;
+            /** Format: double */
+            plusMinus?: number | null;
             /** Format: double */
             previous?: number | null;
+            /** Format: double */
+            previousPlusMinus?: number | null;
             /** Format: double */
             prior?: number | null;
             priorFromProfile?: boolean;
             /** Format: double */
             raw?: number | null;
+            smoothedOff?: boolean;
+            weighInNotes?: string[];
+            weighInToCheck?: components["schemas"]["BmrWeighIn"];
+            weighIns?: components["schemas"]["BmrWeighIn"][];
+            weighInsLeftOut?: components["schemas"]["BmrWeighIn"][];
             /** Format: double */
-            smoothingBeta?: number;
+            weightChange?: number | null;
             /** Format: double */
-            trendChange?: number | null;
+            weightEnd?: number | null;
             /** Format: double */
-            trendEnd?: number | null;
-            /** Format: date */
-            trendFrom?: string | null;
-            /** Format: int32 */
-            trendSpanDays?: number | null;
-            /** Format: double */
-            trendStart?: number | null;
+            weightStart?: number | null;
+            why?: string[];
         };
         BodyMapShade: {
             /** Format: double */
@@ -6586,6 +6623,8 @@ export interface components {
             balanceSmoothed?: number | null;
             /** Format: double */
             bmr?: number | null;
+            /** @enum {string|null} */
+            bmrConfidence?: "STARTING" | "EARLY" | "FIRM" | null;
             bmrLeaningOnPrior?: boolean;
             bmrLowConfidence?: boolean;
             /** Format: date */
