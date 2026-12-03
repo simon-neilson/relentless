@@ -185,8 +185,11 @@ class TodayScreen extends ConsumerWidget {
       ?goalsCard,
       // What's waiting on an answer, under Your goals (FR-TRD-16).
       if (goalsLayout && !isPast) ToCheckCard(date: date),
-      // Dates from your calendars, never sessions (FR-SRC-08).
-      if (!isPast) const ComingUpCard(),
+      // Dates from your calendars, never sessions (FR-SRC-08). Only there
+      // when something is coming up, so it adds no gap otherwise.
+      if (!isPast &&
+          (ref.watch(comingUpProvider).value?.items?.isNotEmpty ?? false))
+        const ComingUpCard(),
       for (final key in cards)
         ...switch (key) {
           'energy' => [
