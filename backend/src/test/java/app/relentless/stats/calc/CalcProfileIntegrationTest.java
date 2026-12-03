@@ -27,7 +27,7 @@ class CalcProfileIntegrationTest extends IntegrationTest {
 
         JsonNode response = get(user, "/api/v1/calc-profiles");
 
-        assertThat(response.get("settings")).hasSize(20);
+        assertThat(response.get("settings")).hasSize(23);
         for (JsonNode setting : response.get("settings")) {
             assertThat(setting.get("description").stringValue())
                     .as(setting.get("key").stringValue())
