@@ -107,6 +107,18 @@ jobs:
       - name: Coverage gate
         run: python3 ../tool/coverage_gate.py target/site/jacoco/jacoco.csv
 
+      # Recordings made from an older prompt, model or tools (TEST-STRATEGY §4.3): a warning, not a
+      # failure, because they still test the plumbing. Re-record them when the prompt is evaluated.
+      - name: Stale recordings
+        if: ${{ !cancelled() }}
+        run: |
+          if [ -f target/recordings/staleness.md ]; then
+            cat target/recordings/staleness.md >> "$GITHUB_STEP_SUMMARY"
+            echo "::warning title=Stale recordings::$(grep -c '^- ' target/recordings/staleness.md) recordings were made from an older prompt or tools. See the job summary."
+          else
+            echo "Every recording replayed matches the current prompts and tools."
+          fi
+
       - name: Keep test reports
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

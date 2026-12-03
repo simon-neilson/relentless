@@ -31,6 +31,7 @@ public class UsageLedger {
     private final RowLevelSecurity rowLevelSecurity;
     private final AiFunctions functions;
     private final Clock clock;
+    private final RunSpendCap cap;
 
     public UsageLedger(
             UsageLedgerRepository entries,
@@ -38,13 +39,15 @@ public class UsageLedger {
             ModelCatalogue models,
             RowLevelSecurity rowLevelSecurity,
             AiFunctions functions,
-            Clock clock) {
+            Clock clock,
+            RunSpendCap cap) {
         this.entries = entries;
         this.reuses = reuses;
         this.models = models;
         this.rowLevelSecurity = rowLevelSecurity;
         this.functions = functions;
         this.clock = clock;
+        this.cap = cap;
     }
 
     /**
@@ -57,6 +60,7 @@ public class UsageLedger {
         BigDecimal cost = costAud(record);
         entries.save(
                 new UsageLedgerEntry(UUID.randomUUID(), record, functions.of(record.task()), cost, clock.instant()));
+        cap.add(cost);
         return cost;
     }
 
