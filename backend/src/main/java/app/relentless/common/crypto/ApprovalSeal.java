@@ -67,7 +67,8 @@ public final class ApprovalSeal {
     }
 
     /** Opens what {@link #seal} made, with the raw 32-byte X25519 private key: as the app does. */
-    public static byte[] open(byte[] recipientPrivate, byte[] recipientPublic, byte[] sealed) throws GeneralSecurityException {
+    public static byte[] open(byte[] recipientPrivate, byte[] recipientPublic, byte[] sealed)
+            throws GeneralSecurityException {
         byte[] ephemeralPublic = Arrays.copyOfRange(sealed, 0, KEY_BYTES);
         KeyAgreement agreement = KeyAgreement.getInstance("X25519");
         agreement.init(KeyFactory.getInstance("X25519")

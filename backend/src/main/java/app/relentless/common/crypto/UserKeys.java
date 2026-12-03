@@ -100,7 +100,8 @@ public class UserKeys {
         byte[] secret = new byte[32];
         random.nextBytes(secret);
         CopyView copy = addCopy(userId, KeyCopyKind.DEVICE, label, secret, null, sessionId);
-        String header = copy.id() + "." + java.util.Base64.getUrlEncoder().withoutPadding().encodeToString(secret);
+        String header = copy.id() + "."
+                + java.util.Base64.getUrlEncoder().withoutPadding().encodeToString(secret);
         java.util.Arrays.fill(secret, (byte) 0);
         return header;
     }

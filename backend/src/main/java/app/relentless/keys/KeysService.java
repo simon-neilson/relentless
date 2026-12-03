@@ -1,6 +1,7 @@
 package app.relentless.keys;
 
 import app.relentless.auth.SessionEnded;
+import app.relentless.common.crypto.ApprovalSeal;
 import app.relentless.common.crypto.UserKeys;
 import app.relentless.common.db.RowLevelSecurity;
 import app.relentless.keys.KeysApi.KeyCopyView;
@@ -9,7 +10,6 @@ import app.relentless.keys.KeysApi.KeyStatusResponse;
 import app.relentless.privacy.AuditAction;
 import app.relentless.privacy.AuditActor;
 import app.relentless.privacy.AuditService;
-import app.relentless.common.crypto.ApprovalSeal;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -79,7 +79,8 @@ class KeysService {
         Instant now = clock.instant();
         // A device asks once at a time: a new request replaces its old one.
         approvals.findByUserId(userId).stream()
-                .filter(a -> a.getSessionId().equals(sessionId) || a.getExpiresAt().isBefore(now))
+                .filter(a ->
+                        a.getSessionId().equals(sessionId) || a.getExpiresAt().isBefore(now))
                 .forEach(approvals::delete);
         approvals.flush();
         String code = String.format("%06d", random.nextInt(1_000_000));
@@ -152,8 +153,7 @@ class KeysService {
 
     private static byte[] codeHash(UUID userId, String code) {
         try {
-            return MessageDigest.getInstance("SHA-256")
-                    .digest((userId + ":" + code).getBytes(StandardCharsets.UTF_8));
+            return MessageDigest.getInstance("SHA-256").digest((userId + ":" + code).getBytes(StandardCharsets.UTF_8));
         } catch (NoSuchAlgorithmException e) {
             throw new IllegalStateException("SHA-256 is missing from this Java runtime", e);
         }

@@ -3,13 +3,13 @@ package app.relentless.keys;
 import static app.relentless.support.Consents.consentedUser;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import app.relentless.common.crypto.ApprovalSeal;
 import app.relentless.support.IntegrationTest;
 import app.relentless.support.TestApi.TestUser;
 import java.nio.charset.StandardCharsets;
-import java.security.SecureRandom;
-import app.relentless.common.crypto.ApprovalSeal;
 import java.security.KeyPair;
 import java.security.KeyPairGenerator;
+import java.security.SecureRandom;
 import java.security.interfaces.XECPrivateKey;
 import java.security.interfaces.XECPublicKey;
 import java.util.Base64;
@@ -140,7 +140,9 @@ class KeysIntegrationTest extends IntegrationTest {
         String code = started.get("code").stringValue();
         assertThat(code).matches("\\d{6}");
         String approval = KEY + "/approvals/" + started.get("id").stringValue();
-        assertThat(api.body(api.get(approval, newPhone.accessToken())).get("status").stringValue())
+        assertThat(api.body(api.get(approval, newPhone.accessToken()))
+                        .get("status")
+                        .stringValue())
                 .isEqualTo("WAITING");
 
         // Only an unlocked device approves, and only with the code shown.
@@ -174,7 +176,9 @@ class KeysIntegrationTest extends IntegrationTest {
                 StandardCharsets.US_ASCII);
         assertThat(note(readHealthNote(newPhone, newHeader))).isEqualTo(NOTE);
         assertThat(readHealthNote(user, newHeader)).hasStatus(HttpStatus.LOCKED);
-        assertThat(api.body(api.get(approval, newPhone.accessToken())).get("status").stringValue())
+        assertThat(api.body(api.get(approval, newPhone.accessToken()))
+                        .get("status")
+                        .stringValue())
                 .isEqualTo("EXPIRED");
         assertThat(kinds(api.body(send(HttpMethod.GET, KEY, newPhone, newHeader, null))))
                 .containsExactlyInAnyOrder("DEVICE", "DEVICE", "RECOVERY");
@@ -188,9 +192,16 @@ class KeysIntegrationTest extends IntegrationTest {
                         .get("id")
                         .stringValue();
         for (int i = 0; i < KeysService.WRONG_CODES; i++) {
-            send(HttpMethod.POST, KEY + "/approvals/approve", user, header(deviceCopy, device), Map.of("code", "12345a"));
+            send(
+                    HttpMethod.POST,
+                    KEY + "/approvals/approve",
+                    user,
+                    header(deviceCopy, device),
+                    Map.of("code", "12345a"));
         }
-        assertThat(api.body(api.get(again, newPhone.accessToken())).get("status").stringValue())
+        assertThat(api.body(api.get(again, newPhone.accessToken()))
+                        .get("status")
+                        .stringValue())
                 .isEqualTo("EXPIRED");
     }
 
