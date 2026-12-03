@@ -111,7 +111,7 @@ public class MilestoneService {
         List<Milestones.Point> wanted = request.milestones().stream()
                 .map(m -> new Milestones.Point(m.value().doubleValue(), m.due()))
                 .toList();
-        String problem = Milestones.problem(wanted, now.value(), target, due);
+        String problem = Milestones.problem(wanted, now.value(), target, due, today);
         if (problem != null) {
             throw Problems.badRequest(problem);
         }

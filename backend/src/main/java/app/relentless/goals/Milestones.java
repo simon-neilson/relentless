@@ -88,11 +88,13 @@ final class Milestones {
 
     /**
      * Checks milestones the person set: dates in order, at least a week apart and before the goal's,
-     * and figures in order toward the target, none at or past it.
+     * and figures in order toward the target, none at or past it. Milestones whose dates have passed
+     * stay as they were (FR-GOAL-23), so only those from {@code today} on are held to the order of
+     * figures: a re-plan from a figure behind a passed-by milestone is fine.
      *
      * @return what's wrong, in words, or null when they're fine
      */
-    static String problem(List<Point> milestones, double start, double target, LocalDate due) {
+    static String problem(List<Point> milestones, double start, double target, LocalDate due, LocalDate today) {
         boolean down = target < start;
         LocalDate previousDue = null;
         Double previous = null;
@@ -106,10 +108,13 @@ final class Milestones {
             if (past(m.value(), target, down)) {
                 return "Each milestone needs to be short of the goal's target.";
             }
+            previousDue = m.due();
+            if (m.due().isBefore(today)) {
+                continue;
+            }
             if (previous != null && past(previous, m.value(), down)) {
                 return "Milestones need to step toward the target, in order.";
             }
-            previousDue = m.due();
             previous = m.value();
         }
         return null;
