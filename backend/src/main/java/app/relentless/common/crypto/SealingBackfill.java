@@ -40,7 +40,10 @@ public class SealingBackfill {
     private static final Pattern NAME = Pattern.compile("[a-z][a-z0-9_]*");
 
     /** Sealed columns that plain SQL writes, with no entity to mark them. */
-    private static final List<SealedColumn> WRITTEN_IN_SQL = List.of(SealedColumn.of("hr_sample.bpm", "at"));
+    private static final List<SealedColumn> WRITTEN_IN_SQL = List.of(
+            SealedColumn.of("goal_milestone.value"),
+            SealedColumn.of("goal_plan.start_value", "target_id"),
+            SealedColumn.of("hr_sample.bpm", "at"));
 
     /**
      * A sealed column, from its {@link Sealed} name.
@@ -152,13 +155,18 @@ public class SealingBackfill {
                 .setParameter("user", userId)
                 .getResultList();
         for (Object[] row : rows) {
-            String plain = values.open(userId, column.name(), (byte[]) row[1]);
+            byte[] waiting = (byte[]) row[1];
+            String plain = values.open(userId, column.name(), waiting);
+            // Only while it still holds what was read: a value the person changed meanwhile is
+            // newer, and already encrypted, so it's left as it is.
             entityManager
                     .createNativeQuery("update {h-schema}" + column.table() + " set " + column.column()
-                            + " = :sealed where " + column.key() + " = :key and user_id = :user")
+                            + " = :sealed where " + column.key() + " = :key and user_id = :user and "
+                            + column.column() + " = :waiting")
                     .setParameter("sealed", values.sealNow(userId, column.name(), plain))
                     .setParameter("key", row[0])
                     .setParameter("user", userId)
+                    .setParameter("waiting", waiting)
                     .executeUpdate();
         }
         return rows.size();

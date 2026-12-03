@@ -46,6 +46,11 @@ class OwnAiRouter implements PersonalAi {
     }
 
     @Override
+    public String providerLabel(String providerId) {
+        return connections.providerLabel(providerId);
+    }
+
+    @Override
     public Optional<String> answer(
             AiCall call, String request, Map<String, String> headers, Duration timeout, Consumer<String> onText) {
         Optional<OwnAiService.Saved> found = connections.saved(call.userId());

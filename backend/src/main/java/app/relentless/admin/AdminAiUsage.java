@@ -3,6 +3,8 @@ package app.relentless.admin;
 import app.relentless.admin.AdminApi.AdminAiFigures;
 import app.relentless.admin.AdminApi.AdminAiGroup;
 import app.relentless.admin.AdminApi.AdminAiUsageResponse;
+import app.relentless.admin.AdminApi.AdminOwnAiProvider;
+import app.relentless.ai.PersonalAi;
 import app.relentless.common.db.RowLevelSecurity;
 import app.relentless.common.web.Problems;
 import app.relentless.engagement.FunctionRegistry;
@@ -30,6 +32,7 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.function.Function;
 import org.jspecify.annotations.Nullable;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -56,6 +59,7 @@ class AdminAiUsage {
     private final AuditService audit;
     private final FunctionRegistry functions;
     private final Clock clock;
+    private final ObjectProvider<PersonalAi> personal;
 
     AdminAiUsage(
             EntityManager entityManager,
@@ -63,13 +67,21 @@ class AdminAiUsage {
             ProfileService profiles,
             AuditService audit,
             FunctionRegistry functions,
-            Clock clock) {
+            Clock clock,
+            ObjectProvider<PersonalAi> personal) {
         this.entityManager = entityManager;
         this.rowLevelSecurity = rowLevelSecurity;
         this.profiles = profiles;
         this.audit = audit;
         this.functions = functions;
         this.clock = clock;
+        this.personal = personal;
+    }
+
+    /** A provider's name for people, such as "OpenAI", from its id. */
+    String providerLabel(String provider) {
+        PersonalAi own = personal.getIfAvailable();
+        return own == null ? provider : own.providerLabel(provider);
     }
 
     /** What AI calls can be grouped by. */
@@ -124,6 +136,17 @@ class AdminAiUsage {
         String personKey() {
             return isCaller ? "you" : "member-" + memberNo;
         }
+
+        /** It ran on the person's own AI, recorded as {@code own:<provider>/<model>}. */
+        boolean ownAi() {
+            return model.startsWith(PersonalAi.LEDGER_PREFIX);
+        }
+
+        String ownAiProvider() {
+            String rest = model.substring(PersonalAi.LEDGER_PREFIX.length());
+            int slash = rest.indexOf('/');
+            return slash < 0 ? rest : rest.substring(0, slash);
+        }
     }
 
     @Transactional
@@ -138,9 +161,11 @@ class AdminAiUsage {
             throw Problems.badRequest("The period runs forwards and covers at most " + MAX_DAYS + " days");
         }
 
-        List<Call> calls = calls(
+        List<Call> all = calls(
                 first.atStartOfDay(zone).toInstant(),
                 last.plusDays(1).atStartOfDay(zone).toInstant());
+        // Calls on people's own AI are shown apart, by provider (SPEC FR-OWN-09).
+        List<Call> calls = all.stream().filter(c -> !c.ownAi()).toList();
         audit.record(adminId, AuditActor.ADMIN, AuditAction.ADMIN_VIEWED, "admin_view", "ai");
 
         long people = calls.stream().map(Call::personKey).distinct().count();
@@ -156,7 +181,30 @@ class AdminAiUsage {
                 figures(calls),
                 (int) people,
                 perPersonMonth,
-                groups(calls, by, then));
+                groups(calls, by, then),
+                ownAi(all));
+    }
+
+    /** Calls on people's own AI, by provider, busiest first. */
+    List<AdminOwnAiProvider> ownAi(List<Call> calls) {
+        Map<String, List<Call>> byProvider = new LinkedHashMap<>();
+        for (Call call : calls) {
+            if (call.ownAi()) {
+                byProvider
+                        .computeIfAbsent(call.ownAiProvider(), k -> new ArrayList<>())
+                        .add(call);
+            }
+        }
+        List<AdminOwnAiProvider> out = new ArrayList<>();
+        byProvider.forEach((provider, members) -> out.add(new AdminOwnAiProvider(
+                provider,
+                providerLabel(provider),
+                (int) members.stream().map(Call::personKey).distinct().count(),
+                members.size(),
+                members.stream().mapToLong(Call::inputTokens).sum(),
+                members.stream().mapToLong(Call::outputTokens).sum())));
+        out.sort(Comparator.comparingLong(AdminOwnAiProvider::calls).reversed().thenComparing(AdminOwnAiProvider::key));
+        return out;
     }
 
     List<Call> calls(Instant from, Instant to) {

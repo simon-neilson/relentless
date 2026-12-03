@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import {
   ChevronLeft,
@@ -6,10 +7,12 @@ import {
   CircleDashed,
   CircleMinus,
   Flame,
+  Share2,
   Sparkles,
 } from 'lucide-react';
 import type { RecapGoal, WeekRecap } from '../../api/types';
 import { GlassCard } from '../../ui/GlassCard';
+import { IconButton } from '../../ui/IconButton';
 import { Page } from '../../ui/Page';
 import { change, whole } from '../../lib/format';
 import { sessionIcon } from '../../ui/sessionIcons';
@@ -29,6 +32,8 @@ import {
   weekDates,
 } from './data';
 import { DayBars, DayDots, LevelLine, WeekRing } from './RecapPictures';
+import { ShareDialog } from './ShareDialog';
+import type { ShareWhich } from './share';
 import styles from './Recap.module.css';
 
 /**
@@ -108,7 +113,20 @@ export default function RecapPage() {
   );
 }
 
+/** A panel's label, with Share beside it (FR-COACH-12). */
+function PanelHead({ label, onShare }: { label: string; onShare: () => void }) {
+  return (
+    <div className={styles.panelHead}>
+      <p className="label">{label}</p>
+      <IconButton label="Share this card" onClick={onShare}>
+        <Share2 aria-hidden />
+      </IconButton>
+    </div>
+  );
+}
+
 function Story({ recap }: { recap: WeekRecap }) {
+  const [sharing, setSharing] = useState<ShareWhich | null>(null);
   const goals = recap.goals ?? [];
   const moments = recap.moments ?? [];
   const figures = recap.figures ?? [];
@@ -120,7 +138,7 @@ function Story({ recap }: { recap: WeekRecap }) {
       <GlassCard hero className={styles.hero}>
         <WeekRing statuses={goals.map((g) => g.status)} />
         <div>
-          <p className="label">The week</p>
+          <PanelHead label="The week" onShare={() => setSharing('week')} />
           <p className={styles.verdict}>{verdict(recap)}</p>
           {(recap.moreGoals ?? 0) > 0 && (
             <p className="muted caption">
@@ -132,17 +150,16 @@ function Story({ recap }: { recap: WeekRecap }) {
             <Link to={noGoals ? '/you/coach' : '/coach/weekly'} className={styles.primary}>
               {noGoals ? 'Set goals' : 'Read your coach’s review'}
             </Link>
-            {/* INTEGRATION(sharing): Save a card as an image, with Hide goal names (FR-COACH-12). */}
           </div>
         </div>
       </GlassCard>
       <div className={styles.grid}>
         {goals.map((g) => (
-          <GoalPanel key={g.id} goal={g} />
+          <GoalPanel key={g.id} goal={g} onShare={() => setSharing({ goal: g.id ?? '' })} />
         ))}
         {moments.length > 0 && (
           <GlassCard className={`${styles.panel} ${styles.moments}`}>
-            <p className="label">Moments</p>
+            <PanelHead label="Moments" onShare={() => setSharing('moments')} />
             <p className={styles.momentHero}>
               <Sparkles aria-hidden /> {momentText(moments[0]!)}
             </p>
@@ -155,7 +172,7 @@ function Story({ recap }: { recap: WeekRecap }) {
         )}
         {sessions && (sessions.count ?? 0) > 0 && (
           <GlassCard className={`${styles.panel} ${styles.sessions}`}>
-            <p className="label">Sessions</p>
+            <PanelHead label="Sessions" onShare={() => setSharing('sessions')} />
             <p className={styles.figure}>{sessions.count}</p>
             <p className={styles.sub}>
               {sessions.count === 1 ? 'session' : 'sessions'}, {duration(sessions.minutes)} in all
@@ -178,7 +195,7 @@ function Story({ recap }: { recap: WeekRecap }) {
         )}
         {figures.length > 0 && (
           <GlassCard className={`${styles.panel} ${styles.figures}`}>
-            <p className="label">Your figures</p>
+            <PanelHead label="Your figures" onShare={() => setSharing('figures')} />
             <ul className={styles.rows}>
               {figures.map((f) => (
                 <li key={f.metric}>
@@ -197,7 +214,7 @@ function Story({ recap }: { recap: WeekRecap }) {
         )}
         {food && (food.daysLogged ?? 0) > 0 && (
           <GlassCard className={styles.panel}>
-            <p className="label">Food</p>
+            <PanelHead label="Food" onShare={() => setSharing('food')} />
             <p className={styles.figure}>{whole(food.averageKcal)}</p>
             <p className={styles.sub}>
               kcal a day, over the {food.daysLogged === 1 ? '1 day' : `${food.daysLogged} days`} you logged
@@ -209,11 +226,12 @@ function Story({ recap }: { recap: WeekRecap }) {
           </GlassCard>
         )}
       </div>
+      {sharing && <ShareDialog recap={recap} which={sharing} onClose={() => setSharing(null)} />}
     </>
   );
 }
 
-function GoalPanel({ goal }: { goal: RecapGoal }) {
+function GoalPanel({ goal, onShare }: { goal: RecapGoal; onShare: () => void }) {
   const { hero, sub, line } = goalFigure(goal);
   const t = tone(goal.status);
   const streak = streakText(goal);
@@ -221,7 +239,7 @@ function GoalPanel({ goal }: { goal: RecapGoal }) {
   const Icon = t === 'good' ? CircleCheck : t === 'soft' ? CircleDashed : CircleMinus;
   return (
     <GlassCard className={`${styles.panel} ${styles[`mood_${t}`]}`}>
-      <p className="label">{goal.name}</p>
+      <PanelHead label={goal.name ?? ''} onShare={onShare} />
       <p className={styles.figure}>{hero}</p>
       <p className={styles.sub}>{sub}</p>
       {line && <p className="muted">{line}</p>}

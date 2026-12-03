@@ -1,6 +1,7 @@
 package app.relentless.ai.usage;
 
 import app.relentless.ai.ModelCatalogue;
+import app.relentless.ai.PersonalAi;
 import app.relentless.common.db.RowLevelSecurity;
 import app.relentless.engagement.AiFunctions;
 import java.math.BigDecimal;
@@ -88,6 +89,39 @@ public class UsageLedger {
                         ((Number) row[4]).longValue(),
                         ((Number) row[5]).longValue()))
                 .toList();
+    }
+
+    /**
+     * Calls on the person's own AI over [from, to) (SPEC FR-OWN-09), per provider and model, in
+     * tokens. They cost Relentless nothing, and their cost to the person is the provider's to say.
+     */
+    @Transactional(propagation = Propagation.MANDATORY, readOnly = true)
+    public List<OwnAiUsage> ownAi(UUID userId, Instant from, Instant to) {
+        return entries.ownAi(userId, from, to).stream()
+                .map(row -> OwnAiUsage.of(
+                        (String) row[0],
+                        ((Number) row[1]).longValue(),
+                        ((Number) row[2]).longValue(),
+                        ((Number) row[3]).longValue()))
+                .toList();
+    }
+
+    /**
+     * One provider and model's calls on a person's own AI.
+     *
+     * @param provider the provider's id, such as {@code openai} or {@code self-hosted}
+     * @param model the model's name; for self-hosted, never the name the person gave (SPEC FR-OWN-09)
+     */
+    public record OwnAiUsage(String provider, String model, long calls, long inputTokens, long outputTokens) {
+
+        /** From the ledger's {@code own:<provider>/<model>}. */
+        static OwnAiUsage of(String recorded, long calls, long input, long output) {
+            String rest = recorded.substring(PersonalAi.LEDGER_PREFIX.length());
+            int slash = rest.indexOf('/');
+            return slash < 0
+                    ? new OwnAiUsage(rest, "", calls, input, output)
+                    : new OwnAiUsage(rest.substring(0, slash), rest.substring(slash + 1), calls, input, output);
+        }
     }
 
     /**

@@ -202,7 +202,10 @@ class TargetsIntegrationTest extends IntegrationTest {
                 .queryForList("select name, text_encrypted from app.derived_target where user_id = ?", user.id());
         assertThat(rows).hasSize(1);
         assertThat(rows.getFirst().get("text_encrypted")).isEqualTo(true);
-        assertThat((String) rows.getFirst().get("name")).doesNotContain("beta blockers");
+        byte[] name = (byte[]) rows.getFirst().get("name");
+        assertThat(name[0]).isEqualTo((byte) 1);
+        assertThat(new String(name, java.nio.charset.StandardCharsets.ISO_8859_1))
+                .doesNotContain("beta blockers");
         assertThat(targets(user, "").get(0).get("name").stringValue()).isEqualTo("Resting heart rate on beta blockers");
     }
 
