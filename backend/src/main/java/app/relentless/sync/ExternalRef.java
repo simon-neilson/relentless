@@ -1,9 +1,13 @@
 package app.relentless.sync;
 
+import app.relentless.common.crypto.Sealed;
+import app.relentless.common.crypto.ValueChecks;
 import app.relentless.common.persistence.AbstractEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Convert;
 import jakarta.persistence.Entity;
+import jakarta.persistence.PrePersist;
+import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -51,15 +55,25 @@ public class ExternalRef extends AbstractEntity {
 
     private @Nullable String dataOrigin;
 
+    /** Which device sent it: like the app, where a record came from, not what it holds. */
     private @Nullable String device;
 
-    /** A watch exercise session's active kcal; null for other records. */
+    /** A watch exercise session's active kcal; null for other records. Encrypted (SPEC FR-KEY-01). */
+    @Sealed("external_ref.active_kcal")
     private @Nullable BigDecimal activeKcal;
 
     /** A watch exercise session's total kcal, resting included; null if the device gave none. */
+    @Sealed("external_ref.total_kcal")
     private @Nullable BigDecimal totalKcal;
 
     protected ExternalRef() {}
+
+    @PrePersist
+    @PreUpdate
+    void checkValues() {
+        ValueChecks.atLeast("active kcal", activeKcal, 0);
+        ValueChecks.atLeast("total kcal", totalKcal, 0);
+    }
 
     /**
      * A record from a hub ({@link Hub#id()}) or a connected source (SPEC §4.21), keyed by its own id
@@ -145,7 +159,7 @@ public class ExternalRef extends AbstractEntity {
     }
 
     void setActiveKcal(@Nullable Double kcal) {
-        this.activeKcal = kcal == null ? null : BigDecimal.valueOf(kcal);
+        this.activeKcal = kcal == null ? null : ValueChecks.scaled(BigDecimal.valueOf(kcal), 1);
     }
 
     public @Nullable BigDecimal getTotalKcal() {
@@ -153,7 +167,7 @@ public class ExternalRef extends AbstractEntity {
     }
 
     void setTotalKcal(@Nullable Double kcal) {
-        this.totalKcal = kcal == null ? null : BigDecimal.valueOf(kcal);
+        this.totalKcal = kcal == null ? null : ValueChecks.scaled(BigDecimal.valueOf(kcal), 1);
     }
 
     /**

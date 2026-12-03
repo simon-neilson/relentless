@@ -4883,6 +4883,18 @@
       }
     }
   },
+  "goalTargetMonth": "{target} {unit} a month",
+  "@goalTargetMonth": {
+    "description": "A money month's goal's target, muted under its name.",
+    "placeholders": {
+      "target": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
   "goalFigureOf": "/ {target}",
   "@goalFigureOf": {
     "description": "After a goal's figure on the right of its row: its target.",
@@ -4939,6 +4951,36 @@
   },
   "todayLineOverWeek": "{name}: {amount} {unit} over this week.",
   "@todayLineOverWeek": {
+    "description": "Today's line under Your goals (FR-GOAL-13), worked out by code from goal progress.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "todayLineShortMonth": "{name}: {amount} {unit} to go this month.",
+  "@todayLineShortMonth": {
+    "description": "Today's line under Your goals (FR-GOAL-13), worked out by code from goal progress.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "todayLineOverMonth": "{name}: {amount} {unit} over this month.",
+  "@todayLineOverMonth": {
     "description": "Today's line under Your goals (FR-GOAL-13), worked out by code from goal progress.",
     "placeholders": {
       "name": {
@@ -5192,6 +5234,21 @@
   "goalFigureWeek": "{value} of {target} {unit} this week",
   "@goalFigureWeek": {
     "description": "A weekly goal's figure.",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      },
+      "target": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "goalFigureMonth": "{value} of {target} {unit} this month",
+  "@goalFigureMonth": {
+    "description": "A money month's goal's figure (FR-MON-11).",
     "placeholders": {
       "value": {
         "type": "String"
@@ -6696,6 +6753,18 @@
       }
     }
   },
+  "recapMonthSoFarSub": "{unit} this month so far, for a goal of {target}",
+  "@recapMonthSoFarSub": {
+    "description": "A money month's goal: under the month's figure so far.",
+    "placeholders": {
+      "unit": {
+        "type": "String"
+      },
+      "target": {
+        "type": "String"
+      }
+    }
+  },
   "recapChangeSub": "{unit} this week",
   "@recapChangeSub": {
     "description": "A level, such as weight: under the week's change.",
@@ -7031,6 +7100,36 @@
       }
     }
   },
+  "recapNextMonthLimit": "{amount} {unit} left this month for {name}",
+  "@recapNextMonthLimit": {
+    "description": "Next week: a monthly limit behind, with what's left of it.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "recapNextMonthTarget": "{amount} {unit} more this month keeps {name} on pace",
+  "@recapNextMonthTarget": {
+    "description": "Next week: a monthly goal behind.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "recapNextWeekLimit": "Staying under {amount} {unit} keeps {name} on pace",
   "@recapNextWeekLimit": {
     "description": "Next week: a weekly limit over.",
@@ -7301,6 +7400,10 @@
   },
   "recapKindWeekly": "Weekly goal",
   "@recapKindWeekly": {
+    "description": "A goal's kind, in place of its name on a shared image."
+  },
+  "recapKindMonthly": "Monthly goal",
+  "@recapKindMonthly": {
     "description": "A goal's kind, in place of its name on a shared image."
   },
   "recapKindByDate": "Goal by a date",

@@ -5,6 +5,8 @@ enum TodayLineItemFix {
   overToday("OVER_TODAY"),
   shortThisWeek("SHORT_THIS_WEEK"),
   overThisWeek("OVER_THIS_WEEK"),
+  shortThisMonth("SHORT_THIS_MONTH"),
+  overThisMonth("OVER_THIS_MONTH"),
   underADayThisWeek("UNDER_A_DAY_THIS_WEEK"),
   overADayThisWeek("OVER_A_DAY_THIS_WEEK"),
   aboveLine("ABOVE_LINE"),

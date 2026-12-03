@@ -261,6 +261,16 @@ class RecapCardView extends StatelessWidget {
         RecapDayBars(days: days, play: animate),
         null,
       ),
+      RecapGoalFigure.monthSoFar => (
+        _Hero(
+          value: goal.value ?? 0,
+          text: goalAmount(goal.value, unit),
+          animate: animate,
+        ),
+        l10n.recapMonthSoFarSub(unit, target).trim(),
+        RecapDayBars(days: days, play: animate),
+        null,
+      ),
       RecapGoalFigure.changeByDate || RecapGoalFigure.changeOngoing => (
         _Hero(
           value: goal.change ?? 0,

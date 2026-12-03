@@ -19,6 +19,7 @@ class GoalProgress {
     this.expected,
     this.history,
     this.id,
+    this.judgedTo,
     this.kind,
     this.metric,
     this.milestones,
@@ -70,6 +71,7 @@ class GoalProgress {
               .toList()
         : null,
     id: json.containsKey("id") ? json["id"] as String : null,
+    judgedTo: json.containsKey("judgedTo") ? json["judgedTo"] as String? : null,
     kind: json.containsKey("kind")
         ? GoalProgressKind.fromJson(json["kind"])
         : null,
@@ -140,6 +142,8 @@ class GoalProgress {
 
   final String? id;
 
+  final String? judgedTo;
+
   final GoalProgressKind? kind;
 
   final String? metric;
@@ -194,6 +198,7 @@ class GoalProgress {
     "expected",
     "history",
     "id",
+    "judgedTo",
     "kind",
     "metric",
     "milestones",
@@ -234,6 +239,7 @@ class GoalProgress {
     if (this.history != null)
       "history": this.history?.map((item) => item.toJson()).toList(),
     if (this.id != null) "id": this.id,
+    if (this.judgedTo != null) "judgedTo": this.judgedTo,
     if (this.kind != null) "kind": this.kind?.toJson(),
     if (this.metric != null) "metric": this.metric,
     if (this.milestones != null) "milestones": this.milestones?.toJson(),

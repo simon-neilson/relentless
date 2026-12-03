@@ -1,10 +1,14 @@
 package app.relentless.training;
 
+import app.relentless.common.crypto.Sealed;
+import app.relentless.common.crypto.ValueChecks;
 import app.relentless.common.persistence.AbstractEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
+import jakarta.persistence.PrePersist;
+import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -27,11 +31,16 @@ public class PersonalRecord extends AbstractEntity {
     @Column(nullable = false)
     private RecordKind kind;
 
+    // Encrypted with the person's key (SPEC FR-KEY-01).
+
+    @Sealed("personal_record.value")
     @Column(nullable = false)
     private BigDecimal value;
 
+    @Sealed("personal_record.at_load")
     private BigDecimal atLoad;
 
+    @Sealed("personal_record.previous_value")
     private BigDecimal previousValue;
 
     private UUID setEntryId;
@@ -40,6 +49,12 @@ public class PersonalRecord extends AbstractEntity {
     private Instant achievedAt;
 
     protected PersonalRecord() {}
+
+    @PrePersist
+    @PreUpdate
+    void checkValues() {
+        ValueChecks.required("value", value);
+    }
 
     PersonalRecord(
             UUID id,
@@ -57,9 +72,9 @@ public class PersonalRecord extends AbstractEntity {
         this.sessionId = sessionId;
         this.exerciseId = exerciseId;
         this.kind = kind;
-        this.value = value;
-        this.atLoad = atLoad;
-        this.previousValue = previousValue;
+        this.value = ValueChecks.scaled(value, 2);
+        this.atLoad = ValueChecks.scaled(atLoad, 2);
+        this.previousValue = ValueChecks.scaled(previousValue, 2);
         this.setEntryId = setEntryId;
         this.achievedAt = achievedAt;
     }

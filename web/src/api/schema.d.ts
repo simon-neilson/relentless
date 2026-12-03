@@ -3356,6 +3356,65 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/money/rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Your categorising rules, in the order they're tried */
+        get: operations["getMoneyRules"];
+        put?: never;
+        /**
+         * Add a rule, tried before the others
+         * @description Records whose cleaned description holds the text, within the amount range and in the account when given, go to the category, confirmed. With applyToPast, the matching records already here that you haven't placed yourself move too, as one change you can undo.
+         */
+        post: operations["createMoneyRule"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/money/rules/order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Put your rules in the order to try them */
+        put: operations["putMoneyRuleOrder"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/money/rules/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Change a rule */
+        put: operations["putMoneyRule"];
+        post?: never;
+        /**
+         * Remove a rule
+         * @description Records it placed stay where they are.
+         */
+        delete: operations["deleteMoneyRule"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/money/settings": {
         parameters: {
             query?: never;
@@ -3418,6 +3477,26 @@ export interface paths {
          * @description Something that happened, never in the future. Negative for money out. Undo is in the history.
          */
         post: operations["createMoneyTransaction"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/money/transactions/batch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Place many records in one category, or delete them
+         * @description One change, so Undo takes it back whole. Placing a record confirms its category.
+         */
+        post: operations["batchMoneyTransactions"];
         delete?: never;
         options?: never;
         head?: never;
@@ -6077,7 +6156,7 @@ export interface components {
         };
         CreateTargetRequest: {
             /** @enum {string} */
-            cadence: "DAILY" | "WEEKLY" | "BY_DATE" | "ONGOING";
+            cadence: "DAILY" | "WEEKLY" | "MONTHLY" | "BY_DATE" | "ONGOING";
             /** @enum {string} */
             comparator: "AT_LEAST" | "AT_MOST" | "EQUAL" | "BETWEEN";
             metric: string;
@@ -6192,7 +6271,7 @@ export interface components {
         };
         DataSetTarget: {
             /** @enum {string} */
-            cadence?: "DAILY" | "WEEKLY" | "BY_DATE" | "ONGOING";
+            cadence?: "DAILY" | "WEEKLY" | "MONTHLY" | "BY_DATE" | "ONGOING";
             /** @enum {string} */
             comparator?: "AT_LEAST" | "AT_MOST" | "EQUAL" | "BETWEEN";
             metric?: string;
@@ -7003,7 +7082,7 @@ export interface components {
         GoalProgress: {
             actions?: ("KEEP" | "RAISE" | "RETIRE" | "MOVE_DATE" | "KEEP_GOING" | "REPLAN" | "REACTIVATE")[];
             /** @enum {string} */
-            cadence?: "DAILY" | "WEEKLY" | "BY_DATE" | "ONGOING";
+            cadence?: "DAILY" | "WEEKLY" | "MONTHLY" | "BY_DATE" | "ONGOING";
             canBreakDown?: boolean;
             /** @enum {string} */
             comparator?: "AT_LEAST" | "AT_MOST" | "EQUAL" | "BETWEEN";
@@ -7015,6 +7094,8 @@ export interface components {
             history?: ("DONE" | "ON_TRACK" | "BEHIND" | "OFF_TRACK" | "TO_GO" | "TOO_EARLY" | "NO_DATA" | "PAUSED")[];
             /** Format: uuid */
             id?: string;
+            /** Format: date */
+            judgedTo?: string | null;
             /** @enum {string} */
             kind?: "MEASURED" | "HABIT";
             metric?: string | null;
@@ -7786,6 +7867,18 @@ export interface components {
             /** Format: date */
             onDate: string;
         };
+        MoneyBatchRequest: {
+            /** Format: uuid */
+            categoryId?: string | null;
+            delete?: boolean | null;
+            ids: string[];
+        };
+        MoneyBatchResponse: {
+            /** Format: int32 */
+            changed?: number;
+            /** Format: uuid */
+            changesetId?: string | null;
+        };
         MoneyCategoriesResponse: {
             categories?: components["schemas"]["MoneyCategoryView"][];
         };
@@ -7842,6 +7935,9 @@ export interface components {
         MoneyImportRowView: {
             /** Format: int64 */
             amountCents?: number;
+            categoryConfirmed?: boolean;
+            /** Format: uuid */
+            categoryId?: string | null;
             description?: string | null;
             duplicate?: boolean;
             /** Format: date */
@@ -7873,6 +7969,8 @@ export interface components {
             /** Format: int64 */
             outCents?: number;
             /** Format: int32 */
+            placedByRules?: number;
+            /** Format: int32 */
             records?: number;
             rows?: components["schemas"]["MoneyImportRowView"][];
             sample?: string[][];
@@ -7881,6 +7979,8 @@ export interface components {
             /** Format: date */
             statementBalanceOn?: string | null;
             status?: string;
+            /** Format: int32 */
+            suggested?: number;
             /** Format: date */
             to?: string | null;
             /** Format: int32 */
@@ -7888,6 +7988,46 @@ export interface components {
         };
         MoneyImportsResponse: {
             imports?: components["schemas"]["MoneyImportView"][];
+        };
+        MoneyRuleOrderRequest: {
+            ids: string[];
+        };
+        MoneyRuleRequest: {
+            /** Format: uuid */
+            accountId?: string | null;
+            applyToPast?: boolean | null;
+            /** Format: uuid */
+            categoryId: string;
+            matchText: string;
+            /** Format: int64 */
+            maxCents?: number | null;
+            /** Format: int64 */
+            minCents?: number | null;
+        };
+        MoneyRuleResult: {
+            /** Format: int32 */
+            applied?: number;
+            /** Format: uuid */
+            changesetId?: string | null;
+            rule?: components["schemas"]["MoneyRuleView"];
+        };
+        MoneyRuleView: {
+            /** Format: uuid */
+            accountId?: string | null;
+            /** Format: uuid */
+            categoryId?: string;
+            /** Format: uuid */
+            id?: string;
+            matchText?: string;
+            /** Format: int64 */
+            maxCents?: number | null;
+            /** Format: int64 */
+            minCents?: number | null;
+            /** Format: int32 */
+            position?: number;
+        };
+        MoneyRulesResponse: {
+            rules?: components["schemas"]["MoneyRuleView"][];
         };
         MoneySettingsRequest: {
             coachCanSee?: boolean | null;
@@ -8397,7 +8537,7 @@ export interface components {
             /** Format: double */
             aheadOfLine?: number | null;
             /** @enum {string} */
-            cadence?: "DAILY" | "WEEKLY" | "BY_DATE" | "ONGOING";
+            cadence?: "DAILY" | "WEEKLY" | "MONTHLY" | "BY_DATE" | "ONGOING";
             /** Format: double */
             change?: number | null;
             /** @enum {string} */
@@ -8410,7 +8550,7 @@ export interface components {
             /** Format: date */
             due?: string | null;
             /** @enum {string} */
-            figure?: "DAYS_MET" | "DAYS_TICKED" | "WEEK_TOTAL" | "CHANGE_BY_DATE" | "CHANGE_ONGOING" | "NO_DATA";
+            figure?: "DAYS_MET" | "DAYS_TICKED" | "WEEK_TOTAL" | "MONTH_SO_FAR" | "CHANGE_BY_DATE" | "CHANGE_ONGOING" | "NO_DATA";
             /** Format: uuid */
             id?: string;
             /** @enum {string} */
@@ -8429,7 +8569,7 @@ export interface components {
         };
         RecapMoment: {
             /** @enum {string} */
-            cadence?: "DAILY" | "WEEKLY" | "BY_DATE" | "ONGOING";
+            cadence?: "DAILY" | "WEEKLY" | "MONTHLY" | "BY_DATE" | "ONGOING";
             /** Format: int32 */
             count?: number | null;
             /** Format: uuid */
@@ -8451,7 +8591,7 @@ export interface components {
             /** Format: uuid */
             goalId?: string | null;
             /** @enum {string} */
-            kind?: "WEEK_TARGET" | "EACH_DAY" | "TICKS" | "BACK_TO_LINE" | "KEEP_MOVING" | "NEXT_MILESTONE" | "KEEP_GOING" | "SET_GOALS" | "NOTHING_JUDGED";
+            kind?: "WEEK_TARGET" | "MONTH_LEFT" | "EACH_DAY" | "TICKS" | "BACK_TO_LINE" | "KEEP_MOVING" | "NEXT_MILESTONE" | "KEEP_GOING" | "SET_GOALS" | "NOTHING_JUDGED";
             name?: string | null;
             unit?: string | null;
         };
@@ -9301,7 +9441,7 @@ export interface components {
         };
         Target: {
             /** @enum {string} */
-            cadence?: "DAILY" | "WEEKLY" | "BY_DATE" | "ONGOING";
+            cadence?: "DAILY" | "WEEKLY" | "MONTHLY" | "BY_DATE" | "ONGOING";
             /** @enum {string} */
             comparator?: "AT_LEAST" | "AT_MOST" | "EQUAL" | "BETWEEN";
             /** Format: uuid */
@@ -9333,7 +9473,7 @@ export interface components {
         };
         TargetVersion: {
             /** @enum {string} */
-            cadence?: "DAILY" | "WEEKLY" | "BY_DATE" | "ONGOING";
+            cadence?: "DAILY" | "WEEKLY" | "MONTHLY" | "BY_DATE" | "ONGOING";
             /** Format: date-time */
             changedAt?: string;
             /** @enum {string} */
@@ -9478,7 +9618,7 @@ export interface components {
             /** Format: date */
             due?: string | null;
             /** @enum {string} */
-            fix?: "SHORT_TODAY" | "OVER_TODAY" | "SHORT_THIS_WEEK" | "OVER_THIS_WEEK" | "UNDER_A_DAY_THIS_WEEK" | "OVER_A_DAY_THIS_WEEK" | "ABOVE_LINE" | "BELOW_LINE" | "ABOVE_TARGET" | "BELOW_TARGET" | "TICK_TODAY" | "STATUS" | "NO_DATA" | "TOO_EARLY";
+            fix?: "SHORT_TODAY" | "OVER_TODAY" | "SHORT_THIS_WEEK" | "OVER_THIS_WEEK" | "SHORT_THIS_MONTH" | "OVER_THIS_MONTH" | "UNDER_A_DAY_THIS_WEEK" | "OVER_A_DAY_THIS_WEEK" | "ABOVE_LINE" | "BELOW_LINE" | "ABOVE_TARGET" | "BELOW_TARGET" | "TICK_TODAY" | "STATUS" | "NO_DATA" | "TOO_EARLY";
             /** Format: uuid */
             goalId?: string;
             name?: string;
@@ -9688,7 +9828,7 @@ export interface components {
         };
         UpdateTargetRequest: {
             /** @enum {string} */
-            cadence?: "DAILY" | "WEEKLY" | "BY_DATE" | "ONGOING";
+            cadence?: "DAILY" | "WEEKLY" | "MONTHLY" | "BY_DATE" | "ONGOING";
             /** @enum {string} */
             comparator?: "AT_LEAST" | "AT_MOST" | "EQUAL" | "BETWEEN";
             /** Format: int32 */
@@ -15088,6 +15228,120 @@ export interface operations {
             };
         };
     };
+    getMoneyRules: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MoneyRulesResponse"];
+                };
+            };
+        };
+    };
+    createMoneyRule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MoneyRuleRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MoneyRuleResult"];
+                };
+            };
+        };
+    };
+    putMoneyRuleOrder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MoneyRuleOrderRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MoneyRulesResponse"];
+                };
+            };
+        };
+    };
+    putMoneyRule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MoneyRuleRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MoneyRuleResult"];
+                };
+            };
+        };
+    };
+    deleteMoneyRule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     getMoneySettings: {
         parameters: {
             query?: never;
@@ -15199,6 +15453,30 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MoneyTransactionView"];
+                };
+            };
+        };
+    };
+    batchMoneyTransactions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MoneyBatchRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MoneyBatchResponse"];
                 };
             };
         };

@@ -43,6 +43,10 @@ export function goalsLineItemText(item: TodayLineItem): string {
       return `${name}: ${amount} to go this week.`;
     case 'OVER_THIS_WEEK':
       return `${name}: ${amount} over this week.`;
+    case 'SHORT_THIS_MONTH':
+      return `${name}: ${amount} to go this month.`;
+    case 'OVER_THIS_MONTH':
+      return `${name}: ${amount} over this month.`;
     case 'UNDER_A_DAY_THIS_WEEK':
       return `${name}: ${amount} a day under this week.`;
     case 'OVER_A_DAY_THIS_WEEK':

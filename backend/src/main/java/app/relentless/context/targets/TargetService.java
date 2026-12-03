@@ -614,6 +614,10 @@ public class TargetService {
         if (wanted.cadence() == TargetCadence.BY_DATE && wanted.validTo() == null) {
             throw Problems.badRequest("A target to reach by a date needs the date.");
         }
+        if (wanted.cadence() == TargetCadence.MONTHLY
+                && (wanted.metric() == null || !wanted.metric().startsWith("money."))) {
+            throw Problems.badRequest("Only money goals run by the money month.");
+        }
         if (wanted.value().abs().compareTo(new BigDecimal("1000000000")) >= 0) {
             throw Problems.badRequest("That figure is too big.");
         }

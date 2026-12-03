@@ -4400,6 +4400,7 @@
             "enum": [
               "DAILY",
               "WEEKLY",
+              "MONTHLY",
               "BY_DATE",
               "ONGOING"
             ],
@@ -4835,6 +4836,7 @@
             "enum": [
               "DAILY",
               "WEEKLY",
+              "MONTHLY",
               "BY_DATE",
               "ONGOING"
             ],
@@ -7740,6 +7742,7 @@
             "enum": [
               "DAILY",
               "WEEKLY",
+              "MONTHLY",
               "BY_DATE",
               "ONGOING"
             ],
@@ -7796,6 +7799,13 @@
           "id": {
             "format": "uuid",
             "type": "string"
+          },
+          "judgedTo": {
+            "format": "date",
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "kind": {
             "enum": [
@@ -10723,6 +10733,52 @@
         ],
         "type": "object"
       },
+      "MoneyBatchRequest": {
+        "properties": {
+          "categoryId": {
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "delete": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 2000,
+            "minItems": 1,
+            "type": "array"
+          }
+        },
+        "required": [
+          "ids"
+        ],
+        "type": "object"
+      },
+      "MoneyBatchResponse": {
+        "properties": {
+          "changed": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "changesetId": {
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
       "MoneyCategoriesResponse": {
         "properties": {
           "categories": {
@@ -10915,6 +10971,16 @@
             "format": "int64",
             "type": "integer"
           },
+          "categoryConfirmed": {
+            "type": "boolean"
+          },
+          "categoryId": {
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "description": {
             "type": [
               "string",
@@ -11014,6 +11080,10 @@
             "format": "int64",
             "type": "integer"
           },
+          "placedByRules": {
+            "format": "int32",
+            "type": "integer"
+          },
           "records": {
             "format": "int32",
             "type": "integer"
@@ -11050,6 +11120,10 @@
           "status": {
             "type": "string"
           },
+          "suggested": {
+            "format": "int32",
+            "type": "integer"
+          },
           "to": {
             "format": "date",
             "type": [
@@ -11069,6 +11143,139 @@
           "imports": {
             "items": {
               "$ref": "#/components/schemas/MoneyImportView"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "MoneyRuleOrderRequest": {
+        "properties": {
+          "ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 1000,
+            "minItems": 0,
+            "type": "array"
+          }
+        },
+        "required": [
+          "ids"
+        ],
+        "type": "object"
+      },
+      "MoneyRuleRequest": {
+        "properties": {
+          "accountId": {
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "applyToPast": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "categoryId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "matchText": {
+            "maxLength": 100,
+            "minLength": 0,
+            "type": "string"
+          },
+          "maxCents": {
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "minCents": {
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "categoryId",
+          "matchText"
+        ],
+        "type": "object"
+      },
+      "MoneyRuleResult": {
+        "properties": {
+          "applied": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "changesetId": {
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "rule": {
+            "$ref": "#/components/schemas/MoneyRuleView"
+          }
+        },
+        "type": "object"
+      },
+      "MoneyRuleView": {
+        "properties": {
+          "accountId": {
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "categoryId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "matchText": {
+            "type": "string"
+          },
+          "maxCents": {
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "minCents": {
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "position": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "MoneyRulesResponse": {
+        "properties": {
+          "rules": {
+            "items": {
+              "$ref": "#/components/schemas/MoneyRuleView"
             },
             "type": "array"
           }
@@ -12818,6 +13025,7 @@
             "enum": [
               "DAILY",
               "WEEKLY",
+              "MONTHLY",
               "BY_DATE",
               "ONGOING"
             ],
@@ -12868,6 +13076,7 @@
               "DAYS_MET",
               "DAYS_TICKED",
               "WEEK_TOTAL",
+              "MONTH_SO_FAR",
               "CHANGE_BY_DATE",
               "CHANGE_ONGOING",
               "NO_DATA"
@@ -12939,6 +13148,7 @@
             "enum": [
               "DAILY",
               "WEEKLY",
+              "MONTHLY",
               "BY_DATE",
               "ONGOING"
             ],
@@ -13021,6 +13231,7 @@
           "kind": {
             "enum": [
               "WEEK_TARGET",
+              "MONTH_LEFT",
               "EACH_DAY",
               "TICKS",
               "BACK_TO_LINE",
@@ -15842,6 +16053,7 @@
             "enum": [
               "DAILY",
               "WEEKLY",
+              "MONTHLY",
               "BY_DATE",
               "ONGOING"
             ],
@@ -15944,6 +16156,7 @@
             "enum": [
               "DAILY",
               "WEEKLY",
+              "MONTHLY",
               "BY_DATE",
               "ONGOING"
             ],
@@ -16418,6 +16631,8 @@
               "OVER_TODAY",
               "SHORT_THIS_WEEK",
               "OVER_THIS_WEEK",
+              "SHORT_THIS_MONTH",
+              "OVER_THIS_MONTH",
               "UNDER_A_DAY_THIS_WEEK",
               "OVER_A_DAY_THIS_WEEK",
               "ABOVE_LINE",
@@ -17253,6 +17468,7 @@
             "enum": [
               "DAILY",
               "WEEKLY",
+              "MONTHLY",
               "BY_DATE",
               "ONGOING"
             ],
@@ -25410,6 +25626,154 @@
         ]
       }
     },
+    "/api/v1/money/rules": {
+      "get": {
+        "operationId": "getMoneyRules",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MoneyRulesResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Your categorising rules, in the order they're tried",
+        "tags": [
+          "Money"
+        ]
+      },
+      "post": {
+        "description": "Records whose cleaned description holds the text, within the amount range and in the account when given, go to the category, confirmed. With applyToPast, the matching records already here that you haven't placed yourself move too, as one change you can undo.",
+        "operationId": "createMoneyRule",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MoneyRuleRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MoneyRuleResult"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Add a rule, tried before the others",
+        "tags": [
+          "Money"
+        ]
+      }
+    },
+    "/api/v1/money/rules/order": {
+      "put": {
+        "operationId": "putMoneyRuleOrder",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MoneyRuleOrderRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MoneyRulesResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Put your rules in the order to try them",
+        "tags": [
+          "Money"
+        ]
+      }
+    },
+    "/api/v1/money/rules/{id}": {
+      "delete": {
+        "description": "Records it placed stay where they are.",
+        "operationId": "deleteMoneyRule",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "summary": "Remove a rule",
+        "tags": [
+          "Money"
+        ]
+      },
+      "put": {
+        "operationId": "putMoneyRule",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MoneyRuleRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MoneyRuleResult"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Change a rule",
+        "tags": [
+          "Money"
+        ]
+      }
+    },
     "/api/v1/money/settings": {
       "get": {
         "description": "Whether you've turned Money on, when your money month starts, whether the coach can see your money, and the kinds of account you can add. 404 while Money isn't available.",
@@ -25589,6 +25953,38 @@
           }
         },
         "summary": "Add a money record by hand",
+        "tags": [
+          "Money"
+        ]
+      }
+    },
+    "/api/v1/money/transactions/batch": {
+      "post": {
+        "description": "One change, so Undo takes it back whole. Placing a record confirms its category.",
+        "operationId": "batchMoneyTransactions",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MoneyBatchRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MoneyBatchResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Place many records in one category, or delete them",
         "tags": [
           "Money"
         ]
