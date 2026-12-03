@@ -7553,6 +7553,9 @@
               "$ref": "#/components/schemas/GoalProgress"
             },
             "type": "array"
+          },
+          "line": {
+            "$ref": "#/components/schemas/TodayLine"
           }
         },
         "type": "object"
@@ -14184,6 +14187,99 @@
         "required": [
           "cards"
         ],
+        "type": "object"
+      },
+      "TodayLine": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/TodayLineItem"
+            },
+            "type": "array"
+          },
+          "kind": {
+            "enum": [
+              "NO_GOALS",
+              "ATTENTION",
+              "ON_TRACK",
+              "WAITING"
+            ],
+            "type": "string"
+          },
+          "missing": {
+            "$ref": "#/components/schemas/TodayLineItem",
+            "type": "null"
+          },
+          "onTrack": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "total": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "TodayLineItem": {
+        "properties": {
+          "amount": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "due": {
+            "format": "date",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "fix": {
+            "enum": [
+              "SHORT_TODAY",
+              "OVER_TODAY",
+              "SHORT_THIS_WEEK",
+              "OVER_THIS_WEEK",
+              "UNDER_A_DAY_THIS_WEEK",
+              "OVER_A_DAY_THIS_WEEK",
+              "ABOVE_LINE",
+              "BELOW_LINE",
+              "ABOVE_TARGET",
+              "BELOW_TARGET",
+              "TICK_TODAY",
+              "STATUS",
+              "NO_DATA",
+              "TOO_EARLY"
+            ],
+            "type": "string"
+          },
+          "goalId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "DONE",
+              "ON_TRACK",
+              "BEHIND",
+              "OFF_TRACK",
+              "TO_GO",
+              "TOO_EARLY",
+              "NO_DATA",
+              "PAUSED"
+            ],
+            "type": "string"
+          },
+          "unit": {
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "TokenResponse": {

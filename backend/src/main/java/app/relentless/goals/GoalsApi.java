@@ -101,8 +101,86 @@ public final class GoalsApi {
             List<GoalStatus> history,
             String summary) {}
 
-    /** @param goals in the user's priority order */
-    public record GoalsResponse(LocalDate date, List<GoalProgress> goals) {}
+    /**
+     * @param goals in the user's priority order
+     * @param line Today's line: how the day stands, in a sentence or two (FR-GOAL-13)
+     */
+    public record GoalsResponse(LocalDate date, List<GoalProgress> goals, TodayLine line) {}
+
+    /** What Today's line says (FR-GOAL-13). */
+    public enum TodayLineKind {
+        /** No goals on Today: it offers to set them. */
+        NO_GOALS,
+        /** Goals need attention, named in {@code items}, worst first. */
+        ATTENTION,
+        /** Every goal judged is on track or done; {@code missing} may name one not judged yet. */
+        ON_TRACK,
+        /** Nothing can be judged yet; {@code missing} says what's missing. */
+        WAITING
+    }
+
+    /** What would put a goal right today, in the line's words (FR-GOAL-13). */
+    public enum TodayLineFix {
+        /** {@code amount} still to go today. */
+        SHORT_TODAY,
+        /** {@code amount} over today's limit. */
+        OVER_TODAY,
+        /** {@code amount} still to go this week. */
+        SHORT_THIS_WEEK,
+        /** {@code amount} over the week's limit. */
+        OVER_THIS_WEEK,
+        /** A week's average {@code amount} a day under the target. */
+        UNDER_A_DAY_THIS_WEEK,
+        /** A week's average {@code amount} a day over the target. */
+        OVER_A_DAY_THIS_WEEK,
+        /** {@code amount} above the line to the target by {@code due}. */
+        ABOVE_LINE,
+        /** {@code amount} below the line to the target by {@code due}. */
+        BELOW_LINE,
+        /** {@code amount} above the target, with no date. */
+        ABOVE_TARGET,
+        /** {@code amount} below the target, with no date. */
+        BELOW_TARGET,
+        /** A habit not ticked yet today. */
+        TICK_TODAY,
+        /** No figure to put it right with: the status says how it stands. */
+        STATUS,
+        /** No data for it yet. */
+        NO_DATA,
+        /** Too soon to tell how it's going. */
+        TOO_EARLY
+    }
+
+    /**
+     * One goal named in Today's line.
+     *
+     * @param amount the figure in the goal's unit, always positive; null where the fix has none
+     * @param due a by-date goal's due date, for the line to it
+     */
+    public record TodayLineItem(
+            UUID goalId,
+            String name,
+            GoalStatus status,
+            TodayLineFix fix,
+            @Schema(nullable = true) Double amount,
+            String unit,
+            @Schema(nullable = true) LocalDate due) {}
+
+    /**
+     * Today's line (FR-GOAL-13), worked out by code from goal progress, with no AI. The apps word
+     * it from their strings files.
+     *
+     * @param total the goals on Today
+     * @param onTrack those on track or done
+     * @param items the goals that need attention, worst first, at most two
+     * @param missing one goal not judged yet, and why; null for none
+     */
+    public record TodayLine(
+            TodayLineKind kind,
+            int total,
+            int onTrack,
+            List<TodayLineItem> items,
+            @Schema(nullable = true) TodayLineItem missing) {}
 
     /** One goal's place in the order, and whether it shows on Today. */
     public record GoalPlace(@NotNull UUID id, boolean showOnToday) {}
