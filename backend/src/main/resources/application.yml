@@ -218,6 +218,13 @@ relentless:
   # on for themselves (FR-MON-01).
   money:
     enabled: ${MONEY_ENABLED:false}
+    # Bank feeds (FR-MON-17, FR-MON-18): off until the owner signs up with a provider. The sandbox is a
+    # made-up bank for building and testing. Users empty means everyone who turns Money on.
+    feeds:
+      enabled: ${MONEY_FEEDS_ENABLED:false}
+      provider: ${MONEY_FEEDS_PROVIDER:sandbox}
+      refresh-minutes: 5
+      return-to: relentless://money/feeds/done
 
   privacy:
     user-keys:

@@ -1,6 +1,11 @@
 relentless:
   money:
     enabled: true
+    # Bank feeds on, against the made-up sandbox bank (FR-MON-17).
+    feeds:
+      enabled: true
+      provider: sandbox
+      refresh-minutes: 5
   test:
     # Evals, the recorder and any test that calls the real Claude API stop once a run has spent this
     # many A$ (TEST-STRATEGY §4.4). Raise it for one run with -Drelentless.test.max-spend=2.

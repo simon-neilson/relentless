@@ -2424,7 +2424,8 @@ Every user-owned table has `user_id`, `created_at` and `updated_at`. Tables with
 | `money_balance` | id, user_id, account_id, on_date, balance_cents, source (statement / feed / typed) (FR-MON-08) |
 | `money_import` | id, user_id, account_id, format (CSV / OFX / QIF), file_name, content (until saved), mapping (jsonb), signature, status (draft / saved), new_records, duplicates, covered_from, covered_to, changeset_id (FR-MON-06) |
 | `money_file_mapping` | id, user_id, signature (a hash of the file's shape), mapping (jsonb: column numbers and a date layout), account_id (FR-MON-06) |
-| `bank_feed_connection` | id, user_id, provider, provider_user_ref (encrypted), consent_expires_on, cursor (encrypted), last_synced_at, status (active / expiring / ended / failed), accounts (the money accounts it feeds) (FR-MON-17). No bank password or token of the bank's is ever held |
+| `bank_feed_connection` | id, user_id, provider, provider_user_ref (encrypted), state (encrypted, while consent is under way), consent_expires_on, last_synced_at, status (pending / active / ended / failed; expiring is worked out from consent_expires_on) (FR-MON-17). No bank password or token of the bank's is ever held |
+| `bank_feed_account` | id, user_id, connection_id, provider_account_ref (encrypted), account_id (the money account it feeds), cursor (encrypted, where its posted records were fetched to) (FR-MON-17) |
 | `today_layout` | user_id, cards (ordered list of card keys and whether each shows), metrics (the Metrics card's tiles in order, FR-TRD-09; none saved means the defaults) |
 | `day` | user_id, date, status (open or closed; unlogged and reconstructed are derived, ADR 0001), closed_at |
 | `food_entry` | id, user_id, occurred_on, occurred_at, meal_slot, description, quantity, unit, kcal, protein_g, carbs_g, fat_g, sugar_g, fibre_g, alcohol_std, food_item_id, provenance, confidence, assumptions, conversation_id, deleted_at |

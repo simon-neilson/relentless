@@ -798,6 +798,28 @@ measurement_type_version.changed_at READABLE
 measurement_type_version.created_at READABLE
 measurement_type_version.updated_at READABLE
 
+# bank_feed_account
+bank_feed_account.id READABLE
+bank_feed_account.user_id READABLE
+bank_feed_account.connection_id READABLE
+bank_feed_account.provider_account_ref SEALED
+bank_feed_account.account_id READABLE
+bank_feed_account.cursor SEALED
+bank_feed_account.created_at READABLE
+bank_feed_account.updated_at READABLE
+
+# bank_feed_connection
+bank_feed_connection.id READABLE
+bank_feed_connection.user_id READABLE
+bank_feed_connection.provider READABLE
+bank_feed_connection.provider_user_ref SEALED
+bank_feed_connection.state SEALED
+bank_feed_connection.status READABLE
+bank_feed_connection.consent_expires_on READABLE
+bank_feed_connection.last_synced_at READABLE
+bank_feed_connection.created_at READABLE
+bank_feed_connection.updated_at READABLE
+
 # money_account
 money_account.id READABLE
 money_account.user_id READABLE

@@ -128,6 +128,8 @@ class AppRoleGrantsIntegrationTest extends IntegrationTest {
             entry("money_rule", FULL),
             entry("money_budget", FULL),
             entry("money_budget_limit", FULL),
+            entry("bank_feed_connection", NO_DELETE),
+            entry("bank_feed_account", FULL),
             // The admin role: the app reads its own row; only the operator gives or takes it (FR-ADM-01).
             entry("admin_grant", Set.of("SELECT")),
             // Use counted per day (FR-ADM-05): added to, never deleted by the app.
