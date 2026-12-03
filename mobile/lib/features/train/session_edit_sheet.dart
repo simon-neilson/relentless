@@ -224,11 +224,12 @@ class _SessionEditSheetState extends ConsumerState<SessionEditSheet> {
     final error = _error;
     return ListView(
       shrinkWrap: true,
-      padding: EdgeInsets.fromLTRB(
+      // showAppSheet keeps it clear of the keyboard.
+      padding: const EdgeInsets.fromLTRB(
         TokenLayout.screenPaddingX,
         TokenSpace.s20,
         TokenLayout.screenPaddingX,
-        TokenSpace.s24 + MediaQuery.viewInsetsOf(context).bottom,
+        TokenSpace.s24,
       ).clearSystemBar(context),
       children: [
         Text(l10n.trainEditSession, style: TokenText.title),
