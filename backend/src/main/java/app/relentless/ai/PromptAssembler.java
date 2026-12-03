@@ -126,62 +126,96 @@ public class PromptAssembler {
     /** At most this many entries go in the day's log note, the latest ones. */
     static final int DAY_LOG_LIMIT = 40;
 
+    /** At most this many removed entries go in the day's log note, the latest ones. */
+    static final int REMOVED_LIMIT = 15;
+
+    /** Says the note is the log as it stands, so nothing earlier in the chat overrides it. */
+    static final String DAY_LOG_NOW = "The log as it stands now. It's newer than anything earlier in this chat,"
+            + " the earlier-today summary and any earlier day_log: entries can be changed or removed in the app"
+            + " as well as here. Where they differ, this is right.";
+
+    /** Says what the removed entries are, so a new item is never tied to one. */
+    static final String REMOVED_NOW = "Removed from the log (in the app or here). They aren't part of the day:"
+            + " never treat one as logged, never relate a new item to one (more of it, extra for it, part of"
+            + " it), and never log one again unless the person asks for it back.";
+
     /**
-     * The log day's entries so far, for the assistant to decide whether a message adds a new entry
-     * or changes one already there ("20 g more chips", FR-FOOD-10). One short line each: food, and
-     * activity the person logged themselves; device data and measurements are left out. Empty when
-     * there's nothing to show. It goes in the mid-conversation note, after the cache point.
+     * The log day's entries as they stand, for the assistant to decide whether a message adds a new
+     * entry or changes one already there ("20 g more chips", FR-FOOD-10). One short line each: food,
+     * and activity the person logged themselves; device data and measurements are left out. It's
+     * sent with every message, even when nothing is logged, and lists the entries removed that day,
+     * because the conversation can still show entries since changed or removed in the app. It goes
+     * in the mid-conversation note, after the cache point.
      */
     public String dayLog(LocalDate day, List<EntriesApi.Entry> entries) {
         List<EntriesApi.Entry> shown = entries.stream()
                 .filter(e -> !e.deleted() && !e.excluded())
-                .filter(e -> e.kind() == EntryKind.FOOD
-                        || (e.kind() == EntryKind.ACTIVITY && DAY_LOG_SOURCES.contains(e.source())))
+                .filter(PromptAssembler::inDayLog)
                 .toList();
+        List<EntriesApi.Entry> removed = entries.stream()
+                .filter(EntriesApi.Entry::deleted)
+                .filter(PromptAssembler::inDayLog)
+                .toList();
+        StringBuilder text = new StringBuilder("\n<day_log date=\"")
+                .append(day)
+                .append("\">\n")
+                .append(DAY_LOG_NOW)
+                .append('\n');
         if (shown.isEmpty()) {
-            return "";
+            text.append("Nothing logged yet.\n");
         }
-        StringBuilder text = new StringBuilder("\n<day_log date=\"").append(day).append("\">\n");
         if (shown.size() > DAY_LOG_LIMIT) {
             text.append("(").append(shown.size() - DAY_LOG_LIMIT).append(" earlier entries left out)\n");
             shown = shown.subList(shown.size() - DAY_LOG_LIMIT, shown.size());
         }
-        for (EntriesApi.Entry e : shown) {
-            text.append(e.time() == null ? "--:--" : e.time().toString());
-            if (e.food() != null) {
-                if (e.food().mealSlot() != null) {
-                    text.append(' ').append(e.food().mealSlot().name().toLowerCase(Locale.ROOT));
-                }
-                text.append(" | ").append(escape(e.description()));
-                if (e.food().quantity() != null) {
-                    text.append(" | ")
-                            .append(e.food().quantity().stripTrailingZeros().toPlainString());
-                    if (e.food().unit() != null) {
-                        text.append(' ').append(escape(e.food().unit()));
-                    }
-                }
-                if (e.food().kcal() != null) {
-                    text.append(" | ")
-                            .append(e.food().kcal().setScale(0, RoundingMode.HALF_EVEN))
-                            .append(" kcal");
-                }
-            } else {
-                text.append(" activity | ").append(escape(e.description()));
-                if (e.activity() != null && e.activity().durationMin() != null) {
-                    text.append(" | ")
-                            .append(e.activity()
-                                    .durationMin()
-                                    .stripTrailingZeros()
-                                    .toPlainString())
-                            .append(" min");
-                }
-                if (e.activity() != null && e.activity().steps() != null) {
-                    text.append(" | ").append(e.activity().steps()).append(" steps");
-                }
+        shown.forEach(e -> line(text, e));
+        if (!removed.isEmpty()) {
+            text.append("<removed>\n").append(REMOVED_NOW).append('\n');
+            if (removed.size() > REMOVED_LIMIT) {
+                text.append("(").append(removed.size() - REMOVED_LIMIT).append(" earlier removals left out)\n");
+                removed = removed.subList(removed.size() - REMOVED_LIMIT, removed.size());
             }
-            text.append(" | id ").append(e.id()).append('\n');
+            removed.forEach(e -> line(text, e));
+            text.append("</removed>\n");
         }
         return text.append("</day_log>").toString();
+    }
+
+    private static boolean inDayLog(EntriesApi.Entry e) {
+        return e.kind() == EntryKind.FOOD || (e.kind() == EntryKind.ACTIVITY && DAY_LOG_SOURCES.contains(e.source()));
+    }
+
+    private static void line(StringBuilder text, EntriesApi.Entry e) {
+        text.append(e.time() == null ? "--:--" : e.time().toString());
+        if (e.food() != null) {
+            if (e.food().mealSlot() != null) {
+                text.append(' ').append(e.food().mealSlot().name().toLowerCase(Locale.ROOT));
+            }
+            text.append(" | ").append(escape(e.description()));
+            if (e.food().quantity() != null) {
+                text.append(" | ")
+                        .append(e.food().quantity().stripTrailingZeros().toPlainString());
+                if (e.food().unit() != null) {
+                    text.append(' ').append(escape(e.food().unit()));
+                }
+            }
+            if (e.food().kcal() != null) {
+                text.append(" | ")
+                        .append(e.food().kcal().setScale(0, RoundingMode.HALF_EVEN))
+                        .append(" kcal");
+            }
+        } else {
+            text.append(" activity | ").append(escape(e.description()));
+            if (e.activity() != null && e.activity().durationMin() != null) {
+                text.append(" | ")
+                        .append(e.activity().durationMin().stripTrailingZeros().toPlainString())
+                        .append(" min");
+            }
+            if (e.activity() != null && e.activity().steps() != null) {
+                text.append(" | ").append(e.activity().steps()).append(" steps");
+            }
+        }
+        text.append(" | id ").append(e.id()).append('\n');
     }
 
     private static final Set<EntrySource> DAY_LOG_SOURCES =
