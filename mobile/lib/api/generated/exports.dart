@@ -506,6 +506,7 @@ export 'money/models/money_rule_view.dart';
 export 'money/models/money_rules_response.dart';
 export 'money/models/money_settings_request.dart';
 export 'money/models/money_settings_view.dart';
+export 'money/models/money_suggestions_response.dart';
 export 'money/models/money_summary_response.dart';
 export 'money/models/money_transaction_request.dart';
 export 'money/models/money_transaction_view.dart';

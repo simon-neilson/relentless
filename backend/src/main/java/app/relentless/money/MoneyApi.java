@@ -386,4 +386,7 @@ public final class MoneyApi {
             UUID id, UUID targetId, String metric, List<MoneyBudgetLimitView> limits, long totalCents) {}
 
     public record MoneyBudgetsResponse(List<MoneyBudgetView> budgets) {}
+
+    /** @param placed how many records the coach suggested a category for (FR-MON-05) */
+    public record MoneySuggestionsResponse(int placed) {}
 }

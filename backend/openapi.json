@@ -12149,6 +12149,15 @@
         },
         "type": "object"
       },
+      "MoneySuggestionsResponse": {
+        "properties": {
+          "placed": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "MoneySummaryResponse": {
         "properties": {
           "accounts": {
@@ -27895,6 +27904,28 @@
           }
         },
         "summary": "Change your money settings",
+        "tags": [
+          "Money"
+        ]
+      }
+    },
+    "/api/v1/money/suggestions": {
+      "post": {
+        "description": "One batch of the last three months' uncategorised records, sent with cleaned descriptions only and never from a bank feed. Suggestions are saved unconfirmed. Nothing is asked while Coach can see your money is off.",
+        "operationId": "suggestMoneyCategories",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MoneySuggestionsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Ask the coach to suggest categories for records no rule placed",
         "tags": [
           "Money"
         ]

@@ -3956,6 +3956,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/money/suggestions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask the coach to suggest categories for records no rule placed
+         * @description One batch of the last three months' uncategorised records, sent with cleaned descriptions only and never from a bank feed. Suggestions are saved unconfirmed. Nothing is asked while Coach can see your money is off.
+         */
+        post: operations["suggestMoneyCategories"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/money/summary": {
         parameters: {
             query?: never;
@@ -8882,6 +8902,10 @@ export interface components {
             homeCurrency?: string;
             /** Format: int32 */
             monthStartDay?: number;
+        };
+        MoneySuggestionsResponse: {
+            /** Format: int32 */
+            placed?: number;
         };
         MoneySummaryResponse: {
             accounts?: components["schemas"]["MoneyAccountView"][];
@@ -17017,6 +17041,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MoneySettingsView"];
+                };
+            };
+        };
+    };
+    suggestMoneyCategories: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MoneySuggestionsResponse"];
                 };
             };
         };

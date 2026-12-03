@@ -130,8 +130,22 @@ class CheckInTallyNotifier extends Notifier<CheckInTally> {
 /// This money month's records that wait for a look: not confirmed, and not
 /// a transfer between your own accounts. Read once when the check-in opens,
 /// so those confirmed stay in the list, ticked.
+/// Asks the coach, once a check-in, to suggest categories for records no
+/// rule placed (FR-MON-05), so they arrive with one to confirm. Nothing is
+/// sent while Coach can see your money is off; a failure suggests nothing.
+final checkInSuggestionsProvider = FutureProvider.autoDispose<void>((
+  ref,
+) async {
+  try {
+    await ref.watch(apiProvider).money.postMoneySuggestions();
+  } on Object {
+    // The records stay on To review, uncategorised.
+  }
+});
+
 final checkInRecordsProvider =
     FutureProvider.autoDispose<List<MoneyTransactionView>>((ref) async {
+      await ref.watch(checkInSuggestionsProvider.future);
       final summary = await ref.watch(moneySummaryProvider.future);
       final from = DateTime.tryParse(summary.from ?? '');
       final to = DateTime.tryParse(summary.to ?? '');
