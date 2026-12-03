@@ -7,6 +7,10 @@ import '../../api/generated/relentless_api.dart';
 import '../../core/clock.dart';
 import '../stats/stats_format.dart';
 
+/// A session category's panel that shows the Money screen above its
+/// sessions (FR-MON-13).
+const moneyPanel = 'money';
+
 /// Your money settings (SPEC §4.25), or null when the server doesn't offer
 /// Money yet: its switch is off, so nothing about money shows (FR-MON-01).
 final moneySettingsProvider = FutureProvider.autoDispose<MoneySettingsView?>((
@@ -41,6 +45,14 @@ final moneyCategoriesProvider =
       final response = await ref.watch(apiProvider).money.getMoneyCategories();
       return response.categories ?? const [];
     });
+
+/// Your budgets (FR-MON-11), to change the one the Money screen shows.
+final moneyBudgetsProvider = FutureProvider.autoDispose<List<MoneyBudgetView>>((
+  ref,
+) async {
+  final response = await ref.watch(apiProvider).money.getMoneyBudgets();
+  return response.budgets ?? const [];
+});
 
 /// How many days of records the Money screen lists.
 const moneyRecordDays = 30;

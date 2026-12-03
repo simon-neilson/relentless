@@ -18,6 +18,7 @@ import '../../ui/sync_pill.dart';
 import '../../ui/error_message.dart';
 import '../../ui/glass_card.dart';
 import '../../ui/section_label.dart';
+import '../auth/demo_account.dart';
 import '../reminders/reminder_offer.dart';
 import '../today/goals_data.dart' show tickHabit;
 import '../today/today_data.dart' show currentDayProvider;
@@ -701,7 +702,7 @@ class _Header extends ConsumerWidget {
 }
 
 /// The Log tab's other screens: drafts to review and importing a file.
-class LogMenu extends StatelessWidget {
+class LogMenu extends ConsumerWidget {
   const LogMenu({super.key, this.failed = 0, this.onClearFailed});
 
   /// How many messages didn't get through or got no reply.
@@ -713,14 +714,16 @@ class LogMenu extends StatelessWidget {
   static const _clearFailed = 'clear-failed';
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
+    // A demo account takes in no files (FR-ACC-12).
+    final demo = ref.watch(demoAccountProvider);
     final items = [
       if (failed > 0 && onClearFailed != null)
         (LucideIcons.trash2, l10n.logClearFailed(failed), _clearFailed),
       if (LogFeatures.drafts)
         (LucideIcons.listChecks, l10n.draftsTitle, AppRoutes.logDrafts),
-      if (LogFeatures.imports)
+      if (LogFeatures.imports && !demo)
         (LucideIcons.fileUp, l10n.importsTitle, AppRoutes.logImports),
       // The library and measurements are on the Log tab itself, and body
       // photos are with Trends (app review, recommendation 15).

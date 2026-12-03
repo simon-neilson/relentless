@@ -5,6 +5,7 @@ import { browserErrorMessage, takeBrowserReturn } from './browser';
 import { NoAccountError, SignInUnavailableError, session } from './session';
 import { useSession } from './useSession';
 import { useIdleLock } from './useIdleLock';
+import { KeyGate } from './KeyGate';
 import { SignInPage } from './SignInPage';
 import styles from './AuthGate.module.css';
 
@@ -38,7 +39,11 @@ export function AuthGate({ children }: { children: ReactNode }) {
       // A new error from coming back starts the page afresh, showing it.
       <SignInPage key={arrivalError ?? ''} reason={reason} arrivalError={arrivalError} />
     );
-  return <Locking>{children}</Locking>;
+  return (
+    <Locking>
+      <KeyGate>{children}</KeyGate>
+    </Locking>
+  );
 }
 
 let beginning: Promise<string | undefined> | undefined;

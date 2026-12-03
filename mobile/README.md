@@ -29,7 +29,7 @@ The Flutter app for Relentless (see [the spec](../docs/SPEC.md), §8.2). Android
 | `lib/features/trends/` | Trends: the body and energy chart (toggle lines, pinch to zoom, unlogged days shaded, reconstructed days and new lows marked), headline figures, and a chart for any other metric | FR-TRD-02 to FR-TRD-05 |
 | `lib/features/stats/` | Show the working, for any calculated figure, and number formatting | FR-TRD-06 |
 | `lib/features/calculations/` | Advanced → Calculations: every engine setting with its description, a before-and-after preview of the body and energy chart, saving, and switching back to earlier settings | FR-ENG-01, FR-ENG-02, FR-ENG-04 |
-| `lib/features/money/` | Money, when the person turns it on in Settings: the money month against the budget, money goals, spending by category against the usual month, accounts, the last 30 days of records, and adding a typed record | FR-MON-01, FR-MON-05, FR-MON-12 |
+| `lib/features/money/` | Money, when the person turns it on in Settings: the money month against the budget, money goals, spending by category against the usual month, accounts, the last 30 days of records, adding a typed record, and making or changing a budget; the Money panel on the Money session category's page, and Money in setup's What do you do? step | FR-MON-01, FR-MON-11, FR-MON-12, FR-MON-13 |
 
 State is managed with [Riverpod](https://riverpod.dev), without code generation. Icons are [Lucide](https://lucide.dev): 24 px outlines with a 2 px stroke, as DESIGN.md §7 asks.
 

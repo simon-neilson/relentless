@@ -47,6 +47,7 @@ let expiresAt = 0;
 let state: State = { status: 'checking', reason: undefined };
 let inFlight: Promise<string | undefined> | undefined;
 const listeners = new Set<() => void>();
+const endHooks = new Set<() => void>();
 
 const channel: BroadcastChannel | undefined =
   typeof BroadcastChannel === 'undefined' ? undefined : new BroadcastChannel('relentless-session');
@@ -71,6 +72,7 @@ function setState(next: State) {
 function clear(reason: SignedOutReason) {
   token = undefined;
   expiresAt = 0;
+  endHooks.forEach((hook) => hook());
   setState({ status: 'signedOut', reason });
 }
 
@@ -209,6 +211,11 @@ export const session = {
     clear('expired');
   },
 };
+
+/** Runs `hook` whenever the session ends in this tab, for what mustn't outlive it. */
+export function onSessionEnd(hook: () => void): void {
+  endHooks.add(hook);
+}
 
 /** For tests only: back to a fresh page load. */
 export function resetSessionForTests(): void {

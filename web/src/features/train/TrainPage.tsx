@@ -17,6 +17,7 @@ import { Reports } from './Reports';
 import { SessionsTable } from './SessionsTable';
 import styles from './Train.module.css';
 import { WorkoutDetails } from './WorkoutDetails';
+import { SessionActionButtons, SessionCard, useSessionActions } from './SessionActions';
 import { useSessionCatalog, useSessionMenu, usesBlocks } from './sessionMenu';
 
 type View = 'grid' | 'reports' | 'sessions';
@@ -48,6 +49,10 @@ export default function TrainPage() {
   const key = params.get('category') ?? menu.data?.categories?.[0]?.key;
   const category = catalog.data?.categories?.find((c) => c.key === key && !c.archived);
   const title = category?.name ?? 'Train';
+  const actions = useSessionActions(
+    category,
+    menu.data?.categories?.find((item) => item.key === key),
+  );
 
   const update = (change: (next: URLSearchParams) => void) => {
     const nextParams = new URLSearchParams(params);
@@ -64,10 +69,7 @@ export default function TrainPage() {
     return (
       <Page title={title}>
         <div className={styles.train}>
-          <p className="muted">
-            <Smartphone aria-hidden className={styles.inlineIcon} /> Start and time a session of {title} on
-            your phone. Every one shows here.
-          </p>
+          {category && <SessionCard category={category} actions={actions} />}
           <SessionsTable typeIds={typeIds} />
         </div>
       </Page>
@@ -78,10 +80,13 @@ export default function TrainPage() {
     <Page
       title={title}
       actions={
-        <Link to="/train/blocks/new" className={styles.linkAction}>
-          <Plus aria-hidden />
-          New block
-        </Link>
+        <>
+          {category && <SessionActionButtons actions={actions} />}
+          <Link to="/train/blocks/new" className={styles.linkAction}>
+            <Plus aria-hidden />
+            New block
+          </Link>
+        </>
       }
       context={
         list.length > 1 && (

@@ -1,6 +1,5 @@
 import { UsersRound } from 'lucide-react';
-import { useQuery } from '@tanstack/react-query';
-import { api, data } from '../api/client';
+import { useIsDemo } from '../auth/demo';
 import styles from './SimulatedAiBanner.module.css';
 
 /**
@@ -8,12 +7,7 @@ import styles from './SimulatedAiBanner.module.css';
  * opens it shares it, so nothing personal should go in.
  */
 export function DemoBanner() {
-  const me = useQuery({
-    queryKey: ['me'],
-    queryFn: async () => data(await api.GET('/api/v1/me')),
-    staleTime: 5 * 60_000,
-  });
-  if (!me.data?.demo) return null;
+  if (!useIsDemo()) return null;
   return (
     <p className={styles.banner} role="note">
       <UsersRound aria-hidden />

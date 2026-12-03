@@ -80,6 +80,8 @@ app_user.microsoft_subject READABLE
 app_user.apple_refresh_token READABLE
 app_user.member_no READABLE
 app_user.demo READABLE
+app_user.public_key READABLE
+app_user.private_key ENCRYPTED
 
 # audit_event
 audit_event.id READABLE
@@ -723,6 +725,13 @@ key_approval.expires_at READABLE
 key_approval.created_at READABLE
 key_approval.updated_at READABLE
 
+# key_inbox
+key_inbox.id READABLE
+key_inbox.user_id READABLE
+key_inbox.kind READABLE
+key_inbox.sealed ENCRYPTED
+key_inbox.arrived_at READABLE
+
 # meal_template
 meal_template.id READABLE
 meal_template.user_id READABLE
@@ -1020,6 +1029,7 @@ session_category.updated_at READABLE
 session_category.menu_position READABLE
 session_category.menu_hidden READABLE
 session_category.main_type_id READABLE
+session_category.panel READABLE
 
 # session_proposal
 session_proposal.id READABLE

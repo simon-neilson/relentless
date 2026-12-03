@@ -18,6 +18,7 @@ import 'package:relentless/features/auth/browser_sign_in.dart';
 import 'package:relentless/features/auth/google_id_tokens.dart';
 import 'package:relentless/features/auth/session.dart';
 import 'package:relentless/features/auth/token_store.dart';
+import 'package:relentless/features/key/device_key.dart';
 import 'package:relentless/features/lock/device_auth.dart';
 import 'package:relentless/features/reminders/notification_gateway.dart';
 import 'package:relentless/features/startup/app_startup.dart';
@@ -96,6 +97,8 @@ List<Override> fakeOverrides({
       buildDio(
           tokens: ref.watch(tokenStoreProvider),
           onSessionEnded: () => ref.read(sessionProvider.notifier).ended(),
+          keys: ref.watch(deviceKeyStoreProvider),
+          onLocked: () => ref.read(keyLockProvider.notifier).locked(),
           adapter: backend,
         )
         // Dio decodes large responses, such as a year of chart days, on a

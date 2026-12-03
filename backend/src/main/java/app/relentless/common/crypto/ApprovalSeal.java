@@ -9,6 +9,7 @@ import java.security.KeyPair;
 import java.security.KeyPairGenerator;
 import java.security.PublicKey;
 import java.security.SecureRandom;
+import java.security.interfaces.XECPrivateKey;
 import java.security.interfaces.XECPublicKey;
 import java.security.spec.NamedParameterSpec;
 import java.security.spec.XECPrivateKeySpec;
@@ -33,12 +34,24 @@ public final class ApprovalSeal {
     private static final int NONCE_BYTES = 12;
     private static final int TAG_BITS = 128;
     private static final byte[] INFO = "relentless device approval v1".getBytes(StandardCharsets.UTF_8);
+
+    /** What a key derived for the account's inbox is for (FR-KEY-07), kept apart from approvals. */
+    static final byte[] INBOX = "relentless key inbox v1".getBytes(StandardCharsets.UTF_8);
+
+    /** A raw X25519 key pair: the private scalar and the public u-coordinate, 32 bytes each. */
+    public record RawKeyPair(byte[] privateKey, byte[] publicKey) {}
+
     private static final SecureRandom RANDOM = new SecureRandom();
 
     private ApprovalSeal() {}
 
     /** Seals {@code plaintext} to the raw 32-byte X25519 public key {@code recipient}. */
     public static byte[] seal(byte[] recipient, byte[] plaintext) {
+        return seal(recipient, plaintext, INFO);
+    }
+
+    /** As {@link #seal(byte[], byte[])}, with the key derived for {@code info}. */
+    public static byte[] seal(byte[] recipient, byte[] plaintext, byte[] info) {
         if (recipient.length != KEY_BYTES) {
             throw new IllegalArgumentException("An X25519 public key is 32 bytes");
         }
@@ -49,7 +62,7 @@ public final class ApprovalSeal {
             KeyAgreement agreement = KeyAgreement.getInstance("X25519");
             agreement.init(ephemeral.getPrivate());
             agreement.doPhase(publicKey(recipient), true);
-            byte[] key = key(agreement.generateSecret(), ephemeralPublic, recipient);
+            byte[] key = key(agreement.generateSecret(), ephemeralPublic, recipient, info);
             byte[] nonce = new byte[NONCE_BYTES];
             RANDOM.nextBytes(nonce);
             Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
@@ -69,12 +82,18 @@ public final class ApprovalSeal {
     /** Opens what {@link #seal} made, with the raw 32-byte X25519 private key: as the app does. */
     public static byte[] open(byte[] recipientPrivate, byte[] recipientPublic, byte[] sealed)
             throws GeneralSecurityException {
+        return open(recipientPrivate, recipientPublic, sealed, INFO);
+    }
+
+    /** As {@link #open(byte[], byte[], byte[])}, with the key derived for {@code info}. */
+    public static byte[] open(byte[] recipientPrivate, byte[] recipientPublic, byte[] sealed, byte[] info)
+            throws GeneralSecurityException {
         byte[] ephemeralPublic = Arrays.copyOfRange(sealed, 0, KEY_BYTES);
         KeyAgreement agreement = KeyAgreement.getInstance("X25519");
         agreement.init(KeyFactory.getInstance("X25519")
                 .generatePrivate(new XECPrivateKeySpec(NamedParameterSpec.X25519, recipientPrivate)));
         agreement.doPhase(publicKey(ephemeralPublic), true);
-        byte[] key = key(agreement.generateSecret(), ephemeralPublic, recipientPublic);
+        byte[] key = key(agreement.generateSecret(), ephemeralPublic, recipientPublic, info);
         Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
         cipher.init(
                 Cipher.DECRYPT_MODE,
@@ -84,7 +103,7 @@ public final class ApprovalSeal {
     }
 
     /** HKDF-SHA256 (RFC 5869), one block: salted with both public keys. */
-    private static byte[] key(byte[] shared, byte[] ephemeralPublic, byte[] recipientPublic)
+    private static byte[] key(byte[] shared, byte[] ephemeralPublic, byte[] recipientPublic, byte[] info)
             throws GeneralSecurityException {
         Mac extract = Mac.getInstance("HmacSHA256");
         byte[] salt = ByteBuffer.allocate(2 * KEY_BYTES)
@@ -96,11 +115,24 @@ public final class ApprovalSeal {
         Arrays.fill(shared, (byte) 0);
         Mac expand = Mac.getInstance("HmacSHA256");
         expand.init(new SecretKeySpec(prk, "HmacSHA256"));
-        expand.update(INFO);
+        expand.update(info);
         expand.update((byte) 1);
         byte[] okm = expand.doFinal();
         Arrays.fill(prk, (byte) 0);
         return okm;
+    }
+
+    /** A new X25519 key pair, raw. */
+    public static RawKeyPair newKeyPair() {
+        try {
+            KeyPair pair = KeyPairGenerator.getInstance("X25519").generateKeyPair();
+            byte[] scalar = ((XECPrivateKey) pair.getPrivate())
+                    .getScalar()
+                    .orElseThrow(() -> new IllegalStateException("This Java runtime hides X25519 private keys"));
+            return new RawKeyPair(scalar, raw((XECPublicKey) pair.getPublic()));
+        } catch (GeneralSecurityException e) {
+            throw new IllegalStateException("X25519 is missing from this Java runtime", e);
+        }
     }
 
     /** A raw X25519 public key (the u-coordinate, little-endian) as Java's key. */

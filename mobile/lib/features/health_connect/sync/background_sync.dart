@@ -10,6 +10,7 @@ import '../../../api/api_providers.dart';
 import '../../../api/generated/relentless_api.dart';
 import '../../../core/device_store.dart';
 import '../../auth/token_store.dart';
+import '../../key/device_key.dart';
 import '../health_connect_gateway.dart';
 import 'health_sync.dart';
 import 'health_sync_source.dart';
@@ -38,6 +39,9 @@ void healthSyncDispatcher() {
     final dio = buildDio(
       tokens: TokenStore(const FlutterSecureStorage()),
       onSessionEnded: () {},
+      // A Private account's data is sent with this phone's copy; while it
+      // has none, the upload is locked out and waits (FR-KEY-04).
+      keys: DeviceKeyStore(const FlutterSecureStorage()),
     );
     final reread =
         (store.getInt(DeviceKeys.dailyTotalsVersion) ?? 0) <
