@@ -1,4 +1,4 @@
-import { act, render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fakeApi, type FakeApi } from '../test/fakeApi';
@@ -48,10 +48,14 @@ describe('sign-in', () => {
     render(<SignInPage reason={undefined} />);
 
     expect(await screen.findByRole('button', { name: 'Continue with Apple' })).toBeInTheDocument();
-    await act(async () => userEvent.click(screen.getByRole('button', { name: 'Continue with Microsoft' })));
+    await userEvent.click(screen.getByRole('button', { name: 'Continue with Microsoft' }));
 
-    expect(assign).toHaveBeenCalledWith(
-      expect.stringMatching(/^\/api\/v1\/auth\/browser\/microsoft\/start\?client=web&challenge=[\w-]{43}$/),
+    // The challenge is hashed with Web Crypto, which resolves outside React's act, so wait for the
+    // redirect rather than expect it the moment the click returns.
+    await waitFor(() =>
+      expect(assign).toHaveBeenCalledWith(
+        expect.stringMatching(/^\/api\/v1\/auth\/browser\/microsoft\/start\?client=web&challenge=[\w-]{43}$/),
+      ),
     );
     expect(JSON.parse(sessionStorage.getItem('relentless-browser-sign-in')!)).toMatchObject({
       returnTo: '/trends',
