@@ -65,65 +65,19 @@ public final class WindowedBmr implements BmrMethod {
         return points;
     }
 
+    /** The day's estimate, worked out in the steps of the method above. */
     private static BmrPoint pointOn(
             LocalDate day, Prior prior, Double previous, BmrInputs inputs, EngineParams params) {
         int n = params.bmrWindowDays();
         LocalDate windowFrom = day.minusDays(n - 1L);
-
-        double weightSum = 0;
-        double intakeSum = 0;
-        double activeSum = 0;
-        int daysUsed = 0;
-        ProvenanceMix mix = ProvenanceMix.NONE;
-        for (Map.Entry<LocalDate, DayInput> entry :
-                inputs.days().subMap(windowFrom, true, day, true).entrySet()) {
-            DayInput input = entry.getValue();
-            double w = input.weight(params);
-            if (w <= 0) {
-                continue;
-            }
-            Double active = input.activeKcal(params);
-            weightSum += w;
-            intakeSum += w * input.intake();
-            activeSum += w * (active == null ? 0 : active);
-            daysUsed++;
-            mix = mix.plus(input.dayMix());
-        }
-        double coverage = Math.min(1, weightSum / n);
-        Double meanIntake = weightSum > 0 ? intakeSum / weightSum : null;
-        Double meanActive = weightSum > 0 ? activeSum / weightSum : null;
-
-        Double trendEnd = inputs.trend().get(day);
-        LocalDate trendFrom = windowFrom.minusDays(1);
-        Double trendStart = inputs.trend().get(trendFrom);
-        if (trendStart == null) {
-            LocalDate firstInWindow = inputs.trend().ceilingKey(windowFrom);
-            trendFrom = firstInWindow != null && !firstInWindow.isAfter(day) ? firstInWindow : null;
-            trendStart = trendFrom == null ? null : inputs.trend().get(trendFrom);
-        }
-        // The trend started again from a reading when the definition changed: the jump isn't weight.
-        LocalDate restart = inputs.trendRestarts().floor(day);
-        if (restart != null && trendFrom != null && restart.isAfter(trendFrom)) {
-            trendFrom = restart;
-            trendStart = inputs.trend().get(restart);
-        }
+        Means means = Means.over(inputs, windowFrom, day, params);
+        double coverage = Math.min(1, means.weightSum() / n);
+        TrendSpan trend = TrendSpan.over(inputs, windowFrom, day);
         int weighIns = inputs.weighIns().subSet(windowFrom, true, day, true).size();
-        Integer span = trendFrom == null ? null : (int) ChronoUnit.DAYS.between(trendFrom, day);
-        Double trendChange = trendStart == null || trendEnd == null ? null : trendEnd - trendStart;
 
-        Gap gap;
-        if (meanIntake == null) {
-            gap = Gap.NO_COMPLETE_DAYS;
-        } else if (weighIns == 0) {
-            gap = Gap.NO_WEIGH_INS;
-        } else if (trendChange == null || span == null || span == 0) {
-            gap = Gap.NO_TREND_SPAN;
-        } else {
-            gap = Gap.NONE;
-        }
-        Double implied =
-                trendChange == null || span == null || span == 0 ? null : params.bmrKcalPerKg() * trendChange / span;
-        Double observed = gap == Gap.NONE ? meanIntake - meanActive - implied : null;
+        Gap gap = gap(means, weighIns, trend);
+        Double implied = trend.spans() ? params.bmrKcalPerKg() * trend.change() / trend.span() : null;
+        Double observed = gap == Gap.NONE ? means.intake() - means.active() - implied : null;
 
         Double bandLow = prior == null ? null : prior.kcal() * params.bmrBandLow();
         Double bandHigh = prior == null ? null : prior.kcal() * params.bmrBandHigh();
@@ -133,56 +87,25 @@ public final class WindowedBmr implements BmrMethod {
         }
         boolean held = observed != null && !observed.equals(observedUsed);
 
-        double lambda;
-        Double raw;
-        if (observed == null) {
-            lambda = 0;
-            raw = prior == null ? null : prior.kcal();
-        } else if (prior == null) {
-            lambda = 1;
-            raw = observedUsed;
-        } else {
-            lambda = params.bmrMinCoverage() <= 0 ? 1 : Math.min(1, coverage / params.bmrMinCoverage());
-            raw = lambda * observedUsed + (1 - lambda) * prior.kcal();
-        }
-
-        Double estimate;
-        if (raw == null) {
-            estimate = previous;
-        } else if (previous == null) {
-            estimate = raw;
-        } else {
-            estimate = previous + params.bmrSmoothingBeta() * (raw - previous);
-        }
-
-        Plausibility plausibility;
-        if (estimate == null) {
-            plausibility = Plausibility.NO_ESTIMATE;
-        } else if (prior == null) {
-            plausibility = Plausibility.NO_PRIOR;
-        } else if (estimate < bandLow) {
-            plausibility = Plausibility.BELOW_BAND;
-        } else if (estimate > bandHigh) {
-            plausibility = Plausibility.ABOVE_BAND;
-        } else {
-            plausibility = Plausibility.WITHIN_BAND;
-        }
+        double lambda = lambda(observed, prior, coverage, params);
+        Double raw = raw(observed, observedUsed, prior, lambda);
+        Double estimate = smoothed(raw, previous, params);
 
         return new BmrPoint(
                 day,
                 windowFrom,
                 n,
-                daysUsed,
-                weightSum,
+                means.daysUsed(),
+                means.weightSum(),
                 coverage,
-                mix.shares(),
-                meanIntake,
-                meanActive,
-                trendFrom,
-                trendStart,
-                trendEnd,
-                trendChange,
-                span,
+                means.mix().shares(),
+                means.intake(),
+                means.active(),
+                trend.from(),
+                trend.start(),
+                trend.end(),
+                trend.change(),
+                trend.span(),
                 weighIns,
                 implied,
                 observed,
@@ -196,6 +119,129 @@ public final class WindowedBmr implements BmrMethod {
                 estimate,
                 bandLow,
                 bandHigh,
-                plausibility);
+                plausibility(estimate, prior, bandLow, bandHigh));
+    }
+
+    /**
+     * The window's complete days, weighted: Σ w, the weighted mean intake and active kcal (null with
+     * no complete day), how many days were used and where their figures came from.
+     */
+    private record Means(double weightSum, Double intake, Double active, int daysUsed, ProvenanceMix mix) {
+
+        static Means over(BmrInputs inputs, LocalDate windowFrom, LocalDate day, EngineParams params) {
+            double weightSum = 0;
+            double intakeSum = 0;
+            double activeSum = 0;
+            int daysUsed = 0;
+            ProvenanceMix mix = ProvenanceMix.NONE;
+            for (Map.Entry<LocalDate, DayInput> entry :
+                    inputs.days().subMap(windowFrom, true, day, true).entrySet()) {
+                DayInput input = entry.getValue();
+                double w = input.weight(params);
+                if (w <= 0) {
+                    continue;
+                }
+                Double active = input.activeKcal(params);
+                weightSum += w;
+                intakeSum += w * input.intake();
+                activeSum += w * (active == null ? 0 : active);
+                daysUsed++;
+                mix = mix.plus(input.dayMix());
+            }
+            return new Means(
+                    weightSum,
+                    weightSum > 0 ? intakeSum / weightSum : null,
+                    weightSum > 0 ? activeSum / weightSum : null,
+                    daysUsed,
+                    mix);
+        }
+    }
+
+    /**
+     * The weight trend's change over the window: from the day before it, or from its first trend
+     * inside it when weigh-ins start there, or from a restart when the weight's definition changed.
+     */
+    private record TrendSpan(LocalDate from, Double start, Double end, Double change, Integer span) {
+
+        static TrendSpan over(BmrInputs inputs, LocalDate windowFrom, LocalDate day) {
+            Double end = inputs.trend().get(day);
+            LocalDate from = windowFrom.minusDays(1);
+            Double start = inputs.trend().get(from);
+            if (start == null) {
+                LocalDate firstInWindow = inputs.trend().ceilingKey(windowFrom);
+                from = firstInWindow != null && !firstInWindow.isAfter(day) ? firstInWindow : null;
+                start = from == null ? null : inputs.trend().get(from);
+            }
+            // The trend started again from a reading when the definition changed: the jump isn't weight.
+            LocalDate restart = inputs.trendRestarts().floor(day);
+            if (restart != null && from != null && restart.isAfter(from)) {
+                from = restart;
+                start = inputs.trend().get(restart);
+            }
+            Integer span = from == null ? null : (int) ChronoUnit.DAYS.between(from, day);
+            Double change = start == null || end == null ? null : end - start;
+            return new TrendSpan(from, start, end, change, span);
+        }
+
+        /** There's a change over at least a day to divide by. */
+        boolean spans() {
+            return change != null && span != null && span != 0;
+        }
+    }
+
+    private static Gap gap(Means means, int weighIns, TrendSpan trend) {
+        if (means.intake() == null) {
+            return Gap.NO_COMPLETE_DAYS;
+        }
+        if (weighIns == 0) {
+            return Gap.NO_WEIGH_INS;
+        }
+        return trend.spans() ? Gap.NONE : Gap.NO_TREND_SPAN;
+    }
+
+    /** λ, how much of the observed value is blended in: none with nothing observed, all with no prior. */
+    private static double lambda(Double observed, Prior prior, double coverage, EngineParams params) {
+        if (observed == null) {
+            return 0;
+        }
+        if (prior == null) {
+            return 1;
+        }
+        return params.bmrMinCoverage() <= 0 ? 1 : Math.min(1, coverage / params.bmrMinCoverage());
+    }
+
+    /** B_raw: the prior with nothing observed, else the observed value blended with the prior by λ. */
+    private static Double raw(Double observed, Double observedUsed, Prior prior, double lambda) {
+        if (observed == null) {
+            return prior == null ? null : prior.kcal();
+        }
+        if (prior == null) {
+            return observedUsed;
+        }
+        return lambda * observedUsed + (1 - lambda) * prior.kcal();
+    }
+
+    /** B(d): the day before's estimate moved β of the way to B_raw. */
+    private static Double smoothed(Double raw, Double previous, EngineParams params) {
+        if (raw == null) {
+            return previous;
+        }
+        if (previous == null) {
+            return raw;
+        }
+        return previous + params.bmrSmoothingBeta() * (raw - previous);
+    }
+
+    private static Plausibility plausibility(Double estimate, Prior prior, Double bandLow, Double bandHigh) {
+        if (estimate == null) {
+            return Plausibility.NO_ESTIMATE;
+        }
+        if (prior == null) {
+            return Plausibility.NO_PRIOR;
+        }
+        if (estimate < bandLow) {
+            return Plausibility.BELOW_BAND;
+        }
+        return estimate > bandHigh ? Plausibility.ABOVE_BAND : Plausibility.WITHIN_BAND;
     }
 }
