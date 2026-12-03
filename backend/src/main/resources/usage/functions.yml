@@ -19,6 +19,7 @@ functions:
   - { id: coach, label: Coach }
   - { id: your_coach, label: Your coach }
   - { id: body_photos, label: Body photos }
+  - { id: money, label: Money }
   - { id: imports, label: Imports and back-fill }
   - { id: history, label: History }
   - { id: device_data, label: Device data }
@@ -35,6 +36,8 @@ routes:
 
   # Seeing goals' progress: a goal check (FR-ADM-05).
   - { route: "/api/v1/goals/**", function: goals }
+  # Money (SPEC §4.25): accounts, records, categories, bank files and the month's figures.
+  - { route: "/api/v1/money/**", function: money }
   # Your week, a week told as a story (FR-COACH-11).
   - { route: "/api/v1/recap/**", function: your_week }
   - { route: "/api/v1/today/**", function: today }

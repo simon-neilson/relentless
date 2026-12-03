@@ -1,4 +1,6 @@
 relentless:
+  money:
+    enabled: true
   test:
     # Evals, the recorder and any test that calls the real Claude API stop once a run has spent this
     # many A$ (TEST-STRATEGY §4.4). Raise it for one run with -Drelentless.test.max-spend=2.
