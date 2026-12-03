@@ -283,9 +283,9 @@ conversation_message.updated_at READABLE
 coverage_state.id READABLE
 coverage_state.user_id READABLE
 coverage_state.section_id READABLE
-coverage_state.item_key PENDING
+coverage_state.item_key READABLE
 coverage_state.status READABLE
-coverage_state.note PENDING
+coverage_state.note SEALED
 coverage_state.note_encrypted READABLE
 coverage_state.created_at READABLE
 coverage_state.updated_at READABLE
@@ -294,11 +294,11 @@ coverage_state.updated_at READABLE
 coverage_template.id READABLE
 coverage_template.user_id READABLE
 coverage_template.section_id READABLE
-coverage_template.item_key PENDING
-coverage_template.label PENDING
-coverage_template.prompt_hint PENDING
-coverage_template.importance PENDING
-coverage_template.review_interval_days PENDING
+coverage_template.item_key READABLE
+coverage_template.label SEALED
+coverage_template.prompt_hint SEALED
+coverage_template.importance READABLE
+coverage_template.review_interval_days SEALED
 coverage_template.created_at READABLE
 coverage_template.updated_at READABLE
 
@@ -660,7 +660,7 @@ interview.id READABLE
 interview.user_id READABLE
 interview.section_id READABLE
 interview.status READABLE
-interview.focus_item_key PENDING
+interview.focus_item_key READABLE
 interview.state SEALED
 interview.state_encrypted READABLE
 interview.version READABLE

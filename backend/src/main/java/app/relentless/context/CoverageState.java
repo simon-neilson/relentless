@@ -1,5 +1,6 @@
 package app.relentless.context;
 
+import app.relentless.common.crypto.Sealed;
 import app.relentless.common.persistence.AbstractEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -29,6 +30,8 @@ public class CoverageState extends AbstractEntity {
     @Column(nullable = false)
     private CoverageStatus status;
 
+    /** Encrypted with the person's key (SPEC FR-KEY-01); the item's key is its id and stays readable. */
+    @Sealed("coverage_state.note")
     @Column(nullable = false)
     private String note;
 
