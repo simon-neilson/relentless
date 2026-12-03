@@ -161,6 +161,9 @@ enum QueuedState {
   /// Waiting behind a question from the coach that needs an answer.
   behindQuestion,
 
+  /// Online, waiting for the coach to finish the one before it.
+  next,
+
   /// On its way now.
   sending,
 }
@@ -191,8 +194,10 @@ class QueuedStatus extends StatelessWidget {
               ),
             )
           else
-            const Icon(
-              LucideIcons.cloudOff,
+            Icon(
+              state == QueuedState.next
+                  ? LucideIcons.clock
+                  : LucideIcons.cloudOff,
               size: 14,
               color: TokenColors.textMuted,
             ),
@@ -202,6 +207,7 @@ class QueuedStatus extends StatelessWidget {
               QueuedState.waiting => l10n.syncQueuedWaiting,
               QueuedState.behindQuestion => l10n.syncQueuedBehindQuestion,
               QueuedState.sending => l10n.syncQueuedSending,
+              QueuedState.next => l10n.syncQueuedNext,
             }, style: style),
           ),
         ],

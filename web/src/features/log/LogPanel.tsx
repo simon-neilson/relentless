@@ -153,11 +153,12 @@ function Item({ item, chat }: { item: ChatItem; chat: LogChat }) {
       return (
         <div className={styles.mine}>
           <p className={`${styles.bubble} ${item.failed ? styles.failedBubble : ''}`}>{item.text}</p>
+          {item.waiting && <p className={styles.waiting}>Goes next</p>}
           {item.failed && (
             <div className={styles.failed}>
               <span>{item.failed === 'No reply' ? 'This got no reply.' : item.failed}</span>
               {item.canRetry !== false && (
-                <button type="button" disabled={chat.sending} onClick={() => void chat.retry(item)}>
+                <button type="button" disabled={!chat.canSend} onClick={() => void chat.retry(item)}>
                   Try again
                 </button>
               )}
@@ -340,8 +341,10 @@ function Composer({
     return () => urls.forEach((url) => URL.revokeObjectURL(url));
   }, [photos]);
 
-  const ready = chat.state === 'ready' && !chat.sending;
-  const canSend = ready && (draft.trim().length > 0 || photos.length > 0);
+  // Text is taken while the coach works and goes next; photos start a conversation of their own,
+  // so they wait for the reply.
+  const ready = chat.state === 'ready' && chat.canSend;
+  const canSend = ready && (photos.length > 0 ? !chat.sending : draft.trim().length > 0);
 
   function submit(event?: FormEvent) {
     event?.preventDefault();

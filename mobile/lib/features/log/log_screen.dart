@@ -36,6 +36,7 @@ import 'log_navigation.dart';
 import 'log_settings.dart';
 import 'photos.dart';
 import 'speech.dart';
+import 'toast_area.dart';
 import 'undo.dart';
 import 'voice_session.dart';
 import 'voice_widgets.dart';
@@ -61,6 +62,9 @@ class LogScreen extends ConsumerStatefulWidget {
 class _LogScreenState extends ConsumerState<LogScreen> {
   final _text = TextEditingController();
   final _textFocus = FocusNode();
+
+  /// The chat's own scaffold, so toasts show above the composer, not on it.
+  final _toasts = GlobalKey<ScaffoldState>();
   late final StreamSubscription<LogSignal> _signals;
   late final _voice = VoiceSession(
     recogniser: ref.read(speechRecogniserProvider),
@@ -78,6 +82,9 @@ class _LogScreenState extends ConsumerState<LogScreen> {
   String? _backfillDismissed;
 
   LogChatController get _chat => ref.read(logChatProvider.notifier);
+
+  /// Where toasts go: over the chat, just above the composer.
+  BuildContext get _toastContext => _toasts.currentContext ?? context;
 
   @override
   void initState() {
@@ -129,7 +136,7 @@ class _LogScreenState extends ConsumerState<LogScreen> {
   /// Ticks the habit for the log day, if the person says so.
   Future<void> _offerHabit(String goalId, String name) async {
     final l10n = AppLocalizations.of(context);
-    final messenger = ScaffoldMessenger.of(context);
+    final messenger = ScaffoldMessenger.of(_toastContext);
     final tick = await showReminderOffer(
       context,
       title: name,
@@ -176,7 +183,7 @@ class _LogScreenState extends ConsumerState<LogScreen> {
         ref.read(entriesChangedProvider.notifier).changed();
         unawaited(HapticFeedback.lightImpact());
         showUndoToast(
-          context,
+          _toastContext,
           ref,
           message: applied.summary,
           changesetId: applied.changesetId,
@@ -184,7 +191,7 @@ class _LogScreenState extends ConsumerState<LogScreen> {
         );
       case Changed(:final message, :final changesetIds, :final undoSeconds):
         showUndoToast(
-          context,
+          _toastContext,
           ref,
           message: message,
           changesetId: changesetIds.lastOrNull,
@@ -192,7 +199,7 @@ class _LogScreenState extends ConsumerState<LogScreen> {
           seconds: undoSeconds ?? _settings.undoSeconds,
         );
       case Synced(:final count):
-        ScaffoldMessenger.of(context)
+        ScaffoldMessenger.of(_toastContext)
           ..hideCurrentSnackBar()
           ..showSnackBar(
             SnackBar(
@@ -210,7 +217,7 @@ class _LogScreenState extends ConsumerState<LogScreen> {
       ref.read(logSettingsProvider).value ?? const LogSettings();
 
   void _send(String text) {
-    if (ref.read(logChatProvider).sending) return;
+    if (!_chat.canSend) return;
     if (_photos.isNotEmpty) {
       final photos = _photos;
       setState(() => _photos = const []);
@@ -321,7 +328,7 @@ class _LogScreenState extends ConsumerState<LogScreen> {
   /// first when `voice.autoSend` is off (FR-NLI-07).
   void _heard(String words) {
     if (!mounted) return;
-    if (_settings.voiceAutoSend && !ref.read(logChatProvider).sending) {
+    if (_settings.voiceAutoSend && _chat.canSend) {
       voiceCue(sent: true);
       _send(words);
       return;
@@ -429,7 +436,9 @@ class _LogScreenState extends ConsumerState<LogScreen> {
           const _Header(),
           if (LogFeatures.library) const LogShortcuts(),
           if (LogFeatures.gaps && chat.side == null) _gapPrompt(),
-          Expanded(child: _body(l10n, chat)),
+          Expanded(
+            child: ToastArea(scaffoldKey: _toasts, child: _body(l10n, chat)),
+          ),
           if (chat.side case final side?)
             _SideBanner(side: side, onStop: _chat.endSide),
           if (LogFeatures.voice) ListeningPanel(session: _voice),
@@ -456,7 +465,7 @@ class _LogScreenState extends ConsumerState<LogScreen> {
             onPickDay: _dayChip,
             onSend: _send,
             onFavourite: _logFavourite,
-            sending: chat.sending,
+            sending: chat.sending && chat.side != null,
           ),
         ],
       ),

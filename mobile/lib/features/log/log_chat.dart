@@ -187,13 +187,13 @@ class LogChatController extends Notifier<LogChatState> {
   /// Sends a message, with what's on screen (FR-NLI-04): by default the Log
   /// tab and the day being logged.
   ///
-  /// With no connection, or while earlier logs are still waiting, it's kept
-  /// on the phone and sent later, in order (NFR-UX-06).
+  /// With no connection, while earlier logs are still waiting, or while the
+  /// coach is still working on the last one, it's kept on the phone and sent
+  /// next, in order (NFR-UX-06). So logging never waits on the coach.
   Future<void> send(String text, {Map<String, Object?>? screen}) async {
     final trimmed = text.trim();
     final id = state.side?.id ?? state.conversationId;
-    // The API refuses a second message while a turn is running.
-    if (trimmed.isEmpty || state.sending) return;
+    if (trimmed.isEmpty || !canSend) return;
     final logDate = isoDate(ref.read(logDateProvider));
     final shown = screen ?? {'screen': 'log', 'date': logDate};
     final clientId = TrainingIds.next();
@@ -208,6 +208,7 @@ class LogChatController extends Notifier<LogChatState> {
     );
     // A photo or back-fill conversation needs the server as it goes.
     if (state.side == null && (id == null || _shouldQueue)) {
+      if (ref.read(onlineProvider)) _behindCoach.add(clientId);
       _closeQuestions();
       await _enqueue(
         queued(),
@@ -257,12 +258,31 @@ class LogChatController extends Notifier<LogChatState> {
       state = state.copyWith(sending: false);
     }
     await _handOn();
+    _sendWaiting();
   }
 
-  /// Whether a new log should wait on the phone: there's no connection, or
-  /// earlier ones are still waiting and must go first.
+  /// Whether a new message can be taken now. Only a photo or back-fill
+  /// conversation, which needs each reply before the next, makes it wait;
+  /// otherwise a message said while the coach works waits its turn on the
+  /// phone (NFR-UX-06).
+  bool get canSend => !(state.sending && state.side != null);
+
+  /// Whether a new log should wait on the phone: there's no connection,
+  /// earlier ones are still waiting and must go first, or the coach is still
+  /// working on the last one (the API takes one turn at a time).
   bool get _shouldQueue =>
-      !ref.read(onlineProvider) || ref.read(logQueueProvider).items.isNotEmpty;
+      !ref.read(onlineProvider) ||
+      ref.read(logQueueProvider).items.isNotEmpty ||
+      state.sending;
+
+  /// Sends what waited while the coach worked.
+  void _sendWaiting() {
+    if (ref.mounted &&
+        ref.read(onlineProvider) &&
+        ref.read(logQueueProvider).items.isNotEmpty) {
+      unawaited(flushQueue());
+    }
+  }
 
   /// Keeps [log] on the phone and shows it as waiting, then tries to send it.
   Future<void> _enqueue(
@@ -271,6 +291,7 @@ class LogChatController extends Notifier<LogChatState> {
     List<Uint8List> photos = const [],
   }) async {
     if (photos.isNotEmpty) _queuedPhotos[log.id] = photos;
+    if (_flushing != null) _flushAgain = true;
     _add([shown]);
     await ref.read(logQueueProvider.notifier).add(log, photos: photos);
     if (ref.read(onlineProvider)) unawaited(flushQueue());
@@ -325,6 +346,14 @@ class LogChatController extends Notifier<LogChatState> {
 
   Future<void>? _flushing;
 
+  /// Logs queued online only because the coach was busy: no "synced" toast
+  /// for them, since they never waited on the phone.
+  final _behindCoach = <String>{};
+
+  /// Whether more was queued while a flush ran, so a flush that was just
+  /// finishing runs once more for it.
+  var _flushAgain = false;
+
   /// How often each queued log has failed for a reason other than the
   /// connection, so one the server keeps refusing doesn't hold up the rest.
   final _attempts = <String, int>{};
@@ -332,12 +361,21 @@ class LogChatController extends Notifier<LogChatState> {
   /// Sends what's waiting on the phone, oldest first (NFR-UX-06). Safe to
   /// call any time: it stops at the first that can't go yet, and at a
   /// question from the coach, which the rest wait behind.
-  Future<void> flushQueue() =>
-      _flushing ??= _flushQueue().whenComplete(() => _flushing = null);
+  Future<void> flushQueue() {
+    if (_flushing case final running?) return running;
+    _flushAgain = false;
+    return _flushing = _flushQueue().whenComplete(() {
+      _flushing = null;
+      // Something added as the last one went would otherwise wait for the
+      // next reconnect.
+      if (_flushAgain && ref.mounted && _readyToSend) unawaited(flushQueue());
+    });
+  }
 
   Future<void> _flushQueue() async {
     final queue = ref.read(logQueueProvider.notifier);
     var synced = 0;
+    var sent = 0;
     var reload = false;
     try {
       while (ref.mounted && _readyToSend) {
@@ -350,7 +388,8 @@ class LogChatController extends Notifier<LogChatState> {
         try {
           final outcome = await _sendQueued(log);
           _forget(log, queue);
-          synced++;
+          sent++;
+          if (!_behindCoach.remove(log.id)) synced++;
           reload = reload || outcome.reload;
           if (outcome.waiting) break;
         } on Object catch (error) {
@@ -366,10 +405,8 @@ class LogChatController extends Notifier<LogChatState> {
       if (ref.mounted) queue.sending(null);
     }
     if (!ref.mounted) return;
-    if (synced > 0) {
-      ref.read(entriesChangedProvider.notifier).changed();
-      _signals.add(Synced(synced));
-    }
+    if (sent > 0) ref.read(entriesChangedProvider.notifier).changed();
+    if (synced > 0) _signals.add(Synced(synced));
     if (reload) await open(flush: false);
   }
 
@@ -592,7 +629,7 @@ class LogChatController extends Notifier<LogChatState> {
   /// With no connection, the photos are kept on the phone and sent later
   /// (NFR-UX-06).
   Future<void> sendPhotos(List<Uint8List> photos, {String? text}) async {
-    if (photos.isEmpty || state.sending) return;
+    if (photos.isEmpty || !canSend) return;
     final clientId = TrainingIds.next();
     final saidAt = _now();
     Future<void> queue(int key) => _enqueue(
@@ -645,6 +682,7 @@ class LogChatController extends Notifier<LogChatState> {
     } finally {
       state = state.copyWith(sending: false);
     }
+    _sendWaiting();
   }
 
   /// Sends photos that didn't get through again.
@@ -675,7 +713,7 @@ class LogChatController extends Notifier<LogChatState> {
   /// Sends a message that didn't get through, or got no reply, again. The
   /// failed one goes, here and on the server.
   Future<void> retry(PersonSaid failed) async {
-    if (state.sending) return;
+    if (!canSend) return;
     removeFailed(failed);
     await send(failed.text);
   }

@@ -16,6 +16,8 @@ export type ChatItem =
       failed?: string;
       /** A message in a photo conversation can't be sent again on its own. */
       canRetry?: boolean;
+      /** Said while the coach was still working on the last one: it goes next. */
+      waiting?: boolean;
     }
   | { kind: 'photos'; key: number; urls: string[]; text?: string; failed?: string }
   | { kind: 'coach'; key: number; text: string }

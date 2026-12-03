@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../api/api_problem.dart';
 import '../../api/api_providers.dart';
 import '../../api/generated/relentless_api.dart';
+import '../../core/sync/connection.dart';
 import '../../l10n/app_localizations.dart';
 import '../../theme/tokens.g.dart';
 import '../coaching/coach_output_view.dart';
@@ -54,7 +55,13 @@ class ChatItemTile extends ConsumerWidget {
       if (ref.watch(logChatProvider.select((c) => c.openQuestion != null))) {
         return QueuedState.behindQuestion;
       }
-      return QueuedState.waiting;
+      // Online, behind the one the coach is working on now.
+      final working =
+          queue.sendingId != null ||
+          ref.watch(logChatProvider.select((c) => c.sending));
+      return ref.watch(onlineProvider) && working
+          ? QueuedState.next
+          : QueuedState.waiting;
     }
 
     return switch (item) {

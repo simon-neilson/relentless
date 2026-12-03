@@ -117,6 +117,45 @@ describe('the Log panel', () => {
     expect(call.headers.get('Accept')).toBe('text/event-stream');
   });
 
+  it('takes another message while the coach works, and sends it next', async () => {
+    let release: () => void = () => undefined;
+    const first = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    let calls = 0;
+    await open({
+      'POST /api/v1/conversations/:id/messages': async (call) => {
+        calls++;
+        if (calls === 1) await first;
+        const text = (call.body as { text: string }).text;
+        return stream([
+          { type: 'TEXT', text: `Logged ${text}.` },
+          { type: 'DONE', text: 'ACTIVE' },
+        ]);
+      },
+    });
+    const user = userEvent.setup();
+
+    const input = await screen.findByRole('textbox', { name: 'Log or ask' });
+    await waitFor(() => expect(input).not.toBeDisabled());
+    await user.type(input, 'a flat white{Enter}');
+    await waitFor(() => expect(server.to('POST /api/v1/conversations/a1/messages')).toHaveLength(1));
+
+    // The coach is still on the flat white: the banana is taken, and waits its turn.
+    await user.type(input, 'a banana{Enter}');
+    expect(screen.getByText('a banana')).toBeInTheDocument();
+    expect(screen.getByText('Goes next')).toBeInTheDocument();
+    expect(server.to('POST /api/v1/conversations/a1/messages')).toHaveLength(1);
+
+    release();
+    expect(await screen.findByText('Logged a banana.')).toBeInTheDocument();
+    expect(screen.getByText('Logged a flat white.')).toBeInTheDocument();
+    expect(screen.queryByText('Goes next')).not.toBeInTheDocument();
+    expect(
+      server.to('POST /api/v1/conversations/a1/messages').map((c) => (c.body as { text: string }).text),
+    ).toEqual(['a flat white', 'a banana']);
+  });
+
   it('asks a question with its controls and sends the answer', async () => {
     await open({
       'POST /api/v1/conversations/:id/messages': () =>
