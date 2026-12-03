@@ -367,7 +367,7 @@
   "reminderMorning": "Morning briefing",
   "reminderMorningBody": "A reminder that opens today's briefing.",
   "reminderEvening": "Evening nudge",
-  "reminderEveningBody": "A nudge to finish logging the day.",
+  "reminderEveningBody": "A nudge to finish logging the day. Unless you set it here, it comes while you log food, and a nudge about a goal that's close comes instead.",
   "reminderTime": "Time",
   "reminderMorningTimeHelp": "Morning briefing reminder",
   "reminderEveningTimeHelp": "Evening nudge",
@@ -394,6 +394,27 @@
     "description": "Notification title. Shown on the lock screen, so it must never mention health details (FR-NOT-02)."
   },
   "reminderEveningNotificationBody": "Add anything you haven't logged yet.",
+  "reminderGoalNotificationTitle": "A goal is close",
+  "@reminderGoalNotificationTitle": {
+    "description": "Title of the evening goal nudge, sent instead of the logging nudge to someone who doesn't log food (FR-NOT-01)."
+  },
+  "reminderGoalNotificationBody": "One of your goals is one push from done today.",
+  "@reminderGoalNotificationBody": {
+    "description": "Body of the goal nudge when lock-screen details are off, so it names no goal."
+  },
+  "reminderGoalNotificationDetails": "{goal}: one push from done today.",
+  "@reminderGoalNotificationDetails": {
+    "description": "Body of the goal nudge when lock-screen details are on.",
+    "placeholders": {
+      "goal": {
+        "type": "String"
+      }
+    }
+  },
+  "reminderGoalChannel": "Goal nudge",
+  "@reminderGoalChannel": {
+    "description": "Android notification channel name for the goal nudge."
+  },
   "reminderEveningChannel": "Evening nudge",
   "reminderMeasurements": "Measurements",
   "reminderMeasurementsBody": "For the ones you take yourself. Ones a device syncs get no reminder.",
@@ -5154,6 +5175,10 @@
   "nextSessionNone": "Nothing planned. Your watch workouts count on their own.",
   "@todayCardTimeline": {
     "description": "Edit Today: the day's entries."
+  },
+  "editTodayFoodCardAuto": "Shows while you log food",
+  "@editTodayFoodCardAuto": {
+    "description": "Edit Today: under a food card (Calories left, energy, macros) that follows the rule of showing only while the person logs food. Switching it sets it by hand."
   },
   "editTodayCovers": "Shows your goal: {name}",
   "@editTodayCovers": {

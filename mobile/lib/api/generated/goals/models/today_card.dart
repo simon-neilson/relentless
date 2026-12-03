@@ -2,12 +2,15 @@
 
 class TodayCard {
   const TodayCard({
+    /// True when the person hasn't set this card themselves, so it shows by its rule: Today's food cards show while food is part of how they use the app (FR-TRD-12). Saving with false or no value makes shown the person's own choice.
+    this.auto,
     required this.key,
     this.shown,
     this.additionalProperties = const {},
   });
 
   factory TodayCard.fromJson(Map<String, Object?> json) => TodayCard(
+    auto: json.containsKey("auto") ? json["auto"] as bool? : null,
     key: json["key"] as String,
     shown: json.containsKey("shown") ? json["shown"] as bool : null,
     additionalProperties: {
@@ -16,17 +19,21 @@ class TodayCard {
     },
   );
 
+  /// True when the person hasn't set this card themselves, so it shows by its rule: Today's food cards show while food is part of how they use the app (FR-TRD-12). Saving with false or no value makes shown the person's own choice.
+  final bool? auto;
+
   final String key;
 
   final bool? shown;
 
-  static const _knownKeys = <String>{"key", "shown"};
+  static const _knownKeys = <String>{"auto", "key", "shown"};
 
   final Map<String, Object?> additionalProperties;
 
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
+    if (this.auto != null) "auto": this.auto,
     "key": this.key,
     if (this.shown != null) "shown": this.shown,
   };

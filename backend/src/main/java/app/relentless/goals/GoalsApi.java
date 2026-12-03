@@ -122,7 +122,23 @@ public final class GoalsApi {
             @NotBlank @Pattern(regexp = "^[a-z][a-zA-Z0-9]{0,30}$")
             String key,
 
-            boolean shown) {}
+            boolean shown,
+
+            @Schema(
+                    nullable = true,
+                    description = "True when the person hasn't set this card themselves, so it shows by its rule:"
+                            + " Today's food cards show while food is part of how they use the app (FR-TRD-12)."
+                            + " Saving with false or no value makes shown the person's own choice.")
+            Boolean auto) {
+
+        public TodayCard(String key, boolean shown) {
+            this(key, shown, null);
+        }
+
+        boolean isAuto() {
+            return Boolean.TRUE.equals(auto);
+        }
+    }
 
     /**
      * Today's standard cards in order, each shown or hidden, and the Metrics card's tiles.
@@ -130,10 +146,23 @@ public final class GoalsApi {
      * @param metrics the Metrics card's tiles in order, as stats metric names (FR-TRD-09). Always
      *     filled in a response, with the defaults when none are saved. Left out of a save, the saved
      *     tiles stay as they are.
+     * @param foodInUse whether Today's food cards show by their rule (FR-TRD-12); response only
      */
     public record TodayLayout(
             @NotNull @Size(max = 30) List<@Valid @NotNull TodayCard> cards,
 
             @Schema(nullable = true) @Size(max = TodayLayouts.MAX_METRICS)
-            List<@NotNull @Pattern(regexp = "^[a-z][a-zA-Z0-9_.]{0,79}$") String> metrics) {}
+            List<@NotNull @Pattern(regexp = "^[a-z][a-zA-Z0-9_.]{0,79}$") String> metrics,
+
+            @Schema(
+                    nullable = true,
+                    description = "Whether food is part of how the person uses the app: food logged in the last"
+                            + " today.foodRecentDays days, or an active goal on energy, a deficit or a macro"
+                            + " (FR-TRD-12). Filled in a response; ignored in a save.")
+            Boolean foodInUse) {
+
+        public TodayLayout(List<TodayCard> cards, List<String> metrics) {
+            this(cards, metrics, null);
+        }
+    }
 }

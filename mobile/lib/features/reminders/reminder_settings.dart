@@ -18,6 +18,8 @@ class ReminderSettings {
     this.morningMinute = 7 * 60,
     this.eveningEnabled = true,
     this.eveningMinute = 20 * 60 + 30,
+    this.eveningSetByUser = false,
+    this.eveningFoodDays = 7,
     this.measurementsEnabled = true,
     this.measurementsMinute = 7 * 60 + 15,
     this.unloggedEnabled = true,
@@ -33,6 +35,11 @@ class ReminderSettings {
       morningMinute: _minute(json[morningMinuteKey], d.morningMinute),
       eveningEnabled: _bool(json[eveningEnabledKey], d.eveningEnabled),
       eveningMinute: _minute(json[eveningMinuteKey], d.eveningMinute),
+      eveningSetByUser: _bool(json[eveningSetByUserKey], d.eveningSetByUser),
+      eveningFoodDays: switch (json[eveningFoodDaysKey]) {
+        final num days when days >= 1 => days.toInt(),
+        _ => d.eveningFoodDays,
+      },
       measurementsEnabled: _bool(
         json[measurementsEnabledKey],
         d.measurementsEnabled,
@@ -56,6 +63,11 @@ class ReminderSettings {
   static const morningMinuteKey = 'reminders.morning.minuteOfDay';
   static const eveningEnabledKey = 'reminders.evening.enabled';
   static const eveningMinuteKey = 'reminders.evening.minuteOfDay';
+  static const eveningFoodDaysKey = 'reminders.evening.foodRecentDays';
+
+  /// Kept on the phone only: whether the user has set the evening nudge
+  /// themselves, from the server's `overridden` (FR-NOT-01).
+  static const eveningSetByUserKey = 'reminders.evening.setByUser';
   static const measurementsEnabledKey = 'reminders.measurements.enabled';
   static const measurementsMinuteKey = 'reminders.measurements.minuteOfDay';
   static const unloggedEnabledKey = 'reminders.unlogged.enabled';
@@ -76,6 +88,14 @@ class ReminderSettings {
   final int morningMinute;
   final bool eveningEnabled;
   final int eveningMinute;
+
+  /// Whether the user switched the evening nudge on or off themselves. If not,
+  /// it's on only while they log food, and a goal nudge comes instead
+  /// (FR-NOT-01).
+  final bool eveningSetByUser;
+
+  /// Food logged within this many days turns the evening nudge on.
+  final int eveningFoodDays;
 
   /// Measurement reminders, for types that don't sync from a device.
   final bool measurementsEnabled;
@@ -104,6 +124,8 @@ class ReminderSettings {
     morningMinuteKey: morningMinute,
     eveningEnabledKey: eveningEnabled,
     eveningMinuteKey: eveningMinute,
+    eveningSetByUserKey: eveningSetByUser,
+    eveningFoodDaysKey: eveningFoodDays,
     measurementsEnabledKey: measurementsEnabled,
     measurementsMinuteKey: measurementsMinute,
     unloggedEnabledKey: unloggedEnabled,
@@ -200,6 +222,9 @@ class ReminderSettingsController extends Notifier<ReminderSettings> {
       for (final setting in response.settings ?? const <SettingValue>[])
         if (setting.key case final key? when ReminderSettings.isKey(key))
           key: setting.value,
+      for (final setting in response.settings ?? const <SettingValue>[])
+        if (setting.key == ReminderSettings.eveningEnabledKey)
+          ReminderSettings.eveningSetByUserKey: setting.overridden ?? false,
     });
     await ref
         .read(deviceStoreProvider)

@@ -12,7 +12,16 @@ export const DEFAULT_METRICS = [
   'heart.resting',
 ];
 
-/** The standard cards that show, in your order; ones not saved yet show in their default place. */
+/**
+ * Today's food cards. The server shows them only while food is part of how the person uses the
+ * app, unless they've set them themselves (FR-TRD-12).
+ */
+export const FOOD_CARDS = ['budget', 'energy', 'macros'];
+
+/**
+ * The standard cards that show, in your order; ones not saved yet show in their default place.
+ * Until the layout loads, the food cards wait for it, since most people don't log food.
+ */
 export function shownCards(layout: TodayLayout | undefined): string[] {
   const cards = layout?.cards ?? [];
   const named = new Set(cards.map((card) => card.key));
@@ -20,7 +29,7 @@ export function shownCards(layout: TodayLayout | undefined): string[] {
     ...cards
       .filter((card) => card.key && DEFAULT_CARDS.includes(card.key) && card.shown !== false)
       .map((c) => c.key!),
-    ...DEFAULT_CARDS.filter((key) => !named.has(key)),
+    ...DEFAULT_CARDS.filter((key) => !named.has(key) && (layout || !FOOD_CARDS.includes(key))),
   ];
 }
 

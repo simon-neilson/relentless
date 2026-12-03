@@ -299,6 +299,8 @@ class Reminders {
         ReminderKind.evening => settings.eveningEnabled,
         ReminderKind.measurements => settings.measurementsEnabled,
         ReminderKind.unlogged => settings.unloggedEnabled,
+        ReminderKind.goal =>
+          settings.eveningEnabled || !settings.eveningSetByUser,
         ReminderKind.custom => false,
       };
 

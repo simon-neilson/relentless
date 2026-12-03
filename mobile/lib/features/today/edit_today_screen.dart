@@ -289,15 +289,21 @@ class _EditTodayScreenState extends ConsumerState<EditTodayScreen> {
                             key: ValueKey('editCard-${card.key}'),
                             index: i,
                             name: _cardName(l10n, card.key),
-                            note: _covers[card.key] == null
-                                ? null
-                                : l10n.editTodayCovers(_covers[card.key]!),
+                            note: _covers[card.key] != null
+                                ? l10n.editTodayCovers(_covers[card.key]!)
+                                : foodTodayCards.contains(card.key) &&
+                                      (card.auto ?? false)
+                                ? l10n.editTodayFoodCardAuto
+                                : null,
                             shown: card.shown ?? true,
                             onShown: (shown) {
                               setState(
+                                // Set by hand, so it stops following the
+                                // food rule (FR-TRD-12).
                                 () => _cards![i] = TodayCard(
                                   key: card.key,
                                   shown: shown,
+                                  auto: false,
                                 ),
                               );
                               _save();

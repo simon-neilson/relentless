@@ -65,8 +65,14 @@ final todayLayoutProvider = StreamProvider.autoDispose<TodayLayout>((ref) {
   );
 }, retry: (_, _) => null);
 
+/// Today's food cards: they show only while food is part of how the person
+/// uses the app, unless they've set them themselves (FR-TRD-12). The server
+/// works that out; the same as its TodayLayouts.FOOD_CARDS.
+const foodTodayCards = {'budget', 'energy', 'macros'};
+
 /// The standard cards to show, in order: the saved layout, then any card it
-/// doesn't name yet, shown.
+/// doesn't name yet, shown. Until the layout loads, the food cards wait for
+/// it, since most people don't log food (FR-TRD-12).
 List<String> shownTodayCards(TodayLayout? layout) {
   final cards = layout?.cards ?? const <TodayCard>[];
   final named = {for (final card in cards) card.key};
@@ -75,7 +81,9 @@ List<String> shownTodayCards(TodayLayout? layout) {
       if (defaultTodayCards.contains(card.key) && (card.shown ?? true))
         card.key,
     for (final key in defaultTodayCards)
-      if (!named.contains(key)) key,
+      if (!named.contains(key) &&
+          (layout != null || !foodTodayCards.contains(key)))
+        key,
   ];
 }
 
@@ -89,7 +97,10 @@ List<TodayCard> allTodayCards(TodayLayout? layout) {
   return [
     ...cards,
     for (final key in defaultTodayCards)
-      if (!named.contains(key)) TodayCard(key: key, shown: true),
+      if (!named.contains(key))
+        foodTodayCards.contains(key)
+            ? TodayCard(key: key, shown: layout?.foodInUse ?? false, auto: true)
+            : TodayCard(key: key, shown: true),
   ];
 }
 

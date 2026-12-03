@@ -14,6 +14,7 @@ import '../coach/context_sections.dart';
 import '../health_connect/sync/health_sync_controller.dart';
 import '../log/day_data.dart';
 import '../setup/setup_coach_screen.dart';
+import 'goals_data.dart';
 
 /// The section that holds how you like to be coached.
 const _styleSectionType = 'coach_persona';
@@ -73,12 +74,15 @@ typedef GettingStartedStep = ({
   String route,
 });
 
-/// The four steps, in order: devices, goals, coaching style, a first log.
+/// The steps, in order: devices, goals, coaching style, and a first log
+/// only while food is part of how the person uses the app ([foodInUse],
+/// FR-ACC-11, FR-TRD-12). Nobody is asked to log food to finish setting up.
 List<GettingStartedStep> gettingStartedSteps(
   AppLocalizations l10n, {
   required bool connected,
   required List<Section> sections,
   required bool logged,
+  bool foodInUse = false,
 }) {
   Section? of(String type) => sections.where((s) => s.type == type).firstOrNull;
   bool started(Section? s) => s != null && !s.isEmpty;
@@ -105,17 +109,18 @@ List<GettingStartedStep> gettingStartedSteps(
       done: started(style),
       route: interview(style),
     ),
-    (
-      icon: LucideIcons.utensils,
-      title: l10n.startedFirstLog,
-      done: logged,
-      route: AppRoutes.log,
-    ),
+    if (foodInUse)
+      (
+        icon: LucideIcons.utensils,
+        title: l10n.startedFirstLog,
+        done: logged,
+        route: AppRoutes.log,
+      ),
   ];
 }
 
 /// Getting started, at the top of Today until devices, goals, coaching style
-/// and a first log are done (app review, recommendation 10). Each open step
+/// and, for someone who logs food, a first log are done (app review, recommendation 10). Each open step
 /// is one tap from where it's done. Null when it isn't wanted.
 class GettingStartedCard extends ConsumerWidget {
   const GettingStartedCard({super.key});
@@ -131,6 +136,7 @@ class GettingStartedCard extends ConsumerWidget {
       connected: ref.watch(healthSyncProvider.select((s) => s.connected)),
       sections: sections,
       logged: ref.read(gettingStartedProvider.notifier).logged,
+      foodInUse: ref.watch(todayLayoutProvider).value?.foodInUse ?? false,
     );
     final done = steps.where((s) => s.done).length;
     if (done == steps.length) {

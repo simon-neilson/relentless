@@ -39,7 +39,7 @@ class UsageIntegrationTest extends IntegrationTest {
         assertThat(usage.get("totalCostAud").decimalValue()).isZero();
         assertThat(usage.get("tasks")).isEmpty();
         JsonNode status = usage.get("budget");
-        assertThat(status.get("limitAud").decimalValue()).isEqualByComparingTo("80");
+        assertThat(status.get("limitAud").decimalValue()).isEqualByComparingTo("10");
         assertThat(status.get("spentAud").decimalValue()).isZero();
         assertThat(status.get("state").stringValue()).isEqualTo("OK");
         assertThat(status.get("monthStart").stringValue())

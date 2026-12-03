@@ -292,7 +292,7 @@ void main() {
     final saved = backend.sentTo('PUT /api/v1/today/layout').last.body!;
     expect(
       (saved as Map)['cards'],
-      contains(equals({'key': 'timeline', 'shown': false})),
+      contains(equals({'key': 'timeline', 'shown': false, 'auto': false})),
     );
     expect(backend.sentTo('PUT /api/v1/goals/order'), hasLength(1));
   });
@@ -326,7 +326,33 @@ void main() {
         ),
         ['timeline', 'budget', 'coach', 'macros', 'metrics', 'session'],
       );
-      expect(shownTodayCards(null), defaultTodayCards);
+      // Until the layout loads, the food cards wait for it (FR-TRD-12).
+      expect(shownTodayCards(null), [
+        'coach',
+        'metrics',
+        'session',
+        'timeline',
+      ]);
+    });
+
+    test('a food card follows the server unless set by hand (FR-TRD-12)', () {
+      expect(
+        shownTodayCards(
+          const TodayLayout(
+            cards: [
+              TodayCard(key: 'budget', shown: false, auto: true),
+              TodayCard(key: 'coach', shown: true),
+              TodayCard(key: 'energy', shown: false, auto: true),
+              TodayCard(key: 'macros', shown: true, auto: false),
+              TodayCard(key: 'metrics', shown: true),
+              TodayCard(key: 'session', shown: true),
+              TodayCard(key: 'timeline', shown: true),
+            ],
+            foodInUse: false,
+          ),
+        ),
+        ['coach', 'macros', 'metrics', 'session', 'timeline'],
+      );
     });
   });
 

@@ -5,6 +5,9 @@ import 'today_card.dart';
 class TodayLayout {
   const TodayLayout({
     required this.cards,
+
+    /// Whether food is part of how the person uses the app: food logged in the last today.foodRecentDays days, or an active goal on energy, a deficit or a macro (FR-TRD-12). Filled in a response; ignored in a save.
+    this.foodInUse,
     this.metrics,
     this.additionalProperties = const {},
   });
@@ -13,6 +16,9 @@ class TodayLayout {
     cards: (json["cards"] as List<Object?>)
         .map((item) => TodayCard.fromJson(item as Map<String, Object?>))
         .toList(),
+    foodInUse: json.containsKey("foodInUse")
+        ? json["foodInUse"] as bool?
+        : null,
     metrics: json.containsKey("metrics")
         ? json["metrics"] == null
               ? null
@@ -28,9 +34,12 @@ class TodayLayout {
 
   final List<TodayCard> cards;
 
+  /// Whether food is part of how the person uses the app: food logged in the last today.foodRecentDays days, or an active goal on energy, a deficit or a macro (FR-TRD-12). Filled in a response; ignored in a save.
+  final bool? foodInUse;
+
   final List<String>? metrics;
 
-  static const _knownKeys = <String>{"cards", "metrics"};
+  static const _knownKeys = <String>{"cards", "foodInUse", "metrics"};
 
   final Map<String, Object?> additionalProperties;
 
@@ -38,6 +47,7 @@ class TodayLayout {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     "cards": this.cards.map((item) => item.toJson()).toList(),
+    if (this.foodInUse != null) "foodInUse": this.foodInUse,
     if (this.metrics != null)
       "metrics": this.metrics?.map((item) => item).toList(),
   };

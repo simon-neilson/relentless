@@ -91,12 +91,72 @@ void main() {
       backend.measurement('weight', 'Weight', daysAgo(1));
 
       final result = await facts().load(
-        const ReminderSettings(measurementsEnabled: false),
+        const ReminderSettings(
+          measurementsEnabled: false,
+          eveningSetByUser: true,
+        ),
         now,
       );
 
       expect(result.dueMeasurements, isEmpty);
       expect(backend.sentTo('GET /api/v1/entries'), isEmpty);
+    });
+  });
+
+  group('the evening nudge (FR-NOT-01)', () {
+    test('food logged in the last 7 days counts as logging', () async {
+      backend = FakeBackend(logsFood: false)..food(daysAgo(6));
+      final result = await facts().load(const ReminderSettings(), now);
+      expect(result.foodLoggedRecently, isTrue);
+    });
+
+    test('no food in the last 7 days: not logging', () async {
+      backend = FakeBackend(logsFood: false);
+      backend
+        ..food(daysAgo(7))
+        ..measurement('weight', 'Weight', daysAgo(1));
+      final result = await facts().load(const ReminderSettings(), now);
+      expect(result.foodLoggedRecently, isFalse);
+    });
+
+    test('the goal nudge picks a daily goal one push from done', () async {
+      backend.goals.addAll([
+        {
+          'name': 'Walk',
+          'kind': 'MEASURED',
+          'cadence': 'DAILY',
+          'status': 'TO_GO',
+          'progress': 0.3,
+          'showOnToday': true,
+        },
+        {
+          'name': 'Weekly runs',
+          'kind': 'MEASURED',
+          'cadence': 'WEEKLY',
+          'status': 'BEHIND',
+          'progress': 0.6,
+          'showOnToday': true,
+        },
+        {
+          'name': 'Stretch',
+          'kind': 'HABIT',
+          'cadence': 'DAILY',
+          'status': 'TO_GO',
+          'ticked': false,
+          'showOnToday': true,
+        },
+      ]);
+      final result = await facts().load(const ReminderSettings(), now);
+      expect(result.goalNudge, 'Stretch');
+    });
+
+    test('a nudge the user set needs neither fact', () async {
+      final result = await facts().load(
+        const ReminderSettings(eveningSetByUser: true),
+        now,
+      );
+      expect(result.foodLoggedRecently, isTrue);
+      expect(result.goalNudge, isNull);
     });
   });
 
