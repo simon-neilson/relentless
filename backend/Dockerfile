@@ -17,15 +17,27 @@ FROM scratch AS web
 FROM eclipse-temurin:25-jdk AS build
 WORKDIR /workspace
 
-# Dependencies first, so this layer is cached until pom.xml changes.
+# Maven and the dependencies first, kept in this layer: it's cached until pom.xml changes, and a
+# build then asks Maven Central for nothing. A cache mount wouldn't do that. A CI runner starts
+# with an empty one, so every build would fetch Maven and every dependency again, and Maven
+# Central refuses requests (HTTP 429) once an address, which runners share, has made too many.
 COPY .mvn/ .mvn/
 COPY mvnw pom.xml ./
-RUN --mount=type=cache,target=/root/.m2 ./mvnw -B -ntp -q dependency:go-offline
+# Tried again after a failure, up to six times over about five minutes. The wrapper's own download
+# of Maven has no retry, so without this one refused request would fail the build and, on main,
+# the deploy.
+RUN attempt=1; pause=10; \
+    until ./mvnw -B -ntp -q dependency:go-offline; do \
+        if [ "$attempt" -ge 6 ]; then \
+            echo "Maven or the dependencies couldn't be fetched in $attempt tries." >&2; exit 1; \
+        fi; \
+        echo "Fetching Maven or the dependencies failed (try $attempt of 6). Next try in $pause seconds." >&2; \
+        sleep "$pause"; attempt=$((attempt + 1)); pause=$((pause * 2)); \
+    done
 
 # Tests, formatting and SpotBugs run in CI before anything reaches main.
 COPY src/ src/
-RUN --mount=type=cache,target=/root/.m2 \
-    ./mvnw -B -ntp -q package -DskipTests -Dspotless.check.skip=true -Dspotbugs.skip=true \
+RUN ./mvnw -B -ntp -q package -DskipTests -Dspotless.check.skip=true -Dspotbugs.skip=true \
  && java -Djarmode=tools -jar target/relentless-api.jar extract --layers --destination /workspace/extracted
 
 # ---- Runtime --------------------------------------------------------------------------------
