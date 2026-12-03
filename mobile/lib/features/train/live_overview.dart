@@ -103,7 +103,7 @@ class LiveOverview extends ConsumerWidget {
               child: TextButton.icon(
                 key: const ValueKey('trainAddFromLibrary'),
                 icon: const Icon(LucideIcons.plus, size: 16),
-                label: Text(AppLocalizations.of(context).trainAddFromLibrary),
+                label: Text(AppLocalizations.of(context).trainAddOwnExercise),
                 onPressed: () =>
                     addExerciseToSession(context, ref, sessionTypeId: typeId),
               ),
