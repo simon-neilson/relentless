@@ -399,28 +399,46 @@
 }
 
 .bodyMap {
+  display: block;
   width: 100%;
-  max-width: 420px;
+  max-width: 360px;
   height: auto;
+  margin-inline: auto;
 }
 
 .bodyOutline {
-  fill: none;
+  fill: var(--color-surface-glass);
   stroke: var(--color-border-glass);
-  stroke-width: 1;
+  stroke-width: 0.8;
 }
 
-.bodyHighlight {
-  stroke: var(--color-accent-light);
-  stroke-width: 1.5;
+.bodyMuscle {
+  fill: var(--color-surface-track);
+  transition: fill 160ms ease-out;
+}
+
+.bodyHighlight path {
+  stroke: var(--color-text-primary);
+  stroke-width: 1.4;
+  paint-order: stroke;
+}
+
+.bodyGlow {
+  fill: var(--color-accent-light);
+  pointer-events: none;
 }
 
 .bodyCaption {
   fill: var(--color-text-muted);
-  font-size: 7px;
+  font-size: 10px;
   font-weight: 600;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
+}
+
+.bodyLegend {
+  fill: var(--color-text-muted);
+  font-size: 10px;
 }
 
 /* The side panel's session and exercise. */
