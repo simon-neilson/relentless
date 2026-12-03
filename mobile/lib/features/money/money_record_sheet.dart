@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../api/generated/relentless_api.dart';
+import '../../core/clock.dart';
 import '../../l10n/app_localizations.dart';
 import '../../theme/tokens.g.dart';
 import '../../ui/gradient_button.dart';
@@ -25,7 +26,7 @@ class _MoneyRecordSheetState extends ConsumerState<MoneyRecordSheet> {
   final _description = TextEditingController();
   late String? _account = _firstAccount();
   var _out = true;
-  var _day = DateUtils.dateOnly(DateTime.now());
+  late var _day = DateUtils.dateOnly(ref.read(clockProvider)());
   String? _category;
   String? _error;
 
@@ -42,7 +43,7 @@ class _MoneyRecordSheetState extends ConsumerState<MoneyRecordSheet> {
   }
 
   Future<void> _pickDay() async {
-    final now = DateUtils.dateOnly(DateTime.now());
+    final now = DateUtils.dateOnly(ref.read(clockProvider)());
     final picked = await showDatePicker(
       context: context,
       initialDate: _day,

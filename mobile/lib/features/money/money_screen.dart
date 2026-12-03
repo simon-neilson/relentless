@@ -191,18 +191,18 @@ class _Body extends ConsumerWidget {
 
 /// This money month: spent, money in and the days left, against the budget
 /// when there is one, with the pace for the day it's judged to.
-class _Month extends StatelessWidget {
+class _Month extends ConsumerWidget {
   const _Month({required this.summary, this.budget});
 
   final MoneySummaryResponse summary;
   final GoalProgress? budget;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final from = DateTime.tryParse(summary.from ?? '');
     final to = DateTime.tryParse(summary.to ?? '');
-    final now = DateUtils.dateOnly(DateTime.now());
+    final now = DateUtils.dateOnly(ref.watch(clockProvider)());
     final daysLeft = to == null ? null : to.difference(now).inDays + 1;
     final budget = this.budget;
     final target = budget?.target?.toDouble();
@@ -305,17 +305,17 @@ class _Goals extends StatelessWidget {
 
 /// Each category this month against its usual month (the median of the last
 /// six covered months). Orange is ahead of the month's pace.
-class _ByCategory extends StatelessWidget {
+class _ByCategory extends ConsumerWidget {
   const _ByCategory({required this.summary});
 
   final MoneySummaryResponse summary;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final from = DateTime.tryParse(summary.from ?? '');
     final to = DateTime.tryParse(summary.to ?? '');
-    final now = DateUtils.dateOnly(DateTime.now());
+    final now = DateUtils.dateOnly(ref.watch(clockProvider)());
     final gone = from == null || to == null
         ? 1.0
         : ((now.difference(from).inDays + 1) / (to.difference(from).inDays + 1))

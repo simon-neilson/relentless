@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 
 import '../../api/api_providers.dart';
 import '../../api/generated/relentless_api.dart';
+import '../../core/clock.dart';
 import '../stats/stats_format.dart';
 
 /// Your money settings (SPEC §4.25), or null when the server doesn't offer
@@ -47,7 +48,7 @@ const moneyRecordDays = 30;
 /// The last [moneyRecordDays] days of records, newest first.
 final moneyRecordsProvider =
     FutureProvider.autoDispose<List<MoneyTransactionView>>((ref) async {
-      final today = DateTime.now();
+      final today = ref.watch(clockProvider)();
       final response = await ref
           .watch(apiProvider)
           .money
