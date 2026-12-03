@@ -7588,7 +7588,9 @@
               "MOVE_DATE",
               "KEEP_GOING",
               "REPLAN",
-              "REACTIVATE"
+              "REACTIVATE",
+              "PAUSE",
+              "RESUME"
             ],
             "type": "string"
           },
@@ -7596,6 +7598,12 @@
             "format": "date",
             "type": [
               "string",
+              "null"
+            ]
+          },
+          "shift": {
+            "type": [
+              "boolean",
               "null"
             ]
           },
@@ -7706,6 +7714,70 @@
         },
         "type": "object"
       },
+      "GoalPage": {
+        "properties": {
+          "date": {
+            "format": "date",
+            "type": "string"
+          },
+          "goal": {
+            "$ref": "#/components/schemas/GoalProgress"
+          },
+          "moving": {
+            "items": {
+              "$ref": "#/components/schemas/MovingFigure"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "GoalPart": {
+        "properties": {
+          "expected": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "metric": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "progress": {
+            "format": "double",
+            "type": "number"
+          },
+          "status": {
+            "enum": [
+              "DONE",
+              "ON_TRACK",
+              "BEHIND",
+              "OFF_TRACK",
+              "TO_GO",
+              "TOO_EARLY",
+              "NO_DATA",
+              "PAUSED"
+            ],
+            "type": "string"
+          },
+          "target": {
+            "format": "double",
+            "type": "number"
+          },
+          "value": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
       "GoalPlace": {
         "properties": {
           "id": {
@@ -7732,7 +7804,9 @@
                 "MOVE_DATE",
                 "KEEP_GOING",
                 "REPLAN",
-                "REACTIVATE"
+                "REACTIVATE",
+                "PAUSE",
+                "RESUME"
               ],
               "type": "string"
             },
@@ -7831,6 +7905,19 @@
             "format": "double",
             "type": [
               "number",
+              "null"
+            ]
+          },
+          "parts": {
+            "items": {
+              "$ref": "#/components/schemas/GoalPart"
+            },
+            "type": "array"
+          },
+          "pausedOn": {
+            "format": "date",
+            "type": [
+              "string",
               "null"
             ]
           },
@@ -10779,6 +10866,118 @@
         },
         "type": "object"
       },
+      "MoneyBudgetLimitView": {
+        "properties": {
+          "categoryId": {
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "limitCents": {
+            "format": "int64",
+            "maximum": 100000000000,
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "MoneyBudgetLimitsRequest": {
+        "properties": {
+          "limits": {
+            "items": {
+              "$ref": "#/components/schemas/MoneyBudgetLimitView"
+            },
+            "maxItems": 50,
+            "minItems": 1,
+            "type": "array"
+          }
+        },
+        "required": [
+          "limits"
+        ],
+        "type": "object"
+      },
+      "MoneyBudgetRequest": {
+        "properties": {
+          "cadence": {
+            "enum": [
+              "DAILY",
+              "WEEKLY",
+              "MONTHLY",
+              "BY_DATE",
+              "ONGOING",
+              null
+            ],
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "limits": {
+            "items": {
+              "$ref": "#/components/schemas/MoneyBudgetLimitView"
+            },
+            "maxItems": 50,
+            "minItems": 1,
+            "type": "array"
+          },
+          "name": {
+            "maxLength": 100,
+            "minLength": 0,
+            "type": "string"
+          },
+          "sectionId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "limits",
+          "name",
+          "sectionId"
+        ],
+        "type": "object"
+      },
+      "MoneyBudgetView": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "limits": {
+            "items": {
+              "$ref": "#/components/schemas/MoneyBudgetLimitView"
+            },
+            "type": "array"
+          },
+          "metric": {
+            "type": "string"
+          },
+          "targetId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "totalCents": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "MoneyBudgetsResponse": {
+        "properties": {
+          "budgets": {
+            "items": {
+              "$ref": "#/components/schemas/MoneyBudgetView"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
       "MoneyCategoriesResponse": {
         "properties": {
           "categories": {
@@ -11528,6 +11727,46 @@
         },
         "type": "object"
       },
+      "MovingFigure": {
+        "properties": {
+          "helpsUp": {
+            "type": "boolean"
+          },
+          "label": {
+            "type": "string"
+          },
+          "metric": {
+            "type": "string"
+          },
+          "ownGoal": {
+            "type": "boolean"
+          },
+          "recent": {
+            "format": "double",
+            "type": "number"
+          },
+          "size": {
+            "format": "double",
+            "type": "number"
+          },
+          "unit": {
+            "type": "string"
+          },
+          "usual": {
+            "format": "double",
+            "type": "number"
+          },
+          "verdict": {
+            "enum": [
+              "HELPING",
+              "USUAL",
+              "WATCH"
+            ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "MuscleAssignment": {
         "properties": {
           "muscleId": {
@@ -12245,6 +12484,36 @@
           },
           "today": {
             "type": "number"
+          }
+        },
+        "type": "object"
+      },
+      "PastGoal": {
+        "properties": {
+          "goal": {
+            "$ref": "#/components/schemas/GoalProgress"
+          },
+          "reachedOn": {
+            "format": "date",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "retiredOn": {
+            "format": "date",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "PastGoalsResponse": {
+        "properties": {
+          "goals": {
+            "items": {
+              "$ref": "#/components/schemas/PastGoal"
+            },
+            "type": "array"
           }
         },
         "type": "object"
@@ -16540,6 +16809,84 @@
         "required": [
           "key"
         ],
+        "type": "object"
+      },
+      "TodayCheck": {
+        "properties": {
+          "actions": {
+            "items": {
+              "enum": [
+                "KEEP",
+                "RAISE",
+                "RETIRE",
+                "MOVE_DATE",
+                "KEEP_GOING",
+                "REPLAN",
+                "REACTIVATE",
+                "PAUSE",
+                "RESUME"
+              ],
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "day": {
+            "format": "date",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "draftId": {
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "goal": {
+            "$ref": "#/components/schemas/GoalProgress",
+            "type": "null"
+          },
+          "key": {
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "GOAL_REACHED",
+              "GOAL_DATE_PASSED",
+              "MILESTONE_PASSED",
+              "DRAFT",
+              "COACH_QUESTION"
+            ],
+            "type": "string"
+          },
+          "since": {
+            "format": "date",
+            "type": "string"
+          },
+          "title": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "TodayChecks": {
+        "properties": {
+          "date": {
+            "format": "date",
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/TodayCheck"
+            },
+            "type": "array"
+          }
+        },
         "type": "object"
       },
       "TodayLayout": {
@@ -23529,6 +23876,28 @@
         ]
       }
     },
+    "/api/v1/goals/past": {
+      "get": {
+        "description": "Most recently retired first, each as it stood on the day it was retired, with its milestones (FR-GOAL-22). Make one active again with its lifecycle's REACTIVATE.",
+        "operationId": "getPastGoals",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PastGoalsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Past goals: every retired goal",
+        "tags": [
+          "Goals"
+        ]
+      }
+    },
     "/api/v1/goals/{id}/lifecycle": {
       "post": {
         "description": "Keep, raise or retire a reached goal; move the date of one whose date passed, or keep it going without one; re-plan after a milestone was passed by; make a retired goal active again. Each is a version of the goal. Returns your goals as they now stand (FR-GOAL-22).",
@@ -23634,6 +24003,48 @@
           }
         },
         "summary": "Save a goal's milestones",
+        "tags": [
+          "Goals"
+        ]
+      }
+    },
+    "/api/v1/goals/{id}/page": {
+      "get": {
+        "description": "The goal as GET /goals gives it, and the figures that tend to move a goal of its kind, each judged against your own last 8 weeks, worked out by code (FR-GOAL-16, FR-GOAL-17). Its chart is GET /trends on the goal's metric.",
+        "operationId": "getGoalPage",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "date",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GoalPage"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "A goal's page: how it stands on a day, and what's moving with it",
         "tags": [
           "Goals"
         ]
@@ -25326,6 +25737,155 @@
           }
         },
         "summary": "Add a balance read off an account",
+        "tags": [
+          "Money"
+        ]
+      }
+    },
+    "/api/v1/money/budgets": {
+      "get": {
+        "operationId": "getMoneyBudgets",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MoneyBudgetsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Your budgets and their limits",
+        "tags": [
+          "Money"
+        ]
+      },
+      "post": {
+        "description": "One goal, at most the sum of its limits each money month or week, judged on pace like any goal. Goals shows a line for each limit. It counts once toward how many goals you keep.",
+        "operationId": "createMoneyBudget",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MoneyBudgetRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MoneyBudgetView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Add a budget",
+        "tags": [
+          "Money"
+        ]
+      }
+    },
+    "/api/v1/money/budgets/{id}": {
+      "delete": {
+        "operationId": "deleteMoneyBudget",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "summary": "Remove a budget and its goal",
+        "tags": [
+          "Money"
+        ]
+      },
+      "get": {
+        "operationId": "getMoneyBudget",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MoneyBudgetView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "A budget and its limits",
+        "tags": [
+          "Money"
+        ]
+      }
+    },
+    "/api/v1/money/budgets/{id}/limits": {
+      "put": {
+        "description": "All of them, in order. The goal's target moves to their sum, as a new version of the goal.",
+        "operationId": "putMoneyBudgetLimits",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MoneyBudgetLimitsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MoneyBudgetView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Change a budget's limits",
         "tags": [
           "Money"
         ]
@@ -27968,6 +28528,39 @@
         "summary": "Switch a data type on or off",
         "tags": [
           "Device sync"
+        ]
+      }
+    },
+    "/api/v1/today/checks": {
+      "get": {
+        "description": "Things already recorded or already asked that wait on the person's answer, newest first: a goal reached or whose date passed, a milestone passed by, a draft to review, a question the coach asked in Log (FR-TRD-16). Each waiting fewer than today.checkDays days.",
+        "operationId": "getTodayChecks",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "date",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TodayChecks"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "To check: what's waiting on your answer",
+        "tags": [
+          "Goals"
         ]
       }
     },

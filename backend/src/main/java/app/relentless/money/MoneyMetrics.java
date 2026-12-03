@@ -25,7 +25,8 @@ import org.springframework.stereotype.Component;
 /**
  * Money as stats metrics (SPEC §5.5, §4.25), so a money goal is an ordinary goal: {@code
  * money.spent}, {@code money.spent.<category>}, {@code money.in}, {@code money.saved}, {@code
- * money.toSavings}, {@code money.balance.<account>} and {@code money.savings}, in the home currency
+ * money.toSavings}, {@code money.balance.<account>}, {@code money.savings} and a budget's {@code
+ * money.budget.<id>}, with {@code money.budget.<id>.<n>} for its limits in order, in the home currency
  * (dollars and cents, not cents). A category or account is named by its starter key or its name, with
  * underscores for spaces.
  *
@@ -43,6 +44,7 @@ class MoneyMetrics implements MetricProvider {
     static final String TO_SAVINGS = "money.toSavings";
     static final String SAVINGS = "money.savings";
     static final String BALANCE = "money.balance.";
+    static final String BUDGET = "money.budget.";
 
     private final MoneyProperties properties;
     private final MoneyService money;
@@ -51,6 +53,8 @@ class MoneyMetrics implements MetricProvider {
     private final MoneyCategoryRepository categories;
     private final MoneyTransactionRepository transactions;
     private final MoneyBalanceRepository balances;
+    private final MoneyBudgetRepository budgets;
+    private final MoneyBudgetLimitRepository limits;
 
     MoneyMetrics(
             MoneyProperties properties,
@@ -59,7 +63,9 @@ class MoneyMetrics implements MetricProvider {
             MoneyAccountRepository accounts,
             MoneyCategoryRepository categories,
             MoneyTransactionRepository transactions,
-            MoneyBalanceRepository balances) {
+            MoneyBalanceRepository balances,
+            MoneyBudgetRepository budgets,
+            MoneyBudgetLimitRepository limits) {
         this.properties = properties;
         this.money = money;
         this.settings = settings;
@@ -67,6 +73,8 @@ class MoneyMetrics implements MetricProvider {
         this.categories = categories;
         this.transactions = transactions;
         this.balances = balances;
+        this.budgets = budgets;
+        this.limits = limits;
     }
 
     @Override
@@ -77,7 +85,8 @@ class MoneyMetrics implements MetricProvider {
                 || metric.equals(SAVED)
                 || metric.equals(TO_SAVINGS)
                 || metric.equals(SAVINGS)
-                || (metric.startsWith(BALANCE) && metric.length() > BALANCE.length());
+                || (metric.startsWith(BALANCE) && metric.length() > BALANCE.length())
+                || (metric.startsWith(BUDGET) && metric.length() > BUDGET.length());
     }
 
     @Override
@@ -85,6 +94,9 @@ class MoneyMetrics implements MetricProvider {
         String unit = "$";
         if (metric.equals(SPENT) || metric.startsWith(SPENT + ".")) {
             return new MetricInfo("Spending", unit, true);
+        }
+        if (metric.startsWith(BUDGET)) {
+            return new MetricInfo("Budget", unit, true);
         }
         return switch (metric) {
             case IN -> new MetricInfo("Money in", unit, true);
@@ -132,6 +144,7 @@ class MoneyMetrics implements MetricProvider {
         }
         LocalDate end = judged.isBefore(last) ? judged : last;
         UUID category = metric.startsWith(SPENT + ".") ? category(cats, metric.substring(SPENT.length() + 1)) : null;
+        Budget budget = metric.startsWith(BUDGET) ? budget(userId, metric, cats) : null;
         Map<LocalDate, List<Txn>> byDay = new HashMap<>();
         Map<UUID, MoneyAccount> byId = new HashMap<>();
         open.forEach(a -> byId.put(a.getId(), a));
@@ -161,6 +174,8 @@ class MoneyMetrics implements MetricProvider {
             long cents;
             if (metric.equals(TO_SAVINGS)) {
                 cents = toSavings.getOrDefault(d, 0L);
+            } else if (budget != null) {
+                cents = budget.spent(MoneyFigures.totals(byDay.getOrDefault(d, List.of()), catFigures, d, d));
             } else {
                 Totals totals = MoneyFigures.totals(byDay.getOrDefault(d, List.of()), catFigures, d, d);
                 cents = switch (metric) {
@@ -213,6 +228,73 @@ class MoneyMetrics implements MetricProvider {
 
     private static Acct acct(MoneyAccount a) {
         return new Acct(a.getId(), a.isKeptByHand(), a.getCoveredTo(), a.getOpeningBalanceCents(), a.getOpeningOn());
+    }
+
+    /**
+     * A budget's figure, or one of its limits'. A limit on a category counts its spending with its
+     * children's; everything else is the spending no other limit counts, and a budget with it counts
+     * all spending.
+     *
+     * @param part the limit read, in order; null for the whole budget
+     */
+    record Budget(List<@Nullable UUID> categories, @Nullable Integer part, Map<UUID, UUID> parents) {
+
+        long spent(Totals totals) {
+            List<UUID> top = categories.stream()
+                    .filter(c -> c != null && !underAnother(c))
+                    .map(c -> (UUID) c)
+                    .toList();
+            long limited = top.stream()
+                    .mapToLong(c -> totals.byCategory().getOrDefault(c, 0L))
+                    .sum();
+            long rest = totals.spentCents() - limited;
+            if (part != null) {
+                UUID c = categories.get(part);
+                return c == null ? rest : totals.byCategory().getOrDefault(c, 0L);
+            }
+            return categories.contains(null) ? totals.spentCents() : limited;
+        }
+
+        private boolean underAnother(UUID category) {
+            UUID at = parents.get(category);
+            for (int i = 0; at != null && i < 10; i++) {
+                if (categories.contains(at)) {
+                    return true;
+                }
+                at = parents.get(at);
+            }
+            return false;
+        }
+    }
+
+    private Budget budget(UUID userId, String metric, List<MoneyCategory> cats) {
+        String[] parts = metric.substring(BUDGET.length()).split("\\.", -1);
+        MoneyBudget found = budgets.findByUserIdOrderByCreatedAt(userId).stream()
+                .filter(b -> MoneyBudget.key(b.getId()).equals(parts[0]))
+                .findFirst()
+                .orElseThrow(() -> new InvalidWindowException("There's no budget " + parts[0] + "."));
+        List<@Nullable UUID> limited = new ArrayList<>();
+        for (MoneyBudgetLimit l : limits.findByBudgetIdOrderByPosition(found.getId())) {
+            limited.add(l.getCategoryId());
+        }
+        Integer part = null;
+        if (parts.length > 1) {
+            try {
+                part = Integer.valueOf(parts[1]);
+            } catch (NumberFormatException e) {
+                part = -1;
+            }
+            if (parts.length > 2 || part < 0 || part >= limited.size()) {
+                throw new InvalidWindowException("There's no limit " + parts[1] + " in that budget.");
+            }
+        }
+        Map<UUID, UUID> parents = new HashMap<>();
+        for (MoneyCategory c : cats) {
+            if (c.getParentId() != null) {
+                parents.put(c.getId(), c.getParentId());
+            }
+        }
+        return new Budget(limited, part, parents);
     }
 
     private static @Nullable UUID category(List<MoneyCategory> cats, String name) {

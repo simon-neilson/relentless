@@ -99,6 +99,7 @@ class AppRoleGrantsIntegrationTest extends IntegrationTest {
             entry("habit_tick", FULL),
             entry("goal_plan", FULL),
             entry("goal_milestone", FULL),
+            entry("goal_pause", FULL),
             entry("today_layout", FULL),
             entry("session_category", FULL),
             entry("session_type", FULL),
@@ -121,6 +122,8 @@ class AppRoleGrantsIntegrationTest extends IntegrationTest {
             entry("money_file_mapping", NO_DELETE),
             // A categorising rule is the person's own setting, so removing one removes it (FR-MON-05).
             entry("money_rule", FULL),
+            entry("money_budget", FULL),
+            entry("money_budget_limit", FULL),
             // The admin role: the app reads its own row; only the operator gives or takes it (FR-ADM-01).
             entry("admin_grant", Set.of("SELECT")),
             // Use counted per day (FR-ADM-05): added to, never deleted by the app.

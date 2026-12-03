@@ -66,6 +66,77 @@ class MoneyGoalsIntegrationTest extends IntegrationTest {
                 .hasStatus(HttpStatus.BAD_REQUEST);
     }
 
+    @Test
+    void aBudgetIsOneGoalWithALineForEachLimit() {
+        TestUser user = Consents.consentedUser(api);
+        assertThat(api.put(MONEY + "/settings", user.accessToken(), Map.of("enabled", true)))
+                .hasStatusOk();
+        LocalDate today = LocalDate.now(ZoneId.of(TestApi.TIMEZONE));
+        UUID wallet = account(user, "Wallet", "cash");
+        UUID eatingOut = category(user, "Eating out");
+        record(user, wallet, today, -3_000, eatingOut);
+        record(user, wallet, today, -5_000, category(user, "Groceries"));
+        String section = sectionId(api, user, "goals_phases").toString();
+
+        Map<String, Object> rest = new java.util.HashMap<>();
+        rest.put("limitCents", 30_000);
+        JsonNode budget = api.body(api.post(
+                MONEY + "/budgets",
+                user.accessToken(),
+                Map.of(
+                        "sectionId",
+                        section,
+                        "name",
+                        "Spending",
+                        "limits",
+                        java.util.List.of(Map.of("categoryId", eatingOut.toString(), "limitCents", 20_000), rest))));
+        assertThat(budget.get("totalCents").longValue()).isEqualTo(50_000);
+        String goalId = budget.get("targetId").stringValue();
+
+        JsonNode g = goal(user, goalId, today);
+        assertThat(g.get("cadence").stringValue()).isEqualTo("MONTHLY");
+        assertThat(g.get("target").doubleValue()).isEqualTo(500.0);
+        assertThat(g.get("value").doubleValue()).isEqualTo(80.0);
+        JsonNode parts = g.get("parts");
+        assertThat(parts).hasSize(2);
+        assertThat(parts.get(0).get("name").stringValue()).isEqualTo("Eating out");
+        assertThat(parts.get(0).get("value").doubleValue()).isEqualTo(30.0);
+        assertThat(parts.get(0).get("target").doubleValue()).isEqualTo(200.0);
+        assertThat(parts.get(1).get("name").stringValue()).isEqualTo("Everything else");
+        assertThat(parts.get(1).get("value").doubleValue()).isEqualTo(50.0);
+
+        // Changing the limits moves the goal's target to their sum.
+        String id = budget.get("id").stringValue();
+        assertThat(api.put(
+                        MONEY + "/budgets/" + id + "/limits",
+                        user.accessToken(),
+                        Map.of(
+                                "limits",
+                                java.util.List.of(Map.of("categoryId", eatingOut.toString(), "limitCents", 25_000)))))
+                .hasStatusOk();
+        g = goal(user, goalId, today);
+        assertThat(g.get("target").doubleValue()).isEqualTo(250.0);
+        assertThat(g.get("value").doubleValue()).isEqualTo(30.0);
+        assertThat(g.get("parts")).hasSize(1);
+
+        // A limit on money in isn't a budget's.
+        assertThat(api.put(
+                        MONEY + "/budgets/" + id + "/limits",
+                        user.accessToken(),
+                        Map.of(
+                                "limits",
+                                java.util.List.of(Map.of(
+                                        "categoryId", category(user, "Income").toString(), "limitCents", 100)))))
+                .hasStatus(HttpStatus.BAD_REQUEST);
+
+        assertThat(api.delete(MONEY + "/budgets/" + id, user.accessToken(), null))
+                .hasStatus(HttpStatus.NO_CONTENT);
+        assertThat(api.get(MONEY + "/budgets/" + id, user.accessToken())).hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(api.body(api.get("/api/v1/goals?date=" + today, user.accessToken()))
+                        .get("goals"))
+                .isEmpty();
+    }
+
     private String goal(TestUser user, String metric, String cadence) {
         var result = api.post(
                 "/api/v1/context/sections/" + sectionId(api, user, "goals_phases") + "/targets",

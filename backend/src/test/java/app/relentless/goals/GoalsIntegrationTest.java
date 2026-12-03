@@ -133,7 +133,8 @@ class GoalsIntegrationTest extends IntegrationTest {
                 user.accessToken(),
                 Map.of("name", "Twinkle")));
         JsonNode type = categoryNamed(withType, "Glimmering").get("types").get(0);
-        String metric = "sessions.glimmering." + type.get("key").stringValue() + ".count";
+        String metric = "sessions." + category.get("key").stringValue() + "."
+                + type.get("key").stringValue() + ".count";
         create(user, goals, "Twinkle three times a week", metric, "AT_LEAST", 3, "sessions", "WEEKLY");
         String today = today(user);
 
@@ -178,6 +179,25 @@ class GoalsIntegrationTest extends IntegrationTest {
         JsonNode list = progress(user, today(user));
         assertThat(list.findValuesAsString("name")).containsExactly("Target weight");
         assertThat(list.get(0).get("sectionId").stringValue()).isEqualTo(goals.toString());
+    }
+
+    @Test
+    void aGoalsPageHasTheGoalAndWhatsMovingWithItAndOnlyForItsOwner() {
+        TestUser user = consentedUser(api);
+        write(api, user, "goals_phases", "Get down to 95 kg.");
+        String weight = create(
+                user, sectionId(api, user, "goals_phases"), "Weight", "weight_kg", "AT_MOST", 95, "kg", "ONGOING");
+        String today = today(user);
+
+        JsonNode page = api.body(api.get("/api/v1/goals/" + weight + "/page?date=" + today, user.accessToken()));
+        assertThat(page.get("goal").get("name").stringValue()).isEqualTo("Weight");
+        // A new account has no history, so nothing has enough days to judge (FR-GOAL-17).
+        assertThat(page.get("moving").isArray()).isTrue();
+        assertThat(page.get("moving")).isEmpty();
+
+        TestUser other = consentedUser(api);
+        assertThat(api.get("/api/v1/goals/" + weight + "/page?date=" + today(other), other.accessToken()))
+                .hasStatus(HttpStatus.NOT_FOUND);
     }
 
     @Test

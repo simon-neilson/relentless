@@ -11,6 +11,7 @@ import '../lock/app_lock.dart';
 import '../lock/app_lock_settings.dart';
 import '../profile/profile_setup.dart';
 import '../setup/setup_step.dart';
+import '../shell/goals_layout.dart';
 import 'browser_sign_in.dart';
 import 'google_id_tokens.dart';
 import 'google_link.dart';
@@ -180,6 +181,7 @@ class SessionController extends Notifier<SessionStatus> {
       ref.read(consentsCompleteProvider.notifier).refresh().catchError((_) {}),
       ref.read(profileSetupDoneProvider.notifier).refresh().catchError((_) {}),
       ref.read(appLockSettingsProvider.notifier).sync().catchError((_) {}),
+      ref.read(goalsLayoutProvider.notifier).sync().catchError((_) {}),
       ref.read(googleLinkNeededProvider.notifier).refresh().catchError((_) {}),
     ]);
     state = SessionStatus.signedIn;
