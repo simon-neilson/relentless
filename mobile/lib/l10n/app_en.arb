@@ -6448,5 +6448,15 @@
   "goalAnswered": "Goal updated",
   "@goalAnswered": {"description": "Snack bar after an answer."},
   "goalRetired": "Goal retired",
-  "@goalRetired": {"description": "Snack bar after retiring."}
+  "@goalRetired": {"description": "Snack bar after retiring."},
+  "milestoneMomentEarly": "{count, plural, =0{on the day} =1{1 day early} other{{count} days early}}",
+  "@milestoneMomentEarly": {"description": "How a milestone was reached, on its moment.", "placeholders": {"count": {"type": "int"}}},
+  "milestoneMomentLate": "{count, plural, =1{1 day after its date} other{{count} days after its date}}",
+  "@milestoneMomentLate": {"description": "A milestone reached after its date, on its moment. Never a reproach.", "placeholders": {"count": {"type": "int"}}},
+  "milestoneMomentNextBy": "next, by {date}",
+  "@milestoneMomentNextBy": {"description": "Label under the next milestone's figure on a milestone moment.", "placeholders": {"date": {"type": "String"}}},
+  "milestoneMomentGoalBy": "the goal, by {date}",
+  "@milestoneMomentGoalBy": {"description": "Label under the goal's own figure when every milestone is reached.", "placeholders": {"date": {"type": "String"}}},
+  "milestoneMomentClose": "Onwards",
+  "@milestoneMomentClose": {"description": "Closes a milestone's moment on Today."}
 }

@@ -592,6 +592,16 @@
   font-size: var(--type-caption-size);
 }
 
+/* A milestone just reached, above the goal's name (FR-TRD-15). */
+.milestoneReached {
+  margin-bottom: 2px;
+  color: var(--color-accent-light);
+  font-size: var(--type-label-size);
+  font-weight: var(--type-label-weight);
+  letter-spacing: var(--type-label-tracking);
+  text-transform: uppercase;
+}
+
 .track {
   display: flex;
   gap: 3px;
