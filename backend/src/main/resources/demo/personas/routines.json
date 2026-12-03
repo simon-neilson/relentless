@@ -1,0 +1,50 @@
+{
+  "key": "routines",
+  "name": "Jess, 31",
+  "summary": "Homework for a night course, piano practice, and eye exercises every day for a lazy eye. Routine goals in learning, music and therapy.",
+  "position": 5,
+  "seed": 5505,
+  "historyDays": 80,
+  "profile": { "preferredName": "Jess", "ageYears": 31, "sex": "FEMALE", "heightCm": 164, "units": "METRIC", "weekStart": "MONDAY" },
+  "sections": [
+    {
+      "type": "profile",
+      "bodyMd": "Made-up demo person. Works full time and does a night course two evenings a week, with homework between classes. Started piano lessons again this year. Has a lazy left eye and does the eye exercises the eye clinic set."
+    },
+    {
+      "type": "goals_phases",
+      "bodyMd": "- Do the course homework: 3 hours a week.\n- Practise piano 5 days a week.\n- Do the eye exercises every day.\n- Screens off by 10:30 most nights.\n\nWhy: pass the course, be ready for the next piano lesson, and stick to the eye plan between appointments.",
+      "targets": [
+        { "name": "Homework 3 hours a week", "metric": "sessions.learning.minutes", "comparator": "AT_LEAST", "value": 180, "unit": "min", "cadence": "WEEKLY", "rationale": "What the course says to expect between classes.", "origin": "USER" },
+        { "name": "Piano 5 days a week", "metric": "sessions.music.piano.days", "comparator": "AT_LEAST", "value": 5, "unit": "days", "cadence": "WEEKLY", "rationale": "The teacher's advice: short and often.", "origin": "USER" },
+        { "name": "Eye exercises every day", "metric": "sessions.therapy.count", "comparator": "AT_LEAST", "value": 1, "unit": "sessions", "cadence": "DAILY", "rationale": "The eye clinic's plan.", "origin": "USER" },
+        { "name": "Screens off by 10:30", "metric": "habit.screens_off", "comparator": "AT_LEAST", "value": 5, "unit": "days", "cadence": "WEEKLY", "rationale": "Sleeps better and the eyes are less tired.", "origin": "USER" }
+      ]
+    },
+    {
+      "type": "health_medical",
+      "bodyMd": "Made-up for the demo: a lazy left eye. The eye clinic's plan is about 20 minutes of eye exercises a day until the next check-up. Follow the clinic's plan as written."
+    },
+    {
+      "type": "coach_persona",
+      "bodyMd": "Friendly and brief. Notice streaks. Never suggest changing the eye clinic's plan; for anything about the eye, say to ask the clinic."
+    }
+  ],
+  "device": {
+    "origin": "app.relentless.demo.phone",
+    "model": "Demo phone",
+    "steps": { "start": 6400, "end": 7000, "noise": 1600 },
+    "weekendFactor": 1.15,
+    "sleepHours": { "start": 6.8, "end": 7.3, "noise": 0.5 },
+    "bedtime": "23:00"
+  },
+  "activities": [
+    { "word": "homework", "title": "Course homework", "fromWatch": false, "days": ["MONDAY", "WEDNESDAY", "SATURDAY", "SUNDAY"], "chance": 0.78, "time": "19:30", "minutes": { "min": 35, "max": 75 } },
+    { "word": "piano", "title": "Piano practice", "fromWatch": false, "days": ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY", "SUNDAY"], "chance": 0.7, "time": "18:15", "minutes": { "min": 15, "max": 40 } },
+    { "word": "therapy_exercises", "title": "Eye exercises", "fromWatch": false, "days": ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY", "SUNDAY"], "chance": 0.84, "time": "07:40", "minutes": { "min": 15, "max": 22 } },
+    { "word": "walk", "title": "Walk", "fromWatch": false, "days": ["SUNDAY"], "chance": 0.6, "time": "09:30", "minutes": { "min": 30, "max": 55 }, "distanceKm": { "min": 2.5, "max": 4.5 }, "activeKcal": { "min": 110, "max": 210 } }
+  ],
+  "habits": [
+    { "goal": "Screens off by 10:30", "chance": 0.68 }
+  ]
+}

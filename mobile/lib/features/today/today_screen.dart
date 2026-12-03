@@ -209,6 +209,7 @@ class TodayScreen extends ConsumerWidget {
               metrics: metrics,
               refreshingSteps: syncing,
               onStepsTap: () => _refreshSteps(context, ref),
+              showNormal: goalsLayout,
             ),
           ],
           'timeline' => [TodayTimeline(entries: entries, date: date)],

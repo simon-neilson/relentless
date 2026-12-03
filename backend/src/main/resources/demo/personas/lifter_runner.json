@@ -1,0 +1,110 @@
+{
+  "key": "lifter_runner",
+  "name": "Priya, 31",
+  "summary": "Lifts three times a week and runs from her watch. Training blocks with every set, weekly session and distance goals, protein.",
+  "position": 3,
+  "seed": 3303,
+  "historyDays": 90,
+  "profile": { "preferredName": "Priya", "ageYears": 31, "sex": "FEMALE", "heightCm": 164, "units": "METRIC", "weekStart": "MONDAY" },
+  "sections": [
+    {
+      "type": "profile",
+      "bodyMd": "Made-up demo person. Nurse on rotating shifts. Lifts at the gym near work and runs on days off. Training for a 10 km race."
+    },
+    {
+      "type": "goals_phases",
+      "bodyMd": "- Train 4 times a week, lifting and running together.\n- Run 20 km a week.\n- 120 g of protein a day.\n- Hold bodyweight between 61 and 63 kg while getting stronger.",
+      "targets": [
+        { "name": "Train 4 times a week", "metric": "sessions.workout.count", "comparator": "AT_LEAST", "value": 4, "unit": "sessions", "cadence": "WEEKLY", "rationale": "Three lifts and a long run.", "origin": "USER" },
+        { "name": "Run 20 km a week", "metric": "sessions.workout.run.distance_km", "comparator": "AT_LEAST", "value": 20, "unit": "km", "cadence": "WEEKLY", "rationale": "Building up to the 10 km race.", "origin": "USER" },
+        { "name": "Protein 120 g a day", "metric": "intake.protein", "comparator": "AT_LEAST", "value": 120, "unit": "g", "cadence": "DAILY", "rationale": "About 2 g per kilo for strength.", "origin": "COACH" },
+        { "name": "Hold 61 to 63 kg", "metric": "measurement.weight", "comparator": "BETWEEN", "value": 61, "valueHigh": 63, "unit": "kg", "cadence": "ONGOING", "rationale": "Stronger at the same weight.", "origin": "USER" }
+      ]
+    },
+    {
+      "type": "training",
+      "bodyMd": "Upper and lower body split, three days a week. Double progression: add a rep each session until the top of the range, then add weight. Deload every sixth week. Runs are easy except one tempo run."
+    },
+    {
+      "type": "coach_persona",
+      "bodyMd": "Technical is fine. Compare sessions to last time. Flag when a lift has stalled for three sessions."
+    }
+  ],
+  "device": {
+    "origin": "app.relentless.demo.watch",
+    "model": "Demo watch",
+    "steps": { "start": 9200, "end": 9800, "noise": 2200 },
+    "weekendFactor": 1.05,
+    "sleepHours": { "start": 7.0, "end": 7.3, "noise": 0.7 },
+    "bedtime": "22:30",
+    "restingHeartRate": { "start": 58, "end": 55, "noise": 1.5 },
+    "weight": { "kg": { "start": 62.4, "end": 62.0, "noise": 0.35 }, "perWeek": 3, "fromScale": true, "time": "06:20" }
+  },
+  "food": {
+    "daysLogged": 0.6,
+    "breakfast": [
+      { "name": "Overnight oats with protein powder", "kcal": 450, "proteinG": 35, "carbsG": 55, "fatG": 10 },
+      { "name": "Eggs and avocado on toast", "kcal": 480, "proteinG": 24, "carbsG": 32, "fatG": 27 }
+    ],
+    "lunch": [
+      { "name": "Chicken burrito bowl", "kcal": 620, "proteinG": 42, "carbsG": 68, "fatG": 18 },
+      { "name": "Tofu and noodle salad", "kcal": 520, "proteinG": 26, "carbsG": 62, "fatG": 18 }
+    ],
+    "dinner": [
+      { "name": "Salmon, rice and broccoli", "kcal": 610, "proteinG": 40, "carbsG": 58, "fatG": 22 },
+      { "name": "Lentil dahl with yoghurt", "kcal": 540, "proteinG": 28, "carbsG": 72, "fatG": 14 },
+      { "name": "Turkey mince tacos", "kcal": 640, "proteinG": 44, "carbsG": 56, "fatG": 24 }
+    ],
+    "snacks": [
+      { "name": "Protein bar", "kcal": 210, "proteinG": 20, "carbsG": 22, "fatG": 7 },
+      { "name": "Cottage cheese and fruit", "kcal": 180, "proteinG": 18, "carbsG": 16, "fatG": 4 }
+    ],
+    "snacksPerDay": { "min": 1, "max": 2 }
+  },
+  "activities": [
+    { "word": "run", "title": "Easy run", "fromWatch": true, "exerciseType": "RUNNING", "days": ["TUESDAY", "THURSDAY"], "chance": 0.85, "time": "06:30", "minutes": { "min": 28, "max": 42 }, "distanceKm": { "min": 4.5, "max": 7 }, "activeKcal": { "min": 260, "max": 420 } },
+    { "word": "run", "title": "Long run", "fromWatch": true, "exerciseType": "RUNNING", "days": ["SUNDAY"], "chance": 0.9, "time": "07:00", "minutes": { "min": 55, "max": 80 }, "distanceKm": { "min": 9, "max": 13 }, "activeKcal": { "min": 520, "max": 760 } }
+  ],
+  "training": {
+    "startTime": "17:30",
+    "sessionMinutes": 60,
+    "blocks": [
+      {
+        "name": "Strength block 1",
+        "weeks": 6,
+        "days": ["MONDAY", "WEDNESDAY", "FRIDAY"],
+        "sessions": [
+          { "name": "Upper", "exercises": [
+            { "catalogKey": "bench_press", "name": "Bench press", "sets": 3, "repMin": 6, "repMax": 10, "start": 37.5, "step": 1.25 },
+            { "catalogKey": "barbell_row", "name": "Barbell row", "sets": 3, "repMin": 8, "repMax": 12, "start": 35, "step": 1.25 },
+            { "catalogKey": "dumbbell_shoulder_press", "name": "Dumbbell shoulder press", "sets": 3, "repMin": 8, "repMax": 12, "start": 10, "step": 0.5 },
+            { "catalogKey": "lat_pulldown", "name": "Lat pulldown", "sets": 3, "repMin": 10, "repMax": 14, "start": 40, "step": 1.25 }
+          ] },
+          { "name": "Lower", "exercises": [
+            { "catalogKey": "squat", "name": "Squat", "sets": 3, "repMin": 5, "repMax": 8, "start": 55, "step": 2.5 },
+            { "catalogKey": "deadlift", "name": "Deadlift", "sets": 2, "repMin": 5, "repMax": 6, "start": 70, "step": 2.5 },
+            { "catalogKey": "lateral_raise", "name": "Lateral raise", "sets": 3, "repMin": 12, "repMax": 15, "start": 6, "step": 0.25 }
+          ] }
+        ]
+      },
+      {
+        "name": "Strength block 2",
+        "weeks": 6,
+        "days": ["MONDAY", "WEDNESDAY", "FRIDAY"],
+        "sessions": [
+          { "name": "Upper", "exercises": [
+            { "catalogKey": "bench_press", "name": "Bench press", "sets": 4, "repMin": 5, "repMax": 8, "start": 42.5, "step": 1.25 },
+            { "catalogKey": "barbell_row", "name": "Barbell row", "sets": 3, "repMin": 8, "repMax": 12, "start": 40, "step": 1.25 },
+            { "catalogKey": "dumbbell_shoulder_press", "name": "Dumbbell shoulder press", "sets": 3, "repMin": 8, "repMax": 12, "start": 12, "step": 0.5 },
+            { "catalogKey": "lat_pulldown", "name": "Lat pulldown", "sets": 3, "repMin": 10, "repMax": 14, "start": 45, "step": 1.25 }
+          ] },
+          { "name": "Lower", "exercises": [
+            { "catalogKey": "squat", "name": "Squat", "sets": 4, "repMin": 4, "repMax": 6, "start": 67.5, "step": 2.5 },
+            { "catalogKey": "deadlift", "name": "Deadlift", "sets": 2, "repMin": 4, "repMax": 5, "start": 82.5, "step": 2.5 },
+            { "catalogKey": "lateral_raise", "name": "Lateral raise", "sets": 3, "repMin": 12, "repMax": 15, "start": 7, "step": 0.25 }
+          ] }
+        ]
+      }
+    ]
+  }
+}

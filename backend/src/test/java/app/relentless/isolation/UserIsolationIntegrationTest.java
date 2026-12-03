@@ -70,7 +70,10 @@ class UserIsolationIntegrationTest extends IntegrationTest {
             Map.entry("POST /api/v1/auth/logout", "takes a refresh token in its body"),
             Map.entry("POST /api/v1/auth/web/google", "signs in on the web"),
             Map.entry("POST /api/v1/auth/web/refresh", "takes the refresh cookie"),
-            Map.entry("POST /api/v1/auth/web/logout", "takes the refresh cookie"));
+            Map.entry("POST /api/v1/auth/web/logout", "takes the refresh cookie"),
+            Map.entry("GET /api/v1/auth/demo", "lists the demo profiles, which are made up"),
+            Map.entry("POST /api/v1/auth/demo", "opens a demo account"),
+            Map.entry("POST /api/v1/auth/web/demo", "opens a demo account on the web"));
 
     /**
      * Operations the other user doesn't call: signing in and out is per account, not per record, and
@@ -85,6 +88,9 @@ class UserIsolationIntegrationTest extends IntegrationTest {
             "POST /api/v1/auth/web/google",
             "POST /api/v1/auth/web/refresh",
             "POST /api/v1/auth/web/logout",
+            "GET /api/v1/auth/demo",
+            "POST /api/v1/auth/demo",
+            "POST /api/v1/auth/web/demo",
             "GET /api/v1/auth/google/link",
             "POST /api/v1/auth/google/link",
             "GET /api/v1/auth/apple/link",

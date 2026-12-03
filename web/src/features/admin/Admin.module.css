@@ -210,3 +210,62 @@
   color: var(--color-text-muted);
   margin: 0;
 }
+
+/* Demo accounts (FR-ADM-14). */
+.demoName {
+  white-space: normal;
+  font-weight: 600;
+}
+
+.demoSummary {
+  display: block;
+  color: var(--color-text-muted);
+  font-weight: 400;
+  font-size: 13px;
+}
+
+.demoActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-8);
+}
+
+.demoForm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+  margin-top: var(--space-16);
+  padding-top: var(--space-16);
+  border-top: 1px solid var(--color-border-glass);
+}
+
+.demoForm h3 {
+  margin: 0;
+  font-size: 15px;
+}
+
+.demoForm p {
+  margin: 0;
+}
+
+.demoField {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-width: 480px;
+}
+
+.demoField input {
+  height: 38px;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 1px solid var(--color-border-glass);
+  background: var(--color-surface-pill);
+  color: var(--color-text-primary);
+  font: inherit;
+}
+
+.demoField input:focus {
+  outline: none;
+  border-color: var(--color-accent-light);
+}

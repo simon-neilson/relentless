@@ -291,6 +291,18 @@ class FakeBackend implements HttpClientAdapter {
           _ => problem(400, 'The invite code is invalid or has expired.'),
         };
       },
+      // Made-up demo profiles (FR-ACC-12).
+      'GET /api/v1/auth/demo': (_) => json(200, {
+        'enabled': true,
+        'profiles': [
+          {
+            'id': '00000000-0000-4000-8000-0000000000d1',
+            'name': 'Made-up person',
+            'summary': 'Wears a watch and never logs food',
+          },
+        ],
+      }),
+      'POST /api/v1/auth/demo': (_) => json(200, tokens()),
       'GET /api/v1/auth/google/link': (_) =>
           json(200, {'linked': googleLinked}),
       'POST /api/v1/auth/google/link': (request) {

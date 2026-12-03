@@ -31,6 +31,8 @@ class SecurityConfig {
                                 .authenticated()
                                 .requestMatchers(HttpMethod.POST, "/api/v1/auth/**")
                                 .permitAll()
+                                .requestMatchers(HttpMethod.GET, "/api/v1/auth/demo")
+                                .permitAll()
                                 .requestMatchers("/actuator/health", "/actuator/health/**")
                                 .permitAll()
                                 .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html")

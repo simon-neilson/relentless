@@ -1,0 +1,52 @@
+{
+  "key": "learner",
+  "name": "Sam, 52",
+  "summary": "Studying, practising guitar and doing a physio plan for a knee. Habit goals and sessions in learning, music and therapy.",
+  "position": 4,
+  "seed": 4404,
+  "historyDays": 75,
+  "profile": { "preferredName": "Sam", "ageYears": 52, "sex": "MALE", "heightCm": 176, "units": "METRIC", "weekStart": "MONDAY" },
+  "sections": [
+    {
+      "type": "profile",
+      "bodyMd": "Made-up demo person. Changing careers, so studying a course in the evenings. Took up guitar again after twenty years. Doing physio exercises for a sore knee."
+    },
+    {
+      "type": "goals_phases",
+      "bodyMd": "- Study 4 hours a week.\n- Practise guitar 5 days a week.\n- Do the physio exercises every day.\n- Stretch every day.\n- Read 5 days a week.",
+      "targets": [
+        { "name": "Study 4 hours a week", "metric": "sessions.learning.minutes", "comparator": "AT_LEAST", "value": 240, "unit": "min", "cadence": "WEEKLY", "rationale": "The course needs about this to finish on time.", "origin": "USER" },
+        { "name": "Guitar 5 days a week", "metric": "sessions.music.guitar.days", "comparator": "AT_LEAST", "value": 5, "unit": "days", "cadence": "WEEKLY", "rationale": "Little and often beats a long session.", "origin": "USER" },
+        { "name": "Physio every day", "metric": "sessions.therapy.count", "comparator": "AT_LEAST", "value": 1, "unit": "sessions", "cadence": "DAILY", "rationale": "The physio's plan.", "origin": "USER" },
+        { "name": "Stretch every day", "metric": "habit.stretch", "comparator": "AT_LEAST", "value": 1, "unit": "days", "cadence": "DAILY", "rationale": "Helps the knee and the back.", "origin": "USER" },
+        { "name": "Read 5 days a week", "metric": "habit.read", "comparator": "AT_LEAST", "value": 5, "unit": "days", "cadence": "WEEKLY", "rationale": "Twenty pages before bed.", "origin": "USER" }
+      ]
+    },
+    {
+      "type": "health_medical",
+      "bodyMd": "Made-up for the demo: a sore right knee. The physio's plan is 15 minutes of exercises a day for 8 weeks. Stop and check in if it swells."
+    },
+    {
+      "type": "coach_persona",
+      "bodyMd": "Gentle. Celebrate streaks. Never suggest changing the physio's plan."
+    }
+  ],
+  "device": {
+    "origin": "app.relentless.demo.phone",
+    "model": "Demo phone",
+    "steps": { "start": 5800, "end": 7200, "noise": 1500 },
+    "weekendFactor": 1.25,
+    "sleepHours": { "start": 6.9, "end": 7.2, "noise": 0.5 },
+    "bedtime": "23:15"
+  },
+  "activities": [
+    { "word": "study", "title": "Course study", "fromWatch": false, "days": ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "SUNDAY"], "chance": 0.75, "time": "19:45", "minutes": { "min": 40, "max": 80 } },
+    { "word": "guitar", "title": "Guitar practice", "fromWatch": false, "days": ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY", "SUNDAY"], "chance": 0.72, "time": "17:30", "minutes": { "min": 20, "max": 45 } },
+    { "word": "physio", "title": "Knee exercises", "fromWatch": false, "days": ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY", "SUNDAY"], "chance": 0.82, "time": "07:20", "minutes": { "min": 12, "max": 18 } },
+    { "word": "walk", "title": "Walk", "fromWatch": false, "days": ["SATURDAY", "SUNDAY"], "chance": 0.6, "time": "10:00", "minutes": { "min": 30, "max": 60 }, "distanceKm": { "min": 2.5, "max": 5 }, "activeKcal": { "min": 120, "max": 240 } }
+  ],
+  "habits": [
+    { "goal": "Stretch every day", "chance": 0.78 },
+    { "goal": "Read 5 days a week", "chance": 0.7 }
+  ]
+}

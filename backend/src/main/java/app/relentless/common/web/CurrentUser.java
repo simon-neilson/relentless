@@ -13,4 +13,7 @@ public record CurrentUser(UUID id, UUID sessionId) {
 
     /** The access-token claim that holds the session id. */
     public static final String SESSION_CLAIM = "sid";
+
+    /** The access-token claim that marks a demo account's token (FR-ACC-12). */
+    public static final String DEMO_CLAIM = "demo";
 }

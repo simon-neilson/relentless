@@ -23,6 +23,7 @@ import 'models/dismiss_suggestion_request.dart'
     show DismissSuggestionRequest;
 import 'models/estimate_response.dart' as models show EstimateResponse;
 import 'models/estimates_response.dart' as models show EstimatesResponse;
+import 'models/metric_normals.dart' as models show MetricNormals;
 import 'models/metrics_with_data.dart' as models show MetricsWithData;
 import 'models/stat_response.dart' as models show StatResponse;
 import 'models/trend_response.dart' as models show TrendResponse;
@@ -270,6 +271,47 @@ class StatsClient {
       cancelToken: cancelToken,
     );
     return models.Explanation.fromJson(response.data as Map<String, Object?>);
+  }
+
+  /// Your normal for each metric on a day (FR-TRD-13)
+  ///
+  /// The middle half (25th to 75th percentile) of the person's own daily figures over the stats.normalDays days before the date, for each metric with data on at least stats.normalMinDays of them. Others are left out. At most 20.
+  Future<models.MetricNormals> getStatsNormal({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "http://localhost", "description": "Generated server url"},
+      ],
+      "openapi.security": [
+        {"bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "bearer": {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String date,
+
+    /// Such as activity.steps, sleep.duration or heart.resting
+    required List<String> metrics,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/stats/normal",
+      options: _options,
+      queryParameters: <String, Object?>{
+        "date": date,
+        "metrics": ListParam(metrics, ListFormat.multi),
+      },
+      cancelToken: cancelToken,
+    );
+    return models.MetricNormals.fromJson(response.data as Map<String, Object?>);
   }
 
   /// Ask about one figure on a Show the working sheet, streamed
