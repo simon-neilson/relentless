@@ -4783,6 +4783,222 @@
       }
     }
   },
+  "todayLineShortToday": "{name}: {amount} {unit} to go today.",
+  "@todayLineShortToday": {
+    "description": "Today's line under Your goals (FR-GOAL-13), worked out by code from goal progress.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "todayLineOverToday": "{name}: {amount} {unit} over today.",
+  "@todayLineOverToday": {
+    "description": "Today's line under Your goals (FR-GOAL-13), worked out by code from goal progress.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "todayLineShortWeek": "{name}: {amount} {unit} to go this week.",
+  "@todayLineShortWeek": {
+    "description": "Today's line under Your goals (FR-GOAL-13), worked out by code from goal progress.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "todayLineOverWeek": "{name}: {amount} {unit} over this week.",
+  "@todayLineOverWeek": {
+    "description": "Today's line under Your goals (FR-GOAL-13), worked out by code from goal progress.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "todayLineUnderADay": "{name}: {amount} {unit} a day under this week.",
+  "@todayLineUnderADay": {
+    "description": "Today's line under Your goals (FR-GOAL-13), worked out by code from goal progress.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "todayLineOverADay": "{name}: {amount} {unit} a day over this week.",
+  "@todayLineOverADay": {
+    "description": "Today's line under Your goals (FR-GOAL-13), worked out by code from goal progress.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "todayLineAboveLine": "{name}: {amount} {unit} above the line to {due}.",
+  "@todayLineAboveLine": {
+    "description": "Today's line under Your goals (FR-GOAL-13), worked out by code from goal progress.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      },
+      "due": {
+        "type": "String"
+      }
+    }
+  },
+  "todayLineBelowLine": "{name}: {amount} {unit} below the line to {due}.",
+  "@todayLineBelowLine": {
+    "description": "Today's line under Your goals (FR-GOAL-13), worked out by code from goal progress.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      },
+      "due": {
+        "type": "String"
+      }
+    }
+  },
+  "todayLineAboveTarget": "{name}: {amount} {unit} above your target.",
+  "@todayLineAboveTarget": {
+    "description": "Today's line under Your goals (FR-GOAL-13), worked out by code from goal progress.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "todayLineBelowTarget": "{name}: {amount} {unit} below your target.",
+  "@todayLineBelowTarget": {
+    "description": "Today's line under Your goals (FR-GOAL-13), worked out by code from goal progress.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "todayLineTick": "{name}: not ticked yet today.",
+  "@todayLineTick": {
+    "description": "Today's line under Your goals (FR-GOAL-13), worked out by code from goal progress.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "todayLineStatus": "{name}: {status}.",
+  "@todayLineStatus": {
+    "description": "Today's line under Your goals (FR-GOAL-13), worked out by code from goal progress.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "todayLineNoData": "{name}: no data yet.",
+  "@todayLineNoData": {
+    "description": "Today's line under Your goals (FR-GOAL-13), worked out by code from goal progress.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "todayLineTooEarly": "{name}: too soon to tell.",
+  "@todayLineTooEarly": {
+    "description": "Today's line under Your goals (FR-GOAL-13), worked out by code from goal progress.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "todayLineAllOnTrack": "{count, plural, =1{Your goal is on track.} other{All {count} goals on track.}}",
+  "@todayLineAllOnTrack": {
+    "description": "Today's line under Your goals (FR-GOAL-13), worked out by code from goal progress.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "todayLineSomeOnTrack": "{good} of {count} goals on track.",
+  "@todayLineSomeOnTrack": {
+    "description": "Today's line under Your goals (FR-GOAL-13), worked out by code from goal progress.",
+    "placeholders": {
+      "good": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "goalsEmpty": "Set your goals with your coach, and Today shows how each one is going.",
   "@goalsEmpty": {
     "description": "Today goals card with no goals yet."

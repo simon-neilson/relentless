@@ -6226,6 +6226,7 @@ export interface components {
             /** Format: date */
             date?: string;
             goals?: components["schemas"]["GoalProgress"][];
+            line?: components["schemas"]["TodayLine"];
         };
         GoogleLinkRequest: {
             idToken: string;
@@ -8101,6 +8102,30 @@ export interface components {
             /** @description Whether food is part of how the person uses the app: food logged in the last today.foodRecentDays days, or an active goal on energy, a deficit or a macro (FR-TRD-12). Filled in a response; ignored in a save. */
             foodInUse?: boolean | null;
             metrics?: string[] | null;
+        };
+        TodayLine: {
+            items?: components["schemas"]["TodayLineItem"][];
+            /** @enum {string} */
+            kind?: "NO_GOALS" | "ATTENTION" | "ON_TRACK" | "WAITING";
+            missing?: components["schemas"]["TodayLineItem"];
+            /** Format: int32 */
+            onTrack?: number;
+            /** Format: int32 */
+            total?: number;
+        };
+        TodayLineItem: {
+            /** Format: double */
+            amount?: number | null;
+            /** Format: date */
+            due?: string | null;
+            /** @enum {string} */
+            fix?: "SHORT_TODAY" | "OVER_TODAY" | "SHORT_THIS_WEEK" | "OVER_THIS_WEEK" | "UNDER_A_DAY_THIS_WEEK" | "OVER_A_DAY_THIS_WEEK" | "ABOVE_LINE" | "BELOW_LINE" | "ABOVE_TARGET" | "BELOW_TARGET" | "TICK_TODAY" | "STATUS" | "NO_DATA" | "TOO_EARLY";
+            /** Format: uuid */
+            goalId?: string;
+            name?: string;
+            /** @enum {string} */
+            status?: "DONE" | "ON_TRACK" | "BEHIND" | "OFF_TRACK" | "TO_GO" | "TOO_EARLY" | "NO_DATA" | "PAUSED";
+            unit?: string;
         };
         TokenResponse: {
             accessToken?: string;

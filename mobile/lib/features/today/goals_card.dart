@@ -15,6 +15,7 @@ import '../../ui/glass_card.dart';
 import '../../ui/section_label.dart';
 import '../stats/stats_format.dart';
 import 'goals_data.dart';
+import 'goals_line.dart';
 
 /// Your goals on Today (FR-GOAL-05): one compact row per goal, in your order,
 /// each with its status, its figure and a bar. A by-date goal's bar has a
@@ -27,9 +28,13 @@ class GoalsCard extends StatelessWidget {
     required this.goals,
     required this.date,
     this.openGoal,
+    this.line,
   });
 
   final List<GoalProgress> goals;
+
+  /// Today's line, under the goals (FR-GOAL-13); null for none.
+  final TodayLine? line;
 
   /// The goal whose detail starts open, if any.
   final String? openGoal;
@@ -41,6 +46,7 @@ class GoalsCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final good = goals.where((g) => _good(g.status)).length;
+    final said = goals.isEmpty ? null : goalsLineText(l10n, line);
     final section = goals
         .map((g) => g.sectionId)
         .whereType<String>()
@@ -94,6 +100,16 @@ class GoalsCard extends StatelessWidget {
               goal: goal,
               date: date,
               initiallyOpen: goal.id != null && goal.id == openGoal,
+            ),
+          ],
+          // INTEGRATION(goals): each figure in the line opens its Show the
+          // working (FR-GOAL-13, FR-TRD-06) once goals have their sheet.
+          if (said != null && said.isNotEmpty) ...[
+            const SizedBox(height: TokenSpace.s16),
+            Text(
+              said,
+              key: const ValueKey('goalsLine'),
+              style: TokenText.bodyS,
             ),
           ],
         ],
