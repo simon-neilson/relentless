@@ -8870,6 +8870,8 @@ export interface components {
         };
         WeekRecap: {
             /** Format: int32 */
+            cardSeconds?: number;
+            /** Format: int32 */
             daysWithData?: number;
             ended?: boolean;
             figures?: components["schemas"]["RecapFigure"][];

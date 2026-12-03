@@ -9,6 +9,7 @@ import 'week_recap_sessions.dart';
 
 class WeekRecap {
   const WeekRecap({
+    this.cardSeconds,
     this.daysWithData,
     this.ended,
     this.figures,
@@ -30,6 +31,9 @@ class WeekRecap {
   });
 
   factory WeekRecap.fromJson(Map<String, Object?> json) => WeekRecap(
+    cardSeconds: json.containsKey("cardSeconds")
+        ? json["cardSeconds"] as int
+        : null,
     daysWithData: json.containsKey("daysWithData")
         ? json["daysWithData"] as int
         : null,
@@ -89,6 +93,8 @@ class WeekRecap {
     },
   );
 
+  final int? cardSeconds;
+
   final int? daysWithData;
 
   final bool? ended;
@@ -124,6 +130,7 @@ class WeekRecap {
   final String? weekStart;
 
   static const _knownKeys = <String>{
+    "cardSeconds",
     "daysWithData",
     "ended",
     "figures",
@@ -148,6 +155,7 @@ class WeekRecap {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
+    if (this.cardSeconds != null) "cardSeconds": this.cardSeconds,
     if (this.daysWithData != null) "daysWithData": this.daysWithData,
     if (this.ended != null) "ended": this.ended,
     if (this.figures != null)

@@ -94,7 +94,7 @@ public class RecapService {
     }
 
     /** Settings that shape the story (Appendix B). */
-    record Limits(int todayDays, int minDays, int maxGoalCards, int metricMinDays) {}
+    record Limits(int todayDays, int minDays, int maxGoalCards, int metricMinDays, int cardSeconds) {}
 
     /**
      * The story of the week holding {@code date}, or of the last week that has ended when it's
@@ -135,7 +135,8 @@ public class RecapService {
                 recap.food(),
                 recap.next(),
                 previousHasData ? previous : null,
-                next.isBefore(thisWeek) ? next : null);
+                next.isBefore(thisWeek) ? next : null,
+                recap.cardSeconds());
     }
 
     /** The weeks with a story, newest first, for Earlier weeks: the last that ended back to the first data. */
@@ -164,7 +165,8 @@ public class RecapService {
                 settings.value(userId, "recap.todayDays").asInt(),
                 settings.value(userId, "recap.minDays").asInt(),
                 settings.value(userId, "recap.maxGoalCards").asInt(),
-                settings.value(userId, "recap.metricMinDays").asInt());
+                settings.value(userId, "recap.metricMinDays").asInt(),
+                settings.value(userId, "recap.cardSeconds").asInt());
     }
 
     /** The story, from the week's goals and the snapshot. Separate from the database for tests. */
@@ -211,7 +213,8 @@ public class RecapService {
                 food,
                 next(weeks),
                 null,
-                null);
+                null,
+                limits.cardSeconds());
     }
 
     static RecapGoal goal(GoalWeek w, LocalDate start) {

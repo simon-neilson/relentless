@@ -36,6 +36,8 @@ public final class RecapApi {
      *     logged this week
      * @param previousStart the week before's start, while it has a story; null otherwise
      * @param nextStart the week after's start, once it has ended; null otherwise
+     * @param cardSeconds how long each card shows before the story moves on ({@code
+     *     recap.cardSeconds}), unless motion is reduced
      */
     public record WeekRecap(
             LocalDate weekStart,
@@ -54,7 +56,8 @@ public final class RecapApi {
             @Schema(nullable = true) RecapFood food,
             RecapNext next,
             @Schema(nullable = true) LocalDate previousStart,
-            @Schema(nullable = true) LocalDate nextStart) {}
+            @Schema(nullable = true) LocalDate nextStart,
+            int cardSeconds) {}
 
     /** What a goal's card leads with, by its kind (FR-COACH-11). */
     public enum RecapGoalFigure {

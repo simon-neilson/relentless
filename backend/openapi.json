@@ -16196,6 +16196,10 @@
       },
       "WeekRecap": {
         "properties": {
+          "cardSeconds": {
+            "format": "int32",
+            "type": "integer"
+          },
           "daysWithData": {
             "format": "int32",
             "type": "integer"
