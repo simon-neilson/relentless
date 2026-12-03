@@ -340,12 +340,12 @@ public final class EvidenceBmr implements BmrMethod {
         Double observedSd = observed == null
                 ? null
                 : Double.valueOf(Math.sqrt(square(weighInsSd) + square(daysSd) + square(fastSd)));
-        double start = prior == null ? Double.POSITIVE_INFINITY : square(prior.kcal() * params.bmrStartSpreadPct() / 100);
+        double start =
+                prior == null ? Double.POSITIVE_INFINITY : square(prior.kcal() * params.bmrStartSpreadPct() / 100);
         double variance = previous == null
                 ? Double.POSITIVE_INFINITY
                 : Math.min(
-                        start,
-                        (before.learned() ? before.variance() : start) + square(params.bmrDriftPerWeek()) / 7);
+                        start, (before.learned() ? before.variance() : start) + square(params.bmrDriftPerWeek()) / 7);
 
         double gain = 0;
         Double estimate = previous;
@@ -454,7 +454,8 @@ public final class EvidenceBmr implements BmrMethod {
 
         /** The line for the window ending on {@code day}, or null with fewer than two weigh-ins to draw it through. */
         static Line over(BmrInputs inputs, LocalDate windowFrom, LocalDate day, EngineParams params) {
-            List<Reading> used = weighIns(inputs.measured(), windowFrom, day, params).used();
+            List<Reading> used =
+                    weighIns(inputs.measured(), windowFrom, day, params).used();
             if (used.size() < 2) {
                 return null;
             }
@@ -571,12 +572,14 @@ public final class EvidenceBmr implements BmrMethod {
             NavigableMap<LocalDate, Reading> measured, LocalDate day, Fit own, EngineParams params) {
         int n = params.bmrWindowDays();
         FastChange most = own.fastChange(params);
-        List<Reading> used = weighIns(measured, day.minusDays(2L * n - 2), day, params).used();
+        List<Reading> used =
+                weighIns(measured, day.minusDays(2L * n - 2), day, params).used();
         for (int back = 1; back <= (n - 1) / 2; back++) {
             LocalDate to = day.minusDays(back);
             LocalDate from = to.minusDays(n - 1L);
             List<Reading> within = used.stream()
-                    .filter(reading -> !reading.date().isBefore(from) && !reading.date().isAfter(to))
+                    .filter(reading ->
+                            !reading.date().isBefore(from) && !reading.date().isAfter(to))
                     .toList();
             if (within.size() < 2) {
                 continue;
@@ -597,7 +600,8 @@ public final class EvidenceBmr implements BmrMethod {
      * The period's days that were logged at the time, weighted: Σ w, the weighted mean intake and
      * active kcal (null with none), how many days were used and where their figures came from.
      */
-    private record Means(double weightSum, Double intake, Double active, int daysUsed, double coverage, ProvenanceMix mix) {
+    private record Means(
+            double weightSum, Double intake, Double active, int daysUsed, double coverage, ProvenanceMix mix) {
 
         static final Means NONE = new Means(0, null, null, 0, 0, ProvenanceMix.NONE);
 

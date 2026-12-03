@@ -1,11 +1,9 @@
 package app.relentless.stats;
 
 import app.relentless.common.db.RowLevelSecurity;
-import app.relentless.engine.BmrPoint;
 import app.relentless.engine.DayInput;
 import app.relentless.engine.DayResult;
 import app.relentless.engine.EngineParams;
-import app.relentless.engine.Prior;
 import app.relentless.engine.Provenance;
 import app.relentless.engine.ProvenanceMix;
 import app.relentless.engine.Reading;
@@ -907,8 +905,7 @@ public class Explainer {
                 EngineSettings.hash(snapshot.params()));
     }
 
-    static List<SettingUsed> settings(
-            EngineParams params, Map<String, String> descriptions, List<String> keys) {
+    static List<SettingUsed> settings(EngineParams params, Map<String, String> descriptions, List<String> keys) {
         Map<String, Object> values = params.asSettings();
         return keys.stream()
                 .map(k -> new SettingUsed(k, values.get(k), descriptions.getOrDefault(k, "")))

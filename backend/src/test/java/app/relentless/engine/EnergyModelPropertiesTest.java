@@ -64,8 +64,9 @@ class EnergyModelPropertiesTest {
             BmrPoint point = day.bmr();
             // What a day can move the figure towards: for windowed the raw value, for evidence the sum.
             Double towards = point.weightSource() == BmrPoint.WeightSource.TREND ? point.raw() : point.observed();
-            for (Double value :
-                    new Double[] {towards, point.prior() == null ? null : point.prior().kcal()}) {
+            for (Double value : new Double[] {
+                towards, point.prior() == null ? null : point.prior().kcal()
+            }) {
                 if (value != null) {
                     low = Math.min(low, value);
                     high = Math.max(high, value);
@@ -155,7 +156,8 @@ class EnergyModelPropertiesTest {
         Timeline all = model.run(inputs, params, day(SPAN));
         Timeline logged = model.run(new EngineInputs(without, inputs.weighIns(), inputs.profile()), params, day(SPAN));
         for (LocalDate date : logged.days().keySet()) {
-            assertThat(all.on(date).bmr().estimate()).isEqualTo(logged.on(date).bmr().estimate());
+            assertThat(all.on(date).bmr().estimate())
+                    .isEqualTo(logged.on(date).bmr().estimate());
         }
     }
 

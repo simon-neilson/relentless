@@ -422,16 +422,14 @@ class RestingBurnExplainer {
 
         static Days of(Snapshot snapshot, BmrPoint b, EngineParams p, LocalDate day) {
             boolean actuals = b.weightSource() == WeightSource.WEIGH_INS;
-            LocalDate first = b.periodFrom() != null && b.periodFrom().isBefore(b.windowFrom())
-                    ? b.periodFrom()
-                    : b.windowFrom();
+            LocalDate first =
+                    b.periodFrom() != null && b.periodFrom().isBefore(b.windowFrom()) ? b.periodFrom() : b.windowFrom();
             List<InputDay> inputs = new ArrayList<>();
             int filledLater = 0;
             for (LocalDate d = first; !d.isAfter(day); d = d.plusDays(1)) {
                 DayInput input = snapshot.inputs().get(d);
                 DayResult dayResult = snapshot.timeline().on(d);
-                boolean between =
-                        b.periodFrom() != null && !d.isBefore(b.periodFrom()) && d.isBefore(b.periodTo());
+                boolean between = b.periodFrom() != null && !d.isBefore(b.periodFrom()) && d.isBefore(b.periodTo());
                 double w;
                 if (input == null) {
                     w = 0;
@@ -455,8 +453,7 @@ class RestingBurnExplainer {
                                 ? "nothing logged"
                                 : input.intake() == null ? "no food logged" : Explainer.source(input.dayMix())));
             }
-            NavigableMap<LocalDate, Reading> measured =
-                    EnergyModel.measured(snapshot.readings(SnapshotLoader.WEIGHT));
+            NavigableMap<LocalDate, Reading> measured = EnergyModel.measured(snapshot.readings(SnapshotLoader.WEIGHT));
             boolean weighedBefore = measured.floorKey(day) != null;
             boolean profileComplete = hasProfile(snapshot.profile());
             if (actuals) {
@@ -481,8 +478,7 @@ class RestingBurnExplainer {
                     behindTheChange.add(new BmrWeighIn(d, StatsApi.round(result.weighIn(), 2)));
                 }
             }
-            return new Days(
-                    inputs, filledLater, behindTheChange, List.of(), List.of(), weighedBefore, profileComplete);
+            return new Days(inputs, filledLater, behindTheChange, List.of(), List.of(), weighedBefore, profileComplete);
         }
 
         private static List<BmrWeighIn> points(List<Reading> readings) {
@@ -545,9 +541,7 @@ class RestingBurnExplainer {
             return List.of(
                     first,
                     (fewDays ? "That's too few logged days to move it" : "That's too wide to move it") + far
-                            + (early
-                                    ? " from your starting figure yet: "
-                                    : " from where your earlier data put it: ")
+                            + (early ? " from your starting figure yet: " : " from where your earlier data put it: ")
                             + move + ".");
         }
         if (inLine) {
@@ -575,8 +569,8 @@ class RestingBurnExplainer {
                     ? (logged == 1 ? "was" : "were") + " logged at the time"
                     : (logged == 1 ? "is" : "are") + " logged";
             // "Only" when the days not logged are what the margin mostly comes from.
-            return (fewDays(b) ? "Only " : "") + logged + " of the " + span
-                    + " days between your weigh-ins " + were + ", which puts" + at;
+            return (fewDays(b) ? "Only " : "") + logged + " of the " + span + " days between your weigh-ins " + were
+                    + ", which puts" + at;
         }
         String apart = span == 1 ? "a day" : span + " days";
         if (wide && !fastLeads(b)) {
@@ -979,7 +973,8 @@ class RestingBurnExplainer {
             return Optional.empty();
         }
         return Optional.of("Your smoothed weight " + moved(trend.change()) + " over these days, where your weigh-ins "
-                + moved(b.weightChange()) + ". It's a slow average still catching up with them, so it isn't used here.");
+                + moved(b.weightChange())
+                + ". It's a slow average still catching up with them, so it isn't used here.");
     }
 
     private static String moved(double kg) {
@@ -1071,7 +1066,10 @@ class RestingBurnExplainer {
 
     private static String actualsFormula(EngineParams p) {
         return String.join(
-                "\n", ACTUALS_FORMULA_LINES.stream().map(line -> line.replace("{fastest}", fastest(p))).toList());
+                "\n",
+                ACTUALS_FORMULA_LINES.stream()
+                        .map(line -> line.replace("{fastest}", fastest(p)))
+                        .toList());
     }
 
     private static final List<String> ACTUALS_FORMULA_LINES = List.of(
@@ -1090,7 +1088,8 @@ class RestingBurnExplainer {
         List<String> worked = new ArrayList<>();
         if (b.observed() == null) {
             worked.add("these days: nothing (" + gapText(b.gap(), true) + ")");
-            worked.add(b.estimate() == null ? "figure: none yet" : "figure = " + Fmt.kcal(b.estimate()) + " (unchanged)");
+            worked.add(
+                    b.estimate() == null ? "figure: none yet" : "figure = " + Fmt.kcal(b.estimate()) + " (unchanged)");
             return worked;
         }
         String rho = Fmt.number((double) p.bmrKcalPerKg(), 0);
@@ -1099,8 +1098,8 @@ class RestingBurnExplainer {
                 + " = " + Fmt.kcal(terms.change()) + " kcal a day");
         worked.add("these days = " + Fmt.kcal(terms.eaten()) + " − " + Fmt.kcal(terms.active()) + " − "
                 + Fmt.signed(terms.change(), 0) + " = " + Fmt.kcal(terms.resting()));
-        worked.add("margin from the weigh-ins = " + rho + " × √2 × " + Fmt.number(b.weighInSwing(), 3) + " kg ÷ "
-                + days + " = " + Fmt.kcal(b.observedSdWeighIns()));
+        worked.add("margin from the weigh-ins = " + rho + " × √2 × " + Fmt.number(b.weighInSwing(), 3) + " kg ÷ " + days
+                + " = " + Fmt.kcal(b.observedSdWeighIns()));
         List<Double> margins = new ArrayList<>(List.of(b.observedSdWeighIns()));
         if (b.observedSdDays() > 0) {
             double swing = EvidenceBmr.daySwing(b.previous(), b.observed(), p);
@@ -1120,8 +1119,8 @@ class RestingBurnExplainer {
             margins.add(b.observedSdFast());
         }
         if (margins.size() == 1) {
-            worked.add("margin = " + Fmt.kcal(b.observedSd()) + " (every day logged), shown as "
-                    + give(b.observedSd()));
+            worked.add(
+                    "margin = " + Fmt.kcal(b.observedSd()) + " (every day logged), shown as " + give(b.observedSd()));
         } else {
             worked.add("margin = √("
                     + String.join(
@@ -1199,11 +1198,15 @@ class RestingBurnExplainer {
                 step("Margin from days not logged", r(b.observedSdDays()), "kcal"),
                 step(
                         "Fast change: kg your weigh-ins moved where they ran furthest ahead of body fat",
-                        b.fastChange() == null ? null : Explainer.r2(b.fastChange().change()),
+                        b.fastChange() == null
+                                ? null
+                                : Explainer.r2(b.fastChange().change()),
                         "kg"),
                 step(
                         "The most body fat changes in that time: " + fastest(p) + " of your weight a week",
-                        b.fastChange() == null ? null : Explainer.r2(b.fastChange().fastest()),
+                        b.fastChange() == null
+                                ? null
+                                : Explainer.r2(b.fastChange().fastest()),
                         "kg"),
                 step("Margin from a fast change", r(b.observedSdFast()), "kcal"),
                 step("Margin: how far out these days may be", r(b.observedSd()), "kcal"),
@@ -1243,15 +1246,13 @@ class RestingBurnExplainer {
         }
         String first = "Looking back " + b.windowDays() + " days, your logged days and smoothed weight put it at "
                 + Fmt.kcal(terms.resting())
-                + (b.held()
-                        ? ", outside the expected range, so it counts as " + Fmt.kcal(terms.used()) + "."
-                        : ".");
+                + (b.held() ? ", outside the expected range, so it counts as " + Fmt.kcal(terms.used()) + "." : ".");
         String pace = "It moves " + Fmt.percent(p.bmrSmoothingBeta()) + " of the way there each day" + moved + ".";
         if (b.leaningOnPrior()) {
             return List.of(
                     first,
-                    "Only " + Fmt.percent(b.coverage()) + " of those days are logged, so it's mixed with your starting figure. "
-                            + pace);
+                    "Only " + Fmt.percent(b.coverage())
+                            + " of those days are logged, so it's mixed with your starting figure. " + pace);
         }
         return List.of(first, pace);
     }
@@ -1279,7 +1280,8 @@ class RestingBurnExplainer {
             notes.add("Mixed with your starting figure: " + Fmt.percent(b.coverage()) + " of the last "
                     + b.windowDays() + " days are logged, under the " + Fmt.percent(p.bmrMinCoverage())
                     + " it takes for the sum to count in full, so " + Fmt.percent(1 - b.lambda())
-                    + " comes from your starting figure of " + Fmt.kcal(b.prior().kcal()) + " kcal.");
+                    + " comes from your starting figure of "
+                    + Fmt.kcal(b.prior().kcal()) + " kcal.");
         }
         if (b.held()) {
             notes.add(windowedHeldNote(b, terms));

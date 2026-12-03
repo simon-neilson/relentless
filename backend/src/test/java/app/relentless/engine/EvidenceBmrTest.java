@@ -161,8 +161,8 @@ class EvidenceBmrTest {
         assertThat(two.trend().gap()).isCloseTo(5, within(1e-9));
         assertThat(two.trend().off()).isFalse();
 
-        BmrPoint eitherSide = pointOn(
-                21, days, List.of(weighIn(19, 101), weighIn(20, 99), weighIn(21, 101)), trend, PARAMS);
+        BmrPoint eitherSide =
+                pointOn(21, days, List.of(weighIn(19, 101), weighIn(20, 99), weighIn(21, 101)), trend, PARAMS);
         assertThat(eitherSide.trend().off()).isFalse();
     }
 
@@ -194,8 +194,7 @@ class EvidenceBmrTest {
 
     @Test
     void aDayPartlyFilledInLaterCountsForTheShareLoggedAtTheTime() {
-        DayInput mixed = new DayInput(
-                day(1), DayStatus.CLOSED, 2000.0, new ProvenanceMix(1500, 0, 500), null, null);
+        DayInput mixed = new DayInput(day(1), DayStatus.CLOSED, 2000.0, new ProvenanceMix(1500, 0, 500), null, null);
         DayInput filled = Days.reconstructed(2, 2000, 0);
         DayInput open = Days.open(3, 2000, 0);
 
@@ -354,15 +353,14 @@ class EvidenceBmrTest {
         assertThat(fourWeeks.fastChange().from()).isEqualTo(day(1));
         assertThat(fourWeeks.fastChange().to()).isEqualTo(day(18));
         assertThat(fourWeeks.fastChange().beyond()).isCloseTo(1.39, within(0.01));
-        assertThat(fourWeeks.observedSdFast()).isCloseTo(7700 * fourWeeks.fastChange().beyond() / 20, within(1e-6));
+        assertThat(fourWeeks.observedSdFast())
+                .isCloseTo(7700 * fourWeeks.fastChange().beyond() / 20, within(1e-6));
 
         // So the figure lets little of it in: it gets about 150 above where it started, where the
         // weigh-ins' margin alone would have taken it past 2,800. Once the fast change is behind the
         // days looked back over they count in full again, and by then they say 2,200.
-        double highest = points.values().stream()
-                .mapToDouble(BmrPoint::estimate)
-                .max()
-                .orElseThrow();
+        double highest =
+                points.values().stream().mapToDouble(BmrPoint::estimate).max().orElseThrow();
         assertThat(highest).isBetween(2300.0, 2375.0);
         BmrPoint settled = points.get(day(43));
         assertThat(settled.observedSdFast()).isZero();
@@ -378,8 +376,8 @@ class EvidenceBmrTest {
         List<Reading> weighIns = new ArrayList<>(daily(1, 29, 100, 0));
         weighIns.add(weighIn(30, 106));
         weighIns.addAll(daily(31, 40, 100, 0));
-        NavigableMap<LocalDate, BmrPoint> points =
-                run(1, 40, logged(1, 41, 2300, 700), weighIns, new TreeMap<>(), PARAMS.with(Map.of("bmr.windowDays", 10)));
+        NavigableMap<LocalDate, BmrPoint> points = run(
+                1, 40, logged(1, 41, 2300, 700), weighIns, new TreeMap<>(), PARAMS.with(Map.of("bmr.windowDays", 10)));
 
         assertThat(points.get(day(30)).observedSdFast()).isGreaterThan(0);
         for (int n = 31; n <= 40; n++) {
@@ -505,8 +503,7 @@ class EvidenceBmrTest {
         assertThat(point.weightChange()).isCloseTo(0, within(1e-9));
         assertThat(point.observed()).isCloseTo(1600, within(1e-9));
         assertThat(point.held()).isFalse();
-        assertThat(point.estimate())
-                .isCloseTo(pointOn(21, days, clean, PARAMS).estimate(), within(0.5));
+        assertThat(point.estimate()).isCloseTo(pointOn(21, days, clean, PARAMS).estimate(), within(0.5));
     }
 
     @Test
@@ -529,8 +526,7 @@ class EvidenceBmrTest {
         assertThat(point.weighIns()).isEqualTo(20);
         assertThat(point.weightChange()).isCloseTo(0, within(1e-9));
         assertThat(point.observed()).isCloseTo(1600, within(1e-9));
-        assertThat(point.estimate())
-                .isCloseTo(pointOn(21, days, clean, PARAMS).estimate(), within(0.5));
+        assertThat(point.estimate()).isCloseTo(pointOn(21, days, clean, PARAMS).estimate(), within(0.5));
     }
 
     @Test
@@ -540,7 +536,8 @@ class EvidenceBmrTest {
         List<Reading> weighIns = new ArrayList<>(daily(1, 20, 100, 0));
         weighIns.add(weighIn(21, 104));
         List<DayInput> days = logged(1, 23, 2300, 700);
-        assertThat(EvidenceBmr.weighIns(EnergyModel.measured(weighIns), day(21), PARAMS).strays())
+        assertThat(EvidenceBmr.weighIns(EnergyModel.measured(weighIns), day(21), PARAMS)
+                        .strays())
                 .isEmpty();
         assertThat(pointOn(21, days, weighIns, PARAMS).weighIns()).isEqualTo(21);
 
@@ -560,7 +557,8 @@ class EvidenceBmrTest {
         // so every weigh-in is used.
         List<Reading> stayed = new ArrayList<>(weighIns);
         stayed.add(weighIn(22, 104));
-        assertThat(EvidenceBmr.weighIns(EnergyModel.measured(stayed), day(22), PARAMS).strays())
+        assertThat(EvidenceBmr.weighIns(EnergyModel.measured(stayed), day(22), PARAMS)
+                        .strays())
                 .isEmpty();
     }
 
@@ -577,7 +575,8 @@ class EvidenceBmrTest {
 
         // Weighing in once a week, the one weigh-in in view reaches back for another, past a stray.
         List<Reading> weekly = List.of(weighIn(1, 80), weighIn(8, 88.2), weighIn(15, 79.8));
-        assertThat(EvidenceBmr.weighIns(EnergyModel.measured(weekly), day(15), week).used())
+        assertThat(EvidenceBmr.weighIns(EnergyModel.measured(weekly), day(15), week)
+                        .used())
                 .extracting(Reading::date)
                 .containsExactly(day(1), day(15));
     }
@@ -586,23 +585,27 @@ class EvidenceBmrTest {
     void aRealChangeIsNeverTakenForAStray() {
         // Dropping a kilo a week: each weigh-in is below the one before and above the one after.
         List<Reading> falling = List.of(weighIn(1, 100), weighIn(8, 99), weighIn(15, 98), weighIn(22, 97));
-        assertThat(EvidenceBmr.weighIns(EnergyModel.measured(falling), day(22), PARAMS).strays())
+        assertThat(EvidenceBmr.weighIns(EnergyModel.measured(falling), day(22), PARAMS)
+                        .strays())
                 .isEmpty();
 
         // Up 3 kg and back with a month either side: weight can really move that far in a month,
         // so the middle one stands. A week either side it couldn't, and it's a stray.
         EngineParams quarter = PARAMS.with(Map.of("bmr.windowDays", 90));
         List<Reading> slow = List.of(weighIn(1, 100), weighIn(31, 103), weighIn(61, 100));
-        assertThat(EvidenceBmr.weighIns(EnergyModel.measured(slow), day(61), quarter).strays())
+        assertThat(EvidenceBmr.weighIns(EnergyModel.measured(slow), day(61), quarter)
+                        .strays())
                 .isEmpty();
         List<Reading> quick = List.of(weighIn(1, 100), weighIn(8, 104), weighIn(15, 100));
-        assertThat(EvidenceBmr.weighIns(EnergyModel.measured(quick), day(15), quarter).strays())
+        assertThat(EvidenceBmr.weighIns(EnergyModel.measured(quick), day(15), quarter)
+                        .strays())
                 .hasSize(1);
 
         // A weigh-in under another definition is no neighbour: nothing is compared across the change.
-        List<Reading> redefined = List.of(
-                weighIn(1, 100), new Reading(day(8), null, 104, 1, Provenance.PRECISE), weighIn(15, 100));
-        assertThat(EvidenceBmr.weighIns(EnergyModel.measured(redefined), day(15), quarter).strays())
+        List<Reading> redefined =
+                List.of(weighIn(1, 100), new Reading(day(8), null, 104, 1, Provenance.PRECISE), weighIn(15, 100));
+        assertThat(EvidenceBmr.weighIns(EnergyModel.measured(redefined), day(15), quarter)
+                        .strays())
                 .isEmpty();
     }
 
@@ -666,8 +669,7 @@ class EvidenceBmrTest {
         // day: by the end every sum says 700, too far out to be right.
         List<DayInput> days = logged(1, 91, 2400, 500);
         days.addAll(logged(91, 112, 1200, 500));
-        NavigableMap<LocalDate, BmrPoint> points =
-                run(1, 111, days, daily(1, 111, 100, 0), new TreeMap<>(), PARAMS);
+        NavigableMap<LocalDate, BmrPoint> points = run(1, 111, days, daily(1, 111, 100, 0), new TreeMap<>(), PARAMS);
 
         BmrPoint pinned = points.get(day(90));
         BmrPoint after = points.get(day(111));
@@ -679,8 +681,8 @@ class EvidenceBmrTest {
         assertThat(moved).isBetween(0.0, 200.0);
         assertThat(after.plausibility()).isEqualTo(Plausibility.WITHIN_BAND);
 
-        NavigableMap<LocalDate, BmrPoint> unguarded = run(
-                1, 111, days, daily(1, 111, 100, 0), new TreeMap<>(), PARAMS.with(Map.of("bmr.holdToBand", false)));
+        NavigableMap<LocalDate, BmrPoint> unguarded =
+                run(1, 111, days, daily(1, 111, 100, 0), new TreeMap<>(), PARAMS.with(Map.of("bmr.holdToBand", false)));
         assertThat(pinned.estimate() - unguarded.get(day(111)).estimate()).isGreaterThan(moved + 40);
     }
 
@@ -736,8 +738,8 @@ class EvidenceBmrTest {
 
     @Test
     void withNoStartingFigureLaterSumsRefineTheFirstThatStood() {
-        NavigableMap<LocalDate, BmrPoint> points = run(
-                1, 60, logged(1, 60, 2300, 700), daily(1, 60, 100, 0), new TreeMap<>(), TestParams.defaults());
+        NavigableMap<LocalDate, BmrPoint> points =
+                run(1, 60, logged(1, 60, 2300, 700), daily(1, 60, 100, 0), new TreeMap<>(), TestParams.defaults());
 
         LocalDate first = points.values().stream()
                 .filter(p -> p.estimate() != null)
@@ -788,10 +790,8 @@ class EvidenceBmrTest {
 
     @Test
     void weighInsFilledInFromRecallAreNotMeasured() {
-        List<Reading> weighIns = List.of(
-                weighIn(1, 100),
-                new Reading(day(11), null, 90, 0, Provenance.RECONSTRUCTED),
-                weighIn(21, 100));
+        List<Reading> weighIns =
+                List.of(weighIn(1, 100), new Reading(day(11), null, 90, 0, Provenance.RECONSTRUCTED), weighIn(21, 100));
 
         NavigableMap<LocalDate, Reading> measured = EnergyModel.measured(weighIns);
 
@@ -824,7 +824,8 @@ class EvidenceBmrTest {
         List<Reading> weighIns = daily(1, 120, 100, 0);
         BmrPoint week = run(1, 120, days, weighIns, new TreeMap<>(), PARAMS.with(Map.of("bmr.windowDays", 7)))
                 .get(day(120));
-        BmrPoint threeWeeks = run(1, 120, days, weighIns, new TreeMap<>(), PARAMS).get(day(120));
+        BmrPoint threeWeeks =
+                run(1, 120, days, weighIns, new TreeMap<>(), PARAMS).get(day(120));
 
         assertThat(week.observedSd()).isGreaterThan(3 * threeWeeks.observedSd());
         assertThat(week.estimateSd()).isGreaterThan(threeWeeks.estimateSd());

@@ -84,8 +84,8 @@ final class RestingBurnCases {
     }
 
     RestingBurnCases weighIn(int daysAgo, double kg) {
-        weighIns.add(new MeasurementReading(
-                TODAY.minusDays(daysAgo), null, kg, null, 0, Provenance.PRECISE, "chat", false));
+        weighIns.add(
+                new MeasurementReading(TODAY.minusDays(daysAgo), null, kg, null, 0, Provenance.PRECISE, "chat", false));
         return this;
     }
 

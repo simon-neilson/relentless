@@ -29,15 +29,9 @@ record RestingBurnPeople(String id, String who, RestingBurnCases data, int daysA
 
     static List<RestingBurnPeople> all() {
         return List.of(
-                today(
-                        "steady",
-                        "I've logged everything I eat and weighed in every morning for two months.",
-                        steady()),
+                today("steady", "I've logged everything I eat and weighed in every morning for two months.", steady()),
                 new RestingBurnPeople(
-                        "steady, a past day",
-                        "The same, looking at the sheet for a day last week.",
-                        steady(),
-                        5),
+                        "steady, a past day", "The same, looking at the sheet for a day last week.", steady(), 5),
                 today(
                         "an old weigh-in, then this week's",
                         "I weighed in three weeks ago, then nothing until this week, when I've weighed in four times and"
@@ -48,7 +42,10 @@ record RestingBurnPeople(String id, String who, RestingBurnCases data, int daysA
                         "an old weigh-in, then this week's, looking back a week",
                         "The same, but I've set resting burn to look back over 7 days.",
                         stale().set("bmr.windowDays", 7)),
-                today("nothing yet", "I've just set up my profile. I haven't logged anything.", someone().withProfile()),
+                today(
+                        "nothing yet",
+                        "I've just set up my profile. I haven't logged anything.",
+                        someone().withProfile()),
                 today(
                         "first weigh-in",
                         "I joined today. I've weighed in once and logged breakfast.",
@@ -132,7 +129,10 @@ record RestingBurnPeople(String id, String who, RestingBurnCases data, int daysA
                                 .logged(3, 1, 2500, 450)
                                 .openToday(500, 50)
                                 .weighIns(60, 0, 90.5, 89.6)),
-                today("one day in three logged", "I weigh in most days and log my food about one day in three.", thirds()),
+                today(
+                        "one day in three logged",
+                        "I weigh in most days and log my food about one day in three.",
+                        thirds()),
                 today(
                         "logs only the lighter days",
                         "I weigh in every day and my weight has been steady. I logged everything until three weeks ago."
@@ -208,7 +208,11 @@ record RestingBurnPeople(String id, String who, RestingBurnCases data, int daysA
                         "no profile, three days in",
                         "I never filled in my height, date of birth or sex. I've logged for three days and weighed in"
                                 + " twice.",
-                        someone().logged(3, 1, 2300, 400).openToday(600, 100).weighIn(3, 82.4).weighIn(0, 82.1)),
+                        someone()
+                                .logged(3, 1, 2300, 400)
+                                .openToday(600, 100)
+                                .weighIn(3, 82.4)
+                                .weighIn(0, 82.1)),
                 today(
                         "no profile, only food",
                         "I never filled in my profile. I've logged my food for five days and haven't weighed in.",
@@ -225,13 +229,21 @@ record RestingBurnPeople(String id, String who, RestingBurnCases data, int daysA
     }
 
     private static RestingBurnCases steady() {
-        return someone().withProfile().logged(60, 1, 2500, 450).openToday(500, 50).weighIns(60, 0, 90.5, 89.6);
+        return someone()
+                .withProfile()
+                .logged(60, 1, 2500, 450)
+                .openToday(500, 50)
+                .weighIns(60, 0, 90.5, 89.6);
     }
 
     /** Steady and well logged, with a weigh-in every day up to {@code last} days ago. */
     static RestingBurnCases steadyTo(int last) {
         double end = 89.6 + 0.9 * last / 60;
-        return someone().withProfile().logged(60, 1, 2500, 450).openToday(500, 50).weighIns(60, last, 90.5, end);
+        return someone()
+                .withProfile()
+                .logged(60, 1, 2500, 450)
+                .openToday(500, 50)
+                .weighIns(60, last, 90.5, end);
     }
 
     /** An old weigh-in still holding the smoothed weight down, days filled in later, then a few real ones. */
@@ -259,8 +271,11 @@ record RestingBurnPeople(String id, String who, RestingBurnCases data, int daysA
 
     /** Well logged, then only the lighter days: one in three, with much less eaten than usual. */
     private static RestingBurnCases lighterDays() {
-        RestingBurnCases person =
-                someone().withProfile().logged(80, 22, 2500, 450).openToday(400, 50).weighIns(80, 0, 90.4, 89.6);
+        RestingBurnCases person = someone()
+                .withProfile()
+                .logged(80, 22, 2500, 450)
+                .openToday(400, 50)
+                .weighIns(80, 0, 90.4, 89.6);
         for (int ago = 21; ago >= 1; ago -= 3) {
             person.logged(ago, ago, 1500, 450);
         }
@@ -268,7 +283,8 @@ record RestingBurnPeople(String id, String who, RestingBurnCases data, int daysA
     }
 
     private static RestingBurnCases weekly() {
-        RestingBurnCases person = someone().withProfile().logged(70, 1, 2200, 350).openToday(600, 100);
+        RestingBurnCases person =
+                someone().withProfile().logged(70, 1, 2200, 350).openToday(600, 100);
         double[] kg = {70.4, 70.1, 70.3, 69.8, 69.9, 69.5, 69.6, 69.2, 69.3, 68.9, 69.0};
         for (int week = 0; week < kg.length; week++) {
             person.weighIn(70 - 7 * week, kg[week]);

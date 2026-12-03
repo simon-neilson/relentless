@@ -109,8 +109,7 @@ public final class CalculationCards {
         }
         for (String figure : others.keySet()) {
             if (!byFigure.containsKey(figure)) {
-                throw new IllegalStateException(
-                        RESOURCE + " has a stand-in card for " + figure + " and no usual one");
+                throw new IllegalStateException(RESOURCE + " has a stand-in card for " + figure + " and no usual one");
             }
         }
         this.version = file.version();
@@ -153,7 +152,9 @@ public final class CalculationCards {
             return usual;
         }
         for (Card other : standIns.getOrDefault(usual.get().figure(), List.of())) {
-            if (other.when().is().equals(String.valueOf(settings.get(other.when().setting())))) {
+            if (other.when()
+                    .is()
+                    .equals(String.valueOf(settings.get(other.when().setting())))) {
                 return Optional.of(other);
             }
         }

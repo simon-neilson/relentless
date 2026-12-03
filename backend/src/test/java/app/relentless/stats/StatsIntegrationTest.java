@@ -192,7 +192,8 @@ class StatsIntegrationTest extends IntegrationTest {
         // Five light days out of seventeen say something too far from the figure to be right, so it
         // hardly moves, and what to do is about the logging.
         assertThat(bmr.get("held").booleanValue()).isTrue();
-        assertThat(Math.abs(bmr.get("estimate").doubleValue() - bmr.get("previous").doubleValue()))
+        assertThat(Math.abs(
+                        bmr.get("estimate").doubleValue() - bmr.get("previous").doubleValue()))
                 .isLessThan(10);
         assertThat(bmr.get("next").stringValue()).startsWith("The days you logged are too light");
 

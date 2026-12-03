@@ -47,7 +47,8 @@ final class RestingBurnSheet {
                 lines.add(b.marginNote());
             }
             e.notes().stream()
-                    .filter(note -> !b.weighInNotes().contains(note) && !b.dayNotes().contains(note))
+                    .filter(note ->
+                            !b.weighInNotes().contains(note) && !b.dayNotes().contains(note))
                     .forEach(note -> lines.add("• " + note));
             lines.add(e.worked());
         }

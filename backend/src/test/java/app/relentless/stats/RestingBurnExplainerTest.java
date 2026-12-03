@@ -217,7 +217,9 @@ class RestingBurnExplainerTest {
                 continue;
             }
             boolean named = e.notes().stream().anyMatch(note -> note.startsWith("Your smoothed weight"));
-            assertThat(named).as("the smoothed weight note, for %s", person.id()).isEqualTo(b.smoothedOff());
+            assertThat(named)
+                    .as("the smoothed weight note, for %s", person.id())
+                    .isEqualTo(b.smoothedOff());
         }
     }
 
@@ -229,8 +231,10 @@ class RestingBurnExplainerTest {
 
         // Only the weigh-ins in the days looked back over: the old one is out of it.
         assertThat(b.fromWeighIns()).isTrue();
-        assertThat(b.weighIns()).hasSize(4).allSatisfy(weighIn -> assertThat(weighIn.date())
-                .isAfterOrEqualTo(RestingBurnCases.TODAY.minusDays(6)));
+        assertThat(b.weighIns())
+                .hasSize(4)
+                .allSatisfy(
+                        weighIn -> assertThat(weighIn.date()).isAfterOrEqualTo(RestingBurnCases.TODAY.minusDays(6)));
         // Their own change, a little: not the rise the smoothed weight is still making towards them.
         assertThat(Math.abs(b.weightChange())).isLessThan(0.3);
 
@@ -255,7 +259,8 @@ class RestingBurnExplainerTest {
 
     @Test
     void anOldWeighInInsideTheDaysLookedBackOverIsStillAWeighIn() {
-        Explanation e = RestingBurnPeople.named("an old weigh-in, then this week's").explanation();
+        Explanation e =
+                RestingBurnPeople.named("an old weigh-in, then this week's").explanation();
         BmrWorking b = e.bmr();
 
         assertThat(b.weighIns()).hasSize(5);
@@ -296,8 +301,10 @@ class RestingBurnExplainerTest {
     @Test
     void aWeighInTypedWrongIsLeftOutAndNamed() {
         BmrWorking b = working("a weigh-in typed wrong");
-        BmrWorking without =
-                RestingBurnPeople.steadyTo(5).weighIns(3, 0, 89.7, 89.6).explain().bmr();
+        BmrWorking without = RestingBurnPeople.steadyTo(5)
+                .weighIns(3, 0, 89.7, 89.6)
+                .explain()
+                .bmr();
 
         assertThat(b.weighInsLeftOut()).extracting(BmrWeighIn::kg).containsExactly(8.95);
         assertThat(b.weighIns()).extracting(BmrWeighIn::kg).doesNotContain(8.95);
@@ -375,7 +382,8 @@ class RestingBurnExplainerTest {
         // Counted on the weigh-ins' margin alone it was climbing 27 kcal a day.
         assertThat(b.estimate() - b.previous()).isBetween(0.0, 13.0);
         assertThat(e.formula())
-                .contains("margin from a fast change = energy in a kilo × kg changed beyond 1% of your weight a week ÷ days");
+                .contains(
+                        "margin from a fast change = energy in a kilo × kg changed beyond 1% of your weight a week ÷ days");
         assertThat(e.worked())
                 .contains("margin from a fast change = 7,700 × (2.87 − 1.89) kg ÷ 14 days = 541")
                 .contains("margin = √(368² + 541²) = 654, shown as 650");
@@ -456,9 +464,7 @@ class RestingBurnExplainerTest {
         for (String id : List.of("steady", "one day in three logged", "weekly weigh-ins")) {
             BmrWorking b = working(id);
             assertThat(b.confidence()).as(id).isEqualTo(BmrConfidence.FIRM);
-            assertThat(b.next())
-                    .as(id)
-                    .isEqualTo("Nothing to do: it keeps itself up to date as you weigh in and log.");
+            assertThat(b.next()).as(id).isEqualTo("Nothing to do: it keeps itself up to date as you weigh in and log.");
         }
         // Someone who only weighs in keeps a fair starting figure, and isn't told to log.
         assertThat(working("weighs in, never logs food").next()).startsWith("Nothing you need to do: ");
@@ -495,7 +501,8 @@ class RestingBurnExplainerTest {
 
     @Test
     void withNoFigureTheQuickestWayToOneIsNamed() {
-        Explanation tooWide = RestingBurnPeople.named("no profile, three days in").explanation();
+        Explanation tooWide =
+                RestingBurnPeople.named("no profile, three days in").explanation();
         assertThat(tooWide.value()).isNull();
         assertThat(tooWide.bmr().why().get(1))
                 .isEqualTo("That's too wide to stand as your figure, and there's no starting figure to fall back on.");
@@ -503,7 +510,8 @@ class RestingBurnExplainerTest {
                 .isEqualTo("Add your height, date of birth and sex to your profile for a starting figure, or keep"
                         + " weighing in and logging until they pin it.");
 
-        Explanation noWeight = RestingBurnPeople.named("logs food, never weighs in").explanation();
+        Explanation noWeight =
+                RestingBurnPeople.named("logs food, never weighs in").explanation();
         assertThat(noWeight.value()).isNull();
         assertThat(noWeight.bmr().next())
                 .isEqualTo("Weigh in: one weigh-in gives you a starting figure, and a second a few days later starts to"
