@@ -638,3 +638,9 @@
   margin: 0;
   font-variant-numeric: tabular-nums;
 }
+
+/* Your normal behind a line (FR-TRD-13, DESIGN.md: accent.light at 12%). */
+.normal {
+  fill: var(--color-accent-light);
+  opacity: 0.12;
+}
