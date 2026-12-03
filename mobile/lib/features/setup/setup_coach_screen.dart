@@ -15,11 +15,11 @@ import 'setup_step.dart';
 /// The section the essentials start with: what you want to change.
 const goalsSectionType = 'goals_phases';
 
-/// Onboarding's last step, Build your coach (SPEC §7.4 step 7, FR-ACC-05;
-/// app review, recommendation 9). Rather than ten sections to find and
-/// start, it offers one thing to do first, your goals, and says what comes
-/// after and roughly how long it takes. Later leaves it to the Getting
-/// started card on Today.
+/// Onboarding's last step, Build your coach (SPEC §7.4 step 8, FR-ACC-10):
+/// your goals, and only your goals, in about two minutes. How you like to be
+/// coached and your health are offered afterwards, from Getting started and
+/// Your coach, not here (D50). Later leaves it all to the Getting started
+/// card on Today.
 class SetupCoachScreen extends ConsumerWidget {
   const SetupCoachScreen({super.key});
 
@@ -48,34 +48,16 @@ class SetupCoachScreen extends ConsumerWidget {
       children: [
         GlassCard(
           padding: EdgeInsets.zero,
-          child: Column(
-            children: [
-              for (final (index, (icon, title, body)) in [
-                (
-                  LucideIcons.target,
-                  l10n.setupCoachGoals,
-                  l10n.setupCoachGoalsBody,
-                ),
-                (
-                  LucideIcons.messageCircle,
-                  l10n.setupCoachStyle,
-                  l10n.setupCoachStyleBody,
-                ),
-                (
-                  LucideIcons.heartPulse,
-                  l10n.setupCoachHealth,
-                  l10n.setupCoachHealthBody,
-                ),
-              ].indexed) ...[
-                if (index > 0) const Divider(height: 1),
-                ListTile(
-                  leading: Icon(icon),
-                  title: Text(title),
-                  subtitle: Text(body),
-                ),
-              ],
-            ],
+          child: ListTile(
+            leading: const Icon(LucideIcons.target),
+            title: Text(l10n.setupCoachGoals),
+            subtitle: Text(l10n.setupCoachGoalsBody),
           ),
+        ),
+        const SizedBox(height: TokenSpace.s12),
+        Text(
+          l10n.setupCoachAfter,
+          style: TokenText.caption.copyWith(color: TokenColors.textMuted),
         ),
         const SizedBox(height: TokenSpace.s24),
         GradientButton(label: l10n.setupCoachStart, onPressed: start),

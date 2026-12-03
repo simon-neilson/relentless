@@ -500,6 +500,29 @@ void main() {
     );
   });
 
+  for (final (steps, name) in [(2, 'tour_goals'), (3, 'tour_getting_there')]) {
+    testWidgets('welcome tour, $name', skip: skipGoldens, (tester) async {
+      tester.usePhoneScreen();
+      // Reduced motion, so the step shows its finished picture.
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(disableAnimations: true);
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+      await tester.pumpApp(tourSeen: false, signedIn: false);
+      await tester.skipSplash();
+      for (var i = 0; i < steps; i++) {
+        await tester.tap(find.text('Next'));
+        await tester.settle();
+      }
+
+      await expectLater(
+        find.byType(RelentlessApp),
+        matchesGoldenFile('images/$name.png'),
+      );
+    });
+  }
+
   testWidgets('sign-in', skip: skipGoldens, (tester) async {
     tester.usePhoneScreen();
     await tester.pumpApp(signedIn: false);
