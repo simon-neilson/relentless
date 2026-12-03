@@ -78,6 +78,7 @@ app_user.google_subject READABLE
 app_user.apple_subject READABLE
 app_user.apple_refresh_token READABLE
 app_user.member_no READABLE
+app_user.demo READABLE
 
 # audit_event
 audit_event.id READABLE
@@ -335,6 +336,30 @@ day.status READABLE
 day.closed_at READABLE
 day.created_at READABLE
 day.updated_at READABLE
+
+# demo_keyring (the one data key every demo account shares; demos hold only made-up people)
+demo_keyring.id READABLE
+demo_keyring.wrapped_key ENCRYPTED
+demo_keyring.wrapped_by READABLE
+demo_keyring.created_at READABLE
+
+# demo_profile (a made-up person's name and line in the chooser, and which accounts are theirs)
+demo_profile.id READABLE
+demo_profile.persona READABLE
+demo_profile.name READABLE
+demo_profile.summary READABLE
+demo_profile.position READABLE
+demo_profile.feed READABLE
+demo_profile.live_user_id READABLE
+demo_profile.live_fed_until READABLE
+demo_profile.live_origin READABLE
+demo_profile.baseline_user_id READABLE
+demo_profile.baseline_fed_until READABLE
+demo_profile.baseline_origin READABLE
+demo_profile.timezone READABLE
+demo_profile.deleted_at READABLE
+demo_profile.created_at READABLE
+demo_profile.updated_at READABLE
 
 # derived_target
 derived_target.id READABLE
