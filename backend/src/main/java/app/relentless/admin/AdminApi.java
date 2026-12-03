@@ -17,7 +17,8 @@ public final class AdminApi {
     public record AdminAccessResponse(boolean admin) {}
 
     /**
-     * AI use across every account for a period (FR-ADM-09).
+     * AI use across every account for a period (FR-ADM-09). The total, people and groups count calls on
+     * Relentless's AI only.
      *
      * @param from the first day, in your timezone
      * @param to the last day, in your timezone
@@ -25,6 +26,7 @@ public final class AdminApi {
      * @param then what each group is split by, if anything
      * @param people how many people made AI calls in the period
      * @param costPerPersonMonthAud the period's cost per person with AI use, scaled to an average month
+     * @param ownAi calls on people's own AI in the period, apart, by provider (SPEC FR-OWN-09)
      */
     public record AdminAiUsageResponse(
             LocalDate from,
@@ -34,7 +36,19 @@ public final class AdminApi {
             AdminAiFigures total,
             int people,
             BigDecimal costPerPersonMonthAud,
-            List<AdminAiGroup> groups) {}
+            List<AdminAiGroup> groups,
+            List<AdminOwnAiProvider> ownAi) {}
+
+    /**
+     * One provider's calls on people's own AI (SPEC FR-OWN-09). They cost Relentless nothing, so
+     * only calls and tokens. Never a key, an address or a self-hosted model's name.
+     *
+     * @param key the provider's id, such as {@code openai} or {@code self-hosted}
+     * @param label its name, such as "OpenAI"
+     * @param people how many people made calls on it in the period
+     */
+    public record AdminOwnAiProvider(
+            String key, String label, int people, long calls, long inputTokens, long outputTokens) {}
 
     /**
      * One group of AI calls.
@@ -130,6 +144,7 @@ public final class AdminApi {
      * @param clients the clients they used in the last 28 days: android, ios, web, other
      * @param budgetAud their monthly AI budget, capped by the ceiling (FR-SET-04)
      * @param aiPaused whether this month's AI has reached their budget
+     * @param ownAi the provider of their own AI, such as "OpenAI", when one is connected (SPEC FR-OWN-09)
      */
     public record AdminPerson(
             String key,
@@ -143,7 +158,8 @@ public final class AdminApi {
             List<String> clients,
             BigDecimal aiMonthAud,
             BigDecimal budgetAud,
-            boolean aiPaused) {}
+            boolean aiPaused,
+            @Schema(nullable = true) String ownAi) {}
 
     /** Use by function and client for a period (FR-ADM-08). */
     public record AdminEngagementResponse(
