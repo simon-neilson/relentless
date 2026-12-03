@@ -13,10 +13,12 @@ class GoalsExportContributor implements ExportContributor {
 
     private final HabitTicks ticks;
     private final TodayLayouts layouts;
+    private final MilestoneStore milestones;
 
-    GoalsExportContributor(HabitTicks ticks, TodayLayouts layouts) {
+    GoalsExportContributor(HabitTicks ticks, TodayLayouts layouts, MilestoneStore milestones) {
         this.ticks = ticks;
         this.layouts = layouts;
+        this.milestones = milestones;
     }
 
     @Override
@@ -26,8 +28,11 @@ class GoalsExportContributor implements ExportContributor {
 
     @Override
     public Exported export(UUID userId) {
-        return new Exported(ticks.all(userId), layouts.getBound(userId));
+        return new Exported(ticks.all(userId), layouts.getBound(userId), milestones.export(userId));
     }
 
-    record Exported(List<HabitTicks.ExportedTick> habitTicks, GoalsApi.TodayLayout todayLayout) {}
+    record Exported(
+            List<HabitTicks.ExportedTick> habitTicks,
+            GoalsApi.TodayLayout todayLayout,
+            List<MilestoneStore.Stored> milestones) {}
 }

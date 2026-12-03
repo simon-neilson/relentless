@@ -2129,6 +2129,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/goals/milestones/plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * A plan of milestones for a long goal, not saved
+         * @description For a saved goal or a draft: one milestone about every few weeks on the straight line from today's figure to the target, worked out by code. An ongoing goal without a date gets paces to pick a date from instead (FR-GOAL-18).
+         */
+        post: operations["planMilestones"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/goals/order": {
         parameters: {
             query?: never;
@@ -2144,6 +2164,30 @@ export interface paths {
         put: operations["placeGoals"];
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/goals/{id}/milestones": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Save a goal's milestones
+         * @description Replaces the goal's milestones, as a new version of the goal. The goal's own target is always the last, so leave it out. Giving an ongoing goal a date makes it a goal by that date. Returns your goals as they now stand (FR-GOAL-18, FR-GOAL-23).
+         */
+        put: operations["saveMilestones"];
+        post?: never;
+        /**
+         * Remove a goal's milestones
+         * @description The goal is judged on its whole line again (FR-GOAL-23).
+         */
+        delete: operations["clearMilestones"];
         options?: never;
         head?: never;
         patch?: never;
@@ -6169,6 +6213,40 @@ export interface components {
             /** Format: int32 */
             windowDays?: number;
         };
+        GoalMilestone: {
+            /** Format: int32 */
+            daysEarly?: number | null;
+            /** Format: date */
+            due?: string;
+            last?: boolean;
+            /** Format: int32 */
+            number?: number;
+            /** Format: date */
+            reachedOn?: string | null;
+            /** @enum {string} */
+            state?: "REACHED" | "PASSED" | "NEXT" | "AHEAD";
+            /** Format: double */
+            value?: number;
+        };
+        GoalMilestones: {
+            /** Format: int32 */
+            count?: number;
+            items?: components["schemas"]["GoalMilestone"][];
+            /** Format: int32 */
+            next?: number | null;
+            /** Format: double */
+            nextNeededPerWeek?: number | null;
+            /** Format: double */
+            nextProgress?: number;
+            /** Format: double */
+            plannedFrom?: number;
+            /** Format: date */
+            plannedOn?: string;
+            /** Format: int32 */
+            reached?: number;
+            /** Format: double */
+            toGo?: number | null;
+        };
         GoalPlace: {
             /** Format: uuid */
             id: string;
@@ -6177,6 +6255,7 @@ export interface components {
         GoalProgress: {
             /** @enum {string} */
             cadence?: "DAILY" | "WEEKLY" | "BY_DATE" | "ONGOING";
+            canBreakDown?: boolean;
             /** @enum {string} */
             comparator?: "AT_LEAST" | "AT_MOST" | "EQUAL" | "BETWEEN";
             coveredBy?: string | null;
@@ -6190,6 +6269,7 @@ export interface components {
             /** @enum {string} */
             kind?: "MEASURED" | "HABIT";
             metric?: string | null;
+            milestones?: components["schemas"]["GoalMilestones"];
             name?: string;
             /** Format: double */
             neededPerWeek?: number | null;
@@ -6841,6 +6921,44 @@ export interface components {
             metrics?: components["schemas"]["MetricDays"][];
             window?: components["schemas"]["WindowView"];
         };
+        MilestoneInput: {
+            /** Format: date */
+            due: string;
+            value: number;
+        };
+        MilestonePace: {
+            /** Format: date */
+            due?: string;
+            own?: boolean;
+            /** Format: double */
+            perWeek?: number;
+        };
+        MilestonePlan: {
+            /** Format: date */
+            due?: string | null;
+            /** Format: int32 */
+            everyWeeks?: number;
+            milestones?: components["schemas"]["MilestoneInput"][];
+            paces?: components["schemas"]["MilestonePace"][];
+            problem?: string | null;
+            /** Format: double */
+            start?: number | null;
+            /** Format: date */
+            startedOn?: string;
+            unit?: string;
+        };
+        MilestonePlanRequest: {
+            /** @enum {string|null} */
+            comparator?: "AT_LEAST" | "AT_MOST" | "EQUAL" | "BETWEEN" | null;
+            /** Format: date */
+            due?: string | null;
+            /** Format: int32 */
+            everyWeeks?: number | null;
+            /** Format: uuid */
+            goalId?: string | null;
+            metric?: string | null;
+            target?: number | null;
+        };
         Mix: {
             /** Format: double */
             estimated?: number;
@@ -7235,6 +7353,11 @@ export interface components {
             startDate?: string;
             /** Format: int32 */
             weeks: number;
+        };
+        SaveMilestonesRequest: {
+            /** Format: date */
+            due?: string | null;
+            milestones: components["schemas"]["MilestoneInput"][];
         };
         SaveRequest: {
             changes: {
@@ -11783,6 +11906,30 @@ export interface operations {
             };
         };
     };
+    planMilestones: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MilestonePlanRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MilestonePlan"];
+                };
+            };
+        };
+    };
     placeGoals: {
         parameters: {
             query?: never;
@@ -11795,6 +11942,52 @@ export interface operations {
                 "application/json": components["schemas"]["PlaceGoalsRequest"];
             };
         };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    saveMilestones: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveMilestonesRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GoalsResponse"];
+                };
+            };
+        };
+    };
+    clearMilestones: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description No Content */
             204: {

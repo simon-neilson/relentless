@@ -334,7 +334,7 @@
     "tasks" : [ "assistant" ]
   },
   "get_goal_progress" : {
-    "description" : "The user's goals, in their priority order, and how each is going on a day, as Today shows them: the figure for the period against the target, the status (DONE, ON_TRACK, BEHIND, OFF_TRACK, TO_GO while the day or week is open, TOO_EARLY, NO_DATA), the pace expected by now, a by-date goal's start, due date and change still needed a week, an ongoing level's change over the last 2 weeks (recentChange: it has no date, so it's on track while heading toward the target), a habit's tick and streak, and the 7 periods before, oldest first. NO_DATA on a level such as weight means no weigh-in in the period. Give date (YYYY-MM-DD), or null for today.",
+    "description" : "The user's goals, in their priority order, and how each is going on a day, as Today shows them: the figure for the period against the target, the status (DONE, ON_TRACK, BEHIND, OFF_TRACK, TO_GO while the day or week is open, TOO_EARLY, NO_DATA), the pace expected by now, a by-date goal's start, due date and change still needed a week, an ongoing level's change over the last 2 weeks (recentChange: it has no date, so it's on track while heading toward the target), a habit's tick and streak, and the 7 periods before, oldest first. NO_DATA on a level such as weight means no weigh-in in the period. A long goal may have milestones (checkpoints every few weeks, the goal itself last): then its status is for the next milestone, and milestones says how many are reached, which is next and how far there is to go; canBreakDown says a goal is long enough to have them and has none. Give date (YYYY-MM-DD), or null for today.",
     "inputSchema" : {
       "additionalProperties" : false,
       "properties" : {

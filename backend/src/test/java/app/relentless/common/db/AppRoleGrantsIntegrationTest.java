@@ -94,6 +94,8 @@ class AppRoleGrantsIntegrationTest extends IntegrationTest {
             entry("derived_target", FULL),
             entry("derived_target_version", READ_APPEND),
             entry("habit_tick", FULL),
+            entry("goal_plan", FULL),
+            entry("goal_milestone", FULL),
             entry("today_layout", FULL),
             entry("session_category", FULL),
             entry("session_type", FULL),

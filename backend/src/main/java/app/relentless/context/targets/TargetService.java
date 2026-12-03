@@ -218,6 +218,39 @@ public class TargetService {
         }
     }
 
+    /**
+     * Records a change to a goal's milestones as a new version of the goal (FR-GOAL-18), and gives
+     * an ongoing goal the date its milestones run to, which makes it a goal by that date. For callers
+     * already inside a transaction bound to the user.
+     *
+     * @param due the goal's new date, or null to keep it
+     * @param milestones the plan and milestones as they now stand, as JSON; null for none
+     */
+    public TargetsApi.Target recordMilestonesBound(UUID userId, UUID targetId, LocalDate due, String milestones) {
+        DerivedTarget target = load(userId, targetId);
+        if (target.getStatus() != TargetStatus.CONFIRMED) {
+            throw Problems.badRequest("Only an active goal can have milestones.");
+        }
+        if (due != null) {
+            target.setMeasure(
+                    target.getMetric(),
+                    target.getComparator(),
+                    target.getValue(),
+                    target.getValueHigh(),
+                    target.getUnit(),
+                    TargetCadence.BY_DATE);
+            target.setValidity(target.getValidFrom(), due);
+        }
+        target.nextVersion();
+        try {
+            target = targets.saveAndFlush(target);
+        } catch (OptimisticLockingFailureException e) {
+            throw new TargetChangedException(null);
+        }
+        versions.save(DerivedTargetVersion.of(target, TargetOrigin.USER, clock.instant(), milestones));
+        return read(userId, List.of(target), sections(userId)).getFirst();
+    }
+
     /** Whether a target's key is a habit (FR-GOAL-01): {@code habit.<name>}. */
     public static boolean isHabit(String metric) {
         return metric != null && metric.startsWith(HABIT_PREFIX) && metric.length() > HABIT_PREFIX.length();
