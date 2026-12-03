@@ -14,6 +14,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 
 /**
  * One person's session categories and types (FR-TRN-39), and the one place that says what type an
@@ -83,6 +84,10 @@ public final class SessionRegistry {
         List<Category> categories = new ArrayList<>();
         Map<String, Category> byKey = new HashMap<>();
         for (SessionCatalog.CategorySeed c : catalog.categories()) {
+            if (c.needs() != null) {
+                // Copied only once the person turns its part of the app on.
+                continue;
+            }
             Category category = new Category(
                     null,
                     c.key(),
@@ -94,16 +99,21 @@ public final class SessionRegistry {
                     c.coachBrief(),
                     c.prompts(),
                     c.clinicianPlans(),
+                    c.panel(),
                     false);
             categories.add(category);
             byKey.put(c.key(), category);
         }
         List<Type> types = new ArrayList<>();
         for (SessionCatalog.TypeSeed t : catalog.types()) {
+            Category category = byKey.get(t.category());
+            if (category == null) {
+                continue;
+            }
             types.add(new Type(
                     null,
                     t.key(),
-                    byKey.get(t.category()),
+                    category,
                     t.name(),
                     t.icon(),
                     t.aliases(),
@@ -325,6 +335,7 @@ public final class SessionRegistry {
             String coachBrief,
             List<Prompt> prompts,
             boolean clinicianPlans,
+            @Nullable String panel,
             boolean archived) {}
 
     /**

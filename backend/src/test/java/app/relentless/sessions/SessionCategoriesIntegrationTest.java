@@ -32,11 +32,13 @@ class SessionCategoriesIntegrationTest extends IntegrationTest {
         CompletableFuture.allOf(a, b).join();
 
         SessionCatalog starter = SessionCatalog.starter();
+        // Everyone's starters: those that wait for a part of the app arrive when it's turned on.
+        SessionRegistry everyone = SessionRegistry.of(starter);
         assertThat(rows("session_category", user.id()))
-                .isEqualTo(starter.categories().size());
-        assertThat(rows("session_type", user.id())).isEqualTo(starter.types().size());
+                .isEqualTo(everyone.categories().size());
+        assertThat(rows("session_type", user.id())).isEqualTo(everyone.types().size());
         JsonNode list = api.body(api.get("/api/v1/session-categories", user.accessToken()));
-        assertThat(list.get("categories")).hasSize(starter.categories().size());
+        assertThat(list.get("categories")).hasSize(everyone.categories().size());
         assertThat(list.get("categories").get(0).get("id").isNull()).isFalse();
         assertThat(list.get("attendanceMetric").stringValue()).isEqualTo(starter.attendance());
     }
@@ -105,7 +107,9 @@ class SessionCategoriesIntegrationTest extends IntegrationTest {
         JsonNode export = api.body(api.post("/api/v1/me/export", user.accessToken(), null));
 
         assertThat(export.get("sections").get("sessionCategories").get("categories"))
-                .hasSize(SessionCatalog.starter().categories().size());
+                .hasSize(SessionRegistry.of(SessionCatalog.starter())
+                        .categories()
+                        .size());
     }
 
     private double stat(TestUser user, String query) {

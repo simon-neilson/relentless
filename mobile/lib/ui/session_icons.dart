@@ -43,6 +43,7 @@ const Map<String, IconData> sessionIcons = {
   'timer': LucideIcons.timer,
   'trophy': LucideIcons.trophy,
   'users': LucideIcons.users,
+  'wallet': LucideIcons.wallet,
   'waves': LucideIcons.waves,
 };
 

@@ -148,6 +148,44 @@ class MoneyIntegrationTest extends IntegrationTest {
         assertThat(figure.get("usualCents").longValue()).isEqualTo(20_000);
     }
 
+    @Test
+    void turningMoneyOnAddsItsSessionCategoryOnce() {
+        TestUser user = Consents.consentedUser(api);
+        assertThat(moneyCategory(user)).isNull();
+
+        turnOn(user);
+        JsonNode money = moneyCategory(user);
+        assertThat(money).isNotNull();
+        assertThat(money.get("panel").stringValue()).isEqualTo("money");
+        assertThat(money.get("burnsEnergy").booleanValue()).isFalse();
+        JsonNode checkIn = money.get("types").get(0);
+        assertThat(checkIn.get("key").stringValue()).isEqualTo("money_checkin");
+        assertThat(checkIn.get("totals")).hasSize(2);
+
+        // Off and on again adds no second copy, and adds what it had before.
+        api.put(MONEY + "/settings", user.accessToken(), Map.of("enabled", false));
+        turnOn(user);
+        int moneyCategories = 0;
+        for (JsonNode c : api.body(api.get("/api/v1/session-categories", user.accessToken()))
+                .get("categories")) {
+            if ("money".equals(c.path("panel").stringValue(null))) {
+                moneyCategories++;
+            }
+        }
+        assertThat(moneyCategories).isEqualTo(1);
+    }
+
+    /** The person's Money session category, or null when they have none. */
+    private JsonNode moneyCategory(TestUser user) {
+        for (JsonNode c : api.body(api.get("/api/v1/session-categories", user.accessToken()))
+                .get("categories")) {
+            if ("money".equals(c.path("panel").stringValue(null))) {
+                return c;
+            }
+        }
+        return null;
+    }
+
     private void turnOn(TestUser user) {
         assertThat(api.put(MONEY + "/settings", user.accessToken(), Map.of("enabled", true)))
                 .hasStatusOk();

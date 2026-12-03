@@ -29,6 +29,8 @@ import app.relentless.money.MoneyPeriods.Period;
 import app.relentless.money.MoneyStarters.AccountKind;
 import app.relentless.money.MoneyStarters.CategoryKind;
 import app.relentless.money.MoneyStarters.StarterCategory;
+import app.relentless.sessions.SessionCatalog;
+import app.relentless.sessions.SessionRegistryService;
 import app.relentless.user.AppUser;
 import app.relentless.user.AppUserRepository;
 import java.time.Clock;
@@ -72,6 +74,7 @@ public class MoneyService {
     private final AppUserRepository users;
     private final Clock clock;
     private final MoneyCategoriserFactory categoriser;
+    private final SessionRegistryService sessions;
 
     MoneyService(
             MoneyProperties properties,
@@ -86,7 +89,8 @@ public class MoneyService {
             RowLevelSecurity rowLevelSecurity,
             AppUserRepository users,
             Clock clock,
-            MoneyCategoriserFactory categoriser) {
+            MoneyCategoriserFactory categoriser,
+            SessionRegistryService sessions) {
         this.properties = properties;
         this.starters = starters;
         this.settings = settings;
@@ -100,6 +104,7 @@ public class MoneyService {
         this.users = users;
         this.clock = clock;
         this.categoriser = categoriser;
+        this.sessions = sessions;
     }
 
     // --- Settings (FR-MON-01, FR-MON-10, FR-MON-15) ---
@@ -111,7 +116,10 @@ public class MoneyService {
         return view(settings.findById(userId).orElseGet(() -> new MoneySettings(userId)));
     }
 
-    /** Turning Money on the first time copies the starter categories; later versions add only what's new. */
+    /**
+     * Turning Money on the first time copies the starter spending categories and the Money session
+     * category; later versions add only what's new.
+     */
     @Transactional
     public MoneySettingsView updateSettings(UUID userId, MoneySettingsRequest request) {
         Boolean rEnabled = request.enabled();
@@ -139,6 +147,8 @@ public class MoneyService {
         settings.save(s);
         if (s.isEnabled()) {
             copyStarters(userId);
+            // Looking after money is a session like any other (FR-MON-13): its category arrives now.
+            sessions.seedNeeding(userId, SessionCatalog.MONEY);
         }
         return view(s);
     }

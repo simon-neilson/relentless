@@ -18,6 +18,8 @@ import '../../ui/gradient_text.dart';
 import '../../ui/section_label.dart';
 import '../../ui/term_help.dart';
 import '../../ui/bottom_insets.dart';
+import '../money/money_data.dart';
+import '../money/money_screen.dart';
 import '../reminders/reminder_offer.dart';
 import '../shell/session_menu.dart';
 import '../shell/tab_page.dart';
@@ -179,6 +181,8 @@ class TrainScreen extends ConsumerWidget {
       return TabPage(
         title: item?.name ?? l10n.tabTrain,
         children: [
+          // A category can show a screen above its sessions (FR-MON-13).
+          if (category.panel == moneyPanel) const MoneyPanel(),
           if (under != null)
             GlassCard(
               hero: true,
