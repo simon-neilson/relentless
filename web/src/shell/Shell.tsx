@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router';
-import { Ellipsis, LogOut, Menu, ShieldCheck, X } from 'lucide-react';
+import { Ellipsis, Goal, LayoutList, LogOut, Menu, Plus, ShieldCheck, X } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { api, data } from '../api/client';
 import { session } from '../auth/session';
@@ -15,6 +15,11 @@ import { SidePanel } from './SidePanel';
 import { SimulatedAiBanner } from './SimulatedAiBanner';
 import { DemoBanner } from './DemoBanner';
 import { useShortcuts } from './useShortcuts';
+import { FindOrAdd } from './FindOrAdd';
+import { COMMAND_KEY } from './CommandInput';
+import { useGoalsLayout } from '../features/goals/data';
+import { useGoals } from '../features/today/data';
+import { isoDate, today } from '../lib/dates';
 import styles from './Shell.module.css';
 
 function useMe() {
@@ -34,13 +39,18 @@ export function Shell() {
   useShortcuts();
   const name = me.data?.preferredName ?? me.data?.email ?? '';
 
-  const main = AREAS.filter((a) => !a.personal);
+  const goalsLayout = useGoalsLayout();
+  const goals = useGoals(isoDate(today())).data?.goals ?? [];
+  // In the Goals layout (FR-WEB-14), Add takes Log's place at the top, and Goals takes Trends'.
+  const main = AREAS.filter(
+    (a) => !a.personal && !(goalsLayout && (a.panel === 'log' || a.path === '/trends')),
+  );
   const personal = AREAS.filter((a) => a.personal);
-  // Your session categories go after Log (FR-TRN-46). The sidebar has room for them all; the rail and
-  // the compact menu follow the phone's rule, with More for the rest.
+  // Your session categories go after Log (FR-TRN-46), or after Goals in the Goals layout. The sidebar
+  // has room for them all; the rail and the compact menu follow the phone's rule, with More for the rest.
   const before = main.slice(
     0,
-    main.findIndex((a) => a.path === '/trends'),
+    main.findIndex((a) => a.path === (goalsLayout ? '/coach' : '/trends')),
   );
   const after = main.slice(before.length);
   const categories = useSessionMenu().data?.categories ?? [];
@@ -105,8 +115,46 @@ export function Shell() {
             <Wordmark />
           </span>
         </div>
+        {goalsLayout && (
+          <button
+            type="button"
+            className={`${styles.item} ${styles.add}`}
+            onClick={() => {
+              panel.ask();
+              setNavOpen(false);
+            }}
+            title={`Add (${COMMAND_KEY} to find or add)`}
+          >
+            <Plus aria-hidden />
+            <span className={styles.text}>Add</span>
+          </button>
+        )}
         <ul className={styles.list}>
           {before.map(areaItem)}
+          {goalsLayout && (
+            <li>
+              <NavLink to="/goals" end className={styles.item}>
+                <Goal aria-hidden />
+                <span className={styles.text}>Goals</span>
+              </NavLink>
+              <ul className={`${styles.list} ${styles.nested}`} aria-label="Goals">
+                {goals.map((goal) => (
+                  <li key={goal.id}>
+                    <NavLink to={`/goals/${goal.id}`} className={styles.item}>
+                      <span className={styles.dot} aria-hidden />
+                      <span className={styles.text}>{goal.name}</span>
+                    </NavLink>
+                  </li>
+                ))}
+                <li>
+                  <NavLink to="/trends" className={styles.item}>
+                    <LayoutList aria-hidden />
+                    <span className={styles.text}>Everything else</span>
+                  </NavLink>
+                </li>
+              </ul>
+            </li>
+          )}
           {categories.map((category, index) => {
             const Icon = sessionIcon(category.icon);
             const active = onTrain && shownKey === category.key;
@@ -198,6 +246,7 @@ export function Shell() {
         <SimulatedAiBanner />
         <Outlet />
       </main>
+      {panel.finding && <FindOrAdd />}
       <SidePanel />
     </div>
   );
