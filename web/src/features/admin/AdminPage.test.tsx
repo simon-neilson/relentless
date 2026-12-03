@@ -213,7 +213,7 @@ describe('AdminPage', () => {
     await waitFor(() => expect(server.to('GET /api/v1/admin/ai').at(-1)?.query.get('then')).toBeNull());
   });
 
-  it('shows calls on people\'s own AI apart from the costs', async () => {
+  it("shows calls on people's own AI apart from the costs", async () => {
     await open('/admin?view=ai');
     expect(await screen.findByRole('row', { name: 'Made-up AI 1 42 90K 7K' })).toBeInTheDocument();
     expect(screen.getByText(/their provider bills them/)).toBeInTheDocument();
