@@ -7402,7 +7402,9 @@
               "MOVE_DATE",
               "KEEP_GOING",
               "REPLAN",
-              "REACTIVATE"
+              "REACTIVATE",
+              "PAUSE",
+              "RESUME"
             ],
             "type": "string"
           },
@@ -7410,6 +7412,12 @@
             "format": "date",
             "type": [
               "string",
+              "null"
+            ]
+          },
+          "shift": {
+            "type": [
+              "boolean",
               "null"
             ]
           },
@@ -7564,7 +7572,9 @@
                 "MOVE_DATE",
                 "KEEP_GOING",
                 "REPLAN",
-                "REACTIVATE"
+                "REACTIVATE",
+                "PAUSE",
+                "RESUME"
               ],
               "type": "string"
             },
@@ -7655,6 +7665,13 @@
             "format": "double",
             "type": [
               "number",
+              "null"
+            ]
+          },
+          "pausedOn": {
+            "format": "date",
+            "type": [
+              "string",
               "null"
             ]
           },
@@ -11124,6 +11141,36 @@
           },
           "today": {
             "type": "number"
+          }
+        },
+        "type": "object"
+      },
+      "PastGoal": {
+        "properties": {
+          "goal": {
+            "$ref": "#/components/schemas/GoalProgress"
+          },
+          "reachedOn": {
+            "format": "date",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "retiredOn": {
+            "format": "date",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "PastGoalsResponse": {
+        "properties": {
+          "goals": {
+            "items": {
+              "$ref": "#/components/schemas/PastGoal"
+            },
+            "type": "array"
           }
         },
         "type": "object"
@@ -21467,6 +21514,28 @@
           }
         },
         "summary": "Set your goals' order, and which show on Today",
+        "tags": [
+          "Goals"
+        ]
+      }
+    },
+    "/api/v1/goals/past": {
+      "get": {
+        "description": "Most recently retired first, each as it stood on the day it was retired, with its milestones (FR-GOAL-22). Make one active again with its lifecycle's REACTIVATE.",
+        "operationId": "getPastGoals",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PastGoalsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Past goals: every retired goal",
         "tags": [
           "Goals"
         ]

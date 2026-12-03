@@ -24,6 +24,7 @@ class GoalProgress {
     this.milestones,
     this.name,
     this.neededPerWeek,
+    this.pausedOn,
     this.periodFrom,
     this.periodTo,
     this.progress,
@@ -85,6 +86,7 @@ class GoalProgress {
     neededPerWeek: json.containsKey("neededPerWeek")
         ? json["neededPerWeek"] as num?
         : null,
+    pausedOn: json.containsKey("pausedOn") ? json["pausedOn"] as String? : null,
     periodFrom: json.containsKey("periodFrom")
         ? json["periodFrom"] as String
         : null,
@@ -150,6 +152,8 @@ class GoalProgress {
 
   final num? neededPerWeek;
 
+  final String? pausedOn;
+
   final String? periodFrom;
 
   final String? periodTo;
@@ -199,6 +203,7 @@ class GoalProgress {
     "milestones",
     "name",
     "neededPerWeek",
+    "pausedOn",
     "periodFrom",
     "periodTo",
     "progress",
@@ -239,6 +244,7 @@ class GoalProgress {
     if (this.milestones != null) "milestones": this.milestones?.toJson(),
     if (this.name != null) "name": this.name,
     if (this.neededPerWeek != null) "neededPerWeek": this.neededPerWeek,
+    if (this.pausedOn != null) "pausedOn": this.pausedOn,
     if (this.periodFrom != null) "periodFrom": this.periodFrom,
     if (this.periodTo != null) "periodTo": this.periodTo,
     if (this.progress != null) "progress": this.progress,

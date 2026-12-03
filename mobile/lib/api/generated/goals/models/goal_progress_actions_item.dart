@@ -7,7 +7,9 @@ enum GoalProgressActionsItem {
   moveDate("MOVE_DATE"),
   keepGoing("KEEP_GOING"),
   replan("REPLAN"),
-  reactivate("REACTIVATE");
+  reactivate("REACTIVATE"),
+  pause("PAUSE"),
+  resume("RESUME");
 
   const GoalProgressActionsItem(this.value);
 

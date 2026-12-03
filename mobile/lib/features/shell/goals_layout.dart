@@ -19,8 +19,16 @@ class GoalsLayoutController extends Notifier<bool> {
   static const key = 'ui.goalsLayout';
 
   @override
-  bool build() =>
-      ref.read(deviceStoreProvider).getBool(DeviceKeys.goalsLayout) ?? false;
+  bool build() {
+    try {
+      return ref.read(deviceStoreProvider).getBool(DeviceKeys.goalsLayout) ??
+          false;
+    } on Object {
+      // Without the phone's store, such as a goal row shown on its own, the
+      // layout is the usual one.
+      return false;
+    }
+  }
 
   /// Fetches the setting from the server.
   Future<void> sync() async {

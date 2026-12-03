@@ -16,6 +16,7 @@ import '../../ui/legend_chip.dart';
 import '../../ui/section_label.dart';
 import '../../ui/segmented.dart';
 import '../../ui/session_icons.dart';
+import '../goals/past_goals.dart';
 import '../health_connect/sync/health_sync_controller.dart';
 import '../log/log_features.dart';
 import '../shell/tab_page.dart';
@@ -113,6 +114,7 @@ class _TrendsScreenState extends ConsumerState<TrendsScreen> {
             _ => [_Loading(label: l10n.trendsLoading)],
           },
           if (LogFeatures.bodyPhotos) const _BodyPhotosCard(),
+          if (widget.asGoals) const PastGoals(),
         ],
       ),
     );

@@ -2234,6 +2234,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/goals/past": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Past goals: every retired goal
+         * @description Most recently retired first, each as it stood on the day it was retired, with its milestones (FR-GOAL-22). Make one active again with its lifecycle's REACTIVATE.
+         */
+        get: operations["getPastGoals"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/goals/{id}/lifecycle": {
         parameters: {
             query?: never;
@@ -6447,9 +6467,10 @@ export interface components {
         };
         GoalLifecycleRequest: {
             /** @enum {string} */
-            action: "KEEP" | "RAISE" | "RETIRE" | "MOVE_DATE" | "KEEP_GOING" | "REPLAN" | "REACTIVATE";
+            action: "KEEP" | "RAISE" | "RETIRE" | "MOVE_DATE" | "KEEP_GOING" | "REPLAN" | "REACTIVATE" | "PAUSE" | "RESUME";
             /** Format: date */
             due?: string | null;
+            shift?: boolean | null;
             target?: number | null;
         };
         GoalMilestone: {
@@ -6498,7 +6519,7 @@ export interface components {
             showOnToday?: boolean;
         };
         GoalProgress: {
-            actions?: ("KEEP" | "RAISE" | "RETIRE" | "MOVE_DATE" | "KEEP_GOING" | "REPLAN" | "REACTIVATE")[];
+            actions?: ("KEEP" | "RAISE" | "RETIRE" | "MOVE_DATE" | "KEEP_GOING" | "REPLAN" | "REACTIVATE" | "PAUSE" | "RESUME")[];
             /** @enum {string} */
             cadence?: "DAILY" | "WEEKLY" | "BY_DATE" | "ONGOING";
             canBreakDown?: boolean;
@@ -6519,6 +6540,8 @@ export interface components {
             name?: string;
             /** Format: double */
             neededPerWeek?: number | null;
+            /** Format: date */
+            pausedOn?: string | null;
             /** Format: date */
             periodFrom?: string;
             /** Format: date */
@@ -7445,6 +7468,16 @@ export interface components {
             /** Format: double */
             percent?: number | null;
             today?: number;
+        };
+        PastGoal: {
+            goal?: components["schemas"]["GoalProgress"];
+            /** Format: date */
+            reachedOn?: string | null;
+            /** Format: date */
+            retiredOn?: string;
+        };
+        PastGoalsResponse: {
+            goals?: components["schemas"]["PastGoal"][];
         };
         PlaceGoalsRequest: {
             goals: components["schemas"]["GoalPlace"][];
@@ -12419,6 +12452,26 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    getPastGoals: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PastGoalsResponse"];
+                };
             };
         };
     };

@@ -9,6 +9,7 @@ import 'models/goal_page.dart' as models show GoalPage;
 import 'models/goals_response.dart' as models show GoalsResponse;
 import 'models/milestone_plan.dart' as models show MilestonePlan;
 import 'models/milestone_plan_request.dart' as models show MilestonePlanRequest;
+import 'models/past_goals_response.dart' as models show PastGoalsResponse;
 import 'models/place_goals_request.dart' as models show PlaceGoalsRequest;
 import 'models/save_milestones_request.dart'
     as models
@@ -133,6 +134,41 @@ class GoalsClient {
       options: _options,
       data: convert.jsonEncode(body),
       cancelToken: cancelToken,
+    );
+  }
+
+  /// Past goals: every retired goal
+  ///
+  /// Most recently retired first, each as it stood on the day it was retired, with its milestones (FR-GOAL-22). Make one active again with its lifecycle's REACTIVATE.
+  Future<models.PastGoalsResponse> getGoalsPast({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "http://localhost", "description": "Generated server url"},
+      ],
+      "openapi.security": [
+        {"bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "bearer": {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/goals/past",
+      options: _options,
+      cancelToken: cancelToken,
+    );
+    return models.PastGoalsResponse.fromJson(
+      response.data as Map<String, Object?>,
     );
   }
 

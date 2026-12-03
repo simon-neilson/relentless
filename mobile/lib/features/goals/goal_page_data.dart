@@ -55,3 +55,47 @@ String? yearEarlierWindow(DateTime? first, DateTime? last) {
   DateTime back(DateTime d) => DateTime(d.year - 1, d.month, d.day);
   return 'range:${ApiDate.of(back(first))}..${ApiDate.of(back(last))}';
 }
+
+/// Past goals (FR-GOAL-22): every retired goal, most recently retired first.
+/// Reloads when a goal changes.
+final pastGoalsProvider = FutureProvider.autoDispose<PastGoalsResponse>((ref) {
+  ref.watch(goalsChangedProvider);
+  return ref.watch(apiProvider).goals.getGoalsPast();
+}, retry: (_, _) => null);
+
+/// Pauses a goal, or resumes it, moving its date and open milestones back by
+/// the days it was paused when [shift] says so (FR-GOAL-22).
+Future<void> setGoalPaused(
+  WidgetRef ref,
+  String goalId, {
+  required bool paused,
+  bool shift = false,
+}) async {
+  await ref
+      .read(apiProvider)
+      .goals
+      .postGoalsByIdLifecycle(
+        id: goalId,
+        body: GoalLifecycleRequest(
+          action: paused
+              ? GoalLifecycleRequestAction.pause
+              : GoalLifecycleRequestAction.resume,
+          shift: paused ? null : shift,
+        ),
+      );
+  ref.read(goalsChangedProvider.notifier).changed();
+}
+
+/// Makes a past goal active again (FR-GOAL-22).
+Future<void> reactivateGoal(WidgetRef ref, String goalId) async {
+  await ref
+      .read(apiProvider)
+      .goals
+      .postGoalsByIdLifecycle(
+        id: goalId,
+        body: const GoalLifecycleRequest(
+          action: GoalLifecycleRequestAction.reactivate,
+        ),
+      );
+  ref.read(goalsChangedProvider.notifier).changed();
+}

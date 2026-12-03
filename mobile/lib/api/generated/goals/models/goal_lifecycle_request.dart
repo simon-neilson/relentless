@@ -6,6 +6,7 @@ class GoalLifecycleRequest {
   const GoalLifecycleRequest({
     required this.action,
     this.due,
+    this.shift,
     this.target,
     this.additionalProperties = const {},
   });
@@ -14,6 +15,7 @@ class GoalLifecycleRequest {
       GoalLifecycleRequest(
         action: GoalLifecycleRequestAction.fromJson(json["action"]),
         due: json.containsKey("due") ? json["due"] as String? : null,
+        shift: json.containsKey("shift") ? json["shift"] as bool? : null,
         target: json.containsKey("target") ? json["target"] as num? : null,
         additionalProperties: {
           for (final entry in json.entries)
@@ -25,9 +27,11 @@ class GoalLifecycleRequest {
 
   final String? due;
 
+  final bool? shift;
+
   final num? target;
 
-  static const _knownKeys = <String>{"action", "due", "target"};
+  static const _knownKeys = <String>{"action", "due", "shift", "target"};
 
   final Map<String, Object?> additionalProperties;
 
@@ -36,6 +40,7 @@ class GoalLifecycleRequest {
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     "action": this.action.toJson(),
     if (this.due != null) "due": this.due,
+    if (this.shift != null) "shift": this.shift,
     if (this.target != null) "target": this.target,
   };
 }

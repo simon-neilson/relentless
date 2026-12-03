@@ -79,6 +79,8 @@ public final class GoalsApi {
      * @param actions what's waiting on the person's answer for this goal, in the order to offer them
      *     (FR-GOAL-22): Keep, Raise or Retire once it's reached; Move the date, Keep it going or Retire
      *     once its date has passed; Re-plan once a milestone was passed by. Empty for none.
+     * @param pausedOn the day the person paused it, while it's paused (FR-GOAL-22); its status is
+     *     then {@code PAUSED}
      */
     public record GoalProgress(
             UUID id,
@@ -111,7 +113,8 @@ public final class GoalsApi {
             String summary,
             @Schema(nullable = true) GoalMilestones milestones,
             boolean canBreakDown,
-            List<GoalAction> actions) {}
+            List<GoalAction> actions,
+            @Schema(nullable = true) LocalDate pausedOn) {}
 
     /** What can be done with a goal at a turn in its life (FR-GOAL-22). */
     public enum GoalAction {
@@ -128,7 +131,11 @@ public final class GoalsApi {
         /** A milestone was passed by: what's left, from today's figure, over the remaining dates. */
         REPLAN,
         /** Retired: make it active again. */
-        REACTIVATE
+        REACTIVATE,
+        /** Active: stop judging it for now, with its dates held. */
+        PAUSE,
+        /** Paused: judge it again, moving its date and open milestones back by the time paused if asked. */
+        RESUME
     }
 
     /**
@@ -136,11 +143,14 @@ public final class GoalsApi {
      *
      * @param target the new target, for {@code RAISE}
      * @param due the new date, for {@code RAISE} (optional) and {@code MOVE_DATE}
+     * @param shift for {@code RESUME}: move the goal's date and its open milestones back by the
+     *     days it was paused
      */
     public record GoalLifecycleRequest(
             @NotNull GoalAction action,
             @Schema(nullable = true) BigDecimal target,
-            @Schema(nullable = true) LocalDate due) {}
+            @Schema(nullable = true) LocalDate due,
+            @Schema(nullable = true) Boolean shift) {}
 
     /** How a milestone stands (FR-GOAL-19). */
     public enum MilestoneState {
@@ -300,6 +310,21 @@ public final class GoalsApi {
      * comes from {@code GET /trends} on the goal's metric.
      */
     public record GoalPage(LocalDate date, GoalProgress goal, List<MovingFigure> moving) {}
+
+    /**
+     * A retired goal, under Past goals at the end of the Goals tab (FR-GOAL-22).
+     *
+     * @param goal the goal as it stood on the day it was retired
+     * @param retiredOn the day it was retired
+     * @param reachedOn the day it was reached, if it was
+     */
+    public record PastGoal(
+            GoalProgress goal,
+            LocalDate retiredOn,
+            @Schema(nullable = true) LocalDate reachedOn) {}
+
+    /** @param goals the most recently retired first */
+    public record PastGoalsResponse(List<PastGoal> goals) {}
 
     /** What Today's line says (FR-GOAL-13). */
     public enum TodayLineKind {

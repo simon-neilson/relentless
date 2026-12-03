@@ -162,6 +162,25 @@ public class TargetService {
         return goals;
     }
 
+    /**
+     * Retired targets as goals, for Past goals (FR-GOAL-22), most recently retired first. For
+     * callers already inside a transaction bound to the user.
+     */
+    public List<Goal> retiredGoalsBound(UUID userId) {
+        Map<UUID, SectionRef> sections = sections(userId);
+        List<DerivedTarget> found = targets.findByUserIdOrderByCreatedAtAscIdAsc(userId).stream()
+                .filter(t -> t.getStatus() == TargetStatus.RETIRED)
+                .toList();
+        List<TargetsApi.Target> read = read(userId, found, sections);
+        List<Goal> goals = new ArrayList<>();
+        for (int i = 0; i < found.size(); i++) {
+            DerivedTarget t = found.get(i);
+            goals.add(new Goal(read.get(i), t.getPriority(), false, t.getCreatedAt()));
+        }
+        goals.sort(Comparator.comparing((Goal g) -> g.target().updatedAt()).reversed());
+        return goals;
+    }
+
     /** What makes two goals the same: what they measure and the target they set, not their names. */
     static String sameGoal(TargetsApi.Target t) {
         return String.join(

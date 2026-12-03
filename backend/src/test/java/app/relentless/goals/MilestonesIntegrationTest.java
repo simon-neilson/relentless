@@ -198,6 +198,63 @@ class MilestonesIntegrationTest extends IntegrationTest {
     }
 
     @Test
+    void aPausedGoalIsNotJudgedAndResumingCanMoveItsDateAndOpenMilestonesBack() {
+        TestUser user = consentedUser(api);
+        LocalDate today = today();
+        weighIns(user, today, 56, 106.0, -0.07);
+        write(api, user, "goals_phases", "Get my weight down to 95 kg.");
+        UUID section = sectionId(api, user, "goals_phases");
+        LocalDate due = today.plusWeeks(20);
+        String id = create(user, section, "weight_kg", "AT_MOST", 95, "BY_DATE", due);
+        ok(api.put(
+                "/api/v1/goals/" + id + "/milestones",
+                user.accessToken(),
+                Map.of(
+                        "milestones",
+                        List.of(Map.of("value", 99.0, "due", today.plusWeeks(8).toString())))));
+
+        JsonNode paused = find(answer(user, id, Map.of("action", "PAUSE")), id);
+        assertThat(paused.get("status").stringValue()).isEqualTo("PAUSED");
+        assertThat(paused.get("pausedOn").stringValue()).isEqualTo(today.toString());
+        assertThat(strings(paused.get("actions"))).isEmpty();
+
+        // Paused today, so there's nothing to move back: the dates hold.
+        JsonNode resumed = find(answer(user, id, Map.of("action", "RESUME", "shift", true)), id);
+        assertThat(resumed.get("status").stringValue()).isNotEqualTo("PAUSED");
+        assertThat(resumed.get("pausedOn").isNull()).isTrue();
+        assertThat(resumed.get("due").stringValue()).isEqualTo(due.toString());
+
+        assertThat(api.post("/api/v1/goals/" + id + "/lifecycle", user.accessToken(), Map.of("action", "RESUME")))
+                .hasStatus(HttpStatus.BAD_REQUEST);
+    }
+
+    @Test
+    void aRetiredGoalIsListedUnderPastGoalsOnlyForItsOwner() {
+        TestUser user = consentedUser(api);
+        LocalDate today = today();
+        weighIns(user, today, 56, 106.0, -0.07);
+        write(api, user, "goals_phases", "Get my weight down to 90 kg.");
+        UUID section = sectionId(api, user, "goals_phases");
+        String id = create(user, section, "weight_kg", "AT_MOST", 90, "BY_DATE", today.plusWeeks(20));
+
+        assertThat(api.body(ok(api.get("/api/v1/goals/past", user.accessToken())))
+                        .get("goals"))
+                .isEmpty();
+        answer(user, id, Map.of("action", "RETIRE"));
+
+        JsonNode past =
+                api.body(ok(api.get("/api/v1/goals/past", user.accessToken()))).get("goals");
+        assertThat(past).hasSize(1);
+        assertThat(past.get(0).get("goal").get("id").stringValue()).isEqualTo(id);
+        assertThat(past.get(0).get("retiredOn").stringValue()).isEqualTo(today.toString());
+
+        TestUser other = consentedUser(api);
+        assertThat(api.body(ok(api.get("/api/v1/goals/past", other.accessToken())))
+                        .get("goals"))
+                .isEmpty();
+    }
+
+    @Test
     void aPassedByMilestoneIsOfferedARePlanThatKeepsItAsItWas() {
         TestUser user = consentedUser(api);
         LocalDate today = today();

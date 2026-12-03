@@ -58,14 +58,21 @@ void main() {
   Future<FakeBackend> openPage(
     WidgetTester tester, {
     List<Map<String, Object?>> figures = const [],
+    Map<String, Object?> more = const {},
   }) async {
+    final goal = {...weight, ...more};
     final backend = FakeBackend(settings: {'ui.goalsLayout': true})
-      ..goals.add(weight);
+      ..goals.add(goal);
     backend.handlers['GET /api/v1/goals/goal-weight/page'] = (request) =>
         FakeBackend.json(200, {
           'date': request.options.queryParameters['date'],
-          'goal': weight,
+          'goal': goal,
           'moving': figures,
+        });
+    backend.handlers['POST /api/v1/goals/goal-weight/lifecycle'] = (request) =>
+        FakeBackend.json(200, {
+          'date': '2026-06-15',
+          'goals': [goal],
         });
     tester.usePhoneScreen();
     await tester.pumpApp(backend: backend);
@@ -133,6 +140,146 @@ void main() {
     );
     expect(find.text('Ask about this goal'), findsOneWidget);
     expect(find.byKey(const ValueKey('goalPageEdit')), findsOneWidget);
+    await tester.pump(const Duration(seconds: 2));
+  });
+
+  testWidgets('a goal with milestones lists them, with Change milestones', (
+    tester,
+  ) async {
+    await openPage(
+      tester,
+      more: {
+        'milestones': {
+          'count': 3,
+          'reached': 1,
+          'next': 2,
+          'nextProgress': 0.3,
+          'plannedFrom': 87,
+          'plannedOn': '2026-01-01',
+          'items': [
+            {
+              'number': 1,
+              'value': 85,
+              'due': '2026-04-01',
+              'state': 'REACHED',
+              'reachedOn': '2026-03-28',
+              'daysEarly': 4,
+              'last': false,
+            },
+            {
+              'number': 2,
+              'value': 82.5,
+              'due': '2026-07-01',
+              'state': 'NEXT',
+              'last': false,
+            },
+            {
+              'number': 3,
+              'value': 80,
+              'due': '2026-09-30',
+              'state': 'AHEAD',
+              'last': true,
+            },
+          ],
+        },
+      },
+    );
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('goalPageMilestones')),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+
+    expect(find.byKey(const ValueKey('milestoneLine1')), findsOneWidget);
+    expect(find.byKey(const ValueKey('milestoneLine3')), findsOneWidget);
+    expect(find.text('Change milestones'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 2));
+  });
+
+  testWidgets('Pause pauses the goal', (tester) async {
+    final backend = await openPage(tester);
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('goalPause')),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(find.byKey(const ValueKey('goalPause')));
+    await tester.settle();
+
+    final sent = backend.requests.lastWhere(
+      (r) => r.key == 'POST /api/v1/goals/goal-weight/lifecycle',
+    );
+    expect((sent.body! as Map)['action'], 'PAUSE');
+    expect(find.text('Goal paused'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 5));
+  });
+
+  testWidgets('a paused goal says since when, and Resume can move its dates '
+      'back', (tester) async {
+    final backend = await openPage(
+      tester,
+      more: {'status': 'PAUSED', 'pausedOn': '2026-01-05'},
+    );
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('goalPausedSince')),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('Paused since 5 Jan'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('goalResume')));
+    await tester.settle();
+    expect(find.text('Move the dates back?'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('goalResumeShift')));
+    await tester.settle();
+
+    final sent = backend.requests.lastWhere(
+      (r) => r.key == 'POST /api/v1/goals/goal-weight/lifecycle',
+    );
+    expect(sent.body, containsPair('action', 'RESUME'));
+    expect(sent.body, containsPair('shift', true));
+    await tester.pump(const Duration(seconds: 5));
+  });
+
+  testWidgets('Past goals ends the Goals tab, and a past goal can be made '
+      'active again', (tester) async {
+    final backend = FakeBackend(settings: {'ui.goalsLayout': true});
+    backend.handlers['GET /api/v1/goals/past'] = (_) => FakeBackend.json(200, {
+      'goals': [
+        {
+          'goal': {
+            ...weight,
+            'id': 'goal-old',
+            'name': 'Old aim',
+            'status': 'DONE',
+          },
+          'retiredOn': '2026-05-20',
+          'reachedOn': '2026-05-12',
+        },
+      ],
+    });
+    backend.handlers['POST /api/v1/goals/goal-old/lifecycle'] = (_) =>
+        FakeBackend.json(200, {'date': '2026-06-15', 'goals': []});
+    tester.usePhoneScreen();
+    await tester.pumpApp(backend: backend);
+    await tester.skipSplash();
+    await tester.tap(find.bySemanticsLabel('Goals, tab 2 of 5'));
+    await tester.settle();
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('reactivate-goal-old')),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+
+    expect(find.text('PAST GOALS'), findsOneWidget);
+    expect(find.text('Old aim'), findsOneWidget);
+    expect(find.text('Reached 12 May 2026'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('reactivate-goal-old')));
+    await tester.settle();
+    final sent = backend.requests.lastWhere(
+      (r) => r.key == 'POST /api/v1/goals/goal-old/lifecycle',
+    );
+    expect(sent.body, containsPair('action', 'REACTIVATE'));
     await tester.pump(const Duration(seconds: 2));
   });
 

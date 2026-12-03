@@ -310,6 +310,8 @@ export 'goals/models/milestone_plan_request.dart';
 export 'goals/models/milestone_plan_request_comparator.dart';
 export 'goals/models/moving_figure.dart';
 export 'goals/models/moving_figure_verdict.dart';
+export 'goals/models/past_goal.dart';
+export 'goals/models/past_goals_response.dart';
 export 'goals/models/place_goals_request.dart';
 export 'goals/models/save_milestones_request.dart';
 export 'goals/models/today_card.dart';

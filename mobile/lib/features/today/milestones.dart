@@ -723,7 +723,9 @@ class GoalActions extends ConsumerWidget {
         GoalProgressActionsItem.moveDate => l10n.goalActionMoveDate,
         GoalProgressActionsItem.keepGoing => l10n.goalActionKeepGoing,
         GoalProgressActionsItem.replan => l10n.goalActionReplan,
-        GoalProgressActionsItem.reactivate => l10n.goalActionKeep,
+        GoalProgressActionsItem.reactivate => l10n.goalMakeActive,
+        GoalProgressActionsItem.pause => l10n.goalActionPause,
+        GoalProgressActionsItem.resume => l10n.goalActionResume,
       };
 }
 

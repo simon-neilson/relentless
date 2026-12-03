@@ -61,6 +61,16 @@ class GoalsController {
         return goals.page(user.id(), id, date);
     }
 
+    @GetMapping("/goals/past")
+    @Operation(
+            operationId = "getPastGoals",
+            summary = "Past goals: every retired goal",
+            description = "Most recently retired first, each as it stood on the day it was retired, with its"
+                    + " milestones (FR-GOAL-22). Make one active again with its lifecycle's REACTIVATE.")
+    GoalsApi.PastGoalsResponse past(CurrentUser user) {
+        return goals.past(user.id());
+    }
+
     @PutMapping("/goals/order")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @Operation(
