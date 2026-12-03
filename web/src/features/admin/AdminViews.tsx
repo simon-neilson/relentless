@@ -19,7 +19,6 @@ import {
   type AiFigures,
   type AiGroup,
   type Dimension,
-  type OwnAiProvider,
   type Period,
   type Person,
   type RetentionRow,
@@ -227,7 +226,6 @@ export function PeopleTable() {
     'Clients',
     'AI this month',
     'Budget',
-    'Own AI',
   ];
   const text = (sep: '\t' | ',') =>
     tableText(
@@ -244,7 +242,6 @@ export function PeopleTable() {
           (p.clients ?? []).map((c) => CLIENTS[c] ?? c).join(' '),
           p.aiMonthAud ?? 0,
           p.budgetAud ?? 0,
-          p.ownAi ?? '',
         ]),
       ],
       sep,
@@ -269,7 +266,6 @@ export function PeopleTable() {
                   </th>
                 ))}
                 <th scope="col">AI this month · of budget</th>
-                <th scope="col">Own AI</th>
               </tr>
             </thead>
             <tbody>
@@ -293,7 +289,6 @@ export function PeopleTable() {
                         <span style={{ width: `${Math.min(100, used * 100)}%` }} />
                       </span>
                     </td>
-                    <td>{p.ownAi ?? '–'}</td>
                   </tr>
                 );
               })}
@@ -574,60 +569,6 @@ export function AiView({ period, by, then, onChange }: AiProps) {
         )}
         <p className={styles.foot}>Costs are the ledger&apos;s estimates in A$.</p>
       </GlassCard>
-      <OwnAiCard providers={u.ownAi ?? []} />
     </div>
-  );
-}
-
-/** Calls people made on their own AI (FR-OWN-09): counted, never costed, and kept out of the totals. */
-function OwnAiCard({ providers }: { providers: OwnAiProvider[] }) {
-  if (providers.length === 0) return null;
-  const header = ['Provider', 'People', 'Calls', 'Input tokens', 'Output tokens'];
-  const text = (sep: '\t' | ',') =>
-    tableText(
-      [
-        header,
-        ...providers.map((p) => [
-          p.label ?? '',
-          p.people ?? 0,
-          p.calls ?? 0,
-          p.inputTokens ?? 0,
-          p.outputTokens ?? 0,
-        ]),
-      ],
-      sep,
-    );
-  return (
-    <GlassCard>
-      <CardHead
-        title="On people's own AI"
-        sub="Not in the costs above: their provider bills them"
-        actions={<TableActions text={text} fileName="relentless-own-ai" />}
-      />
-      <div className={styles.scroll}>
-        <table className={styles.table}>
-          <thead>
-            <tr>
-              {header.map((h) => (
-                <th key={h} scope="col">
-                  {h}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {providers.map((p) => (
-              <tr key={p.key}>
-                <th scope="row">{p.label}</th>
-                <td>{whole(p.people)}</td>
-                <td>{whole(p.calls)}</td>
-                <td>{tokens(p.inputTokens)}</td>
-                <td>{tokens(p.outputTokens)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </GlassCard>
   );
 }

@@ -11,7 +11,6 @@ export type RetentionRow = Schemas['AdminRetentionRow'];
 export type AiUsage = Schemas['AdminAiUsageResponse'];
 export type AiGroup = Schemas['AdminAiGroup'];
 export type AiFigures = Schemas['AdminAiFigures'];
-export type OwnAiProvider = Schemas['AdminOwnAiProvider'];
 
 /** The console's preset periods (FR-ADM-10). */
 export type PeriodKey = 'week' | '4weeks' | 'month' | 'lastmonth';
