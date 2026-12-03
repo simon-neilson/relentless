@@ -2,6 +2,10 @@
 # --spring.profiles.active=local (see backend/README.md).
 
 relentless:
+  test:
+    # If Claude is switched to the real API here, a run stops once it has spent this many A$
+    # (TEST-STRATEGY §4.4).
+    max-spend: ${RELENTLESS_TEST_MAX_SPEND:1.00}
   database:
     app-url: ${DB_URL_APP:postgres://relentless_app:relentless_app@localhost:5432/relentless}
     migrator-url: ${DB_URL_MIGRATOR:postgres://relentless_owner:relentless_owner@localhost:5432/relentless}

@@ -1,5 +1,8 @@
 package app.relentless.ai;
 
+import app.relentless.ai.usage.RunSpendCap;
+import app.relentless.support.Recordings;
+import com.anthropic.client.AnthropicClient;
 import com.anthropic.core.ObjectMappers;
 import com.anthropic.models.messages.Message;
 import com.anthropic.models.messages.MessageCreateParams;
@@ -11,29 +14,51 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
 import java.util.List;
+import java.util.Map;
+import java.util.function.Supplier;
 import org.springframework.core.io.ClassPathResource;
 
 /**
  * Replays recorded Messages API responses instead of calling Claude (SPEC §8.3), and keeps every
  * request so tests can check what was sent. Responses are JSON files under {@code ai/recorded/},
  * in the API's own response format.
+ *
+ * <p>Each replay notes the fingerprint of the request it answered, and {@code -Drelentless.record}
+ * records chosen tests' responses from the real API instead ({@link Recordings}, TEST-STRATEGY §4.3).
  */
 public class RecordedClaude implements ClaudeGateway {
 
-    private final Deque<Message> responses = new ArrayDeque<>();
+    /** A queued response: played from its file, or, for a test being recorded, fetched live and saved there. */
+    private record Slot(String name, Map<String, String> values, Message message) {}
+
+    private final Deque<Slot> responses = new ArrayDeque<>();
     private final List<MessageCreateParams> requests = new ArrayList<>();
+    private final Supplier<AnthropicClient> live;
+    private final RunSpendCap cap;
+
+    /** Replays only; for tests that build their own. */
+    public RecordedClaude() {
+        this(null, null);
+    }
+
+    /** Replays, or records with this client under this cap when {@code -Drelentless.record} names the test. */
+    public RecordedClaude(Supplier<AnthropicClient> live, RunSpendCap cap) {
+        this.live = live;
+        this.cap = cap;
+    }
 
     /** Queues recorded responses, by file name without {@code .json}, in the order they'll be returned. */
     public synchronized RecordedClaude enqueue(String... names) {
         for (String name : names) {
-            responses.add(load(name));
+            enqueue(name, Map.of());
         }
         return this;
     }
 
     /** Queues one recorded response, replacing {@code {{name}}} placeholders with values known only at run time. */
-    public synchronized RecordedClaude enqueue(String name, java.util.Map<String, String> values) {
-        responses.add(load(name, values));
+    public synchronized RecordedClaude enqueue(String name, Map<String, String> values) {
+        boolean record = live != null && Recordings.recordingNow();
+        responses.add(new Slot(name, values, record ? null : load(name, values)));
         return this;
     }
 
@@ -67,14 +92,36 @@ public class RecordedClaude implements ClaudeGateway {
         if (responses.isEmpty()) {
             throw new AssertionError("No recorded response left for request " + requests.size());
         }
-        return responses.removeFirst();
+        Slot slot = responses.removeFirst();
+        if (slot.message() != null) {
+            Recordings.replayed("ai", slot.name(), params._body());
+            return slot.message();
+        }
+        return record(slot, params);
+    }
+
+    /** Asks the real API, and saves its answer as the recording, with run-time values back as placeholders. */
+    private Message record(Slot slot, MessageCreateParams params) {
+        cap.check();
+        Message message = live.get().messages().create(params);
+        try {
+            String text = ObjectMappers.jsonMapper().writeValueAsString(message);
+            for (var value : slot.values().entrySet()) {
+                text = text.replace(value.getValue(), "{{" + value.getKey() + "}}");
+            }
+            Recordings.write("ai", slot.name() + ".json", text);
+        } catch (IOException e) {
+            throw new IllegalStateException("Can't save recording " + slot.name(), e);
+        }
+        Recordings.recorded("ai", slot.name(), params._body());
+        return message;
     }
 
     static Message load(String name) {
-        return load(name, java.util.Map.of());
+        return load(name, Map.of());
     }
 
-    static Message load(String name, java.util.Map<String, String> values) {
+    static Message load(String name, Map<String, String> values) {
         try (InputStream in = new ClassPathResource("ai/recorded/" + name + ".json").getInputStream()) {
             String text = new String(in.readAllBytes(), StandardCharsets.UTF_8);
             for (var value : values.entrySet()) {

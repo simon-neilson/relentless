@@ -231,6 +231,13 @@ Settings live in [`application.yml`](src/main/resources/application.yml). Secret
 
 One more variable isn't a secret: `FIELD_ENCRYPTION_KMS_KEY`, the name of the Cloud KMS key that wraps users' data keys. `deploy.yml` sets it from the repository variable `GCP_KMS_KEY`.
 
+Two switches for "your key" (SPEC §4.23, FR-KEY-14), both off unless set to `true`:
+
+- `SEAL_HEALTH_VALUES` encrypts health values with each person's key as they're written (`@Sealed` columns), and the ones still waiting when that person next signs in or renews their session. Once anyone has gone Private it must stay on.
+- `PRIVATE_CUSTODY_OFFERED` lets people choose Private custody. It needs `SEAL_HEALTH_VALUES`.
+
+Which columns are encrypted is listed in [`column-classes.txt`](src/test/resources/keys/column-classes.txt), and `ColumnClassesIntegrationTest` fails for a new column until it's listed there.
+
 `DatabaseUrlEnvironmentPostProcessor` turns the two `postgres://` URIs into Spring's JDBC URL, user and password settings.
 
 Profiles:

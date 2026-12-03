@@ -1,4 +1,8 @@
 relentless:
+  test:
+    # Evals, the recorder and any test that calls the real Claude API stop once a run has spent this
+    # many A$ (TEST-STRATEGY §4.4). Raise it for one run with -Drelentless.test.max-spend=2.
+    max-spend: ${RELENTLESS_TEST_MAX_SPEND:1.00}
   encryption:
     # No Cloud KMS in tests: data keys are wrapped with a key derived from this phrase.
     local-secret: tests-only
@@ -14,6 +18,10 @@ relentless:
     # (SPEC FR-OWN-07). Prod refuses to start with allow-local-addresses.
     enabled: true
     allow-local-addresses: true
+  privacy:
+    user-keys:
+      # Tests write health values encrypted, as production will once the switch is on (FR-KEY-14).
+      seal-values: true
   training:
     # Between batches that estimate nothing, so a paused coach stops the server's run quickly.
     burns-pause: PT0.1S

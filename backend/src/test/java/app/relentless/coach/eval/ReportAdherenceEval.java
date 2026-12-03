@@ -4,6 +4,7 @@ import static app.relentless.coach.support.CoachTesting.activeSection;
 import static app.relentless.coach.support.CoachTesting.consentedUser;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import app.relentless.ai.usage.RunSpendCap;
 import app.relentless.coach.CoachJob;
 import app.relentless.coach.CoachService;
 import app.relentless.coach.agent.AgentListener;
@@ -29,7 +30,8 @@ import org.springframework.test.context.ActiveProfiles;
 /**
  * The report adherence evals (SPEC §6.9): each case in {@code evals/reports/cases/} is a real
  * coaching run on Claude, checked by {@link ReportChecks}. It costs money, so it runs only when asked
- * for (see {@code evals/README.md}), never in CI: the {@code eval} tag is excluded by default.
+ * for (see {@code evals/README.md}), never in CI: the {@code eval} tag is excluded by default. It
+ * stops at the run cap ({@code relentless.test.max-spend}).
  */
 @Tag("eval")
 @ActiveProfiles("eval")
@@ -43,6 +45,9 @@ class ReportAdherenceEval extends IntegrationTest {
 
     @Autowired
     private BudgetService budget;
+
+    @Autowired
+    private RunSpendCap cap;
 
     private record Run(
             ReportCase reportCase,
@@ -65,12 +70,15 @@ class ReportAdherenceEval extends IntegrationTest {
             if (only != null && !only.equals(reportCase.id())) {
                 continue;
             }
-            for (int attempt = 1; attempt <= repeats; attempt++) {
+            for (int attempt = 1; attempt <= repeats && !cap.reached(); attempt++) {
                 runs.add(run(reportCase, attempt, sections));
             }
         }
 
         Path report = write(runs);
+        assertThat(cap.reached())
+                .as("stopped at the run cap: spent A$" + cap.spent() + " (relentless.test.max-spend)")
+                .isFalse();
         assertThat(runs).as("see " + report.toAbsolutePath()).allSatisfy(run -> {
             assertThat(run.error()).isNull();
             assertThat(run.failures()).isEmpty();
