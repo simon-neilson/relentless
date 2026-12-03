@@ -10,6 +10,7 @@ import app.relentless.engine.BmrPoint.Confidence;
 import app.relentless.engine.BmrPoint.Gap;
 import app.relentless.engine.BmrPoint.Plausibility;
 import app.relentless.engine.BmrPoint.WeightSource;
+import app.relentless.user.Sex;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
@@ -28,8 +29,18 @@ import org.junit.jupiter.params.provider.ValueSource;
  */
 class EvidenceBmrTest {
 
-    private static final EngineParams PARAMS = TestParams.with("bmr.startKcal", 2200);
+    /**
+     * The cases here are laid out day by day for a look-back of 21 days, so they say so; the default
+     * is longer, and {@link EvidenceBmrSimulatedPeopleTest} runs on it.
+     */
+    private static final EngineParams PARAMS = TestParams.with("bmr.startKcal", 2200, "bmr.windowDays", 21);
+
     private static final double START_VARIANCE = 330.0 * 330.0;
+
+    /** A profile, and no starting figure set, so it's worked out from the person's weight. */
+    private static final BodyProfile PROFILE = new BodyProfile(LocalDate.of(1986, 1, 1), Sex.MALE, 180.0);
+
+    private static final EngineParams FROM_PROFILE = TestParams.with("bmr.windowDays", 21);
     private final EvidenceBmr bmr = new EvidenceBmr();
 
     @Test
@@ -63,18 +74,26 @@ class EvidenceBmrTest {
         assertThat(point.observedSd()).isCloseTo(sumSd, within(1e-9));
         assertThat(point.observedSd()).isCloseTo(270.6, within(0.1));
 
-        // The figure starts at 2,200 ± 330. The sum's days are shared with the days around it, so
-        // its weight is divided by the 20 days: the figure moves about 7% of the way.
-        double share = START_VARIANCE / (START_VARIANCE + sumSd * sumSd * 20);
+        // The figure starts at 2,200 ± 330, and none of the sum's 20 days has counted before, so the
+        // two are weighed by how sure each is: 330² ÷ (330² + 271²) takes the figure 60% of the way
+        // to the sum, to 2,117, give or take 209. That's under two thirds of the starting figure's
+        // 330, so it's firm.
+        double share = START_VARIANCE / (START_VARIANCE + sumSd * sumSd);
+        assertThat(point.freshDays()).isEqualTo(20);
         assertThat(point.previous()).isEqualTo(2200);
         assertThat(point.lambda()).isCloseTo(share, within(1e-12));
-        assertThat(point.lambda()).isCloseTo(0.069, within(0.001));
+        assertThat(point.lambda()).isCloseTo(0.598, within(0.001));
         assertThat(point.estimate()).isCloseTo(2200 + share * (2062 - 2200), within(1e-9));
+        assertThat(point.estimate()).isCloseTo(2117.5, within(0.5));
         assertThat(point.estimateSd()).isCloseTo(Math.sqrt((1 - share) * START_VARIANCE), within(1e-9));
+        assertThat(point.estimateSd()).isCloseTo(209.2, within(0.1));
         assertThat(point.held()).isFalse();
         assertThat(point.observedUsed()).isEqualTo(point.observed());
         assertThat(point.raw()).isNull();
-        assertThat(point.confidence()).isEqualTo(Confidence.EARLY);
+        assertThat(point.confidence()).isEqualTo(Confidence.FIRM);
+        assertThat(point.established()).isTrue();
+        assertThat(point.checked()).isEqualTo(day(21));
+        assertThat(point.segments()).hasSize(1);
         assertThat(point.leaningOnPrior()).isFalse();
         assertThat(point.plausibility()).isEqualTo(Plausibility.WITHIN_BAND);
     }
@@ -88,16 +107,22 @@ class EvidenceBmrTest {
         // Two days apart: 7,700 × √2 × 0.5 ÷ 2 is about 2,700 kcal either way.
         assertThat(close.observed()).isCloseTo(1600, within(1e-9));
         assertThat(close.observedSd()).isCloseTo(7700 * Math.sqrt(2) * 0.5 / 2, within(1e-9));
-        assertThat(close.lambda()).isLessThan(0.01);
-        assertThat(Math.abs(close.estimate() - 2200)).isLessThan(5);
-        assertThat(close.confidence()).isEqualTo(Confidence.EARLY);
+        // It has told the figure next to nothing, so that's still a starting figure, though the sum
+        // did count, and the day says when.
+        assertThat(close.lambda()).isBetween(1e-6, 0.02);
+        assertThat(Math.abs(close.estimate() - 2200)).isLessThan(10);
+        assertThat(close.confidence()).isEqualTo(Confidence.STARTING);
+        assertThat(close.established()).isFalse();
+        assertThat(close.leaningOnPrior()).isTrue();
+        assertThat(close.checked()).isEqualTo(day(21));
 
-        // Three weeks apart: about 270 kcal either way, and it counts nine times as much.
+        // Three weeks apart: about 270 kcal either way, and it counts forty times as much.
         assertThat(apart.observed()).isCloseTo(1600, within(1e-9));
         assertThat(apart.observedSd()).isCloseTo(7700 * Math.sqrt(2) * 0.5 / 20, within(1e-9));
         assertThat(apart.observedSd()).isCloseTo(272.2, within(0.1));
-        assertThat(apart.lambda()).isGreaterThan(0.06);
-        assertThat(apart.lambda()).isGreaterThan(9 * close.lambda());
+        assertThat(apart.lambda()).isGreaterThan(0.5);
+        assertThat(apart.lambda()).isGreaterThan(40 * close.lambda());
+        assertThat(apart.established()).isTrue();
         assertThat(apart.estimate()).isLessThan(close.estimate());
     }
 
@@ -167,6 +192,66 @@ class EvidenceBmrTest {
     }
 
     @Test
+    void theStartingFiguresWeightIsTheMiddleOfTheLatestWeighInsNotTheSmoothedWeight() {
+        // Four weigh-ins around 105 kg this week, an old one of 100 before them, and a smoothed
+        // weight still near the old one.
+        List<Reading> weighIns = List.of(
+                weighIn(2, 100.0), weighIn(18, 105.0), weighIn(19, 105.3), weighIn(20, 104.9), weighIn(21, 105.2));
+        NavigableMap<LocalDate, Double> stale = new TreeMap<>();
+        for (int n = 1; n <= 21; n++) {
+            stale.put(day(n), 100.0 + Math.max(0, n - 17) * 0.4);
+        }
+
+        BmrPoint point = pointOn(21, List.of(), weighIns, stale, PROFILE, FROM_PROFILE);
+
+        // The middle of the week's four is 105.1. The old weigh-in is more than a week before the
+        // latest, and the smoothed weight's 101.6 isn't read at all.
+        assertThat(point.prior().source()).isEqualTo(Prior.Source.MIFFLIN_ST_JEOR);
+        assertThat(point.prior().kcal()).isCloseTo(MifflinStJeor.kcal(PROFILE, 105.1, day(21)), within(1e-9));
+        assertThat(point.prior().weight().kg()).isCloseTo(105.1, within(1e-9));
+        assertThat(point.prior().weight().from()).isEqualTo(day(18));
+        assertThat(point.prior().weight().to()).isEqualTo(day(21));
+        assertThat(point.estimate()).isEqualTo(point.prior().kcal());
+        assertThat(point.confidence()).isEqualTo(Confidence.STARTING);
+    }
+
+    @Test
+    void aWeighInTypedWrongDoesntMoveTheStartingFigure() {
+        // Among three or more it's a slip, left out of everything the day reads.
+        List<Reading> slip = List.of(weighIn(17, 89.4), weighIn(18, 89.6), weighIn(19, 8.95), weighIn(20, 89.5));
+        BmrPoint point = pointOn(20, List.of(), slip, new TreeMap<>(), PROFILE, FROM_PROFILE);
+        assertThat(point.prior().kcal()).isCloseTo(MifflinStJeor.kcal(PROFILE, 89.5, day(20)), within(1e-9));
+
+        // With only the one before it to judge it by, it waits for the next weigh-in, and the
+        // starting figure stays with the weigh-in before.
+        List<Reading> second = List.of(weighIn(19, 89.5), weighIn(20, 8.95));
+        BmrPoint waiting = pointOn(20, List.of(), second, new TreeMap<>(), PROFILE, FROM_PROFILE);
+        assertThat(waiting.prior().kcal()).isCloseTo(MifflinStJeor.kcal(PROFILE, 89.5, day(20)), within(1e-9));
+
+        // So does a latest weigh-in that's a jump from a run of them.
+        List<Reading> jump = new ArrayList<>(daily(12, 20, 90.0, 0));
+        jump.add(weighIn(21, 96.0));
+        BmrPoint held = pointOn(21, List.of(), jump, new TreeMap<>(), PROFILE, FROM_PROFILE);
+        assertThat(held.prior().kcal()).isCloseTo(MifflinStJeor.kcal(PROFILE, 90.0, day(21)), within(1e-9));
+    }
+
+    @Test
+    void withNoWeighInsToLookBackOverTheStartingFigureTakesTheSmoothedWeight() {
+        // The last weigh-in is older than the days looked back over, so there's nothing newer to
+        // read than where the smoothed weight was left.
+        NavigableMap<LocalDate, Double> trend = new TreeMap<>();
+        for (int n = -40; n <= 21; n++) {
+            trend.put(day(n), 88.0);
+        }
+
+        BmrPoint point = pointOn(21, List.of(), List.of(weighIn(-30, 87.2)), trend, PROFILE, FROM_PROFILE);
+
+        assertThat(point.gap()).isEqualTo(Gap.NO_WEIGH_INS);
+        assertThat(point.prior().kcal()).isCloseTo(MifflinStJeor.kcal(PROFILE, 88.0, day(21)), within(1e-9));
+        assertThat(point.prior().weight().fromWeighIns()).isFalse();
+    }
+
+    @Test
     void daysFilledInLaterAreNotCounted() {
         // Ten days logged at the time and ten filled in later at a very different figure: only the
         // ten count, at half the period.
@@ -210,10 +295,14 @@ class EvidenceBmrTest {
     void fewLoggedDaysBetweenTheWeighInsWidenTheSumsMargin() {
         List<Reading> weighIns = List.of(weighIn(1, 100), weighIn(21, 100));
         BmrPoint full = pointOn(21, logged(1, 21, 2300, 700), weighIns, PARAMS);
-        // 5 of the 20 days logged. They read the same, but 5 days stand loosely for 20: a day's
-        // eating swings 25% of the figure, 550 kcal, so their mean may be 550 × √(1/5 − 1/20) = 213
-        // out from the mean of all 20.
-        BmrPoint sparse = pointOn(21, logged(1, 6, 2300, 700), weighIns, PARAMS);
+        // 5 of the 20 days logged, one in four. They read the same, but 5 days stand loosely for 20: a
+        // day's eating swings 25% of the figure, 550 kcal, so their mean may be 550 × √(1/5 − 1/20) =
+        // 213 out from the mean of all 20.
+        List<DayInput> oneInFour = new ArrayList<>();
+        for (int n = 1; n <= 17; n += 4) {
+            oneInFour.add(closed(n, 2300, 700));
+        }
+        BmrPoint sparse = pointOn(21, oneInFour, weighIns, PARAMS);
 
         assertThat(full.observedSdDays()).isZero();
         assertThat(full.observedSd()).isCloseTo(full.observedSdWeighIns(), within(1e-9));
@@ -226,24 +315,95 @@ class EvidenceBmrTest {
         assertThat(sparse.observedSdDays()).isCloseTo(213.0, within(0.1));
         assertThat(sparse.observedSd())
                 .isCloseTo(Math.hypot(sparse.observedSdWeighIns(), sparse.observedSdDays()), within(1e-9));
-        double noise = sparse.observedSd() * sparse.observedSd() * 20;
+        double noise = sparse.observedSd() * sparse.observedSd();
         assertThat(sparse.lambda()).isCloseTo(START_VARIANCE / (START_VARIANCE + noise), within(1e-12));
         assertThat(sparse.lambda()).isLessThan(full.lambda());
     }
 
     @Test
-    void oneLoggedDayStandsForManyOnlyLoosely() {
-        // Two weigh-ins 60 days apart pin the weight change tightly, but one logged day can't say
-        // what was eaten over 60: the sum is good to about a whole day's swing, 550 kcal.
-        List<Reading> weighIns = List.of(weighIn(1, 100), weighIn(61, 100));
+    void oneLoggedDayDoesntStandForTwoMonths() {
+        // Back after two months away, 1.8 kg heavier, with one day logged before the gap. Stood in for
+        // the other 59, that day would turn the weight gained into a lower resting burn. Nothing says
+        // the days away were eaten like it, so there's no sum, and the figure stays where it was.
+        List<Reading> weighIns = List.of(weighIn(1, 100), weighIn(61, 101.8));
         EngineParams long90 = PARAMS.with(Map.of("bmr.windowDays", 90));
-        BmrPoint point = pointOn(61, logged(60, 61, 2300, 700), weighIns, long90);
+        BmrPoint point = pointOn(61, logged(1, 2, 2400, 450), weighIns, long90);
 
-        assertThat(point.daysUsed()).isEqualTo(1);
-        assertThat(point.observedSdWeighIns()).isLessThan(100);
-        assertThat(point.observedSdDays()).isCloseTo(550 * Math.sqrt(1 - 1 / 60.0), within(1e-9));
-        assertThat(point.observedSd()).isGreaterThan(540);
-        assertThat(point.lambda()).isLessThan(0.01);
+        assertThat(point.gap()).isEqualTo(Gap.LOGGED_APART);
+        assertThat(point.observed()).isNull();
+        assertThat(point.daysUsed()).isZero();
+        assertThat(point.lambda()).isZero();
+        assertThat(point.estimate()).isEqualTo(2200);
+        assertThat(point.checked()).isNull();
+        // The weight change is still there to see.
+        assertThat(point.periodDays()).isEqualTo(60);
+        assertThat(point.weightChange()).isCloseTo(1.8, within(1e-9));
+
+        // With every day logged, the same two weigh-ins are a sum that moves it nearly all the way.
+        BmrPoint every = pointOn(61, logged(1, 61, 2900, 450), weighIns, long90);
+        assertThat(every.gap()).isEqualTo(Gap.NONE);
+        assertThat(every.daysUsed()).isEqualTo(60);
+        assertThat(every.lambda()).isGreaterThan(0.9);
+    }
+
+    @Test
+    void aWeekNotLoggedIsStoodInForAndALongerRunIsLeftOut() {
+        List<Reading> weighIns = daily(1, 30, 100, 0);
+        EngineParams month = PARAMS.with(Map.of("bmr.windowDays", 30));
+
+        // The first week logged, a week not, then another logged: the seven days between are taken to
+        // be like the fourteen around them, and the change is read over all three weeks.
+        List<DayInput> aWeekOff = new ArrayList<>(logged(1, 8, 2300, 700));
+        aWeekOff.addAll(logged(15, 22, 2300, 700));
+        BmrPoint stoodIn = pointOn(22, aWeekOff, weighIns, month);
+        assertThat(stoodIn.segments()).hasSize(1);
+        assertThat(stoodIn.periodFrom()).isEqualTo(day(1));
+        assertThat(stoodIn.periodTo()).isEqualTo(day(22));
+        assertThat(stoodIn.periodDays()).isEqualTo(21);
+        assertThat(stoodIn.daysUsed()).isEqualTo(14);
+        assertThat(stoodIn.observedSdDays()).isCloseTo(550 * Math.sqrt(1 / 14.0 - 1 / 21.0), within(1e-9));
+
+        // Eight days not logged is more than a week: the change is read along each logged week, between
+        // its own weigh-ins, and never across the days between.
+        List<DayInput> longer = new ArrayList<>(logged(1, 8, 2300, 700));
+        longer.addAll(logged(16, 23, 2300, 700));
+        BmrPoint split = pointOn(23, longer, weighIns, month);
+        assertThat(split.segments()).hasSize(2);
+        assertThat(split.segments().get(0).from()).isEqualTo(day(1));
+        assertThat(split.segments().get(0).to()).isEqualTo(day(8));
+        assertThat(split.segments().get(1).from()).isEqualTo(day(16));
+        assertThat(split.segments().get(1).to()).isEqualTo(day(23));
+        assertThat(split.periodDays()).isEqualTo(14);
+        assertThat(split.daysUsed()).isEqualTo(14);
+        assertThat(split.observedSdDays()).isZero();
+        // Two weeks in two pieces pin the change like one stretch of √(7² + 7²) days, not fourteen.
+        assertThat(split.observedSdWeighIns())
+                .isCloseTo(7700 * Math.sqrt(2) * split.weighInSwing() / Math.sqrt(98), within(1e-9));
+        assertThat(split.observed()).isCloseTo(1600, within(1e-9));
+    }
+
+    @Test
+    void beforeTheFirstLoggedDayAndAfterTheLastOnlyAFewDaysAreStoodInFor() {
+        // Weigh-ins a week apart. Logging that starts three days after one is set against that whole
+        // week. Starting four days after, the week isn't read: there are logged days on one side only,
+        // and the stretch starts at the next weigh-in.
+        List<Reading> weekly = List.of(weighIn(1, 100), weighIn(8, 100), weighIn(15, 100), weighIn(22, 100));
+        BmrPoint three = pointOn(22, logged(4, 22, 2300, 700), weekly, PARAMS.with(Map.of("bmr.windowDays", 30)));
+        assertThat(three.periodFrom()).isEqualTo(day(1));
+        assertThat(three.periodDays()).isEqualTo(21);
+        assertThat(three.daysUsed()).isEqualTo(18);
+
+        BmrPoint four = pointOn(22, logged(5, 22, 2300, 700), weekly, PARAMS.with(Map.of("bmr.windowDays", 30)));
+        assertThat(four.periodFrom()).isEqualTo(day(8));
+        assertThat(four.periodDays()).isEqualTo(14);
+        assertThat(four.daysUsed()).isEqualTo(14);
+
+        // And the same after the last logged day: logging that stopped four days before the latest
+        // weigh-in is read up to the one before.
+        BmrPoint stopped = pointOn(22, logged(1, 18, 2300, 700), weekly, PARAMS.with(Map.of("bmr.windowDays", 30)));
+        assertThat(stopped.periodTo()).isEqualTo(day(15));
+        BmrPoint justStopped = pointOn(22, logged(1, 19, 2300, 700), weekly, PARAMS.with(Map.of("bmr.windowDays", 30)));
+        assertThat(justStopped.periodTo()).isEqualTo(day(22));
     }
 
     @Test
@@ -293,17 +453,17 @@ class EvidenceBmrTest {
         assertThat(point.observedUsed()).isEqualTo(point.observed());
 
         // How far out it has to be to count for less still is measured as before, against the
-        // figure's ± and the weigh-ins' alone. So these days move the figure under a fifth as far
+        // figure's ± and the weigh-ins' alone. So these days move the figure under a third as far
         // as the weigh-ins' margin on its own would have let them.
         double weighIns = point.observedSdWeighIns() * point.observedSdWeighIns();
         double reach = 2 * Math.sqrt(START_VARIANCE + weighIns);
         double away = point.observed() - 2200;
         double cut = (reach / away) * (reach / away);
-        double noise = point.observedSd() * point.observedSd() * 14;
+        double noise = point.observedSd() * point.observedSd();
         assertThat(away).isGreaterThan(reach);
         assertThat(point.held()).isFalse();
         assertThat(point.lambda()).isCloseTo(START_VARIANCE / (START_VARIANCE + noise) * cut, within(1e-12));
-        assertThat(point.lambda()).isLessThan(START_VARIANCE / (START_VARIANCE + weighIns * 14) * cut / 5);
+        assertThat(point.lambda()).isLessThan(START_VARIANCE / (START_VARIANCE + weighIns) * cut / 3);
     }
 
     @Test
@@ -369,19 +529,27 @@ class EvidenceBmrTest {
     }
 
     @Test
-    void aFastChangeIsReadAsItWouldBeTodaySoAWeighInSinceLeftOutDoesntCount() {
-        // Level at 100 kg, then 106 typed for 100 on day 30. That day it's the latest weigh-in, with
-        // nothing after it to judge it by, so the line tilts and the change reads fast. From the next
-        // weigh-in on it's a stray, and no look-back since counts it: nothing fast is left to see.
+    void anOddLatestWeighInWaitsForTheNextSoNothingReadsFast() {
+        // Level at 100 kg, then 106 typed for 100 on day 30. That day it's the latest weigh-in, a
+        // jump no body makes with nothing after it to say whether it stays, so it waits: the line
+        // isn't tilted, and nothing reads as a fast change. From the next weigh-in on it's a stray.
         List<Reading> weighIns = new ArrayList<>(daily(1, 29, 100, 0));
         weighIns.add(weighIn(30, 106));
         weighIns.addAll(daily(31, 40, 100, 0));
         NavigableMap<LocalDate, BmrPoint> points = run(
                 1, 40, logged(1, 41, 2300, 700), weighIns, new TreeMap<>(), PARAMS.with(Map.of("bmr.windowDays", 10)));
 
-        assertThat(points.get(day(30)).observedSdFast()).isGreaterThan(0);
-        for (int n = 31; n <= 40; n++) {
+        BmrPoint odd = points.get(day(30));
+        assertThat(odd.weighIns()).isEqualTo(9);
+        assertThat(odd.periodTo()).isEqualTo(day(29));
+        assertThat(odd.weightChange()).isCloseTo(0, within(1e-9));
+        assertThat(odd.observed()).isCloseTo(1600, within(1e-9));
+        // The period is the day before's, less the day that dropped out, so it adds nothing new.
+        assertThat(odd.freshDays()).isZero();
+        assertThat(odd.estimate()).isEqualTo(points.get(day(29)).estimate());
+        for (int n = 30; n <= 40; n++) {
             assertThat(points.get(day(n)).observedSdFast()).isZero();
+            assertThat(points.get(day(n)).observed()).isCloseTo(1600, within(1e-9));
         }
     }
 
@@ -461,7 +629,30 @@ class EvidenceBmrTest {
     }
 
     @Test
-    void steadyDataPinsItAndALongGapMakesItAnEarlyReadAgain() {
+    void aFigureTheDataHasMovedIsAnEarlyReadHoweverLooselyItsPinned() {
+        // Two weigh-ins five days apart pin a sum to about 1,090 kcal either way, so it takes the
+        // figure 8% of the way and leaves its ± at 96% of the starting figure's 330.
+        List<Reading> weighIns = List.of(weighIn(1, 100), weighIn(6, 100));
+        BmrPoint near = pointOn(6, logged(1, 6, 3300, 700), weighIns, PARAMS);
+        BmrPoint moved = pointOn(6, logged(1, 6, 4300, 700), weighIns, PARAMS);
+        assertThat(near.estimateSd()).isGreaterThan(0.95 * 330);
+        assertThat(moved.estimateSd()).isCloseTo(near.estimateSd(), within(1e-9));
+
+        // A sum 400 above the figure moves it 34 kcal: still a starting figure.
+        assertThat(near.estimate() - 2200).isBetween(30.0, 40.0);
+        assertThat(near.confidence()).isEqualTo(Confidence.STARTING);
+        assertThat(near.established()).isFalse();
+
+        // One 1,400 above moves it 118, more than a third of 330. It isn't the starting figure any
+        // more: the person's own data put it there, so it's an early read.
+        assertThat(moved.estimate() - 2200).isBetween(110.0, 125.0);
+        assertThat(moved.confidence()).isEqualTo(Confidence.EARLY);
+        assertThat(moved.established()).isTrue();
+        assertThat(moved.leaningOnPrior()).isFalse();
+    }
+
+    @Test
+    void steadyDataPinsItAndALongGapLoosensItAgain() {
         // Made up so the true resting burn is 1,900: 2,400 eaten, 500 active, weight steady.
         NavigableMap<LocalDate, BmrPoint> points =
                 run(1, 800, logged(1, 91, 2400, 500), daily(1, 90, 100, 0), new TreeMap<>(), PARAMS);
@@ -471,10 +662,18 @@ class EvidenceBmrTest {
         assertThat(pinned.estimate()).isCloseTo(1900, within(40.0));
         assertThat(pinned.estimateSd()).isLessThan(220);
         assertThat(pinned.confidence()).isEqualTo(Confidence.FIRM);
-        assertThat(points.get(day(5)).confidence()).isEqualTo(Confidence.EARLY);
+        assertThat(pinned.checked()).isEqualTo(day(90));
+        // Four days of weigh-ins have told it next to nothing: still a starting figure. Two weeks
+        // have, and it's an early read.
+        assertThat(points.get(day(5)).confidence()).isEqualTo(Confidence.STARTING);
+        assertThat(points.get(day(5)).established()).isFalse();
+        assertThat(points.get(day(5)).leaningOnPrior()).isTrue();
+        assertThat(points.get(day(15)).confidence()).isEqualTo(Confidence.EARLY);
+        assertThat(points.get(day(15)).established()).isTrue();
 
         // Two years with nothing: the figure is where the last weigh-ins left it, as unsure as a
-        // starting figure and no more, and it's an early read, not the starting figure.
+        // starting figure and no more. It's still the person's own, well away from the starting figure,
+        // and says when it was last checked.
         BmrPoint left = points.get(day(111));
         BmrPoint back = points.get(day(800));
         assertThat(left.gap()).isEqualTo(Gap.NO_WEIGH_INS);
@@ -482,6 +681,8 @@ class EvidenceBmrTest {
         assertThat(back.estimate()).isCloseTo(1900, within(40.0));
         assertThat(back.estimateSd()).isCloseTo(330, within(1e-9));
         assertThat(back.confidence()).isEqualTo(Confidence.EARLY);
+        assertThat(back.checked()).isEqualTo(day(90));
+        assertThat(back.established()).isTrue();
         assertThat(back.leaningOnPrior()).isFalse();
     }
 
@@ -530,36 +731,56 @@ class EvidenceBmrTest {
     }
 
     @Test
-    void theLatestWeighInIsNotAStrayUntilOneAfterItSaysSo() {
-        // 104 after twenty days at 100. On the day there's no telling a stray from a real change, so
-        // it's used, and the sum far from the figure counts for less.
+    void aLatestWeighInAJumpFromTheRestWaitsForTheNextOne() {
+        // 104 after twenty days at 100: further than a body goes overnight. On the day there's no
+        // telling a slip of the fingers from a new scale, so it isn't a stray yet, and it isn't on
+        // the line either: the change is read from the twenty before it.
         List<Reading> weighIns = new ArrayList<>(daily(1, 20, 100, 0));
         weighIns.add(weighIn(21, 104));
         List<DayInput> days = logged(1, 23, 2300, 700);
-        assertThat(EvidenceBmr.weighIns(EnergyModel.measured(weighIns), day(21), PARAMS)
-                        .strays())
-                .isEmpty();
-        assertThat(pointOn(21, days, weighIns, PARAMS).weighIns()).isEqualTo(21);
+        EvidenceBmr.WeighIns onTheDay = EvidenceBmr.weighIns(EnergyModel.measured(weighIns), day(21), PARAMS);
+        assertThat(onTheDay.strays()).isEmpty();
+        assertThat(onTheDay.used()).hasSize(21);
+        BmrPoint waiting = pointOn(21, days, weighIns, PARAMS);
+        assertThat(waiting.weighIns()).isEqualTo(20);
+        assertThat(waiting.periodTo()).isEqualTo(day(20));
+        assertThat(waiting.weightChange()).isCloseTo(0, within(1e-9));
+        assertThat(waiting.observed()).isCloseTo(1600, within(1e-9));
 
-        // Back at 100 the next day: the 104 stood alone, and it's left out from then on. The day
-        // before is worked out from what was known that day, so it stays as it was.
+        // Back at 100 the next day: the 104 stood alone, and it's left out as a stray from then on.
         List<Reading> back = new ArrayList<>(weighIns);
         back.add(weighIn(22, 100));
         EvidenceBmr.WeighIns read = EvidenceBmr.weighIns(EnergyModel.measured(back), day(22), PARAMS);
         assertThat(read.strays()).extracting(stray -> stray.reading().date()).containsExactly(day(21));
         assertThat(read.used()).hasSize(20);
         NavigableMap<LocalDate, BmrPoint> points = run(21, 22, days, back, new TreeMap<>(), PARAMS);
-        assertThat(points.get(day(21)).weighIns()).isEqualTo(21);
         assertThat(points.get(day(22)).weighIns()).isEqualTo(20);
+        assertThat(points.get(day(22)).segments()).hasSize(1);
         assertThat(points.get(day(22)).observed()).isCloseTo(1600, within(1e-9));
 
-        // Still 104 the next day: a change the weigh-in after it shares, a new scale or a real one,
-        // so every weigh-in is used.
+        // Still 104 the next day: it stays, so it's no stray. The two make a run of their own, and
+        // the line is drawn along each run at its own level, never across the jump between them.
         List<Reading> stayed = new ArrayList<>(weighIns);
         stayed.add(weighIn(22, 104));
         assertThat(EvidenceBmr.weighIns(EnergyModel.measured(stayed), day(22), PARAMS)
                         .strays())
                 .isEmpty();
+        BmrPoint stepped = run(21, 22, days, stayed, new TreeMap<>(), PARAMS).get(day(22));
+        assertThat(stepped.weighIns()).isEqualTo(21);
+        assertThat(stepped.segments()).hasSize(2);
+        assertThat(stepped.segments().getFirst().to()).isEqualTo(day(20));
+        assertThat(stepped.segments().getFirst().end()).isCloseTo(100, within(1e-9));
+        assertThat(stepped.segments().getLast().from()).isEqualTo(day(21));
+        assertThat(stepped.segments().getLast().start()).isCloseTo(104, within(1e-9));
+        // Eighteen days along the first run and one along the second: the day of the jump isn't one
+        // the change covers. Level either side, so the weight change is none and the sum is as it was.
+        assertThat(stepped.periodDays()).isEqualTo(19);
+        assertThat(stepped.weightChange()).isCloseTo(0, within(1e-9));
+        assertThat(stepped.observed()).isCloseTo(1600, within(1e-9));
+        assertThat(stepped.observedSdFast()).isZero();
+        // The margin is as for one run of √(18² + 1²) days.
+        assertThat(stepped.observedSdWeighIns())
+                .isCloseTo(7700 * Math.sqrt(2) * stepped.weighInSwing() / Math.sqrt(18 * 18 + 1), within(1e-9));
     }
 
     @Test
@@ -623,44 +844,126 @@ class EvidenceBmrTest {
     }
 
     @Test
-    void twoWeighInsCannotTellWhichIsTheSlipSoTheSumHardlyCounts() {
+    void twoWeighInsAJumpApartShowNoChangeToRead() {
         // 100 kg, then 10 typed for 100 the next day: with only two there's no telling which is
-        // wrong, so both are used. The sum is absurd, and counts for almost nothing.
+        // wrong, and no body goes from one to the other overnight. So there's no line through them
+        // and no sum, where an absurd one used to be offered and all but ignored.
         List<Reading> weighIns = List.of(weighIn(20, 100), weighIn(21, 10));
         NavigableMap<LocalDate, BmrPoint> points =
                 run(20, 21, logged(1, 22, 2300, 700), weighIns, new TreeMap<>(), PARAMS);
         BmrPoint point = points.get(day(21));
 
-        assertThat(point.weighIns()).isEqualTo(2);
-        assertThat(point.observed()).isCloseTo(2300 - 700 + 7700 * 90, within(1e-6));
-        assertThat(point.held()).isTrue();
-        // The sum itself is never changed. Its share is cut by (twice its usual distance from the
-        // figure ÷ how far out it is)², so the further out it is the less it moves the figure. That
-        // distance is the figure's ± and the weigh-ins'; 90 kg in a day is also far more than fat
-        // alone goes, which widens the sum's own margin and cuts its share again.
-        assertThat(point.observedUsed()).isEqualTo(point.observed());
-        assertThat(point.observedSdFast()).isGreaterThan(point.observedSdWeighIns());
-        double reach = 2 * Math.sqrt(START_VARIANCE + point.observedSdWeighIns() * point.observedSdWeighIns());
-        double away = point.observed() - 2200;
-        double share = START_VARIANCE / (START_VARIANCE + point.observedSd() * point.observedSd());
-        assertThat(point.lambda()).isCloseTo(share * (reach / away) * (reach / away), within(1e-15));
-        assertThat(point.estimate()).isCloseTo(2200 + point.lambda() * away, within(1e-9));
-        assertThat(point.estimate() - 2200).isBetween(0.0, 5.0);
-        // The figure isn't flagged: it's the sum that's off, and the working says so.
+        assertThat(point.weighIns()).isZero();
+        assertThat(point.segments()).isEmpty();
+        assertThat(point.gap()).isEqualTo(Gap.JUMP);
+        assertThat(point.observed()).isNull();
+        assertThat(point.held()).isFalse();
+        assertThat(point.estimate()).isEqualTo(2200);
+        assertThat(point.confidence()).isEqualTo(Confidence.STARTING);
+        // The figure isn't flagged: nothing is wrong with it.
         assertThat(point.lowConfidence()).isFalse();
+    }
 
-        BmrPoint unguarded = run(
-                        20,
-                        21,
-                        logged(1, 22, 2300, 700),
-                        weighIns,
-                        new TreeMap<>(),
-                        PARAMS.with(Map.of("bmr.holdToBand", false)))
-                .get(day(21));
-        // With that turned off it's the sum's own margin alone that keeps it from counting.
-        assertThat(unguarded.held()).isFalse();
-        assertThat(unguarded.lambda()).isCloseTo(share, within(1e-15));
-        assertThat(unguarded.lambda()).isGreaterThan(point.lambda());
+    @Test
+    void anOldWeighInAJumpFromThisWeeksIsLeftOffTheLine() {
+        // One weigh-in at 85 kg, then a week of them level at 90 from twelve days later: 5 kg is
+        // further than a body goes in twelve days (5 swings and 1% a week come to about 3.7 kg). The
+        // change is read from this week's weigh-ins alone, which are level, where a line from the
+        // old one would have read 5 kg gained.
+        List<Reading> weighIns = new ArrayList<>(List.of(weighIn(3, 85)));
+        weighIns.addAll(daily(15, 21, 90, 0));
+        BmrPoint point = pointOn(21, logged(1, 22, 2300, 700), weighIns, PARAMS);
+
+        assertThat(point.weighIns()).isEqualTo(7);
+        assertThat(point.periodFrom()).isEqualTo(day(15));
+        assertThat(point.periodDays()).isEqualTo(6);
+        assertThat(point.daysUsed()).isEqualTo(6);
+        assertThat(point.weightChange()).isCloseTo(0, within(1e-9));
+        assertThat(point.observed()).isCloseTo(1600, within(1e-9));
+        assertThat(point.observedSdFast()).isZero();
+        assertThat(point.held()).isFalse();
+
+        // 2 kg in twelve days is within reach, so those two are one run.
+        assertThat(EvidenceBmr.jump(weighIn(3, 85), weighIn(15, 90), PARAMS)).isTrue();
+        assertThat(EvidenceBmr.jump(weighIn(3, 88), weighIn(15, 90), PARAMS)).isFalse();
+    }
+
+    @Test
+    void theWeightChangeIsSetOnlyAgainstTheDaysThatWereLogged() {
+        // Weighing in daily for three weeks, down 2 kg, and logging food only for the last six
+        // days. The change is read over those six days' weigh-ins, not the three weeks': the two
+        // weeks before weren't logged, and nothing says they were eaten like this one.
+        List<Reading> weighIns = daily(1, 21, 100, -0.1);
+        BmrPoint point = pointOn(21, logged(15, 21, 2300, 700), weighIns, PARAMS);
+
+        assertThat(point.periodFrom()).isEqualTo(day(15));
+        assertThat(point.periodTo()).isEqualTo(day(21));
+        assertThat(point.periodDays()).isEqualTo(6);
+        assertThat(point.weighIns()).isEqualTo(7);
+        assertThat(point.daysUsed()).isEqualTo(6);
+        assertThat(point.coverage()).isCloseTo(1, within(1e-9));
+        assertThat(point.observedSdDays()).isZero();
+        assertThat(point.weightChange()).isCloseTo(-0.6, within(1e-9));
+        // Six days pin a weight change loosely, and the margin says so.
+        assertThat(point.observedSdWeighIns()).isCloseTo(7700 * Math.sqrt(2) * point.weighInSwing() / 6, within(1e-9));
+        assertThat(point.lambda()).isLessThan(0.15);
+
+        // Logged days scattered through the three weeks keep the whole stretch: the days between
+        // them are stood in for by those logged, as before.
+        List<DayInput> scattered = new ArrayList<>();
+        for (int n = 1; n <= 19; n += 3) {
+            scattered.add(closed(n, 2300, 700));
+        }
+        BmrPoint spread = pointOn(21, scattered, weighIns, PARAMS);
+        assertThat(spread.periodFrom()).isEqualTo(day(1));
+        assertThat(spread.periodTo()).isEqualTo(day(20));
+        assertThat(spread.daysUsed()).isEqualTo(7);
+        assertThat(spread.observedSdDays()).isGreaterThan(0);
+
+        // The weigh-in before the first logged day and the one after the last are the ends, so with
+        // weigh-ins a week apart the stretch reaches to them.
+        List<Reading> weekly = List.of(weighIn(1, 100), weighIn(8, 99.3), weighIn(15, 98.6), weighIn(22, 97.9));
+        BmrPoint reached = pointOn(22, logged(10, 13, 2300, 700), weekly, PARAMS);
+        assertThat(reached.periodFrom()).isEqualTo(day(8));
+        assertThat(reached.periodTo()).isEqualTo(day(15));
+        assertThat(reached.daysUsed()).isEqualTo(3);
+    }
+
+    @Test
+    void aSumCountsByTheDaysItAdds() {
+        // Weigh-ins a week apart, every day logged. The figure moves on the day a weigh-in comes,
+        // by the seven days it adds, and holds on the days between, which add none.
+        List<Reading> weekly = new ArrayList<>();
+        for (int n = 1; n <= 43; n += 7) {
+            weekly.add(weighIn(n, 100));
+        }
+        NavigableMap<LocalDate, BmrPoint> points =
+                run(1, 43, logged(1, 44, 2300, 700), weekly, new TreeMap<>(), PARAMS);
+
+        BmrPoint onTheDay = points.get(day(36));
+        BmrPoint between = points.get(day(38));
+        assertThat(onTheDay.freshDays()).isEqualTo(7);
+        assertThat(onTheDay.lambda()).isGreaterThan(0);
+        assertThat(between.freshDays()).isZero();
+        assertThat(between.lambda()).isZero();
+        assertThat(between.observed()).isCloseTo(onTheDay.observed(), within(1e-9));
+        assertThat(between.estimate()).isEqualTo(points.get(day(37)).estimate());
+        // The days between still say when the figure was last checked: the weigh-in that moved it.
+        assertThat(between.checked()).isEqualTo(day(36));
+
+        // Seven new days of the period's 14: R = s² × 14 ÷ 7.
+        double before = points.get(day(35)).estimateSd();
+        double variance = before * before + 1600.0 / 7;
+        double noise = onTheDay.observedSd() * onTheDay.observedSd() * 14 / 7;
+        assertThat(onTheDay.periodDays()).isEqualTo(14);
+        assertThat(onTheDay.lambda()).isCloseTo(variance / (variance + noise), within(1e-12));
+
+        // A weigh-in every day adds one day at a time, and ends up as sure as weekly ones do.
+        NavigableMap<LocalDate, BmrPoint> daily =
+                run(1, 43, logged(1, 44, 2300, 700), daily(1, 43, 100, 0), new TreeMap<>(), PARAMS);
+        assertThat(daily.get(day(43)).freshDays()).isEqualTo(1);
+        assertThat(daily.get(day(43)).estimateSd())
+                .isCloseTo(points.get(day(43)).estimateSd(), within(25.0));
     }
 
     @Test
@@ -862,12 +1165,33 @@ class EvidenceBmrTest {
         return run(n, n, days, weighIns, trend, params).get(day(n));
     }
 
+    private BmrPoint pointOn(
+            int n,
+            List<DayInput> days,
+            List<Reading> weighIns,
+            NavigableMap<LocalDate, Double> trend,
+            BodyProfile profile,
+            EngineParams params) {
+        return run(n, n, days, weighIns, trend, profile, params).get(day(n));
+    }
+
     private NavigableMap<LocalDate, BmrPoint> run(
             int from,
             int to,
             List<DayInput> days,
             List<Reading> weighIns,
             NavigableMap<LocalDate, Double> trend,
+            EngineParams params) {
+        return run(from, to, days, weighIns, trend, BodyProfile.UNKNOWN, params);
+    }
+
+    private NavigableMap<LocalDate, BmrPoint> run(
+            int from,
+            int to,
+            List<DayInput> days,
+            List<Reading> weighIns,
+            NavigableMap<LocalDate, Double> trend,
+            BodyProfile profile,
             EngineParams params) {
         NavigableMap<LocalDate, DayInput> byDate = new TreeMap<>();
         days.forEach(d -> byDate.put(d.date(), d));
@@ -878,7 +1202,7 @@ class EvidenceBmrTest {
                 new TreeSet<>(measured.keySet()),
                 measured,
                 new TreeSet<>(),
-                BodyProfile.UNKNOWN,
+                profile,
                 day(from),
                 day(to));
         return bmr.estimate(inputs, params);

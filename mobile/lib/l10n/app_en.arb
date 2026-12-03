@@ -2915,22 +2915,6 @@
   "@surplus": {
     "description": "A positive energy balance."
   },
-  "bmrLowConfidence": "Low confidence",
-  "@bmrLowConfidence": {
-    "description": "Estimated BMR is outside its plausible band (SPEC §5.3)."
-  },
-  "bmrLeaningOnStart": "Leaning on your starting estimate",
-  "@bmrLeaningOnStart": {
-    "description": "Estimated BMR blends in the starting estimate because data is sparse (FR-TRD-06)."
-  },
-  "bmrStartingFigure": "Starting figure",
-  "@bmrStartingFigure": {
-    "description": "Under resting burn on Today and Trends: no data has moved it yet (SPEC §5.3). The same words as its Show the working sheet."
-  },
-  "bmrEarlyRead": "Early read",
-  "@bmrEarlyRead": {
-    "description": "Under resting burn on Today and Trends: data is moving it and it's still loosely pinned (SPEC §5.3). The same words as its Show the working sheet."
-  },
   "smoothedDeficitLine": "14-day average: {amount} a day",
   "@smoothedDeficitLine": {
     "description": "The smoothed balance on Today's energy card. amount is kcalDeficitAmount or kcalSurplusAmount.",
@@ -3431,6 +3415,10 @@
   "@workingDays": {
     "description": "Section of the panel: the days that went in."
   },
+  "workingDaysOneByOne": "The days, one by one",
+  "@workingDaysOneByOne": {
+    "description": "Section of resting burn's full working: each day, with whether it counts."
+  },
   "workingSettings": "Settings applied",
   "@workingSettings": {
     "description": "Section of the panel: the engine settings used."
@@ -3439,7 +3427,7 @@
   "@workingNotSet": {
     "description": "A setting with no value, such as bmr.startKcal."
   },
-  "workingParams": "Parameter set {hash}",
+  "workingParams": "Worked out with the settings in effect now (set {hash}).",
   "@workingParams": {
     "description": "The engine parameter set the figure used (FR-ENG-04).",
     "placeholders": {
@@ -3456,7 +3444,7 @@
   "@workingNotCounted": {
     "description": "A day that didn't go into the figure."
   },
-  "workingDayIntake": "{kcal} in",
+  "workingDayIntake": "{kcal} eaten",
   "@workingDayIntake": {
     "description": "A day's intake in kcal.",
     "placeholders": {
@@ -3484,6 +3472,8 @@
     }
   },
   "workingDayNothing": "Nothing logged",
+  "workingDayRun": "{from} to {to}",
+  "@workingDayRun": {"placeholders": {"from": {"type": "String"}, "to": {"type": "String"}}},
   "@workingDayNothing": {
     "description": "A day with nothing logged."
   },
@@ -6228,72 +6218,54 @@
   "@workingGiveOrTakeValue": {"placeholders": {"value": {"type": "String"}, "margin": {"type": "String"}}},
   "workingNext": "Next",
   "workingFull": "See the full working",
-  "workingBmrEquationHeading": "An average day, {from} to {to}",
-  "@workingBmrEquationHeading": {"placeholders": {"from": {"type": "String"}, "to": {"type": "String"}}},
-  "workingBmrEquationHeadingEmpty": "An average day",
-  "workingBmrWhat": "Resting burn is what your body uses in a day apart from activity. It isn't measured: it's the number that makes the rest add up.",
-  "workingBmrWhatTheseDays": "Resting burn is what your body uses in a day apart from activity. It isn't measured: it's the number that makes the rest add up. Over these days, that's {resting}.",
-  "@workingBmrWhatTheseDays": {"placeholders": {"resting": {"type": "String"}}},
-  "workingBmrEquationData": "kcal a day · {logged} of {days} days logged · {weighIns, plural, =1{1 weigh-in} other{{weighIns} weigh-ins}} · weight {change} kg",
-  "@workingBmrEquationData": {"placeholders": {"logged": {"type": "int"}, "days": {"type": "int"}, "weighIns": {"type": "int"}, "change": {"type": "String"}}},
-  "workingBmrEquationNoData": "Your own numbers go here once there's a weight change to measure.",
+  "workingTodaySoFar": "Today so far",
   "workingBmrEquationLabel": "Eaten {eaten}, less resting {resting} and active {active}, is a weight change of {change}, in kcal a day",
   "@workingBmrEquationLabel": {"placeholders": {"eaten": {"type": "String"}, "resting": {"type": "String"}, "active": {"type": "String"}, "change": {"type": "String"}}},
   "workingTermEaten": "eaten",
   "workingTermResting": "resting",
   "workingTermActive": "active",
   "workingTermWeightChange": "weight change",
+  "workingTermKg": "{kg} kg",
+  "@workingTermKg": {"placeholders": {"kg": {"type": "String"}}},
   "workingTermBurned": "burned",
   "workingTermBurnedTotal": "burned {kcal}",
   "@workingTermBurnedTotal": {"placeholders": {"kcal": {"type": "String"}}},
-  "workingWeightChangeHeading": "Weight change · {kg} kg in {days, plural, =1{1 day} other{{days} days}}",
-  "@workingWeightChangeHeading": {"placeholders": {"kg": {"type": "String"}, "days": {"type": "int"}}},
   "workingWeighInsHeading": "Your weigh-ins",
-  "workingWeightChangeCaption": "A kilo of body weight is about {perKg} kcal, so {kg} kg in {days, plural, =1{1 day} other{{days} days}} is {kcal} kcal a day.",
-  "@workingWeightChangeCaption": {"placeholders": {"perKg": {"type": "String"}, "kg": {"type": "String"}, "days": {"type": "int"}, "kcal": {"type": "String"}}},
   "workingKeyWeighIns": "your weigh-ins",
+  "workingKeyWeighInsUsed": "weigh-ins used",
   "workingKeyChange": "the change read from them",
-  "workingKeyChangeSmoothed": "the change, read from your smoothed weight",
-  "workingKeySmoothed": "your smoothed weight",
+  "workingKeyChangeTrend": "the change, read from your weight trend",
+  "workingKeyNotUsed": "not used",
+  "workingKeyTrend": "your weight trend",
   "workingKeyLeftOut": "left out",
   "workingKeyToCheck": "worth checking",
-  "workingKeyFilledIn": "filled in later, not used",
-  "workingDaysHeading": "Eaten and active · {logged} of {days} days logged",
-  "@workingDaysHeading": {"placeholders": {"logged": {"type": "int"}, "days": {"type": "int"}}},
-  "workingKeyLogged": "{count} logged on the day",
+  "workingKeyLogged": "{count} logged",
   "@workingKeyLogged": {"placeholders": {"count": {"type": "int"}}},
+  "workingKeyCounted": "{count} counted",
+  "@workingKeyCounted": {"placeholders": {"count": {"type": "int"}}},
   "workingKeyLater": "{count} filled in later",
   "@workingKeyLater": {"placeholders": {"count": {"type": "int"}}},
   "workingKeyLaterNotCounted": "{count} filled in later, not counted",
   "@workingKeyLaterNotCounted": {"placeholders": {"count": {"type": "int"}}},
   "workingKeyNotLogged": "{count} not logged",
   "@workingKeyNotLogged": {"placeholders": {"count": {"type": "int"}}},
-  "workingKeyOpen": "{count} not finished yet",
+  "workingKeyDaysLeftOut": "{count} left out",
+  "@workingKeyDaysLeftOut": {"placeholders": {"count": {"type": "int"}}},
+  "workingKeyOpen": "{count} still open",
   "@workingKeyOpen": {"placeholders": {"count": {"type": "int"}}},
-  "workingDaysCaption": "Eaten {eaten} and active {active} are the average of the days that count.",
-  "@workingDaysCaption": {"placeholders": {"eaten": {"type": "String"}, "active": {"type": "String"}}},
-  "workingScaleHeading": "Resting · these days and your figure",
-  "workingScaleHeadingFigure": "Resting · your figure",
-  "workingScaleBefore": "The day before",
-  "workingScaleTheseDays": "What these days say",
-  "workingScaleHeld": "Held to the expected range",
-  "workingScaleMixed": "Mixed with your starting figure",
-  "workingScaleFigure": "Your figure",
-  "workingScaleMoved": "Your figure moved {share} of the way from the day before towards what these days say.",
-  "@workingScaleMoved": {"placeholders": {"share": {"type": "String"}}},
-  "workingScaleMovedLittle": "Your figure moved less than 1% of the way from the day before towards what these days say.",
-  "workingKeyExpected": "expected range, {low} to {high}",
+  "workingScaleHeading": "How it moved",
+  "workingScaleHeadingFigure": "How sure it is",
+  "workingKeyExpected": "the range expected, {low} to {high}",
   "@workingKeyExpected": {"placeholders": {"low": {"type": "String"}, "high": {"type": "String"}}},
-  "workingKeyStart": "your starting figure, {kcal}",
-  "@workingKeyStart": {"placeholders": {"kcal": {"type": "String"}}},
-  "workingAxisStart": "start {kcal}",
-  "@workingAxisStart": {"placeholders": {"kcal": {"type": "String"}}},
+  "workingKeyUsual": "the usual figure for your height, weight, age and sex, {kcal}",
+  "@workingKeyUsual": {"placeholders": {"kcal": {"type": "String"}}},
+  "workingKeyStartSet": "the starting figure you set, {kcal}",
+  "@workingKeyStartSet": {"placeholders": {"kcal": {"type": "String"}}},
   "workingHistoryHeading": "Last 4 weeks",
-  "workingHistoryRestingHeading": "Resting · last 4 weeks",
   "workingKeyFigure": "your resting burn",
   "workingKeyMargin": "its give or take",
   "workingKeyFarOut": "days too far out to count",
-  "workingKeyHeld": "days held to the expected range",
+  "workingKeyHeld": "days held to the range expected",
   "workingChartLabel": "Chart: {summary}",
   "@workingChartLabel": {"placeholders": {"summary": {"type": "String"}}},
   "workingNDays": "{count, plural, =1{1 day} other{{count} days}}",
@@ -6306,8 +6278,8 @@
   "workingPreviewToday": "TODAY",
   "workingPreviewNow": "Now",
   "workingPreviewWith": "With the change",
-  "workingPreviewEquation": "Redone: eaten {eaten} − (resting {resting} + active {active}) = weight change {change}, a day",
-  "@workingPreviewEquation": {"placeholders": {"eaten": {"type": "String"}, "resting": {"type": "String"}, "active": {"type": "String"}, "change": {"type": "String"}}},
+  "workingPreviewEquation": "{heading}: eaten {eaten} − ({restingLabel} {resting} + active {active}) = weight change {change}, kcal a day",
+  "@workingPreviewEquation": {"placeholders": {"heading": {"type": "String"}, "eaten": {"type": "String"}, "restingLabel": {"type": "String"}, "resting": {"type": "String"}, "active": {"type": "String"}, "change": {"type": "String"}}},
   "workingPreviewLeftMore": "Calories left today: {kcal} kcal more",
   "@workingPreviewLeftMore": {"placeholders": {"kcal": {"type": "String"}}},
   "workingPreviewLeftLess": "Calories left today: {kcal} kcal less",
@@ -6328,7 +6300,7 @@
   "workingPreviewApply": "Apply",
   "workingPreviewSwitchBack": "You can switch back to an earlier set in Calculations. Coach reports already written keep their figures.",
   "workingSuggestTitle": "COACH SUGGESTS",
-  "workingSuggestLead": "Nothing changes until you preview a suggestion and apply it.",
+  "workingSuggestLead": "This figure is worked out with a few settings. Your coach can check whether they suit your data, and suggest a change if one would help. You preview it first, and nothing changes unless you apply it.",
   "workingSuggestOpen": "See what your coach suggests",
   "workingSuggestLooking": "Your coach is looking at this figure",
   "workingSuggestOff": "Suggestions need AI processing turned on, in Data & privacy and AI settings.",
@@ -6557,7 +6529,7 @@
   "workingAskWhy": "Why is it this number today?",
   "workingAskSteadier": "What would make it steadier?",
   "workingAskCantTell": "What can't this figure tell me?",
-  "workingAskBounds": "Your coach answers from this working and what the calculation can and can't do. A change is only ever previewed, never made for you.",
+  "workingAskBounds": "Your coach answers from this working and what the calculation can and can't do. If it suggests changing a setting, you preview it first, and nothing changes unless you apply it.",
   "workingAskPreview": "Preview: {setting} {value}",
   "@workingAskPreview": {
     "description": "A setting change the coach offers, opening the preview",

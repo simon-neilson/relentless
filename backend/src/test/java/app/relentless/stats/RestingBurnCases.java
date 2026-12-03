@@ -9,8 +9,11 @@ import app.relentless.engine.EngineParams;
 import app.relentless.engine.Provenance;
 import app.relentless.engine.ProvenanceMix;
 import app.relentless.engine.Reading;
+import app.relentless.settings.SettingDefinition;
+import app.relentless.settings.SettingsCatalog;
 import app.relentless.stats.ExplainApi.Explanation;
 import app.relentless.stats.source.MeasurementReading;
+import app.relentless.stats.working.CalculationCards;
 import app.relentless.user.Sex;
 import java.time.Clock;
 import java.time.DayOfWeek;
@@ -26,6 +29,7 @@ import java.util.NavigableMap;
 import java.util.Optional;
 import java.util.TreeMap;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 /**
  * Made-up people for the resting burn working, built without a database: their days and weigh-ins,
@@ -38,6 +42,13 @@ final class RestingBurnCases {
 
     /** Mid-afternoon on {@link #TODAY}, so today is an open day partly gone. */
     private static final Instant NOW = TODAY.atTime(15, 0).toInstant(ZoneOffset.UTC);
+
+    /** The settings as the app describes and names them, so a sheet lists them as the API sends them. */
+    private static final SettingsCatalog CATALOG = new SettingsCatalog();
+
+    private static final Map<String, String> DESCRIPTIONS =
+            CATALOG.all().stream().collect(Collectors.toMap(SettingDefinition::key, SettingDefinition::description));
+    private static final CalculationCards CARDS = new CalculationCards(CATALOG);
 
     private final Map<String, Object> settings = new HashMap<>();
     private final NavigableMap<LocalDate, DayInput> days = new TreeMap<>();
@@ -145,10 +156,18 @@ final class RestingBurnCases {
         return explain(0);
     }
 
-    /** The working for a day some days ago. */
+    /** The working for a day some days ago, with its settings named and described as the API sends them. */
     Explanation explain(int daysAgo) {
-        return new RestingBurnExplainer(null, EnergyModel.standard(), Clock.fixed(NOW, ZONE))
-                .explain(UUID.randomUUID(), snapshot(), TODAY.minusDays(daysAgo), Map.of(), false);
+        return Explainer.named(
+                new RestingBurnExplainer(null, EnergyModel.standard(), Clock.fixed(NOW, ZONE))
+                        .explain(UUID.randomUUID(), snapshot(), TODAY.minusDays(daysAgo), DESCRIPTIONS, false),
+                CARDS);
+    }
+
+    /** The few words under the figure on Today and Trends for a day some days ago; null with none. */
+    String note(int daysAgo) {
+        var day = snapshot().timeline().on(TODAY.minusDays(daysAgo));
+        return day == null ? null : RestingBurnExplainer.note(day.bmr());
     }
 
     static List<Reading> none() {

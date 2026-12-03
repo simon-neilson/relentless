@@ -330,25 +330,25 @@ settings:
     default: evidence
     choices: [evidence, windowed]
     description: >-
-      Resting burn (BMR) method (SPEC §5.3). evidence reads the weight change from your weigh-ins
-      and moves the figure by how much data stands behind it; windowed is the earlier method, which
-      reads it from your smoothed weight
+      How resting burn (BMR) is worked out. evidence reads your weight change from your weigh-ins
+      themselves and moves the figure by how much there is to go on; windowed is the earlier method,
+      which reads it from your weight trend
 
   - key: bmr.windowDays
     type: integer
-    default: 21
+    default: 28
     min: 7
     max: 90
     description: >-
-      How many days resting burn (BMR) looks back over for weigh-ins. More days pin a weight change
-      tighter, so the figure firms up sooner; fewer read only your most recent weigh-ins
+      How many days resting burn (BMR) looks back over for weigh-ins and logged days. More days pin
+      a weight change tighter, so it firms up sooner; fewer read only your most recent weigh-ins
 
   - key: bmr.kcalPerKg
     type: integer
     default: 7700
     min: 5000
     max: 10000
-    description: Energy per kg of weight change
+    description: The energy in a kg of body weight, which turns a weight change into kcal a day
 
   - key: bmr.minCoverage
     type: decimal
@@ -356,15 +356,17 @@ settings:
     min: 0
     max: 1
     description: >-
-      Share of days logged that a sum needs to count in full, in the windowed method. The evidence
-      method works out how far a sum may be out from how many of its days are logged
+      Earlier (windowed) method only: the share of days that must be logged for them to count in
+      full. The usual method widens the give or take by how many days aren't logged instead
 
   - key: bmr.weightEstimated
     type: decimal
     default: 1.0
     min: 0
     max: 1
-    description: Weight given to estimated days
+    description: >-
+      How much food logged from a description or a photo counts, against food weighed or read from a
+      label. At 1 it counts the same
 
   - key: bmr.weightReconstructed
     type: decimal
@@ -372,8 +374,8 @@ settings:
     min: 0
     max: 1
     description: >-
-      Weight given to days filled in later, in the windowed method. The evidence method never counts
-      them: a backfilled estimate is worked out from the resting burn itself
+      Earlier (windowed) method only: how much days filled in later count. The usual method never
+      counts them: they're estimates, and some are worked out from resting burn itself
 
   - key: bmr.smoothingBeta
     type: decimal
@@ -381,8 +383,8 @@ settings:
     min: 0.01
     max: 1
     description: >-
-      How far resting burn (BMR) moves toward each day's sum, in the windowed method. The evidence
-      method works that out from the data
+      Earlier (windowed) method only: how far resting burn (BMR) moves each day towards what the
+      days say. The usual method works that out from how much there is to go on
 
   - key: bmr.startKcal
     type: integer
@@ -390,38 +392,46 @@ settings:
     nullable: true
     min: 800
     max: 6000
-    description: Your starting resting burn (BMR) estimate, also drawn as the starting line on the chart
+    description: >-
+      Your starting figure for resting burn (BMR), used until your own weigh-ins and logged days
+      have checked it, and drawn as the starting line on the chart. Left unset, it's worked out from
+      your height, weight, age and sex
 
   - key: bmr.priorFactor
     type: decimal
     default: 1.0
     min: 0.5
     max: 1.5
-    description: Multiplier on Mifflin–St Jeor when no starting estimate is set
+    description: >-
+      Scales the starting figure worked out from your height, weight, age and sex (the Mifflin–St
+      Jeor equation), when you haven't set one
 
   - key: bmr.bandLow
     type: decimal
     default: 0.75
     min: 0.1
     max: 1
-    description: Lower edge of the plausible band, relative to the starting estimate
+    description: >-
+      Bottom of the range expected for resting burn, as a share of your starting figure. Below it,
+      the figure is flagged as looking too low
 
   - key: bmr.bandHigh
     type: decimal
     default: 1.35
     min: 1
     max: 3
-    description: Upper edge of the plausible band, relative to the starting estimate
+    description: >-
+      Top of the range expected for resting burn, as a share of your starting figure. Above it, the
+      figure is flagged as looking too high
 
   - key: bmr.holdToBand
     type: boolean
     default: true
     description: >-
-      Make a sum that's far out count for less, so a weigh-in that's off or one odd week (water, a
-      new scale, days logged only in part) can't drag the figure away. In the evidence method, a sum
-      more than twice its usual distance from the figure counts less the further out it is, and past
-      three times it's flagged; in the windowed method it's held to the plausible band's edge and
-      flagged
+      Make days that come out far from your resting burn count for less, so a weigh-in that's off or
+      one odd week (water, a new scale, a few days logged only in part) can't drag it away. The
+      further out they are, the less they count; something that lasts for weeks still moves it,
+      slowly. In the earlier (windowed) method they're held to the edge of the range expected instead
 
   - key: bmr.weighInSwingPct
     type: decimal
@@ -430,45 +440,45 @@ settings:
     max: 3
     description: >-
       How far a weigh-in swings from day to day with water and food, as a percentage of your weight.
-      It sets how loosely weigh-ins a few days apart pin a weight change (evidence method)
+      It sets how loosely weigh-ins a few days apart pin a weight change
 
   - key: bmr.driftPerWeek
     type: decimal
-    default: 40
+    default: 40.0
     min: 0
     max: 300
     description: >-
-      How far your resting burn itself may drift in a week, in kcal. Higher lets new data move the
-      figure sooner; lower keeps it steadier (evidence method)
+      How far your resting burn itself may change in a week, in kcal. Higher lets new weigh-ins and
+      logged days move it sooner; lower keeps it steadier
 
   - key: bmr.startSpreadPct
     type: decimal
-    default: 15
+    default: 15.0
     min: 2
     max: 50
     description: >-
       How far off your starting figure may be, as a percentage of it. Higher lets your first weeks
-      of data move the figure further (evidence method)
+      of weigh-ins and logged days move it further
 
   - key: bmr.daySwingPct
     type: decimal
-    default: 25
+    default: 25.0
     min: 0
     max: 100
     description: >-
-      How far one day's eating, less its activity, usually sits from your usual, as a percentage of
-      your resting burn. It sets how loosely a few logged days stand for the days between your
-      weigh-ins that weren't logged (evidence method)
+      How far one day's eating, less its activity, usually sits from your average, as a percentage
+      of your resting burn. It sets how much wider the give or take gets when some of the days
+      between your weigh-ins aren't logged
 
   - key: bmr.fastestChangePct
     type: decimal
-    default: 1
+    default: 1.0
     min: 0.25
     max: 5
     description: >-
       About the fastest body fat changes your weight, as a percentage of it a week. Weigh-ins that
-      move faster are part water, which would read as resting burn, so those days count for less;
-      and a weigh-in that far out of line with the ones either side is left out (evidence method)
+      move faster are partly water, which would read as resting burn, so those days count for less;
+      and a weigh-in that far out of line with the ones around it is left out or set aside
 
   - key: energy.smoothingDays
     type: integer

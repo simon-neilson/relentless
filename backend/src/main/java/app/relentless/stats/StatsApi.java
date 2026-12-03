@@ -113,6 +113,9 @@ public final class StatsApi {
      * @param confidence how much the figure can be leaned on; null for a method that doesn't say, or
      *     with no figure
      * @param plusMinus how far out the figure may be, kcal, to the nearest 10; null likewise
+     * @param note the few words that qualify the figure where it's shown small, the same as the label
+     *     on its working sheet: Rough estimate, Early read, Last checked 21 April, Looks too low; null
+     *     with nothing to qualify
      */
     public record BmrView(
             @Schema(nullable = true) Double value,
@@ -121,15 +124,22 @@ public final class StatsApi {
             double coverage,
             @Schema(nullable = true) Double startingEstimate,
             @Schema(nullable = true) BmrConfidence confidence,
-            @Schema(nullable = true) Double plusMinus) {}
+            @Schema(nullable = true) Double plusMinus,
+            @Schema(nullable = true) String note) {}
 
-    /** How much a resting burn figure can be leaned on (SPEC §5.3), from how tightly its data pins it. */
+    /**
+     * How much a resting burn figure can be leaned on (SPEC §5.3), as every screen shows it: a rough
+     * estimate while it's still close to the starting figure, and once the person's own data has made
+     * it theirs, an early read or firm by how tightly that data pins it. The first is never called a
+     * "starting figure": that names the number worked out from the profile or set by hand, which the
+     * figure moves away from, and one name for two numbers reads as a contradiction.
+     */
     public enum BmrConfidence {
-        /** No sum has counted yet: it's the starting figure. */
-        STARTING("Starting figure"),
-        /** Data is moving it and it's still loosely pinned. */
+        /** Still close to the starting figure: the person's weigh-ins and logged days haven't made it their own. */
+        STARTING("Rough estimate"),
+        /** Their own, and still loosely pinned. */
         EARLY("Early read"),
-        /** Pinned by the data. */
+        /** Pinned by their data. */
         FIRM("Firm");
 
         private final String label;
@@ -143,9 +153,19 @@ public final class StatsApi {
             return label;
         }
 
-        /** The engine's confidence as the API gives it; null for null. */
-        public static BmrConfidence of(app.relentless.engine.BmrPoint.Confidence confidence) {
-            return confidence == null ? null : valueOf(confidence.name());
+        /**
+         * A day's confidence as it's shown; null for a method that doesn't say, or with no figure. A
+         * figure that has been the person's own stays an early read however long a gap has loosened
+         * it: it's where their data left it, not a starting figure again.
+         */
+        public static BmrConfidence of(app.relentless.engine.BmrPoint bmr) {
+            if (bmr == null || bmr.confidence() == null) {
+                return null;
+            }
+            if (!bmr.established()) {
+                return STARTING;
+            }
+            return bmr.confidence() == app.relentless.engine.BmrPoint.Confidence.FIRM ? FIRM : EARLY;
         }
     }
 
@@ -242,6 +262,7 @@ public final class StatsApi {
      * The headline figures under the chart.
      *
      * @param weightChange the trend's change over the window, or since it started again inside it (§5.2)
+     * @param bmrNote the few words that qualify Estimated BMR, as {@link BmrView#note}
      */
     public record ChartSummary(
             @Schema(nullable = true) Double weightTrend,
@@ -249,7 +270,8 @@ public final class StatsApi {
             @Schema(nullable = true) Double waistTrend,
             @Schema(nullable = true) Double waistChange,
             @Schema(nullable = true) Double bmr,
-            @Schema(nullable = true) Double balanceSmoothed) {}
+            @Schema(nullable = true) Double balanceSmoothed,
+            @Schema(nullable = true) String bmrNote) {}
 
     /** How much of the window has each kind of data (FR-TRD-03). */
     public record ChartCoverage(double intake, double weight, double waist) {}

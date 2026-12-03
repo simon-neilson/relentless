@@ -15,6 +15,7 @@ final class Fmt {
     private static final Locale AU = Locale.forLanguageTag("en-AU");
     private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("d MMM yyyy", AU);
     private static final DateTimeFormatter DAY_OF_MONTH = DateTimeFormatter.ofPattern("d MMM", AU);
+    private static final DateTimeFormatter DAY_LONG = DateTimeFormatter.ofPattern("d MMMM", AU);
 
     private Fmt() {}
 
@@ -62,6 +63,34 @@ final class Fmt {
     /** A date with no year, such as 3 Dec, for a day close to the one being explained. */
     static String dayOfMonth(LocalDate date) {
         return date.format(DAY_OF_MONTH);
+    }
+
+    /** A date with no year and the month in full, as a sentence gives it: 3 June. */
+    static String dayLong(LocalDate date) {
+        return date.format(DAY_LONG);
+    }
+
+    /**
+     * Two dates as a sentence gives a stretch of days after "from": 3 to 30 June, or 21 April to 30
+     * June. A stretch of one day is that day.
+     */
+    static String range(LocalDate from, LocalDate to) {
+        return from.equals(to) ? dayLong(from) : joined(from, to, " to ");
+    }
+
+    /** The same after "between": 3 and 30 June. */
+    static String between(LocalDate from, LocalDate to) {
+        return joined(from, to, " and ");
+    }
+
+    private static String joined(LocalDate from, LocalDate to, String with) {
+        boolean sameMonth = from.getYear() == to.getYear() && from.getMonth() == to.getMonth();
+        return (sameMonth ? String.valueOf(from.getDayOfMonth()) : dayLong(from)) + with + dayLong(to);
+    }
+
+    /** A count with its noun: 1 day, 3 days. */
+    static String count(int n, String noun) {
+        return n + " " + noun + (n == 1 ? "" : "s");
     }
 
     /** A value in brackets when negative, so a filled-in formula stays readable: 2,300 − (−440). */

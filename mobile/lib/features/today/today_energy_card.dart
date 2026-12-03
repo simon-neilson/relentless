@@ -10,7 +10,6 @@ import '../../ui/energy_ring.dart';
 import '../../ui/glass_card.dart';
 import '../../ui/stat_line.dart';
 import '../stats/balance_words.dart';
-import '../stats/bmr_confidence.dart';
 import '../stats/show_working.dart';
 import '../stats/stats_format.dart';
 import 'holding_steady.dart';
@@ -153,25 +152,17 @@ String balanceSpoken(
   );
 }
 
-/// The note under Estimated BMR, and whether it's a warning: low confidence,
-/// how far it can be leaned on, and on an open day the whole day's figure.
+/// The note under Estimated BMR, and whether it's a warning: the few words its
+/// Show the working sheet says beside the figure, which the server writes so
+/// the two never differ (SPEC §5.3), and on an open day the whole day's
+/// figure.
 (String?, bool) bmrNote(
   AppLocalizations l10n,
   BmrView? bmr,
   EnergyFigures figures,
 ) {
-  String? note;
-  var warning = false;
-  if (bmr?.lowConfidence ?? false) {
-    note = l10n.bmrLowConfidence;
-    warning = true;
-  } else {
-    note = bmrConfidenceNote(
-      l10n,
-      confidence: bmr?.confidence?.value,
-      leaningOnPrior: bmr?.leaningOnPrior ?? false,
-    );
-  }
+  var note = bmr?.note;
+  final warning = bmr?.lowConfidence ?? false;
   if (figures.share < 1 && figures.fullBmr != null) {
     final ofDay = l10n.bmrOfDay(StatsFormat.whole(figures.fullBmr));
     note = note == null ? ofDay : '$ofDay · $note';

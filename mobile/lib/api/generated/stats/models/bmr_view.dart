@@ -8,6 +8,7 @@ class BmrView {
     this.coverage,
     this.leaningOnPrior,
     this.lowConfidence,
+    this.note,
     this.plusMinus,
     this.startingEstimate,
     this.value,
@@ -27,6 +28,7 @@ class BmrView {
     lowConfidence: json.containsKey("lowConfidence")
         ? json["lowConfidence"] as bool
         : null,
+    note: json.containsKey("note") ? json["note"] as String? : null,
     plusMinus: json.containsKey("plusMinus") ? json["plusMinus"] as num? : null,
     startingEstimate: json.containsKey("startingEstimate")
         ? json["startingEstimate"] as num?
@@ -46,6 +48,8 @@ class BmrView {
 
   final bool? lowConfidence;
 
+  final String? note;
+
   final num? plusMinus;
 
   final num? startingEstimate;
@@ -57,6 +61,7 @@ class BmrView {
     "coverage",
     "leaningOnPrior",
     "lowConfidence",
+    "note",
     "plusMinus",
     "startingEstimate",
     "value",
@@ -71,6 +76,7 @@ class BmrView {
     if (this.coverage != null) "coverage": this.coverage,
     if (this.leaningOnPrior != null) "leaningOnPrior": this.leaningOnPrior,
     if (this.lowConfidence != null) "lowConfidence": this.lowConfidence,
+    if (this.note != null) "note": this.note,
     if (this.plusMinus != null) "plusMinus": this.plusMinus,
     if (this.startingEstimate != null)
       "startingEstimate": this.startingEstimate,

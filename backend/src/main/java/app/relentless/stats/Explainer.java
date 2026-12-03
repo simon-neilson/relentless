@@ -17,6 +17,7 @@ import app.relentless.stats.StatsApi.WindowView;
 import app.relentless.stats.source.DailyValue;
 import app.relentless.stats.source.DayItems;
 import app.relentless.stats.source.DayRecord;
+import app.relentless.stats.working.CalculationCards;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -51,6 +52,7 @@ public class Explainer {
     private final StatsService stats;
     private final Metrics metrics;
     private final RestingBurnExplainer restingBurn;
+    private final CalculationCards cards;
     private final Clock clock;
 
     Explainer(
@@ -60,6 +62,7 @@ public class Explainer {
             StatsService stats,
             Metrics metrics,
             RestingBurnExplainer restingBurn,
+            CalculationCards cards,
             Clock clock) {
         this.rowLevelSecurity = rowLevelSecurity;
         this.loader = loader;
@@ -67,6 +70,7 @@ public class Explainer {
         this.stats = stats;
         this.metrics = metrics;
         this.restingBurn = restingBurn;
+        this.cards = cards;
         this.clock = clock;
     }
 
@@ -88,7 +92,7 @@ public class Explainer {
             if (metric == null || window == null || aggregation == null) {
                 throw new InvalidWindowException("aggregate needs metric, window and aggregation");
             }
-            return aggregate(snapshot, metric, Window.parse(window), Aggregation.parse(aggregation));
+            return named(aggregate(snapshot, metric, Window.parse(window), Aggregation.parse(aggregation)));
         }
         return explain(userId, snapshot, figure, day, descriptions, true);
     }
@@ -128,7 +132,18 @@ public class Explainer {
             }
         };
         ExplainApi.FigurePicture picture = WorkingPictures.of(metrics, snapshot, e);
-        return picture == null ? e : e.withPicture(picture);
+        return named(picture == null ? e : e.withPicture(picture));
+    }
+
+    private Explanation named(Explanation e) {
+        return named(e, cards);
+    }
+
+    /** The same working with each setting named in plain words, as the coach names it (FR-TRD-06). */
+    static Explanation named(Explanation e, CalculationCards cards) {
+        return e.withSettings(e.settings().stream()
+                .map(s -> new SettingUsed(s.key(), cards.settingName(s.key()), s.value(), s.description()))
+                .toList());
     }
 
     /**
@@ -182,7 +197,7 @@ public class Explainer {
             notes.add(
                     soFar
                             ? "The day is still open, so this is the balance so far: " + Fmt.percent(share)
-                                    + " of the day's resting burn of " + Fmt.kcal(bmr) + " kcal has been burnt."
+                                    + " of the day's resting burn of " + Fmt.kcal(bmr) + " kcal has been burned."
                             : "The day is still open, so this is the balance so far.");
         }
         activeNote(input, p).ifPresent(notes::add);
@@ -198,7 +213,7 @@ public class Explainer {
         parts.add(new ExplainApi.BreakdownPart(
                 "− " + restingLabel,
                 (soFar ? Fmt.percent(share) + " of " + Fmt.kcal(bmr) + " kcal for the whole day" : "Your BMR")
-                        + ", burnt whatever you do",
+                        + ", burned whatever you do",
                 r(restingSoFar),
                 "kcal",
                 0,
@@ -908,7 +923,7 @@ public class Explainer {
     static List<SettingUsed> settings(EngineParams params, Map<String, String> descriptions, List<String> keys) {
         Map<String, Object> values = params.asSettings();
         return keys.stream()
-                .map(k -> new SettingUsed(k, values.get(k), descriptions.getOrDefault(k, "")))
+                .map(k -> new SettingUsed(k, k, values.get(k), descriptions.getOrDefault(k, "")))
                 .toList();
     }
 

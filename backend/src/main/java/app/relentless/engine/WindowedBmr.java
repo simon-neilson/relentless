@@ -5,6 +5,7 @@ import app.relentless.engine.BmrPoint.Plausibility;
 import app.relentless.engine.BmrPoint.WeightSource;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
+import java.util.List;
 import java.util.Map;
 import java.util.NavigableMap;
 import java.util.Set;
@@ -108,6 +109,8 @@ public final class WindowedBmr implements BmrMethod {
                 trend.from(),
                 trend.from() == null ? null : day,
                 trend.span(),
+                0,
+                List.of(),
                 means.daysUsed(),
                 means.weightSum(),
                 coverage,
@@ -137,6 +140,8 @@ public final class WindowedBmr implements BmrMethod {
                 previous,
                 estimate,
                 null,
+                null,
+                false,
                 null,
                 null,
                 bandLow,

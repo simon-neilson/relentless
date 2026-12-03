@@ -1,35 +1,83 @@
 package app.relentless.stats;
 
+import app.relentless.stats.ExplainApi.BmrDay;
+import app.relentless.stats.ExplainApi.BmrEquation;
+import app.relentless.stats.ExplainApi.BmrScaleRow;
 import app.relentless.stats.ExplainApi.BmrWorking;
 import app.relentless.stats.ExplainApi.Explanation;
+import app.relentless.stats.ExplainApi.Step;
 import java.util.ArrayList;
 import java.util.List;
 
 /**
  * The resting burn sheet as the phone and the web lay it out, in plain text: what a person reads
- * from top to bottom before opening the full working. Tests read the copy through this, so they
- * read what a person does.
+ * from top to bottom, the pictures as a line each, and then the full working behind its tap. Tests
+ * read the copy through this, so they read what a person does.
  */
 final class RestingBurnSheet {
 
     private RestingBurnSheet() {}
 
-    /** The lines above the fold: the figure, why, anything about the weigh-ins, what to do, the equation. */
-    static List<String> lines(Explanation e) {
-        List<String> lines = new ArrayList<>();
+    /**
+     * What's read first, in the order the sheet lays it out: the figure, how sure it is, why, the one
+     * thing to do, and then anything else to know.
+     */
+    static List<String> answer(Explanation e) {
         BmrWorking b = e.bmr();
-        if (b == null) {
-            lines.add("Resting burn: none yet");
-            lines.add(e.summary());
-            return lines;
-        }
+        List<String> lines = new ArrayList<>();
         lines.add(header(e, b));
+        lines.add(b.about());
         lines.addAll(b.why());
-        b.weighInNotes().forEach(note -> lines.add("• " + note));
         lines.add("Next: " + b.next());
-        lines.add(heading(b));
-        lines.add(equation(b));
-        lines.add(caption(b));
+        b.notes().forEach(note -> lines.add("• " + note));
+        return lines;
+    }
+
+    /** Everything on the sheet before the full working: the answer, then each picture with its words. */
+    static List<String> lines(Explanation e) {
+        BmrWorking b = e.bmr();
+        List<String> lines = new ArrayList<>(answer(e));
+        lines.add("");
+        lines.addAll(equation(b.equation()));
+        if (b.daysTitle() != null) {
+            lines.add("");
+            lines.add("[days] " + b.daysTitle() + " " + squares(b.days()));
+            b.dayNotes().forEach(note -> lines.add("  " + note));
+        }
+        if (!b.weighIns().isEmpty()
+                || !b.weighInsApart().isEmpty()
+                || !b.weighInsLeftOut().isEmpty()) {
+            lines.add("");
+            lines.add("[weigh-ins] " + b.weighIns().size() + " read"
+                    + (b.weighInsApart().isEmpty()
+                            ? ""
+                            : ", " + b.weighInsApart().size() + " not on the line")
+                    + (b.weighInsLeftOut().isEmpty()
+                            ? ""
+                            : ", " + b.weighInsLeftOut().size() + " left out")
+                    + (b.weighInToCheck() == null ? "" : ", 1 to check")
+                    + (b.segments().size() > 1 ? ", " + b.segments().size() + " stretches" : ""));
+            if (b.weighInsNote() != null) {
+                lines.add("  " + b.weighInsNote());
+            }
+        }
+        if (!b.scale().isEmpty()) {
+            lines.add("");
+            for (BmrScaleRow row : b.scale()) {
+                lines.add("[scale] " + row.label() + ": " + Fmt.kcal(row.value())
+                        + (row.plusMinus() == null ? "" : " give or take " + Fmt.kcal(row.plusMinus())));
+            }
+            if (b.movedNote() != null) {
+                lines.add("  " + b.movedNote());
+            }
+            if (b.giveOrTakeNote() != null) {
+                lines.add("  " + b.giveOrTakeNote());
+            }
+        }
+        if (b.historyTitle() != null) {
+            lines.add("");
+            lines.add("[history] " + b.historyTitle());
+        }
         return lines;
     }
 
@@ -37,20 +85,18 @@ final class RestingBurnSheet {
     static String text(Explanation e) {
         List<String> lines = new ArrayList<>(lines(e));
         BmrWorking b = e.bmr();
-        if (b != null) {
-            lines.add("");
-            lines.add("See the full working:");
-            // In the order the sheet gives them: with the picture of the days, with the figure's margin,
-            // then whatever else there is to say, and the sums.
-            b.dayNotes().forEach(note -> lines.add("Days · " + note));
-            if (b.marginNote() != null) {
-                lines.add(b.marginNote());
-            }
-            e.notes().stream()
-                    .filter(note ->
-                            !b.weighInNotes().contains(note) && !b.dayNotes().contains(note))
-                    .forEach(note -> lines.add("• " + note));
+        lines.add("");
+        lines.add("See the full working:");
+        e.notes().stream()
+                .filter(note -> !b.notes().contains(note) && !b.dayNotes().contains(note))
+                .forEach(note -> lines.add("• " + note));
+        if (!e.formula().isEmpty()) {
+            lines.add(e.formula());
             lines.add(e.worked());
+        }
+        for (Step step : e.steps()) {
+            lines.add("  " + step.label() + ": " + Fmt.number(step.value(), places(step))
+                    + (step.unit() == null ? "" : " " + step.unit()));
         }
         return String.join("\n", lines);
     }
@@ -69,28 +115,48 @@ final class RestingBurnSheet {
         return figure + " · " + b.confidenceLabel() + " · give or take " + Fmt.kcal(b.plusMinus());
     }
 
-    /** The equation card's heading: the days its numbers are an average of. */
-    static String heading(BmrWorking b) {
-        if (b.periodFrom() == null) {
-            return "An average day:";
+    /** The equation's card: its heading, the four terms with what the days put in each, and its words. */
+    static List<String> equation(BmrEquation equation) {
+        List<String> lines = new ArrayList<>();
+        lines.add("[equation] " + equation.heading() + (equation.known() ? ", kcal a day" : ""));
+        if (equation.known()) {
+            lines.add("  eaten " + term(equation.eaten()) + " − (" + equation.restingLabel() + " "
+                    + term(equation.resting()) + " + active " + term(equation.active()) + ") = weight change "
+                    + (equation.weightChange() == null
+                            ? "?"
+                            : signed(Fmt.kcal(equation.weightChange()), equation.weightChange())));
         }
-        return "An average day, " + Fmt.dayOfMonth(b.periodFrom()) + " to " + Fmt.dayOfMonth(b.periodTo()) + ":";
+        lines.add("  " + equation.caption());
+        if (equation.weightLine() != null) {
+            lines.add("  " + equation.weightLine());
+        }
+        return lines;
     }
 
-    /** The one equation, with what these days put in each place. */
-    static String equation(BmrWorking b) {
-        return "Eaten " + term(b.meanIntake()) + " − (Resting " + term(b.observed()) + " + Active "
-                + term(b.meanActive()) + ") = Weight change "
-                + (b.impliedBalance() == null ? "?" : signed(Fmt.kcal(b.impliedBalance()), b.impliedBalance()));
+    private static String squares(List<BmrDay> days) {
+        StringBuilder out = new StringBuilder();
+        for (BmrDay day : days) {
+            out.append(
+                    switch (day.kind()) {
+                        case LOGGED -> '■';
+                        case FILLED_LATER -> '◪';
+                        case NOT_LOGGED -> '□';
+                        case LEFT_OUT -> '·';
+                        case OPEN -> '◌';
+                    });
+        }
+        return out.toString();
     }
 
-    static String caption(BmrWorking b) {
-        if (b.periodFrom() == null) {
-            return "Your own numbers go here once there's a weight change to measure.";
+    private static int places(Step step) {
+        if ("kg".equals(step.unit())) {
+            return step.label().contains("swing") ? 3 : 2;
         }
-        return "kcal a day · " + b.daysLogged() + " of " + b.periodDays() + " days logged · "
-                + b.weighIns().size() + " weigh-ins · weight "
-                + signed(Fmt.number(b.weightChange(), 2), b.weightChange()) + " kg";
+        if ("%".equals(step.unit())) {
+            // A whole number as one, as the phone and the web write it.
+            return step.value() == Math.rint(step.value()) ? 0 : step.value() < 0.1 ? 3 : 1;
+        }
+        return step.unit() == null && step.value() != Math.rint(step.value()) ? 2 : 0;
     }
 
     /** A change with its sign, so a rise can't be read as an amount. */

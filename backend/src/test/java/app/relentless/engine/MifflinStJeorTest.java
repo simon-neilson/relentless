@@ -41,11 +41,18 @@ class MifflinStJeorTest {
         BodyProfile profile = new BodyProfile(LocalDate.of(1986, 1, 1), Sex.MALE, 180.0);
 
         Prior start = Prior.on(ON, 100.0, profile, TestParams.with("bmr.startKcal", 2200));
-        assertThat(start).isEqualTo(new Prior(2200, Prior.Source.START_KCAL));
+        // Set by hand, it's worked out from no weight at all.
+        assertThat(start).isEqualTo(new Prior(2200, Prior.Source.START_KCAL, null));
 
         Prior scaled = Prior.on(ON, 100.0, profile, TestParams.with("bmr.priorFactor", 1.2));
         assertThat(scaled.kcal()).isCloseTo(1930 * 1.2, within(1e-9));
         assertThat(scaled.source()).isEqualTo(Prior.Source.MIFFLIN_ST_JEOR);
+        // A bare weight is the trend's; one read from weigh-ins says which.
+        assertThat(scaled.weight()).isEqualTo(new Prior.Weight(100.0, null, null));
+        assertThat(scaled.weight().fromWeighIns()).isFalse();
+        Prior.Weight week = new Prior.Weight(100.0, ON.minusDays(6), ON);
+        assertThat(Prior.on(ON, week, profile, TestParams.defaults()).weight()).isEqualTo(week);
+        assertThat(week.fromWeighIns()).isTrue();
 
         assertThat(Prior.on(ON, 100.0, BodyProfile.UNKNOWN, TestParams.defaults()))
                 .isNull();

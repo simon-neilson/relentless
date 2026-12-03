@@ -308,11 +308,14 @@ class EnergyModelTest {
         assertThat(point.weighIns()).isEqualTo(10);
         assertThat(point.weightChange()).isCloseTo(0, within(1e-9));
         assertThat(point.observed()).isCloseTo(2000, within(1e-9));
-        // Days 18 to 20 still saw the old 90, and read 5 kg gained in under three weeks: a sum too
-        // far out to be right, which hardly counted. The figure never left the neighbourhood.
-        assertThat(timeline.on(day(19)).bmr().held()).isTrue();
+        // Days 18 to 20 still had the old 90 in reach. It's 5 kg from the next weigh-in, further than
+        // a body goes in 18 days, so it's never read as a gain: day 18 has no two weigh-ins to read
+        // a change along, and from day 19 the line runs through the 95s alone.
+        assertThat(timeline.on(day(18)).bmr().gap()).isEqualTo(BmrPoint.Gap.JUMP);
+        assertThat(timeline.on(day(19)).bmr().held()).isFalse();
+        assertThat(timeline.on(day(19)).bmr().weightChange()).isCloseTo(0, within(1e-9));
         for (int n = 18; n <= 27; n++) {
-            assertThat(timeline.on(day(n)).bmr().estimate()).as("day %s", n).isCloseTo(2000, within(160.0));
+            assertThat(timeline.on(day(n)).bmr().estimate()).as("day %s", n).isCloseTo(2000, within(1.0));
         }
     }
 

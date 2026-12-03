@@ -33,31 +33,34 @@ class FakeStats {
     {
       'key': 'bmr.windowDays',
       'name': 'Days it looks back',
-      'value': 21,
+      'value': 28,
       'current': 7,
       'reason':
-          'Over 7 days your weigh-ins put it at 1,946, give or take 810. '
-          'Over 21 days that narrows to give or take 290.',
-      'figureNow': 1812,
-      'figureWith': 1740,
+          'Looking back 7 days, your weigh-ins and logged days put it at '
+          '2,193 on their own, give or take 760. Looking back 28 days, that '
+          'narrows to give or take 170.',
+      'figureNow': 1902,
+      'figureWith': 1998,
     },
   ];
 
   /// Whose resting burn the sheet shows: one of [RestingBurnPeople]. By
-  /// default someone with an old weigh-in and then four this week, who has
-  /// set resting burn to look back over 7 days.
-  String restingBurnPerson =
-      "an old weigh-in, then this week's, looking back a week";
+  /// default someone a month in who has set resting burn to look back over
+  /// 7 days, so the sheet has a setting to suggest.
+  String restingBurnPerson = 'a month in, looking back a week';
 
-  /// The same person looking back over 21 days, for the settings preview.
-  static const _restingBurnLookingBackFurther =
-      "an old weigh-in, then this week's";
+  /// The same person looking back over 28 days, for the settings preview.
+  static const _restingBurnLookingBackFurther = 'a month in';
+
+  /// Changes the person's explanation before it's sent, for a case none of
+  /// the made-up people show.
+  void Function(Map<String, Object?> explanation)? changeRestingBurn;
 
   /// Suggestions put off with Not now, by setting.
   final dismissedSuggestions = <String>{};
 
   /// A figure worked out with and without a change (FR-ENG-02), made up. For
-  /// resting burn, the change is looking back over 21 days.
+  /// resting burn, the change is looking back over 28 days.
   Map<String, Object?> figurePreview(String figure) {
     final now = explanation(figure);
     final proposed = figure == 'bmr.estimate'
@@ -253,6 +256,7 @@ class FakeStats {
         'waistChange': _round(waists.last - waists.first),
         'bmr': shown.last['bmr'],
         'balanceSmoothed': shown.last['balanceSmoothed'],
+        'bmrNote': 'Rough estimate',
       },
       'coverage': {'intake': 0.71, 'weight': 0.8, 'waist': 0.14},
       'paramsHash': '5f1c0e9a7d2b4c61',
@@ -262,9 +266,12 @@ class FakeStats {
 
   /// Show the working for a figure on the chart's last day. Resting burn's
   /// is one of the server's made-up people, exactly as it sends them.
-  Map<String, Object?> explanation(String figure) => figure == 'bmr.estimate'
-      ? RestingBurnPeople.explanation(restingBurnPerson)
-      : _explanation(figure);
+  Map<String, Object?> explanation(String figure) {
+    if (figure != 'bmr.estimate') return _explanation(figure);
+    final explanation = RestingBurnPeople.explanation(restingBurnPerson);
+    changeRestingBurn?.call(explanation);
+    return explanation;
+  }
 
   Map<String, Object?> _explanation(String figure) => {
     'figure': figure,

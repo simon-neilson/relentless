@@ -299,13 +299,11 @@ void main() {
             task: 'working_ask',
             question: 'What would make it steadier?',
             body:
-                'It looks back only 7 days {{stat:s1}}, and 4 weigh-ins over 6 '
-                "days can't pin a weight change: a day's swing is as big as "
-                'the change itself. Looking back 3 weeks would bring in more '
-                'weigh-ins and narrow it.\n\n'
-                "> It can't tell water from fat, so a few days of weigh-ins "
-                'can read high or low.\n\n'
-                '{{preview:bmr.windowDays=21|Days it looks back|7}}',
+                'Looking back further would. It looks back only 7 days '
+                "{{stat:s1}}, and over a week your weigh-ins can't pin a "
+                'weight change, so it learns slowly.\n\n'
+                '> Set it to look back 28 days, the usual.\n\n'
+                '{{preview:bmr.windowDays=28|Days it looks back|7}}',
           ),
         ),
       ]);

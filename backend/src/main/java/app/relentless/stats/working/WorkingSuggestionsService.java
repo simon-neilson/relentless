@@ -17,6 +17,7 @@ import app.relentless.settings.SettingsCatalog;
 import app.relentless.stats.ExplainApi.Explanation;
 import app.relentless.stats.Explainer;
 import app.relentless.stats.Metrics;
+import app.relentless.stats.RestingBurnForCoach;
 import app.relentless.stats.Snapshot;
 import app.relentless.stats.SnapshotLoader;
 import app.relentless.stats.calc.FigurePreviews;
@@ -396,10 +397,10 @@ public class WorkingSuggestionsService {
                     .append(definition.description())
                     .append('\n');
         }
+        // Resting burn is read as its sheet reads; the rest as their working.
+        Object working = explanation.bmr() == null ? explanation : RestingBurnForCoach.sheet(explanation);
         text.append("</settings>\n\n<working>\n")
-                .append(json.writeValueAsString(explanation)
-                        .replace("<", "&lt;")
-                        .replace(">", "&gt;"))
+                .append(json.writeValueAsString(working).replace("<", "&lt;").replace(">", "&gt;"))
                 .append("\n</working>");
         return text.toString();
     }

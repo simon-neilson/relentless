@@ -83,7 +83,7 @@ class WorkingSuggestionsIntegrationTest extends IntegrationTest {
         String sent = claude.requests().get(0).messages().get(0).content().toString();
         assertThat(sent)
                 .contains("how your weight changed between your weigh-ins")
-                .contains("Your smoothed weight, a slow average that can sit behind your weigh-ins")
+                .contains("Your weight trend, an average that can sit behind your weigh-ins")
                 .contains("bmr.weighInSwingPct (How much a weigh-in swings from day to day)")
                 .doesNotContain("bmr.smoothingBeta", "bmr.minCoverage", "bmr.weightReconstructed");
     }

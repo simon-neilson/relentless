@@ -144,7 +144,8 @@ function PreviewBody({
     preview.figure === 'bmr.estimate' && preview.now != null && preview.proposed != null
       ? nearest(preview.proposed) - nearest(preview.now)
       : null;
-  const b = preview.workingProposed?.bmr;
+  // Resting burn's one equation, redone with the change.
+  const equation = preview.workingProposed?.bmr?.equation;
   return (
     <div className={styles.picture}>
       <section className={styles.section}>
@@ -161,10 +162,11 @@ function PreviewBody({
             <span className="muted caption">{unit}</span>
           </div>
         </div>
-        {b?.observed != null && (
+        {equation?.resting != null && (
           <p className="muted caption">
-            Redone: eaten {whole(b.meanIntake)} − (resting {whole(b.observed)} + active {whole(b.meanActive)})
-            = weight change {signed(b.impliedBalance, 0)}, a day
+            {equation.heading}: eaten {whole(equation.eaten)} − ({equation.restingLabel ?? 'resting'}{' '}
+            {whole(equation.resting)} + active {whole(equation.active)}) = weight change{' '}
+            {signed(equation.weightChange, 0)}, kcal a day
           </p>
         )}
         {left != null && Math.abs(left) >= 1 && (

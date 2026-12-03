@@ -20,6 +20,11 @@ record RestingBurnPeople(String id, String who, RestingBurnCases data, int daysA
         return data.explain(daysAgo);
     }
 
+    /** The few words under their figure on Today and Trends; null with none. */
+    String note() {
+        return data.note(daysAgo);
+    }
+
     static RestingBurnPeople named(String id) {
         return all().stream()
                 .filter(person -> person.id().equals(id))
@@ -35,7 +40,7 @@ record RestingBurnPeople(String id, String who, RestingBurnCases data, int daysA
                 today(
                         "an old weigh-in, then this week's",
                         "I weighed in three weeks ago, then nothing until this week, when I've weighed in four times and"
-                                + " logged my food. The app filled in the days in between for me. My smoothed weight still"
+                                + " logged my food. The app filled in the days in between for me. My weight trend still"
                                 + " shows about what I weighed three weeks ago.",
                         stale()),
                 today(
@@ -173,6 +178,23 @@ record RestingBurnPeople(String id, String who, RestingBurnCases data, int daysA
                                 .openToday(400, 100)
                                 .weighIns(14, 0, 96.0, 93.2)),
                 today(
+                        "a first week with the scale climbing",
+                        "I started a week ago. I log everything and weigh in every morning, and the scale has gone up"
+                                + " nearly 2 kg.",
+                        someone()
+                                .withProfile()
+                                .logged(6, 1, 2400, 600)
+                                .openToday(600, 100)
+                                .weighIns(6, 0, 90.5, 92.2)),
+                today(
+                        "a month in",
+                        "I've logged and weighed in daily for a month.",
+                        someone()
+                                .withProfile()
+                                .logged(30, 1, 2400, 400)
+                                .openToday(500, 50)
+                                .weighIns(30, 0, 84.0, 83.4)),
+                today(
                         "a month in, looking back a week",
                         "I've logged and weighed in daily for a month. I've set resting burn to look back over 7 days.",
                         someone()
@@ -246,7 +268,7 @@ record RestingBurnPeople(String id, String who, RestingBurnCases data, int daysA
                 .weighIns(60, last, 90.5, end);
     }
 
-    /** An old weigh-in still holding the smoothed weight down, days filled in later, then a few real ones. */
+    /** An old weigh-in still holding the weight trend down, days filled in later, then a few real ones. */
     private static RestingBurnCases stale() {
         return someone()
                 .withProfile()

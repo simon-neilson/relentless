@@ -290,10 +290,11 @@ class _WorkingPreviewScreenState extends ConsumerState<WorkingPreviewScreen> {
                 ),
               ],
             ),
-            if (f.workingProposed?.bmr?.observed != null) ...[
+            if (f.workingProposed?.bmr?.equation case final equation?
+                when equation.resting != null) ...[
               const SizedBox(height: TokenSpace.s10),
               Text(
-                _equation(l10n, f.workingProposed!.bmr!),
+                _equation(l10n, equation),
                 style: TokenText.bodyS.copyWith(color: TokenColors.textMuted),
               ),
             ],
@@ -383,12 +384,17 @@ class _WorkingPreviewScreenState extends ConsumerState<WorkingPreviewScreen> {
     ];
   }
 
-  String _equation(AppLocalizations l10n, ExplanationBmr b) =>
+  /// The equation redone with the change, as the sheet words it: the days it's
+  /// an average of, and resting named for those days so it isn't taken for
+  /// the figure above.
+  String _equation(AppLocalizations l10n, BmrEquation e) =>
       l10n.workingPreviewEquation(
-        StatsFormat.whole(b.meanIntake),
-        StatsFormat.whole(b.observed),
-        StatsFormat.whole(b.meanActive),
-        StatsFormat.change(b.impliedBalance, places: 0),
+        e.heading ?? '',
+        StatsFormat.whole(e.eaten),
+        e.restingLabel ?? l10n.workingTermResting,
+        StatsFormat.whole(e.resting),
+        StatsFormat.whole(e.active),
+        StatsFormat.change(e.weightChange, places: 0),
       );
 
   String? _moveLabel(AppLocalizations l10n, String? key) => switch (key) {

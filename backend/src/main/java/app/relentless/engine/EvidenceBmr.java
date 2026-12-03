@@ -4,11 +4,13 @@ import app.relentless.engine.BmrPoint.Confidence;
 import app.relentless.engine.BmrPoint.FastChange;
 import app.relentless.engine.BmrPoint.Gap;
 import app.relentless.engine.BmrPoint.Plausibility;
+import app.relentless.engine.BmrPoint.Segment;
 import app.relentless.engine.BmrPoint.TrendCheck;
 import app.relentless.engine.BmrPoint.WeightSource;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.NavigableMap;
@@ -27,20 +29,24 @@ import java.util.TreeMap;
  * For the N = {@code bmr.windowDays} days ending on day d:
  *
  * <pre>
- * weigh-ins   the measured weigh-ins in those days, one a day; with only one, the one before it too
- * slope       the least-squares line through them, kg a day, from the first (day a) to the last (b)
- * Ī, Ā        weighted mean intake and active kcal over the days a … b − 1 logged at the time
+ * weigh-ins   the measured weigh-ins in those days, one a day; with only one, the one before it too;
+ *             kept to the stretches that were logged, and split into runs at any jump (below)
+ * slope       the least-squares line through them, kg a day: one slope, each run at its own level
+ * days        the days the runs cover, L = Σ L_k, each run from its first weigh-in to its last
+ * Ī, Ā        weighted mean intake and active kcal over those days logged at the time
  * sum         Ī − Ā − ρ · slope                                   ρ = bmr.kcalPerKg
  * ± of sum    s = √(s_w² + s_d² + s_f²), from the three things that can put a sum out:
- *   s_w       ρ · √2 · σ ÷ (b − a)             σ = bmr.weighInSwingPct % of the weigh-ins' mean
- *   s_d       δ · √(1 ÷ Σw − 1 ÷ (b − a))      δ = bmr.daySwingPct % of B(d−1); Σw the days logged
- *   s_f       ρ · beyond ÷ (b − a)             beyond = max(0, |change| − fastest), fastest =
+ *   s_w       ρ · √2 · σ ÷ √(Σ L_k²)           σ = bmr.weighInSwingPct % of the weigh-ins' mean;
+ *                                              with one run, ÷ L
+ *   s_d       δ · √(1 ÷ Σw − 1 ÷ L)            δ = bmr.daySwingPct % of B(d−1); Σw the days logged
+ *   s_f       ρ · beyond ÷ L                   beyond = max(0, |change| − fastest), fastest =
  *                                              bmr.fastestChangePct % of the weigh-ins' mean a week:
  *                                              the most over this look-back and those just before
- * R           s² · (b − a)
+ * R           s² · L ÷ fresh                   fresh = the period's days that weren't in the period
+ *                                              of the sum before
  * P⁻          min(τ², P(d−1) + q²)             τ = bmr.startSpreadPct % of the starting figure,
  *                                              q² = bmr.driftPerWeek² ÷ 7
- * K           P⁻ ÷ (P⁻ + R), cut when the sum is too far out to be right (below)
+ * K           P⁻ ÷ (P⁻ + R), cut when the sum is too far out to be right (below); 0 when fresh = 0
  * B(d)        B(d−1) + K · (sum − B(d−1))
  * P(d)        (1 − K) · P⁻
  * </pre>
@@ -80,17 +86,49 @@ import java.util.TreeMap;
  *       smoothed weight, which can still be catching up with them (§5.2). Only days logged at the
  *       time count: intake filled in later is left out ({@link DayInput#evidenceWeight}), and so are
  *       weigh-ins filled in later.
+ *   <li><b>The change is set against the days that were logged.</b> The weigh-ins used run from the
+ *       last one on or before the first day that counts to the first one after the last ({@link
+ *       #loggedStretches}). A weight change measured over three weeks isn't set against one week of
+ *       logged eating: people often start logging as they change what they eat, so the weeks before
+ *       weren't like the week logged.
+ *   <li><b>A few days not logged are stood in for; a long run isn't.</b> Days not logged between
+ *       logged ones are taken to be like them, which s_d allows for, in runs of up to {@value
+ *       #STAND_IN_DAYS}. A longer run splits the logged days into stretches, each read between its
+ *       own weigh-ins, and the run between them is left out: people stop logging when what they eat
+ *       changes, so nothing says a fortnight that wasn't logged was like the week that was. (Someone
+ *       back after two months, a little heavier, would otherwise have the one day they logged stand
+ *       for seventy, and their weight gain read as a lower resting burn.) Before the first logged
+ *       day and after the last there are logged days on one side only, so half as many are stood in
+ *       for there. When the weigh-ins are too far from the logged days for that, there's no sum.
+ *   <li><b>A jump no body makes isn't a weight change.</b> Two weigh-ins in a row further apart
+ *       than {@value #STRAY_SWINGS} swings (σ) and a fast real change over the days between ({@link
+ *       #jump}) split the weigh-ins into runs: another scale, a different time of day, a figure
+ *       typed wrong. The line has one slope and sits at each run's own level, so the change is read
+ *       along the runs and never across the jump. A lone weigh-in after a jump waits for the next
+ *       one: if that comes back it was a stray, and if it stays the two make a run.
  *   <li><b>Two weigh-ins make a change.</b> With one weigh-in in the window, the one before it is
- *       used too, and the period runs from it. With none in the window, or one in all, there's no
- *       sum.
+ *       used too, and the period runs from it. With none in the window, one in all, or none within
+ *       reach of another, there's no sum.
  *   <li><b>With no sum the figure holds</b> where it is; nothing pulls it back to the starting
  *       figure. Until a sum has counted, the figure is the starting figure.
+ *   <li><b>The starting figure reads the weigh-ins too.</b> Worked out from a profile, it needs a
+ *       weight, and that's the middle of the latest week of weigh-ins ({@link #startingWeight}),
+ *       never the smoothed weight while there are weigh-ins to read.
  *   <li><b>With no starting figure</b> there's nothing to weigh a sum against, so the first sum
  *       pinned to within {@value #FIRST_SUM_SHARE} of itself becomes the figure: a week and a half
  *       or so between the first and last weigh-in, with every day logged. Until then there's none:
  *       a first few days' sum can be thousands of kcal out.
- *   <li><b>Days share data.</b> Each day's sum shares all but a day of its period with the day
- *       before's, so its weight is divided by the period's days (the b − a in R).
+ *   <li><b>A sum counts by the days it adds.</b> Each day's sum shares all but a day of its period
+ *       with the day before's, so it counts as one part in L (the L ÷ fresh in R). A first weigh-in
+ *       after a week brings seven days at once, and a period that hasn't moved since the last sum
+ *       says nothing new, so the figure moves only on a day that brings something. That holds in a
+ *       person's first weeks too, when each day's sum is yesterday's and a day more and could take
+ *       its place at full weight. Tried against simulated people, that made a steady person's
+ *       figure no nearer the truth (164 kcal out in the first month against 172, and 43 against 41
+ *       later), moved it three times as far from one day to the next, and left someone with a
+ *       monthly cycle carrying one sum's water for months (97 out later against 72, and out by
+ *       1.2 times its ± where this is inside it). Many sums that each count for a little are
+ *       steadier than one that counts for a lot.
  *   <li><b>A sum far out counts for less</b> ({@code bmr.holdToBand}): further than {@value
  *       #FADE_SDS} standard deviations from the figure, taking the figure's ± and the weigh-ins'
  *       (s_w) together, its share K is cut by (that distance ÷ how far out it is)², so the further
@@ -104,10 +142,16 @@ import java.util.TreeMap;
  *   <li><b>So is a stray.</b> A weigh-in above both the one before it and the one after, or below
  *       both, by more than {@value #STRAY_SWINGS} swings (σ) and a fast real change over the days
  *       between ({@code bmr.fastestChangePct} of the weight a week) is out of line with its
- *       neighbours: two digits swapped, another scale, a weigh-in dressed. One such point at an end
- *       of the line would tilt it for as long as it's in the days looked back over. The latest
- *       weigh-in can't be judged until there's one after it, so a real change, which the weigh-ins
- *       after it share, always stays in.
+ *       neighbours: two digits swapped, another scale, a weigh-in dressed.
+ *   <li><b>How sure the figure is.</b> A starting figure until a person's weigh-ins and logged days
+ *       have told it something: until its ± is under {@value #STARTING_SHARE} of the starting
+ *       figure's own, or they've moved it more than a third of that ± from the starting figure.
+ *       Then an early read; and firm at two thirds of the starting figure's ± or less.
+ *   <li><b>Whose figure it is, and when it was last checked.</b> Once it has been an early read
+ *       or firm it's the person's own ({@code established}), and stays so: after a long gap its ±
+ *       is back to a starting figure's, but it's where their data left it, not a standard estimate.
+ *       The last weigh-in of the latest sum that counted is the day it was last checked against
+ *       their data, so a figure nothing has moved for a while can say since when.
  *   <li>Readings are compared only within one definition group (FR-MEAS-05): the latest one's.
  * </ul>
  */
@@ -131,6 +175,18 @@ public final class EvidenceBmr implements BmrMethod {
      */
     public static final double FIRST_SUM_SHARE = 0.25;
 
+    /**
+     * The figure is an early read once its ± is under this share of the starting figure's. Above it,
+     * the sums that have counted have told it next to nothing, and it's still a starting figure.
+     */
+    static final double STARTING_SHARE = 0.95;
+
+    /**
+     * And while it sits within this share of the starting figure's ± of the starting figure itself.
+     * Further than that (about 5% of the figure), the data has moved it, however loosely it's pinned.
+     */
+    static final double STARTING_REACH = 1.0 / 3;
+
     /** The figure is firm once its ± is this share of the starting figure's, or less. */
     static final double FIRM_SHARE = 2.0 / 3;
 
@@ -142,6 +198,21 @@ public final class EvidenceBmr implements BmrMethod {
      * ({@link #fastChange}).
      */
     public static final int HELD_SPAN_DAYS = 7;
+
+    /**
+     * Days not logged are stood in for by the logged days around them in runs of up to this many
+     * between two logged days, and half as many before the first or after the last, which have
+     * logged days on one side only. A week takes in a weekend away or a few days missed; a longer
+     * run is more often a holiday, an illness or a diet dropped, and wasn't eaten like the days
+     * either side.
+     */
+    public static final int STAND_IN_DAYS = 7;
+
+    /**
+     * The starting figure's weight is the middle of the weigh-ins from this many days, up to the
+     * latest one: a week's worth steadies it against one day's water, and is still the weight now.
+     */
+    public static final int WEIGHT_DAYS = 7;
 
     /** Weigh-ins it takes to say the smoothed weight sits away from them. */
     static final int TREND_CHECK_READINGS = 3;
@@ -179,13 +250,15 @@ public final class EvidenceBmr implements BmrMethod {
         NavigableMap<LocalDate, BmrPoint> points = new TreeMap<>();
         State state = State.NOTHING;
         for (LocalDate day = inputs.from(); !day.isAfter(inputs.to()); day = day.plusDays(1)) {
-            Prior prior = Prior.on(day, inputs.priorWeight(day), inputs.profile(), params);
-            BmrPoint point = pointOn(day, prior, state, inputs, params);
+            BmrPoint point = pointOn(day, state, inputs, params);
             points.put(day, point);
             state = new State(
                     point.estimate(),
                     point.estimateSd() == null ? 0 : point.estimateSd() * point.estimateSd(),
-                    point.confidence() != null && point.confidence() != Confidence.STARTING);
+                    state.learned() || point.lambda() > 0,
+                    point.established(),
+                    point.observed() == null ? state.period() : point.segments(),
+                    point.checked());
         }
         return points;
     }
@@ -270,6 +343,36 @@ public final class EvidenceBmr implements BmrMethod {
     }
 
     /**
+     * The weight the starting figure is worked out from on {@code day}, kg, or null with none: the
+     * middle (the median) of the weigh-ins the day reads from the {@value #WEIGHT_DAYS} days up to
+     * the latest of them. Actuals first, here too: the weight trend can sit a kilo or more from the
+     * weigh-ins after a gap or a quick change, and it takes a figure typed wrong at its word, so a
+     * starting figure worked out from it would move by something nobody weighed.
+     *
+     * <p>A latest weigh-in further from the one before it than a body goes in the days between
+     * ({@link #jump}) waits for the next one, as it does for the line. With no weigh-in in the days
+     * looked back over there's nothing newer to read, and the weight trend, which holds where the
+     * last weigh-ins left it, stands in.
+     *
+     * @param used the weigh-ins the day reads ({@link #weighIns}), oldest first
+     */
+    static Prior.Weight startingWeight(BmrInputs inputs, List<Reading> used, LocalDate day, EngineParams params) {
+        if (used.isEmpty()) {
+            return Prior.Weight.ofTrend(inputs.priorWeight(day));
+        }
+        List<Reading> counted = used;
+        if (used.size() >= 2 && jump(used.get(used.size() - 2), used.getLast(), params)) {
+            counted = used.subList(0, used.size() - 1);
+        }
+        LocalDate from = counted.getLast().date().minusDays(WEIGHT_DAYS - 1L);
+        List<Reading> latest = counted.stream()
+                .filter(reading -> !reading.date().isBefore(from))
+                .toList();
+        return new Prior.Weight(
+                median(latest), latest.getFirst().date(), latest.getLast().date());
+    }
+
+    /**
      * The reading as a stray, or null when it isn't one: above both the weigh-in before it and the
      * one after, or below both, by more than {@link #STRAY_SWINGS} swings and what a fast real change
      * could add over the days between. With no weigh-in on one side there's nothing to judge it by.
@@ -313,17 +416,31 @@ public final class EvidenceBmr implements BmrMethod {
      * @param estimate the figure, or null before there's one
      * @param variance P, the square of its ±
      * @param learned whether any sum has counted yet
+     * @param established whether the figure has ever been an early read or firm
+     * @param period the days the last sum covered, as its line's segments
+     * @param checked the last weigh-in of the latest sum that counted, or null
      */
-    private record State(Double estimate, double variance, boolean learned) {
-        static final State NOTHING = new State(null, 0, false);
+    private record State(
+            Double estimate,
+            double variance,
+            boolean learned,
+            boolean established,
+            List<Segment> period,
+            LocalDate checked) {
+        static final State NOTHING = new State(null, 0, false, false, List.of(), null);
     }
 
-    private static BmrPoint pointOn(LocalDate day, Prior prior, State before, BmrInputs inputs, EngineParams params) {
+    private static BmrPoint pointOn(LocalDate day, State before, BmrInputs inputs, EngineParams params) {
         int n = params.bmrWindowDays();
         LocalDate windowFrom = day.minusDays(n - 1L);
-        Line line = Line.over(inputs, windowFrom, day, params);
-        Means means = line == null ? Means.NONE : Means.over(inputs, line.from(), line.to(), params);
-        Gap gap = gap(inputs, windowFrom, day, line, means);
+        List<Reading> used =
+                weighIns(inputs.measured(), windowFrom, day, params).used();
+        Prior prior = Prior.on(day, startingWeight(inputs, used, day, params), inputs.profile(), params);
+        Line line = Line.over(inputs, used, day, params);
+        Means means = line == null || !line.logged()
+                ? Means.NONE
+                : Means.over(inputs, line.fit().segments(), params);
+        Gap gap = gap(used, line, means);
 
         Double implied = line == null ? null : params.bmrKcalPerKg() * line.slope();
         Double observed = gap == Gap.NONE ? Double.valueOf(means.intake() - means.active() - implied) : null;
@@ -351,6 +468,7 @@ public final class EvidenceBmr implements BmrMethod {
         Double estimate = previous;
         boolean learned = before.learned();
         boolean held = false;
+        int fresh = line == null ? 0 : freshDays(line.fit().segments(), before.period());
         if (observed != null && previous == null) {
             // Nothing to weigh it against: the first sum pinned tightly enough stands as the figure.
             // A looser one waits, since it could be thousands of kcal out.
@@ -361,9 +479,9 @@ public final class EvidenceBmr implements BmrMethod {
                 learned = true;
             }
         } else if (observed != null) {
-            // Each day's sum shares all but a day of its period with the day before's.
-            double noise = square(observedSd) * line.days();
-            gain = variance / (variance + noise);
+            // A sum counts by the days it adds to the one before's: a day's sum shares all but a
+            // day of its period with yesterday's, and one that adds no day says nothing new.
+            gain = fresh == 0 ? 0 : variance / (variance + square(observedSd) * line.days() / fresh);
             double away = Math.abs(observed - previous);
             double usual = Math.sqrt(variance + square(weighInsSd));
             if (params.bmrHoldToBand() && away > FADE_SDS * usual) {
@@ -374,12 +492,13 @@ public final class EvidenceBmr implements BmrMethod {
             }
             estimate = previous + gain * (observed - previous);
             variance = (1 - gain) * variance;
-            learned = true;
+            learned = learned || gain > 0;
         }
 
         Double bandLow = prior == null ? null : prior.kcal() * params.bmrBandLow();
         Double bandHigh = prior == null ? null : prior.kcal() * params.bmrBandHigh();
         Double estimateSd = estimate == null ? null : Double.valueOf(Math.sqrt(variance));
+        Confidence confidence = confidence(estimate, estimateSd, learned, prior, params);
         return new BmrPoint(
                 day,
                 windowFrom,
@@ -387,6 +506,8 @@ public final class EvidenceBmr implements BmrMethod {
                 line == null ? null : line.from(),
                 line == null ? null : line.to(),
                 line == null ? null : line.days(),
+                fresh,
+                line == null ? List.of() : line.fit().segments(),
                 means.daysUsed(),
                 means.weightSum(),
                 means.coverage(),
@@ -398,7 +519,7 @@ public final class EvidenceBmr implements BmrMethod {
                 line == null ? null : line.swing(),
                 line == null ? null : line.start(),
                 line == null ? null : line.end(),
-                line == null ? null : line.end() - line.start(),
+                line == null ? null : line.fit().change(),
                 line == null ? null : line.fit().fastChange(params).fastest(),
                 fast,
                 implied,
@@ -416,7 +537,9 @@ public final class EvidenceBmr implements BmrMethod {
                 previous,
                 estimate,
                 estimateSd,
-                confidence(estimate, estimateSd, learned, prior, params),
+                confidence,
+                before.established() || confidence == Confidence.EARLY || confidence == Confidence.FIRM,
+                gain > 0 ? line.to() : before.checked(),
                 line == null ? null : line.trend(),
                 bandLow,
                 bandHigh,
@@ -424,20 +547,25 @@ public final class EvidenceBmr implements BmrMethod {
     }
 
     /**
-     * The straight line through a period's weigh-ins.
+     * The line through a period's weigh-ins: one straight stretch for each run of them, all with one
+     * slope.
      *
-     * @param from the first weigh-in's day, a
-     * @param to the last one's, b
-     * @param days b − a
+     * @param from the first weigh-in on it, day a
+     * @param to the last one, b
+     * @param days the days its stretches cover: b − a, less any jump between runs
      * @param readings how many weigh-ins it's through
      * @param slope kg a day
      * @param slopeSd how far out the slope may be, one standard deviation, kg a day: the change
-     *     between two weigh-ins, √2 · σ, over the days between the first and last
+     *     between two weigh-ins, √2 · σ, over the days between a stretch's first and last
      * @param swing σ, how far one weigh-in usually sits from the weight it measures, kg
      * @param start the line at a, kg
      * @param end the line at b, kg
      * @param fit the least-squares fit it's drawn from
      * @param trend how the smoothed weight compares with these weigh-ins
+     * @param logged whether it runs along stretches that were logged, so there's eating to set its
+     *     change against. When no such stretch could be found it's drawn through all the weigh-ins,
+     *     so the weight change can still be seen, and there's no sum
+     * @param anyLogged whether any day between the first weigh-in and the last was logged at the time
      */
     private record Line(
             LocalDate from,
@@ -450,40 +578,57 @@ public final class EvidenceBmr implements BmrMethod {
             double start,
             double end,
             Fit fit,
-            TrendCheck trend) {
+            TrendCheck trend,
+            boolean logged,
+            boolean anyLogged) {
 
-        /** The line for the window ending on {@code day}, or null with fewer than two weigh-ins to draw it through. */
-        static Line over(BmrInputs inputs, LocalDate windowFrom, LocalDate day, EngineParams params) {
-            List<Reading> used =
-                    weighIns(inputs.measured(), windowFrom, day, params).used();
+        /**
+         * The line for the day's weigh-ins, or null when no run of them has two to draw it through.
+         *
+         * @param used the weigh-ins the day reads ({@link EvidenceBmr#weighIns})
+         */
+        static Line over(BmrInputs inputs, List<Reading> used, LocalDate day, EngineParams params) {
             if (used.size() < 2) {
                 return null;
             }
-            Fit fit = Fit.through(used);
+            Stretches stretches = loggedStretches(used, inputs.days(), params);
+            List<List<Reading>> runs = stretches.runs(params);
+            if (runs.isEmpty()) {
+                return null;
+            }
+            Fit fit = Fit.through(runs);
             double swing = Math.abs(fit.meanW()) * params.bmrWeighInSwingPct() / 100;
+            List<Reading> onLine = runs.stream().flatMap(List::stream).toList();
             return new Line(
                     fit.from(),
                     fit.to(),
                     fit.days(),
-                    used.size(),
+                    onLine.size(),
                     fit.slope(),
-                    Math.sqrt(2) * swing / fit.days(),
+                    Math.sqrt(2) * swing / fit.reach(),
                     swing,
-                    fit.start(),
-                    fit.end(),
+                    fit.segments().getFirst().start(),
+                    fit.segments().getLast().end(),
                     fit,
-                    trendCheck(inputs, used, day, swing));
+                    trendCheck(inputs, onLine, fit.segments(), day, swing),
+                    !stretches.logged().isEmpty(),
+                    stretches.anyLogged());
         }
 
         /**
          * Whether the smoothed weight sits away from these weigh-ins: every one of them on the same
-         * side of it, each by more than a weigh-in's usual swing.
+         * side of it, each by more than a weigh-in's usual swing. Its change is taken along the same
+         * stretches as theirs.
          */
-        private static TrendCheck trendCheck(BmrInputs inputs, List<Reading> used, LocalDate day, double swing) {
+        private static TrendCheck trendCheck(
+                BmrInputs inputs, List<Reading> used, List<Segment> segments, LocalDate day, double swing) {
             Double now = inputs.trend().get(day);
-            Double first = inputs.trend().get(used.getFirst().date());
-            Double last = inputs.trend().get(used.getLast().date());
-            Double change = first == null || last == null ? null : Double.valueOf(last - first);
+            Double change = 0.0;
+            for (Segment segment : segments) {
+                Double first = inputs.trend().get(segment.from());
+                Double last = inputs.trend().get(segment.to());
+                change = change == null || first == null || last == null ? null : Double.valueOf(change + last - first);
+            }
             double sum = 0;
             int above = 0;
             int below = 0;
@@ -511,49 +656,289 @@ public final class EvidenceBmr implements BmrMethod {
     }
 
     /**
-     * The least-squares line through some weigh-ins, two or more on different days.
+     * The weigh-ins around the days that count, as the stretches a weight change can be set against.
      *
-     * @param from the first one's day
-     * @param to the last one's
-     * @param days the days between them
-     * @param meanW their mean, kg
-     * @param slope kg a day
-     * @param start the line on the first day, kg
+     * <p>The days logged at the time, between the first weigh-in and the last, are taken in runs with
+     * no more than {@link #STAND_IN_DAYS} days not logged between one and the next. Each run's
+     * stretch is the weigh-ins from the last one on or before its first day to the first one after
+     * its last: a weight change is set only against days that were logged, so it isn't stretched
+     * back over the weeks of weigh-ins before someone starts logging what they eat, on past the last
+     * day they did, or across a fortnight they didn't. When the nearest weigh-in is more than half
+     * {@code STAND_IN_DAYS} from the logged days, the stretch starts or ends at the next one in, and
+     * with no two weigh-ins that close around logged days the run has no stretch.
+     *
+     * @param logged the stretches, oldest first, each two weigh-ins or more
+     * @param all every weigh-in the day reads
+     * @param anyLogged whether any day between the first weigh-in and the last counts
      */
-    private record Fit(LocalDate from, LocalDate to, int days, double meanW, double slope, double start) {
+    private record Stretches(List<List<Reading>> logged, List<Reading> all, boolean anyLogged) {
 
-        static Fit through(List<Reading> used) {
-            LocalDate from = used.getFirst().date();
-            LocalDate to = used.getLast().date();
-            int count = used.size();
-            double meanT = 0;
-            double meanW = 0;
-            for (Reading reading : used) {
-                meanT += ChronoUnit.DAYS.between(from, reading.date());
-                meanW += reading.value();
+        /**
+         * The runs the line goes through: those of the logged stretches, or with none, of all the
+         * weigh-ins, so the weight change can still be seen when there's nothing to set it against.
+         */
+        List<List<Reading>> runs(EngineParams params) {
+            if (logged.isEmpty()) {
+                return EvidenceBmr.runs(all, params);
             }
-            meanT /= count;
-            meanW /= count;
+            List<List<Reading>> runs = new ArrayList<>();
+            for (List<Reading> stretch : logged) {
+                runs.addAll(EvidenceBmr.runs(stretch, params));
+            }
+            return runs;
+        }
+    }
+
+    private static Stretches loggedStretches(
+            List<Reading> used, NavigableMap<LocalDate, DayInput> days, EngineParams params) {
+        List<LocalDate> counted = new ArrayList<>();
+        for (DayInput input : days.subMap(
+                        used.getFirst().date(), true, used.getLast().date(), false)
+                .values()) {
+            if (input.evidenceWeight(params) > 0) {
+                counted.add(input.date());
+            }
+        }
+        List<List<Reading>> stretches = new ArrayList<>();
+        int first = 0;
+        for (int i = 1; i <= counted.size(); i++) {
+            boolean ends = i == counted.size()
+                    || ChronoUnit.DAYS.between(counted.get(i - 1), counted.get(i)) - 1 > STAND_IN_DAYS;
+            if (ends) {
+                List<Reading> stretch = stretch(used, counted.subList(first, i));
+                if (!stretch.isEmpty()) {
+                    stretches.add(stretch);
+                }
+                first = i;
+            }
+        }
+        return new Stretches(stretches, used, !counted.isEmpty());
+    }
+
+    /**
+     * The weigh-ins around one run of logged days, or none when no two are close enough around them:
+     * from the last weigh-in on or before the run's first day to the first one after its last, each
+     * moved in to the next weigh-in while more than half {@link #STAND_IN_DAYS} days not logged
+     * would lead or end the stretch.
+     */
+    private static List<Reading> stretch(List<Reading> used, List<LocalDate> logged) {
+        int edge = STAND_IN_DAYS / 2;
+        int from = 0;
+        for (int i = 0; i < used.size(); i++) {
+            if (!used.get(i).date().isAfter(logged.getFirst())) {
+                from = i;
+            }
+        }
+        while (from < used.size() && leading(used.get(from).date(), logged) > edge) {
+            from++;
+        }
+        int to = used.size() - 1;
+        for (int i = used.size() - 1; i >= 0; i--) {
+            if (used.get(i).date().isAfter(logged.getLast())) {
+                to = i;
+            }
+        }
+        while (to >= 0 && trailing(used.get(to).date(), logged) > edge) {
+            to--;
+        }
+        if (from >= to) {
+            return List.of();
+        }
+        // A logged day has to lie inside it: two weigh-ins in a gap between logged days close around none.
+        LocalDate start = used.get(from).date();
+        LocalDate end = used.get(to).date();
+        boolean any = logged.stream().anyMatch(day -> !day.isBefore(start) && day.isBefore(end));
+        return any ? used.subList(from, to + 1) : List.of();
+    }
+
+    /** The days not logged from a weigh-in to the first logged day on or after it. */
+    private static long leading(LocalDate weighIn, List<LocalDate> logged) {
+        for (LocalDate day : logged) {
+            if (!day.isBefore(weighIn)) {
+                return ChronoUnit.DAYS.between(weighIn, day);
+            }
+        }
+        return Long.MAX_VALUE;
+    }
+
+    /** The days not logged between the last logged day before a weigh-in and the weigh-in. */
+    private static long trailing(LocalDate weighIn, List<LocalDate> logged) {
+        for (int i = logged.size() - 1; i >= 0; i--) {
+            if (logged.get(i).isBefore(weighIn)) {
+                return ChronoUnit.DAYS.between(logged.get(i), weighIn) - 1;
+            }
+        }
+        return Long.MAX_VALUE;
+    }
+
+    /** Where a weigh-in the day reads stands with the line its weight change is read along. */
+    public enum Place {
+        /** The line goes through it: it's in a run of two or more, in a stretch that was logged. */
+        ON_LINE,
+        /**
+         * In a stretch that was logged, with a jump between it and the weigh-in either side, so no
+         * line goes through it. The latest one waits for the next: if that stays, the two make a run.
+         */
+        APART,
+        /** Outside every stretch that was logged: before the first, after the last, or between two. */
+        NOT_LOGGED
+    }
+
+    /** One of the weigh-ins a day reads, with where it stands. */
+    public record Placed(Reading reading, Place place) {}
+
+    /**
+     * Each weigh-in the sum for {@code day} reads ({@link #weighIns}'s {@code used}), oldest first,
+     * with where it stands: on the line, set apart from it by a jump, or outside the stretches that
+     * were logged. With fewer than two there's no line for any to be on, and each is apart. When no
+     * stretch was logged the line is drawn through them all, and none is outside one.
+     *
+     * @param measured each date's measured weigh-in ({@link BmrInputs#measured})
+     * @param days each date's inputs ({@link BmrInputs#days})
+     */
+    public static List<Placed> placed(
+            NavigableMap<LocalDate, Reading> measured,
+            NavigableMap<LocalDate, DayInput> days,
+            LocalDate day,
+            EngineParams params) {
+        List<Reading> used = weighIns(measured, day, params).used();
+        if (used.size() < 2) {
+            return used.stream()
+                    .map(reading -> new Placed(reading, Place.APART))
+                    .toList();
+        }
+        Stretches stretches = loggedStretches(used, days, params);
+        Set<LocalDate> onLine = new HashSet<>();
+        for (List<Reading> run : stretches.runs(params)) {
+            run.forEach(reading -> onLine.add(reading.date()));
+        }
+        Set<LocalDate> inStretch = new HashSet<>();
+        for (List<Reading> stretch : stretches.logged().isEmpty() ? List.of(used) : stretches.logged()) {
+            stretch.forEach(reading -> inStretch.add(reading.date()));
+        }
+        List<Placed> placed = new ArrayList<>();
+        for (Reading reading : used) {
+            Place place = onLine.contains(reading.date())
+                    ? Place.ON_LINE
+                    : inStretch.contains(reading.date()) ? Place.APART : Place.NOT_LOGGED;
+            placed.add(new Placed(reading, place));
+        }
+        return placed;
+    }
+
+    /**
+     * The weigh-ins, oldest first, as runs with no jump inside them: a new run starts wherever one
+     * weigh-in is further from the one before it than a body goes in the days between ({@link
+     * #jump}). Only runs of two or more are returned: one weigh-in on its own shows no change.
+     */
+    static List<List<Reading>> runs(List<Reading> used, EngineParams params) {
+        List<List<Reading>> runs = new ArrayList<>();
+        List<Reading> run = new ArrayList<>();
+        for (Reading reading : used) {
+            if (!run.isEmpty() && jump(run.getLast(), reading, params)) {
+                if (run.size() >= 2) {
+                    runs.add(run);
+                }
+                run = new ArrayList<>();
+            }
+            run.add(reading);
+        }
+        if (run.size() >= 2) {
+            runs.add(run);
+        }
+        return runs;
+    }
+
+    /**
+     * Whether two weigh-ins in a row are further apart than a body goes in the days between: more
+     * than {@link #STRAY_SWINGS} swings and a fast real change over those days, the distance that
+     * makes a weigh-in a stray when it's that far from both its neighbours. A stray comes back; a
+     * jump stays, so it's another scale, a different time of day, or weight that isn't body fat.
+     */
+    public static boolean jump(Reading before, Reading after, EngineParams params) {
+        double level = (Math.abs(before.value()) + Math.abs(after.value())) / 2;
+        double reach = STRAY_SWINGS * level * params.bmrWeighInSwingPct() / 100
+                + params.bmrFastestChangePct()
+                        / 100
+                        * level
+                        * ChronoUnit.DAYS.between(before.date(), after.date())
+                        / 7.0;
+        return Math.abs(after.value() - before.value()) > reach;
+    }
+
+    /**
+     * The least-squares line through runs of weigh-ins, each of two or more on different days: one
+     * slope for all of them, and each run at its own level. With one run it's the ordinary line.
+     *
+     * @param from the first weigh-in's day
+     * @param to the last one's
+     * @param days the days the runs cover: each one's first weigh-in to its last, added up
+     * @param reach √ of the runs' lengths squared and added, days: what one run of the same pull on
+     *     the slope would span. With one run it's {@code days}
+     * @param meanW the weigh-ins' mean, kg
+     * @param slope kg a day
+     * @param segments the line along each run
+     */
+    private record Fit(
+            LocalDate from, LocalDate to, int days, double reach, double meanW, double slope, List<Segment> segments) {
+
+        static Fit through(List<List<Reading>> runs) {
             double spreadT = 0;
             double together = 0;
-            for (Reading reading : used) {
-                double t = ChronoUnit.DAYS.between(from, reading.date()) - meanT;
-                spreadT += t * t;
-                together += t * (reading.value() - meanW);
+            double sumW = 0;
+            int count = 0;
+            int days = 0;
+            double reachSquared = 0;
+            double[] meanTs = new double[runs.size()];
+            double[] meanWs = new double[runs.size()];
+            for (int k = 0; k < runs.size(); k++) {
+                List<Reading> run = runs.get(k);
+                LocalDate first = run.getFirst().date();
+                for (Reading reading : run) {
+                    meanTs[k] += ChronoUnit.DAYS.between(first, reading.date());
+                    meanWs[k] += reading.value();
+                }
+                meanTs[k] /= run.size();
+                meanWs[k] /= run.size();
+                for (Reading reading : run) {
+                    double t = ChronoUnit.DAYS.between(first, reading.date()) - meanTs[k];
+                    spreadT += t * t;
+                    together += t * (reading.value() - meanWs[k]);
+                }
+                int length = (int) ChronoUnit.DAYS.between(first, run.getLast().date());
+                days += length;
+                reachSquared += (double) length * length;
+                sumW += meanWs[k] * run.size();
+                count += run.size();
             }
             double slope = together / spreadT;
-            return new Fit(from, to, (int) ChronoUnit.DAYS.between(from, to), meanW, slope, meanW - slope * meanT);
+            List<Segment> segments = new ArrayList<>();
+            for (int k = 0; k < runs.size(); k++) {
+                List<Reading> run = runs.get(k);
+                LocalDate first = run.getFirst().date();
+                LocalDate last = run.getLast().date();
+                double start = meanWs[k] - slope * meanTs[k];
+                segments.add(new Segment(first, last, start, start + slope * ChronoUnit.DAYS.between(first, last)));
+            }
+            return new Fit(
+                    segments.getFirst().from(),
+                    segments.getLast().to(),
+                    days,
+                    Math.sqrt(reachSquared),
+                    sumW / count,
+                    slope,
+                    List.copyOf(segments));
         }
 
-        /** The line on the last day, kg. */
-        double end() {
-            return start + slope * days;
+        /** The change along the line over its days, kg. */
+        double change() {
+            return slope * days;
         }
 
         /** Its change, set against the most fat alone could have done over the same days. */
         FastChange fastChange(EngineParams params) {
             return new FastChange(
-                    from, to, slope * days, params.bmrFastestChangePct() / 100 * Math.abs(meanW) * days / 7.0);
+                    from, to, days, change(), params.bmrFastestChangePct() / 100 * Math.abs(meanW) * days / 7.0);
         }
     }
 
@@ -565,8 +950,9 @@ public final class EvidenceBmr implements BmrMethod {
      * look-backs that showed it are mostly behind.
      *
      * <p>Each earlier look-back is read as it would be today, so a weigh-in since left out as a slip
-     * or a stray doesn't count. And it counts only when its weigh-ins span {@value #HELD_SPAN_DAYS}
-     * days or more: over a few days a weigh-in's own swing runs ahead of anything.
+     * or a stray doesn't count, and nor does a jump between runs. And it counts only when its
+     * weigh-ins cover {@value #HELD_SPAN_DAYS} days or more: over a few days a weigh-in's own swing
+     * runs ahead of anything.
      */
     private static FastChange fastChange(
             NavigableMap<LocalDate, Reading> measured, LocalDate day, Fit own, EngineParams params) {
@@ -577,11 +963,13 @@ public final class EvidenceBmr implements BmrMethod {
         for (int back = 1; back <= (n - 1) / 2; back++) {
             LocalDate to = day.minusDays(back);
             LocalDate from = to.minusDays(n - 1L);
-            List<Reading> within = used.stream()
-                    .filter(reading ->
-                            !reading.date().isBefore(from) && !reading.date().isAfter(to))
-                    .toList();
-            if (within.size() < 2) {
+            List<List<Reading>> within = runs(
+                    used.stream()
+                            .filter(reading -> !reading.date().isBefore(from)
+                                    && !reading.date().isAfter(to))
+                            .toList(),
+                    params);
+            if (within.isEmpty()) {
                 continue;
             }
             Fit fit = Fit.through(within);
@@ -597,6 +985,22 @@ public final class EvidenceBmr implements BmrMethod {
     }
 
     /**
+     * How many of a period's days weren't in the period of the sum before it. A sum counts by the
+     * days it adds: one new day of twenty is a twentieth of a fresh sum, a first weigh-in after
+     * weeks away brings all its days at once, and a period that hasn't moved adds nothing.
+     */
+    private static int freshDays(List<Segment> period, List<Segment> before) {
+        int fresh = 0;
+        for (Segment segment : period) {
+            for (LocalDate day = segment.from(); day.isBefore(segment.to()); day = day.plusDays(1)) {
+                LocalDate one = day;
+                fresh += before.stream().noneMatch(earlier -> earlier.covers(one)) ? 1 : 0;
+            }
+        }
+        return fresh;
+    }
+
+    /**
      * The period's days that were logged at the time, weighted: Σ w, the weighted mean intake and
      * active kcal (null with none), how many days were used and where their figures came from.
      */
@@ -605,26 +1009,31 @@ public final class EvidenceBmr implements BmrMethod {
 
         static final Means NONE = new Means(0, null, null, 0, 0, ProvenanceMix.NONE);
 
-        /** Over the days from the first weigh-in to the day before the last: the days the change covers. */
-        static Means over(BmrInputs inputs, LocalDate from, LocalDate to, EngineParams params) {
+        /** Over the days the line's stretches cover: each one's first weigh-in to the day before its last. */
+        static Means over(BmrInputs inputs, List<Segment> segments, EngineParams params) {
             double weightSum = 0;
             double intakeSum = 0;
             double activeSum = 0;
             int daysUsed = 0;
+            long days = 0;
             ProvenanceMix mix = ProvenanceMix.NONE;
-            for (DayInput input : inputs.days().subMap(from, true, to, false).values()) {
-                double w = input.evidenceWeight(params);
-                if (w <= 0) {
-                    continue;
+            for (Segment segment : segments) {
+                days += segment.days();
+                for (DayInput input : inputs.days()
+                        .subMap(segment.from(), true, segment.to(), false)
+                        .values()) {
+                    double w = input.evidenceWeight(params);
+                    if (w <= 0) {
+                        continue;
+                    }
+                    Double active = input.activeKcal(params);
+                    weightSum += w;
+                    intakeSum += w * input.intake();
+                    activeSum += w * (active == null ? 0 : active);
+                    daysUsed++;
+                    mix = mix.plus(input.dayMix());
                 }
-                Double active = input.activeKcal(params);
-                weightSum += w;
-                intakeSum += w * input.intake();
-                activeSum += w * (active == null ? 0 : active);
-                daysUsed++;
-                mix = mix.plus(input.dayMix());
             }
-            long days = ChronoUnit.DAYS.between(from, to);
             return new Means(
                     weightSum,
                     weightSum > 0 ? intakeSum / weightSum : null,
@@ -644,10 +1053,12 @@ public final class EvidenceBmr implements BmrMethod {
         }
     }
 
-    private static Gap gap(BmrInputs inputs, LocalDate windowFrom, LocalDate day, Line line, Means means) {
+    private static Gap gap(List<Reading> used, Line line, Means means) {
         if (line == null) {
-            boolean one = !inputs.measured().subMap(windowFrom, true, day, true).isEmpty();
-            return one ? Gap.ONE_WEIGH_IN : Gap.NO_WEIGH_INS;
+            return used.isEmpty() ? Gap.NO_WEIGH_INS : used.size() == 1 ? Gap.ONE_WEIGH_IN : Gap.JUMP;
+        }
+        if (!line.logged()) {
+            return line.anyLogged() ? Gap.LOGGED_APART : Gap.NO_COMPLETE_DAYS;
         }
         return means.intake() == null ? Gap.NO_COMPLETE_DAYS : Gap.NONE;
     }
@@ -670,10 +1081,16 @@ public final class EvidenceBmr implements BmrMethod {
         if (!learned) {
             return Confidence.STARTING;
         }
-        double firm = prior == null
-                ? Math.abs(estimate) * FIRM_OF_FIGURE
-                : prior.kcal() * params.bmrStartSpreadPct() / 100 * FIRM_SHARE;
-        return estimateSd <= firm ? Confidence.FIRM : Confidence.EARLY;
+        if (prior == null) {
+            return estimateSd <= Math.abs(estimate) * FIRM_OF_FIGURE ? Confidence.FIRM : Confidence.EARLY;
+        }
+        double start = prior.kcal() * params.bmrStartSpreadPct() / 100;
+        boolean loose = estimateSd > start * STARTING_SHARE;
+        boolean near = Math.abs(estimate - prior.kcal()) <= start * STARTING_REACH;
+        if (loose && near) {
+            return Confidence.STARTING;
+        }
+        return estimateSd <= start * FIRM_SHARE ? Confidence.FIRM : Confidence.EARLY;
     }
 
     private static Plausibility plausibility(Double estimate, Prior prior, Double bandLow, Double bandHigh) {

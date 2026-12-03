@@ -10,7 +10,6 @@ import '../../theme/tokens.g.dart';
 import '../../ui/bottom_insets.dart';
 import '../../ui/glass_card.dart';
 import '../../ui/screen_background.dart';
-import '../../ui/section_label.dart';
 import '../coaching/live_run.dart';
 import 'bmr_working.dart';
 import 'show_working.dart';
@@ -278,10 +277,10 @@ class _FigureHeader extends StatelessWidget {
             BmrConfidenceLine(b: b),
           ],
           const SizedBox(height: TokenSpace.s12),
-          if (b != null && b.observed != null) ...[
-            SectionLabel(BmrEquation.heading(l10n, b)),
+          if (b != null && (b.equation?.known ?? false)) ...[
+            BmrEquationHeading(b: b),
             const SizedBox(height: TokenSpace.s8),
-            BmrEquation(b: b),
+            BmrEquationRow(b: b),
           ] else
             Text(
               e.summary ?? '',

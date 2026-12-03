@@ -19,7 +19,9 @@ import org.junit.jupiter.api.Test;
 /** Estimated BMR, {@code windowed} (SPEC §5.3), against hand-worked numbers. */
 class WindowedBmrTest {
 
-    private static final EngineParams PARAMS = TestParams.with("bmr.startKcal", 2200);
+    /** The cases here are laid out for a look-back of 21 days, so they say so. */
+    private static final EngineParams PARAMS = TestParams.with("bmr.startKcal", 2200, "bmr.windowDays", 21);
+
     private final WindowedBmr bmr = new WindowedBmr();
 
     @Test
@@ -220,7 +222,7 @@ class WindowedBmrTest {
         for (int n = 1; n <= 5; n++) {
             days.add(closed(n, 2000, 0));
         }
-        BmrPoint point = pointOn(day(21), days, linearTrend(0, 21, 100, 100), TestParams.defaults());
+        BmrPoint point = pointOn(day(21), days, linearTrend(0, 21, 100, 100), TestParams.with("bmr.windowDays", 21));
 
         assertThat(point.prior()).isNull();
         assertThat(point.lambda()).isEqualTo(1);

@@ -469,7 +469,7 @@ public class StatsService {
                     bmr == null ? null : round(bmr.estimate()),
                     bmr != null && bmr.lowConfidence(),
                     bmr != null && bmr.leaningOnPrior(),
-                    bmr == null ? null : StatsApi.BmrConfidence.of(bmr.confidence()),
+                    StatsApi.BmrConfidence.of(bmr),
                     weightNewLow,
                     waistNewLow));
         }
@@ -503,7 +503,8 @@ public class StatsService {
                         ? null
                         : round(lastWaist.waistTrend() - firstWaist.waistTrend()),
                 endResult == null ? null : round(endResult.bmr().estimate()),
-                endResult == null ? null : round(endResult.balanceSmoothed()));
+                endResult == null ? null : round(endResult.balanceSmoothed()),
+                endResult == null ? null : RestingBurnExplainer.note(endResult.bmr()));
         ChartCoverage coverage = new ChartCoverage(
                 StatsApi.round(
                         metrics.series("intake.kcal", snapshot, window.from(), window.to())
@@ -542,7 +543,7 @@ public class StatsService {
 
     private static BmrView bmrView(BmrPoint bmr) {
         if (bmr == null) {
-            return new BmrView(null, false, false, 0, null, null, null);
+            return new BmrView(null, false, false, 0, null, null, null, null);
         }
         return new BmrView(
                 round(bmr.estimate()),
@@ -550,8 +551,9 @@ public class StatsService {
                 bmr.leaningOnPrior(),
                 StatsApi.round(bmr.coverage(), 3),
                 bmr.prior() == null ? null : round(bmr.prior().kcal()),
-                StatsApi.BmrConfidence.of(bmr.confidence()),
-                RestingBurnExplainer.plusMinus(bmr.estimateSd()));
+                StatsApi.BmrConfidence.of(bmr),
+                RestingBurnWords.plusMinus(bmr.estimateSd()),
+                RestingBurnExplainer.note(bmr));
     }
 
     private MeasureView measure(Snapshot snapshot, String key, LocalDate date) {

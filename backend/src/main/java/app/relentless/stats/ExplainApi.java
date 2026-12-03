@@ -118,6 +118,31 @@ public final class ExplainApi {
                     picture);
         }
 
+        /** The same explanation with its settings named. */
+        public Explanation withSettings(List<SettingUsed> settings) {
+            return new Explanation(
+                    figure,
+                    label,
+                    date,
+                    value,
+                    unit,
+                    formula,
+                    worked,
+                    steps,
+                    window,
+                    coverage,
+                    provenanceMix,
+                    daysUsed,
+                    inputs,
+                    settings,
+                    summary,
+                    notes,
+                    paramsHash,
+                    parts,
+                    bmr,
+                    picture);
+        }
+
         /** A figure with a breakdown and no resting-burn working. */
         public Explanation(
                 String figure,
@@ -245,130 +270,221 @@ public final class ExplainApi {
             LocalDate date, @Schema(nullable = true) Double value, boolean logged, boolean flagged) {}
 
     /**
-     * Resting burn's working (SPEC §5.3) as values, so the app can draw it. One equation holds over
-     * the period the weight change is measured across:
+     * Resting burn's working (SPEC §5.3): the words the sheet says and the values it draws. One
+     * equation holds over the days the weight change is read across:
      *
      * <pre>
      * eaten − (resting + active) = weight change
      * </pre>
      *
      * Eaten, active and the weight change are recorded; resting is the number that makes it add up
-     * (the period's sum), and the figure moves towards it by how tightly the data pins it. Every kcal
-     * figure is per day.
+     * over those days on their own, and the day's resting burn moves towards that by how tightly the
+     * days pin it. Every kcal figure is per day. The sentences are written by the server, so the
+     * phone, the web and the coach say the same thing.
      *
      * @param method the Estimated BMR method, {@code bmr.method}
-     * @param confidence how much the figure can be leaned on; null for a method that doesn't say
-     * @param confidenceLabel the same in words, such as "Early read"
-     * @param plusMinus how far out the figure may be, kcal, to the nearest 10; null for a method that
-     *     doesn't work it out
-     * @param flag what's flagged about the figure, in a few words, such as "Below the expected range";
-     *     null with nothing flagged
-     * @param why the reason for the figure, in at most two short lines
+     * @param about what resting burn is, a line for under the figure
+     * @param confidence how much the figure can be leaned on, as the bars show it: a rough estimate
+     *     until the person's own data has made it theirs, then an early read or firm; null for a
+     *     method that doesn't say, with no figure, and for a flagged figure
+     * @param confidenceLabel the words beside the bars: "Rough estimate", "Early read", "Firm", or
+     *     "Last checked 21 April" when nothing in the days it looks back over could check it; for
+     *     a flagged figure, its flag
+     * @param lastChecked the day the figure was last checked against a sum, when that's before the
+     *     days it looks back over and {@code confidenceLabel} says so: the sheet then draws a clock
+     *     in place of the bars, which would say how sure it was and not how old; null otherwise
+     * @param plusMinus how far out the figure may be, kcal, to the nearest 10, said as "give or
+     *     take"; null for a method that doesn't work it out, and for a flagged figure, whose data
+     *     can't be taken at its word
+     * @param flag what's flagged about the figure, in a few words that replace the confidence:
+     *     "Looks too low" or "Looks too high"; null with nothing flagged
+     * @param why the reason for the figure, in two short lines
      * @param next the one thing to do about it, a line: what would make the figure surer, what to
-     *     check, or that there's nothing to do
-     * @param weighInNotes what there is to say about the weigh-ins used, each a line: one left out as
-     *     a slip, a change too fast to be all fat, a smoothed weight that disagrees with them. Usually
-     *     empty
-     * @param dayNotes what there is to say about the period's days, each a line, for the sheet to put
-     *     with its picture of them: why a day filled in later doesn't count, and what days that don't
-     *     count do to the figure. Often empty
-     * @param marginNote what "give or take" means for this figure, a line; null with no margin
-     * @param periodFrom the day the weight change is measured from: the first weigh-in used
-     * @param periodTo the day it's measured to: the last weigh-in used
-     * @param periodDays the days between them
-     * @param daysLogged the period's days that count in the sum: logged at the time
-     * @param daysFilledLater the period's days filled in later, which don't count where the method
-     *     reads actual weigh-ins: a filled-in day is an estimate, and some are worked out from this
-     *     figure
+     *     check, or that there's nothing to do. The sheet puts it straight under the why
+     * @param notes what else the person needs up front, each a line, at most two, for under the
+     *     next step: a weigh-in left out or set aside, a change too fast to be all fat, a weight
+     *     trend that disagrees with the weigh-ins. Usually empty
+     * @param dayNotes what there is to say about the days, each a line, for the sheet to put with
+     *     its picture of them. Often empty
+     * @param giveOrTakeNote what "give or take" means for this figure, a line; null with none
+     * @param equation the one equation with what the days put in each place
+     * @param weighInsNote where the weight change is read from, a line for under the weigh-ins'
+     *     picture; null with no weight change
+     * @param scale the figure the day before, what the days say on their own and the figure now,
+     *     for one scale: only the figure when there's no sum, and empty with neither
+     * @param movedNote how far the figure moved towards what the days say and why that far, a
+     *     line; null when there's nothing to say
+     * @param historyTitle what the history covers, such as "Your resting burn, 3 to 30 June"; null
+     *     with under two days of it, and for a flagged figure, whose last four weeks aren't worth
+     *     a picture
+     * @param periodFrom the first day the weight change is read from: the first weigh-in on the
+     *     line
+     * @param periodTo the last: the last weigh-in on the line
+     * @param periodDays the days the change covers: those along the line's segments
+     * @param daysLogged the days that count in the sum: logged, not filled in later
+     * @param days each day from {@code periodFrom} to the day before {@code periodTo}, with what it
+     *     counted as; for a method that reads the weight trend, each day it looks back over
+     * @param daysTitle how many of those days count, in words
      * @param fromWeighIns whether the weight change is read from the weigh-ins themselves, rather
-     *     than from the smoothed weight
-     * @param weighIns the weigh-ins the change is read from, oldest first
-     * @param weighInsLeftOut weigh-ins in those days left out as slips: too far from the others to be
-     *     a weight
+     *     than from the weight trend
+     * @param weighIns the weigh-ins the change is read from, oldest first: those on the line, or
+     *     with no line yet, every weigh-in there is to draw
+     * @param weighInsLeftOut weigh-ins left out as wrong: too far from the others to be a weight,
+     *     or out of line with the ones either side
+     * @param weighInsApart weigh-ins that are right as far as anyone can tell and not on the line:
+     *     set apart from the others by a jump no body makes, or outside the days that were logged.
+     *     The notes say which
+     * @param segments the line the change is read along: one straight stretch for each run of
+     *     weigh-ins, all with the same slope. Empty with no line, and for a method that reads the
+     *     weight trend
      * @param weighInToCheck one of {@code weighIns} that sits well off the line through the others,
      *     which {@code next} asks the user to check; null with none
-     * @param meanIntake eaten, the mean over the days that count, in whole kcal; null with none
-     * @param meanActive active burn over the same days, in whole kcal
      * @param weightStart the weight at {@code periodFrom}, kg: on the line through the weigh-ins
      * @param weightEnd the weight at {@code periodTo}, kg
-     * @param weightChange the change between them, kg
+     * @param weightChange the change over the period's days, kg: along the segments, so with a jump
+     *     between them it isn't the difference between the two ends
      * @param kcalPerKg what a kilo of body weight is worth
-     * @param impliedBalance the weight change as whole kcal a day, positive when weight rose: {@code
-     *     kcalPerKg × weightChange ÷ periodDays}, from the change as it's given here
-     * @param observed the period's sum, in whole kcal: exactly {@code meanIntake − meanActive −
-     *     impliedBalance} as they're given here, so the equation a screen draws from them always adds
-     *     up; null when it can't be done
-     * @param observedPlusMinus how far out the sum may be, kcal, to the nearest 10
-     * @param observedUsed the sum as it counts: the same as {@code observed}, except in the {@code
-     *     windowed} method, which holds a sum outside the expected range to its edge
-     * @param held whether the sum was too far from the figure to be right, so it hardly counts
-     * @param loose whether the sum is too loosely pinned to say much on its own
+     * @param held whether what the days say was too far from the figure to be taken at its word, so
+     *     it hardly counts
      * @param gap why there's no sum, in words; null when there is one
-     * @param previous the figure the day before (the starting figure until a sum has counted)
-     * @param previousPlusMinus how far out that was, kcal, to the nearest 10
-     * @param moved the share of the way from {@code previous} to the sum the figure moved today, 0 to 1
-     * @param estimate today's figure
      * @param prior the starting figure, or null with none
      * @param priorFromProfile whether the starting figure is worked out from the profile rather than
      *     set by hand
-     * @param bandLow the expected range's lower edge
+     * @param bandLow the lower edge of the range expected around the starting figure
      * @param bandHigh its upper edge
-     * @param coverage the share of the period's days that count
-     * @param minCoverage the share it takes for the sum to count in full
-     * @param smoothedOff whether the smoothed weight sits away from the weigh-ins used
-     * @param raw for the {@code windowed} method: the sum mixed with the starting figure, which the
-     *     figure moves towards
+     * @param trendOff whether the weight trend sits away from the weigh-ins used
      * @param history the figure day by day over the last four weeks, oldest first
      * @param lookBack the same day worked out looking back other numbers of days ({@code
      *     bmr.windowDays}), the user's own among them, fewest days first
      */
     public record BmrWorking(
             String method,
+            String about,
             @Schema(nullable = true) StatsApi.BmrConfidence confidence,
             @Schema(nullable = true) String confidenceLabel,
+            @Schema(nullable = true) LocalDate lastChecked,
             @Schema(nullable = true) Double plusMinus,
             @Schema(nullable = true) String flag,
             List<String> why,
             String next,
-            List<String> weighInNotes,
+            List<String> notes,
             List<String> dayNotes,
-            @Schema(nullable = true) String marginNote,
+            @Schema(nullable = true) String giveOrTakeNote,
+            BmrEquation equation,
+            @Schema(nullable = true) String weighInsNote,
+            List<BmrScaleRow> scale,
+            @Schema(nullable = true) String movedNote,
+            @Schema(nullable = true) String historyTitle,
             @Schema(nullable = true) LocalDate periodFrom,
             @Schema(nullable = true) LocalDate periodTo,
             @Schema(nullable = true) Integer periodDays,
             int daysLogged,
-            int daysFilledLater,
+            List<BmrDay> days,
+            @Schema(nullable = true) String daysTitle,
             boolean fromWeighIns,
             List<BmrWeighIn> weighIns,
             List<BmrWeighIn> weighInsLeftOut,
+            List<BmrWeighIn> weighInsApart,
+            List<BmrLineSegment> segments,
             @Schema(nullable = true) BmrWeighIn weighInToCheck,
-            @Schema(nullable = true) Double meanIntake,
-            @Schema(nullable = true) Double meanActive,
             @Schema(nullable = true) Double weightStart,
             @Schema(nullable = true) Double weightEnd,
             @Schema(nullable = true) Double weightChange,
             int kcalPerKg,
-            @Schema(nullable = true) Double impliedBalance,
-            @Schema(nullable = true) Double observed,
-            @Schema(nullable = true) Double observedPlusMinus,
-            @Schema(nullable = true) Double observedUsed,
             boolean held,
-            boolean loose,
             @Schema(nullable = true) String gap,
-            @Schema(nullable = true) Double previous,
-            @Schema(nullable = true) Double previousPlusMinus,
-            double moved,
-            @Schema(nullable = true) Double estimate,
             @Schema(nullable = true) Double prior,
             boolean priorFromProfile,
             @Schema(nullable = true) Double bandLow,
             @Schema(nullable = true) Double bandHigh,
-            double coverage,
-            double minCoverage,
-            boolean smoothedOff,
-            @Schema(nullable = true) Double raw,
+            boolean trendOff,
             List<BmrHistoryDay> history,
             List<BmrLookBack> lookBack) {}
+
+    /**
+     * The one equation resting burn is solved from, with what the days put in each place, in whole
+     * kcal a day: {@code eaten − (resting + active) = weightChange}, which the numbers here always
+     * satisfy when all four are given. A term that can't be known yet is null, and the sheet draws
+     * a question mark.
+     *
+     * @param heading what the numbers are an average of, such as "An average day, 3 to 30 June"
+     * @param eaten eaten, the mean over the days that count; null with none
+     * @param resting the number that makes the rest add up: resting burn over these days on their
+     *     own, which isn't the day's resting burn; null when it can't be worked out
+     * @param active active burn over the same days
+     * @param weightChange the weight change, positive when weight rose
+     * @param restingLabel what to call {@code resting} under its number, so it can't be taken for
+     *     the day's resting burn: "resting, these 6 days alone"
+     * @param known whether any term is known; with none there's nothing to draw
+     * @param caption what resting is and how {@code resting} sits with the day's resting burn, a
+     *     line or two
+     * @param weightLine the weight change in kilos and how it becomes kcal a day, a line; null
+     *     with no weight change
+     */
+    public record BmrEquation(
+            String heading,
+            @Schema(nullable = true) Double eaten,
+            @Schema(nullable = true) Double resting,
+            @Schema(nullable = true) Double active,
+            @Schema(nullable = true) Double weightChange,
+            String restingLabel,
+            boolean known,
+            String caption,
+            @Schema(nullable = true) String weightLine) {}
+
+    /**
+     * One row of resting burn's scale: a value with how far out it may be.
+     *
+     * @param label what the row is, such as "Yesterday" or "These 6 days on their own"
+     * @param plusMinus how far out it may be, kcal, to the nearest 10; null where that isn't worked
+     *     out or can't be leaned on
+     */
+    public record BmrScaleRow(
+            BmrScaleRole role,
+            String label,
+            double value,
+            @Schema(nullable = true) Double plusMinus) {}
+
+    /** What a row of resting burn's scale is. */
+    public enum BmrScaleRole {
+        /** The figure the day before. */
+        BEFORE,
+        /** What the days say on their own: the sum. */
+        DAYS,
+        /** The earlier method only: the sum as it counts, held to the expected range. */
+        HELD,
+        /** The earlier method only: the sum mixed with the starting figure. */
+        MIXED,
+        /** The day's figure. */
+        FIGURE
+    }
+
+    /** One day behind resting burn's sum, with what it counted as. */
+    public record BmrDay(LocalDate date, BmrDayKind kind) {}
+
+    /** What a day counted as in resting burn's sum. */
+    public enum BmrDayKind {
+        /** Logged at the time: it counts. */
+        LOGGED,
+        /** Filled in later: an estimate, so it doesn't count. */
+        FILLED_LATER,
+        /** Not logged, among days that were: taken to be like them. */
+        NOT_LOGGED,
+        /** Left out: in a run of days not logged that's too long to stand in for, or across a jump. */
+        LEFT_OUT,
+        /** Still open, for a method that counts today. */
+        OPEN
+    }
+
+    /**
+     * One straight stretch of the line the weight change is read along.
+     *
+     * @param from its first weigh-in day
+     * @param to its last
+     * @param start the line on the first day, kg
+     * @param end the line on the last day, kg
+     */
+    public record BmrLineSegment(LocalDate from, LocalDate to, double start, double end) {}
 
     /** A weigh-in resting burn's weight change is read from. */
     public record BmrWeighIn(LocalDate date, double kg) {}
@@ -379,11 +495,12 @@ public final class ExplainApi {
      *
      * @param days how far back it looks
      * @param yours whether it's the user's own setting
-     * @param sum that day's sum, or null when it can't be done
-     * @param sumPlusMinus how far out the sum may be, kcal, to the nearest 10
+     * @param sum what the days say on their own with that setting, or null when it can't be done
+     * @param sumPlusMinus how far out that may be, kcal, to the nearest 10
      * @param estimate the day's resting burn with that setting
      * @param plusMinus how far out the figure may be, kcal, to the nearest 10
-     * @param confidenceLabel how much the figure can be leaned on, such as "Early read"
+     * @param confidenceLabel how much the figure can be leaned on, such as "Early read"; null with no
+     *     figure
      */
     public record BmrLookBack(
             int days,
@@ -398,8 +515,9 @@ public final class ExplainApi {
      * One day of resting burn's history.
      *
      * @param estimate the figure that day
-     * @param plusMinus how far out it may be, kcal; null for a method that doesn't work it out
-     * @param held whether that day's sum was too far out to be right
+     * @param plusMinus how far out it may be, kcal; null for a method that doesn't work it out, and on a
+     *     day the figure was flagged
+     * @param held whether what the days said that day was too far out to be taken at its word
      */
     public record BmrHistoryDay(
             LocalDate date,
@@ -439,7 +557,9 @@ public final class ExplainApi {
      *
      * @param weight what the day counted for, 0 to 1
      * @param counted whether it went into the figure
-     * @param source where the day's values came from, such as its provenance mix
+     * @param source where the day's values came from, such as its provenance mix. On resting burn's
+     *     sheet it's what the day is to the figure, in the sheet's own words: counts, filled in
+     *     later, no food logged, left out, still open
      */
     public record InputDay(
             LocalDate date,
@@ -453,6 +573,11 @@ public final class ExplainApi {
             boolean counted,
             String source) {}
 
-    /** A setting the figure used. Its value has no fixed type: a number, text or null. */
-    public record SettingUsed(String key, Object value, String description) {}
+    /**
+     * A setting the figure used. Its value has no fixed type: a number, text or null.
+     *
+     * @param name the setting in plain words, as the coach and the suggestions name it; the key
+     *     where it has no plain name
+     */
+    public record SettingUsed(String key, String name, Object value, String description) {}
 }

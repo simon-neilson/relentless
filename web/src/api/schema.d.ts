@@ -6167,6 +6167,27 @@ export interface components {
         BlocksResponse: {
             blocks?: components["schemas"]["BlockItem"][];
         };
+        BmrDay: {
+            /** Format: date */
+            date?: string;
+            /** @enum {string} */
+            kind?: "LOGGED" | "FILLED_LATER" | "NOT_LOGGED" | "LEFT_OUT" | "OPEN";
+        };
+        BmrEquation: {
+            /** Format: double */
+            active?: number | null;
+            caption?: string;
+            /** Format: double */
+            eaten?: number | null;
+            heading?: string;
+            known?: boolean;
+            /** Format: double */
+            resting?: number | null;
+            restingLabel?: string;
+            /** Format: double */
+            weightChange?: number | null;
+            weightLine?: string | null;
+        };
         BmrHistoryDay: {
             /** Format: date */
             date?: string;
@@ -6175,6 +6196,16 @@ export interface components {
             held?: boolean;
             /** Format: double */
             plusMinus?: number | null;
+        };
+        BmrLineSegment: {
+            /** Format: double */
+            end?: number;
+            /** Format: date */
+            from?: string;
+            /** Format: double */
+            start?: number;
+            /** Format: date */
+            to?: string;
         };
         BmrLookBack: {
             confidenceLabel?: string | null;
@@ -6190,6 +6221,15 @@ export interface components {
             sumPlusMinus?: number | null;
             yours?: boolean;
         };
+        BmrScaleRow: {
+            label?: string;
+            /** Format: double */
+            plusMinus?: number | null;
+            /** @enum {string} */
+            role?: "BEFORE" | "DAYS" | "HELD" | "MIXED" | "FIGURE";
+            /** Format: double */
+            value?: number;
+        };
         BmrView: {
             /** @enum {string|null} */
             confidence?: "STARTING" | "EARLY" | "FIRM" | null;
@@ -6197,6 +6237,7 @@ export interface components {
             coverage?: number;
             leaningOnPrior?: boolean;
             lowConfidence?: boolean;
+            note?: string | null;
             /** Format: double */
             plusMinus?: number | null;
             /** Format: double */
@@ -6211,6 +6252,7 @@ export interface components {
             kg?: number;
         };
         BmrWorking: {
+            about?: string;
             /** Format: double */
             bandHigh?: number | null;
             /** Format: double */
@@ -6218,43 +6260,28 @@ export interface components {
             /** @enum {string|null} */
             confidence?: "STARTING" | "EARLY" | "FIRM" | null;
             confidenceLabel?: string | null;
-            /** Format: double */
-            coverage?: number;
             dayNotes?: string[];
-            /** Format: int32 */
-            daysFilledLater?: number;
+            days?: components["schemas"]["BmrDay"][];
             /** Format: int32 */
             daysLogged?: number;
-            /** Format: double */
-            estimate?: number | null;
+            daysTitle?: string | null;
+            equation?: components["schemas"]["BmrEquation"];
             flag?: string | null;
             fromWeighIns?: boolean;
             gap?: string | null;
+            giveOrTakeNote?: string | null;
             held?: boolean;
             history?: components["schemas"]["BmrHistoryDay"][];
-            /** Format: double */
-            impliedBalance?: number | null;
+            historyTitle?: string | null;
             /** Format: int32 */
             kcalPerKg?: number;
+            /** Format: date */
+            lastChecked?: string | null;
             lookBack?: components["schemas"]["BmrLookBack"][];
-            loose?: boolean;
-            marginNote?: string | null;
-            /** Format: double */
-            meanActive?: number | null;
-            /** Format: double */
-            meanIntake?: number | null;
             method?: string;
-            /** Format: double */
-            minCoverage?: number;
-            /** Format: double */
-            moved?: number;
+            movedNote?: string | null;
             next?: string;
-            /** Format: double */
-            observed?: number | null;
-            /** Format: double */
-            observedPlusMinus?: number | null;
-            /** Format: double */
-            observedUsed?: number | null;
+            notes?: string[];
             /** Format: int32 */
             periodDays?: number | null;
             /** Format: date */
@@ -6264,19 +6291,16 @@ export interface components {
             /** Format: double */
             plusMinus?: number | null;
             /** Format: double */
-            previous?: number | null;
-            /** Format: double */
-            previousPlusMinus?: number | null;
-            /** Format: double */
             prior?: number | null;
             priorFromProfile?: boolean;
-            /** Format: double */
-            raw?: number | null;
-            smoothedOff?: boolean;
-            weighInNotes?: string[];
+            scale?: components["schemas"]["BmrScaleRow"][];
+            segments?: components["schemas"]["BmrLineSegment"][];
+            trendOff?: boolean;
             weighInToCheck?: components["schemas"]["BmrWeighIn"];
             weighIns?: components["schemas"]["BmrWeighIn"][];
+            weighInsApart?: components["schemas"]["BmrWeighIn"][];
             weighInsLeftOut?: components["schemas"]["BmrWeighIn"][];
+            weighInsNote?: string | null;
             /** Format: double */
             weightChange?: number | null;
             /** Format: double */
@@ -6682,6 +6706,7 @@ export interface components {
             balanceSmoothed?: number | null;
             /** Format: double */
             bmr?: number | null;
+            bmrNote?: string | null;
             /** Format: double */
             waistChange?: number | null;
             /** Format: double */
@@ -10041,6 +10066,7 @@ export interface components {
         SettingUsed: {
             description?: string;
             key?: string;
+            name?: string;
             value?: unknown;
         };
         SettingValue: {

@@ -129,11 +129,13 @@ class EnergyModelPropertiesTest {
     void evidenceIsNeverLessSureThanItsStartingFigure(
             @ForAll("inputs") EngineInputs inputs, @ForAll("params") EngineParams params) {
         EngineParams evidence = params.with(Map.of("bmr.method", "evidence"));
+        boolean established = false;
         for (DayResult day : model.run(inputs, evidence, day(SPAN)).days().values()) {
             BmrPoint point = day.bmr();
             if (point.estimate() == null) {
                 assertThat(point.estimateSd()).isNull();
                 assertThat(point.confidence()).isNull();
+                assertThat(point.established()).isFalse();
                 continue;
             }
             assertThat(point.estimateSd()).isNotNegative();
@@ -142,8 +144,25 @@ class EnergyModelPropertiesTest {
                 double start = point.prior().kcal() * evidence.bmrStartSpreadPct() / 100;
                 assertThat(point.estimateSd()).isLessThanOrEqualTo(start + 1e-6);
             }
-            // Only a figure no sum has moved is the starting figure.
-            assertThat(point.leaningOnPrior()).isEqualTo(point.confidence() == BmrPoint.Confidence.STARTING);
+            // It leans on the starting figure only until it has been an early read. Once it has, it's
+            // the person's own for good, and a figure that isn't a starting figure has been checked.
+            assertThat(point.leaningOnPrior())
+                    .isEqualTo(point.confidence() == BmrPoint.Confidence.STARTING && !point.established());
+            if (point.confidence() != BmrPoint.Confidence.STARTING) {
+                assertThat(point.established()).isTrue();
+                assertThat(point.checked()).isNotNull();
+            }
+            established |= point.established();
+            assertThat(point.established()).isEqualTo(established);
+            // The day it was last checked is never ahead of the day.
+            if (point.checked() != null) {
+                assertThat(point.checked()).isBeforeOrEqualTo(point.date());
+            }
+            // A sum counts only for days it adds, and never for more than its period holds.
+            assertThat(point.freshDays()).isBetween(0, point.periodDays() == null ? 0 : point.periodDays());
+            if (point.freshDays() == 0 && point.prior() != null) {
+                assertThat(point.lambda()).isZero();
+            }
         }
     }
 

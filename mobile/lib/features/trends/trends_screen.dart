@@ -24,7 +24,6 @@ import '../health_connect/sync/health_sync_controller.dart';
 import '../log/log_features.dart';
 import '../shell/tab_page.dart';
 import '../stats/balance_words.dart';
-import '../stats/bmr_confidence.dart';
 import '../stats/show_working.dart';
 import '../stats/stats_format.dart';
 import '../train/session_kinds_providers.dart';
@@ -409,7 +408,6 @@ class _Headlines extends StatelessWidget {
             'en_AU',
           ).format(DateTime.parse(chart.window!.from!));
     final last = days.isEmpty ? null : days.last;
-    final leaning = last?.bmrLeaningOnPrior ?? false;
     final lowConfidence = last?.bmrLowConfidence ?? false;
     return Column(
       children: [
@@ -485,13 +483,9 @@ class _Headlines extends StatelessWidget {
                   label: l10n.estimatedBmrShort,
                   value: StatsFormat.whole(summary?.bmr),
                   unit: l10n.kcal,
-                  note: lowConfidence
-                      ? l10n.bmrLowConfidence
-                      : bmrConfidenceNote(
-                          l10n,
-                          confidence: last?.bmrConfidence?.value,
-                          leaningOnPrior: leaning,
-                        ),
+                  // The words its Show the working sheet says beside the
+                  // figure, which the server writes (SPEC §5.3).
+                  note: summary?.bmrNote,
                   warning: lowConfidence,
                   onTap: summary?.bmr == null
                       ? null
