@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
 import type { GoalProgress } from '../../api/types';
-import { milestoneText, nextMilestone } from './milestones';
+import { milestoneReachedText, milestoneText, nextMilestone } from './milestones';
 import { MilestoneTrack } from './MilestoneTrack';
 
 // Milestones on Today's goals (FR-GOAL-20), with made-up figures.
@@ -49,6 +49,13 @@ describe('milestones', () => {
     const all = goal();
     all.milestones = { ...all.milestones!, next: null, reached: 3 };
     expect(milestoneText(all)).toBe('Every milestone reached');
+  });
+
+  it('marks a milestone reached in the last few days, and not after', () => {
+    expect(milestoneReachedText(goal(), '2026-12-07')).toBe('Milestone 1 reached · 26 days early');
+    expect(milestoneReachedText(goal(), '2026-12-06')).toBe('Milestone 1 reached · 26 days early');
+    expect(milestoneReachedText(goal(), '2026-12-09')).toBeNull();
+    expect(milestoneReachedText(goal(), '2026-12-05')).toBeNull();
   });
 
   it('draws a segment per milestone and reads out how many are reached', () => {
