@@ -5,6 +5,8 @@ class RepsAtLoad {
     this.load,
     this.occurredOn,
     this.reps,
+    this.setId,
+    this.workoutId,
     this.additionalProperties = const {},
   });
 
@@ -14,6 +16,10 @@ class RepsAtLoad {
         ? json["occurredOn"] as String
         : null,
     reps: json.containsKey("reps") ? json["reps"] as int : null,
+    setId: json.containsKey("setId") ? json["setId"] as String? : null,
+    workoutId: json.containsKey("workoutId")
+        ? json["workoutId"] as String?
+        : null,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -26,7 +32,17 @@ class RepsAtLoad {
 
   final int? reps;
 
-  static const _knownKeys = <String>{"load", "occurredOn", "reps"};
+  final String? setId;
+
+  final String? workoutId;
+
+  static const _knownKeys = <String>{
+    "load",
+    "occurredOn",
+    "reps",
+    "setId",
+    "workoutId",
+  };
 
   final Map<String, Object?> additionalProperties;
 
@@ -36,5 +52,7 @@ class RepsAtLoad {
     if (this.load != null) "load": this.load,
     if (this.occurredOn != null) "occurredOn": this.occurredOn,
     if (this.reps != null) "reps": this.reps,
+    if (this.setId != null) "setId": this.setId,
+    if (this.workoutId != null) "workoutId": this.workoutId,
   };
 }

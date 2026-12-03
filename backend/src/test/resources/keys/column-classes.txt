@@ -521,6 +521,32 @@ exercise.session_type_id READABLE
 exercise.records READABLE
 exercise.unit SEALED
 
+# exercise_merge
+exercise_merge.id READABLE
+exercise_merge.user_id READABLE
+exercise_merge.from_exercise_id READABLE
+exercise_merge.into_exercise_id READABLE
+exercise_merge.merged_at READABLE
+exercise_merge.undone_at READABLE
+exercise_merge.created_at READABLE
+exercise_merge.updated_at READABLE
+
+# exercise_merge_item
+exercise_merge_item.id READABLE
+exercise_merge_item.user_id READABLE
+exercise_merge_item.merge_id READABLE
+exercise_merge_item.kind READABLE
+exercise_merge_item.item_id READABLE
+exercise_merge_item.created_at READABLE
+exercise_merge_item.updated_at READABLE
+
+# exercise_duplicate_dismissal
+exercise_duplicate_dismissal.id READABLE
+exercise_duplicate_dismissal.user_id READABLE
+exercise_duplicate_dismissal.group_key READABLE
+exercise_duplicate_dismissal.created_at READABLE
+exercise_duplicate_dismissal.updated_at READABLE
+
 # exercise_muscle
 exercise_muscle.exercise_id READABLE
 exercise_muscle.muscle_id READABLE

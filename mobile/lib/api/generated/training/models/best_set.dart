@@ -7,6 +7,8 @@ class BestSet {
     this.loadEntered,
     this.occurredOn,
     this.reps,
+    this.setId,
+    this.workoutId,
     this.additionalProperties = const {},
   });
 
@@ -22,6 +24,10 @@ class BestSet {
         ? json["occurredOn"] as String
         : null,
     reps: json.containsKey("reps") ? json["reps"] as int : null,
+    setId: json.containsKey("setId") ? json["setId"] as String? : null,
+    workoutId: json.containsKey("workoutId")
+        ? json["workoutId"] as String?
+        : null,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -38,12 +44,18 @@ class BestSet {
 
   final int? reps;
 
+  final String? setId;
+
+  final String? workoutId;
+
   static const _knownKeys = <String>{
     "e1rm",
     "loadCounted",
     "loadEntered",
     "occurredOn",
     "reps",
+    "setId",
+    "workoutId",
   };
 
   final Map<String, Object?> additionalProperties;
@@ -56,5 +68,7 @@ class BestSet {
     if (this.loadEntered != null) "loadEntered": this.loadEntered,
     if (this.occurredOn != null) "occurredOn": this.occurredOn,
     if (this.reps != null) "reps": this.reps,
+    if (this.setId != null) "setId": this.setId,
+    if (this.workoutId != null) "workoutId": this.workoutId,
   };
 }
