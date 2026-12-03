@@ -186,6 +186,8 @@ void main() {
         },
       ],
     });
+    handlers['POST /api/v1/money/suggestions'] = (_) =>
+        FakeBackend.json(200, {'placed': 0});
     handlers['PATCH /api/v1/money/transactions/$record'] = (request) =>
         FakeBackend.json(200, {'id': record, 'categoryConfirmed': true});
     String? workoutId;
@@ -219,6 +221,7 @@ void main() {
     await tester.tapText('Open Money');
     await tester.tapText('Start a check-in');
     expect(find.byType(MoneyCheckIn), findsOneWidget);
+    expect(backend.sentTo('POST /api/v1/money/suggestions'), hasLength(1));
     expect(find.text('Corner shop'), findsOneWidget);
 
     await tester.tapText('Confirm');

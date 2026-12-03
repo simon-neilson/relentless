@@ -40,6 +40,9 @@ import 'models/money_rule_result.dart' as models show MoneyRuleResult;
 import 'models/money_rules_response.dart' as models show MoneyRulesResponse;
 import 'models/money_settings_request.dart' as models show MoneySettingsRequest;
 import 'models/money_settings_view.dart' as models show MoneySettingsView;
+import 'models/money_suggestions_response.dart'
+    as models
+    show MoneySuggestionsResponse;
 import 'models/money_summary_response.dart' as models show MoneySummaryResponse;
 import 'models/money_transaction_request.dart'
     as models
@@ -1241,6 +1244,41 @@ class MoneyClient {
       cancelToken: cancelToken,
     );
     return models.MoneySettingsView.fromJson(
+      response.data as Map<String, Object?>,
+    );
+  }
+
+  /// Ask the coach to suggest categories for records no rule placed
+  ///
+  /// One batch of the last three months' uncategorised records, sent with cleaned descriptions only and never from a bank feed. Suggestions are saved unconfirmed. Nothing is asked while Coach can see your money is off.
+  Future<models.MoneySuggestionsResponse> postMoneySuggestions({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "http://localhost", "description": "Generated server url"},
+      ],
+      "openapi.security": [
+        {"bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "bearer": {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "POST",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/money/suggestions",
+      options: _options,
+      cancelToken: cancelToken,
+    );
+    return models.MoneySuggestionsResponse.fromJson(
       response.data as Map<String, Object?>,
     );
   }
