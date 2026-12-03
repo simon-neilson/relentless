@@ -52,6 +52,15 @@ class _Choice {
       name.toLowerCase() == q || aliases.any((a) => a.toLowerCase() == q);
 }
 
+/// The picker's rows: grouped by [order], and whether to offer adding the
+/// searched name.
+typedef _PickerList = ({
+  bool empty,
+  Map<String, List<_Choice>> byGroup,
+  List<String> order,
+  bool offerNew,
+});
+
 /// Pick an exercise for a block (FR-TRN-06): your library and the starter
 /// library together, grouped by muscle group, with search and filters for
 /// muscle group, equipment and the ones in your recent blocks. When nothing
@@ -104,10 +113,41 @@ class _ExercisePickerState extends ConsumerState<ExercisePicker> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final own = ref.watch(exercisesProvider).value ?? const <ExerciseItem>[];
     final catalog = ref.watch(catalogProvider).value;
     final groups =
         ref.watch(musclesProvider).value ?? const <MuscleGroupItem>[];
+    final list = _list(catalog, groups);
+    return SafeArea(
+      child: SizedBox(
+        height: MediaQuery.sizeOf(context).height * 0.85,
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+              child: TextField(
+                autofocus: true,
+                textCapitalization: TextCapitalization.words,
+                decoration: InputDecoration(
+                  prefixIcon: const Icon(LucideIcons.search),
+                  hintText: l10n.trainSearchExercises,
+                ),
+                onChanged: (t) => setState(() => _query = t),
+              ),
+            ),
+            ..._filters(l10n, groups),
+            Expanded(child: _results(l10n, list, groups, catalog)),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// What the search and filters leave, grouped and in order.
+  _PickerList _list(
+    CatalogExercisesResponse? catalog,
+    List<MuscleGroupItem> groups,
+  ) {
+    final own = ref.watch(exercisesProvider).value ?? const <ExerciseItem>[];
     final blocks = ref.watch(blocksProvider).value ?? const <BlockItem>[];
     // Newest block first, so the most recently planned exercises rank first.
     final recent = <String>[
@@ -156,8 +196,16 @@ class _ExercisePickerState extends ConsumerState<ExercisePicker> {
             ...byGroup.keys.where((k) => k.isNotEmpty && !known.contains(k)),
             '',
           ];
-    final offerNew = q.isNotEmpty && !all.any((c) => c.isNamed(q));
+    return (
+      empty: shown.isEmpty,
+      byGroup: byGroup,
+      order: order,
+      offerNew: q.isNotEmpty && !all.any((c) => c.isNamed(q)),
+    );
+  }
 
+  /// The rows of chips: recently used and the muscle groups, then equipment.
+  List<Widget> _filters(AppLocalizations l10n, List<MuscleGroupItem> groups) {
     Widget chip(String label, bool selected, VoidCallback onTap) => Padding(
       padding: const EdgeInsets.only(right: 6),
       child: FilterChip(
@@ -166,114 +214,89 @@ class _ExercisePickerState extends ConsumerState<ExercisePicker> {
         onSelected: (_) => onTap(),
       ),
     );
+    Widget row(List<Widget> chips) => SizedBox(
+      height: TokenLayout.minTouchTarget,
+      child: ListView(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        children: chips,
+      ),
+    );
+    return [
+      row([
+        chip(
+          l10n.trainRecentlyUsed,
+          _recent,
+          () => setState(() => _recent = !_recent),
+        ),
+        for (final g in groups)
+          chip(
+            g.name ?? '',
+            _group == g.key,
+            () => setState(() => _group = _group == g.key ? null : g.key),
+          ),
+      ]),
+      row([
+        for (final (value, _) in equipmentKinds)
+          chip(
+            equipmentLabel(l10n, value),
+            _equipment == value,
+            () =>
+                setState(() => _equipment = _equipment == value ? null : value),
+          ),
+      ]),
+    ];
+  }
+
+  Widget _results(
+    AppLocalizations l10n,
+    _PickerList list,
+    List<MuscleGroupItem> groups,
+    CatalogExercisesResponse? catalog,
+  ) {
     final muted = TokenText.caption.copyWith(
       fontSize: 12,
       color: TokenColors.textMuted,
     );
-    return SafeArea(
-      child: SizedBox(
-        height: MediaQuery.sizeOf(context).height * 0.85,
-        child: Column(
-          children: [
+    return ListView(
+      padding: const EdgeInsets.only(bottom: 16),
+      children: [
+        if (list.empty)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 24, 16, 8),
+            child: Text(
+              l10n.trainNoExercises,
+              textAlign: TextAlign.center,
+              style: TokenText.bodyS.copyWith(color: TokenColors.textMuted),
+            ),
+          ),
+        if (list.offerNew && list.empty) _addTile(l10n, _query.trim()),
+        for (final key in list.order)
+          if (list.byGroup[key] case final items?) ...[
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-              child: TextField(
-                autofocus: true,
-                textCapitalization: TextCapitalization.words,
-                decoration: InputDecoration(
-                  prefixIcon: const Icon(LucideIcons.search),
-                  hintText: l10n.trainSearchExercises,
-                ),
-                onChanged: (t) => setState(() => _query = t),
-              ),
+              padding: const EdgeInsets.fromLTRB(16, 14, 16, 4),
+              child: SectionLabel(_groupName(l10n, key, groups)),
             ),
-            SizedBox(
-              height: TokenLayout.minTouchTarget,
-              child: ListView(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                children: [
-                  chip(
-                    l10n.trainRecentlyUsed,
-                    _recent,
-                    () => setState(() => _recent = !_recent),
-                  ),
-                  for (final g in groups)
-                    chip(
-                      g.name ?? '',
-                      _group == g.key,
-                      () => setState(
-                        () => _group = _group == g.key ? null : g.key,
-                      ),
-                    ),
-                ],
-              ),
-            ),
-            SizedBox(
-              height: TokenLayout.minTouchTarget,
-              child: ListView(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                children: [
-                  for (final (value, _) in equipmentKinds)
-                    chip(
-                      equipmentLabel(l10n, value),
-                      _equipment == value,
-                      () => setState(
-                        () => _equipment = _equipment == value ? null : value,
-                      ),
-                    ),
-                ],
-              ),
-            ),
-            Expanded(
-              child: ListView(
-                padding: const EdgeInsets.only(bottom: 16),
-                children: [
-                  if (shown.isEmpty)
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 24, 16, 8),
-                      child: Text(
-                        l10n.trainNoExercises,
-                        textAlign: TextAlign.center,
-                        style: TokenText.bodyS.copyWith(
-                          color: TokenColors.textMuted,
-                        ),
-                      ),
-                    ),
-                  if (offerNew && shown.isEmpty) _addTile(l10n, _query.trim()),
-                  for (final key in order)
-                    if (byGroup[key] case final items?) ...[
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 14, 16, 4),
-                        child: SectionLabel(
-                          key == 'recent'
-                              ? l10n.trainRecentlyUsed
-                              : key.isEmpty
-                              ? l10n.trainNoMuscles
-                              : groups
-                                        .where((g) => g.key == key)
-                                        .firstOrNull
-                                        ?.name ??
-                                    key,
-                        ),
-                      ),
-                      for (final c in items) _tile(l10n, c),
-                    ],
-                  if (offerNew && shown.isNotEmpty)
-                    _addTile(l10n, _query.trim()),
-                  if (catalog?.credit case final credit? when !_recent)
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-                      child: Text(credit, style: muted),
-                    ),
-                ],
-              ),
-            ),
+            for (final c in items) _tile(l10n, c),
           ],
-        ),
-      ),
+        if (list.offerNew && !list.empty) _addTile(l10n, _query.trim()),
+        if (catalog?.credit case final credit? when !_recent)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+            child: Text(credit, style: muted),
+          ),
+      ],
     );
+  }
+
+  String _groupName(
+    AppLocalizations l10n,
+    String key,
+    List<MuscleGroupItem> groups,
+  ) {
+    if (key == 'recent') return l10n.trainRecentlyUsed;
+    if (key.isEmpty) return l10n.trainNoMuscles;
+    return groups.where((g) => g.key == key).firstOrNull?.name ?? key;
   }
 
   Widget _tile(AppLocalizations l10n, _Choice c) {
