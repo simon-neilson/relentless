@@ -11,6 +11,7 @@ import app.relentless.sessions.SessionRegistryService;
 import app.relentless.settings.SettingsService;
 import java.math.BigDecimal;
 import java.time.Clock;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
@@ -20,6 +21,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -61,6 +63,9 @@ public class ExerciseService {
     private final Clock clock;
     private final SessionRegistryService registries;
     private final ApplicationEventPublisher events;
+    private final ExerciseMergeRepository merges;
+    private final ExerciseMergeItemRepository mergeItems;
+    private final ExerciseDuplicateDismissalRepository dismissals;
 
     ExerciseService(
             ExerciseRepository exercises,
@@ -75,7 +80,10 @@ public class ExerciseService {
             TransactionTemplate transactions,
             Clock clock,
             SessionRegistryService registries,
-            ApplicationEventPublisher events) {
+            ApplicationEventPublisher events,
+            ExerciseMergeRepository merges,
+            ExerciseMergeItemRepository mergeItems,
+            ExerciseDuplicateDismissalRepository dismissals) {
         this.exercises = exercises;
         this.muscles = muscles;
         this.groups = groups;
@@ -89,6 +97,9 @@ public class ExerciseService {
         this.clock = clock;
         this.registries = registries;
         this.events = events;
+        this.merges = merges;
+        this.mergeItems = mergeItems;
+        this.dismissals = dismissals;
     }
 
     // --- Muscles (FR-TRN-03) ---
@@ -179,7 +190,11 @@ public class ExerciseService {
             all.addAll(e.getAliases());
             names.put(e.getId(), all);
         }
+        Set<String> dismissed = dismissals.findByUserId(userId).stream()
+                .map(ExerciseDuplicateDismissal::getGroupKey)
+                .collect(Collectors.toSet());
         return new ExerciseApi.ExerciseDuplicatesResponse(ExerciseDuplicates.groups(names).stream()
+                .filter(group -> !dismissed.contains(ExerciseDuplicateDismissal.keyOf(group)))
                 .map(group -> new ExerciseApi.ExerciseDuplicateGroup(
                         group.stream().map(id -> toApi(byId.get(id), lookup)).toList()))
                 .toList());
@@ -313,7 +328,7 @@ public class ExerciseService {
      * name and aliases become aliases of the one kept, and it is archived.
      */
     @Transactional
-    public ExerciseApi.ExerciseItem merge(UUID userId, UUID exerciseId, UUID intoId) {
+    public ExerciseApi.ExerciseMergeResult merge(UUID userId, UUID exerciseId, UUID intoId) {
         rowLevelSecurity.bindUser(userId);
         requireHealthDataConsent(userId);
         if (exerciseId.equals(intoId)) {
@@ -328,13 +343,83 @@ public class ExerciseService {
         aliases.add(source.getName());
         aliases.addAll(source.getAliases());
         target.setAliases(cleanAliases(aliases, target.getName()));
+        ExerciseHistory.Moved moved = history.move(userId, source, target);
         // Records from the first moved set on compare against both exercises' sets now (FR-TRN-13).
-        history.move(userId, source, target)
-                .ifPresent(from -> events.publishEvent(new ExerciseMergedEvent(userId, target.getId(), from)));
-        source.mergeInto(target.getId(), clock.instant());
+        moved.from().ifPresent(from -> events.publishEvent(new ExerciseMergedEvent(userId, target.getId(), from)));
+        Instant now = clock.instant();
+        source.mergeInto(target.getId(), now);
         exercises.saveAll(List.of(source, target));
+        ExerciseMerge merge =
+                merges.save(new ExerciseMerge(UUID.randomUUID(), userId, source.getId(), target.getId(), now));
+        List<ExerciseMergeItem> items = new ArrayList<>();
+        moved.templateIds()
+                .forEach(id ->
+                        items.add(new ExerciseMergeItem(userId, merge.getId(), ExerciseMergeItem.Kind.TEMPLATE, id)));
+        moved.workoutIds()
+                .forEach(id ->
+                        items.add(new ExerciseMergeItem(userId, merge.getId(), ExerciseMergeItem.Kind.WORKOUT, id)));
+        moved.setIds()
+                .forEach(id -> items.add(new ExerciseMergeItem(userId, merge.getId(), ExerciseMergeItem.Kind.SET, id)));
+        mergeItems.saveAll(items);
         exercises.flush();
-        return toApi(target, lookup());
+        return new ExerciseApi.ExerciseMergeResult(toApi(target, lookup()), merge.getId());
+    }
+
+    /**
+     * Undoes a merge (FR-TRN-02, D61): what it moved goes back to the duplicate, the names it added
+     * come off the exercise kept, the duplicate is restored and records are worked out again. Sets
+     * logged to the exercise kept since stay with it.
+     */
+    @Transactional
+    public ExerciseApi.ExerciseItem undoMerge(UUID userId, UUID mergeId) {
+        rowLevelSecurity.bindUser(userId);
+        requireHealthDataConsent(userId);
+        ExerciseMerge merge = merges.findByIdAndUserId(mergeId, userId).orElseThrow(() -> notFound("merge"));
+        if (merge.isUndone()) {
+            throw problem(HttpStatus.CONFLICT, "That merge has already been undone.");
+        }
+        Exercise source = load(userId, merge.getFromExerciseId());
+        Exercise target = load(userId, merge.getIntoExerciseId());
+        if (!Objects.equals(target.getId(), source.getMergedIntoId())) {
+            throw problem(HttpStatus.CONFLICT, "That exercise has changed since the merge, so it can't be undone.");
+        }
+        Map<ExerciseMergeItem.Kind, List<UUID>> byKind = mergeItems.findByMergeId(merge.getId()).stream()
+                .collect(Collectors.groupingBy(
+                        ExerciseMergeItem::getKind,
+                        Collectors.mapping(ExerciseMergeItem::getItemId, Collectors.toList())));
+        ExerciseHistory.Moved moved = new ExerciseHistory.Moved(
+                byKind.getOrDefault(ExerciseMergeItem.Kind.TEMPLATE, List.of()),
+                byKind.getOrDefault(ExerciseMergeItem.Kind.WORKOUT, List.of()),
+                byKind.getOrDefault(ExerciseMergeItem.Kind.SET, List.of()),
+                Optional.empty());
+        Optional<Instant> from = history.moveBack(userId, moved, target.getId(), source.getId());
+        Set<String> added = new HashSet<>();
+        added.add(normal(source.getName()));
+        source.getAliases().forEach(alias -> added.add(normal(alias)));
+        target.setAliases(target.getAliases().stream()
+                .filter(alias -> !added.contains(normal(alias)))
+                .toList());
+        source.restore();
+        merge.undone(clock.instant());
+        exercises.saveAll(List.of(source, target));
+        merges.save(merge);
+        exercises.flush();
+        from.ifPresent(at -> events.publishEvent(new ExerciseMergedEvent(userId, source.getId(), at)));
+        return toApi(source, lookup());
+    }
+
+    /** Marks a group of likely duplicates as not the same, so it isn't pointed out again (FR-TRN-02). */
+    @Transactional
+    public void dismissDuplicates(UUID userId, List<UUID> exerciseIds) {
+        rowLevelSecurity.bindUser(userId);
+        if (exerciseIds.stream().distinct().count() < 2) {
+            throw problem(HttpStatus.UNPROCESSABLE_CONTENT, "Name two or more exercises.");
+        }
+        exerciseIds.forEach(id -> load(userId, id));
+        String key = ExerciseDuplicateDismissal.keyOf(exerciseIds);
+        if (!dismissals.existsByUserIdAndGroupKey(userId, key)) {
+            dismissals.save(new ExerciseDuplicateDismissal(userId, key));
+        }
     }
 
     /**

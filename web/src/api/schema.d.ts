@@ -2534,6 +2534,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/exercises/duplicates/dismiss": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mark likely duplicates as not the same
+         * @description The group isn't offered as likely duplicates again.
+         */
+        post: operations["dismissExerciseDuplicates"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/exercises/import": {
         parameters: {
             query?: never;
@@ -2548,6 +2568,26 @@ export interface paths {
          * @description Names already in your library are matched. New ones carry the coach's proposal for equipment, muscles, weight rule and step, to review.
          */
         post: operations["importExercises"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/exercises/merges/{mergeId}/undo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Undo a merge
+         * @description What the merge moved goes back, the names it added come off, and the duplicate is restored.
+         */
+        post: operations["undoExerciseMerge"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5052,6 +5092,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/training/reports/exercises": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Each exercise done: sessions, sets, first and last day, best set last time, heaviest
+         * @description Latest first. Only exercises with a set in a finished session (FR-TRN-47).
+         */
+        get: operations["getExerciseSummaries"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/training/reports/exercises/{exerciseId}": {
         parameters: {
             query?: never;
@@ -5987,6 +6047,10 @@ export interface components {
             occurredOn?: string;
             /** Format: int32 */
             reps?: number;
+            /** Format: uuid */
+            setId?: string | null;
+            /** Format: uuid */
+            workoutId?: string | null;
         };
         BlockDraft: {
             name?: string;
@@ -7186,6 +7250,9 @@ export interface components {
             /** @description Whether what the source brought in was deleted */
             deleted?: boolean;
         };
+        DismissDuplicatesRequest: {
+            exerciseIds: string[];
+        };
         DismissSuggestionRequest: {
             figure: string;
             key: string;
@@ -7542,6 +7609,11 @@ export interface components {
             weightRule?: "AS_SHOWN" | "DUMBBELL_PAIR" | "EACH_SIDE" | "BODYWEIGHT_MINUS" | "BODYWEIGHT_PLUS" | "BASE_PLUS";
             weightStep?: number;
         };
+        ExerciseMergeResult: {
+            exercise?: components["schemas"]["ExerciseItem"];
+            /** Format: uuid */
+            mergeId?: string;
+        };
         ExerciseMuscleItem: {
             groupKey?: string;
             key?: string;
@@ -7577,8 +7649,14 @@ export interface components {
         };
         ExerciseRecords: {
             bestE1rm?: number | null;
+            bestE1rmSet?: components["schemas"]["BestSet"];
             bestVolume?: number | null;
+            /** Format: date */
+            bestVolumeOn?: string | null;
+            /** Format: uuid */
+            bestVolumeWorkoutId?: string | null;
             heaviestLoad?: number | null;
+            heaviestSet?: components["schemas"]["BestSet"];
             mostRepsAtLoad?: components["schemas"]["RepsAtLoad"][];
         };
         ExerciseReport: {
@@ -7587,6 +7665,7 @@ export interface components {
             exerciseId?: string;
             history?: components["schemas"]["ExerciseSession"][];
             name?: string;
+            quantities?: ("WEIGHT" | "REPS" | "TIME" | "DISTANCE" | "COUNT" | "NUMBER" | "DONE")[];
             records?: components["schemas"]["ExerciseRecords"];
             /** Format: int32 */
             stallWeeks?: number;
@@ -7598,13 +7677,30 @@ export interface components {
             /** Format: date */
             occurredOn?: string;
             sessionName?: string;
-            sets?: components["schemas"]["GridSet"][];
+            sets?: components["schemas"]["HistorySet"][];
             topLoad?: number;
             volume?: number;
             /** Format: int32 */
             weekNo?: number | null;
             /** Format: uuid */
             workoutId?: string;
+        };
+        ExerciseSummaries: {
+            exercises?: components["schemas"]["ExerciseSummary"][];
+        };
+        ExerciseSummary: {
+            /** Format: uuid */
+            exerciseId?: string;
+            /** Format: date */
+            firstDone?: string;
+            heaviestLoad?: number | null;
+            lastBest?: components["schemas"]["BestSet"];
+            /** Format: date */
+            lastDone?: string;
+            /** Format: int32 */
+            sessions?: number;
+            /** Format: int32 */
+            sets?: number;
         };
         ExerciseTotal: {
             /** Format: uuid */
@@ -8171,6 +8267,26 @@ export interface components {
         };
         HistoryResponse: {
             changesets?: components["schemas"]["ChangesetView"][];
+        };
+        HistorySet: {
+            /** Format: int32 */
+            count?: number | null;
+            distanceMeters?: number | null;
+            /** Format: int32 */
+            durationSeconds?: number | null;
+            /** Format: uuid */
+            id?: string;
+            /** @enum {string} */
+            kind?: "WARMUP" | "WORKING" | "DROP";
+            loadCounted?: number | null;
+            loadEntered?: number | null;
+            /** Format: int32 */
+            reps?: number | null;
+            /** Format: int32 */
+            setNo?: number;
+            value?: number | null;
+            /** Format: uuid */
+            workoutExerciseId?: string;
         };
         IgnoreQuietTypesRequest: {
             types: string[];
@@ -9592,6 +9708,10 @@ export interface components {
             occurredOn?: string;
             /** Format: int32 */
             reps?: number;
+            /** Format: uuid */
+            setId?: string | null;
+            /** Format: uuid */
+            workoutId?: string | null;
         };
         RequestProgress: {
             detail?: string | null;
@@ -14853,6 +14973,28 @@ export interface operations {
             };
         };
     };
+    dismissExerciseDuplicates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DismissDuplicatesRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     importExercises: {
         parameters: {
             query?: never;
@@ -14873,6 +15015,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ImportExercisesResponse"];
+                };
+            };
+        };
+    };
+    undoExerciseMerge: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mergeId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExerciseItem"];
                 };
             };
         };
@@ -14968,7 +15132,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ExerciseItem"];
+                    "application/json": components["schemas"]["ExerciseMergeResult"];
                 };
             };
         };
@@ -18702,6 +18866,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["WorkoutView"];
+                };
+            };
+        };
+    };
+    getExerciseSummaries: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExerciseSummaries"];
                 };
             };
         };

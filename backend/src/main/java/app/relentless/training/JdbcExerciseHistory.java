@@ -38,16 +38,44 @@ class JdbcExerciseHistory implements ExerciseHistory {
     }
 
     @Override
-    public Optional<Instant> move(UUID userId, Exercise from, Exercise to) {
-        templateExercises.findByUserIdAndExerciseId(userId, from.getId()).forEach(item -> item.moveTo(to.getId()));
-        workoutExercises.findByUserIdAndExerciseId(userId, from.getId()).forEach(item -> item.swapTo(to.getId()));
+    public Moved move(UUID userId, Exercise from, Exercise to) {
+        List<TemplateExercise> templates = templateExercises.findByUserIdAndExerciseId(userId, from.getId());
+        List<WorkoutExercise> entries = workoutExercises.findByUserIdAndExerciseId(userId, from.getId());
         List<SetEntry> moved = sets.findByUserIdAndExerciseId(userId, from.getId());
+        templates.forEach(item -> item.moveTo(to.getId()));
+        entries.forEach(item -> item.swapTo(to.getId()));
         moved.forEach(set -> set.moveTo(to.getId()));
         templateExercises.flush();
         workoutExercises.flush();
         sets.flush();
+        return new Moved(
+                templates.stream().map(TemplateExercise::getId).toList(),
+                entries.stream().map(WorkoutExercise::getId).toList(),
+                moved.stream().map(SetEntry::getId).toList(),
+                earliest(userId, moved));
+    }
+
+    @Override
+    public Optional<Instant> moveBack(UUID userId, Moved moved, UUID intoId, UUID backTo) {
+        templateExercises.findAllById(moved.templateIds()).stream()
+                .filter(item -> userId.equals(item.getUserId()) && intoId.equals(item.getExerciseId()))
+                .forEach(item -> item.moveTo(backTo));
+        workoutExercises.findAllById(moved.workoutIds()).stream()
+                .filter(item -> userId.equals(item.getUserId()) && intoId.equals(item.getExerciseId()))
+                .forEach(item -> item.swapTo(backTo));
+        List<SetEntry> back = sets.findAllById(moved.setIds()).stream()
+                .filter(set -> userId.equals(set.getUserId()) && intoId.equals(set.getExerciseId()))
+                .toList();
+        back.forEach(set -> set.moveTo(backTo));
+        templateExercises.flush();
+        workoutExercises.flush();
+        sets.flush();
+        return earliest(userId, back);
+    }
+
+    private Optional<Instant> earliest(UUID userId, List<SetEntry> of) {
         Set<UUID> touched = new HashSet<>();
-        moved.forEach(set -> touched.add(set.getSessionId()));
+        of.forEach(set -> touched.add(set.getSessionId()));
         return sessions.findByUserIdAndIdIn(userId, touched).stream()
                 .map(WorkoutSession::getStartedAt)
                 .min(Comparator.naturalOrder());

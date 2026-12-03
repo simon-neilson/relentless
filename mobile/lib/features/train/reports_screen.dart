@@ -451,7 +451,7 @@ class _HistoryRow extends StatelessWidget {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  (h.sets ?? const <GridSet>[])
+                  (h.sets ?? const <HistorySet>[])
                       .map((s) => TrainFormat.set(s.loadEntered, s.reps))
                       .join('  ·  '),
                   style: reportMuted,

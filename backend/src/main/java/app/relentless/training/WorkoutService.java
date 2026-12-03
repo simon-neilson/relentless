@@ -1132,9 +1132,11 @@ public class WorkoutService {
 
     /** A finished session's sets changed: its volume and records again, and a fresh burn estimate. */
     private void refreshEdited(UUID userId, WorkoutSession session) {
-        refresh(userId, session);
         session.markKcalStale();
         sessions.saveAndFlush(session);
+        // Later sessions compare against this one, so their previous session and records are
+        // worked out again too (FR-TRN-48).
+        refreshFrom(userId, session.getStartedAt());
     }
 
     /** The session's overview, as every call here returns it. */

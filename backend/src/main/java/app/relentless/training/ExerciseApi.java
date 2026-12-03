@@ -142,6 +142,16 @@ public final class ExerciseApi {
     public record MergeExerciseRequest(@NotNull UUID intoId) {}
 
     /**
+     * The exercise kept after a merge, and the merge, to undo it with {@code POST
+     * /exercises/merges/{mergeId}/undo}.
+     */
+    public record ExerciseMergeResult(ExerciseItem exercise, UUID mergeId) {}
+
+    /** A group of likely duplicates that are not the same exercise (FR-TRN-02). */
+    public record DismissDuplicatesRequest(
+            @NotNull @Size(min = 2, max = 20) List<@NotNull UUID> exerciseIds) {}
+
+    /**
      * What happened to a removed exercise.
      *
      * @param archived true when it has history, so it was archived instead of deleted

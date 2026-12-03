@@ -143,8 +143,27 @@ class ExerciseController {
             summary = "Merge a duplicate into another exercise",
             description =
                     "Its history moves to the exercise kept, its name becomes an alias there, and it is archived.")
-    ExerciseApi.ExerciseItem merge(
+    ExerciseApi.ExerciseMergeResult merge(
             CurrentUser user, @PathVariable UUID id, @Valid @RequestBody ExerciseApi.MergeExerciseRequest request) {
         return exercises.merge(user.id(), id, request.intoId());
+    }
+
+    @PostMapping("/exercises/merges/{mergeId}/undo")
+    @Operation(
+            operationId = "undoExerciseMerge",
+            summary = "Undo a merge",
+            description = "What the merge moved goes back, the names it added come off, and the duplicate is restored.")
+    ExerciseApi.ExerciseItem undoMerge(CurrentUser user, @PathVariable UUID mergeId) {
+        return exercises.undoMerge(user.id(), mergeId);
+    }
+
+    @PostMapping("/exercises/duplicates/dismiss")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(
+            operationId = "dismissExerciseDuplicates",
+            summary = "Mark likely duplicates as not the same",
+            description = "The group isn't offered as likely duplicates again.")
+    void dismissDuplicates(CurrentUser user, @Valid @RequestBody ExerciseApi.DismissDuplicatesRequest request) {
+        exercises.dismissDuplicates(user.id(), request.exerciseIds());
     }
 }

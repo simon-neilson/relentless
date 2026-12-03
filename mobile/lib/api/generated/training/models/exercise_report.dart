@@ -2,6 +2,7 @@
 
 import 'best_set.dart';
 import 'exercise_records.dart';
+import 'exercise_report_quantities_item.dart';
 import 'exercise_report_weight_rule.dart';
 import 'exercise_session.dart';
 
@@ -11,6 +12,7 @@ class ExerciseReport {
     this.exerciseId,
     this.history,
     this.name,
+    this.quantities,
     this.records,
     this.stallWeeks,
     this.weightRule,
@@ -35,6 +37,11 @@ class ExerciseReport {
               .toList()
         : null,
     name: json.containsKey("name") ? json["name"] as String : null,
+    quantities: json.containsKey("quantities")
+        ? (json["quantities"] as List<Object?>)
+              .map((item) => ExerciseReportQuantitiesItem.fromJson(item))
+              .toList()
+        : null,
     records: json.containsKey("records")
         ? ExerciseRecords.fromJson(json["records"] as Map<String, Object?>)
         : null,
@@ -58,6 +65,8 @@ class ExerciseReport {
 
   final String? name;
 
+  final List<ExerciseReportQuantitiesItem>? quantities;
+
   final ExerciseRecords? records;
 
   final int? stallWeeks;
@@ -69,6 +78,7 @@ class ExerciseReport {
     "exerciseId",
     "history",
     "name",
+    "quantities",
     "records",
     "stallWeeks",
     "weightRule",
@@ -85,6 +95,8 @@ class ExerciseReport {
     if (this.history != null)
       "history": this.history?.map((item) => item.toJson()).toList(),
     if (this.name != null) "name": this.name,
+    if (this.quantities != null)
+      "quantities": this.quantities?.map((item) => item.toJson()).toList(),
     if (this.records != null) "records": this.records?.toJson(),
     if (this.stallWeeks != null) "stallWeeks": this.stallWeeks,
     if (this.weightRule != null) "weightRule": this.weightRule?.toJson(),

@@ -10,7 +10,8 @@ class StallTargetTest {
 
     private static ReportApi.BestSet set(String load, int reps) {
         BigDecimal kg = new BigDecimal(load);
-        return new ReportApi.BestSet(LocalDate.of(2026, 1, 1), kg, kg, reps, TrainingMaths.e1rm(kg, reps, 12));
+        return new ReportApi.BestSet(
+                LocalDate.of(2026, 1, 1), kg, kg, reps, TrainingMaths.e1rm(kg, reps, 12), null, null);
     }
 
     @Test
