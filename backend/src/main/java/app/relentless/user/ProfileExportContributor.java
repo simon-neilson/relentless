@@ -1,5 +1,6 @@
 package app.relentless.user;
 
+import app.relentless.common.crypto.SealedValues;
 import app.relentless.privacy.ExportContributor;
 import java.util.UUID;
 import org.springframework.core.annotation.Order;
@@ -10,9 +11,11 @@ import org.springframework.stereotype.Component;
 class ProfileExportContributor implements ExportContributor {
 
     private final AppUserRepository users;
+    private final SealedValues sealed;
 
-    ProfileExportContributor(AppUserRepository users) {
+    ProfileExportContributor(AppUserRepository users, SealedValues sealed) {
         this.users = users;
+        this.sealed = sealed;
     }
 
     @Override
@@ -22,6 +25,8 @@ class ProfileExportContributor implements ExportContributor {
 
     @Override
     public ProfileResponse export(UUID userId) {
-        return users.findById(userId).map(ProfileResponse::from).orElseThrow(UserNotFoundException::new);
+        return users.findById(userId)
+                .map(user -> ProfileResponse.from(user, sealed))
+                .orElseThrow(UserNotFoundException::new);
     }
 }

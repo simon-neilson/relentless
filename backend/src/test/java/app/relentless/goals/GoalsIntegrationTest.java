@@ -217,6 +217,11 @@ class GoalsIntegrationTest extends IntegrationTest {
                         "metrics",
                         List.of("sleep.duration", "intake.protein", "sleep.duration")));
         assertThat(saved).hasStatusOk();
+        for (Object stored : ownerJdbc()
+                .queryForMap("select cards, metrics from app.today_layout where user_id = ?", user.id())
+                .values()) {
+            assertThat(((byte[]) stored)[0]).as("encrypted").isEqualTo((byte) 1);
+        }
         body = api.body(api.get("/api/v1/today/layout", user.accessToken()));
         JsonNode layout = body.get("cards");
         assertThat(layout.findValuesAsString("key"))

@@ -1,5 +1,6 @@
 package app.relentless.user;
 
+import app.relentless.common.crypto.SealedValues;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.math.BigDecimal;
 import java.time.DayOfWeek;
@@ -22,7 +23,7 @@ public record ProfileResponse(
         @Schema(description = "A shared demo account of made-up data (FR-ACC-12)")
         boolean demo) {
 
-    static ProfileResponse from(AppUser user) {
+    static ProfileResponse from(AppUser user, SealedValues sealed) {
         return new ProfileResponse(
                 user.getId(),
                 user.getEmail(),
@@ -30,9 +31,9 @@ public record ProfileResponse(
                 user.getTimezone(),
                 user.getUnits(),
                 user.getWeekStart(),
-                user.getDob(),
-                user.getSex(),
-                user.getHeightCm(),
+                user.getDob(sealed),
+                user.getSex(sealed),
+                user.getHeightCm(sealed),
                 user.getCreatedAt(),
                 user.isDemo());
     }

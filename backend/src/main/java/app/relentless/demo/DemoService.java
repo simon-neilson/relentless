@@ -23,6 +23,8 @@ import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.boot.context.event.ApplicationReadyEvent;
+import org.springframework.context.event.EventListener;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
@@ -107,13 +109,27 @@ public class DemoService {
         return properties.enabled();
     }
 
-    /** The profiles to choose from, in order. Built-in ones are listed before they're first built. */
+    /**
+     * Lists every persona file as a built-in profile when the server starts, so the chooser offers
+     * it before anyone has built it. A built-in profile an admin deleted stays deleted.
+     */
+    @EventListener(ApplicationReadyEvent.class)
     @Transactional
+    public void addPersonasOnStart() {
+        if (enabled()) {
+            addMissingPersonas();
+        }
+    }
+
+    /**
+     * The profiles to choose from, in order. Built-in ones are listed before they're first built.
+     * Only reads: the persona files are added when the server starts.
+     */
+    @Transactional(readOnly = true)
     public List<DemoProfile> profiles() {
         if (!enabled()) {
             return List.of();
         }
-        addMissingPersonas();
         return jdbc.query(
                 "select * from app.demo_profile where deleted_at is null order by position, created_at",
                 DemoService::row);

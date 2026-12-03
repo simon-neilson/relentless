@@ -1,5 +1,6 @@
 package app.relentless.sources;
 
+import app.relentless.common.crypto.Sealed;
 import app.relentless.common.persistence.AbstractEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -8,8 +9,6 @@ import jakarta.persistence.Enumerated;
 import jakarta.persistence.Table;
 import java.time.Instant;
 import java.util.UUID;
-import org.hibernate.annotations.JdbcTypeCode;
-import org.hibernate.type.SqlTypes;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -36,7 +35,8 @@ class SourceConnection extends AbstractEntity {
     @Column(nullable = false)
     private Status status;
 
-    @JdbcTypeCode(SqlTypes.JSON)
+    /** Encrypted with the person's key (SPEC FR-KEY-01): their labels name their sessions. */
+    @Sealed("source_connection.mapping")
     @Column(nullable = false)
     private String mapping;
 
