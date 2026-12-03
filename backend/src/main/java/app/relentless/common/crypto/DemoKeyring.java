@@ -7,7 +7,8 @@ import java.util.List;
 import javax.crypto.SecretKey;
 import javax.crypto.spec.SecretKeySpec;
 import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.beans.factory.SmartInitializingSingleton;
+import org.springframework.boot.context.event.ApplicationReadyEvent;
+import org.springframework.context.event.EventListener;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 
@@ -21,7 +22,7 @@ import org.springframework.stereotype.Component;
  * memory once read.
  */
 @Component
-class DemoKeyring implements SmartInitializingSingleton {
+class DemoKeyring {
 
     /** What the shared key's values are bound to, in place of an account's id. */
     static final String OWNER = "demo";
@@ -40,11 +41,11 @@ class DemoKeyring implements SmartInitializingSingleton {
     }
 
     /**
-     * Makes the key the first time the server starts, before it takes any request, so reading it
-     * never writes.
+     * Makes the key the first time the server starts, so reading it never writes. Not before the
+     * server is ready, since building the image starts it with no database.
      */
-    @Override
-    public void afterSingletonsInstantiated() {
+    @EventListener(ApplicationReadyEvent.class)
+    public void makeKeyOnStart() {
         if (stored().isEmpty()) {
             KeyWrapper keyWrapper = wrapper.getObject();
             byte[] fresh = new byte[KEY_BYTES];
