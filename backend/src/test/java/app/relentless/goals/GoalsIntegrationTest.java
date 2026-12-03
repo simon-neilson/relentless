@@ -133,7 +133,8 @@ class GoalsIntegrationTest extends IntegrationTest {
                 user.accessToken(),
                 Map.of("name", "Twinkle")));
         JsonNode type = categoryNamed(withType, "Glimmering").get("types").get(0);
-        String metric = "sessions.glimmering." + type.get("key").stringValue() + ".count";
+        String metric = "sessions." + category.get("key").stringValue() + "."
+                + type.get("key").stringValue() + ".count";
         create(user, goals, "Twinkle three times a week", metric, "AT_LEAST", 3, "sessions", "WEEKLY");
         String today = today(user);
 

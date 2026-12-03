@@ -81,20 +81,21 @@ class SetQuantitiesIntegrationTest extends IntegrationTest {
         UUID category = UUID.randomUUID();
         ownerJdbc().update("""
                 insert into app.session_category (id, user_id, key, name, burns_energy, exercise)
-                values (?, ?, 'roaming', 'Roaming', true, true)
+                values (?, ?, 'roaming', decode('00', 'hex') || convert_to('Roaming', 'UTF8'), true, true)
                 """, category, user.id());
         UUID dash = UUID.randomUUID();
         ownerJdbc().update("""
                 insert into app.session_type (id, user_id, category_id, key, name, set_records, totals,
                                               headline_total, better)
-                values (?, ?, ?, 'dash', 'Dash', '{distance,time}',
-                        '[{"key": "distance_km", "name": "Distance", "unit": "km", "from": "DISTANCE",
-                           "report": "SUM"}]'::jsonb, 'distance_km', 'MORE')
+                values (?, ?, ?, 'dash', decode('00', 'hex') || convert_to('Dash', 'UTF8'), '{distance,time}',
+                        decode('00', 'hex') || convert_to('[{"key": "distance_km", "name": "Distance", "unit": "km",
+                           "from": "DISTANCE", "report": "SUM"}]', 'UTF8'),
+                        decode('00', 'hex') || convert_to('distance_km', 'UTF8'), 'MORE')
                 """, dash, user.id(), category);
         UUID drift = UUID.randomUUID();
         ownerJdbc().update("""
                 insert into app.session_type (id, user_id, category_id, key, name, set_records, better)
-                values (?, ?, ?, 'drift', 'Drift', '{weight,reps}', 'NEITHER')
+                values (?, ?, ?, 'drift', decode('00', 'hex') || convert_to('Drift', 'UTF8'), '{weight,reps}', 'NEITHER')
                 """, drift, user.id(), category);
 
         // An exercise of the type starts from its quantities.

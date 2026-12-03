@@ -49,11 +49,12 @@ class SessionCategoriesIntegrationTest extends IntegrationTest {
         UUID category = UUID.randomUUID();
         ownerJdbc().update("""
                 insert into app.session_category (id, user_id, key, name, burns_energy, exercise)
-                values (?, ?, 'glimmering', 'Glimmering', false, false)
+                values (?, ?, 'glimmering', decode('00', 'hex') || convert_to('Glimmering', 'UTF8'), false, false)
                 """, category, user.id());
         ownerJdbc().update("""
                 insert into app.session_type (id, user_id, category_id, key, name, aliases)
-                values (?, ?, ?, 'twinkle', 'Twinkle', '{twinkling}')
+                values (?, ?, ?, 'twinkle', decode('00', 'hex') || convert_to('Twinkle', 'UTF8'),
+                        decode('00', 'hex') || convert_to('["twinkling"]', 'UTF8'))
                 """, UUID.randomUUID(), user.id(), category);
         assertThat(api.post(
                         "/api/v1/entries",
