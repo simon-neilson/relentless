@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../api/api_problem.dart';
 import '../../api/api_providers.dart';
 import '../../api/generated/relentless_api.dart';
+import 'demo_account.dart';
 import 'google_id_tokens.dart';
 
 /// Whether the signed-in account still has to be linked to a Google account:
@@ -18,9 +19,11 @@ class GoogleLinkNeeded extends Notifier<bool> {
   @override
   bool build() => false;
 
-  /// Asks the server. A build without Google sign-in never asks to link.
+  /// Asks the server. A build without Google sign-in never asks to link, and
+  /// nor does a demo account, which can't be linked (FR-ACC-12).
   Future<void> refresh() async {
-    if (!ref.read(googleIdTokensProvider).available) {
+    if (!ref.read(googleIdTokensProvider).available ||
+        ref.read(demoAccountProvider)) {
       state = false;
       return;
     }

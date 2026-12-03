@@ -12,6 +12,7 @@ import '../../ui/bottom_insets.dart';
 import '../../ui/glass_card.dart';
 import '../../ui/screen_background.dart';
 import '../../ui/section_label.dart';
+import '../auth/demo_account.dart';
 import '../auth/session.dart';
 import '../health_connect/sync/health_sync_controller.dart';
 import '../key/key_unlock.dart';
@@ -47,13 +48,17 @@ class SettingsScreen extends ConsumerWidget {
     final lock = ref.watch(appLockSettingsProvider);
     final canLock = ref.watch(_canLockProvider).value ?? true;
     final advanced = ref.watch(advancedToolsProvider);
+    // A demo account can't connect anything real, change its shared key or
+    // sign others out (FR-ACC-12).
+    final demo = ref.watch(demoAccountProvider);
     // Your key shows once Private is offered, or the account is Private
     // (SPEC §4.23): until then nothing about it changes for anyone.
     final key = ref.watch(keyStatusProvider).value;
     final showKey =
         key != null &&
         (key.privateOffered == true ||
-            key.custody == KeyStatusResponseCustody.private);
+            key.custody == KeyStatusResponseCustody.private) &&
+        !demo;
 
     return ScreenBackground(
       child: Scaffold(
@@ -139,40 +144,42 @@ class SettingsScreen extends ConsumerWidget {
             const SizedBox(height: TokenSpace.s24),
             const RestBuzzSection(),
             const SizedBox(height: TokenSpace.s24),
-            SectionLabel(l10n.settingsDeviceData),
-            const SizedBox(height: TokenSpace.s8),
-            GlassCard(
-              padding: EdgeInsets.zero,
-              child: ListTile(
-                leading: const Icon(LucideIcons.heartPulse),
-                title: Text(l10n.settingsHealthConnect),
-                subtitle: Text(
-                  ref.watch(healthSyncProvider).connected
-                      ? l10n.settingsHealthConnectOn
-                      : l10n.settingsHealthConnectOff,
+            if (!demo) ...[
+              SectionLabel(l10n.settingsDeviceData),
+              const SizedBox(height: TokenSpace.s8),
+              GlassCard(
+                padding: EdgeInsets.zero,
+                child: ListTile(
+                  leading: const Icon(LucideIcons.heartPulse),
+                  title: Text(l10n.settingsHealthConnect),
+                  subtitle: Text(
+                    ref.watch(healthSyncProvider).connected
+                        ? l10n.settingsHealthConnectOn
+                        : l10n.settingsHealthConnectOff,
+                  ),
+                  trailing: const Icon(LucideIcons.chevronRight),
+                  onTap: () => context.push(AppRoutes.healthConnect),
                 ),
-                trailing: const Icon(LucideIcons.chevronRight),
-                onTap: () => context.push(AppRoutes.healthConnect),
               ),
-            ),
-            const SizedBox(height: TokenSpace.s8),
-            GlassCard(
-              padding: EdgeInsets.zero,
-              child: ListTile(
-                leading: const Icon(LucideIcons.plug),
-                title: Text(l10n.settingsSources),
-                subtitle: Text(l10n.settingsSourcesSubtitle),
-                trailing: const Icon(LucideIcons.chevronRight),
-                onTap: () => context.push(AppRoutes.sources),
+              const SizedBox(height: TokenSpace.s8),
+              GlassCard(
+                padding: EdgeInsets.zero,
+                child: ListTile(
+                  leading: const Icon(LucideIcons.plug),
+                  title: Text(l10n.settingsSources),
+                  subtitle: Text(l10n.settingsSourcesSubtitle),
+                  trailing: const Icon(LucideIcons.chevronRight),
+                  onTap: () => context.push(AppRoutes.sources),
+                ),
               ),
-            ),
+            ],
             if (ref.watch(moneyOfferedProvider)) ...[
               const SizedBox(height: TokenSpace.s24),
               SectionLabel(l10n.moneyTitle),
               const SizedBox(height: TokenSpace.s8),
               const MoneySettingsCard(),
             ],
-            if (ref.watch(ownAiOfferedProvider)) ...[
+            if (!demo && ref.watch(ownAiOfferedProvider)) ...[
               const SizedBox(height: TokenSpace.s24),
               SectionLabel(l10n.settingsAi),
               const SizedBox(height: TokenSpace.s8),
@@ -233,14 +240,16 @@ class SettingsScreen extends ConsumerWidget {
               padding: EdgeInsets.zero,
               child: Column(
                 children: [
-                  ListTile(
-                    leading: const Icon(LucideIcons.monitorSmartphone),
-                    title: Text(l10n.devicesTitle),
-                    subtitle: Text(l10n.devicesSettingsSubtitle),
-                    trailing: const Icon(LucideIcons.chevronRight),
-                    onTap: () => context.push(AppRoutes.signedInDevices),
-                  ),
-                  const Divider(height: 1),
+                  if (!demo) ...[
+                    ListTile(
+                      leading: const Icon(LucideIcons.monitorSmartphone),
+                      title: Text(l10n.devicesTitle),
+                      subtitle: Text(l10n.devicesSettingsSubtitle),
+                      trailing: const Icon(LucideIcons.chevronRight),
+                      onTap: () => context.push(AppRoutes.signedInDevices),
+                    ),
+                    const Divider(height: 1),
+                  ],
                   ListTile(
                     leading: const Icon(LucideIcons.map),
                     title: Text(l10n.settingsTour),

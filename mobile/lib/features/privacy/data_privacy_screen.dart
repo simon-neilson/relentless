@@ -22,6 +22,7 @@ import '../../ui/screen_background.dart';
 import '../../ui/section_label.dart';
 import '../auth/browser_failure_message.dart';
 import '../auth/browser_sign_in.dart';
+import '../auth/demo_account.dart';
 import '../auth/google_failure_message.dart';
 import '../auth/google_id_tokens.dart';
 import '../auth/password_field.dart';
@@ -511,22 +512,28 @@ class _DataPrivacyScreenState extends ConsumerState<DataPrivacyScreen> {
                         : null,
                     onTap: _exporting ? null : _export,
                   ),
-                  const Divider(height: 1),
-                  ListTile(
-                    leading: const Icon(LucideIcons.trash2),
-                    title: Text(l10n.privacyDelete),
-                    subtitle: Text(l10n.privacyDeleteBody),
-                    iconColor: TokenColors.statusError,
-                    textColor: TokenColors.statusError,
-                    onTap: () => showDialog<void>(
-                      context: context,
-                      builder: (_) => const _DeleteAccountDialog(),
+                  // A demo account is shared, so nobody can delete it
+                  // (FR-ACC-12).
+                  if (!ref.watch(demoAccountProvider)) ...[
+                    const Divider(height: 1),
+                    ListTile(
+                      leading: const Icon(LucideIcons.trash2),
+                      title: Text(l10n.privacyDelete),
+                      subtitle: Text(l10n.privacyDeleteBody),
+                      iconColor: TokenColors.statusError,
+                      textColor: TokenColors.statusError,
+                      onTap: () => showDialog<void>(
+                        context: context,
+                        builder: (_) => const _DeleteAccountDialog(),
+                      ),
                     ),
-                  ),
+                  ],
                 ],
               ),
             ),
-            if (ref.watch(testingToolsProvider)) ...[
+            // Loading files is closed to a demo account (FR-ACC-12).
+            if (ref.watch(testingToolsProvider) &&
+                !ref.watch(demoAccountProvider)) ...[
               const SizedBox(height: TokenSpace.s24),
               SectionLabel(l10n.testingToolsHeading),
               gap,

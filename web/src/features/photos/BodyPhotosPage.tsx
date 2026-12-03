@@ -8,6 +8,7 @@ import { Page } from '../../ui/Page';
 import { Segmented } from '../../ui/Segmented';
 import { usePanel } from '../../shell/panel';
 import { PhotoDetails } from './PhotoDetails';
+import { useIsDemo } from '../../auth/demo';
 import { AddPhotos, type Batch } from './AddPhotos';
 import { filesFromDrop, onlyImages } from './clean';
 import {
@@ -59,7 +60,9 @@ export default function BodyPhotosPage() {
   const [dragging, setDragging] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
   const client = useQueryClient();
-  const canAdd = consent.data?.current === true;
+  // A demo account takes in no photos (FR-ACC-12).
+  const demo = useIsDemo();
+  const canAdd = consent.data?.current === true && !demo;
 
   const update = useCallback(
     (change: (next: URLSearchParams) => void) => {
