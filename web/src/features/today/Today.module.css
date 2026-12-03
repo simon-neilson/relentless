@@ -592,6 +592,20 @@
   font-size: var(--type-caption-size);
 }
 
+/* A goal made of several, such as a budget's limits (FR-MON-11): one line each. */
+.goalParts {
+  list-style: none;
+  margin: var(--space-4) 0 0;
+  padding: 0;
+  font-size: var(--type-caption-size);
+}
+
+.goalParts li {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-8);
+}
+
 /* A milestone just reached, above the goal's name (FR-TRD-15). */
 .milestoneReached {
   margin-bottom: 2px;

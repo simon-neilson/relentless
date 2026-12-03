@@ -13,6 +13,12 @@ import 'models/money_accounts_response.dart'
 import 'models/money_balance_request.dart' as models show MoneyBalanceRequest;
 import 'models/money_batch_request.dart' as models show MoneyBatchRequest;
 import 'models/money_batch_response.dart' as models show MoneyBatchResponse;
+import 'models/money_budget_limits_request.dart'
+    as models
+    show MoneyBudgetLimitsRequest;
+import 'models/money_budget_request.dart' as models show MoneyBudgetRequest;
+import 'models/money_budget_view.dart' as models show MoneyBudgetView;
+import 'models/money_budgets_response.dart' as models show MoneyBudgetsResponse;
 import 'models/money_categories_response.dart'
     as models
     show MoneyCategoriesResponse;
@@ -207,6 +213,200 @@ class MoneyClient {
       cancelToken: cancelToken,
     );
     return models.MoneyAccountView.fromJson(
+      response.data as Map<String, Object?>,
+    );
+  }
+
+  /// Your budgets and their limits
+  Future<models.MoneyBudgetsResponse> getMoneyBudgets({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "http://localhost", "description": "Generated server url"},
+      ],
+      "openapi.security": [
+        {"bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "bearer": {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/money/budgets",
+      options: _options,
+      cancelToken: cancelToken,
+    );
+    return models.MoneyBudgetsResponse.fromJson(
+      response.data as Map<String, Object?>,
+    );
+  }
+
+  /// Add a budget
+  ///
+  /// One goal, at most the sum of its limits each money month or week, judged on pace like any goal. Goals shows a line for each limit. It counts once toward how many goals you keep.
+  Future<models.MoneyBudgetView> postMoneyBudgets({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "http://localhost", "description": "Generated server url"},
+      ],
+      "openapi.security": [
+        {"bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "bearer": {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required models.MoneyBudgetRequest body,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "POST",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "application/json",
+      headers: {
+        for (final entry
+            in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+      },
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/money/budgets",
+      options: _options,
+      data: convert.jsonEncode(body),
+      cancelToken: cancelToken,
+    );
+    return models.MoneyBudgetView.fromJson(
+      response.data as Map<String, Object?>,
+    );
+  }
+
+  /// A budget and its limits
+  Future<models.MoneyBudgetView> getMoneyBudgetsById({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "http://localhost", "description": "Generated server url"},
+      ],
+      "openapi.security": [
+        {"bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "bearer": {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String id,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(id))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/money/budgets/" + Uri.encodeComponent(id),
+      options: _options,
+      cancelToken: cancelToken,
+    );
+    return models.MoneyBudgetView.fromJson(
+      response.data as Map<String, Object?>,
+    );
+  }
+
+  /// Remove a budget and its goal
+  Future<void> deleteMoneyBudgetsById({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "http://localhost", "description": "Generated server url"},
+      ],
+      "openapi.security": [
+        {"bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "bearer": {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String id,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(id))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "DELETE",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 204),
+    );
+    await _transport.request<dynamic>(
+      "/api/v1/money/budgets/" + Uri.encodeComponent(id),
+      options: _options,
+      cancelToken: cancelToken,
+    );
+  }
+
+  /// Change a budget's limits
+  ///
+  /// All of them, in order. The goal's target moves to their sum, as a new version of the goal.
+  Future<models.MoneyBudgetView> putMoneyBudgetsByIdLimits({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "http://localhost", "description": "Generated server url"},
+      ],
+      "openapi.security": [
+        {"bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "bearer": {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String id,
+    required models.MoneyBudgetLimitsRequest body,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(id))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "PUT",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "application/json",
+      headers: {
+        for (final entry
+            in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+      },
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/money/budgets/" + Uri.encodeComponent(id) + "/limits",
+      options: _options,
+      data: convert.jsonEncode(body),
+      cancelToken: cancelToken,
+    );
+    return models.MoneyBudgetView.fromJson(
       response.data as Map<String, Object?>,
     );
   }

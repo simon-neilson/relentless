@@ -768,6 +768,23 @@ money_balance.source READABLE
 money_balance.created_at READABLE
 money_balance.updated_at READABLE
 
+# money_budget
+money_budget.id READABLE
+money_budget.user_id READABLE
+money_budget.target_id READABLE
+money_budget.created_at READABLE
+money_budget.updated_at READABLE
+
+# money_budget_limit
+money_budget_limit.id READABLE
+money_budget_limit.user_id READABLE
+money_budget_limit.budget_id READABLE
+money_budget_limit.category_id READABLE
+money_budget_limit.limit_cents SEALED
+money_budget_limit.position READABLE
+money_budget_limit.created_at READABLE
+money_budget_limit.updated_at READABLE
+
 # money_category
 money_category.id READABLE
 money_category.user_id READABLE
