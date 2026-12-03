@@ -7378,6 +7378,15 @@
           "endedAt": {
             "format": "date-time",
             "type": "string"
+          },
+          "totals": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "type": [
+              "object",
+              "null"
+            ]
           }
         },
         "type": "object"

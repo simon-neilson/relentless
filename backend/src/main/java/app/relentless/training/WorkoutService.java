@@ -9,6 +9,7 @@ import app.relentless.consent.ConsentService;
 import app.relentless.library.LibraryService;
 import app.relentless.sessions.SessionCatalog;
 import app.relentless.sessions.SessionCatalog.SetRecord;
+import app.relentless.sessions.SessionRecordedTotals;
 import app.relentless.sessions.SessionRegistry;
 import app.relentless.settings.SettingsService;
 import java.math.BigDecimal;
@@ -62,6 +63,7 @@ public class WorkoutService {
     private final Clock clock;
     private final SessionEnergy energy;
     private final WorkoutOverview overview;
+    private final SessionRecordedTotals recordedTotals;
 
     WorkoutService(
             WorkoutSessionRepository sessions,
@@ -82,7 +84,8 @@ public class WorkoutService {
             RowLevelSecurity rowLevelSecurity,
             Clock clock,
             SessionEnergy energy,
-            WorkoutOverview overview) {
+            WorkoutOverview overview,
+            SessionRecordedTotals recordedTotals) {
         this.sessions = sessions;
         this.workoutExercises = workoutExercises;
         this.sets = sets;
@@ -102,6 +105,7 @@ public class WorkoutService {
         this.clock = clock;
         this.energy = energy;
         this.overview = overview;
+        this.recordedTotals = recordedTotals;
     }
 
     /**
@@ -884,6 +888,10 @@ public class WorkoutService {
         sessions.saveAndFlush(session);
         refresh(userId, session);
         recordCalories(userId, session);
+        Map<String, BigDecimal> totals = request == null ? null : request.totals();
+        if (totals != null && !totals.isEmpty()) {
+            recordTotals(userId, session, totals);
+        }
         if (session.getBlockId() != null) {
             blocks.active(userId)
                     .filter(b -> Objects.equals(b.getId(), session.getBlockId()))
@@ -891,6 +899,19 @@ public class WorkoutService {
                     .ifPresent(blocks::complete);
         }
         return overview.view(userId, session);
+    }
+
+    /** The figures the session recorded for its type's recorded totals (FR-TRN-39). */
+    private void recordTotals(UUID userId, WorkoutSession session, Map<String, BigDecimal> totals) {
+        SessionRegistry.Type type = energy.type(userId, session)
+                .filter(t -> t.id() != null)
+                .orElseThrow(
+                        () -> problem(HttpStatus.UNPROCESSABLE_CONTENT, "Only a session with a type records totals."));
+        UUID entry = session.getActivityEntryId();
+        if (entry == null) {
+            throw problem(HttpStatus.UNPROCESSABLE_CONTENT, "This session has no entry to hold its totals.");
+        }
+        recordedTotals.record(userId, type, entry, session.getOccurredOn(), totals);
     }
 
     @Transactional(readOnly = true)

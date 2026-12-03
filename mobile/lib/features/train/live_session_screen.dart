@@ -15,6 +15,7 @@ import '../../routing/app_routes.dart';
 import '../../theme/tokens.g.dart';
 import '../../ui/sync_pill.dart';
 import '../../ui/screen_background.dart';
+import '../money/money_check_in.dart';
 import 'live_overview.dart';
 import 'live_session.dart';
 import 'rest_alerts.dart';
@@ -233,6 +234,9 @@ class _LiveSessionScreenState extends ConsumerState<LiveSessionScreen> {
     final workout = ref.read(liveSessionProvider).workout;
     final done = workout?.setsDone ?? 0;
     final left = (workout?.setsPlanned ?? 0) - done;
+    // A money check-in records what it reviewed with the session (FR-MON-13).
+    final checkIn = moneyCheckInType(ref, workout?.sessionTypeId);
+    final tally = ref.read(checkInTallyProvider.notifier).of(widget.workoutId);
     // A session with no sets, such as study or practice, is its time.
     final started = workout?.startedAt;
     final minutes = started == null
@@ -244,7 +248,9 @@ class _LiveSessionScreenState extends ConsumerState<LiveSessionScreen> {
         title: Text(l10n.trainFinishTitle),
         // Only warn about sets left out when some really are.
         content: Text(
-          left > 0
+          checkIn != null
+              ? l10n.moneyCheckInFinishBody(tally.reviewed.length)
+              : left > 0
               ? l10n.trainFinishBody(left)
               : (workout?.setsPlanned ?? 0) == 0
               ? l10n.trainFinishTimedBody(minutes < 0 ? 0 : minutes)
@@ -264,7 +270,17 @@ class _LiveSessionScreenState extends ConsumerState<LiveSessionScreen> {
     );
     if (confirmed != true) return;
     try {
-      final finished = await ref.read(liveSessionProvider.notifier).finish();
+      final finished = await ref
+          .read(liveSessionProvider.notifier)
+          .finish(
+            totals: checkIn == null
+                ? null
+                : tally.totalsFor([
+                    for (final t
+                        in checkIn.totals ?? const <SessionTypeTotal>[])
+                      ?t.key,
+                  ]),
+          );
       ref.read(restTimerProvider.notifier).dismiss();
       router.go(AppRoutes.trainSummary(finished.id!));
     } on Object catch (error) {
@@ -287,6 +303,13 @@ class _LiveSessionScreenState extends ConsumerState<LiveSessionScreen> {
   }) {
     final controller = ref.read(liveSessionProvider.notifier);
     final workout = state.workout;
+    if (moneyCheckInType(ref, workout?.sessionTypeId) != null) {
+      return (
+        label: l10n.trainFinish,
+        icon: LucideIcons.flag,
+        onTap: state.busy ? null : _finish,
+      );
+    }
     if (state.currentSetNo case final setNo?) {
       return (
         label: state.editingDone
@@ -342,6 +365,8 @@ class _LiveSessionScreenState extends ConsumerState<LiveSessionScreen> {
                 ? Text(state.error!.message(l10n))
                 : const CircularProgressIndicator(),
           )
+        : moneyCheckInType(ref, workout.sessionTypeId) != null
+        ? MoneyCheckIn(workoutId: widget.workoutId)
         : LiveOverview(
             state: state,
             celebrate: _celebrate,

@@ -22,6 +22,7 @@ import '../log/log_date.dart';
 import '../today/goals_card.dart';
 import '../today/goals_data.dart';
 import 'money_budget_sheet.dart';
+import 'money_check_in.dart';
 import 'money_data.dart';
 import 'money_record_sheet.dart';
 
@@ -105,8 +106,8 @@ class MoneyScreen extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final summary = ref.watch(moneySummaryProvider);
     final today = isoDate(todayBy(ref.watch(clockProvider)));
-    final goals = _moneyGoals(ref, today);
-    final budget = _budgetOf(goals);
+    final goals = moneyGoalsOf(ref, today);
+    final budget = moneyBudgetOf(goals);
     return ScreenBackground(
       child: Scaffold(
         backgroundColor: Colors.transparent,
@@ -152,14 +153,14 @@ class MoneyScreen extends ConsumerWidget {
 }
 
 /// Today's money goals, from Goals.
-List<GoalProgress> _moneyGoals(WidgetRef ref, String today) => [
+List<GoalProgress> moneyGoalsOf(WidgetRef ref, String today) => [
   for (final g
       in ref.watch(goalsProvider(today)).value?.goals ?? const <GoalProgress>[])
     if (g.metric?.startsWith('money.') ?? false) g,
 ];
 
 /// The budget this money month is judged by, if there is one.
-GoalProgress? _budgetOf(List<GoalProgress> goals) => goals
+GoalProgress? moneyBudgetOf(List<GoalProgress> goals) => goals
     .where(
       (g) =>
           (g.metric?.startsWith('money.budget.') ?? false) &&
@@ -186,7 +187,7 @@ class MoneyPanel extends ConsumerWidget {
       children: [
         _Month(
           summary: summary,
-          budget: _budgetOf(_moneyGoals(ref, today)),
+          budget: moneyBudgetOf(moneyGoalsOf(ref, today)),
           onBudget: open,
         ),
         const SizedBox(height: TokenLayout.cardGap),
@@ -255,6 +256,11 @@ class _Body extends ConsumerWidget {
                 Expanded(
                   child: Text(l10n.moneyToReview(summary.toReview ?? 0)),
                 ),
+                if (moneyCheckInStarter(ref) case final type?)
+                  TextButton(
+                    onPressed: () => startMoneyCheckIn(context, ref, type),
+                    child: Text(l10n.moneyCheckInStart),
+                  ),
               ],
             ),
           ),

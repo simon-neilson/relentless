@@ -8014,5 +8014,74 @@
   "keyAddPasskey": "Add a passkey",
   "keyAddPasskeySubtitle": "Unlock your data with a passkey, with no code to type",
   "keyPasskeyAdded": "Added. Your passkey can now unlock your data.",
-  "keyPasskeyNoPrf": "That passkey can't hold a copy of your key. Try one saved in Google Password Manager or on a security key."
+  "keyPasskeyNoPrf": "That passkey can't hold a copy of your key. Try one saved in Google Password Manager or on a security key.",
+  "moneyCheckInStart": "Start a check-in",
+  "@moneyCheckInStart": {
+    "description": "Money: start a money check-in session (FR-MON-13)."
+  },
+  "moneyCheckInReview": "Records to review",
+  "@moneyCheckInReview": {
+    "description": "Money check-in: the records waiting for a look."
+  },
+  "moneyCheckInNothingToReview": "Nothing to review this month.",
+  "@moneyCheckInNothingToReview": {
+    "description": "Money check-in: no records wait for a look."
+  },
+  "moneyCheckInConfirm": "Confirm",
+  "@moneyCheckInConfirm": {
+    "description": "Money check-in: confirm a record's category."
+  },
+  "moneyCheckInConfirmed": "Confirmed",
+  "@moneyCheckInConfirmed": {
+    "description": "Money check-in: a record confirmed (for screen readers)."
+  },
+  "moneyCheckInBehind": "Budget lines behind",
+  "@moneyCheckInBehind": {
+    "description": "Money check-in: the budget's limits that are ahead of the month's pace."
+  },
+  "moneyCheckInNoBudget": "No budget yet. You can set one on the Money screen.",
+  "@moneyCheckInNoBudget": {
+    "description": "Money check-in: there's no budget."
+  },
+  "moneyCheckInNothingBehind": "Every line is on pace.",
+  "@moneyCheckInNothingBehind": {
+    "description": "Money check-in: no budget line is behind."
+  },
+  "moneyCheckInOfLimit": "{spent} of {limit}",
+  "@moneyCheckInOfLimit": {
+    "description": "Money check-in: a budget line's spending against its limit.",
+    "placeholders": {
+      "spent": {
+        "type": "String"
+      },
+      "limit": {
+        "type": "String"
+      }
+    }
+  },
+  "moneyCheckInSaving": "Saving goals",
+  "@moneyCheckInSaving": {
+    "description": "Money check-in: the person's other money goals."
+  },
+  "moneyCheckInDone": "{reviewed, plural, =0{No records reviewed yet} =1{1 record reviewed} other{{reviewed} records reviewed}}, {categorised} categorised",
+  "@moneyCheckInDone": {
+    "description": "Money check-in: what was done so far.",
+    "placeholders": {
+      "reviewed": {
+        "type": "int"
+      },
+      "categorised": {
+        "type": "int"
+      }
+    }
+  },
+  "moneyCheckInFinishBody": "{reviewed, plural, =0{Finish this check-in? Nothing was reviewed.} =1{Finish this check-in? 1 record reviewed.} other{Finish this check-in? {reviewed} records reviewed.}}",
+  "@moneyCheckInFinishBody": {
+    "description": "Money check-in: confirming finishing.",
+    "placeholders": {
+      "reviewed": {
+        "type": "int"
+      }
+    }
+  }
 }

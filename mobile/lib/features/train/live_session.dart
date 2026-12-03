@@ -880,8 +880,9 @@ class LiveSessionController extends Notifier<LiveSessionState> {
   /// Finishes the session (FR-TRN-13). With no connection it finishes on the
   /// phone: the finish waits with the session's other changes, and the
   /// summary is worked out here until the server has it (FR-TRN-15,
-  /// NFR-UX-06).
-  Future<WorkoutView> finish() async {
+  /// NFR-UX-06). [totals] are figures for the type's recorded totals, by
+  /// key, such as what a money check-in reviewed (FR-MON-13).
+  Future<WorkoutView> finish({Map<String, num>? totals}) async {
     unawaited(ref.read(sessionPromptsProvider).cancel());
     final view = state.view!;
     final id = view['id']! as String;
@@ -895,7 +896,7 @@ class LiveSessionController extends Notifier<LiveSessionState> {
               .training
               .postWorkoutsByIdFinish(
                 id: id,
-                body: const FinishWorkoutRequest(),
+                body: FinishWorkoutRequest(totals: totals),
               );
           _clear();
           return await _withCoachBurn(id, done);
@@ -907,6 +908,7 @@ class LiveSessionController extends Notifier<LiveSessionState> {
       _enqueue(
         TrainingOp('POST', '/api/v1/workouts/$id/finish', {
           'endedAt': endedAt.toUtc().toIso8601String(),
+          'totals': ?totals,
         }),
       );
       final finished = OverviewMath.finish(view, endedAt: endedAt);
