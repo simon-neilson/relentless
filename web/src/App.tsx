@@ -27,6 +27,7 @@ const AdminPage = lazy(() => import('./features/admin/AdminPage'));
 const RecapPage = lazy(() => import('./features/recap/RecapPage'));
 const GoalsPage = lazy(() => import('./features/goals/GoalsPage'));
 const GoalPage = lazy(() => import('./features/goals/GoalPage'));
+const MoneyPage = lazy(() => import('./features/money/MoneyPage'));
 
 // Memory only: nothing is persisted to the browser (FR-WEB-11).
 const queryClient = new QueryClient({
@@ -81,6 +82,7 @@ const router = createBrowserRouter([
               { path: 'you/imports', element: <ImportsPage /> },
               { path: 'you/imports/drafts/:draftId', element: <DraftReviewPage /> },
               { path: 'you/imports/:importId', element: <ImportPage /> },
+              { path: 'you/money', element: <MoneyPage /> },
               { path: 'you/history', element: <HistoryPage /> },
               { path: 'you/settings', element: <SettingsPage /> },
               { path: 'you/usage', element: <UsagePage /> },

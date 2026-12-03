@@ -145,6 +145,46 @@ class MoneyRulesIntegrationTest extends IntegrationTest {
         assertThat(transactions(user, day)).hasSize(2);
     }
 
+    @Test
+    void aBatchConfirmsEachRecordsOwnCategory() {
+        TestUser user = Consents.consentedUser(api);
+        turnOn(user);
+        UUID wallet = account(user, "Wallet", "cash");
+        UUID groceries = category(user, "Groceries");
+        LocalDate day = LocalDate.now(ZoneOffset.UTC).minusDays(1);
+        // A starter word suggests Groceries, unconfirmed; the other record has no category.
+        String shop = id(api.body(api.post(
+                MONEY + "/transactions", user.accessToken(), record(wallet, day, -4_200, "Town supermarket", null))));
+        String loose = id(api.body(
+                api.post(MONEY + "/transactions", user.accessToken(), record(wallet, day, -900, "Pier arcade", null))));
+
+        assertThat(api.post(
+                        MONEY + "/transactions/batch",
+                        user.accessToken(),
+                        Map.of("ids", List.of(shop), "confirm", true, "delete", true)))
+                .hasStatus(HttpStatus.BAD_REQUEST);
+        JsonNode confirmed = api.body(api.post(
+                MONEY + "/transactions/batch",
+                user.accessToken(),
+                Map.of("ids", List.of(shop, loose), "confirm", true)));
+        assertThat(confirmed.get("changed").intValue())
+                .as("only the record with a category")
+                .isEqualTo(1);
+        for (JsonNode t : transactions(user, day)) {
+            boolean isShop = t.get("id").stringValue().equals(shop);
+            assertThat(t.get("categoryConfirmed").booleanValue()).isEqualTo(isShop);
+            if (isShop) {
+                assertThat(t.get("categoryId").stringValue()).isEqualTo(groceries.toString());
+            }
+        }
+
+        api.post(
+                "/api/v1/changesets/" + confirmed.get("changesetId").stringValue() + "/undo", user.accessToken(), null);
+        for (JsonNode t : transactions(user, day)) {
+            assertThat(t.get("categoryConfirmed").booleanValue()).isFalse();
+        }
+    }
+
     // --- Helpers ---
 
     private JsonNode transactions(TestUser user, LocalDate day) {

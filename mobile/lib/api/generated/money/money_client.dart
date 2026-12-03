@@ -1408,9 +1408,9 @@ class MoneyClient {
     );
   }
 
-  /// Place many records in one category, or delete them
+  /// Place many records in one category, confirm their categories, or delete them
   ///
-  /// One change, so Undo takes it back whole. Placing a record confirms its category.
+  /// One change, so Undo takes it back whole. Placing a record confirms its category; confirming keeps each record's own category and leaves out one with none.
   Future<models.MoneyBatchResponse> postMoneyTransactionsBatch({
     Map<String, Object?> extra = const {
       "openapi.servers": [

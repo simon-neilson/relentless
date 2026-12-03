@@ -3,6 +3,7 @@
 class MoneyBatchRequest {
   const MoneyBatchRequest({
     this.categoryId,
+    this.confirm,
     this.delete,
     required this.ids,
     this.additionalProperties = const {},
@@ -13,6 +14,7 @@ class MoneyBatchRequest {
         categoryId: json.containsKey("categoryId")
             ? json["categoryId"] as String?
             : null,
+        confirm: json.containsKey("confirm") ? json["confirm"] as bool? : null,
         delete: json.containsKey("delete") ? json["delete"] as bool? : null,
         ids: (json["ids"] as List<Object?>)
             .map((item) => item as String)
@@ -25,11 +27,13 @@ class MoneyBatchRequest {
 
   final String? categoryId;
 
+  final bool? confirm;
+
   final bool? delete;
 
   final List<String> ids;
 
-  static const _knownKeys = <String>{"categoryId", "delete", "ids"};
+  static const _knownKeys = <String>{"categoryId", "confirm", "delete", "ids"};
 
   final Map<String, Object?> additionalProperties;
 
@@ -37,6 +41,7 @@ class MoneyBatchRequest {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     if (this.categoryId != null) "categoryId": this.categoryId,
+    if (this.confirm != null) "confirm": this.confirm,
     if (this.delete != null) "delete": this.delete,
     "ids": this.ids.map((item) => item).toList(),
   };

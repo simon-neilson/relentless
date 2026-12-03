@@ -10,6 +10,7 @@ import {
   Sparkles,
   Sun,
   TrendingUp,
+  Wallet,
 } from 'lucide-react';
 import type { PanelTab } from './panel';
 
@@ -40,6 +41,7 @@ export const AREAS: Area[] = [
   { path: '/you/coach', label: 'Your coach', icon: BookUser, personal: true },
   { path: '/you/libraries', label: 'Libraries', icon: Library, personal: true },
   { path: '/you/imports', label: 'Imports', icon: FileUp, personal: true, notInDemo: true },
+  { path: '/you/money', label: 'Money', icon: Wallet, personal: true },
   { path: '/you/history', label: 'History', icon: History, personal: true },
   { path: '/you/usage', label: 'AI usage', icon: Gauge, personal: true },
   { path: '/you/settings', label: 'Settings', icon: Settings, personal: true },
