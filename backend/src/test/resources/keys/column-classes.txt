@@ -230,6 +230,7 @@ consent.granted_at READABLE
 consent.withdrawn_at READABLE
 consent.created_at READABLE
 consent.updated_at READABLE
+consent.share_id READABLE
 
 # context_proposal
 context_proposal.id READABLE
@@ -765,6 +766,7 @@ invite.used_by READABLE
 invite.used_at READABLE
 invite.created_at READABLE
 invite.updated_at READABLE
+invite.manager READABLE
 
 # key_approval
 key_approval.id READABLE
@@ -1364,3 +1366,50 @@ workout_session_removed.sets SEALED
 workout_session_removed.removed_at READABLE
 workout_session_removed.created_at READABLE
 workout_session_removed.updated_at READABLE
+
+# manager: the role and the name and title people see (SPEC FR-SHR-01); not health data
+manager.user_id READABLE
+manager.display_name READABLE
+manager.title READABLE
+manager.signup_allowance READABLE
+manager.granted_at READABLE
+manager.created_at READABLE
+manager.updated_at READABLE
+
+# manager_code (FR-SHR-02): the ask names starter categories, not anything a person did
+manager_code.id READABLE
+manager_code.manager_id READABLE
+manager_code.code_hash READABLE
+manager_code.code_sealed ENCRYPTED
+manager_code.ask_categories READABLE
+manager_code.ask_body READABLE
+manager_code.signups READABLE
+manager_code.voided_at READABLE
+manager_code.created_at READABLE
+manager_code.updated_at READABLE
+
+# share (FR-SHR-03): ids of the person's categories, not their names
+share.id READABLE
+share.person_id READABLE
+share.manager_id READABLE
+share.code_id READABLE
+share.categories READABLE
+share.body READABLE
+share.started_at READABLE
+share.ended_at READABLE
+share.ended_by READABLE
+share.last_viewed_at READABLE
+share.created_at READABLE
+share.updated_at READABLE
+
+# share_view (FR-SHR-07): which page, never what was on it
+share_view.id READABLE
+share_view.share_id READABLE
+share_view.page READABLE
+share_view.viewed_at READABLE
+
+# referral (FR-SHR-10)
+referral.user_id READABLE
+referral.code_id READABLE
+referral.manager_id READABLE
+referral.joined_at READABLE

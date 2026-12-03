@@ -167,6 +167,10 @@ relentless:
       body-photos: 1
       # Asked when a person connects their own AI (SPEC FR-OWN-08).
       own-ai: 1
+      # Asked when a person shares with a manager, one per manager (SPEC FR-SHR-03).
+      share: 1
+      # The Manager terms, accepted before a manager's first code (SPEC FR-SHR-11).
+      manager-terms: 1
 
   # Who runs this server and where privacy questions go, shown in the privacy notice (SPEC §9.1).
   # Set at deploy time from GitHub secrets, never in the repo: it's public. Unset, the notice
@@ -226,6 +230,12 @@ relentless:
   # SEAL_HEALTH_VALUES (the operator's switch privacy.userKeys) encrypts health values with each
   # person's key as they're written, and the waiting ones when the person next uses the app. Once
   # anyone has gone Private, it must stay on.
+  # Sharing with a manager, such as a personal trainer (SPEC §4.26, M21), built behind this switch
+  # until its slices are done (FR-SHR-12). Off, every sharing and People endpoint answers 404.
+  sharing:
+    enabled: ${SHARING_ENABLED:false}
+    # The most managers one person can share with (FR-SHR-04).
+    max-managers-per-person: 5
   # Money (SPEC §4.25, M20), built behind this switch until it's ready; each person also turns it
   # on for themselves (FR-MON-01).
   money:

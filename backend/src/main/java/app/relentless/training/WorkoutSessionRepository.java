@@ -18,6 +18,9 @@ interface WorkoutSessionRepository extends JpaRepository<WorkoutSession, UUID> {
 
     List<WorkoutSession> findByUserIdAndStatusOrderByStartedAtDesc(UUID userId, WorkoutStatus status);
 
+    /** The latest sessions of a status, newest first. */
+    List<WorkoutSession> findTop50ByUserIdAndStatusOrderByStartedAtDesc(UUID userId, WorkoutStatus status);
+
     List<WorkoutSession> findByUserIdAndStatusAndStartedAtBeforeOrderByStartedAtDesc(
             UUID userId, WorkoutStatus status, Instant before);
 

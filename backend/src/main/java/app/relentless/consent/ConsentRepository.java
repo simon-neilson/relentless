@@ -10,4 +10,6 @@ interface ConsentRepository extends JpaRepository<Consent, UUID> {
     List<Consent> findByUserIdOrderByGrantedAtAsc(UUID userId);
 
     Optional<Consent> findFirstByUserIdAndKindOrderByGrantedAtDesc(UUID userId, ConsentKind kind);
+
+    List<Consent> findByUserIdAndShareIdAndWithdrawnAtIsNull(UUID userId, UUID shareId);
 }
