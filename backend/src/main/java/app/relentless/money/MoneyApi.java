@@ -340,10 +340,16 @@ public final class MoneyApi {
     public record MoneyRuleOrderRequest(
             @NotNull @Size(max = 1000) List<UUID> ids) {}
 
-    /** Place many records in one category, or delete them, as one change you can undo. */
+    /**
+     * Place many records in one category, confirm the categories they have, or delete them, as one
+     * change you can undo. Exactly one of categoryId, confirm and delete.
+     *
+     * @param confirm confirms each record's own category, as it is; a record with none is left out
+     */
     public record MoneyBatchRequest(
             @NotNull @Size(min = 1, max = 2000) List<UUID> ids,
             @Schema(nullable = true) @Nullable UUID categoryId,
+            @Schema(nullable = true) @Nullable Boolean confirm,
             @Schema(nullable = true) @Nullable Boolean delete) {}
 
     public record MoneyBatchResponse(

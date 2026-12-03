@@ -4030,8 +4030,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Place many records in one category, or delete them
-         * @description One change, so Undo takes it back whole. Placing a record confirms its category.
+         * Place many records in one category, confirm their categories, or delete them
+         * @description One change, so Undo takes it back whole. Placing a record confirms its category; confirming keeps each record's own category and leaves out one with none.
          */
         post: operations["batchMoneyTransactions"];
         delete?: never;
@@ -8697,6 +8697,7 @@ export interface components {
         MoneyBatchRequest: {
             /** Format: uuid */
             categoryId?: string | null;
+            confirm?: boolean | null;
             delete?: boolean | null;
             ids: string[];
         };

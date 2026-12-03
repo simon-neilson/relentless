@@ -11433,6 +11433,12 @@
               "null"
             ]
           },
+          "confirm": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
           "delete": {
             "type": [
               "boolean",
@@ -28065,7 +28071,7 @@
     },
     "/api/v1/money/transactions/batch": {
       "post": {
-        "description": "One change, so Undo takes it back whole. Placing a record confirms its category.",
+        "description": "One change, so Undo takes it back whole. Placing a record confirms its category; confirming keeps each record's own category and leaves out one with none.",
         "operationId": "batchMoneyTransactions",
         "requestBody": {
           "content": {
@@ -28089,7 +28095,7 @@
             "description": "OK"
           }
         },
-        "summary": "Place many records in one category, or delete them",
+        "summary": "Place many records in one category, confirm their categories, or delete them",
         "tags": [
           "Money"
         ]

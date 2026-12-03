@@ -113,14 +113,15 @@ public class MoneyCategorisingService {
         return rules(userId);
     }
 
-    /** Places many records in one category, or deletes them, as one change. */
+    /** Places many records in one category, confirms their categories, or deletes them, as one change. */
     @Transactional
     public MoneyBatchResponse batch(UUID userId, MoneyBatchRequest request) {
         UUID rCategoryId = request.categoryId();
         boolean delete = Boolean.TRUE.equals(request.delete());
+        boolean confirm = Boolean.TRUE.equals(request.confirm());
         money.on(userId);
-        if ((rCategoryId == null) == !delete) {
-            throw Problems.badRequest("Choose a category or delete, not both.");
+        if ((rCategoryId != null ? 1 : 0) + (delete ? 1 : 0) + (confirm ? 1 : 0) != 1) {
+            throw Problems.badRequest("Choose a category, confirm or delete: one of them.");
         }
         if (rCategoryId != null) {
             category(userId, rCategoryId);
@@ -131,12 +132,20 @@ public class MoneyCategorisingService {
                     .findByIdAndUserId(id, userId)
                     .filter(x -> x.getDeletedAt() == null)
                     .orElseThrow(() -> Problems.notFound("There's no such money record."));
-            found.add(t);
+            // Confirming leaves out a record with no category, and one already confirmed.
+            if (!confirm || (t.getCategoryId() != null && !t.isCategoryConfirmed())) {
+                found.add(t);
+            }
+        }
+        if (found.isEmpty()) {
+            return new MoneyBatchResponse(0, null);
         }
         Changeset changeset = changesets.open(
                 userId,
                 ChangeOrigin.FORM,
-                delete ? "Deleted money records" : "Placed money records in a category",
+                delete
+                        ? "Deleted money records"
+                        : confirm ? "Confirmed money records' categories" : "Placed money records in a category",
                 null,
                 null);
         for (MoneyTransaction t : found) {
@@ -144,7 +153,7 @@ public class MoneyCategorisingService {
             if (delete) {
                 t.delete(clock.instant());
             } else {
-                t.categorise(rCategoryId, true);
+                t.categorise(confirm ? t.getCategoryId() : rCategoryId, true);
             }
             transactions.save(t);
             changesets.record(

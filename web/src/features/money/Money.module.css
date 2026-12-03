@@ -1,0 +1,237 @@
+/* Money on the desk (FR-MON-12, FR-WEB-09): the month, by category and accounts, then the records. */
+
+.desk {
+  display: flex;
+  flex-direction: column;
+  gap: var(--card-gap);
+  container-type: inline-size;
+}
+
+.top {
+  display: grid;
+  gap: var(--card-gap);
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+}
+
+@container (min-width: 900px) {
+  .top {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.card h2,
+.card h3,
+.card p {
+  margin: 0;
+}
+
+.title {
+  font-size: var(--type-title-size);
+}
+
+.figure {
+  font-size: var(--type-display-l-size);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.figure span {
+  font-size: var(--type-body-size);
+  font-weight: 400;
+}
+
+.error {
+  color: var(--color-status-error);
+  font-weight: 600;
+}
+
+.plain {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.grow {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.goal,
+.goalRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.goal > :first-child {
+  flex: 1 1 auto;
+}
+
+.goalRow {
+  padding: 6px 8px;
+  border-radius: var(--radius-tile);
+}
+
+.goalRow:hover {
+  background: var(--color-surface-pill);
+}
+
+.bars {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: minmax(90px, auto) minmax(60px, 1fr) auto auto;
+  align-items: center;
+  gap: 8px 10px;
+}
+
+.barRow {
+  display: contents;
+}
+
+.barName {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.amount {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.moneyIn {
+  color: var(--color-status-good);
+}
+
+.account {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.reviewLink {
+  padding: 2px 10px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--color-status-behind) 18%, transparent);
+  color: inherit;
+  font: inherit;
+  font-size: var(--type-caption-size);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.filters,
+.bulk {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.bulk {
+  align-items: center;
+  padding: 10px 12px;
+  border-radius: var(--radius-tile);
+  background: color-mix(in srgb, var(--color-accent-blue) 12%, transparent);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.field select,
+.field input,
+.category select {
+  min-height: 34px;
+  padding: 0 10px;
+  border-radius: var(--radius-tile);
+  border: 1px solid var(--color-border-glass);
+  background: var(--color-surface-pill);
+  color: inherit;
+  font: inherit;
+}
+
+.done {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.scroll {
+  overflow-x: auto;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.table th {
+  font-size: var(--type-label-size);
+  font-weight: var(--type-label-weight);
+  letter-spacing: var(--type-label-tracking);
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+  text-align: left;
+}
+
+.table th,
+.table td {
+  height: 44px;
+  padding: 0 10px;
+  border-bottom: 1px solid var(--color-border-glass);
+}
+
+.table tr[aria-selected='true'] td {
+  background: color-mix(in srgb, var(--color-accent-blue) 10%, transparent);
+}
+
+.check {
+  width: 36px;
+}
+
+.nowrap {
+  white-space: nowrap;
+}
+
+.what {
+  user-select: text;
+}
+
+.category {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* A category the coach or a starter word suggested, in the muted style until confirmed (FR-MON-05). */
+.category select.suggested {
+  color: var(--color-text-muted);
+  font-style: italic;
+}

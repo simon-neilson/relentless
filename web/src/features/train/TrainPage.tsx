@@ -15,6 +15,7 @@ import { blockStatus, percent, volume } from './format';
 import { gridToDelimited } from './grid';
 import { Reports } from './Reports';
 import { SessionsTable } from './SessionsTable';
+import { MoneyDesk } from '../money/MoneyPage';
 import styles from './Train.module.css';
 import { WorkoutDetails } from './WorkoutDetails';
 import { SessionActionButtons, SessionCard, useSessionActions } from './SessionActions';
@@ -70,6 +71,8 @@ export default function TrainPage() {
       <Page title={title}>
         <div className={styles.train}>
           {category && <SessionCard category={category} actions={actions} />}
+          {/* A category whose panel is Money shows the Money screen above its sessions (FR-MON-13). */}
+          {category?.panel === 'money' && <MoneyDesk />}
           <SessionsTable typeIds={typeIds} />
         </div>
       </Page>
