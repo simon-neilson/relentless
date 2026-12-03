@@ -1,5 +1,6 @@
 package app.relentless.reminders;
 
+import app.relentless.common.crypto.SealedValues;
 import app.relentless.common.db.RowLevelSecurity;
 import app.relentless.common.web.Problems;
 import app.relentless.context.targets.TargetService;
@@ -39,13 +40,19 @@ public class RemindersService {
     static final int MAX_QUIET = 8;
 
     private final JdbcTemplate jdbc;
+    private final SealedValues sealed;
     private final RowLevelSecurity rowLevelSecurity;
     private final TargetService targets;
     private final SettingsService settings;
 
     RemindersService(
-            JdbcTemplate jdbc, RowLevelSecurity rowLevelSecurity, TargetService targets, SettingsService settings) {
+            JdbcTemplate jdbc,
+            SealedValues sealed,
+            RowLevelSecurity rowLevelSecurity,
+            TargetService targets,
+            SettingsService settings) {
         this.jdbc = jdbc;
+        this.sealed = sealed;
         this.rowLevelSecurity = rowLevelSecurity;
         this.targets = targets;
         this.settings = settings;
@@ -303,11 +310,15 @@ public class RemindersService {
         }
         switch (request.tie()) {
             case HABIT, GOAL -> {
-                List<String> metrics = jdbc.queryForList(
-                        "select metric from derived_target where user_id = ? and id = ?",
-                        String.class,
-                        userId,
-                        request.tieId());
+                List<String> metrics = jdbc
+                        .queryForList(
+                                "select metric from derived_target where user_id = ? and id = ?",
+                                byte[].class,
+                                userId,
+                                request.tieId())
+                        .stream()
+                        .map(stored -> sealed.text(userId, "derived_target.metric", stored))
+                        .toList();
                 if (metrics.isEmpty()) {
                     throw Problems.badRequest("That goal isn't one of yours.");
                 }
