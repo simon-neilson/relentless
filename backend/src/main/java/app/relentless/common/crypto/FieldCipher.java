@@ -81,6 +81,9 @@ public class FieldCipher {
 
             Cipher cipher = cipher(Cipher.DECRYPT_MODE, dataKeys.forUser(userId), nonce, userId, field);
             return new String(cipher.doFinal(ciphertext), StandardCharsets.UTF_8);
+        } catch (KeyLockedException e) {
+            // Not a bad value: the account is Private and this request didn't unlock it (FR-KEY-04).
+            throw e;
         } catch (GeneralSecurityException | RuntimeException e) {
             throw new FieldDecryptionException("The stored " + field + " can't be decrypted for this user", e);
         }
@@ -126,6 +129,9 @@ public class FieldCipher {
             buffer.get(ciphertext);
             Cipher cipher = cipher(Cipher.DECRYPT_MODE, dataKeys.forUser(userId), nonce, userId, field);
             return cipher.doFinal(ciphertext);
+        } catch (KeyLockedException e) {
+            // Not a bad value: the account is Private and this request didn't unlock it (FR-KEY-04).
+            throw e;
         } catch (GeneralSecurityException | RuntimeException e) {
             throw new FieldDecryptionException("The stored " + field + " can't be decrypted for this user", e);
         }

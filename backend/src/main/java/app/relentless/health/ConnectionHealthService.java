@@ -6,6 +6,7 @@ import app.relentless.ai.TaskSettings;
 import app.relentless.coach.usage.BudgetService;
 import app.relentless.coach.usage.UsageApi;
 import app.relentless.common.crypto.EncryptionProbe;
+import app.relentless.common.crypto.KeyUnlock;
 import app.relentless.common.db.RowLevelSecurity;
 import app.relentless.consent.ConsentKind;
 import app.relentless.consent.ConsentService;
@@ -385,7 +386,7 @@ class ConnectionHealthService implements DisposableBean {
         if (cached != null) {
             return java.util.concurrent.CompletableFuture.completedFuture(cached);
         }
-        return checks.submit(() -> {
+        return checks.submit(KeyUnlock.carry(() -> {
             long start = System.nanoTime();
             Timed<T> result;
             try {
@@ -400,7 +401,7 @@ class ConnectionHealthService implements DisposableBean {
             }
             recent.put(name, result);
             return result;
-        });
+        }));
     }
 
     /** The result, or null if it took longer than {@link #CHECK_TIMEOUT}. */

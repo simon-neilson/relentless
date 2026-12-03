@@ -70,6 +70,12 @@ public final class GoalsApi {
      * @param streak a habit's run of ticked days up to the day; 0 for a measured goal
      * @param history the 7 periods before this one, oldest first (fewer before the goal started)
      * @param summary the goal in words, such as "Daily protein: at least 180 g a day"
+     * @param milestones the goal's milestones and the next one (FR-GOAL-18); null for a goal
+     *     without. With them, {@code status}, {@code severity} and {@code expected} are for the next
+     *     milestone, judged on its stretch of the line (FR-GOAL-19); {@code progress} and {@code
+     *     neededPerWeek} stay the whole goal's.
+     * @param canBreakDown the goal is long enough to be broken into milestones and has none
+     *     (FR-GOAL-18, FR-GOAL-21)
      */
     public record GoalProgress(
             UUID id,
@@ -99,7 +105,125 @@ public final class GoalsApi {
             @Schema(nullable = true) Boolean ticked,
             int streak,
             List<GoalStatus> history,
-            String summary) {}
+            String summary,
+            @Schema(nullable = true) GoalMilestones milestones,
+            boolean canBreakDown) {}
+
+    /** How a milestone stands (FR-GOAL-19). */
+    public enum MilestoneState {
+        /** The figure got there, on a day with a real reading. */
+        REACHED,
+        /** Its date passed before it was reached. Shown muted, never as a fault. */
+        PASSED,
+        /** The one the goal is judged by now. */
+        NEXT,
+        /** Still to come after the next. */
+        AHEAD
+    }
+
+    /**
+     * One milestone, or the goal itself as the last.
+     *
+     * @param number its place, from 1
+     * @param reachedOn the day it was reached; null if not yet
+     * @param daysEarly days before its date it was reached; negative when late, null if not reached
+     * @param last true for the goal's own target
+     */
+    public record GoalMilestone(
+            int number,
+            double value,
+            LocalDate due,
+            MilestoneState state,
+            @Schema(nullable = true) LocalDate reachedOn,
+            @Schema(nullable = true) Integer daysEarly,
+            boolean last) {}
+
+    /**
+     * A goal's milestones on a day (FR-GOAL-18 to FR-GOAL-20).
+     *
+     * @param count how many, counting the goal itself as the last
+     * @param reached how many are reached
+     * @param next the number of the next one; null once the goal is reached
+     * @param nextProgress how much of the way from the point before to the next one is covered, 0
+     *     to 1
+     * @param nextNeededPerWeek the change a week the next one still needs, signed
+     * @param toGo how far the figure is from the next one, always positive
+     * @param plannedFrom the figure the current plan started from
+     * @param plannedOn the day it started
+     * @param items every milestone in date order, the goal last
+     */
+    public record GoalMilestones(
+            int count,
+            int reached,
+            @Schema(nullable = true) Integer next,
+            double nextProgress,
+            @Schema(nullable = true) Double nextNeededPerWeek,
+            @Schema(nullable = true) Double toGo,
+            double plannedFrom,
+            LocalDate plannedOn,
+            List<GoalMilestone> items) {}
+
+    /** A milestone to save: a figure to be at by a date. */
+    public record MilestoneInput(
+            @NotNull BigDecimal value, @NotNull LocalDate due) {}
+
+    /**
+     * Asks for a plan of milestones (FR-GOAL-18). Give a goal's id, or a draft goal's measure.
+     *
+     * @param goalId a saved goal; the rest describe a draft when it's null
+     * @param metric a draft's metric key, such as {@code weight_kg}
+     * @param due the goal's date; needed for an ongoing goal, which takes it from a pace
+     * @param everyWeeks weeks between milestones: 2, 4 or 6; null for the setting
+     */
+    public record MilestonePlanRequest(
+            @Schema(nullable = true) UUID goalId,
+
+            @Schema(nullable = true) @Pattern(regexp = "^[a-z][a-z0-9_.]{0,59}$")
+            String metric,
+
+            @Schema(nullable = true) TargetComparator comparator,
+            @Schema(nullable = true) BigDecimal target,
+            @Schema(nullable = true) LocalDate due,
+            @Schema(nullable = true) Integer everyWeeks) {}
+
+    /**
+     * A pace an ongoing goal could be broken down at (FR-GOAL-18).
+     *
+     * @param perWeek the change a week, signed
+     * @param own whether it's the person's own rate over the last 8 weeks
+     */
+    public record MilestonePace(double perWeek, LocalDate due, boolean own) {}
+
+    /**
+     * A plan of milestones, not saved (FR-GOAL-18).
+     *
+     * @param start today's figure, which the plan starts from; null without a recent reading
+     * @param due the goal's date the plan runs to; null for an ongoing goal not given one
+     * @param milestones the milestones in date order, the last being the goal itself; empty when it
+     *     can't be planned yet
+     * @param paces for an ongoing goal: dates it could be reached by, to pick from
+     * @param problem why it can't be planned, in words; null when it can
+     */
+    public record MilestonePlan(
+            @Schema(nullable = true) Double start,
+            LocalDate startedOn,
+            @Schema(nullable = true) LocalDate due,
+            int everyWeeks,
+            String unit,
+            List<MilestoneInput> milestones,
+            List<MilestonePace> paces,
+            @Schema(nullable = true) String problem) {}
+
+    /**
+     * A goal's milestones to save, replacing those it has (FR-GOAL-18, FR-GOAL-23). Leave out the
+     * goal's own target: it's always the last.
+     *
+     * @param due the goal's date; for an ongoing goal, the date it's now by, which makes it a goal by
+     *     a date. Null keeps the goal's date.
+     */
+    public record SaveMilestonesRequest(
+            @NotNull @Size(max = 11) List<@Valid @NotNull MilestoneInput> milestones,
+            @Schema(nullable = true) LocalDate due) {}
 
     /**
      * @param goals in the user's priority order

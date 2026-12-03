@@ -7,6 +7,7 @@ import app.relentless.ai.ContextSource;
 import app.relentless.ai.TaskSettings;
 import app.relentless.ai.usage.UsageLedger;
 import app.relentless.ai.usage.UsageRecord;
+import app.relentless.common.crypto.KeyUnlock;
 import app.relentless.common.db.RowLevelSecurity;
 import app.relentless.consent.ConsentKind;
 import app.relentless.consent.ConsentService;
@@ -237,7 +238,7 @@ public class SessionBurns {
                 Executors.newFixedThreadPool(PARALLEL, Thread.ofVirtual().factory())) {
             List<Future<Boolean>> results = new ArrayList<>();
             for (UUID id : ids) {
-                results.add(pool.submit(() -> estimate(userId, task, id)));
+                results.add(pool.submit(KeyUnlock.carry(() -> estimate(userId, task, id))));
             }
             for (Future<Boolean> result : results) {
                 try {

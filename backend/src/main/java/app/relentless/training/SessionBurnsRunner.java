@@ -1,5 +1,6 @@
 package app.relentless.training;
 
+import app.relentless.common.crypto.KeyUnlock;
 import java.time.Duration;
 import java.util.Set;
 import java.util.UUID;
@@ -38,7 +39,7 @@ class SessionBurnsRunner implements DisposableBean {
     /** Starts working through your burns here, unless it already is; returns where it stands. */
     WorkoutApi.SessionBurnsStatus start(UUID userId) {
         if (burns.pendingCount(userId) > 0 && active.add(userId)) {
-            background.submit(() -> run(userId));
+            background.submit(KeyUnlock.carry(() -> run(userId)));
         }
         return status(userId);
     }

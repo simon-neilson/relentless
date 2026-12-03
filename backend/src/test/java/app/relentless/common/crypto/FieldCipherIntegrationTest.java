@@ -70,7 +70,7 @@ class FieldCipherIntegrationTest extends IntegrationTest {
 
         assertThat(dataKeyRows(user.id())).isEqualTo(1);
         Map<String, Object> row = ownerJdbc()
-                .queryForMap("select wrapped_key, wrapped_by from app.user_data_key where user_id = ?", user.id());
+                .queryForMap("select wrapped_key, wrapped_by from app.data_key_copy where user_id = ?", user.id());
         assertThat(row.get("wrapped_by")).isEqualTo("local");
         // A nonce and an authentication tag around the 32-byte key: not the bare key.
         assertThat((byte[]) row.get("wrapped_key")).hasSize(12 + 32 + 16);
@@ -156,6 +156,6 @@ class FieldCipherIntegrationTest extends IntegrationTest {
 
     private static int dataKeyRows(UUID userId) {
         return ownerJdbc()
-                .queryForObject("select count(*) from app.user_data_key where user_id = ?", Integer.class, userId);
+                .queryForObject("select count(*) from app.data_key_copy where user_id = ?", Integer.class, userId);
     }
 }
