@@ -156,9 +156,14 @@ void main() {
       findsOneWidget,
     );
 
+    // Making the image takes real time, longer on a slow runner, so wait on
+    // the share itself rather than a fixed delay.
     await tester.runAsync(() async {
       await tester.tap(find.text('Share image'));
-      await Future<void>.delayed(const Duration(milliseconds: 500));
+      final deadline = DateTime.now().add(const Duration(seconds: 30));
+      while (shared.isEmpty && DateTime.now().isBefore(deadline)) {
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+      }
     });
     await tester.settle();
     expect(shared, hasLength(1));
