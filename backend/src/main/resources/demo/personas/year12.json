@@ -1,11 +1,11 @@
 {
   "key": "year12",
-  "name": "Leo, 18",
+  "name": "Lara, 18",
   "summary": "In Year 12, studying arts subjects for exams, playing basketball on weekends and doing mindfulness for stress. Study, sport and therapy goals, with a watch.",
   "position": 6,
   "seed": 6606,
   "historyDays": 85,
-  "profile": { "preferredName": "Leo", "ageYears": 18, "sex": "MALE", "heightCm": 183, "units": "METRIC", "weekStart": "MONDAY" },
+  "profile": { "preferredName": "Lara", "ageYears": 18, "sex": "FEMALE", "heightCm": 171, "units": "METRIC", "weekStart": "MONDAY" },
   "sections": [
     {
       "type": "profile",
