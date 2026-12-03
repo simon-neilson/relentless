@@ -2169,6 +2169,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/goals/{id}/lifecycle": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Answer a goal at a turn in its life
+         * @description Keep, raise or retire a reached goal; move the date of one whose date passed, or keep it going without one; re-plan after a milestone was passed by; make a retired goal active again. Each is a version of the goal. Returns your goals as they now stand (FR-GOAL-22).
+         */
+        post: operations["answerGoal"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/goals/{id}/milestones": {
         parameters: {
             query?: never;
@@ -6340,6 +6360,13 @@ export interface components {
             /** Format: int32 */
             windowDays?: number;
         };
+        GoalLifecycleRequest: {
+            /** @enum {string} */
+            action: "KEEP" | "RAISE" | "RETIRE" | "MOVE_DATE" | "KEEP_GOING" | "REPLAN" | "REACTIVATE";
+            /** Format: date */
+            due?: string | null;
+            target?: number | null;
+        };
         GoalMilestone: {
             /** Format: int32 */
             daysEarly?: number | null;
@@ -6380,6 +6407,7 @@ export interface components {
             showOnToday?: boolean;
         };
         GoalProgress: {
+            actions?: ("KEEP" | "RAISE" | "RETIRE" | "MOVE_DATE" | "KEEP_GOING" | "REPLAN" | "REACTIVATE")[];
             /** @enum {string} */
             cadence?: "DAILY" | "WEEKLY" | "BY_DATE" | "ONGOING";
             canBreakDown?: boolean;
@@ -12105,6 +12133,32 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    answerGoal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GoalLifecycleRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GoalsResponse"];
+                };
             };
         };
     };

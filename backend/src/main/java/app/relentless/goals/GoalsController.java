@@ -27,11 +27,13 @@ class GoalsController {
     private final GoalsService goals;
     private final TodayLayouts layouts;
     private final MilestoneService milestones;
+    private final GoalLifecycle lifecycle;
 
-    GoalsController(GoalsService goals, TodayLayouts layouts, MilestoneService milestones) {
+    GoalsController(GoalsService goals, TodayLayouts layouts, MilestoneService milestones, GoalLifecycle lifecycle) {
         this.goals = goals;
         this.layouts = layouts;
         this.milestones = milestones;
+        this.lifecycle = lifecycle;
     }
 
     @GetMapping("/goals")
@@ -106,6 +108,18 @@ class GoalsController {
             description = "The goal is judged on its whole line again (FR-GOAL-23).")
     void clearMilestones(CurrentUser user, @PathVariable UUID id) {
         milestones.clear(user.id(), id);
+    }
+
+    @PostMapping("/goals/{id}/lifecycle")
+    @Operation(
+            operationId = "answerGoal",
+            summary = "Answer a goal at a turn in its life",
+            description = "Keep, raise or retire a reached goal; move the date of one whose date passed, or keep it"
+                    + " going without one; re-plan after a milestone was passed by; make a retired goal active again."
+                    + " Each is a version of the goal. Returns your goals as they now stand (FR-GOAL-22).")
+    GoalsApi.GoalsResponse answerGoal(
+            CurrentUser user, @PathVariable UUID id, @Valid @RequestBody GoalsApi.GoalLifecycleRequest request) {
+        return lifecycle.answer(user.id(), id, request);
     }
 
     @GetMapping("/today/layout")

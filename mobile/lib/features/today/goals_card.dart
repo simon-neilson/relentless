@@ -593,6 +593,7 @@ class GoalDetail extends StatelessWidget {
             padding: const EdgeInsets.only(top: TokenSpace.s4),
             child: _GoalHistory(goal: goal, history: history),
           ),
+        if (goal.actions?.isNotEmpty ?? false) GoalActions(goal: goal),
         Wrap(
           spacing: TokenSpace.s8,
           children: [
