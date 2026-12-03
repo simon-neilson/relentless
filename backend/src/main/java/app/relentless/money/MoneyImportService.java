@@ -62,6 +62,7 @@ public class MoneyImportService {
     private final ChangesetService changesets;
     private final JsonMapper json;
     private final Clock clock;
+    private final MoneyCategoriserFactory categoriser;
 
     MoneyImportService(
             MoneyService money,
@@ -75,7 +76,8 @@ public class MoneyImportService {
             MoneyCoverageRevisionStore coverageRevisions,
             ChangesetService changesets,
             JsonMapper json,
-            Clock clock) {
+            Clock clock,
+            MoneyCategoriserFactory categoriser) {
         this.money = money;
         this.imports = imports;
         this.mappings = mappings;
@@ -88,6 +90,7 @@ public class MoneyImportService {
         this.changesets = changesets;
         this.json = json;
         this.clock = clock;
+        this.categoriser = categoriser;
     }
 
     /** Reads a file into a draft to review. A CSV of a shape seen before uses its saved mapping. */
@@ -192,21 +195,20 @@ public class MoneyImportService {
         LocalDate today = money.today(userId);
         Checked checked = check(userId, accountId, parsed, today);
         Changeset changeset = changesets.open(userId, ChangeOrigin.IMPORT, "Loaded a bank file", null, null);
+        MoneyCategoriser places = categoriser.forUser(userId);
         for (int n = 0; n < checked.rows().size(); n++) {
             if (checked.duplicate().get(n)) {
                 continue;
             }
             Row r = checked.rows().get(n);
+            String clean = MoneyDescriptions.clean(r.description());
             MoneyTransaction t = new MoneyTransaction(UUID.randomUUID(), userId, MoneyTransaction.Source.FILE);
-            t.set(
-                    accountId,
-                    r.on(),
-                    r.cents(),
-                    MoneyDescriptions.mask(r.description()),
-                    MoneyDescriptions.clean(r.description()),
-                    null,
-                    false);
+            t.set(accountId, r.on(), r.cents(), MoneyDescriptions.mask(r.description()), clean, null, false);
             t.setSourceRef(r.sourceId(), i.getId());
+            MoneyCategoriser.Placed placed = places.place(accountId, r.cents(), clean);
+            if (placed != null) {
+                t.categorise(placed.categoryId(), placed.confirmed());
+            }
             transactions.save(t);
             changesets.record(
                     changeset,
@@ -475,6 +477,8 @@ public class MoneyImportService {
                     i.getNewRecords(),
                     i.getDuplicates(),
                     0,
+                    0,
+                    0,
                     i.getCoveredFrom(),
                     i.getCoveredTo(),
                     0,
@@ -518,14 +522,28 @@ public class MoneyImportService {
             }
         }
         List<MoneyImportRowView> rows = new ArrayList<>();
-        if (withRows) {
-            for (int n = 0; n < checked.rows().size() && n < MAX_ROWS_SHOWN; n++) {
-                Row r = checked.rows().get(n);
+        int placedByRules = 0;
+        int suggested = 0;
+        MoneyCategoriser places = categoriser.forUser(userId);
+        UUID placeIn = accountId == null ? new UUID(0, 0) : accountId;
+        for (int n = 0; n < checked.rows().size(); n++) {
+            Row r = checked.rows().get(n);
+            boolean dup = checked.duplicate().get(n);
+            String clean = MoneyDescriptions.clean(r.description());
+            MoneyCategoriser.Placed placed = dup ? null : places.place(placeIn, r.cents(), clean);
+            if (placed != null && placed.confirmed()) {
+                placedByRules++;
+            } else if (placed != null) {
+                suggested++;
+            }
+            if (withRows && n < MAX_ROWS_SHOWN) {
                 rows.add(new MoneyImportRowView(
                         r.on(),
                         r.cents(),
-                        MoneyDescriptions.clean(r.description()),
-                        checked.duplicate().get(n)));
+                        clean,
+                        dup,
+                        placed == null ? null : placed.categoryId(),
+                        placed != null && placed.confirmed()));
             }
         }
         Statement statement = parsed.statement();
@@ -551,6 +569,8 @@ public class MoneyImportService {
                 checked.rows().size(),
                 checked.fresh(),
                 checked.duplicates(),
+                placedByRules,
+                suggested,
                 parsed.unreadable(),
                 checked.from(),
                 checked.to(),

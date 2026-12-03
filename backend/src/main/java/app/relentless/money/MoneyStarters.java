@@ -3,8 +3,12 @@ package app.relentless.money;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
+import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import org.jspecify.annotations.Nullable;
@@ -25,6 +29,7 @@ public final class MoneyStarters {
 
     static final String CATEGORIES = "money/spending-categories.yml";
     static final String KINDS = "money/account-kinds.yml";
+    static final String WORDS = "money/category-words.yml";
     private static final String KEY = "^[a-z][a-z0-9_]{0,39}$";
 
     /** Only spending counts toward spending figures (FR-MON-04). */
@@ -48,17 +53,21 @@ public final class MoneyStarters {
 
     record KindsFile(int version, List<AccountKind> kinds) {}
 
+    record WordsFile(int version, Map<String, List<String>> words) {}
+
     private final List<StarterCategory> categories;
     private final List<AccountKind> kinds;
+    private final Map<String, List<String>> words;
 
     MoneyStarters() {
-        this(new ClassPathResource(CATEGORIES), new ClassPathResource(KINDS));
+        this(new ClassPathResource(CATEGORIES), new ClassPathResource(KINDS), new ClassPathResource(WORDS));
     }
 
-    MoneyStarters(Resource categoriesFile, Resource kindsFile) {
+    MoneyStarters(Resource categoriesFile, Resource kindsFile, Resource wordsFile) {
         this.categories =
                 checkCategories(read(categoriesFile, CategoriesFile.class).categories());
         this.kinds = checkKinds(read(kindsFile, KindsFile.class).kinds());
+        this.words = checkWords(read(wordsFile, WordsFile.class).words(), categories);
     }
 
     public List<StarterCategory> categories() {
@@ -67,6 +76,11 @@ public final class MoneyStarters {
 
     public List<AccountKind> kinds() {
         return kinds;
+    }
+
+    /** Each starter category's words, in lower case, by the starter's key (FR-MON-05). */
+    public Map<String, List<String>> words() {
+        return words;
     }
 
     public Optional<AccountKind> kind(String key) {
@@ -108,6 +122,32 @@ public final class MoneyStarters {
             }
         }
         return List.copyOf(list);
+    }
+
+    private static Map<String, List<String>> checkWords(
+            Map<String, List<String>> map, List<StarterCategory> categories) {
+        if (map == null) {
+            throw new IllegalStateException(WORDS + " lists no words");
+        }
+        Set<String> keys = new HashSet<>();
+        categories.forEach(c -> keys.add(c.key()));
+        Map<String, List<String>> out = new LinkedHashMap<>();
+        Set<String> seen = new HashSet<>();
+        for (Map.Entry<String, List<String>> e : map.entrySet()) {
+            if (!keys.contains(e.getKey())) {
+                throw new IllegalStateException(WORDS + ": words for an unknown category " + e.getKey());
+            }
+            List<String> list = new ArrayList<>();
+            for (String w : e.getValue() == null ? List.<String>of() : e.getValue()) {
+                String word = w == null ? "" : w.strip().toLowerCase(Locale.ROOT);
+                if (word.isEmpty() || !seen.add(word)) {
+                    throw new IllegalStateException(WORDS + ": a blank or repeated word under " + e.getKey());
+                }
+                list.add(word);
+            }
+            out.put(e.getKey(), List.copyOf(list));
+        }
+        return Map.copyOf(out);
     }
 
     private static <T> T read(Resource resource, Class<T> type) {

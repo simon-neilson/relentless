@@ -119,6 +119,8 @@ class AppRoleGrantsIntegrationTest extends IntegrationTest {
             // A bank file's draft is thrown away when discarded; a saved mapping is written over (FR-MON-06).
             entry("money_import", FULL),
             entry("money_file_mapping", NO_DELETE),
+            // A categorising rule is the person's own setting, so removing one removes it (FR-MON-05).
+            entry("money_rule", FULL),
             // The admin role: the app reads its own row; only the operator gives or takes it (FR-ADM-01).
             entry("admin_grant", Set.of("SELECT")),
             // Use counted per day (FR-ADM-05): added to, never deleted by the app.

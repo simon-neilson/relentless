@@ -62,6 +62,17 @@ class MoneyFilesTest {
     }
 
     @Test
+    void aLargeOddFileIsReadQuickly() {
+        String odd = "OFXHEADER:100\n<OFX>" + "<BANKTRANLIST>a<LEDGERBAL>a<STMTTRN>a".repeat(100_000)
+                + "<<<<".repeat(50_000);
+        org.junit.jupiter.api.Assertions.assertTimeoutPreemptively(java.time.Duration.ofSeconds(5), () -> {
+            Parsed p = MoneyFiles.parse(odd, null);
+            assertThat(p.rows()).isEmpty();
+            assertThat(p.unreadable()).isEqualTo(100_000);
+        });
+    }
+
+    @Test
     void aQifFileReadsDayFirstDates() {
         String qif = """
                 !Type:Bank
