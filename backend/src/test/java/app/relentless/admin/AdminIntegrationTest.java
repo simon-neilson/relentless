@@ -224,7 +224,15 @@ class AdminIntegrationTest extends IntegrationTest {
         assertThat(byFunction.get("groups").get(0).get("figures").get("calls").asLong())
                 .isEqualTo(4);
 
+        JsonNode own = body.get("ownAi");
+        assertThat(own).hasSize(1);
+        assertThat(own.get(0).get("key").stringValue()).isEqualTo("made-up");
+        assertThat(own.get(0).get("people").asInt()).isEqualTo(1);
+        assertThat(own.get(0).get("calls").asLong()).isEqualTo(1);
+        assertThat(own.get(0).get("inputTokens").asLong()).isEqualTo(100);
+
         String text = body.toString();
+        assertThat(text).doesNotContain("made-up-large");
         assertThat(UUID_TEXT.matcher(text).find()).as("no ids").isFalse();
         assertThat(text).doesNotContain(admin.email()).doesNotContain(member.email());
         assertThat(fieldNames(body)).isSubsetOf(ALLOWED_FIELDS);
