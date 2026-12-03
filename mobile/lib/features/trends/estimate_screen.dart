@@ -79,167 +79,24 @@ class EstimateScreen extends ConsumerWidget {
   ) {
     final equation = e.equation!;
     final latest = e.latest;
-    final unit = equation.unit ?? '';
     final decimals = (equation.decimals ?? 0).toInt();
-    String fmt(num? v) => v == null ? '–' : _number(v, decimals);
     final points = e.points ?? const <EstimatePoint>[];
     return [
       const _EstimatedBadge(),
       const SizedBox(height: TokenSpace.s8),
-      if (latest?.value case final value?) ...[
-        Text.rich(
-          TextSpan(
-            children: [
-              TextSpan(text: fmt(value), style: TokenText.displayL),
-              TextSpan(
-                text: ' ${_unit(unit)}',
-                style: TokenText.bodyS.copyWith(color: TokenColors.textMuted),
-              ),
-              if (latest!.low != null && latest.high != null)
-                TextSpan(
-                  text:
-                      '   ${l10n.estimateLikely(fmt(latest.low), fmt(latest.high))}',
-                  style: TokenText.bodyS.copyWith(color: TokenColors.textMuted),
-                ),
-            ],
-          ),
-        ),
-        const SizedBox(height: TokenSpace.s4),
-        Text(
-          l10n.estimateFrom(
-            _inputNames(latest.terms ?? const []),
-            _date(latest.date),
-          ),
-          style: TokenText.caption.copyWith(color: TokenColors.textMuted),
-        ),
-        for (final caution in latest.cautions ?? const <String>[])
-          _Warning(text: _caution(l10n, caution)),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: TextButton.icon(
-            onPressed: () => showWorking(
-              context,
-              workingFor(
-                equation.metric!,
-                on: DateTime.tryParse(latest.date ?? ''),
-              ),
-            ),
-            icon: const Icon(LucideIcons.info, size: 16),
-            label: Text(l10n.workingTitle),
-          ),
-        ),
-      ] else
+      if (latest?.value case final value?)
+        ..._latest(context, l10n, equation, latest!, value)
+      else
         _Needs(equation: equation, needs: e.needs),
       const SizedBox(height: TokenSpace.s8),
       const PeriodPicker(),
       const SizedBox(height: TokenLayout.cardGap),
       if (points.isNotEmpty) ...[
-        GlassCard(
-          padding: const EdgeInsets.fromLTRB(
-            TokenSpace.s12,
-            TokenSpace.s16,
-            TokenSpace.s16,
-            TokenSpace.s12,
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Semantics(
-                label: '${equation.label}, ${points.length} estimates',
-                child: SizedBox(
-                  height: 220,
-                  child: CustomPaint(
-                    size: Size.infinite,
-                    painter: EstimateChartPainter(
-                      points: points,
-                      scans: e.scans ?? const [],
-                      lines: equation.lines ?? const [],
-                      decimals: decimals,
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(height: TokenSpace.s8),
-              Wrap(
-                spacing: TokenSpace.s12,
-                runSpacing: TokenSpace.s4,
-                children: [
-                  _Legend(
-                    sample: Container(
-                      width: 16,
-                      height: 3,
-                      color: TokenColors.accentLight,
-                    ),
-                    label: l10n.estimatedBadge,
-                  ),
-                  if (points.any((p) => p.low != null))
-                    _Legend(
-                      sample: Container(
-                        width: 16,
-                        height: 10,
-                        color: TokenColors.entryEstimated.withValues(
-                          alpha: 0.25,
-                        ),
-                      ),
-                      label: l10n.estimateLegendRange,
-                    ),
-                  if ((e.scans ?? const []).isNotEmpty)
-                    _Legend(
-                      sample: Transform.rotate(
-                        angle: math.pi / 4,
-                        child: Container(
-                          width: 8,
-                          height: 8,
-                          decoration: BoxDecoration(
-                            border: Border.all(
-                              color: TokenColors.textPrimary,
-                              width: 1.5,
-                            ),
-                          ),
-                        ),
-                      ),
-                      label: l10n.estimateLegendScan,
-                    ),
-                ],
-              ),
-            ],
-          ),
-        ),
+        _chart(l10n, e, equation, points, decimals),
         const SizedBox(height: TokenLayout.cardGap),
       ],
       if (e.change != null || e.companion?.latest != null) ...[
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            if (e.change case final change?)
-              Expanded(
-                child: MetricTile(
-                  label: l10n.estimateSince(_date(change.from)),
-                  value: _signed(change.change ?? 0, decimals),
-                  unit: _unit(unit),
-                  note: _mostly(l10n, change),
-                ),
-              ),
-            if (e.change != null && e.companion?.latest != null)
-              const SizedBox(width: TokenSpace.s10),
-            if (e.companion case EstimateResponseCompanion(:final latest?)
-                when latest.value != null)
-              Expanded(
-                child: MetricTile(
-                  label: e.companion!.label ?? '',
-                  value: _number(
-                    latest.value!,
-                    (e.companion!.decimals ?? 2).toInt(),
-                  ),
-                  note: (e.companion!.lines ?? const []).isEmpty
-                      ? null
-                      : l10n.estimateLineAt(
-                          _number(e.companion!.lines!.first.value ?? 0, 1),
-                        ),
-                ),
-              ),
-          ],
-        ),
+        _tiles(l10n, e, decimals),
         const SizedBox(height: TokenLayout.cardGap),
       ],
       if (e.mayBeMuscle ?? false) ...[
@@ -286,6 +143,179 @@ class EstimateScreen extends ConsumerWidget {
         ),
       ),
     ];
+  }
+
+  /// The latest estimate: its value and likely range, what it came from, any
+  /// cautions and Show the working.
+  List<Widget> _latest(
+    BuildContext context,
+    AppLocalizations l10n,
+    EstimateEquation equation,
+    EstimateResponseLatest latest,
+    num value,
+  ) {
+    final unit = equation.unit ?? '';
+    final decimals = (equation.decimals ?? 0).toInt();
+    String fmt(num? v) => v == null ? '–' : _number(v, decimals);
+    return [
+      Text.rich(
+        TextSpan(
+          children: [
+            TextSpan(text: fmt(value), style: TokenText.displayL),
+            TextSpan(
+              text: ' ${_unit(unit)}',
+              style: TokenText.bodyS.copyWith(color: TokenColors.textMuted),
+            ),
+            if (latest.low != null && latest.high != null)
+              TextSpan(
+                text:
+                    '   ${l10n.estimateLikely(fmt(latest.low), fmt(latest.high))}',
+                style: TokenText.bodyS.copyWith(color: TokenColors.textMuted),
+              ),
+          ],
+        ),
+      ),
+      const SizedBox(height: TokenSpace.s4),
+      Text(
+        l10n.estimateFrom(
+          _inputNames(latest.terms ?? const []),
+          _date(latest.date),
+        ),
+        style: TokenText.caption.copyWith(color: TokenColors.textMuted),
+      ),
+      for (final caution in latest.cautions ?? const <String>[])
+        _Warning(text: _caution(l10n, caution)),
+      Align(
+        alignment: Alignment.centerLeft,
+        child: TextButton.icon(
+          onPressed: () => showWorking(
+            context,
+            workingFor(
+              equation.metric!,
+              on: DateTime.tryParse(latest.date ?? ''),
+            ),
+          ),
+          icon: const Icon(LucideIcons.info, size: 16),
+          label: Text(l10n.workingTitle),
+        ),
+      ),
+    ];
+  }
+
+  /// The chart of the window's estimates, with its legend.
+  Widget _chart(
+    AppLocalizations l10n,
+    EstimateResponse e,
+    EstimateEquation equation,
+    List<EstimatePoint> points,
+    int decimals,
+  ) {
+    return GlassCard(
+      padding: const EdgeInsets.fromLTRB(
+        TokenSpace.s12,
+        TokenSpace.s16,
+        TokenSpace.s16,
+        TokenSpace.s12,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Semantics(
+            label: '${equation.label}, ${points.length} estimates',
+            child: SizedBox(
+              height: 220,
+              child: CustomPaint(
+                size: Size.infinite,
+                painter: EstimateChartPainter(
+                  points: points,
+                  scans: e.scans ?? const [],
+                  lines: equation.lines ?? const [],
+                  decimals: decimals,
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: TokenSpace.s8),
+          Wrap(
+            spacing: TokenSpace.s12,
+            runSpacing: TokenSpace.s4,
+            children: [
+              _Legend(
+                sample: Container(
+                  width: 16,
+                  height: 3,
+                  color: TokenColors.accentLight,
+                ),
+                label: l10n.estimatedBadge,
+              ),
+              if (points.any((p) => p.low != null))
+                _Legend(
+                  sample: Container(
+                    width: 16,
+                    height: 10,
+                    color: TokenColors.entryEstimated.withValues(alpha: 0.25),
+                  ),
+                  label: l10n.estimateLegendRange,
+                ),
+              if ((e.scans ?? const []).isNotEmpty)
+                _Legend(
+                  sample: Transform.rotate(
+                    angle: math.pi / 4,
+                    child: Container(
+                      width: 8,
+                      height: 8,
+                      decoration: BoxDecoration(
+                        border: Border.all(
+                          color: TokenColors.textPrimary,
+                          width: 1.5,
+                        ),
+                      ),
+                    ),
+                  ),
+                  label: l10n.estimateLegendScan,
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// The change over the window beside the companion figure.
+  Widget _tiles(AppLocalizations l10n, EstimateResponse e, int decimals) {
+    final unit = e.equation?.unit ?? '';
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (e.change case final change?)
+          Expanded(
+            child: MetricTile(
+              label: l10n.estimateSince(_date(change.from)),
+              value: _signed(change.change ?? 0, decimals),
+              unit: _unit(unit),
+              note: _mostly(l10n, change),
+            ),
+          ),
+        if (e.change != null && e.companion?.latest != null)
+          const SizedBox(width: TokenSpace.s10),
+        if (e.companion case EstimateResponseCompanion(:final latest?)
+            when latest.value != null)
+          Expanded(
+            child: MetricTile(
+              label: e.companion!.label ?? '',
+              value: _number(
+                latest.value!,
+                (e.companion!.decimals ?? 2).toInt(),
+              ),
+              note: (e.companion!.lines ?? const []).isEmpty
+                  ? null
+                  : l10n.estimateLineAt(
+                      _number(e.companion!.lines!.first.value ?? 0, 1),
+                    ),
+            ),
+          ),
+      ],
+    );
   }
 
   String _mostly(AppLocalizations l10n, EstimateResponseChange change) {

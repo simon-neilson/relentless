@@ -281,76 +281,10 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
             child: GymGridCard(importId: widget.importId, sheet: sheet),
           ),
       const SizedBox(height: TokenSpace.s20),
-      if (canMap && mapping == null) ...[
-        Text(
-          l10n.importNeedsMapping,
-          style: TokenText.bodyS.copyWith(color: TokenColors.textMuted),
-        ),
-        const SizedBox(height: TokenSpace.s12),
-        GradientButton(
-          label: l10n.importPropose,
-          busy: _busy == _Busy.propose,
-          onPressed: _busy == null ? _propose : null,
-        ),
-        Align(
-          alignment: AlignmentDirectional.centerStart,
-          child: TextButton(
-            onPressed: _busy == null ? () => _editMapping(job) : null,
-            child: Text(l10n.importMapMyself),
-          ),
-        ),
-      ],
-      if (canMap && mapping != null) ...[
-        SectionLabel(l10n.importMappingSection),
-        const SizedBox(height: TokenSpace.s8),
-        _MappingSummary(job: job, mapping: mapping),
-        Align(
-          alignment: AlignmentDirectional.centerStart,
-          child: TextButton.icon(
-            icon: const Icon(LucideIcons.pencil, size: 18),
-            onPressed: _busy == null ? () => _editMapping(job) : null,
-            label: Text(l10n.importEditMapping),
-          ),
-        ),
-        const SizedBox(height: TokenSpace.s12),
-        SectionLabel(l10n.importModeSection),
-        const SizedBox(height: TokenSpace.s4),
-        _ModeChoice(
-          job: job,
-          mapping: mapping,
-          cost: _cost(job),
-          onChanged: _busy == null ? (mode) => _choose(job, mode) : null,
-        ),
-        const SizedBox(height: TokenSpace.s12),
-        GradientButton(
-          label: switch (_cost(job)) {
-            final cost? when job.mode == ImportViewMode.itemised =>
-              l10n.importRunCosting(cost),
-            _ => l10n.importRun,
-          },
-          busy: _busy == _Busy.run || _busy == _Busy.mode,
-          onPressed: _busy == null && job.mode != null ? _run : null,
-        ),
-      ],
-      if (_follower case final follower? when _busy == _Busy.run) ...[
-        const SizedBox(height: TokenSpace.s16),
-        GlassCard(
-          child: TaskProgress(
-            status: requestStatus(
-              l10n,
-              follower.latest,
-              waiting: l10n.progressReadingRows,
-              serverSteps: 5,
-              elapsed: follower.elapsed,
-            ),
-          ),
-        ),
-        const SizedBox(height: TokenSpace.s8),
-        Text(
-          l10n.progressKeepOpen,
-          style: TokenText.caption.copyWith(color: TokenColors.textMuted),
-        ),
-      ],
+      if (canMap && mapping == null) ..._unmapped(l10n, job),
+      if (canMap && mapping != null) ..._mapped(l10n, job, mapping),
+      if (_follower case final follower? when _busy == _Busy.run)
+        ..._running(l10n, follower),
       if (_error case final error?) ...[
         const SizedBox(height: TokenSpace.s12),
         ErrorMessage(error),
@@ -358,40 +292,7 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
       if (status == ImportViewStatus.queued ||
           status == ImportViewStatus.running)
         _Progress(progress: job.progress),
-      if (status == ImportViewStatus.ready) ...[
-        Text(
-          job.draftId == null ? l10n.importNothingNew : l10n.importReady,
-          style: TokenText.bodyS.copyWith(color: TokenColors.textMuted),
-        ),
-        if (job.draftId case final draftId?) ...[
-          const SizedBox(height: TokenSpace.s12),
-          GradientButton(
-            label: l10n.importReview,
-            onPressed: () => _review(draftId),
-          ),
-        ],
-        if (_saved.any(
-          (changeset) =>
-              changeset.revertedAt == null && changeset.createdAt != null,
-        )) ...[
-          const SizedBox(height: TokenSpace.s20),
-          Text(
-            l10n.importPutBackHint,
-            style: TokenText.bodyS.copyWith(color: TokenColors.textMuted),
-          ),
-          Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: TextButton.icon(
-              icon: const Icon(LucideIcons.rotateCcw, size: 18),
-              onPressed: () => _putBack([
-                for (final changeset in _saved)
-                  if (changeset.createdAt != null) changeset,
-              ]),
-              label: Text(l10n.importPutBack),
-            ),
-          ),
-        ],
-      ],
+      if (status == ImportViewStatus.ready) ..._ready(l10n, job),
       if (canMap && (job.headers ?? const []).isNotEmpty) ...[
         const SizedBox(height: TokenSpace.s24),
         SectionLabel(l10n.importPreviewSection),
@@ -400,6 +301,122 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
       ],
     ];
   }
+
+  /// No mapping yet: ask Claude for one, or map it yourself.
+  List<Widget> _unmapped(AppLocalizations l10n, ImportView job) => [
+    Text(
+      l10n.importNeedsMapping,
+      style: TokenText.bodyS.copyWith(color: TokenColors.textMuted),
+    ),
+    const SizedBox(height: TokenSpace.s12),
+    GradientButton(
+      label: l10n.importPropose,
+      busy: _busy == _Busy.propose,
+      onPressed: _busy == null ? _propose : null,
+    ),
+    Align(
+      alignment: AlignmentDirectional.centerStart,
+      child: TextButton(
+        onPressed: _busy == null ? () => _editMapping(job) : null,
+        child: Text(l10n.importMapMyself),
+      ),
+    ),
+  ];
+
+  /// The mapping, the mode and Run.
+  List<Widget> _mapped(
+    AppLocalizations l10n,
+    ImportView job,
+    ImportViewMapping mapping,
+  ) => [
+    SectionLabel(l10n.importMappingSection),
+    const SizedBox(height: TokenSpace.s8),
+    _MappingSummary(job: job, mapping: mapping),
+    Align(
+      alignment: AlignmentDirectional.centerStart,
+      child: TextButton.icon(
+        icon: const Icon(LucideIcons.pencil, size: 18),
+        onPressed: _busy == null ? () => _editMapping(job) : null,
+        label: Text(l10n.importEditMapping),
+      ),
+    ),
+    const SizedBox(height: TokenSpace.s12),
+    SectionLabel(l10n.importModeSection),
+    const SizedBox(height: TokenSpace.s4),
+    _ModeChoice(
+      job: job,
+      mapping: mapping,
+      cost: _cost(job),
+      onChanged: _busy == null ? (mode) => _choose(job, mode) : null,
+    ),
+    const SizedBox(height: TokenSpace.s12),
+    GradientButton(
+      label: switch (_cost(job)) {
+        final cost? when job.mode == ImportViewMode.itemised =>
+          l10n.importRunCosting(cost),
+        _ => l10n.importRun,
+      },
+      busy: _busy == _Busy.run || _busy == _Busy.mode,
+      onPressed: _busy == null && job.mode != null ? _run : null,
+    ),
+  ];
+
+  /// A run's progress while it's followed here.
+  List<Widget> _running(AppLocalizations l10n, RequestFollower follower) => [
+    const SizedBox(height: TokenSpace.s16),
+    GlassCard(
+      child: TaskProgress(
+        status: requestStatus(
+          l10n,
+          follower.latest,
+          waiting: l10n.progressReadingRows,
+          serverSteps: 5,
+          elapsed: follower.elapsed,
+        ),
+      ),
+    ),
+    const SizedBox(height: TokenSpace.s8),
+    Text(
+      l10n.progressKeepOpen,
+      style: TokenText.caption.copyWith(color: TokenColors.textMuted),
+    ),
+  ];
+
+  /// A finished run: review its draft, or put back what it saved.
+  List<Widget> _ready(AppLocalizations l10n, ImportView job) => [
+    Text(
+      job.draftId == null ? l10n.importNothingNew : l10n.importReady,
+      style: TokenText.bodyS.copyWith(color: TokenColors.textMuted),
+    ),
+    if (job.draftId case final draftId?) ...[
+      const SizedBox(height: TokenSpace.s12),
+      GradientButton(
+        label: l10n.importReview,
+        onPressed: () => _review(draftId),
+      ),
+    ],
+    if (_saved.any(
+      (changeset) =>
+          changeset.revertedAt == null && changeset.createdAt != null,
+    )) ...[
+      const SizedBox(height: TokenSpace.s20),
+      Text(
+        l10n.importPutBackHint,
+        style: TokenText.bodyS.copyWith(color: TokenColors.textMuted),
+      ),
+      Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: TextButton.icon(
+          icon: const Icon(LucideIcons.rotateCcw, size: 18),
+          onPressed: () => _putBack([
+            for (final changeset in _saved)
+              if (changeset.createdAt != null) changeset,
+          ]),
+          label: Text(l10n.importPutBack),
+        ),
+      ),
+    ],
+  ];
 
   /// What itemising would cost, in words; null when there's no estimate.
   String? _cost(ImportView job) {
