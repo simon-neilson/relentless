@@ -44,8 +44,8 @@ final class GoalWeeks {
         for (int i = 0; i < 7; i++) {
             LocalDate day = weekStart.plusDays(i);
             Double v = days.values().get(day);
-            if (p.habit() && !day.isBefore(p.startedOn())) {
-                v = v == null ? 0.0 : v;
+            if (v == null && p.habit() && !day.isBefore(p.startedOn())) {
+                v = 0.0;
             }
             values.add(day.isBefore(p.startedOn()) && spec.cadence() != TargetCadence.ONGOING ? null : v);
         }
