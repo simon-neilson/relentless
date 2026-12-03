@@ -13,6 +13,7 @@ class AdminPerson {
     this.key,
     this.label,
     this.lastActiveDay,
+    this.ownAi,
     this.weeksActive,
     this.additionalProperties = const {},
   });
@@ -43,6 +44,7 @@ class AdminPerson {
     lastActiveDay: json.containsKey("lastActiveDay")
         ? json["lastActiveDay"] as String?
         : null,
+    ownAi: json.containsKey("ownAi") ? json["ownAi"] as String? : null,
     weeksActive: json.containsKey("weeksActive")
         ? json["weeksActive"] as int
         : null,
@@ -74,6 +76,8 @@ class AdminPerson {
 
   final String? lastActiveDay;
 
+  final String? ownAi;
+
   final int? weeksActive;
 
   static const _knownKeys = <String>{
@@ -88,6 +92,7 @@ class AdminPerson {
     "key",
     "label",
     "lastActiveDay",
+    "ownAi",
     "weeksActive",
   };
 
@@ -108,6 +113,7 @@ class AdminPerson {
     if (this.key != null) "key": this.key,
     if (this.label != null) "label": this.label,
     if (this.lastActiveDay != null) "lastActiveDay": this.lastActiveDay,
+    if (this.ownAi != null) "ownAi": this.ownAi,
     if (this.weeksActive != null) "weeksActive": this.weeksActive,
   };
 }
