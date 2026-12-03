@@ -1,9 +1,10 @@
+/* A card on the plain page background: no live blur, which would show nothing and cost a paint
+   pass (DESIGN.md §3, "Blur only where it shows"). The side panel and anything floating keep theirs. */
 .card {
   background: var(--color-surface-glass);
   border: 1px solid var(--color-border-glass);
   border-radius: var(--radius-card);
   padding: 18px 20px;
-  backdrop-filter: blur(var(--blur-glass));
   min-width: 0;
 }
 

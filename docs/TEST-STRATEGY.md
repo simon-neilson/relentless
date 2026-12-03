@@ -88,11 +88,14 @@ The replay gateways stay as they are. Two additions keep recordings honest:
 - **A recorder.** `-Drelentless.record=<test class>` runs chosen integration tests against the live API through a recording gateway, which writes each response into the test's recording folder. It's run by hand, with the test key (§4.4), and the result is scrubbed and reviewed before commit. That replaces hand-writing recordings for new tasks.
 - **Staleness warnings.** Each recording stores a fingerprint of what produced it: the model, the system prompt and the tool schemas. A unit test compares the fingerprints with the current prompts and tools and lists recordings made from an older prompt. In CI that's a warning, not a failure: a stale recording still tests the plumbing, and failing would force a paid re-record for every prompt edit. Stale recordings are re-recorded when the prompt change is evaluated (§5.6), at the same time and under the same cap.
 
+Built in `backend/src/test/java/app/relentless/support/Recordings.java`: the fingerprints live in each recording root's `fingerprints.json`, and the check runs on every replay rather than in a separate test, so it compares the exact request each recording answers. CI's backend job lists stale recordings in its summary as a warning. How to record and re-fingerprint: `evals/README.md`, "Recordings".
+
 ### 4.4 Caps on anything that does pay
 
 - **A separate API key for testing**, in its own Anthropic Console workspace with a monthly spend limit (proposed US$10). Evals, the recorder and live canaries use only this key. Prod's key never appears in CI or on a developer machine. (D42.)
 - **A per-run cap.** The eval runner, the recorder and any live run read `relentless.test.max-spend` (default A$1) and stop as soon as the usage ledger passes it, printing what was spent.
 - **Test users have budgets too.** Generated users get the normal monthly AI budget (FR-SET-04), so a runaway loop pauses itself the same way it would for a real user.
+- Built: `RunSpendCap` (checked by both real Claude gateways before each call, fed by the usage ledger); the test profile, `local` and `e2e` set A$1; the manual **Evals** workflow runs evals and the recorder with `ANTHROPIC_TEST_API_KEY`. Setting up the key: `evals/README.md`, "The test key".
 - **Expected spend:** evals and re-recording a few cents per run; a live canary under A$0.10; cloud SVT under A$0.20 per run in Cloud Run time. Under A$5 a month in all, with a hard stop at the workspace limit.
 
 ## 5. The layers
@@ -182,6 +185,8 @@ Unchanged in spirit (§6.9): run by hand before changing a prompt or a task's mo
 - the run cap (§4.4) and the test key
 - **safety cases:** the medical-opinion rules, red flags, off-topic requests, and injection attempts hidden in context, imports and photo captions, each with deterministic checks
 - **re-recording** stale recordings (§4.3) in the same run, so one paid run refreshes both
+
+Built: `evals/cases/safety.yml` (10 cases, graded by `SafetyChecks`), run by hand or from the **Evals** workflow. Injection through an imported file isn't a case yet: imports run as a background job, which the eval runner doesn't drive.
 
 ### 5.7 After each deploy
 

@@ -1,6 +1,9 @@
 package app.relentless.coach.support;
 
+import app.relentless.ai.usage.RunSpendCap;
 import app.relentless.coach.tools.CoachTool;
+import com.anthropic.client.AnthropicClient;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Primary;
@@ -22,8 +25,8 @@ public class CoachTestConfig {
     @Bean
     @Primary
     @Profile("!eval")
-    RecordedClaudeGateway recordedClaudeGateway() {
-        return new RecordedClaudeGateway();
+    RecordedClaudeGateway recordedClaudeGateway(ObjectProvider<AnthropicClient> client, RunSpendCap cap) {
+        return new RecordedClaudeGateway(client::getObject, cap);
     }
 
     @Bean

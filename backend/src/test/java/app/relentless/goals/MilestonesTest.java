@@ -51,7 +51,8 @@ class MilestonesTest {
                                 new Milestones.Point(100, TODAY.plusWeeks(8))),
                         104,
                         95,
-                        due))
+                        due,
+                        TODAY))
                 .isNull();
         assertThat(Milestones.problem(
                         List.of(
@@ -59,9 +60,10 @@ class MilestonesTest {
                                 new Milestones.Point(102, TODAY.plusWeeks(8))),
                         104,
                         95,
-                        due))
+                        due,
+                        TODAY))
                 .contains("toward the target");
-        assertThat(Milestones.problem(List.of(new Milestones.Point(94, TODAY.plusWeeks(4))), 104, 95, due))
+        assertThat(Milestones.problem(List.of(new Milestones.Point(94, TODAY.plusWeeks(4))), 104, 95, due, TODAY))
                 .contains("short of");
         assertThat(Milestones.problem(
                         List.of(
@@ -69,10 +71,25 @@ class MilestonesTest {
                                 new Milestones.Point(101, TODAY.plusWeeks(4).plusDays(3))),
                         104,
                         95,
-                        due))
+                        due,
+                        TODAY))
                 .contains("a week apart");
-        assertThat(Milestones.problem(List.of(new Milestones.Point(102, due.minusDays(3))), 104, 95, due))
+        assertThat(Milestones.problem(List.of(new Milestones.Point(102, due.minusDays(3))), 104, 95, due, TODAY))
                 .contains("before the goal's date");
+    }
+
+    @Test
+    void aPassedByMilestoneDoesntHoldARePlanToItsFigure() {
+        // Passed by at 102.5 while the figure went up to 103: the re-plan steps on from 103.
+        assertThat(Milestones.problem(
+                        List.of(
+                                new Milestones.Point(102.5, TODAY.minusDays(5)),
+                                new Milestones.Point(102.8, TODAY.plusWeeks(4))),
+                        103,
+                        95,
+                        TODAY.plusWeeks(20),
+                        TODAY))
+                .isNull();
     }
 
     @Test
