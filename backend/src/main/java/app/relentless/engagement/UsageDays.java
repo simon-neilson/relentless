@@ -100,7 +100,8 @@ class UsageDays {
             return;
         }
         entityManager
-                .createNativeQuery("insert into first_use (user_id, step) values (:userId, :step) on conflict do nothing")
+                .createNativeQuery(
+                        "insert into first_use (user_id, step) values (:userId, :step) on conflict do nothing")
                 .setParameter("userId", userId)
                 .setParameter("step", step)
                 .executeUpdate();

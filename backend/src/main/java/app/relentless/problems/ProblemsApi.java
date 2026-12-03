@@ -24,7 +24,9 @@ public final class ProblemsApi {
      * @param build the app's build, such as {@code 0.1.0+29411234 a1b2c3d}
      */
     public record ProblemReportRequest(
-            @Schema(nullable = true) @Nullable @Size(max = 200) String build,
+            @Schema(nullable = true) @Nullable @Size(max = 200)
+            String build,
+
             @NotNull @Size(max = 50) List<@Valid @NotNull ProblemReportItem> problems) {}
 
     /**
@@ -42,16 +44,30 @@ public final class ProblemsApi {
      */
     public record ProblemReportItem(
             @NotNull
-                    @Pattern(regexp = KINDS)
-                    @Schema(allowableValues = {"crash", "request", "shown", "log_failed", "log_retry", "stuck"})
-                    String kind,
-            @Schema(nullable = true) @Nullable @Size(max = 500) String screen,
-            @Schema(nullable = true) @Nullable @Size(max = 10) String method,
-            @Schema(nullable = true) @Nullable @Size(max = 500) String route,
-            @Schema(nullable = true) @Nullable @Min(100) @Max(599) Integer status,
-            @Schema(nullable = true) @Nullable @Size(max = 2000) String message,
-            @Schema(nullable = true) @Nullable @Size(max = 8000) String stack,
-            @Schema(nullable = true) @Nullable @Min(1) @Max(1000) Integer count) {}
+            @Pattern(regexp = KINDS)
+            @Schema(allowableValues = {"crash", "request", "shown", "log_failed", "log_retry", "stuck"})
+            String kind,
+
+            @Schema(nullable = true) @Nullable @Size(max = 500)
+            String screen,
+
+            @Schema(nullable = true) @Nullable @Size(max = 10)
+            String method,
+
+            @Schema(nullable = true) @Nullable @Size(max = 500)
+            String route,
+
+            @Schema(nullable = true) @Nullable @Min(100) @Max(599)
+            Integer status,
+
+            @Schema(nullable = true) @Nullable @Size(max = 2000)
+            String message,
+
+            @Schema(nullable = true) @Nullable @Size(max = 8000)
+            String stack,
+
+            @Schema(nullable = true) @Nullable @Min(1) @Max(1000)
+            Integer count) {}
 
     /**
      * A Something's off note (FR-ADM-16).
@@ -60,7 +76,12 @@ public final class ProblemsApi {
      * @param screen the route of the screen they were on, ids taken out
      */
     public record SomethingOffRequest(
-            @Schema(nullable = true) @Nullable @Size(max = 200) String build,
-            @Schema(nullable = true) @Nullable @Size(max = 500) String screen,
-            @Schema(nullable = true) @Nullable @Size(max = 2000) String words) {}
+            @Schema(nullable = true) @Nullable @Size(max = 200)
+            String build,
+
+            @Schema(nullable = true) @Nullable @Size(max = 500)
+            String screen,
+
+            @Schema(nullable = true) @Nullable @Size(max = 2000)
+            String words) {}
 }

@@ -2,13 +2,13 @@
 // leaves the browser (SPEC FR-ADM-15): numbers become #, quoted text "…", email addresses @ and ids
 // {id}. The server does the same again.
 
-const EMAIL = /[\w.+-]+@[\w-]+(\.[\w-]+)+/g;
+const EMAIL = /[\w.+-]+@[\w-]+\.[\w.-]+/g;
 const UUID = /[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}/g;
 const LONG_HEX = /\b[0-9a-fA-F]{16,}\b/g;
 const QUOTED = /"[^"\n]*"|“[^”\n]*”|‘[^’\n]*’|'[^'\n]*'/g;
 const NUMBER = /\d+(?:[.,]\d+)*/g;
 const STACK_NUMBER = /(?<![:#\d])\d+(?:[.,]\d+)*/g;
-const DATE = /\d{4}-\d{2}-\d{2}(?:T[\d:.]+Z?)?/g;
+const DATE = /\d{4}-\d{2}-\d{2}T?[\d:.]*Z?/g;
 const ID_SEGMENT = /\/(?:\d+(?:[.,]\d+)*|\{id\})(?=\/|$)/g;
 
 function common(text: string): string {

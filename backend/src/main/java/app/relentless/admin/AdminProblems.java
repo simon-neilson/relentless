@@ -85,8 +85,8 @@ class AdminProblems {
         audit.record(adminId, AuditActor.ADMIN, AuditAction.ADMIN_VIEWED, "admin_view", "problems");
 
         List<Seen> seen = new ArrayList<>();
-        for (Object[] r : rows(
-                "select * from admin_problems(:from, :to)", period.start().minus(NOTE_LOOK_BACK), period.end())) {
+        for (Object[] r :
+                rows("select * from admin_problems(:from, :to)", period.start().minus(NOTE_LOOK_BACK), period.end())) {
             String key = key((Boolean) r[1], (Boolean) r[2], ((Number) r[0]).longValue());
             seen.add(new Seen(
                     key,
@@ -166,9 +166,12 @@ class AdminProblems {
                 step("goal_set", "Set a goal", rows, false, AdminFirstRunRow::goalSetMinutes),
                 step("goal_seen", "Saw a goal's progress", rows, true, AdminFirstRunRow::goalSeenMinutes),
                 step("logged", "Logged something", rows, false, AdminFirstRunRow::loggedMinutes),
-                step("returned", "Came back another day", rows, false, row -> row.returnedDays() == null
-                        ? null
-                        : row.returnedDays() * 24L * 60L));
+                step(
+                        "returned",
+                        "Came back another day",
+                        rows,
+                        false,
+                        row -> row.returnedDays() == null ? null : row.returnedDays() * 24L * 60L));
         return new AdminFirstRunResponse(period.from(), period.to(), rows.size(), steps, rows);
     }
 
@@ -257,7 +260,9 @@ class AdminProblems {
             case Instant instant -> instant;
             case OffsetDateTime odt -> odt.toInstant();
             case Timestamp ts -> ts.toInstant();
-            default -> throw new IllegalStateException("Not a time: " + value.getClass().getSimpleName());
+            default ->
+                throw new IllegalStateException(
+                        "Not a time: " + value.getClass().getSimpleName());
         };
     }
 }

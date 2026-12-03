@@ -46,7 +46,8 @@ public class ProblemReports {
             String screen = ProblemText.route(item.screen());
             String detail = detail(item);
             String stack = ProblemText.stack(item.stack());
-            int count = item.count() == null ? 1 : Math.clamp(item.count(), 1, MAX_COUNT);
+            Integer sent = item.count();
+            int count = sent == null ? 1 : Math.clamp(sent, 1, MAX_COUNT);
             upsert(userId, item.kind(), client, cleanBuild, screen, detail, stack, count);
         }
     }
@@ -64,7 +65,8 @@ public class ProblemReports {
 
     /** A Something's off note. Words are optional; empty words are kept as none. */
     @Transactional
-    public void note(UUID userId, String client, @Nullable String build, @Nullable String screen, @Nullable String words) {
+    public void note(
+            UUID userId, String client, @Nullable String build, @Nullable String screen, @Nullable String words) {
         rowLevelSecurity.bindUser(userId);
         String text = words == null ? "" : words.strip();
         entityManager

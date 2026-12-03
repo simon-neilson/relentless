@@ -275,7 +275,11 @@ public final class AdminApi {
      * @param medianMinutes the median time from joining to doing it, of those who did; null if none
      */
     public record AdminFirstRunStep(
-            String key, String label, int reached, int of, @Schema(nullable = true) Long medianMinutes) {}
+            String key,
+            String label,
+            int reached,
+            int of,
+            @Schema(nullable = true) Long medianMinutes) {}
 
     /**
      * One person's first run, in minutes from joining; null where they haven't yet.

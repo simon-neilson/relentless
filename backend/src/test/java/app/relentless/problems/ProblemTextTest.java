@@ -14,7 +14,11 @@ class ProblemTextTest {
 
         assertThat(out).doesNotContain("82").doesNotContain("kg\"").doesNotContain("example.com");
         assertThat(out).doesNotContain("7c9e6679");
-        assertThat(out).contains("FormatException").contains("\"…\"").contains("{id}").contains("# tries");
+        assertThat(out)
+                .contains("FormatException")
+                .contains("\"…\"")
+                .contains("{id}")
+                .contains("# tries");
     }
 
     @Test

@@ -17,7 +17,7 @@ public final class ProblemText {
     static final int STACK_MAX = 4000;
     static final int BUILD_MAX = 64;
 
-    private static final Pattern EMAIL = Pattern.compile("[\\w.+-]+@[\\w-]+(\\.[\\w-]+)+");
+    private static final Pattern EMAIL = Pattern.compile("[\\w.+-]+@[\\w-]+\\.[\\w.-]+");
     private static final Pattern UUID_TEXT =
             Pattern.compile("[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}");
     private static final Pattern LONG_HEX = Pattern.compile("\\b[0-9a-fA-F]{16,}\\b");
@@ -27,7 +27,8 @@ public final class ProblemText {
     private static final Pattern STACK_NUMBER = Pattern.compile("(?<![:#\\d])\\d+(?:[.,]\\d+)*");
     /** A path segment that is all digits, or holds an id once ids are taken out. */
     private static final Pattern ID_SEGMENT = Pattern.compile("/(?:\\d+(?:[.,]\\d+)*|\\{id\\})(?=/|$)");
-    private static final Pattern DATE = Pattern.compile("\\d{4}-\\d{2}-\\d{2}(?:T[\\d:.]+Z?)?");
+
+    private static final Pattern DATE = Pattern.compile("\\d{4}-\\d{2}-\\d{2}T?[\\d:.]*Z?");
     private static final Pattern CONTROL = Pattern.compile("[\\p{Cntrl}&&[^\\n]]");
     private static final Pattern SAFE_BUILD = Pattern.compile("[^A-Za-z0-9.+_ :/-]");
 

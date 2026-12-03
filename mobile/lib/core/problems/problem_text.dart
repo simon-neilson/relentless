@@ -3,7 +3,7 @@
 /// `#`, quoted text `"…"`, email addresses `@` and ids `{id}`. The server does
 /// the same again.
 abstract final class ProblemText {
-  static final _email = RegExp(r'[\w.+-]+@[\w-]+(\.[\w-]+)+');
+  static final _email = RegExp(r'[\w.+-]+@[\w-]+\.[\w.-]+');
   static final _uuid = RegExp(
     r'[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}',
   );
@@ -13,7 +13,7 @@ abstract final class ProblemText {
   );
   static final _number = RegExp(r'\d+(?:[.,]\d+)*');
   static final _stackNumber = RegExp(r'(?<![:#\d])\d+(?:[.,]\d+)*');
-  static final _date = RegExp(r'\d{4}-\d{2}-\d{2}(?:T[\d:.]+Z?)?');
+  static final _date = RegExp(r'\d{4}-\d{2}-\d{2}T?[\d:.]*Z?');
   static final _idSegment = RegExp(r'/(?:\d+(?:[.,]\d+)*|\{id\})(?=/|$)');
 
   /// A message: one line, at most 300 characters.

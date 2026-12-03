@@ -54,7 +54,8 @@ class ProblemsIntegrationTest extends IntegrationTest {
         }
 
         List<Map<String, Object>> rows = ownerJdbc()
-                .queryForList("select kind, screen, detail, count from app.problem_report where user_id = ?", member.id());
+                .queryForList(
+                        "select kind, screen, detail, count from app.problem_report where user_id = ?", member.id());
         assertThat(rows).hasSize(1);
         assertThat(rows.getFirst().get("count")).isEqualTo(4);
         assertThat(rows.getFirst().get("screen")).isEqualTo("/log/day/{date}");
@@ -78,7 +79,13 @@ class ProblemsIntegrationTest extends IntegrationTest {
         assertThat(api.post(
                         "/api/v1/me/something-off",
                         member.accessToken(),
-                        Map.of("screen", "/today", "words", "Today went blank after I logged lunch", "build", "0.1.0+1")))
+                        Map.of(
+                                "screen",
+                                "/today",
+                                "words",
+                                "Today went blank after I logged lunch",
+                                "build",
+                                "0.1.0+1")))
                 .hasStatus(HttpStatus.NO_CONTENT);
 
         byte[] sealed = ownerJdbc()
@@ -112,7 +119,8 @@ class ProblemsIntegrationTest extends IntegrationTest {
         assertThat(steps.get(0).get("key").stringValue()).isEqualTo("consent");
         JsonNode row = null;
         for (JsonNode r : body.get("rows")) {
-            if (!r.get("key").stringValue().equals("you") && !r.get("beforeRecording").asBoolean()) {
+            if (!r.get("key").stringValue().equals("you")
+                    && !r.get("beforeRecording").asBoolean()) {
                 row = r;
             }
         }
@@ -126,7 +134,8 @@ class ProblemsIntegrationTest extends IntegrationTest {
 
     @Test
     void theOverviewCarriesTheHeadline() {
-        JsonNode retention = api.body(api.get("/api/v1/admin/overview", admin.accessToken())).get("retention");
+        JsonNode retention =
+                api.body(api.get("/api/v1/admin/overview", admin.accessToken())).get("retention");
         assertThat(retention.has("goalCheck3Week4")).isTrue();
     }
 

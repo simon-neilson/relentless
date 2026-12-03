@@ -118,7 +118,10 @@ class UsageCounter implements WebMvcConfigurer {
                     pattern != null ? pattern.toString() : request.getRequestURI(),
                     status);
         } catch (RuntimeException e) {
-            log.warn("Couldn't record a failed request to {}: {}", function, e.getClass().getSimpleName());
+            log.warn(
+                    "Couldn't record a failed request to {}: {}",
+                    function,
+                    e.getClass().getSimpleName());
         }
     }
 
