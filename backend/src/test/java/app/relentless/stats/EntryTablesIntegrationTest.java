@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.within;
 import app.relentless.support.Consents;
 import app.relentless.support.IntegrationTest;
 import app.relentless.support.TestApi.TestUser;
+import app.relentless.support.WaitingValues;
 import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.List;
@@ -167,40 +168,30 @@ class EntryTablesIntegrationTest extends IntegrationTest {
 
     /** The device's totals for a day, which are never a workout. */
     private void deviceDay(LocalDate on) {
-        ownerJdbc()
-                .update(
-                        "insert into app.activity_entry (id, user_id, occurred_on, type, description, steps,"
-                                + " active_kcal, source, provenance, confidence) values (?, ?, ?, 'device_day',"
-                                + " 'Watch', 6000, 400, 'HEALTH_CONNECT', 'PRECISE', 1)",
-                        UUID.randomUUID(),
-                        user.id(),
-                        on);
+        WaitingValues.insertActivity(
+                ownerJdbc(),
+                user.id(),
+                on,
+                Map.of("type", "device_day", "description", "Watch", "steps", 6000, "active_kcal", 400));
     }
 
     private void watchWorkout(LocalDate on, String type) {
-        ownerJdbc()
-                .update(
-                        "insert into app.activity_entry (id, user_id, occurred_on, type, description, duration_min,"
-                                + " active_kcal, source, provenance, confidence) values (?, ?, ?, ?, 'Watch', 60,"
-                                + " 250, 'HEALTH_CONNECT', 'PRECISE', 1)",
-                        UUID.randomUUID(),
-                        user.id(),
-                        on,
-                        type);
+        WaitingValues.insertActivity(
+                ownerJdbc(),
+                user.id(),
+                on,
+                Map.of("type", type, "description", "Watch", "duration_min", 60, "active_kcal", 250));
     }
 
     @Test
     void eachSourceCountsAsItsSettingSays() {
         log(food(D1, "Lunch", 1500, 50, "PRECISE"), activity(D1, "walk", 200, 3000));
         UUID id = UUID.randomUUID();
-        ownerJdbc()
-                .update(
-                        "insert into app.activity_entry (id, user_id, occurred_on, type, description, steps, active_kcal,"
-                                + " source, provenance, confidence) values (?, ?, ?, 'steps', 'Watch', 8000, 500,"
-                                + " 'HEALTH_CONNECT', 'PRECISE', 1)",
-                        id,
-                        user.id(),
-                        D1);
+        WaitingValues.insertActivity(
+                ownerJdbc(),
+                user.id(),
+                D1,
+                Map.of("id", id, "type", "steps", "description", "Watch", "steps", 8000, "active_kcal", 500));
 
         JsonNode day = get("/api/v1/stats/days/" + D1);
         // Added, the default: the logged walk's 200 (no weigh-in, so the steps have no kcal), with the
@@ -226,16 +217,23 @@ class EntryTablesIntegrationTest extends IntegrationTest {
     void stepsBurnByTheDistanceAndFloorsTheDeviceGives() {
         log(food(D1, "Lunch", 1500, 50, "PRECISE"), measurement(D1, "weight", 90.0));
         // A device day: 10,000 steps over 8 km, 10 floors climbed, and a low all-day active figure.
-        ownerJdbc()
-                .update(
-                        "insert into app.activity_entry (id, user_id, occurred_on, type, description, steps,"
-                                + " distance_km, active_kcal, source, provenance, confidence, assumptions)"
-                                + " values (?, ?, ?, 'device_day', 'Health Connect sync', 10000, 8, 120,"
-                                + " 'HEALTH_CONNECT', 'PRECISE', 1, ?)",
-                        UUID.randomUUID(),
-                        user.id(),
-                        D1,
-                        new String[] {"Total calories 2900 kcal", "Floors climbed 10"});
+        WaitingValues.insertActivity(
+                ownerJdbc(),
+                user.id(),
+                D1,
+                Map.of(
+                        "type",
+                        "device_day",
+                        "description",
+                        "Health Connect sync",
+                        "steps",
+                        10000,
+                        "distance_km",
+                        8,
+                        "active_kcal",
+                        120,
+                        "assumptions",
+                        List.of("Total calories 2900 kcal", "Floors climbed 10")));
 
         // 8 km × 0.5 kcal per km per kg × 90 kg = 360, plus 10 floors × 0.027 × 90 = 24.3.
         JsonNode day = get("/api/v1/stats/days/" + D1);
@@ -310,17 +308,16 @@ class EntryTablesIntegrationTest extends IntegrationTest {
     }
 
     private void insertActivity(LocalDate date, String type, int steps, int kcal, String source) {
-        ownerJdbc()
-                .update(
-                        "insert into app.activity_entry (id, user_id, occurred_on, type, description, steps, active_kcal,"
-                                + " source, provenance, confidence) values (?, ?, ?, ?, 'Test', ?, ?, ?, 'PRECISE', 1)",
-                        UUID.randomUUID(),
-                        user.id(),
-                        date,
-                        type,
-                        steps,
-                        kcal,
-                        source);
+        WaitingValues.insertActivity(
+                ownerJdbc(),
+                user.id(),
+                date,
+                Map.of(
+                        "type", type,
+                        "description", "Test",
+                        "steps", steps,
+                        "active_kcal", kcal,
+                        "source", source));
     }
 
     @Test
