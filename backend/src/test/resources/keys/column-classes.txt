@@ -417,8 +417,8 @@ entity_revision.entity_type READABLE
 entity_revision.entity_id READABLE
 entity_revision.occurred_on_before READABLE
 entity_revision.occurred_on_after READABLE
-entity_revision.before PENDING
-entity_revision.after PENDING
+entity_revision.before SEALED
+entity_revision.after SEALED
 entity_revision.created_at READABLE
 entity_revision.updated_at READABLE
 
