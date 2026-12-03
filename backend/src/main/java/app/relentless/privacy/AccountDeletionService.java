@@ -1,6 +1,7 @@
 package app.relentless.privacy;
 
 import app.relentless.auth.AppleSignInService;
+import app.relentless.auth.BrowserSignInService;
 import app.relentless.auth.GoogleSignInService;
 import app.relentless.auth.PasswordConfirmation;
 import app.relentless.common.crypto.UserKeys;
@@ -32,6 +33,7 @@ public class AccountDeletionService {
     private final PasswordConfirmation passwordConfirmation;
     private final GoogleSignInService google;
     private final AppleSignInService apple;
+    private final BrowserSignInService browser;
     private final RowLevelSecurity rowLevelSecurity;
     private final AuditService audit;
     private final UserKeys keys;
@@ -41,6 +43,7 @@ public class AccountDeletionService {
             PasswordConfirmation passwordConfirmation,
             GoogleSignInService google,
             AppleSignInService apple,
+            BrowserSignInService browser,
             RowLevelSecurity rowLevelSecurity,
             AuditService audit,
             UserKeys keys) {
@@ -48,6 +51,7 @@ public class AccountDeletionService {
         this.passwordConfirmation = passwordConfirmation;
         this.google = google;
         this.apple = apple;
+        this.browser = browser;
         this.rowLevelSecurity = rowLevelSecurity;
         this.audit = audit;
         this.keys = keys;
@@ -67,18 +71,18 @@ public class AccountDeletionService {
         AppUser user = users.findById(userId).orElseThrow(UserNotFoundException::new);
         boolean hasGoogle = user.getGoogleSubject() != null;
         boolean hasApple = user.getAppleSubject() != null;
-        if (hasGoogle || hasApple) {
+        boolean hasMicrosoft = user.getMicrosoftSubject() != null;
+        if (hasGoogle || hasApple || hasMicrosoft) {
             boolean confirmed = (hasGoogle
                             && StringUtils.hasText(confirmation.googleIdToken())
                             && google.confirms(user, confirmation.googleIdToken()))
-                    || (hasApple && apple.confirms(user, confirmation.appleIdentityToken(), confirmation.appleNonce()));
+                    || (hasApple && apple.confirms(user, confirmation.appleIdentityToken(), confirmation.appleNonce()))
+                    || ((hasApple || hasMicrosoft)
+                            && browser.confirms(
+                                    user, confirmation.browserTicket(), confirmation.browserVerifier(), clientAddress));
             if (!confirmed) {
-                throw new ConfirmationFailedException(
-                        hasGoogle && hasApple
-                                ? "Sign in with the Google or Apple account linked to this account."
-                                : hasApple
-                                        ? "Sign in with the Apple account linked to this account."
-                                        : "Sign in with the Google account linked to this account.");
+                throw new ConfirmationFailedException("Sign in again with "
+                        + linkedNames(hasGoogle, hasApple, hasMicrosoft) + " linked to this account.");
             }
         } else if (!StringUtils.hasText(confirmation.password())
                 || !passwordConfirmation.matches(user, confirmation.password(), clientAddress)) {
@@ -93,8 +97,35 @@ public class AccountDeletionService {
         audit.record(null, AuditActor.USER, AuditAction.ACCOUNT_DELETED, "app_user", userId);
     }
 
-    /** How the person confirmed: one of a fresh Google sign-in, a fresh Apple sign-in, or the password. */
-    public record Confirmation(String googleIdToken, String appleIdentityToken, String appleNonce, String password) {
+    /** "the Google or Microsoft account", naming only those linked. */
+    static String linkedNames(boolean google, boolean apple, boolean microsoft) {
+        java.util.List<String> names = new java.util.ArrayList<>();
+        if (google) {
+            names.add("Google");
+        }
+        if (apple) {
+            names.add("Apple");
+        }
+        if (microsoft) {
+            names.add("Microsoft");
+        }
+        String joined = names.size() == 1
+                ? names.getFirst()
+                : String.join(", ", names.subList(0, names.size() - 1)) + " or " + names.getLast();
+        return "the " + joined + " account";
+    }
+
+    /**
+     * How the person confirmed: one of a fresh Google sign-in, a fresh Apple sign-in on the iPhone, a
+     * ticket from a fresh Microsoft or Apple sign-in through the browser (D58), or the password.
+     */
+    public record Confirmation(
+            String googleIdToken,
+            String appleIdentityToken,
+            String appleNonce,
+            String browserTicket,
+            String browserVerifier,
+            String password) {
 
         @Override
         public String toString() {

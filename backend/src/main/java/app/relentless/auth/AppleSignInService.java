@@ -87,12 +87,45 @@ public class AppleSignInService {
         checkAvailable();
         limiter.checkAllowed(null, clientAddress);
         AppleIdentity apple = verified(request.identityToken(), request.nonce(), clientAddress);
+        return signIn(
+                apple,
+                new AppleCode(request.authorizationCode(), null),
+                new NewAccount(request.inviteCode(), request.timezone(), request.preferredName()),
+                clientAddress,
+                SessionKind.APP,
+                null);
+    }
 
+    /**
+     * Signs in with an Apple identity that Apple's web sign-in has already verified, for Android and
+     * the web (D58). The web passes no invite, so only an existing account can sign in there.
+     */
+    @Transactional(noRollbackFor = {InvalidAppleTokenException.class, InvalidInviteException.class})
+    public TokenResponse signInVerified(
+            AppleIdentity apple,
+            AppleCode code,
+            NewAccount newAccount,
+            String clientAddress,
+            SessionKind kind,
+            String device) {
+        if (!appleTokens.available()) {
+            throw new AppleSignInUnavailableException();
+        }
+        return signIn(apple, code, newAccount, clientAddress, kind, device);
+    }
+
+    private TokenResponse signIn(
+            AppleIdentity apple,
+            AppleCode code,
+            NewAccount newAccount,
+            String clientAddress,
+            SessionKind kind,
+            String device) {
         Optional<UUID> linked = lookup.userIdByAppleSubject(apple.subject());
         if (linked.isPresent()) {
             AppUser user = boundUser(linked.get());
-            keepRefreshToken(user, apple, request.authorizationCode());
-            return signInExisting(linked.get(), user);
+            keepRefreshToken(user, apple, code);
+            return signInExisting(linked.get(), user, kind, device);
         }
 
         String email = apple.email() == null ? null : Emails.normalize(apple.email());
@@ -104,18 +137,18 @@ public class AppleSignInService {
             if (user.getAppleSubject() != null) {
                 throw new AppleAccountConflictException(AppleAccountConflictException.ACCOUNT_LINKED_ELSEWHERE);
             }
-            linkAndAudit(user, apple, request.authorizationCode());
-            return signInExisting(byEmail.get(), user);
+            linkAndAudit(user, apple, code);
+            return signInExisting(byEmail.get(), user, kind, device);
         }
 
-        if (!StringUtils.hasText(request.inviteCode())) {
+        if (!StringUtils.hasText(newAccount.inviteCode())) {
             throw new InviteRequiredException();
         }
         if (!apple.emailVerified() || email == null) {
             // Every account has an email. A relay address is fine: it's the person's own, for us.
             throw new InvalidAppleTokenException();
         }
-        return register(request, apple, email, clientAddress);
+        return register(newAccount, apple, code, email, clientAddress);
     }
 
     /**
@@ -127,6 +160,17 @@ public class AppleSignInService {
         checkAvailable();
         limiter.checkAllowed(null, clientAddress);
         AppleIdentity apple = verified(request.identityToken(), request.nonce(), clientAddress);
+        link(userId, apple, new AppleCode(request.authorizationCode(), null));
+    }
+
+    /** Links to an Apple identity that Apple's web sign-in has already verified (D58). */
+    @Transactional
+    public void linkVerified(UUID userId, AppleIdentity apple, AppleCode code) {
+        checkAvailable();
+        link(userId, apple, code);
+    }
+
+    private void link(UUID userId, AppleIdentity apple, AppleCode code) {
         AppUser user = boundUser(userId);
 
         Optional<UUID> owner = lookup.userIdByAppleSubject(apple.subject());
@@ -134,13 +178,13 @@ public class AppleSignInService {
             throw new AppleAccountConflictException(AppleAccountConflictException.APPLE_ACCOUNT_TAKEN);
         }
         if (apple.subject().equals(user.getAppleSubject())) {
-            keepRefreshToken(user, apple, request.authorizationCode());
+            keepRefreshToken(user, apple, code);
             return;
         }
         if (user.getAppleSubject() != null) {
             throw new AppleAccountConflictException(AppleAccountConflictException.ACCOUNT_LINKED_ELSEWHERE);
         }
-        linkAndAudit(user, apple, request.authorizationCode());
+        linkAndAudit(user, apple, code);
     }
 
     @Transactional(readOnly = true)
@@ -201,16 +245,16 @@ public class AppleSignInService {
         }
     }
 
-    private TokenResponse signInExisting(UUID userId, AppUser user) {
+    private TokenResponse signInExisting(UUID userId, AppUser user, SessionKind kind, String device) {
         if (!user.isActive()) {
             throw new InvalidAppleTokenException();
         }
         audit.record(userId, AuditActor.USER, AuditAction.AUTH_LOGGED_IN, "app_user", userId);
-        return sessions.start(userId);
+        return sessions.start(userId, kind, device);
     }
 
     private TokenResponse register(
-            AuthRequests.AppleSignInRequest request, AppleIdentity apple, String email, String clientAddress) {
+            NewAccount request, AppleIdentity apple, AppleCode code, String email, String clientAddress) {
         Invite invite = invites.findRedeemable(request.inviteCode()).orElseThrow(() -> {
             limiter.recordFailure(null, clientAddress);
             return new InvalidInviteException();
@@ -229,28 +273,41 @@ public class AppleSignInService {
         }
         users.save(user);
         invite.redeem(userId, clock.instant());
-        keepRefreshToken(user, apple, request.authorizationCode());
+        keepRefreshToken(user, apple, code);
         audit.record(userId, AuditActor.USER, AuditAction.AUTH_REGISTERED, "app_user", userId);
         log.info("Registered user {} with Apple", userId);
         return sessions.start(userId);
     }
 
-    private void linkAndAudit(AppUser user, AppleIdentity apple, String authorizationCode) {
+    private void linkAndAudit(AppUser user, AppleIdentity apple, AppleCode code) {
         user.linkApple(apple.subject());
-        keepRefreshToken(user, apple, authorizationCode);
+        keepRefreshToken(user, apple, code);
         users.flush();
         audit.record(user.getId(), AuditActor.USER, AuditAction.AUTH_APPLE_LINKED, "app_user", user.getId());
         log.info("Linked user {} to an Apple account", user.getId());
     }
 
     /** Swaps the authorisation code for Apple's refresh token, once per account. */
-    private void keepRefreshToken(AppUser user, AppleIdentity apple, String authorizationCode) {
-        if (user.getAppleRefreshToken() != null || !StringUtils.hasText(authorizationCode)) {
+    private void keepRefreshToken(AppUser user, AppleIdentity apple, AppleCode code) {
+        if (user.getAppleRefreshToken() != null || !StringUtils.hasText(code.authorizationCode())) {
             return;
         }
         appleTokens
-                .refreshToken(apple.audience(), authorizationCode)
+                .refreshToken(apple.audience(), code.authorizationCode(), code.redirectUri())
                 .ifPresent(token -> user.setAppleRefreshToken(sealer.seal(user.getId(), REFRESH_TOKEN_FIELD, token)));
+    }
+
+    /**
+     * Apple's authorisation code, swapped once for the refresh token that's revoked on deletion.
+     *
+     * @param redirectUri the return URL, for a code from Apple's web sign-in; null otherwise
+     */
+    public record AppleCode(String authorizationCode, String redirectUri) {
+
+        @Override
+        public String toString() {
+            return "AppleCode[***]";
+        }
     }
 
     private AppUser boundUser(UUID userId) {

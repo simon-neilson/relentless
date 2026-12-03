@@ -37,7 +37,8 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/v1/auth/web")
 @Tag(
         name = "Auth",
-        description = "Sign in with Google or Apple, registration and sessions (FR-ACC-01, FR-ACC-02, FR-IOS-02)")
+        description = "Sign in with Google, Apple or Microsoft, registration and sessions (FR-ACC-01, FR-ACC-02,"
+                + " FR-IOS-02, D58)")
 @SecurityRequirements
 class WebAuthController {
 
@@ -46,10 +47,12 @@ class WebAuthController {
     static final String CLIENT_HEADER = "X-Relentless-Client";
 
     private final GoogleSignInService google;
+    private final BrowserSignInService browser;
     private final SessionService sessions;
 
-    WebAuthController(GoogleSignInService google, SessionService sessions) {
+    WebAuthController(GoogleSignInService google, BrowserSignInService browser, SessionService sessions) {
         this.google = google;
+        this.browser = browser;
         this.sessions = sessions;
     }
 
@@ -66,6 +69,25 @@ class WebAuthController {
         @Override
         public String toString() {
             return "WebSignInRequest[idToken=***, timezone=" + timezone + ", sharedComputer=" + sharedComputer + "]";
+        }
+    }
+
+    /**
+     * @param ticket what came back to the web from Microsoft's or Apple's sign-in (D58)
+     * @param verifier the random value whose SHA-256 the page gave as the challenge
+     * @param timezone the browser's IANA time zone
+     * @param sharedComputer end the session's cookie when the browser closes
+     */
+    record WebBrowserSignInRequest(
+            @NotBlank @Size(max = 8192) String ticket,
+            @NotBlank @Size(min = 43, max = 128) String verifier,
+            @NotBlank @TimeZoneId String timezone,
+            boolean sharedComputer) {
+
+        @Override
+        public String toString() {
+            return "WebBrowserSignInRequest[ticket=***, verifier=***, timezone=" + timezone + ", sharedComputer="
+                    + sharedComputer + "]";
         }
     }
 
@@ -104,6 +126,30 @@ class WebAuthController {
                 request.timezone(),
                 request.sharedComputer(),
                 http.getRemoteAddr(),
+                DeviceLabels.ofUserAgent(userAgent));
+        setCookie(response, tokens, request.sharedComputer());
+        return WebAccessToken.of(tokens);
+    }
+
+    @PostMapping("/browser")
+    @Operation(
+            summary = "Sign in to the web client with Microsoft or Apple",
+            description = "Hands in the ticket that came back from the browser sign-in (D58). As with Google, only"
+                    + " an existing account can sign in on the web: one with no Relentless account gets 403.")
+    WebAccessToken webBrowserSignIn(
+            @Parameter(description = "web/<version>") @RequestHeader(CLIENT_HEADER) String client,
+            @Parameter(hidden = true) @RequestHeader(name = HttpHeaders.USER_AGENT, required = false) String userAgent,
+            @Valid @RequestBody WebBrowserSignInRequest request,
+            HttpServletRequest http,
+            HttpServletResponse response) {
+        requireWeb(client);
+        TokenResponse tokens = browser.signIn(
+                request.ticket(),
+                request.verifier(),
+                BrowserSignInService.Client.WEB,
+                new NewAccount(null, request.timezone(), null),
+                http.getRemoteAddr(),
+                SessionKind.web(request.sharedComputer()),
                 DeviceLabels.ofUserAgent(userAgent));
         setCookie(response, tokens, request.sharedComputer());
         return WebAccessToken.of(tokens);

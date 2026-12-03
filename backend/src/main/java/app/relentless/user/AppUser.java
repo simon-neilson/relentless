@@ -35,6 +35,9 @@ public class AppUser extends AbstractEntity {
      */
     private byte[] appleRefreshToken;
 
+    /** The Microsoft account's stable id ({@code tid/oid}), once linked (D58). */
+    private String microsoftSubject;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private UserStatus status;
@@ -107,6 +110,24 @@ public class AppUser extends AbstractEntity {
     /** Binds the account to an Apple account. Like Google, it ends the password. */
     public void linkApple(String appleSubject) {
         this.appleSubject = appleSubject;
+        this.passwordHash = null;
+    }
+
+    /** A new account that signs in with Microsoft (D58). */
+    public static AppUser withMicrosoft(
+            UUID id, String email, String microsoftSubject, String timezone, Units units, DayOfWeek weekStart) {
+        AppUser user = new AppUser(id, email, null, timezone, units, weekStart);
+        user.microsoftSubject = microsoftSubject;
+        return user;
+    }
+
+    public String getMicrosoftSubject() {
+        return microsoftSubject;
+    }
+
+    /** Binds the account to a Microsoft account. Like Google, it ends the password. */
+    public void linkMicrosoft(String microsoftSubject) {
+        this.microsoftSubject = microsoftSubject;
         this.passwordHash = null;
     }
 

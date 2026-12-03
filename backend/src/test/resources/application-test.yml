@@ -11,6 +11,12 @@ relentless:
   auth:
     jwt:
       allow-ephemeral-key: true
+    # Microsoft and Apple's web sign-in are on in tests; FakeMicrosoftIdTokens and FakeAppleSignIn
+    # stand in for the providers (D58).
+    microsoft:
+      client-id: test-microsoft-client
+    apple:
+      services-id: app.relentless.test.web
     rate-limit:
       # Every MockMvc request comes from 127.0.0.1, so the per-address limit is covered by
       # FailedAttemptLimiterTest instead.
