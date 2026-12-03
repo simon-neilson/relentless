@@ -4783,6 +4783,97 @@
       }
     }
   },
+  "goalHeroCount": "{count} of {total}",
+  "@goalHeroCount": {
+    "description": "Today's goal hero: how many goals are on track, in display type.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "goalHeroRing": "{count}/{total}",
+  "@goalHeroRing": {
+    "description": "Today's goal hero: the count in the middle of the ring.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "goalHeroRingOnTrack": "on track",
+  "@goalHeroRingOnTrack": {
+    "description": "Today's goal hero: under the count in the middle of the ring."
+  },
+  "goalHeroCaptionToday": "{total, plural, =1{goal on track today} other{goals on track today}}",
+  "@goalHeroCaptionToday": {
+    "description": "Today's goal hero: under the count, for today.",
+    "placeholders": {
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "goalHeroCaption": "{total, plural, =1{goal on track} other{goals on track}}",
+  "@goalHeroCaption": {
+    "description": "Today's goal hero: under the count, for an earlier day.",
+    "placeholders": {
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "goalHeroA11y": "{count} of {total} goals on track",
+  "@goalHeroA11y": {
+    "description": "Today's goal hero, read by screen readers.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "goalTargetDay": "{target} {unit} a day",
+  "@goalTargetDay": {
+    "description": "A daily goal's target, muted under its name.",
+    "placeholders": {
+      "target": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "goalTargetWeek": "{target} {unit} a week",
+  "@goalTargetWeek": {
+    "description": "A weekly goal's target, muted under its name.",
+    "placeholders": {
+      "target": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "goalFigureOf": "/ {target}",
+  "@goalFigureOf": {
+    "description": "After a goal's figure on the right of its row: its target.",
+    "placeholders": {
+      "target": {
+        "type": "String"
+      }
+    }
+  },
   "todayLineShortToday": "{name}: {amount} {unit} to go today.",
   "@todayLineShortToday": {
     "description": "Today's line under Your goals (FR-GOAL-13), worked out by code from goal progress.",

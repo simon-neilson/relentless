@@ -7,6 +7,7 @@ import 'package:relentless/ui/goal_bar.dart';
 import 'package:relentless/ui/goal_ring.dart';
 import 'package:relentless/ui/moments.dart';
 import 'package:relentless/ui/motion.dart';
+import 'package:relentless/ui/normal_band.dart';
 import 'package:relentless/ui/screen_background.dart';
 import 'package:relentless/ui/streak_chip.dart';
 
@@ -111,6 +112,57 @@ void main() {
         _app(const StreakChip(count: 6, unit: StreakUnit.weeks)),
       );
       expect(find.text('6 weeks'), findsOneWidget);
+    });
+  });
+
+  group('NormalBand', () {
+    Widget band({bool wrongSide = false}) => SizedBox(
+      width: 200,
+      child: NormalBand(
+        low: 52,
+        high: 60,
+        value: 56,
+        from: 44,
+        to: 68,
+        wrongSide: wrongSide,
+        semanticsLabel: '56 bpm, inside your normal of 52 to 60',
+      ),
+    );
+
+    Color dot(WidgetTester tester) =>
+        ((tester
+                    .widget<Container>(
+                      find.descendant(
+                        of: find.byKey(const ValueKey('normalBandDot')),
+                        matching: find.byType(Container),
+                      ),
+                    )
+                    .decoration)!
+                as BoxDecoration)
+            .color!;
+
+    testWidgets('shades your middle half and marks the day', (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(_app(band()));
+      final range = tester.getRect(
+        find.byKey(const ValueKey('normalBandRange')),
+      );
+      final left = tester.getTopLeft(find.byType(NormalBand)).dx;
+      expect(range.left - left, closeTo(200 * 8 / 24, 0.5));
+      expect(range.width, closeTo(200 * 8 / 24, 0.5));
+      expect(dot(tester), TokenColors.textPrimary);
+      expect(
+        find.bySemanticsLabel('56 bpm, inside your normal of 52 to 60'),
+        findsOneWidget,
+      );
+      handle.dispose();
+    });
+
+    testWidgets('the dot turns amber only on a goal\'s wrong side', (
+      tester,
+    ) async {
+      await tester.pumpWidget(_app(band(wrongSide: true)));
+      expect(dot(tester), TokenColors.statusBehind);
     });
   });
 
