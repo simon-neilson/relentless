@@ -78,6 +78,8 @@ app_user.google_subject READABLE
 app_user.apple_subject READABLE
 app_user.apple_refresh_token READABLE
 app_user.member_no READABLE
+app_user.public_key READABLE
+app_user.private_key ENCRYPTED
 
 # audit_event
 audit_event.id READABLE
@@ -696,6 +698,13 @@ key_approval.wrong_codes READABLE
 key_approval.expires_at READABLE
 key_approval.created_at READABLE
 key_approval.updated_at READABLE
+
+# key_inbox
+key_inbox.id READABLE
+key_inbox.user_id READABLE
+key_inbox.kind READABLE
+key_inbox.sealed ENCRYPTED
+key_inbox.arrived_at READABLE
 
 # meal_template
 meal_template.id READABLE

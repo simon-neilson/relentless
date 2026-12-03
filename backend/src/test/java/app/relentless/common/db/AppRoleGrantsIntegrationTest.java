@@ -45,6 +45,7 @@ class AppRoleGrantsIntegrationTest extends IntegrationTest {
             entry("data_key_copy", NO_UPDATE),
             // A new device's request: approved, wrong codes counted, then collected (FR-KEY-05).
             entry("key_approval", FULL),
+            entry("key_inbox", NO_UPDATE),
             entry("coverage_template", FULL),
             entry("coverage_state", FULL),
             entry("day", NO_DELETE),
