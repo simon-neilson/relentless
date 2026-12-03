@@ -1,7 +1,16 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Link, NavLink, useLocation, useNavigate, useParams } from 'react-router';
-import { CalendarRange, Check, Lightbulb, MessageCircleQuestion, PenLine, RefreshCw, X } from 'lucide-react';
+import {
+  CalendarRange,
+  Check,
+  Lightbulb,
+  MessageCircleQuestion,
+  PenLine,
+  RefreshCw,
+  Sparkles,
+  X,
+} from 'lucide-react';
 import { api, ApiError, data } from '../../api/client';
 import type { CoachOutput, CoachOutputSummary } from '../../api/types';
 import { Button } from '../../ui/Button';
@@ -90,6 +99,14 @@ export default function CoachPage() {
                 <span className={styles.itemTitle}>
                   <MessageCircleQuestion aria-hidden /> Ask your coach
                 </span>
+              </NavLink>
+            </li>
+            <li>
+              <NavLink to="/your-week" className={styles.item}>
+                <span className={styles.itemTitle}>
+                  <Sparkles aria-hidden /> Your week
+                </span>
+                <span className="muted caption">Each week told in a few cards, and earlier weeks</span>
               </NavLink>
             </li>
             {pending > 0 && (

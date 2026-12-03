@@ -23,6 +23,7 @@ const ImportsPage = lazy(() => import('./features/imports/ImportsPage'));
 const DraftReviewPage = lazy(() => import('./features/imports/DraftReviewPage'));
 const ImportPage = lazy(() => import('./features/imports/ImportPage'));
 const AdminPage = lazy(() => import('./features/admin/AdminPage'));
+const RecapPage = lazy(() => import('./features/recap/RecapPage'));
 
 // Memory only: nothing is persisted to the browser (FR-WEB-11).
 const queryClient = new QueryClient({
@@ -60,6 +61,7 @@ const router = createBrowserRouter([
               { path: 'train/blocks/new', element: <BlockBuilderPage /> },
               { path: 'train/blocks/:id/edit', element: <BlockBuilderPage /> },
               { path: 'trends', element: <TrendsPage /> },
+              { path: 'your-week', element: <RecapPage /> },
               { path: 'coach', element: <CoachPage /> },
               { path: 'coach/ask', element: <CoachPage /> },
               { path: 'coach/weekly', element: <CoachPage /> },
