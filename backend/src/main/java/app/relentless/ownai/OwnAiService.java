@@ -17,6 +17,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
@@ -86,6 +87,37 @@ public class OwnAiService {
 
     public boolean enabled() {
         return properties.enabled();
+    }
+
+    /**
+     * Where a person's own AI stands, from its last calls, for connection health (FR-OWN-05).
+     *
+     * @param providerLabel such as "OpenAI"; never a self-hosted address
+     */
+    public record Health(
+            String providerLabel,
+            @Nullable Instant lastOkAt,
+            OwnAiException.@Nullable Reason lastFailure,
+            @Nullable Instant lastFailureAt) {}
+
+    /**
+     * The person's connection's last calls. Runs in the caller's transaction, with the person
+     * already bound for row-level security. Empty when none is connected or the feature is off.
+     */
+    public Optional<Health> health(UUID userId) {
+        if (!properties.enabled()) {
+            return Optional.empty();
+        }
+        return connections
+                .findByUserId(userId)
+                .map(c -> new Health(
+                        providers
+                                .find(c.getProvider())
+                                .map(ProviderCatalogue.Provider::label)
+                                .orElse(c.getProvider()),
+                        c.getLastOkAt(),
+                        c.getLastFailureCode() == null ? null : OwnAiException.Reason.valueOf(c.getLastFailureCode()),
+                        c.getLastFailureAt()));
     }
 
     public OwnAiApi.Status status(UUID userId) {

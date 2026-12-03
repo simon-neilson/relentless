@@ -2,6 +2,7 @@ package app.relentless.coach.agent;
 
 import app.relentless.ai.AiCall;
 import app.relentless.ai.AiGateway;
+import app.relentless.ai.PersonalAiException;
 import app.relentless.coach.CoachTaskSettings;
 import app.relentless.coach.tools.CoachTool;
 import app.relentless.coach.tools.CoachToolbox;
@@ -179,6 +180,12 @@ public class CoachAgent {
         try {
             return gateway.send(
                     new AiCall(request.userId(), request.settings().task().key()), params, left, onText);
+        } catch (PersonalAiException e) {
+            log.warn(
+                    "Own AI call for {} failed: {}",
+                    request.settings().task().key(),
+                    e.getClass().getSimpleName());
+            throw CoachAiException.ownAi(e);
         } catch (AnthropicException e) {
             boolean outOfTime = !clock.instant().isBefore(deadline);
             log.warn(
