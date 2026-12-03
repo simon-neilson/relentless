@@ -1364,3 +1364,32 @@ workout_session_removed.sets SEALED
 workout_session_removed.removed_at READABLE
 workout_session_removed.created_at READABLE
 workout_session_removed.updated_at READABLE
+
+# feedback_note (FR-ADM-16): the words are sealed with the server's key, not the person's (ServerSealer)
+feedback_note.id READABLE
+feedback_note.user_id READABLE
+feedback_note.at READABLE
+feedback_note.client READABLE
+feedback_note.build READABLE
+feedback_note.screen READABLE
+feedback_note.words READABLE
+
+# first_use (FR-ADM-17)
+first_use.user_id READABLE
+first_use.step READABLE
+first_use.at READABLE
+
+# problem_report (FR-ADM-15): stripped of health data before it's kept
+problem_report.id READABLE
+problem_report.user_id READABLE
+problem_report.day READABLE
+problem_report.fingerprint READABLE
+problem_report.kind READABLE
+problem_report.client READABLE
+problem_report.build READABLE
+problem_report.screen READABLE
+problem_report.detail READABLE
+problem_report.stack READABLE
+problem_report.count READABLE
+problem_report.first_at READABLE
+problem_report.last_at READABLE

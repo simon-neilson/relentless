@@ -7,7 +7,7 @@ import { PanelProvider } from '../../shell/panel';
 import { json, signedInApi, testClient, type FakeApi, type Handler } from '../../test/fakeApi';
 import AdminPage from './AdminPage';
 import { sinceText } from './AdminViews';
-import { aud, latency, periodOf, share, tableText, tokens } from './data';
+import { aud, latency, minutesText, periodOf, share, tableText, tokens } from './data';
 
 // The admin console against a fake API: made-up labels and figures, never anyone's own.
 const overview = {
@@ -231,6 +231,84 @@ describe('AdminPage', () => {
     expect(screen.getByText(/their provider bills them/)).toBeInTheDocument();
   });
 
+  it('shows notes with the problems before them, then problems by kind', async () => {
+    const crash = {
+      key: 'member-3',
+      label: 'Member 3',
+      day: '2026-12-02',
+      kind: 'crash',
+      client: 'android',
+      build: '0.1.0+7 abc1234',
+      screen: '/log',
+      detail: 'StateError: Bad state',
+      stack: 'package:app/log.dart:12:3',
+      count: 4,
+      firstAt: '2026-12-02T09:00:00Z',
+      lastAt: '2026-12-02T09:05:00Z',
+    };
+    const retry = { ...crash, kind: 'log_retry', detail: 'POST /api/v1/me/log · 503', stack: '', count: 2 };
+    await open('/admin?view=problems', true, {
+      'GET /api/v1/admin/problems': () => ({
+        from: '2026-11-05',
+        to: '2026-12-02',
+        notes: [
+          {
+            key: 'member-3',
+            label: 'Member 3',
+            at: '2026-12-02T09:06:00Z',
+            client: 'android',
+            build: '0.1.0+7 abc1234',
+            screen: '/log',
+            words: 'Logging froze',
+            problems: [crash],
+          },
+        ],
+        problems: [crash, retry],
+      }),
+    });
+    expect(await screen.findByText('Logging froze')).toBeInTheDocument();
+    expect(screen.getByText(/Crash on \/log: StateError: Bad state \(4 times\)/)).toBeInTheDocument();
+    expect(screen.getByText('2 problems, seen 6 times in this period')).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Show' }));
+    expect(screen.getByText('package:app/log.dart:12:3')).toBeInTheDocument();
+
+    await userEvent.click(
+      within(screen.getByRole('radiogroup', { name: 'Kind' })).getByRole('radio', { name: 'Logging' }),
+    );
+    expect(screen.getByText('1 problem, seen 2 times in this period')).toBeInTheDocument();
+    expect(screen.getByText('Log retried')).toBeInTheDocument();
+  });
+
+  it('shows the first-run funnel without a period', async () => {
+    await open('/admin?view=firstrun', true, {
+      'GET /api/v1/admin/first-run': () => ({
+        from: '2026-09-04',
+        to: '2026-12-02',
+        people: 2,
+        steps: [
+          { key: 'consent', label: 'Agreed to the terms', reached: 2, of: 2, medianMinutes: 1 },
+          { key: 'device', label: 'Connected a device', reached: 1, of: 2, medianMinutes: 125 },
+        ],
+        rows: [
+          {
+            key: 'member-2',
+            label: 'Member 2',
+            joinedOn: '2026-12-01',
+            beforeRecording: false,
+            consentMinutes: 1,
+            deviceMinutes: 125,
+            returnedDays: 1,
+          },
+        ],
+      }),
+    });
+    expect(await screen.findByText('Connected a device')).toBeInTheDocument();
+    expect(screen.getByText(/1 of 2 · 50\.0%/)).toBeInTheDocument();
+    expect(screen.getByRole('row', { name: /Member 2 1 Dec 1 min 2 h 5 min/ })).toBeInTheDocument();
+    expect(screen.queryByRole('radiogroup', { name: 'Period' })).not.toBeInTheDocument();
+  });
+
   it('shows the People view on its own', async () => {
     await open('/admin?view=people');
     expect(await screen.findByRole('row', { name: /Member 3.*Made-up AI/ })).toBeInTheDocument();
@@ -254,6 +332,10 @@ describe('admin formats', () => {
     expect(tokens(666_000)).toBe('666K');
     expect(share(1, 4)).toBe('25.0%');
     expect(share(1, 0)).toBe('–');
+    expect(minutesText(4)).toBe('4 min');
+    expect(minutesText(125)).toBe('2 h 5 min');
+    expect(minutesText(3 * 1440)).toBe('3 d');
+    expect(minutesText(null)).toBe('–');
     expect(latency(400)).toBe('400 ms');
     expect(latency(7800)).toBe('7.8 s');
     expect(sinceText('2026-12-01', new Date(2026, 11, 2))).toBe('Yesterday');

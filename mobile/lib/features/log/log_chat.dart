@@ -11,6 +11,7 @@ import '../../api/api_providers.dart';
 import '../../api/generated/relentless_api.dart';
 import '../../core/clock.dart';
 import '../../core/device_store.dart';
+import '../../core/problems/problem_reporter.dart';
 import '../../core/sync/connection.dart';
 import '../train/training_ids.dart';
 import 'conversation.dart';
@@ -251,12 +252,14 @@ class LogChatController extends Notifier<LogChatState> {
         // the chat and first in line, and goes again once it can; its id
         // makes sure it runs only once.
         if (ref.read(onlineProvider)) _behindCoach.add(clientId);
+        _problem(ProblemKind.logRetry, error);
         await _enqueue(
           queued(),
           PersonSaid(said.key, trimmed, queuedId: clientId),
           replacing: said,
         );
       } else {
+        _problem(ProblemKind.logFailed, error);
         _replace(
           said,
           PersonSaid(said.key, trimmed, failed: error, conversationId: id),
@@ -644,6 +647,7 @@ class LogChatController extends Notifier<LogChatState> {
   /// A queued log the server refused: shown as failed, with Try again and
   /// Remove, like a message sent live.
   void _failQueued(QueuedLog log, Object error) {
+    _problem(ProblemKind.logFailed, error);
     final shown = _itemQueued(log.id);
     if (shown == null) return;
     _replace(shown, switch (log.kind) {
@@ -765,8 +769,10 @@ class LogChatController extends Notifier<LogChatState> {
         // Waits on the phone, first in line; its id means photos that did
         // reach the server log once.
         if (ref.read(onlineProvider)) _behindCoach.add(clientId);
+        _problem(ProblemKind.logRetry, error);
         await queue(sent.key, replacing: sent);
       } else {
+        _problem(ProblemKind.logFailed, error);
         _replace(sent, PhotosSent(sent.key, photos, text: text, failed: error));
       }
     } finally {
@@ -775,8 +781,25 @@ class LogChatController extends Notifier<LogChatState> {
     _sendWaiting();
   }
 
+  /// A log that failed or had to go again, reported so the owner sees it
+  /// without being told (FR-ADM-15). Never what was typed.
+  void _problem(ProblemKind kind, Object? error, {String? message}) {
+    final problem = error is DioException ? error : null;
+    ProblemReporter.report(
+      kind,
+      error: problem == null ? error : null,
+      method: problem?.requestOptions.method,
+      route: problem?.requestOptions.path,
+      status: problem?.response?.statusCode,
+      message:
+          message ??
+          (problem == null ? null : 'DioException ${problem.type.name}'),
+    );
+  }
+
   /// Sends photos that didn't get through again.
   Future<void> retryPhotos(PhotosSent failed) async {
+    _problem(ProblemKind.logRetry, failed.failed, message: 'Try again pressed');
     state = state.copyWith(
       items: [
         for (final item in state.items)
@@ -804,6 +827,7 @@ class LogChatController extends Notifier<LogChatState> {
   /// failed one goes, here and on the server.
   Future<void> retry(PersonSaid failed) async {
     if (!canSend) return;
+    _problem(ProblemKind.logRetry, failed.failed, message: 'Try again pressed');
     removeFailed(failed);
     await send(failed.text);
   }
@@ -934,6 +958,7 @@ class LogChatController extends Notifier<LogChatState> {
       );
     } on Object catch (error) {
       // Put the question back, so it can be answered again.
+      _problem(ProblemKind.logFailed, error);
       _replace(said, PersonSaid(said.key, shown, failed: error, answer: true));
       _replace(asked, QuestionAsked(asked.key, asked.question));
     } finally {

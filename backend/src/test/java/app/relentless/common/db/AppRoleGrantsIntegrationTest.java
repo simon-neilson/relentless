@@ -139,6 +139,12 @@ class AppRoleGrantsIntegrationTest extends IntegrationTest {
             entry("admin_grant", Set.of("SELECT")),
             // Use counted per day (FR-ADM-05): added to, never deleted by the app.
             entry("usage_day", NO_DELETE),
+            // Problems the apps and server meet (FR-ADM-15): counted up per day; the admin console's
+            // database function removes them after 90 days, never the app role.
+            entry("problem_report", NO_DELETE),
+            // Something's off notes (FR-ADM-16) and first uses (FR-ADM-17): written once, gone with the account.
+            entry("feedback_note", READ_APPEND),
+            entry("first_use", READ_APPEND),
             // Coach suggestions per figure (FR-TRD-10): written over in place; gone with the account.
             entry("working_suggestion", NO_DELETE),
             // Demo profiles (FR-ACC-12): shared by every demo account, kept by the app.

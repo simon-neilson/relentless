@@ -11,6 +11,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import org.springframework.stereotype.Service;
@@ -23,6 +24,11 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 class UsageDays {
 
+    /** The goals function, and the first goal check's step (FR-ADM-05, FR-ADM-17). */
+    static final String GOALS = "goals";
+
+    static final String GOAL_CHECK = "goal_check";
+
     /** How long a person's timezone and day end are reused before they're read again. */
     static final Duration CALENDAR_TTL = Duration.ofMinutes(10);
 
@@ -34,6 +40,8 @@ class UsageDays {
     private final SettingsService settings;
     private final Clock clock;
     private final Map<UUID, Calendar> calendars = new ConcurrentHashMap<>();
+    /** Firsts already recorded, so each costs one insert per server start at most. */
+    private final Set<String> firstsKnown = ConcurrentHashMap.newKeySet();
 
     UsageDays(
             EntityManager entityManager,
@@ -74,6 +82,43 @@ class UsageDays {
                 .setParameter("client", client.id())
                 .setParameter("active", active)
                 .executeUpdate();
+        if (active || "device_data".equals(function)) {
+            first(userId, function);
+            if (active && GOALS.equals(function) && hasGoal(userId)) {
+                first(userId, GOAL_CHECK);
+            }
+        }
+    }
+
+    /**
+     * The first time this person used a function, and their first goal check (FR-ADM-17). A first
+     * is written once and never changed.
+     */
+    private void first(UUID userId, String step) {
+        String key = userId + "|" + step;
+        if (firstsKnown.contains(key)) {
+            return;
+        }
+        entityManager
+                .createNativeQuery("insert into first_use (user_id, step) values (:userId, :step) on conflict do nothing")
+                .setParameter("userId", userId)
+                .setParameter("step", step)
+                .executeUpdate();
+        firstsKnown.add(key);
+    }
+
+    private boolean hasGoal(UUID userId) {
+        if (firstsKnown.contains(userId + "|" + GOAL_CHECK)) {
+            return false;
+        }
+        Object found = entityManager
+                .createNativeQuery("""
+                        select exists (select 1 from derived_target t
+                                       where t.user_id = :userId and t.status = 'CONFIRMED')
+                        """)
+                .setParameter("userId", userId)
+                .getSingleResult();
+        return Boolean.TRUE.equals(found);
     }
 
     private Calendar read(UUID userId, Instant now) {

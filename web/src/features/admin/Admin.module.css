@@ -269,3 +269,91 @@
   outline: none;
   border-color: var(--color-accent-light);
 }
+
+/* The headline measure (FR-ADM-18). */
+.headline {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  border-color: var(--color-accent-light);
+}
+
+/* Problems and Something's off notes (FR-ADM-15, FR-ADM-16). */
+.notes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.note {
+  padding: var(--space-12);
+  border-radius: 8px;
+  border: 1px solid var(--color-border-glass);
+}
+
+.note p {
+  margin: 6px 0 0;
+  white-space: pre-wrap;
+}
+
+.note ul {
+  margin: 6px 0 0;
+  padding-left: 18px;
+  color: var(--color-text-muted);
+  font-size: 13px;
+}
+
+.wrap {
+  white-space: normal !important;
+  text-align: left !important;
+  min-width: 240px;
+}
+
+.stackText {
+  margin: 0;
+  padding: var(--space-8) 12px;
+  font-size: 12px;
+  white-space: pre-wrap;
+  text-align: left;
+  color: var(--color-text-muted);
+}
+
+.linkButton {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-accent-light);
+  font: inherit;
+  cursor: pointer;
+}
+
+/* The first-run funnel (FR-ADM-17). */
+.funnel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+}
+
+.funnelRow {
+  display: grid;
+  grid-template-columns: minmax(140px, 200px) minmax(0, 1fr) minmax(120px, auto);
+  align-items: center;
+  gap: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.funnelBar {
+  height: 10px;
+  border-radius: 5px;
+  background: var(--color-surface-track);
+  overflow: hidden;
+}
+
+.funnelBar > span {
+  display: block;
+  height: 100%;
+  background: var(--color-accent-light);
+}

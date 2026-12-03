@@ -13,6 +13,7 @@ import '../../core/clock.dart';
 import '../../l10n/app_localizations.dart';
 import '../../routing/app_routes.dart';
 import '../../theme/tokens.g.dart';
+import '../../ui/stuck_watch.dart';
 import '../../ui/bottom_insets.dart';
 import '../../ui/sync_pill.dart';
 import '../../ui/error_message.dart';
@@ -443,7 +444,13 @@ class _LogScreenState extends ConsumerState<LogScreen> {
             child: ToastArea(scaffoldKey: _toasts, child: _body(l10n, chat)),
           ),
           if (chat.side case final side?)
-            _SideBanner(side: side, onStop: _chat.endSide),
+            StuckWatch(
+              // A side conversation can rightly run a while; one up this long
+              // was likely left behind (FR-ADM-15).
+              what: 'log side banner',
+              after: const Duration(minutes: 10),
+              child: _SideBanner(side: side, onStop: _chat.endSide),
+            ),
           if (LogFeatures.voice) ListeningPanel(session: _voice),
           Composer(
             controller: _text,
@@ -499,7 +506,8 @@ class _LogScreenState extends ConsumerState<LogScreen> {
     final children = [
       for (final item in items)
         ChatItemTile(key: ValueKey(item.key), item: item),
-      if (chat.sending) const CoachThinking(),
+      if (chat.sending)
+        const StuckWatch(what: 'log coach thinking', child: CoachThinking()),
     ];
     // Reversed, so the newest stays at the bottom by the composer.
     return ListView.separated(

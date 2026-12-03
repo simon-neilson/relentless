@@ -28,7 +28,7 @@ import styles from './Admin.module.css';
 
 const shortDay = new Intl.DateTimeFormat('en-AU', { day: 'numeric', month: 'short' });
 
-function dayText(iso: string | null | undefined): string {
+export function dayText(iso: string | null | undefined): string {
   const day = parseIsoDate(iso);
   return day ? shortDay.format(day) : '–';
 }
@@ -43,9 +43,14 @@ export function sinceText(iso: string | null | undefined, now: Date = new Date()
   return `${days} days ago`;
 }
 
-const CLIENTS: Record<string, string> = { android: 'Android', ios: 'iPhone', web: 'Web', other: 'Other' };
+export const CLIENTS: Record<string, string> = {
+  android: 'Android',
+  ios: 'iPhone',
+  web: 'Web',
+  other: 'Other',
+};
 
-function Loading({ error }: { error?: Error | null }) {
+export function Loading({ error }: { error?: Error | null }) {
   return <p className={styles.empty}>{error ? `Couldn't load this: ${error.message}` : 'Loading…'}</p>;
 }
 
@@ -59,7 +64,15 @@ function Tile({ label, value, note }: { label: string; value: string; note?: str
   );
 }
 
-function CardHead({ title, sub, actions }: { title: string; sub?: string; actions?: React.ReactNode }) {
+export function CardHead({
+  title,
+  sub,
+  actions,
+}: {
+  title: string;
+  sub?: string;
+  actions?: React.ReactNode;
+}) {
   return (
     <div className={styles.cardHead}>
       <h2>{title}</h2>
@@ -79,6 +92,17 @@ export function OverviewView({ period }: { period: Period }) {
   const ai = o.ai;
   return (
     <div className={styles.stack}>
+      <GlassCard className={styles.headline}>
+        <span className="label">The headline: checking goals in week 4</span>
+        <span className={styles.tileValue}>
+          {r?.eligible ? `${r.goalCheck3Week4 ?? 0} of ${r.eligible}` : '–'}
+        </span>
+        <span className={styles.tileNote}>
+          {r?.eligible
+            ? `${share(r.goalCheck3Week4, r.eligible)} of the people four weeks past joining checked their goals on 3 or more days in their fourth week.`
+            : 'Nobody is four weeks past joining yet. The retention grid below shows goal-check days week by week.'}
+        </span>
+      </GlassCard>
       <div className={styles.tiles}>
         <Tile
           label="Active, last 7 days"
@@ -181,8 +205,15 @@ export function RetentionGrid() {
                       <td key={i} className={`${outline} ${w.fromSavedChanges ? styles.saved : ''}`}>
                         {w.activeDays}{' '}
                         {w.fromSavedChanges ? null : w.goalCheck ? (
-                          <span className={styles.good} aria-label="saw their goals">
-                            ●
+                          <span
+                            className={styles.good}
+                            aria-label={
+                              (w.goalCheckDays ?? 0) > 1
+                                ? `saw their goals on ${w.goalCheckDays} days`
+                                : 'saw their goals'
+                            }
+                          >
+                            ●{(w.goalCheckDays ?? 0) > 1 ? w.goalCheckDays : ''}
                           </span>
                         ) : (
                           <span className={styles.muted} aria-label="didn't see their goals">
@@ -200,8 +231,9 @@ export function RetentionGrid() {
       )}
       <p className={styles.foot}>
         Each cell is active days in that week since the person joined. ● saw their goals&apos; progress that
-        week, ○ didn&apos;t. Week 4 is outlined. Weeks in italics are from before use was counted, read from
-        saved changes, so they can&apos;t show goal checks.
+        week, with the number of days when more than one (●3 is the headline&apos;s mark), ○ didn&apos;t. Week
+        4 is outlined. Weeks in italics are from before use was counted, read from saved changes, so they
+        can&apos;t show goal checks.
       </p>
     </GlassCard>
   );

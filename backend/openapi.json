@@ -771,6 +771,121 @@
         },
         "type": "object"
       },
+      "AdminFirstRunResponse": {
+        "properties": {
+          "from": {
+            "format": "date",
+            "type": "string"
+          },
+          "people": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/AdminFirstRunRow"
+            },
+            "type": "array"
+          },
+          "steps": {
+            "items": {
+              "$ref": "#/components/schemas/AdminFirstRunStep"
+            },
+            "type": "array"
+          },
+          "to": {
+            "format": "date",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "AdminFirstRunRow": {
+        "properties": {
+          "beforeRecording": {
+            "type": "boolean"
+          },
+          "consentMinutes": {
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "deviceMinutes": {
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "goalSeenMinutes": {
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "goalSetMinutes": {
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "joinedOn": {
+            "format": "date",
+            "type": "string"
+          },
+          "key": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "loggedMinutes": {
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "returnedDays": {
+            "format": "int32",
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "AdminFirstRunStep": {
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "medianMinutes": {
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "of": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "reached": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "AdminFunctionUse": {
         "properties": {
           "activeDaySharePercent": {
@@ -794,6 +909,39 @@
           "requests": {
             "format": "int64",
             "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "AdminNote": {
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "build": {
+            "type": "string"
+          },
+          "client": {
+            "type": "string"
+          },
+          "key": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "problems": {
+            "items": {
+              "$ref": "#/components/schemas/AdminProblem"
+            },
+            "type": "array"
+          },
+          "screen": {
+            "type": "string"
+          },
+          "words": {
+            "type": "string"
           }
         },
         "type": "object"
@@ -944,6 +1092,76 @@
         },
         "type": "object"
       },
+      "AdminProblem": {
+        "properties": {
+          "build": {
+            "type": "string"
+          },
+          "client": {
+            "type": "string"
+          },
+          "count": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "day": {
+            "format": "date",
+            "type": "string"
+          },
+          "detail": {
+            "type": "string"
+          },
+          "firstAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "key": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "lastAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "screen": {
+            "type": "string"
+          },
+          "stack": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "AdminProblemsResponse": {
+        "properties": {
+          "from": {
+            "format": "date",
+            "type": "string"
+          },
+          "notes": {
+            "items": {
+              "$ref": "#/components/schemas/AdminNote"
+            },
+            "type": "array"
+          },
+          "problems": {
+            "items": {
+              "$ref": "#/components/schemas/AdminProblem"
+            },
+            "type": "array"
+          },
+          "to": {
+            "format": "date",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "AdminRetentionResponse": {
         "properties": {
           "rows": {
@@ -986,6 +1204,10 @@
             "format": "int32",
             "type": "integer"
           },
+          "goalCheck3Week4": {
+            "format": "int32",
+            "type": "integer"
+          },
           "goalCheckWeek4": {
             "format": "int32",
             "type": "integer"
@@ -1004,6 +1226,10 @@
           },
           "goalCheck": {
             "type": "boolean"
+          },
+          "goalCheckDays": {
+            "format": "int32",
+            "type": "integer"
           },
           "week": {
             "format": "int32",
@@ -13799,6 +14025,108 @@
         },
         "type": "object"
       },
+      "ProblemReportItem": {
+        "properties": {
+          "count": {
+            "format": "int32",
+            "maximum": 1000,
+            "minimum": 1,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "kind": {
+            "enum": [
+              "crash",
+              "request",
+              "shown",
+              "log_failed",
+              "log_retry",
+              "stuck"
+            ],
+            "pattern": "crash|request|shown|log_failed|log_retry|stuck",
+            "type": "string"
+          },
+          "message": {
+            "maxLength": 2000,
+            "minLength": 0,
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "method": {
+            "maxLength": 10,
+            "minLength": 0,
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "route": {
+            "maxLength": 500,
+            "minLength": 0,
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "screen": {
+            "maxLength": 500,
+            "minLength": 0,
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "stack": {
+            "maxLength": 8000,
+            "minLength": 0,
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "format": "int32",
+            "maximum": 599,
+            "minimum": 100,
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "type": "object"
+      },
+      "ProblemReportRequest": {
+        "properties": {
+          "build": {
+            "maxLength": 200,
+            "minLength": 0,
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "problems": {
+            "items": {
+              "$ref": "#/components/schemas/ProblemReportItem"
+            },
+            "maxItems": 50,
+            "minItems": 0,
+            "type": "array"
+          }
+        },
+        "required": [
+          "problems"
+        ],
+        "type": "object"
+      },
       "Profile": {
         "properties": {
           "active": {
@@ -16659,6 +16987,35 @@
           "startAt": {
             "format": "date-time",
             "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "SomethingOffRequest": {
+        "properties": {
+          "build": {
+            "maxLength": 200,
+            "minLength": 0,
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "screen": {
+            "maxLength": 500,
+            "minLength": 0,
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "words": {
+            "maxLength": 2000,
+            "minLength": 0,
+            "type": [
+              "string",
+              "null"
+            ]
           }
         },
         "type": "object"
@@ -20134,6 +20491,50 @@
         ]
       }
     },
+    "/api/v1/admin/first-run": {
+      "get": {
+        "description": "Of the people who joined in the period, how many agreed to the terms, connected a device, set a goal, saw a goal's progress, logged something and came back another day, and the median time to each; and each person's minutes to each step. Admins only (FR-ADM-17).",
+        "operationId": "getAdminFirstRun",
+        "parameters": [
+          {
+            "description": "The first day people joined, in your timezone; 90 days before `to` if left out",
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The last day people joined, in your timezone; today if left out",
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminFirstRunResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "How new people's first run goes",
+        "tags": [
+          "Admin"
+        ]
+      }
+    },
     "/api/v1/admin/overview": {
       "get": {
         "description": "People and how many are active, stickiness, retention at week 4, AI cost this month and per active person, and each day's active people and AI cost. Admins only (FR-ADM-06).",
@@ -20195,6 +20596,50 @@
           }
         },
         "summary": "Every account, by label",
+        "tags": [
+          "Admin"
+        ]
+      }
+    },
+    "/api/v1/admin/problems": {
+      "get": {
+        "description": "Notes people sent, each with the problems they met in the 10 minutes before, then every problem last seen in the period, newest first: crashes, failed requests, errors shown, logs that failed or went again, things stuck, and requests the server failed. Stripped of health data. Problems older than 90 days are removed. Admins only (FR-ADM-15, FR-ADM-16).",
+        "operationId": "getAdminProblems",
+        "parameters": [
+          {
+            "description": "The first day, in your timezone; 28 days before `to` if left out",
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The last day, in your timezone; today if left out",
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminProblemsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Problems and Something's off notes",
         "tags": [
           "Admin"
         ]
@@ -27436,6 +27881,44 @@
         ]
       }
     },
+    "/api/v1/me/problems": {
+      "post": {
+        "description": "A batch of up to 50 problems: crashes, failed requests, errors shown, logs that failed or went again, and things stuck. No health data: numbers, quoted text, emails and ids are stripped here as well as in the app (FR-ADM-15).",
+        "operationId": "reportProblems",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Relentless-Client",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProblemReportRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "summary": "Report problems the app met",
+        "tags": [
+          "Problems"
+        ]
+      }
+    },
     "/api/v1/me/sessions": {
       "get": {
         "description": "The one asking first, then the most recently used.",
@@ -27484,6 +27967,44 @@
         "summary": "Sign a phone or browser out",
         "tags": [
           "Auth"
+        ]
+      }
+    },
+    "/api/v1/me/something-off": {
+      "post": {
+        "description": "What happened in your words (optional), with the screen and build. The words are sealed with the server's key and only the admin console opens them (FR-ADM-16).",
+        "operationId": "sendSomethingOff",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Relentless-Client",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SomethingOffRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "summary": "Tell the owner something's off",
+        "tags": [
+          "Problems"
         ]
       }
     },
@@ -31962,6 +32483,10 @@
     {
       "description": "Data export and account deletion (FR-DATA-01, FR-DATA-03)",
       "name": "Privacy"
+    },
+    {
+      "description": "Errors the apps meet, and Something's off notes (FR-ADM-15, FR-ADM-16)",
+      "name": "Problems"
     },
     {
       "description": "Temporary testing tool: save your profile, context and interviews to a file, and load one into this account",

@@ -18,10 +18,16 @@ import 'models/admin_demo_profiles_response.dart'
 import 'models/admin_engagement_response.dart'
     as models
     show AdminEngagementResponse;
+import 'models/admin_first_run_response.dart'
+    as models
+    show AdminFirstRunResponse;
 import 'models/admin_overview_response.dart'
     as models
     show AdminOverviewResponse;
 import 'models/admin_people_response.dart' as models show AdminPeopleResponse;
+import 'models/admin_problems_response.dart'
+    as models
+    show AdminProblemsResponse;
 import 'models/admin_retention_response.dart'
     as models
     show AdminRetentionResponse;
@@ -337,6 +343,51 @@ class AdminClient {
     );
   }
 
+  /// How new people's first run goes
+  ///
+  /// Of the people who joined in the period, how many agreed to the terms, connected a device, set a goal, saw a goal's progress, logged something and came back another day, and the median time to each; and each person's minutes to each step. Admins only (FR-ADM-17).
+  Future<models.AdminFirstRunResponse> getAdminFirstRun({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "http://localhost", "description": "Generated server url"},
+      ],
+      "openapi.security": [
+        {"bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "bearer": {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+
+    /// The first day people joined, in your timezone; 90 days before `to` if left out
+    String? from,
+
+    /// The last day people joined, in your timezone; today if left out
+    String? to,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/admin/first-run",
+      options: _options,
+      queryParameters: <String, Object?>{
+        if (from != null) "from": from,
+        if (to != null) "to": to,
+      },
+      cancelToken: cancelToken,
+    );
+    return models.AdminFirstRunResponse.fromJson(
+      response.data as Map<String, Object?>,
+    );
+  }
+
   /// The admin console at a glance
   ///
   /// People and how many are active, stickiness, retention at week 4, AI cost this month and per active person, and each day's active people and AI cost. Admins only (FR-ADM-06).
@@ -413,6 +464,51 @@ class AdminClient {
       cancelToken: cancelToken,
     );
     return models.AdminPeopleResponse.fromJson(
+      response.data as Map<String, Object?>,
+    );
+  }
+
+  /// Problems and Something's off notes
+  ///
+  /// Notes people sent, each with the problems they met in the 10 minutes before, then every problem last seen in the period, newest first: crashes, failed requests, errors shown, logs that failed or went again, things stuck, and requests the server failed. Stripped of health data. Problems older than 90 days are removed. Admins only (FR-ADM-15, FR-ADM-16).
+  Future<models.AdminProblemsResponse> getAdminProblems({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "http://localhost", "description": "Generated server url"},
+      ],
+      "openapi.security": [
+        {"bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "bearer": {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+
+    /// The first day, in your timezone; 28 days before `to` if left out
+    String? from,
+
+    /// The last day, in your timezone; today if left out
+    String? to,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/admin/problems",
+      options: _options,
+      queryParameters: <String, Object?>{
+        if (from != null) "from": from,
+        if (to != null) "to": to,
+      },
+      cancelToken: cancelToken,
+    );
+    return models.AdminProblemsResponse.fromJson(
       response.data as Map<String, Object?>,
     );
   }

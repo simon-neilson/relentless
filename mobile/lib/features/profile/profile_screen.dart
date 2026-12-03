@@ -12,6 +12,7 @@ import '../../ui/screen_background.dart';
 import '../auth/demo_account.dart';
 import '../coach/coverage.dart';
 import '../money/money_data.dart';
+import '../problems/something_off_sheet.dart';
 import '../settings/advanced_tools.dart';
 
 /// Profile, opened from the avatar (SPEC §7.3): your details, your coach,
@@ -149,6 +150,17 @@ class ProfileScreen extends ConsumerWidget {
                     ),
                   ],
                 ],
+              ),
+            ),
+            const SizedBox(height: TokenSpace.s16),
+            // One tap from every tab, through the avatar (FR-ADM-16).
+            GlassCard(
+              padding: EdgeInsets.zero,
+              child: ListTile(
+                leading: const Icon(LucideIcons.messageSquareWarning),
+                title: Text(l10n.somethingOffRow),
+                subtitle: Text(l10n.somethingOffRowSubtitle),
+                onTap: () => showSomethingOff(context),
               ),
             ),
           ],

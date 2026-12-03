@@ -33,6 +33,8 @@ routes:
   - { route: "/api/v1/sync/**", function: device_data, active: false }
   - { route: "/api/v1/admin/**", function: admin, active: false }
   - { route: "GET /api/v1/me/access", function: admin, active: false }
+  # Problems the apps report on their own (FR-ADM-15): counted, never the person's doing.
+  - { route: "/api/v1/me/problems", function: settings, active: false }
 
   # Seeing goals' progress: a goal check (FR-ADM-05).
   - { route: "/api/v1/goals/**", function: goals }

@@ -4,6 +4,7 @@ class AdminRetentionSummary {
   const AdminRetentionSummary({
     this.activeWeek4,
     this.eligible,
+    this.goalCheck3Week4,
     this.goalCheckWeek4,
     this.additionalProperties = const {},
   });
@@ -14,6 +15,9 @@ class AdminRetentionSummary {
             ? json["activeWeek4"] as int
             : null,
         eligible: json.containsKey("eligible") ? json["eligible"] as int : null,
+        goalCheck3Week4: json.containsKey("goalCheck3Week4")
+            ? json["goalCheck3Week4"] as int
+            : null,
         goalCheckWeek4: json.containsKey("goalCheckWeek4")
             ? json["goalCheckWeek4"] as int
             : null,
@@ -27,11 +31,14 @@ class AdminRetentionSummary {
 
   final int? eligible;
 
+  final int? goalCheck3Week4;
+
   final int? goalCheckWeek4;
 
   static const _knownKeys = <String>{
     "activeWeek4",
     "eligible",
+    "goalCheck3Week4",
     "goalCheckWeek4",
   };
 
@@ -42,6 +49,7 @@ class AdminRetentionSummary {
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     if (this.activeWeek4 != null) "activeWeek4": this.activeWeek4,
     if (this.eligible != null) "eligible": this.eligible,
+    if (this.goalCheck3Week4 != null) "goalCheck3Week4": this.goalCheck3Week4,
     if (this.goalCheckWeek4 != null) "goalCheckWeek4": this.goalCheckWeek4,
   };
 }

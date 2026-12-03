@@ -3,8 +3,10 @@ package app.relentless.admin;
 import app.relentless.admin.AdminApi.AdminAccessResponse;
 import app.relentless.admin.AdminApi.AdminAiUsageResponse;
 import app.relentless.admin.AdminApi.AdminEngagementResponse;
+import app.relentless.admin.AdminApi.AdminFirstRunResponse;
 import app.relentless.admin.AdminApi.AdminOverviewResponse;
 import app.relentless.admin.AdminApi.AdminPeopleResponse;
+import app.relentless.admin.AdminApi.AdminProblemsResponse;
 import app.relentless.admin.AdminApi.AdminRetentionResponse;
 import app.relentless.common.web.CurrentUser;
 import io.swagger.v3.oas.annotations.Operation;
@@ -27,11 +29,50 @@ class AdminController {
     private final AdminAccess access;
     private final AdminAiUsage aiUsage;
     private final AdminEngagement engagement;
+    private final AdminProblems problems;
 
-    AdminController(AdminAccess access, AdminAiUsage aiUsage, AdminEngagement engagement) {
+    AdminController(AdminAccess access, AdminAiUsage aiUsage, AdminEngagement engagement, AdminProblems problems) {
         this.access = access;
         this.aiUsage = aiUsage;
         this.engagement = engagement;
+        this.problems = problems;
+    }
+
+    @GetMapping("/api/v1/admin/problems")
+    @Operation(
+            operationId = "getAdminProblems",
+            summary = "Problems and Something's off notes",
+            description = "Notes people sent, each with the problems they met in the 10 minutes before, then every"
+                    + " problem last seen in the period, newest first: crashes, failed requests, errors shown, logs"
+                    + " that failed or went again, things stuck, and requests the server failed. Stripped of"
+                    + " health data. Problems older than 90 days are removed. Admins only (FR-ADM-15, FR-ADM-16).")
+    AdminProblemsResponse problems(
+            CurrentUser user,
+            @Parameter(description = "The first day, in your timezone; 28 days before `to` if left out")
+                    @RequestParam(required = false)
+                    LocalDate from,
+            @Parameter(description = "The last day, in your timezone; today if left out")
+                    @RequestParam(required = false)
+                    LocalDate to) {
+        return problems.problems(user.id(), from, to);
+    }
+
+    @GetMapping("/api/v1/admin/first-run")
+    @Operation(
+            operationId = "getAdminFirstRun",
+            summary = "How new people's first run goes",
+            description = "Of the people who joined in the period, how many agreed to the terms, connected a device,"
+                    + " set a goal, saw a goal's progress, logged something and came back another day, and the"
+                    + " median time to each; and each person's minutes to each step. Admins only (FR-ADM-17).")
+    AdminFirstRunResponse firstRun(
+            CurrentUser user,
+            @Parameter(description = "The first day people joined, in your timezone; 90 days before `to` if left out")
+                    @RequestParam(required = false)
+                    LocalDate from,
+            @Parameter(description = "The last day people joined, in your timezone; today if left out")
+                    @RequestParam(required = false)
+                    LocalDate to) {
+        return problems.firstRun(user.id(), from, to);
     }
 
     @GetMapping("/api/v1/admin/overview")

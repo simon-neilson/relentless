@@ -128,6 +128,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/first-run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * How new people's first run goes
+         * @description Of the people who joined in the period, how many agreed to the terms, connected a device, set a goal, saw a goal's progress, logged something and came back another day, and the median time to each; and each person's minutes to each step. Admins only (FR-ADM-17).
+         */
+        get: operations["getAdminFirstRun"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/overview": {
         parameters: {
             query?: never;
@@ -160,6 +180,26 @@ export interface paths {
          * @description Joined, last active, active days, weeks active, goal checks, clients, and this month's AI against their budget. Never a name, an email or a health figure. Admins only (FR-ADM-07).
          */
         get: operations["getAdminPeople"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/problems": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Problems and Something's off notes
+         * @description Notes people sent, each with the problems they met in the 10 minutes before, then every problem last seen in the period, newest first: crashes, failed requests, errors shown, logs that failed or went again, things stuck, and requests the server failed. Stripped of health data. Problems older than 90 days are removed. Admins only (FR-ADM-15, FR-ADM-16).
+         */
+        get: operations["getAdminProblems"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3523,6 +3563,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/problems": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Report problems the app met
+         * @description A batch of up to 50 problems: crashes, failed requests, errors shown, logs that failed or went again, and things stuck. No health data: numbers, quoted text, emails and ids are stripped here as well as in the app (FR-ADM-15).
+         */
+        post: operations["reportProblems"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/sessions": {
         parameters: {
             query?: never;
@@ -3558,6 +3618,26 @@ export interface paths {
          * @description Ends that session at once, so its next call is refused. 404 when no such session is signed in.
          */
         delete: operations["signOutDevice"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/something-off": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Tell the owner something's off
+         * @description What happened in your words (optional), with the screen and build. The words are sealed with the server's key and only the admin console opens them (FR-ADM-16).
+         */
+        post: operations["sendSomethingOff"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -5698,6 +5778,45 @@ export interface components {
             /** Format: date */
             to?: string;
         };
+        AdminFirstRunResponse: {
+            /** Format: date */
+            from?: string;
+            /** Format: int32 */
+            people?: number;
+            rows?: components["schemas"]["AdminFirstRunRow"][];
+            steps?: components["schemas"]["AdminFirstRunStep"][];
+            /** Format: date */
+            to?: string;
+        };
+        AdminFirstRunRow: {
+            beforeRecording?: boolean;
+            /** Format: int64 */
+            consentMinutes?: number | null;
+            /** Format: int64 */
+            deviceMinutes?: number | null;
+            /** Format: int64 */
+            goalSeenMinutes?: number | null;
+            /** Format: int64 */
+            goalSetMinutes?: number | null;
+            /** Format: date */
+            joinedOn?: string;
+            key?: string;
+            label?: string;
+            /** Format: int64 */
+            loggedMinutes?: number | null;
+            /** Format: int32 */
+            returnedDays?: number | null;
+        };
+        AdminFirstRunStep: {
+            key?: string;
+            label?: string;
+            /** Format: int64 */
+            medianMinutes?: number | null;
+            /** Format: int32 */
+            of?: number;
+            /** Format: int32 */
+            reached?: number;
+        };
         AdminFunctionUse: {
             /** Format: int32 */
             activeDaySharePercent?: number;
@@ -5709,6 +5828,17 @@ export interface components {
             previousRequests?: number;
             /** Format: int64 */
             requests?: number;
+        };
+        AdminNote: {
+            /** Format: date-time */
+            at?: string;
+            build?: string;
+            client?: string;
+            key?: string;
+            label?: string;
+            problems?: components["schemas"]["AdminProblem"][];
+            screen?: string;
+            words?: string;
         };
         AdminOverviewResponse: {
             /** Format: int32 */
@@ -5767,6 +5897,32 @@ export interface components {
             /** Format: int32 */
             weeksActive?: number;
         };
+        AdminProblem: {
+            build?: string;
+            client?: string;
+            /** Format: int32 */
+            count?: number;
+            /** Format: date */
+            day?: string;
+            detail?: string;
+            /** Format: date-time */
+            firstAt?: string;
+            key?: string;
+            kind?: string;
+            label?: string;
+            /** Format: date-time */
+            lastAt?: string;
+            screen?: string;
+            stack?: string;
+        };
+        AdminProblemsResponse: {
+            /** Format: date */
+            from?: string;
+            notes?: components["schemas"]["AdminNote"][];
+            problems?: components["schemas"]["AdminProblem"][];
+            /** Format: date */
+            to?: string;
+        };
         AdminRetentionResponse: {
             rows?: components["schemas"]["AdminRetentionRow"][];
         };
@@ -5783,6 +5939,8 @@ export interface components {
             /** Format: int32 */
             eligible?: number;
             /** Format: int32 */
+            goalCheck3Week4?: number;
+            /** Format: int32 */
             goalCheckWeek4?: number;
         };
         AdminRetentionWeek: {
@@ -5790,6 +5948,8 @@ export interface components {
             activeDays?: number;
             fromSavedChanges?: boolean;
             goalCheck?: boolean;
+            /** Format: int32 */
+            goalCheckDays?: number;
             /** Format: int32 */
             week?: number;
         };
@@ -9458,6 +9618,23 @@ export interface components {
             figure?: components["schemas"]["FigurePreview"];
             proposed?: components["schemas"]["ChartResponse"];
         };
+        ProblemReportItem: {
+            /** Format: int32 */
+            count?: number | null;
+            /** @enum {string} */
+            kind: "crash" | "request" | "shown" | "log_failed" | "log_retry" | "stuck";
+            message?: string | null;
+            method?: string | null;
+            route?: string | null;
+            screen?: string | null;
+            stack?: string | null;
+            /** Format: int32 */
+            status?: number | null;
+        };
+        ProblemReportRequest: {
+            build?: string | null;
+            problems: components["schemas"]["ProblemReportItem"][];
+        };
         Profile: {
             active?: boolean;
             /** Format: date-time */
@@ -10279,6 +10456,11 @@ export interface components {
             sessions?: number;
             /** Format: date-time */
             startAt?: string;
+        };
+        SomethingOffRequest: {
+            build?: string | null;
+            screen?: string | null;
+            words?: string | null;
         };
         /** @description Your connection to a source (FR-SRC-02) */
         SourceConnectionView: {
@@ -11391,6 +11573,31 @@ export interface operations {
             };
         };
     };
+    getAdminFirstRun: {
+        parameters: {
+            query?: {
+                /** @description The first day people joined, in your timezone; 90 days before `to` if left out */
+                from?: string;
+                /** @description The last day people joined, in your timezone; today if left out */
+                to?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminFirstRunResponse"];
+                };
+            };
+        };
+    };
     getAdminOverview: {
         parameters: {
             query?: {
@@ -11432,6 +11639,31 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AdminPeopleResponse"];
+                };
+            };
+        };
+    };
+    getAdminProblems: {
+        parameters: {
+            query?: {
+                /** @description The first day, in your timezone; 28 days before `to` if left out */
+                from?: string;
+                /** @description The last day, in your timezone; today if left out */
+                to?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminProblemsResponse"];
                 };
             };
         };
@@ -16516,6 +16748,30 @@ export interface operations {
             };
         };
     };
+    reportProblems: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Relentless-Client"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProblemReportRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     listSignedInDevices: {
         parameters: {
             query?: never;
@@ -16546,6 +16802,30 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    sendSomethingOff: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Relentless-Client"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SomethingOffRequest"];
+            };
+        };
         responses: {
             /** @description No Content */
             204: {
