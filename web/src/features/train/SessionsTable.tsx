@@ -88,20 +88,26 @@ export function SessionsTable({ typeIds }: { typeIds?: ReadonlySet<string> } = {
             <tbody>
               {rows.map((workout) => {
                 const change = changeOf(workout);
+                const open = () =>
+                  panel.showDetails({
+                    key: `workout:${workout.id}`,
+                    label: workout.name ?? 'Session',
+                    content: <WorkoutDetails id={workout.id!} />,
+                  });
+                const selected = panel.details?.key === `workout:${workout.id}`;
                 return (
-                  <tr key={workout.id}>
+                  // The whole row opens the session; the date's button is its keyboard way in.
+                  <tr
+                    key={workout.id}
+                    className={`${styles.clickableRow} ${selected ? styles.selectedRow : ''}`}
+                    aria-current={selected ? 'true' : undefined}
+                    onClick={(event) => {
+                      if ((event.target as HTMLElement).closest('button, a')) return;
+                      open();
+                    }}
+                  >
                     <td>
-                      <button
-                        type="button"
-                        className={styles.linkButton}
-                        onClick={() =>
-                          panel.showDetails({
-                            key: `workout:${workout.id}`,
-                            label: workout.name ?? 'Session',
-                            content: <WorkoutDetails id={workout.id!} />,
-                          })
-                        }
-                      >
+                      <button type="button" className={styles.linkButton} onClick={open}>
                         {longDay(workout.occurredOn)}
                       </button>
                     </td>
