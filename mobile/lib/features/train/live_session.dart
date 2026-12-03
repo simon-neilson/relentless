@@ -13,6 +13,7 @@ import '../log/day_data.dart';
 import 'overview_math.dart';
 import 'session_burns.dart';
 import 'set_flow.dart';
+import 'set_plans.dart';
 import 'session_prompts.dart';
 import 'set_quantities.dart';
 import 'training_ids.dart';
@@ -63,6 +64,7 @@ class LiveSessionState {
     this.busy = false,
     this.syncing = false,
     this.upNext,
+    this.plans = const SetPlans(),
   });
 
   /// The overview, as the API's `WorkoutView` JSON with any local changes.
@@ -111,7 +113,14 @@ class LiveSessionState {
   /// correcting a set already logged.
   final SetPlace? upNext;
 
-  WorkoutView? get workout => view == null ? null : WorkoutView.fromJson(view!);
+  /// Sets still to do whose figures were changed by hand (FR-TRN-08): kept
+  /// as you move between sets and exercises.
+  final SetPlans plans;
+
+  /// The session as shown: the server's, with the sets still to do as
+  /// planned.
+  WorkoutView? get workout =>
+      view == null ? null : WorkoutView.fromJson(plans.apply(view!));
 
   ExerciseView? get exercise {
     final exercises = workout?.exercises ?? const [];
@@ -158,6 +167,7 @@ class LiveSessionState {
     bool? busy,
     bool? syncing,
     SetPlace? upNext,
+    SetPlans? plans,
     bool clearDraft = false,
 
     /// The quantities given replace the draft's, and the others are cleared,
@@ -191,6 +201,7 @@ class LiveSessionState {
     busy: busy ?? this.busy,
     syncing: syncing ?? this.syncing,
     upNext: upNext ?? this.upNext,
+    plans: plans ?? this.plans,
   );
 }
 
@@ -229,11 +240,13 @@ class LiveSessionController extends Notifier<LiveSessionState> {
     final store = ref.read(deviceStoreProvider);
     final cached = store.getString(DeviceKeys.trainingSession);
     final outbox = _outbox();
+    final view = cached == null
+        ? null
+        : (jsonDecode(cached) as Map).cast<String, Object?>();
     final initial = LiveSessionState(
-      view: cached == null
-          ? null
-          : (jsonDecode(cached) as Map).cast<String, Object?>(),
+      view: view,
       pending: outbox.length,
+      plans: _storedPlans(view?['id'] as String?),
     );
     return _withDraft(initial);
   }
@@ -431,27 +444,80 @@ class LiveSessionController extends Notifier<LiveSessionState> {
     );
   }
 
-  void setLoad(num load) =>
-      state = state.copyWith(draftLoad: load < 0 ? 0 : load, touched: true);
+  void setLoad(num load) {
+    final next = load < 0 ? 0 : load;
+    state = state.copyWith(
+      draftLoad: next,
+      touched: true,
+      plans: _planned(load: next),
+    );
+  }
 
-  void setReps(int reps) =>
-      state = state.copyWith(draftReps: reps < 0 ? 0 : reps, touched: true);
+  void setReps(int reps) {
+    final next = reps < 0 ? 0 : reps;
+    state = state.copyWith(
+      draftReps: next,
+      touched: true,
+      plans: _planned(reps: next),
+    );
+  }
 
   void setSeconds(int seconds) => state = state.copyWith(
     draftSeconds: seconds.clamp(0, 86400),
     touched: true,
   );
 
-  void setMeters(num meters) => state = state.copyWith(
-    draftMeters: meters.clamp(0, 1000000),
+  void setMeters(num meters) {
+    final next = meters.clamp(0, 1000000);
+    state = state.copyWith(
+      draftMeters: next,
+      touched: true,
+      plans: _planned(meters: next),
+    );
+  }
+
+  void setCount(int count) {
+    final next = count.clamp(0, 100000);
+    state = state.copyWith(
+      draftCount: next,
+      touched: true,
+      plans: _planned(count: next),
+    );
+  }
+
+  void setValue(num value) => state = state.copyWith(
+    draftValue: value,
     touched: true,
+    plans: _planned(value: value),
   );
 
-  void setCount(int count) =>
-      state = state.copyWith(draftCount: count.clamp(0, 100000), touched: true);
-
-  void setValue(num value) =>
-      state = state.copyWith(draftValue: value, touched: true);
+  /// With the open set, while it's still to do, planned at the figure given
+  /// (FR-TRN-08): it keeps it as you move about the session, and the sets
+  /// after it follow. Null, changing nothing, on a set already done.
+  SetPlans? _planned({
+    num? load,
+    int? reps,
+    num? meters,
+    int? count,
+    num? value,
+    int? rest,
+  }) {
+    final e = state.exercise;
+    final setNo = state.currentSetNo;
+    if (e?.id == null || setNo == null || state.editingDone) return null;
+    final plans = state.plans.change(
+      e!.id!,
+      setNo,
+      load: load,
+      reps: reps,
+      meters: meters,
+      count: count,
+      value: value,
+      rest: rest,
+    );
+    _savePlans(plans);
+    return plans;
+  }
 
   /// The open set's figures, ready to log: null while one its exercise
   /// records is missing (FR-TRN-40). Only what it records is sent.
@@ -493,10 +559,14 @@ class LiveSessionController extends Notifier<LiveSessionState> {
 
   /// The rest after the current set moves by 15 s (FR-TRN-27).
   void stepRest(int direction) {
-    final next = (state.draftRest ?? 0) + direction * restStep;
+    final next = ((state.draftRest ?? 0) + direction * restStep).clamp(
+      0,
+      maxRest,
+    );
     state = state.copyWith(
-      draftRest: next.clamp(0, maxRest),
+      draftRest: next,
       restTouched: true,
+      plans: _planned(rest: next),
     );
   }
 
@@ -619,8 +689,10 @@ class LiveSessionController extends Notifier<LiveSessionState> {
     );
     // Move on: the next set left here, the other exercise of a superset in
     // turn, else the next exercise with a set left (FR-TRN-08).
+    final plans = state.plans.without(e.id!, setNo);
+    _savePlans(plans);
     final next = _moveOn(
-      state.copyWith(view: updated, draftKind: 'WORKING'),
+      state.copyWith(view: updated, draftKind: 'WORKING', plans: plans),
       from: e.id!,
       place: SetFlow.afterLogging(
         WorkoutView.fromJson(updated).exercises ?? const [],
@@ -738,6 +810,16 @@ class LiveSessionController extends Notifier<LiveSessionState> {
       draftValue: before.draftValue,
       draftKind: before.draftKind,
       touched: true,
+    );
+    // The new set keeps those figures as you move about (FR-TRN-08).
+    state = state.copyWith(
+      plans: _planned(
+        load: before.draftLoad,
+        reps: before.draftReps,
+        meters: before.draftMeters,
+        count: before.draftCount,
+        value: before.draftValue,
+      ),
     );
   }
 
@@ -981,7 +1063,11 @@ class LiveSessionController extends Notifier<LiveSessionState> {
   void _show(Map<String, Object?> view, {required bool keepPlace}) {
     final next = keepPlace
         ? state.copyWith(view: view, clearError: true)
-        : LiveSessionState(view: view, pending: state.pending);
+        : LiveSessionState(
+            view: view,
+            pending: state.pending,
+            plans: _storedPlans(view['id'] as String?),
+          );
     state = _withDraft(next, keepTouched: keepPlace);
     _cache();
   }
@@ -1001,6 +1087,15 @@ class LiveSessionController extends Notifier<LiveSessionState> {
         .where((x) => x.done == true && (x.setNo ?? 0) < setNo!)
         .lastOrNull;
     final count = s.workout?.exercises?.length ?? 1;
+    // A set still to do that was planned by hand shows its plan, as yours.
+    final raw = (s.view?['exercises'] as List?)
+        ?.cast<Map<String, Object?>>()
+        .where((x) => x['id'] == e.id)
+        .firstOrNull;
+    final plan = row.done == true || raw == null
+        ? null
+        : s.plans.effective(raw, setNo!);
+    final own = row.done == true ? null : s.plans.own(e.id!, setNo!);
     return s.copyWith(
       upNext: row.done == true
           ? null
@@ -1021,12 +1116,12 @@ class LiveSessionController extends Notifier<LiveSessionState> {
       draftSeconds: row.done == true ? row.durationSeconds : null,
       draftMeters: row.done == true
           ? row.distanceMeters
-          : earlier?.distanceMeters ?? e.targetMeters,
+          : plan?.meters ?? earlier?.distanceMeters ?? e.targetMeters,
       draftCount: row.done == true
           ? row.count
-          : earlier?.count ?? e.targetCount,
-      draftValue: row.done == true ? row.value : earlier?.value,
-      touched: false,
+          : plan?.count ?? earlier?.count ?? e.targetCount,
+      draftValue: row.done == true ? row.value : plan?.value ?? earlier?.value,
+      touched: own?.hasFigures ?? false,
       draftKind: row.done == true ? row.kind?.value ?? 'WORKING' : 'WORKING',
     );
   }
@@ -1045,6 +1140,32 @@ class LiveSessionController extends Notifier<LiveSessionState> {
     return load == load.roundToDouble()
         ? load.round().toString()
         : load.toString();
+  }
+
+  /// The plans kept on the phone for session [workoutId], if any.
+  SetPlans _storedPlans(String? workoutId) {
+    final raw = ref
+        .read(deviceStoreProvider)
+        .getString(DeviceKeys.trainingPlans);
+    if (raw == null || workoutId == null) return const SetPlans();
+    final json = (jsonDecode(raw) as Map).cast<String, Object?>();
+    if (json['workout'] != workoutId) return const SetPlans();
+    return SetPlans.fromJson((json['plans']! as Map).cast<String, Object?>());
+  }
+
+  /// Keeps [plans] on the phone with the session they belong to, so they
+  /// last as long as it does.
+  void _savePlans(SetPlans plans) {
+    final id = state.view?['id'];
+    if (id == null) return;
+    unawaited(
+      ref
+          .read(deviceStoreProvider)
+          .setString(
+            DeviceKeys.trainingPlans,
+            jsonEncode({'workout': id, 'plans': plans.toJson()}),
+          ),
+    );
   }
 
   List<TrainingOp> _outbox() {
@@ -1088,12 +1209,15 @@ class LiveSessionController extends Notifier<LiveSessionState> {
     final store = ref.read(deviceStoreProvider);
     unawaited(store.remove(DeviceKeys.trainingSession));
     unawaited(store.remove(DeviceKeys.trainingOutbox));
+    unawaited(store.remove(DeviceKeys.trainingPlans));
     state = const LiveSessionState();
   }
 
   /// Ends the session on the phone, keeping its changes still to send.
   void _clearSession() {
-    unawaited(ref.read(deviceStoreProvider).remove(DeviceKeys.trainingSession));
+    final store = ref.read(deviceStoreProvider);
+    unawaited(store.remove(DeviceKeys.trainingSession));
+    unawaited(store.remove(DeviceKeys.trainingPlans));
     final pending = _outbox().length;
     state = LiveSessionState(pending: pending, offline: pending > 0);
   }

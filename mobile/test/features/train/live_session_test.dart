@@ -297,6 +297,50 @@ void main() {
     },
   );
 
+  testWidgets(
+    'sets still to do keep changes made ahead, as you move about (FR-TRN-08)',
+    (tester) async {
+      final (backend, _) = await openLiveSession(tester);
+      await tester.tap(find.text('Start Push'));
+      await tester.settle();
+      Future<void> step(String key) async {
+        await tester.tap(find.byKey(ValueKey(key)));
+        await tester.pump();
+      }
+
+      // Set 3 up a step and a rep fewer; set 4 follows it.
+      await tester.tap(find.bySemanticsLabel('Increase weight by 10 kg'));
+      await tester.tap(find.bySemanticsLabel('Decrease reps'));
+      await tester.pump();
+      expect(find.text('88.2'), findsOneWidget);
+      await step('trainNextSet');
+      expect(find.text('Complete set 4'), findsOneWidget);
+      expect(find.text('Now · target 88.2 × 5'), findsOneWidget);
+
+      // Set 4 a rep more of its own, then off to the next exercise and back.
+      await tester.tap(find.bySemanticsLabel('Increase reps'));
+      await tester.pump();
+      await step('trainNextSet');
+      expect(find.text('Complete set 1'), findsOneWidget);
+      await step('trainPreviousSet');
+      expect(find.text('Complete set 4'), findsOneWidget);
+      expect(find.text('88.2'), findsOneWidget);
+      expect(find.text('6'), findsOneWidget);
+      await step('trainPreviousSet');
+      expect(find.text('Complete set 3'), findsOneWidget);
+      expect(find.text('88.2'), findsOneWidget);
+      expect(find.text('5'), findsOneWidget);
+
+      // Logging set 3 sends what was planned.
+      await tester.tap(find.text('Complete set 3'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      final logged = backend.requests.lastWhere((r) => r.key.endsWith('/sets'));
+      expect((logged.body! as Map)['loadEntered'], 88.2);
+      expect((logged.body! as Map)['reps'], 5);
+    },
+  );
+
   testWidgets('any session of the block can be started (FR-TRN-07)', (
     tester,
   ) async {
