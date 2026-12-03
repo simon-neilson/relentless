@@ -11,3 +11,12 @@
 .hero {
   box-shadow: var(--glow-card);
 }
+
+.tint {
+  background: linear-gradient(
+    160deg,
+    color-mix(in oklab, var(--color-accent-blue), transparent 80%),
+    var(--color-surface-glass) 55%
+  );
+  border-color: color-mix(in oklab, var(--color-accent-light), transparent 70%);
+}

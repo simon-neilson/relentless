@@ -3228,6 +3228,14 @@
   "@metricNotAvailable": {
     "description": "A metric whose source isn't connected or built yet."
   },
+  "chartNewLow": "New low",
+  "@chartNewLow": {
+    "description": "A pill beside a chart's newest low point."
+  },
+  "chartNewHigh": "New high",
+  "@chartNewHigh": {
+    "description": "A pill beside a chart's newest high point."
+  },
   "metricChartSemantics": "{label} chart. Latest trend {latest}, change {change}.",
   "@metricChartSemantics": {
     "description": "Screen-reader summary of a metric chart.",
@@ -4801,6 +4809,97 @@
       }
     }
   },
+  "goalHeroCount": "{count} of {total}",
+  "@goalHeroCount": {
+    "description": "Today's goal hero: how many goals are on track, in display type.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "goalHeroRing": "{count}/{total}",
+  "@goalHeroRing": {
+    "description": "Today's goal hero: the count in the middle of the ring.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "goalHeroRingOnTrack": "on track",
+  "@goalHeroRingOnTrack": {
+    "description": "Today's goal hero: under the count in the middle of the ring."
+  },
+  "goalHeroCaptionToday": "{total, plural, =1{goal on track today} other{goals on track today}}",
+  "@goalHeroCaptionToday": {
+    "description": "Today's goal hero: under the count, for today.",
+    "placeholders": {
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "goalHeroCaption": "{total, plural, =1{goal on track} other{goals on track}}",
+  "@goalHeroCaption": {
+    "description": "Today's goal hero: under the count, for an earlier day.",
+    "placeholders": {
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "goalHeroA11y": "{count} of {total} goals on track",
+  "@goalHeroA11y": {
+    "description": "Today's goal hero, read by screen readers.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "goalTargetDay": "{target} {unit} a day",
+  "@goalTargetDay": {
+    "description": "A daily goal's target, muted under its name.",
+    "placeholders": {
+      "target": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "goalTargetWeek": "{target} {unit} a week",
+  "@goalTargetWeek": {
+    "description": "A weekly goal's target, muted under its name.",
+    "placeholders": {
+      "target": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "goalFigureOf": "/ {target}",
+  "@goalFigureOf": {
+    "description": "After a goal's figure on the right of its row: its target.",
+    "placeholders": {
+      "target": {
+        "type": "String"
+      }
+    }
+  },
   "todayLineShortToday": "{name}: {amount} {unit} to go today.",
   "@todayLineShortToday": {
     "description": "Today's line under Your goals (FR-GOAL-13), worked out by code from goal progress.",
@@ -5179,6 +5278,42 @@
   "goalFigureNotMeasured": "The app can't measure this yet",
   "@goalFigureNotMeasured": {
     "description": "A goal with no figure the app collects."
+  },
+  "streakDays": "{count, plural, =1{1 day} other{{count} days}}",
+  "@streakDays": {
+    "description": "A goal's streak chip, in days (DESIGN.md StreakChip).",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "streakWeeks": "{count, plural, =1{1 week} other{{count} weeks}}",
+  "@streakWeeks": {
+    "description": "A goal's streak chip, in weeks.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "streakDaysA11y": "{count}-day streak",
+  "@streakDaysA11y": {
+    "description": "What a screen reader says for a streak chip in days.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "streakWeeksA11y": "{count}-week streak",
+  "@streakWeeksA11y": {
+    "description": "What a screen reader says for a streak chip in weeks.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   },
   "goalHabitTicked": "Ticked · {count}-day streak",
   "@goalHabitTicked": {
@@ -6303,5 +6438,33 @@
   "milestoneEditDate": "Date",
   "@milestoneEditDate": {"description": "Field label."},
   "milestoneEditDone": "Done",
-  "@milestoneEditDone": {"description": "Closes the edit dialog."}
+  "@milestoneEditDone": {"description": "Closes the edit dialog."},
+  "goalActionKeep": "Keep it",
+  "@goalActionKeep": {"description": "Reached goal: hold it as an ongoing goal at the target (FR-GOAL-22)."},
+  "goalActionRaise": "Raise it",
+  "@goalActionRaise": {"description": "Reached goal: set a new target."},
+  "goalActionRetire": "Retire it",
+  "@goalActionRetire": {"description": "Retire a goal: it leaves Today, its history stays."},
+  "goalActionMoveDate": "Move the date",
+  "@goalActionMoveDate": {"description": "A goal whose date passed: give it a new date."},
+  "goalActionKeepGoing": "Keep it going",
+  "@goalActionKeepGoing": {"description": "A goal whose date passed: carry on without a date."},
+  "goalActionReplan": "Re-plan from here",
+  "@goalActionReplan": {"description": "After a milestone's date passed: spread what's left over the remaining dates."},
+  "goalReachedPrompt": "Reached. What's next?",
+  "@goalReachedPrompt": {"description": "Over a reached goal's choices."},
+  "goalDatePassedPrompt": "Its date has passed. What's next?",
+  "@goalDatePassedPrompt": {"description": "Over the choices of a goal whose date passed."},
+  "goalReplanPrompt": "A milestone's date went by. Re-plan what's left from today's figure, or keep the plan as it is.",
+  "@goalReplanPrompt": {"description": "Over the re-plan choice. Never a fault."},
+  "goalRaiseTitle": "A new target",
+  "@goalRaiseTitle": {"description": "Title of the raise dialog."},
+  "goalRaiseTarget": "Target ({unit})",
+  "@goalRaiseTarget": {"description": "Field label.", "placeholders": {"unit": {"type": "String"}}},
+  "goalRaiseDate": "By",
+  "@goalRaiseDate": {"description": "Label for the new date."},
+  "goalAnswered": "Goal updated",
+  "@goalAnswered": {"description": "Snack bar after an answer."},
+  "goalRetired": "Goal retired",
+  "@goalRetired": {"description": "Snack bar after retiring."}
 }

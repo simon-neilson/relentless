@@ -116,6 +116,20 @@ To see what tonight's sweep would delete, without deleting anything:
 GCP_PROJECT_ID=relentless-prod-4f56 infra/retention-sweep.sh --dry-run
 ```
 
+## Staging
+
+Staging is where SVT tier 2 runs (TEST-STRATEGY §5.5, D41): a private Cloud Run service, `relentless-api-staging`, running the same image as prod, on a Neon branch with synthetic users only, simulated Claude and a local encryption phrase. It scales to zero and runs at most 2 instances, so idle it costs nothing and a run costs cents. It can't reach prod's database, keys or buckets, and it only lets in requests carrying an identity token.
+
+Set it up once, from your Mac, signed in to `gcloud`, `neonctl` and `gh`:
+
+```bash
+infra/staging-bootstrap.sh relentless-prod-4f56
+```
+
+It creates the `staging` Neon branch schema-only (no data is copied), gives both roles new passwords there, makes an empty `relentless_staging` database that the API's migrations build, stores three staging-only secrets, creates the `relentless-staging` service account that can read only those, and sets the `GCP_STAGING_SA` variable. Nothing secret is printed, and it's safe to run again.
+
+Then run it from GitHub: **Actions → Staging SVT → Run workflow** (on `main`). It deploys the commit's image to staging, runs a short load of synthetic users, reads Cloud Run's own latency and instance figures for the run, waits for staging to scale to zero, then times ten requests from cold (NFR-PERF-03). The results are in the run's summary.
+
 ## CI runners
 
 The CI workflow runs where the repo variable `CI_RUNS_ON` says. It holds a JSON label or list of labels; without it, CI uses GitHub's `ubuntu-latest`. Deploy, Android APK and the nightly backup always use GitHub's runners, whatever the variable says.

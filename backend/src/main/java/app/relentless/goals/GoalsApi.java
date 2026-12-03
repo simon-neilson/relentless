@@ -76,6 +76,9 @@ public final class GoalsApi {
      *     neededPerWeek} stay the whole goal's.
      * @param canBreakDown the goal is long enough to be broken into milestones and has none
      *     (FR-GOAL-18, FR-GOAL-21)
+     * @param actions what's waiting on the person's answer for this goal, in the order to offer them
+     *     (FR-GOAL-22): Keep, Raise or Retire once it's reached; Move the date, Keep it going or Retire
+     *     once its date has passed; Re-plan once a milestone was passed by. Empty for none.
      */
     public record GoalProgress(
             UUID id,
@@ -107,7 +110,37 @@ public final class GoalsApi {
             List<GoalStatus> history,
             String summary,
             @Schema(nullable = true) GoalMilestones milestones,
-            boolean canBreakDown) {}
+            boolean canBreakDown,
+            List<GoalAction> actions) {}
+
+    /** What can be done with a goal at a turn in its life (FR-GOAL-22). */
+    public enum GoalAction {
+        /** Reached: hold it, as an ongoing goal at the target, with no milestones. */
+        KEEP,
+        /** Reached: a new target, and a date for it. */
+        RAISE,
+        /** No longer wanted: it leaves Today, and its history stays. */
+        RETIRE,
+        /** Its date passed: a new date, with a new plan. */
+        MOVE_DATE,
+        /** Its date passed: carry on without one, as an ongoing goal. */
+        KEEP_GOING,
+        /** A milestone was passed by: what's left, from today's figure, over the remaining dates. */
+        REPLAN,
+        /** Retired: make it active again. */
+        REACTIVATE
+    }
+
+    /**
+     * Answers a goal at a turn in its life (FR-GOAL-22). Nothing changes without this.
+     *
+     * @param target the new target, for {@code RAISE}
+     * @param due the new date, for {@code RAISE} (optional) and {@code MOVE_DATE}
+     */
+    public record GoalLifecycleRequest(
+            @NotNull GoalAction action,
+            @Schema(nullable = true) BigDecimal target,
+            @Schema(nullable = true) LocalDate due) {}
 
     /** How a milestone stands (FR-GOAL-19). */
     public enum MilestoneState {

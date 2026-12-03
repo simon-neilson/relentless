@@ -4,6 +4,7 @@ import 'dart:convert' as convert;
 
 import 'package:dio/dio.dart' show Dio, Options, ResponseType, CancelToken;
 
+import 'models/goal_lifecycle_request.dart' as models show GoalLifecycleRequest;
 import 'models/goal_page.dart' as models show GoalPage;
 import 'models/goals_response.dart' as models show GoalsResponse;
 import 'models/milestone_plan.dart' as models show MilestonePlan;
@@ -133,6 +134,51 @@ class GoalsClient {
       data: convert.jsonEncode(body),
       cancelToken: cancelToken,
     );
+  }
+
+  /// Answer a goal at a turn in its life
+  ///
+  /// Keep, raise or retire a reached goal; move the date of one whose date passed, or keep it going without one; re-plan after a milestone was passed by; make a retired goal active again. Each is a version of the goal. Returns your goals as they now stand (FR-GOAL-22).
+  Future<models.GoalsResponse> postGoalsByIdLifecycle({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "http://localhost", "description": "Generated server url"},
+      ],
+      "openapi.security": [
+        {"bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "bearer": {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String id,
+    required models.GoalLifecycleRequest body,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(id))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "POST",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "application/json",
+      headers: {
+        for (final entry
+            in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+      },
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/goals/" + Uri.encodeComponent(id) + "/lifecycle",
+      options: _options,
+      data: convert.jsonEncode(body),
+      cancelToken: cancelToken,
+    );
+    return models.GoalsResponse.fromJson(response.data as Map<String, Object?>);
   }
 
   /// Save a goal's milestones

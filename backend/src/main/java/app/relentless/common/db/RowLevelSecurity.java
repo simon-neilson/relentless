@@ -24,10 +24,17 @@ public class RowLevelSecurity {
         this.entityManager = entityManager;
     }
 
+    /**
+     * The persistence context property holding the bound user, read by values stored encrypted with
+     * the user's key ({@link app.relentless.common.crypto.Sealed}).
+     */
+    public static final String BOUND_USER = "app.relentless.boundUser";
+
     public void bindUser(UUID userId) {
         if (!TransactionSynchronizationManager.isActualTransactionActive()) {
             throw new IllegalStateException("Row-level security can only be bound inside a transaction");
         }
+        entityManager.setProperty(BOUND_USER, userId);
         entityManager
                 .createNativeQuery("select set_config('app.user_id', :userId, true)")
                 .setParameter("userId", userId.toString())

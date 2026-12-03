@@ -7390,6 +7390,39 @@
         },
         "type": "object"
       },
+      "GoalLifecycleRequest": {
+        "properties": {
+          "action": {
+            "enum": [
+              "KEEP",
+              "RAISE",
+              "RETIRE",
+              "MOVE_DATE",
+              "KEEP_GOING",
+              "REPLAN",
+              "REACTIVATE"
+            ],
+            "type": "string"
+          },
+          "due": {
+            "format": "date",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "target": {
+            "type": [
+              "number",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "action"
+        ],
+        "type": "object"
+      },
       "GoalMilestone": {
         "properties": {
           "daysEarly": {
@@ -7520,6 +7553,21 @@
       },
       "GoalProgress": {
         "properties": {
+          "actions": {
+            "items": {
+              "enum": [
+                "KEEP",
+                "RAISE",
+                "RETIRE",
+                "MOVE_DATE",
+                "KEEP_GOING",
+                "REPLAN",
+                "REACTIVATE"
+              ],
+              "type": "string"
+            },
+            "type": "array"
+          },
           "cadence": {
             "enum": [
               "DAILY",
@@ -21007,6 +21055,49 @@
           }
         },
         "summary": "Set your goals' order, and which show on Today",
+        "tags": [
+          "Goals"
+        ]
+      }
+    },
+    "/api/v1/goals/{id}/lifecycle": {
+      "post": {
+        "description": "Keep, raise or retire a reached goal; move the date of one whose date passed, or keep it going without one; re-plan after a milestone was passed by; make a retired goal active again. Each is a version of the goal. Returns your goals as they now stand (FR-GOAL-22).",
+        "operationId": "answerGoal",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GoalLifecycleRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GoalsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Answer a goal at a turn in its life",
         "tags": [
           "Goals"
         ]
