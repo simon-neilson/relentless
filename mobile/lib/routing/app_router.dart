@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../api/generated/relentless_api.dart';
+import '../features/auth/demo_account.dart';
 import '../features/goals/goal_screen.dart';
 import '../features/body_photos/body_camera_screen.dart';
 import '../features/body_photos/body_photo_compare_screen.dart';
@@ -470,7 +471,8 @@ String? _redirect(Ref ref, String location) {
     return ref.read(tourSeenProvider) ? AppRoutes.signIn : AppRoutes.welcome;
   }
 
-  if (ref.read(googleLinkNeededProvider)) {
+  final demo = ref.read(demoAccountProvider);
+  if (ref.read(googleLinkNeededProvider) && !demo) {
     return location == AppRoutes.linkGoogle ? null : AppRoutes.linkGoogle;
   }
 
@@ -494,6 +496,9 @@ String? _redirect(Ref ref, String location) {
   if (AppRoutes.signedOut.contains(location) ||
       AppRoutes.onboarding.contains(location) ||
       location == AppRoutes.linkGoogle) {
+    return AppRoutes.today;
+  }
+  if (demo && AppRoutes.notInDemo.any(location.startsWith)) {
     return AppRoutes.today;
   }
   return null;

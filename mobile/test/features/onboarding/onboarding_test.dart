@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:relentless/features/auth/browser_sign_in.dart';
 import 'package:relentless/features/auth/google_id_tokens.dart';
 import 'package:relentless/features/auth/link_google_screen.dart';
@@ -10,6 +11,7 @@ import 'package:relentless/features/auth/sign_in_screen.dart';
 import 'package:relentless/features/consent/consent_screen.dart';
 import 'package:relentless/features/shell/app_shell.dart';
 import 'package:relentless/features/tour/tour_screen.dart';
+import 'package:relentless/routing/app_routes.dart';
 import 'package:relentless/ui/error_message.dart';
 import 'package:relentless/ui/gradient_button.dart';
 
@@ -219,6 +221,45 @@ void main() {
         findsOneWidget,
       );
     });
+
+    testWidgets(
+      'a demo never asks to link Google, and hides what it can\'t do',
+      (tester) async {
+        tester.usePhoneScreen();
+        // An account with no sign-in of its own, as a demo is.
+        final backend = FakeBackend(googleLinked: false);
+        await tester.pumpApp(signedIn: false, backend: backend);
+        await tester.skipSplash();
+
+        await tester.tap(find.text('Try a demo, no sign-in needed'));
+        await tester.settle();
+        await tester.tap(find.text('Made-up person'));
+        await tester.settle();
+        expect(find.byType(LinkGoogleScreen), findsNothing);
+        expect(find.byType(AppShell), findsOneWidget);
+
+        final router = GoRouter.of(tester.element(find.byType(AppShell)));
+        router.go(AppRoutes.settings);
+        await tester.settle();
+        expect(find.text('Health Connect'), findsNothing);
+        expect(find.text('Signed-in devices'), findsNothing);
+
+        for (final route in [
+          AppRoutes.linkGoogle,
+          AppRoutes.healthConnect,
+          AppRoutes.ownAi,
+          AppRoutes.bodyPhotos,
+        ]) {
+          router.go(route);
+          await tester.settle();
+          expect(
+            router.routerDelegate.currentConfiguration.uri.path,
+            AppRoutes.today,
+            reason: route,
+          );
+        }
+      },
+    );
 
     testWidgets('the terms and privacy notice can be read before agreeing', (
       tester,

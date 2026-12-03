@@ -170,6 +170,16 @@ describe('Signed-in devices', () => {
   });
 });
 
+describe('A demo account (FR-ACC-12)', () => {
+  it('shows neither your own AI nor signed-in devices', async () => {
+    await open({ 'GET /api/v1/me': () => ({ ...profile, demo: true }) });
+    await screen.findByDisplayValue('Sam');
+    // Once the account is known to be a demo, the devices card goes, and your own AI never shows.
+    await expect.poll(() => screen.queryByRole('heading', { name: 'Signed-in devices' })).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Your own AI' })).not.toBeInTheDocument();
+  });
+});
+
 describe('Your own AI', () => {
   // Made-up providers, models and keys (SPEC §4.24).
   const provider = {

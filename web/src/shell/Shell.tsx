@@ -13,6 +13,7 @@ import { categoryPath, splitMenu, useSessionMenu } from '../features/train/sessi
 import { sessionIcon } from '../ui/sessionIcons';
 import { SidePanel } from './SidePanel';
 import { SimulatedAiBanner } from './SimulatedAiBanner';
+import { useIsDemo } from '../auth/demo';
 import { DemoBanner } from './DemoBanner';
 import { useShortcuts } from './useShortcuts';
 import { FindOrAdd } from './FindOrAdd';
@@ -45,7 +46,8 @@ export function Shell() {
   const main = AREAS.filter(
     (a) => !a.personal && !(goalsLayout && (a.panel === 'log' || a.path === '/trends')),
   );
-  const personal = AREAS.filter((a) => a.personal);
+  const demo = useIsDemo();
+  const personal = AREAS.filter((a) => a.personal && !(demo && a.notInDemo));
   // Your session categories go after Log (FR-TRN-46), or after Goals in the Goals layout. The sidebar
   // has room for them all; the rail and the compact menu follow the phone's rule, with More for the rest.
   const before = main.slice(
