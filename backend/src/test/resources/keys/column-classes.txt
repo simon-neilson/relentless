@@ -147,6 +147,22 @@ body_photo_pending.expires_at READABLE
 body_photo_pending.created_at READABLE
 body_photo_pending.updated_at READABLE
 
+# calendar_feed
+calendar_feed.id READABLE
+calendar_feed.user_id READABLE
+calendar_feed.name SEALED
+calendar_feed.url SEALED
+calendar_feed.host SEALED
+calendar_feed.category_id READABLE
+calendar_feed.leave_out_repeats READABLE
+calendar_feed.only_words SEALED
+calendar_feed.leave_out_words SEALED
+calendar_feed.status READABLE
+calendar_feed.last_read_at READABLE
+calendar_feed.last_error READABLE
+calendar_feed.created_at READABLE
+calendar_feed.updated_at READABLE
+
 # calc_profile
 calc_profile.id READABLE
 calc_profile.user_id READABLE
@@ -192,6 +208,18 @@ coach_output.started_at READABLE
 coach_output.finished_at READABLE
 coach_output.created_at READABLE
 coach_output.updated_at READABLE
+
+# coming_up_item
+coming_up_item.id READABLE
+coming_up_item.user_id READABLE
+coming_up_item.feed_id READABLE
+coming_up_item.uid_hash READABLE
+coming_up_item.starts_on READABLE
+coming_up_item.starts_at READABLE
+coming_up_item.title SEALED
+coming_up_item.hidden READABLE
+coming_up_item.created_at READABLE
+coming_up_item.updated_at READABLE
 
 # consent
 consent.id READABLE

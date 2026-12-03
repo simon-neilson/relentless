@@ -23,6 +23,7 @@ import {
   type Setting,
 } from './data';
 import { useIsDemo } from '../../auth/demo';
+import { CalendarFeedsCard } from './CalendarFeedsCard';
 import { OwnAiCard } from './OwnAiCard';
 import { YourKeyCard } from './YourKeyCard';
 import styles from './Settings.module.css';
@@ -79,7 +80,8 @@ function timeZones(current: string): string[] {
 
 /**
  * Settings (WEB.md §4 "Everything else", FR-SET-01, FR-SET-02, FR-WEB-04): a reading page, one
- * column at the reading width. About you, the everyday settings, your own AI (FR-OWN-11), your key
+ * column at the reading width. About you, the everyday settings, calendar feeds (FR-SRC-08), your own
+ * AI (FR-OWN-11), your key
  * (SPEC §4.23), signed-in devices, your data, and every setting in a searchable table.
  */
 export default function SettingsPage() {
@@ -90,6 +92,7 @@ export default function SettingsPage() {
       <div className={styles.column}>
         <AboutYou />
         <Everyday />
+        {!demo && <CalendarFeedsCard />}
         {!demo && <OwnAiCard />}
         {!demo && <YourKeyCard />}
         {!demo && <Devices />}

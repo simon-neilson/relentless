@@ -288,6 +288,67 @@
         },
         "type": "object"
       },
+      "AddCalendarFeedRequest": {
+        "description": "A calendar to subscribe to. It's read straight away, and saved only once it reads.",
+        "properties": {
+          "categoryId": {
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "leaveOutRepeats": {
+            "description": "Defaults to true",
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "leaveOutWords": {
+            "items": {
+              "maxLength": 40,
+              "minLength": 0,
+              "type": "string"
+            },
+            "maxItems": 20,
+            "minItems": 0,
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "link": {
+            "description": "The calendar's iCal link, https:// or webcal://",
+            "maxLength": 2000,
+            "minLength": 0,
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 60,
+            "minLength": 0,
+            "type": "string"
+          },
+          "onlyWords": {
+            "items": {
+              "maxLength": 40,
+              "minLength": 0,
+              "type": "string"
+            },
+            "maxItems": 20,
+            "minItems": 0,
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "link",
+          "name"
+        ],
+        "type": "object"
+      },
       "AddCoverageItemRequest": {
         "properties": {
           "hint": {
@@ -3311,6 +3372,91 @@
         },
         "type": "object"
       },
+      "CalendarFeedView": {
+        "description": "A calendar you subscribe to. Its link is never returned.",
+        "properties": {
+          "categoryId": {
+            "description": "The session category it relates to",
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "host": {
+            "description": "The site the link is on, shown in place of the link",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "itemCount": {
+            "description": "How many of its items are coming up",
+            "format": "int32",
+            "type": "integer"
+          },
+          "lastError": {
+            "description": "Why the last read failed: BAD_LINK, PRIVATE_ADDRESS, UNREACHABLE, TIMEOUT, NOT_FOUND, REFUSED, TOO_BIG or NOT_A_CALENDAR",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "lastReadAt": {
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "leaveOutRepeats": {
+            "description": "Whether items that repeat, such as a timetable's classes, are left out",
+            "type": "boolean"
+          },
+          "leaveOutWords": {
+            "description": "Items whose title has one of these words are left out",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "name": {
+            "description": "The name you gave it",
+            "type": "string"
+          },
+          "onlyWords": {
+            "description": "Only items whose title has one of these words; empty for all",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "status": {
+            "enum": [
+              "OK",
+              "FAILING"
+            ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "CalendarFeedsResponse": {
+        "properties": {
+          "feeds": {
+            "items": {
+              "$ref": "#/components/schemas/CalendarFeedView"
+            },
+            "type": "array"
+          },
+          "maxFeeds": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "CatalogExerciseItem": {
         "properties": {
           "aliases": {
@@ -3863,6 +4009,69 @@
           "outputs": {
             "items": {
               "$ref": "#/components/schemas/CoachOutputSummary"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "ComingUpItemView": {
+        "description": "A date a calendar brought in. Never a session.",
+        "properties": {
+          "at": {
+            "description": "When it starts; null when it lasts all day",
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "categoryId": {
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "day": {
+            "format": "date",
+            "type": "string"
+          },
+          "feedId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "feedName": {
+            "type": "string"
+          },
+          "hidden": {
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ComingUpResponse": {
+        "properties": {
+          "failingFeeds": {
+            "description": "How many of your feeds failed at their last read",
+            "format": "int32",
+            "type": "integer"
+          },
+          "hasFeeds": {
+            "description": "Whether you have any calendar feeds",
+            "type": "boolean"
+          },
+          "items": {
+            "description": "Today's and the coming days' items, soonest first",
+            "items": {
+              "$ref": "#/components/schemas/ComingUpItemView"
             },
             "type": "array"
           }
@@ -8513,6 +8722,14 @@
           "samples": {
             "format": "int32",
             "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "HideComingUpRequest": {
+        "properties": {
+          "hidden": {
+            "type": "boolean"
           }
         },
         "type": "object"
@@ -17667,6 +17884,52 @@
         },
         "type": "object"
       },
+      "UpdateCalendarFeedRequest": {
+        "description": "Changes a calendar's name and choices. It's read again with them.",
+        "properties": {
+          "categoryId": {
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "leaveOutRepeats": {
+            "type": "boolean"
+          },
+          "leaveOutWords": {
+            "items": {
+              "maxLength": 40,
+              "minLength": 0,
+              "type": "string"
+            },
+            "maxItems": 20,
+            "minItems": 0,
+            "type": "array"
+          },
+          "name": {
+            "maxLength": 60,
+            "minLength": 0,
+            "type": "string"
+          },
+          "onlyWords": {
+            "items": {
+              "maxLength": 40,
+              "minLength": 0,
+              "type": "string"
+            },
+            "maxItems": 20,
+            "minItems": 0,
+            "type": "array"
+          }
+        },
+        "required": [
+          "leaveOutWords",
+          "name",
+          "onlyWords"
+        ],
+        "type": "object"
+      },
       "UpdateDraftRequest": {
         "properties": {
           "items": {
@@ -21511,6 +21774,162 @@
         ]
       }
     },
+    "/api/v1/calendar-feeds": {
+      "get": {
+        "operationId": "getCalendarFeeds",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CalendarFeedsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Your calendar feeds",
+        "tags": [
+          "Calendar feeds"
+        ]
+      },
+      "post": {
+        "description": "Reads the calendar straight away and saves it only once it reads. 422 says why it couldn't, in words for the person.",
+        "operationId": "addCalendarFeed",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddCalendarFeedRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CalendarFeedsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Subscribe to a calendar",
+        "tags": [
+          "Calendar feeds"
+        ]
+      }
+    },
+    "/api/v1/calendar-feeds/{id}": {
+      "delete": {
+        "description": "Forgets its link and everything it brought in.",
+        "operationId": "removeCalendarFeed",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CalendarFeedsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Remove a calendar",
+        "tags": [
+          "Calendar feeds"
+        ]
+      },
+      "put": {
+        "operationId": "updateCalendarFeed",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateCalendarFeedRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CalendarFeedsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Change a calendar's name and choices",
+        "tags": [
+          "Calendar feeds"
+        ]
+      }
+    },
+    "/api/v1/calendar-feeds/{id}/read": {
+      "post": {
+        "operationId": "readCalendarFeed",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CalendarFeedsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Read a calendar now",
+        "tags": [
+          "Calendar feeds"
+        ]
+      }
+    },
     "/api/v1/changesets/last/undo": {
       "post": {
         "operationId": "undoLastChangeset",
@@ -21751,6 +22170,77 @@
         "summary": "One answer, with its question",
         "tags": [
           "Coach"
+        ]
+      }
+    },
+    "/api/v1/coming-up": {
+      "get": {
+        "description": "Items from your calendar feeds, from today, soonest first. A feed not read for a while is read first. Never sessions.",
+        "operationId": "getComingUp",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "days",
+            "required": false,
+            "schema": {
+              "default": 7,
+              "format": "int32",
+              "maximum": 60,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ComingUpResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "What's coming up",
+        "tags": [
+          "Calendar feeds"
+        ]
+      }
+    },
+    "/api/v1/coming-up/{id}/hidden": {
+      "put": {
+        "operationId": "hideComingUp",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HideComingUpRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "summary": "Hide an item, or show it again",
+        "tags": [
+          "Calendar feeds"
         ]
       }
     },
@@ -30392,6 +30882,10 @@
     {
       "description": "Tuning the engine: settings, preview and parameter sets (SPEC §5.8)",
       "name": "Calculations"
+    },
+    {
+      "description": "Calendars you subscribe to, and what's coming up (SPEC FR-SRC-08)",
+      "name": "Calendar feeds"
     },
     {
       "description": "Briefings, reviews and answers from your coach (SPEC §4.9)",

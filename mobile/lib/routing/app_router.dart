@@ -46,6 +46,7 @@ import '../features/settings/connection_health/connection_health_screen.dart';
 import '../features/money/money_screen.dart';
 import '../features/settings/own_ai/own_ai_screen.dart';
 import '../features/settings/signed_in_devices_screen.dart';
+import '../features/settings/calendar/calendar_feeds.dart';
 import '../features/settings/sources/app_usage_screens.dart';
 import '../features/settings/sources/connected_sources.dart';
 import '../features/settings/menu_settings_screen.dart';
@@ -417,6 +418,19 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '${AppRoutes.sources}/:key/apps',
         builder: (_, state) =>
             AppUsageAppsScreen(sourceKey: state.pathParameters['key']!),
+      ),
+      GoRoute(
+        path: AppRoutes.calendarFeeds,
+        builder: (_, _) => const CalendarFeedsScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.calendarFeedAdd,
+        builder: (_, _) => const CalendarFeedFormScreen(),
+      ),
+      GoRoute(
+        path: '${AppRoutes.calendarFeeds}/:id',
+        builder: (_, state) =>
+            CalendarFeedFormScreen(feedId: state.pathParameters['id']),
       ),
       GoRoute(
         path: AppRoutes.connectionHealth,
