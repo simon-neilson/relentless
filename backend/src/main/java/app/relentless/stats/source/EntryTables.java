@@ -83,64 +83,30 @@ public class EntryTables implements DailyEntries {
     @Override
     @Transactional(propagation = Propagation.MANDATORY, readOnly = true)
     public List<DayRecord> days(UUID userId, LocalDate from, LocalDate to) {
-        Map<LocalDate, Food> food = new TreeMap<>();
+        // Values are read row by row and added up here rather than in SQL, because they are to be
+        // stored encrypted with the person's own key, which the database can't add up (FR-KEY-01).
+        Map<LocalDate, FoodDay> foodDays = new TreeMap<>();
         for (Object[] row : rows("""
-                select occurred_on, count(*), sum(kcal), sum(protein_g), sum(carbs_g), sum(fat_g),
-                       sum(sugar_g), sum(fibre_g), sum(alcohol_std),
-                       coalesce(sum(kcal) filter (where provenance = 'PRECISE'), 0),
-                       coalesce(sum(kcal) filter (where provenance = 'ESTIMATED'), 0),
-                       coalesce(sum(kcal) filter (where provenance = 'RECONSTRUCTED'), 0),
-                       bool_or(meal_slot = 'BREAKFAST'), bool_or(meal_slot = 'LUNCH'), bool_or(meal_slot = 'DINNER')
+                select occurred_on, kcal, protein_g, carbs_g, fat_g, sugar_g, fibre_g, alcohol_std, provenance,
+                       meal_slot
                 from {h-schema}food_entry
                 where user_id = :user and deleted_at is null and occurred_on between :from and :to
-                group by occurred_on
                 """, userId, from, to)) {
-            food.put(
-                    date(row[0]),
-                    new Food(
-                            count(row[1]),
-                            new NutritionTotals(
-                                    number(row[2]),
-                                    number(row[3]),
-                                    number(row[4]),
-                                    number(row[5]),
-                                    number(row[6]),
-                                    number(row[7]),
-                                    number(row[8]),
-                                    new NutritionTotals.Meals(
-                                            Boolean.TRUE.equals(row[12]),
-                                            Boolean.TRUE.equals(row[13]),
-                                            Boolean.TRUE.equals(row[14]))),
-                            new ProvenanceMix(number(row[9]), number(row[10]), number(row[11]))));
+            foodDays.computeIfAbsent(date(row[0]), d -> new FoodDay()).add(row);
         }
+        Map<LocalDate, Food> food = new TreeMap<>();
+        foodDays.forEach((date, day) -> food.put(date, day.build()));
 
-        Map<LocalDate, Activity> activity = new TreeMap<>();
-        Query activityQuery = entityManager.createNativeQuery("""
-                select occurred_on, count(*),
-                       sum(active_kcal) filter (where source = :device),
-                       sum(active_kcal) filter (where source <> :device),
-                       sum(steps) filter (where source = :device),
-                       sum(steps) filter (where source <> :device),
-                       coalesce(sum(coalesce(active_kcal, 0)) filter (where provenance = 'PRECISE'), 0),
-                       coalesce(sum(coalesce(active_kcal, 0)) filter (where provenance = 'ESTIMATED'), 0),
-                       coalesce(sum(coalesce(active_kcal, 0)) filter (where provenance = 'RECONSTRUCTED'), 0)
+        Map<LocalDate, ActivityDay> activityDays = new TreeMap<>();
+        for (Object[] row : rows("""
+                select occurred_on, active_kcal, steps, source, provenance
                 from {h-schema}activity_entry
                 where user_id = :user and deleted_at is null and occurred_on between :from and :to
-                group by occurred_on
-                """);
-        activityQuery.setParameter("device", DEVICE);
-        for (Object[] row : rows(activityQuery, userId, from, to)) {
-            Double deviceSteps = number(row[4]);
-            activity.put(
-                    date(row[0]),
-                    new Activity(
-                            count(row[1]),
-                            number(row[2]),
-                            number(row[3]),
-                            deviceSteps != null ? deviceSteps : number(row[5]),
-                            deviceSteps,
-                            new ProvenanceMix(number(row[6]), number(row[7]), number(row[8]))));
+                """, userId, from, to)) {
+            activityDays.computeIfAbsent(date(row[0]), d -> new ActivityDay()).add(row);
         }
+        Map<LocalDate, Activity> activity = new TreeMap<>();
+        activityDays.forEach((date, day) -> activity.put(date, day.build()));
 
         // The watch's own kcal for each logged gym session: the device's day total already holds it,
         // kept on the record for reference (FR-DEV-06).
@@ -727,6 +693,125 @@ public class EntryTables implements DailyEntries {
 
     private static int count(Object value) {
         return ((Number) value).intValue();
+    }
+
+    /**
+     * A sum as SQL's {@code sum} gives it: exact (in decimal), and null when nothing was added, so a
+     * day whose entries all lack a value has no figure rather than zero.
+     */
+    static final class Total {
+        private BigDecimal sum;
+
+        void add(Object value) {
+            if (value == null) {
+                return;
+            }
+            BigDecimal decimal = value instanceof BigDecimal d ? d : new BigDecimal(value.toString());
+            sum = sum == null ? decimal : sum.add(decimal);
+        }
+
+        Double value() {
+            return sum == null ? null : sum.doubleValue();
+        }
+
+        /** As {@code coalesce(sum(...), 0)}. */
+        double orZero() {
+            return sum == null ? 0 : sum.doubleValue();
+        }
+    }
+
+    /** A day's food entries, added up: what {@code days} used to ask the database for. */
+    private static final class FoodDay {
+        private int count;
+        private final Total kcal = new Total();
+        private final Total protein = new Total();
+        private final Total carbs = new Total();
+        private final Total fat = new Total();
+        private final Total sugar = new Total();
+        private final Total fibre = new Total();
+        private final Total alcohol = new Total();
+        private final Total precise = new Total();
+        private final Total estimated = new Total();
+        private final Total reconstructed = new Total();
+        private boolean breakfast;
+        private boolean lunch;
+        private boolean dinner;
+
+        /** @param row occurred_on, kcal, protein, carbs, fat, sugar, fibre, alcohol, provenance, meal */
+        void add(Object[] row) {
+            count++;
+            kcal.add(row[1]);
+            protein.add(row[2]);
+            carbs.add(row[3]);
+            fat.add(row[4]);
+            sugar.add(row[5]);
+            fibre.add(row[6]);
+            alcohol.add(row[7]);
+            byProvenance(row[8], precise, estimated, reconstructed).add(row[1]);
+            String meal = row[9] == null ? null : row[9].toString();
+            breakfast |= "BREAKFAST".equals(meal);
+            lunch |= "LUNCH".equals(meal);
+            dinner |= "DINNER".equals(meal);
+        }
+
+        Food build() {
+            return new Food(
+                    count,
+                    new NutritionTotals(
+                            kcal.value(),
+                            protein.value(),
+                            carbs.value(),
+                            fat.value(),
+                            sugar.value(),
+                            fibre.value(),
+                            alcohol.value(),
+                            new NutritionTotals.Meals(breakfast, lunch, dinner)),
+                    new ProvenanceMix(precise.orZero(), estimated.orZero(), reconstructed.orZero()));
+        }
+    }
+
+    /** A day's activity entries, added up, with the device's steps and kcal kept apart from the rest. */
+    private static final class ActivityDay {
+        private int count;
+        private final Total deviceKcal = new Total();
+        private final Total loggedKcal = new Total();
+        private final Total deviceSteps = new Total();
+        private final Total otherSteps = new Total();
+        private final Total precise = new Total();
+        private final Total estimated = new Total();
+        private final Total reconstructed = new Total();
+
+        /** @param row occurred_on, active_kcal, steps, source, provenance */
+        void add(Object[] row) {
+            count++;
+            boolean device = DEVICE.equals(row[3] == null ? null : row[3].toString());
+            (device ? deviceKcal : loggedKcal).add(row[1]);
+            (device ? deviceSteps : otherSteps).add(row[2]);
+            // A missing kcal counts as nothing, as coalesce(active_kcal, 0) did.
+            byProvenance(row[4], precise, estimated, reconstructed).add(row[1] == null ? BigDecimal.ZERO : row[1]);
+        }
+
+        Activity build() {
+            Double device = deviceSteps.value();
+            return new Activity(
+                    count,
+                    deviceKcal.value(),
+                    loggedKcal.value(),
+                    device != null ? device : otherSteps.value(),
+                    device,
+                    new ProvenanceMix(precise.orZero(), estimated.orZero(), reconstructed.orZero()));
+        }
+    }
+
+    /** The total a row's provenance adds to; any other provenance adds to none of them. */
+    private static Total byProvenance(Object provenance, Total precise, Total estimated, Total reconstructed) {
+        String name = provenance == null ? "" : provenance.toString();
+        return switch (name) {
+            case "PRECISE" -> precise;
+            case "ESTIMATED" -> estimated;
+            case "RECONSTRUCTED" -> reconstructed;
+            default -> new Total();
+        };
     }
 
     private record Food(int count, NutritionTotals totals, ProvenanceMix mix) {}
