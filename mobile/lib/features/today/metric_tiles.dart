@@ -309,6 +309,8 @@ class MetricsCard extends ConsumerWidget {
                 ),
         _ => () => context.push(AppRoutes.trendsMetric(metric)),
       };
+      // INTEGRATION(stats): with your normal for the metric (FR-TRD-13), a
+      // NormalBand (ui/normal_band.dart) takes the note's place.
       return MetricTile(
         key: ValueKey('tile-$metric'),
         label: names[metric] ?? t?.label ?? metric,

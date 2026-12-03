@@ -3,29 +3,63 @@
   height: 8px;
   border-radius: var(--radius-pill);
   background: var(--color-surface-track);
-  overflow: hidden;
 }
 
-.track::after {
-  content: '';
+.fill {
   position: absolute;
   inset: 0 auto 0 0;
   width: var(--fill);
   border-radius: inherit;
+  transition: width var(--motion-reveal) var(--motion-emphasized);
 }
 
-.brand::after {
+.brand .fill {
   background: var(--gradient-brand);
 }
 
-.good::after {
+.good .fill {
   background: var(--color-status-good);
 }
 
-.warn::after {
+.muted .fill {
+  background: var(--color-text-muted);
+}
+
+.warn .fill {
   background: color-mix(
     in oklab,
     var(--color-status-behind),
     var(--color-status-error) calc(var(--severity) * 100%)
   );
+}
+
+/* A goal's bar: a little taller, with a charged end (DESIGN.md §6 GoalBar). */
+.goal {
+  height: 10px;
+  outline: 1px solid color-mix(in oklab, var(--color-border-glass), transparent 40%);
+}
+
+.goal .fill {
+  min-width: 10px;
+}
+
+.goal .fill::after {
+  content: '';
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: min(22px, 100%);
+  border-radius: 0 var(--radius-pill) var(--radius-pill) 0;
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 75%));
+}
+
+/* The pace line's tick, today. */
+.pace {
+  position: absolute;
+  top: -4px;
+  width: 2px;
+  height: 18px;
+  margin-left: -1px;
+  border-radius: 1px;
+  background: var(--color-text-primary);
+  box-shadow: 0 0 0 2px var(--color-bg-deep);
 }

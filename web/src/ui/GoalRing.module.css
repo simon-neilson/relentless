@@ -1,0 +1,43 @@
+.ring {
+  position: relative;
+  flex: none;
+  margin: 0;
+}
+
+.ring svg {
+  display: block;
+}
+
+.track,
+.fill,
+.lap {
+  fill: none;
+  stroke-linecap: round;
+}
+
+.track {
+  stroke: var(--color-surface-track);
+}
+
+.fill,
+.lap {
+  transition: stroke-dasharray var(--motion-reveal) var(--motion-emphasized);
+  transition-delay: calc(var(--i) * 80ms);
+}
+
+.fill {
+  stroke: var(--colour);
+}
+
+.lap {
+  stroke: color-mix(in oklab, var(--colour), black 35%);
+}
+
+.centre {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  text-align: center;
+}

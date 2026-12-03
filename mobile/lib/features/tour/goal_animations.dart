@@ -208,17 +208,19 @@ class _GoalProgressAnimationState extends State<GoalProgressAnimation>
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       SectionLabel(l10n.tourGoalsCardLabel),
-                      const SizedBox(height: TokenSpace.s12),
+                      const SizedBox(height: TokenSpace.s4),
                       GoalRow(
                         key: const ValueKey('tourWalk'),
                         goal: walk,
                         date: '',
+                        compact: true,
                       ),
-                      const SizedBox(height: TokenSpace.s12),
+                      const SizedBox(height: TokenSpace.s4),
                       GoalRow(
                         key: const ValueKey('tourSleep'),
                         goal: sleep,
                         date: '',
+                        compact: true,
                       ),
                     ],
                   ),
