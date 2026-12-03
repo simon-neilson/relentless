@@ -12,7 +12,8 @@ export default tseslint.config(
     plugins: { 'react-hooks': reactHooks },
     rules: {
       ...reactHooks.configs.recommended.rules,
-      // Health data must never reach browser storage (FR-WEB-11): only src/lib/prefs.ts may touch it.
+      // Health data must never reach browser storage (FR-WEB-11): only src/lib/prefs.ts (and
+      // src/auth/browser.ts, below) may touch it.
       'no-restricted-globals': [
         'error',
         { name: 'localStorage', message: 'Use src/lib/prefs.ts; health data never goes in browser storage.' },
@@ -23,6 +24,12 @@ export default tseslint.config(
   },
   {
     files: ['src/lib/prefs.ts'],
+    rules: { 'no-restricted-globals': 'off' },
+  },
+  {
+    // Signing in with Microsoft or Apple keeps a random verifier and where to come back to for the
+    // minute the person is at the provider: nothing about their health (D58).
+    files: ['src/auth/browser.ts', 'src/auth/AuthGate.test.tsx', 'src/auth/SignInPage.test.tsx'],
     rules: { 'no-restricted-globals': 'off' },
   },
   {
