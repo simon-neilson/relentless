@@ -430,6 +430,18 @@
         },
         "type": "object"
       },
+      "AdminAiDemoUse": {
+        "properties": {
+          "calls": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "costAud": {
+            "type": "number"
+          }
+        },
+        "type": "object"
+      },
       "AdminAiFigures": {
         "properties": {
           "cacheReadTokens": {
@@ -531,6 +543,9 @@
           },
           "costPerPersonMonthAud": {
             "type": "number"
+          },
+          "demo": {
+            "$ref": "#/components/schemas/AdminAiDemoUse"
           },
           "from": {
             "format": "date",

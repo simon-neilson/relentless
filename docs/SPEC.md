@@ -1586,6 +1586,7 @@ The owner runs Relentless for other people as well, and pays for everyone's AI (
   - **Delete** removes a profile and its accounts and signs everyone out of it. A built-in one stays deleted.
   - **Rename** changes its name and line in the chooser. At most 20 profiles exist at once.
   Each change is audited with the profile's id (FR-ADM-11). Its schemas are the only admin answers that carry names, and those are of made-up people (FR-ADM-02).
+  Demo accounts are left out of every other figure in the console (people, engagement, retention and AI), since they're made up. What their AI costs is real, so AI usage gives it apart as one line.
 
 ### 4.23 Your key
 
