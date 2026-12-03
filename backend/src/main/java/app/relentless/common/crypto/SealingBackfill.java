@@ -48,7 +48,10 @@ public class SealingBackfill {
             SealedColumn.of("working_suggestion.dismissed", "figure"),
             SealedColumn.of("workout_session_removed.session", "session_id"),
             SealedColumn.of("workout_session_removed.exercises", "session_id"),
-            SealedColumn.of("workout_session_removed.sets", "session_id"));
+            SealedColumn.of("workout_session_removed.sets", "session_id"),
+            SealedColumn.of("custom_reminder.name"),
+            SealedColumn.of("today_layout.cards", "user_id"),
+            SealedColumn.of("today_layout.metrics", "user_id"));
 
     /**
      * A sealed column, from its {@link Sealed} name.

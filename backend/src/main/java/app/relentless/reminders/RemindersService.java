@@ -40,6 +40,9 @@ public class RemindersService {
     static final int MAX_QUIET = 8;
 
     private final JdbcTemplate jdbc;
+    /** A reminder's name, encrypted (SPEC FR-KEY-01); when it's due stays readable, to schedule it. */
+    private static final String REMINDER_NAME = "custom_reminder.name";
+
     /** A session template's name, encrypted (SPEC FR-KEY-01). */
     private static final String TEMPLATE_NAME = "session_template.name";
 
@@ -101,7 +104,7 @@ public class RemindersService {
                 """,
                 id,
                 userId,
-                request.name().strip(),
+                sealed.seal(userId, REMINDER_NAME, request.name().strip()),
                 mask(request.days()),
                 request.minuteOfDay(),
                 request.tie() == null ? null : request.tie().name(),
@@ -120,7 +123,7 @@ public class RemindersService {
                 set name = ?, days = ?, minute_of_day = ?, tie_kind = ?, tie_id = ?, updated_at = now()
                 where user_id = ? and id = ?
                 """,
-                request.name().strip(),
+                sealed.seal(userId, REMINDER_NAME, request.name().strip()),
                 mask(request.days()),
                 request.minuteOfDay(),
                 request.tie() == null ? null : request.tie().name(),
@@ -190,7 +193,7 @@ public class RemindersService {
                 """,
                 (rs, i) -> new Row(
                         rs.getObject(1, UUID.class),
-                        rs.getString(2),
+                        sealed.text(userId, REMINDER_NAME, rs.getBytes(2)),
                         rs.getInt(3),
                         rs.getInt(4),
                         rs.getString(5) == null ? null : ReminderTie.valueOf(rs.getString(5)),

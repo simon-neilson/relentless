@@ -114,8 +114,8 @@ body_photo.id READABLE
 body_photo.user_id READABLE
 body_photo.occurred_on READABLE
 body_photo.occurred_at READABLE
-body_photo.pose PENDING
-body_photo.note PENDING
+body_photo.pose READABLE
+body_photo.note SEALED
 body_photo.image ENCRYPTED
 body_photo.figures ENCRYPTED
 body_photo.purged_at READABLE
@@ -146,9 +146,9 @@ body_photo_pending.updated_at READABLE
 # calc_profile
 calc_profile.id READABLE
 calc_profile.user_id READABLE
-calc_profile.params PENDING
+calc_profile.params SEALED
 calc_profile.params_hash READABLE
-calc_profile.label PENDING
+calc_profile.label SEALED
 calc_profile.last_used_at READABLE
 calc_profile.created_at READABLE
 calc_profile.updated_at READABLE
@@ -305,10 +305,10 @@ coverage_template.updated_at READABLE
 # custom_reminder
 custom_reminder.id READABLE
 custom_reminder.user_id READABLE
-custom_reminder.name PENDING
-custom_reminder.days PENDING
-custom_reminder.minute_of_day PENDING
-custom_reminder.tie_kind PENDING
+custom_reminder.name SEALED
+custom_reminder.days READABLE
+custom_reminder.minute_of_day READABLE
+custom_reminder.tie_kind READABLE
 custom_reminder.tie_id READABLE
 custom_reminder.position READABLE
 custom_reminder.created_at READABLE
@@ -494,11 +494,11 @@ external_ref.version READABLE
 external_ref.record_start_at READABLE
 external_ref.record_end_at READABLE
 external_ref.data_origin READABLE
-external_ref.device PENDING
+external_ref.device READABLE
 external_ref.created_at READABLE
 external_ref.updated_at READABLE
-external_ref.active_kcal PENDING
-external_ref.total_kcal PENDING
+external_ref.active_kcal SEALED
+external_ref.total_kcal SEALED
 
 # food_entry
 food_entry.id READABLE
@@ -918,9 +918,9 @@ personal_record.updated_at READABLE
 # quiet_period
 quiet_period.id READABLE
 quiet_period.user_id READABLE
-quiet_period.days PENDING
-quiet_period.start_minute PENDING
-quiet_period.end_minute PENDING
+quiet_period.days READABLE
+quiet_period.start_minute READABLE
+quiet_period.end_minute READABLE
 quiet_period.position READABLE
 quiet_period.created_at READABLE
 quiet_period.updated_at READABLE
@@ -1070,7 +1070,7 @@ source_connection.user_id READABLE
 source_connection.source READABLE
 source_connection.status READABLE
 source_connection.token ENCRYPTED
-source_connection.mapping PENDING
+source_connection.mapping SEALED
 source_connection.connected_at READABLE
 source_connection.last_synced_at READABLE
 source_connection.last_error READABLE
@@ -1106,10 +1106,10 @@ template_exercise.count SEALED
 
 # today_layout
 today_layout.user_id READABLE
-today_layout.cards PENDING
+today_layout.cards SEALED
 today_layout.created_at READABLE
 today_layout.updated_at READABLE
-today_layout.metrics PENDING
+today_layout.metrics SEALED
 
 # usage_day
 usage_day.user_id READABLE
