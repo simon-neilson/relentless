@@ -869,11 +869,12 @@ Not every session is lifting. People also run, play sport, study, and do exercis
 - **FR-TRD-14** (Must) **Scrub to read** (D51). On every line chart, on the phone and the web, dragging a finger along it (or hovering with a pointer) moves a cursor to the nearest day with data, with its date and figure in a label above, and the chart's headline shows that day until the finger lifts. On the phone a light tick plays as the cursor reaches each day with data, when haptics are on.
   - **Last period.** Where the span before the chosen range has data, it's drawn faintly behind the line, labelled, and can be turned off from the legend. A goal's page uses the same weeks a year earlier (FR-GOAL-16).
   - Bars always start at zero. Two scales on one chart stay limited to the body and energy chart (FR-TRD-05).
-- **FR-TRD-15** (Must) **What changed comes first** (D51). In Your goals on Today (FR-GOAL-05), a goal with something new on the shown day moves to the top and is marked with what happened, in this order: reached (FR-GOAL-10), slipped to Behind or Off track, a new low or high (FR-TRD-04), back on track. The rest keep their priority order. Only the goal rows move: the cards keep the order set in Edit Today (FR-GOAL-06).
+- **FR-TRD-15** (Must) **What changed comes first** (D51). In Your goals on Today (FR-GOAL-05), a goal with something new on the shown day moves to the top and is marked with what happened, in this order: reached (FR-GOAL-10), a milestone reached (FR-GOAL-20), slipped to Behind or Off track, a new low or high (FR-TRD-04), back on track. The rest keep their priority order. Only the goal rows move: the cards keep the order set in Edit Today (FR-GOAL-06).
 - **FR-TRD-16** (Must) **To check** (D51). Under Your goals, Today has a **To check** card: the things already waiting on the person's answer, each answered with a tap where it can be.
   - **What's on it:**
     - a session a device or connected source recorded whose type couldn't be matched, so it's an Other workout (FR-TRN-39): the person's types, most likely first, and **Leave it**
-    - a goal that's been reached or whose date has passed (FR-GOAL-10): **Keep**, **Raise** or **Retire**
+    - a goal that's been reached or whose date has passed (FR-GOAL-10): **Keep**, **Raise** or **Retire** (FR-GOAL-22)
+    - a milestone whose date passed before it was reached (FR-GOAL-19): **Re-plan**, **Keep the plan** or **Move the date**
     - a back-fill or import draft waiting for review (§4.7): **Review**
     - a question the coach asked in Log that hasn't been answered: **Answer**
   - **Only what's there.** Every item is something already recorded or already asked. Answering changes only what was picked, as an ordinary change with Undo (D15). Nothing is offered that didn't happen: no planned session to tick, no estimate to accept, no session made from a walk the watch noticed (FR-TRN-45). Leaving an item changes nothing.
@@ -1239,7 +1240,8 @@ Goals make the app personal: what Today shows, what Trends leads with and what t
   - an optional **why it matters**, in the user's words
   - a **priority order**, set by the user
   - **show on Today**, on by default
-  - a **state**: proposed, active, paused, reached or retired. Every change is a version (FR-CTX-04), and past periods are judged against the version in force then.
+  - a **state**: proposed, active, paused, reached or retired (FR-GOAL-22). Every change is a version (FR-CTX-04), and past periods are judged against the version in force then.
+  - optional **milestones**, for a long goal (FR-GOAL-18). They're part of the goal, not goals of their own.
   - At most `goals.maxActive` (8) goals are active at once. Others wait as proposed, ready to swap in.
 - **FR-GOAL-03** (Must) Capturing goals in the interview (§4.3).
   1. The coach asks what you want to change, in your words, one goal at a time, until you say that's all.
@@ -1282,7 +1284,7 @@ Goals make the app personal: what Today shows, what Trends leads with and what t
   - The weekly review reports each goal: last week's figure, hit rate, trend and one suggestion.
   - Post-log feedback can say what a log did for a goal ("that's protein done for today"), within the tone and length set in context (FR-COACH-02).
   - Every figure comes from `get_goal_progress` (§6.4, FR-COACH-06).
-- **FR-GOAL-10** (Should) Reached and missed. When a goal is reached, or its due date passes, the coach says so on Today's coach card and asks what's next: keep it, raise it, or retire it. Nothing changes without the user's yes (FR-CTX-08). A goal whose date has passed leaves Today after 3 days unless kept.
+- **FR-GOAL-10** (Should) Reached and missed. When a goal is reached, or its due date passes, the coach says so on Today's coach card and asks what's next: keep it, raise it, or retire it. Nothing changes without the user's yes (FR-CTX-08). A goal whose date has passed leaves Today after 3 days unless kept. What each answer does, and the rest of a goal's life, is FR-GOAL-22.
 - **FR-GOAL-11** (Must) Goals on any category or session type (D38). A goal can target how many sessions, how many minutes, on how many days, or any named total, for a whole category or for one type, by day or by week: "300 minutes of learning a week", "eye exercises every day", "3 runs a week", "no more than 2 hours of gaming a day".
   - The metrics are `sessions.<category>.count|minutes|days` and `sessions.<category>.<type>.count|minutes|days|<total>` (§5.5), so the same figures can be charts in Trends and tiles on Today (FR-TRD-09).
   - A category or type that's archived keeps its history, and its goals are paused.
@@ -1322,6 +1324,56 @@ Goals make the app personal: what Today shows, what Trends leads with and what t
   - **The verdict** compares the last 4 weeks with the person's own 8 weeks before them, in the direction that helps the goal (configured with the figure). Moved the helpful way by more than its usual week-to-week spread: Helping. The other way by more than that: Watch. Otherwise: Usual. A figure with a goal of its own uses that goal's status. The bar's length is the size of the move against the spread, capped.
   - **Honest about cause.** The list says that these move with the goal and aren't proof of what caused it. The coach can go further when asked, with figures from its tools (FR-COACH-06).
   - Each line opens that figure's own goal page or chart.
+
+#### Milestones and a goal's life
+
+Simon, 3 December 2026 (D54): a goal that takes months, such as losing weight over six months, barely moves from one day to the next, so it goes stale on screen and gives no feeling of progress. Breaking it into milestones gives something to reach every few weeks.
+
+- **FR-GOAL-18** (Must) **Milestones** (D54). A long goal can be broken into milestones: checkpoints on the way, each a figure on the goal's own measure with a date.
+  - **Which goals.** A measured goal on a level, such as weight, waist or resting heart rate, either by a date or ongoing and outside its target, whose date is at least `goals.milestoneMinWeeks` (8) weeks away. Goals for each day or each week, and habits, start again every period, so they already give quick feedback and don't take milestones.
+  - **The plan.** Code works it out, with no AI: one milestone about every `goals.milestoneWeeks` (4) weeks, the last one being the goal itself, each figure on the straight line from today's figure to the target, rounded to the measure's step (0.1 kg, say). Between 2 and `goals.maxMilestones` (12). The person can choose every 2, 4 or 6 weeks, change any milestone's figure or date, and add or remove one, as long as they stay in order between today's figure and the target.
+  - **An ongoing goal** needs a date to be broken down. The plan asks "By when?" and offers 2 or 3 paces stepped from the person's own rate over the last 8 weeks (FR-GOAL-14), plus **Another date**. Choosing one makes it a goal by that date.
+  - **Part of the goal.** Milestones don't count towards `goals.maxActive`, don't show as goals of their own on Today or in Goals, and changing them is a version of the goal (FR-GOAL-02), with Undo.
+  - **Offered, never imposed.** Nothing is planned that the person didn't confirm (FR-CTX-08), and a goal without milestones works exactly as before.
+- **FR-GOAL-19** (Must) **Judged by the next milestone** (D54).
+  - **The line.** A goal's line to its target runs through its milestones. A goal with milestones is judged by the by-date rule (FR-GOAL-04) against the stretch of that line from the milestone before (or the start) to the next one, so its status says how it's going for the next milestone. With evenly spaced milestones this is the same line as before.
+  - **Reached.** A milestone is reached on the first day after it was planned that the goal's figure is at or past it on a day with a real reading (§5.5, FR-GOAL-04). For weight the figure is the trend, so one light morning doesn't reach it. It says how many days early or late. A big change can reach two at once.
+  - **The next milestone** is the first one not yet reached whose date hasn't passed. After the last date, it's the goal's own target.
+  - **Passed by.** A milestone whose date passes before it's reached shows what was left ("0.4 kg to go on 29 Jan") in the muted colour, never red, and To check offers to re-plan (FR-TRD-16). If the figure gets there later, it shows as reached late. It stays in the goal's history as it happened: a re-plan never marks it reached, and nothing is filled in for it (FR-TRN-45).
+  - **Time away.** Events days, such as illness or travel, in a milestone's stretch are marked on it, and **Re-plan** is the first choice offered for it (FR-GOAL-04).
+- **FR-GOAL-20** (Must) **Seeing milestones** (D54).
+  - **Today's row** (FR-GOAL-05) leads with the next milestone: "Weight · milestone 2 of 6", the figure against it ("101.9 → 101.7 kg by 29 Jan") and a bar for the way from the milestone before to this one. Under it, a track of the whole goal: a segment per milestone, filled once reached, hollow once passed by. Opened, it adds the pace for the milestone and the goal's own target and date.
+  - **The goal's page** (FR-GOAL-16): the chart marks each milestone on the line to the target, filled once reached, and the corridor runs to the next milestone. The figures add the milestones reached ("2 of 6") and the next one. Then the milestones as a list, each with its figure, date and how it went, and **Change milestones**.
+  - **Goals tab** (FR-GOAL-15): the track under the goal's sparkline.
+  - **A milestone reached** plays its moment once, smaller than a goal's ("Milestone 2 of 6: 101.7 kg, 4 days early"), and the coach can mention it in the briefing and after a weigh-in (FR-GOAL-09). Nothing waits on an answer: the next milestone simply becomes the one shown.
+  - The web shows the same, with the list beside the chart (§4.19).
+- **FR-GOAL-21** (Must) **The coach suggests breaking down** (D54).
+  - **When goals are drafted**, in the interview, New goal or Add a goal (FR-GOAL-03, FR-GOAL-14), a goal that qualifies (FR-GOAL-18) shows **Break into milestones** on its card, with the plan to preview: "6 milestones, about one a month. First: 103.3 kg by 1 Jan." Code works out which goals qualify and their plans; the coach only says why, in a line. Confirming the goals with it ticked saves the milestones too.
+  - **An existing goal** that qualifies offers it on its opened row and its page. The weekly review suggests it once for a goal that qualifies and has none, and not again for that goal unless asked.
+  - Never more than one suggestion per goal on a card, and none for a goal the person has said no to.
+- **FR-GOAL-22** (Must) **A goal's life** (D54). Every change below is a version with Undo (D15), and nothing changes without the person's yes (FR-CTX-08) except what their own data does: a goal or milestone is reached when the figure gets there.
+
+  | When | What happens | The person's choices |
+  |---|---|---|
+  | Drafted | Proposed, on the interview's card or Add a goal | Confirm, edit, drop, break into milestones (FR-GOAL-21) |
+  | Confirmed | Active, with its starting point (FR-GOAL-02) | |
+  | Broken down | Milestones planned and confirmed (FR-GOAL-18) | Change, add or remove milestones; remove them all |
+  | Milestone reached | Its moment plays once; the next milestone shows (FR-GOAL-20) | None needed |
+  | Milestone passed by | Muted, never red; on To check | **Re-plan**: what's left, from today's figure, spread over the remaining milestones' dates. **Keep the plan**. **Move the date**: a new date for the goal and a new plan |
+  | Goal reached | Its moment plays once; on To check. Milestones not reached yet close as not needed | **Keep**: it becomes ongoing at the target, to hold it ("about 95 kg"), with no milestones. **Raise**: a new target and date, and a new plan from today's figure. **Retire** |
+  | Goal's date passed, not reached | On To check; it leaves Today after 3 days unless kept (FR-GOAL-10) | **Move the date**, with a new plan. **Keep it going**, as ongoing. **Retire** |
+  | Paused | Not judged, and the dates hold | **Resume**, which offers to move the open milestones and the date back by the time paused |
+  | Retired | Leaves Today and Goals; listed under **Past goals** at the end of Goals with how it ended and its milestones ("Reached 12 May, 6 of 6 milestones") | **Make it active again** |
+
+  - A reached goal not answered on To check within `today.checkDays` days stays reached, folded under Your goals on the Goals tab (FR-GOAL-15), until the person picks.
+  - Past goals keep their history and charts. Only deleting the source section deletes a goal (FR-CTX-06).
+- **FR-GOAL-23** (Must) **Changing a goal that has milestones** (D54).
+  - **A new target or date** plans the milestones not yet reached again, from today's figure to the new target and date, shown as a before and after (D23) to confirm. **Keep my milestones** is offered when they still lie in order between today's figure and the new target. Reached and passed-by milestones stay as they were.
+  - **A new measure or direction** doesn't carry them over: the preview says they'll close, and the goal can be broken down again.
+  - **Changing one milestone**, adding or removing one, keeps them in order between their neighbours; **Even them out** spaces the open ones again.
+  - **Removing them all** judges the goal on its whole line again.
+  - Past days are judged against the milestones in force then (FR-GOAL-02).
+  - The coach can propose a re-plan in the weekly review, as a change to approve (FR-CTX-08).
 
 ### 4.19 The web client
 
@@ -1824,7 +1876,7 @@ Prompt caches are kept separately for each model, so a task gets the most from c
 - `search_food_library(query)`
 - `get_context_section(type)`
 - `get_coverage(sectionType)`
-- `get_goal_progress(date | window)`: each goal's figure, target, status, pace and hit rate, as Today and Trends show them (§4.18)
+- `get_goal_progress(date | window)`: each goal's figure, target, status, pace and hit rate, and its milestones (FR-GOAL-18), as Today and Trends show them (§4.18)
 - `get_sync_status()`: when each device data type last arrived, so the coach can tell missing data from no activity
 - `get_body_photos(window)`: body photos' dates, poses, figures with ±, changes and circumference estimates (FR-PHOTO-08)
 - `view_body_photos(ids)`: at most two processed body photos of the same pose, as images (FR-PHOTO-08)
@@ -2159,6 +2211,7 @@ Every user-owned table has `user_id`, `created_at` and `updated_at`. Tables with
 | `coverage_state` | section_id, item_key, status, note |
 | `derived_target` | id, user_id, source_section_id, name, kind (measured / habit), metric, comparator, value, unit, cadence, valid_from, valid_to, start_value, start_on, why, priority, show_on_today, status (proposed / confirmed / paused / reached / rejected / retired) |
 | `habit_tick` | id, user_id, target_id, occurred_on, changeset_id, deleted_at |
+| `goal_milestone` | id, user_id, target_id, position, value, due_on, planned_on (FR-GOAL-18). Reached and passed by are worked out from the data, not stored (FR-GOAL-19). Each version of the goal keeps a copy of its milestones |
 | `today_layout` | user_id, cards (ordered list of card keys and whether each shows), metrics (the Metrics card's tiles in order, FR-TRD-09; none saved means the defaults) |
 | `day` | user_id, date, status (open or closed; unlogged and reconstructed are derived, ADR 0001), closed_at |
 | `food_entry` | id, user_id, occurred_on, occurred_at, meal_slot, description, quantity, unit, kcal, protein_g, carbs_g, fat_g, sugar_g, fibre_g, alcohol_std, food_item_id, provenance, confidence, assumptions, conversation_id, deleted_at |
@@ -2236,6 +2289,7 @@ REST under `/api/v1`, documented with OpenAPI.
 | Library | `GET` / `POST` / `PATCH` / `DELETE /library/foods`, `/library/meals`, `/library/activities` |
 | Stats | `GET /stats`, `GET /stats/days/{date}`, `GET /stats/days/{date}/tiles?metrics` (Today's metric tiles in one call, FR-TRD-09), `GET /trends` |
 | Coach | `GET /briefings/today`, `GET /reviews` |
+| Milestones (D54) | `POST /goals/milestones/plan` (a plan for a goal or a draft, with no write, FR-GOAL-18), `PUT` / `DELETE /goals/{id}/milestones`, `POST /goals/{id}/lifecycle` (keep, raise, retire, re-plan, move the date, pause, resume, FR-GOAL-22); `GET /goals` carries each goal's milestones |
 | Goals layout (D51) | `GET /today/checks` (To check, FR-TRD-16), `GET /goals/{id}/page?range` (a goal's page with its chart, pace corridor, last-year line and what's moving with it, FR-GOAL-16, FR-GOAL-17), `GET /stats/normal?metrics&date` (your normal for each metric, FR-TRD-13) |
 | Body photos | `GET` / `PUT` / `DELETE /body-photos/consent` (the `body_photos` consent; withdrawing erases every photo), `POST /body-photos/process` (multipart: the photo and pose; processed in memory, returns a preview and a token held 15 minutes), `POST /body-photos` (saves a preview by its token, with date, time and note), `POST /body-photos/add` (multipart: a photo and its date; finds the pose, processes and saves it in one call, FR-PHOTO-11), `GET /body-photos?from&to`, `GET /body-photos/{id}`, `GET /body-photos/{id}/image`, `PATCH` / `DELETE /body-photos/{id}`, `POST /body-photos/{id}/restore`, `DELETE /body-photos/{id}/erase` (for good), `GET /body-photos/compare?a&b`, `POST /body-photos/analysis` (a photo and, optionally, an earlier one of the same pose: the fat and muscle analysis, kept or run now, FR-PHOTO-12) |
 | Your key (§4.23) | `GET /me/key` (custody and copies), `POST /me/key/private` (adds the person's copies, then erases the KMS copy), `POST /me/key/standard`, `POST /me/key/copies` (a device or passkey copy), `DELETE /me/key/copies/{id}`, `POST /me/key/recovery-code` (a new one, voiding the old), `POST /me/key/approvals` (a new device asks), `GET /me/key/approvals/{id}` (it collects the sealed key), `POST /me/key/approvals/approve` {code} (an unlocked device approves) |
@@ -2566,6 +2620,7 @@ Work is delivered in vertical slices, each usable on your phone. Each milestone 
 | M13 | Admin console (§4.22) | In slices: the admin role, its guard, audit and isolation tests; the function registry and counting use by day; the function on every AI call; the admin API; the web's Overview and People; Engagement and retention; AI usage | Sat at the web, the owner sees each member's week-4 retention and AI cost per person per month, and no health figure appears anywhere in the console or its API |
 | M14 | Goals at the centre (D51) | In slices, behind the Goals layout switch: your normal on Today's tiles and scrubbing on charts (FR-TRD-13, FR-TRD-14) and What's driving it first on Show the working (FR-TRD-06); the Goals tab and Everything else; a goal's page and what's moving with it; To check and what changed first on Today; the ＋ button and Add; the web's sidebar and goal page; then the switch becomes the default | Someone who never logs opens Goals, sees how each goal is going and what's moving with it, and answers To check in a tap, while the earlier layout is still one switch away |
 | M15 | Your key (§4.23, D52) | In slices, behind `privacy.userKeys`: totals and averages worked out in code, not database queries (FR-KEY-01); key copies, the per-request key and encrypting every health value for Standard accounts, with the guard test, existing accounts moved over and keys erased first on deletion; Private on the phone (device copy, passkey, recovery code, approving a device); Private on the web; the inbox. Later: body photos in a vault (FR-KEY-13) and connector keys (FR-KEY-12) | A copy of the database shows no health value; a Private account opens on a new phone and the web without Relentless holding its key; NFR-PERF-01 still holds under load |
+| M17 | Milestones (D54) | In slices: milestones in the backend, judged against the next one, with the plan worked out by code and the lifecycle actions (FR-GOAL-18, FR-GOAL-19, FR-GOAL-22, FR-GOAL-23); the next milestone and the track on Today's row and the web, with Break into milestones and its moment (FR-GOAL-20); the coach's suggestion when goals are drafted (FR-GOAL-21); then the goal page's list and To check's items as those screens arrive (M14) | Someone six months from their goal weight sees the next milestone a few weeks away, reaches it, and is shown the one after |
 
 ---
 
@@ -2625,6 +2680,7 @@ Work is delivered in vertical slices, each usable on your phone. Each milestone 
 | D50 | Food is optional depth. The app must be worth using with no typing: Today leads with goals and a line written by code, goals start from the person's own data, food figures and food coaching appear only for people who log food, and nothing nags them to log (FR-TRD-12, FR-GOAL-13, FR-GOAL-14, FR-COACH-10, FR-NOT-01) | Most people with a watch, phone or scale won't log food, and an app that reads them as a food diary shows empty cards and false deficits. Non-logger review, Simon, 3 December 2026 |
 | D51 | Goals at the centre. The bottom bar becomes **Today · Goals · ＋ · your categories · Coach**. Trends moves into Goals: each goal has a page with its chart, its pace and what's moving with it, and every other chart is under Everything else. Log stops being a tab and opens from ＋ on any screen. Today gets To check and puts what changed first, and figures get your normal and scrubbing. Built behind a switch and made the default once tried (§7.3, FR-GOAL-15 to FR-GOAL-17, FR-NLI-11, FR-TRD-13 to FR-TRD-16, FR-WEB-14) | Goals are how the app relates someone's data to what they want, so they should be the way in rather than a section of Trends, and someone who doesn't log shouldn't see logging as a main tab. Chosen from three directions built on a review of best-in-class app design. Simon, 3 December 2026 |
 | D52 | Your key, our engine. Every health value is encrypted with the account's own data key, and the person chooses its custody: **Standard** (the default; Relentless keeps a copy under Cloud KMS and can restore access) or **Private** (only their devices, passkey and recovery code hold copies; each request carries one, and the server reads the data only while the person is using the app). The engine and the coach stay on the server. Deleting an account erases its keys first. Never described as zero-knowledge (§4.23, ADR 0011) | A copy of the database or a backup shows nothing, and in Private no one at Relentless can read a person's data, without rewriting the engine for every device. True zero-knowledge would move about 40,000 lines onto the phone and the web and still couldn't keep the paid coach's requests from the operator. Your call, 3 December 2026 |
+| D54 | Long goals can be broken into milestones: checkpoints on the goal's own measure, about one a month, each with a date, worked out by code and confirmed by the person. A goal with milestones is judged against the next one; reaching one plays a small moment, and one passed by is muted, never red, and offered a re-plan. The coach suggests breaking down when goals are drafted. A goal's whole life (drafted, confirmed, broken down, reached, passed by, paused, retired and edited) is set out in one place (FR-GOAL-18 to FR-GOAL-23) | A goal that takes months barely moves day to day, so it goes stale on screen and gives no feeling of progress; a checkpoint every few weeks gives quicker feedback without changing what the goal is. Simon, 3 December 2026 |
 
 ---
 
@@ -2785,6 +2841,9 @@ These are starter templates and are editable configuration. ● marks core items
 | `bodyPhotos.coachCanSee` | true | The coach may see processed body photos, at most two at a time (FR-PHOTO-08) |
 | `bodyPhotos.timerSeconds` | 10 | The body photo camera's self-timer; 0 is off |
 | `goals.maxActive` | 8 | Most goals active at once (FR-GOAL-02) |
+| `goals.milestoneMinWeeks` | 8 | A level goal at least this many weeks away can be broken into milestones (FR-GOAL-18) |
+| `goals.milestoneWeeks` | 4 | Weeks between milestones in a plan, until the person picks 2 or 6 (FR-GOAL-18) |
+| `goals.maxMilestones` | 12 | Most milestones a goal can have (FR-GOAL-18) |
 | `today.foodRecentDays` | 14 | Food logged within this many days shows Today's food cards (FR-TRD-12) |
 | `today.checkDays` | 7 | Days an unanswered item stays on To check (FR-TRD-16) |
 | `stats.normalDays` | 56 | Days your normal is worked out over (FR-TRD-13) |
