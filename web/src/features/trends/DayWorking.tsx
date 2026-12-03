@@ -1,13 +1,13 @@
-import { useState, type FormEvent } from 'react';
+import { useState, type FormEvent, type ReactNode } from 'react';
 import { EyeOff, Pencil, Plus, RotateCcw, Trash2 } from 'lucide-react';
 import type { Entry } from '../../api/types';
-import { formatTime } from '../../lib/dates';
+import { formatTime, isoDate, today } from '../../lib/dates';
 import { figureText } from '../../lib/figures';
 import { usePanel } from '../../shell/panel';
 import { Button } from '../../ui/Button';
 import { GlassCard } from '../../ui/GlassCard';
 import { SOURCE_LABEL } from '../entries/entryClass';
-import { workingFigure } from './catalog';
+import { RESTING_BURN, workingFigure } from './catalog';
 import { useExplanation, useMeasurementTypes, useTrends } from './data';
 import {
   isFoodMetric,
@@ -78,15 +78,23 @@ export function DayWorking({
         const unit = trend?.unit ?? null;
         const key = measurementKey(m.metric);
         const device = overrideMetric(m.metric);
+        const resting = m.metric === RESTING_BURN;
         return (
           <GlassCard key={m.metric} className={styles.workingCard}>
             <p className="muted">{key ? `${m.label} reading` : m.label}</p>
             {trends[index]?.isPending ? (
               <p className="muted">Loading…</p>
             ) : point?.value != null ? (
-              <p className={styles.workingFigure}>{figureText(m.metric, point.value, unit)}</p>
+              <p className={styles.workingFigure}>
+                {figureText(m.metric, point.value, unit)}
+                {resting && ' a day'}
+              </p>
             ) : (
-              <p>No {key ? 'reading' : 'data'} that day</p>
+              // Today isn't "that day", and what it's missing may still come.
+              <p>
+                No {key ? 'reading' : resting ? 'figure' : 'data'}{' '}
+                {iso === isoDate(today()) ? 'yet' : 'that day'}
+              </p>
             )}
             {key && point?.trend != null && (
               <p className="muted">
@@ -99,18 +107,24 @@ export function DayWorking({
               <DeviceFigure iso={iso} metric={device} label={m.label} />
             ) : isFoodMetric(m.metric) ? (
               <FoodEntries iso={iso} />
-            ) : (
-              <p className="muted caption">
-                Worked out from your other data, so it changes when they do. It can’t be changed here.
-              </p>
-            )}
+            ) : null}
             {key ? (
               <details className={styles.explanation}>
                 <summary>How the trend is worked out</summary>
                 <TrendWorking metric={m.metric} figure={workingFigure(m.metric)!} date={iso} unit={unit} />
               </details>
             ) : (
-              <Working figure={workingFigure(m.metric)} date={iso} />
+              <Working
+                figure={workingFigure(m.metric)}
+                date={iso}
+                caption={
+                  device || isFoodMetric(m.metric) || resting ? null : (
+                    <p className="muted caption">
+                      Worked out from your other data, so it changes when they do. It can’t be changed here.
+                    </p>
+                  )
+                }
+              />
             )}
           </GlassCard>
         );
@@ -119,12 +133,30 @@ export function DayWorking({
   );
 }
 
-function Working({ figure, date }: { figure: string | null; date: string }) {
+/**
+ * A figure's working, under the line that says where the figure comes from. How sure the figure is,
+ * where its working says, goes above that line, next to the figure.
+ */
+function Working({ figure, date, caption }: { figure: string | null; date: string; caption: ReactNode }) {
   const explanation = useExplanation(figure, date);
-  if (!figure) return null;
-  if (explanation.isPending) return <p className="muted">Working it out…</p>;
-  if (explanation.isError) return <p className="muted">The working couldn’t be loaded.</p>;
-  return <ExplanationView explanation={explanation.data} />;
+  if (!figure) return caption;
+  if (explanation.isPending) {
+    return (
+      <>
+        {caption}
+        <p className="muted">Working it out…</p>
+      </>
+    );
+  }
+  if (explanation.isError) {
+    return (
+      <>
+        {caption}
+        <p className="muted">The working couldn’t be loaded.</p>
+      </>
+    );
+  }
+  return <ExplanationView explanation={explanation.data} caption={caption} />;
 }
 
 /** The last change made here, with Undo, as the phone's toast (FR-HIST-02). */

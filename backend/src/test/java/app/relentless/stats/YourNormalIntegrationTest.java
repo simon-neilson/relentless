@@ -3,10 +3,12 @@ package app.relentless.stats;
 import static app.relentless.support.Consents.consentedUser;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import app.relentless.engine.DayRules;
 import app.relentless.support.IntegrationTest;
 import app.relentless.support.TestApi;
 import app.relentless.support.TestApi.TestUser;
 import app.relentless.support.WaitingValues;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.List;
@@ -68,8 +70,9 @@ class YourNormalIntegrationTest extends IntegrationTest {
         assertThat(body.get("normals").get(0).get("low").asDouble()).isEqualTo(7000.0);
     }
 
+    /** Today as the app has it: until the day's cut-off hour (3 AM), it's still yesterday. */
     private static LocalDate today() {
-        return LocalDate.now(ZoneId.of(TestApi.TIMEZONE));
+        return DayRules.today(Instant.now(), ZoneId.of(TestApi.TIMEZONE), 3);
     }
 
     private void steps(TestUser user, int daysAgo, int steps) {

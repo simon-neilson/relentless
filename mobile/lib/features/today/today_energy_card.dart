@@ -152,21 +152,17 @@ String balanceSpoken(
   );
 }
 
-/// The note under Estimated BMR, and whether it's a warning: low confidence,
-/// leaning on the starting estimate, and on an open day the whole day's figure.
+/// The note under Estimated BMR, and whether it's a warning: the few words its
+/// Show the working sheet says beside the figure, which the server writes so
+/// the two never differ (SPEC §5.3), and on an open day the whole day's
+/// figure.
 (String?, bool) bmrNote(
   AppLocalizations l10n,
   BmrView? bmr,
   EnergyFigures figures,
 ) {
-  String? note;
-  var warning = false;
-  if (bmr?.lowConfidence ?? false) {
-    note = l10n.bmrLowConfidence;
-    warning = true;
-  } else if (bmr?.leaningOnPrior ?? false) {
-    note = l10n.bmrLeaningOnStart;
-  }
+  var note = bmr?.note;
+  final warning = bmr?.lowConfidence ?? false;
   if (figures.share < 1 && figures.fullBmr != null) {
     final ofDay = l10n.bmrOfDay(StatsFormat.whole(figures.fullBmr));
     note = note == null ? ofDay : '$ofDay · $note';

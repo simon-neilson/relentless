@@ -2,15 +2,20 @@ package app.relentless.engine;
 
 import app.relentless.engine.BmrPoint.Gap;
 import app.relentless.engine.BmrPoint.Plausibility;
+import app.relentless.engine.BmrPoint.WeightSource;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
+import java.util.List;
 import java.util.Map;
 import java.util.NavigableMap;
+import java.util.Set;
 import java.util.TreeMap;
 
 /**
- * The default Estimated BMR method, {@code windowed} (SPEC §5.3). For a window of N = {@code
- * bmr.windowDays} days ending on day d, using complete days only:
+ * The earlier Estimated BMR method, {@code windowed} (SPEC §5.3), kept so the two can be compared in
+ * a preview (FR-ENG-05); {@link EvidenceBmr} is the default. It reads the weight change from the
+ * smoothed weight, and moves the figure by the same share whatever stands behind the sum. For a
+ * window of N = {@code bmr.windowDays} days ending on day d, using complete days only:
  *
  * <pre>
  * coverage = Σ w(day) ÷ N
@@ -46,6 +51,11 @@ public final class WindowedBmr implements BmrMethod {
     @Override
     public String name() {
         return NAME;
+    }
+
+    @Override
+    public Set<String> ownSettings() {
+        return Set.of("bmr.minCoverage", "bmr.smoothingBeta", "bmr.weightReconstructed");
     }
 
     @Override
@@ -96,20 +106,31 @@ public final class WindowedBmr implements BmrMethod {
                 day,
                 windowFrom,
                 n,
+                trend.from(),
+                trend.from() == null ? null : day,
+                trend.span(),
+                0,
+                List.of(),
                 means.daysUsed(),
                 means.weightSum(),
                 coverage,
                 means.mix().shares(),
                 means.intake(),
                 means.active(),
-                trend.from(),
+                WeightSource.TREND,
+                weighIns,
+                null,
                 trend.start(),
                 trend.end(),
                 trend.change(),
-                trend.span(),
-                weighIns,
+                null,
+                null,
                 implied,
                 observed,
+                null,
+                null,
+                null,
+                null,
                 observedUsed,
                 held,
                 gap,
@@ -118,6 +139,11 @@ public final class WindowedBmr implements BmrMethod {
                 raw,
                 previous,
                 estimate,
+                null,
+                null,
+                false,
+                null,
+                null,
                 bandLow,
                 bandHigh,
                 plausibility(estimate, prior, bandLow, bandHigh));

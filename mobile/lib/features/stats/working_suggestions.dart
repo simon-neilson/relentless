@@ -11,6 +11,7 @@ import '../../ui/error_message.dart';
 import '../../ui/glass_card.dart';
 import '../../ui/gradient_button.dart';
 import '../../ui/section_label.dart';
+import 'bmr_working.dart' show workingProse;
 import 'stats_format.dart';
 import 'working_preview.dart';
 
@@ -243,7 +244,8 @@ class _SuggestionTile extends StatelessWidget {
             ),
           ],
           const SizedBox(height: TokenSpace.s8),
-          Text(s.reason ?? '', style: TokenText.bodyS),
+          // The coach's sentence, so its figures and hyphens sit as in prose.
+          Text(s.reason ?? '', style: workingProse(TokenText.bodyS)),
           const SizedBox(height: TokenSpace.s12),
           Row(
             children: [
@@ -285,7 +287,7 @@ class _NoteTile extends StatelessWidget {
         color: TokenColors.surfacePill,
         borderRadius: BorderRadius.circular(TokenRadius.tile),
       ),
-      child: Text(text, style: TokenText.bodyS),
+      child: Text(text, style: workingProse(TokenText.bodyS)),
     );
   }
 }

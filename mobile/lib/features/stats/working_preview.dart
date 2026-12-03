@@ -103,10 +103,21 @@ String settingValueText(AppLocalizations l10n, String key, Object? value) {
     }.contains(key)) {
       return StatsFormat.percent(value);
     }
-    if (value is int || value == value.roundToDouble()) {
-      return StatsFormat.whole(value);
+    final text = value is int || value == value.roundToDouble()
+        ? StatsFormat.whole(value)
+        : value.toString();
+    // Settings held in kcal say so: a bare 40 beside "changes in a typical
+    // week" is a number of nothing.
+    if (const {
+      'bmr.kcalPerKg',
+      'bmr.startKcal',
+      'bmr.driftPerWeek',
+      'backfill.maxDailyBalance',
+    }.contains(key)) {
+      return l10n.workingSettingKcal(text);
     }
-    return value.toString();
+    // Settings held as a percentage already, such as how far a weigh-in swings.
+    return key.endsWith('Pct') ? '$text%' : text;
   }
   return value.toString();
 }
@@ -258,8 +269,9 @@ class _WorkingPreviewScreenState extends ConsumerState<WorkingPreviewScreen> {
     final unit = f.unit == 'kcal' ? l10n.workingPerDay : (f.unit ?? '');
     final now = f.now;
     final next = f.proposed;
+    // From the two figures as they're shown, so the three numbers add up.
     final leftChange = f.figure == 'bmr.estimate' && now != null && next != null
-        ? next - now
+        ? next.round() - now.round()
         : null;
     return [
       GlassCard(
@@ -288,10 +300,11 @@ class _WorkingPreviewScreenState extends ConsumerState<WorkingPreviewScreen> {
                 ),
               ],
             ),
-            if (f.workingProposed?.bmr != null) ...[
+            if (f.workingProposed?.bmr?.equation case final equation?
+                when equation.resting != null) ...[
               const SizedBox(height: TokenSpace.s10),
               Text(
-                _equation(l10n, f.workingProposed!.bmr!),
+                _equation(l10n, equation),
                 style: TokenText.bodyS.copyWith(color: TokenColors.textMuted),
               ),
             ],
@@ -381,12 +394,17 @@ class _WorkingPreviewScreenState extends ConsumerState<WorkingPreviewScreen> {
     ];
   }
 
-  String _equation(AppLocalizations l10n, ExplanationBmr b) =>
+  /// The equation redone with the change, as the sheet words it: the days it's
+  /// an average of, and resting named for those days so it isn't taken for
+  /// the figure above.
+  String _equation(AppLocalizations l10n, BmrEquation e) =>
       l10n.workingPreviewEquation(
-        StatsFormat.whole(b.meanIntake),
-        StatsFormat.whole(b.meanActive),
-        StatsFormat.whole(b.impliedBalance),
-        StatsFormat.whole(b.observed),
+        e.heading ?? '',
+        StatsFormat.whole(e.eaten),
+        e.restingLabel ?? l10n.workingTermResting,
+        StatsFormat.whole(e.resting),
+        StatsFormat.whole(e.active),
+        StatsFormat.change(e.weightChange, places: 0),
       );
 
   String? _moveLabel(AppLocalizations l10n, String? key) => switch (key) {

@@ -3,30 +3,39 @@
 # something a card says it can't. Plain words, as the sheet uses (FR-TRD-06). Raise `version` when a
 # card changes, so answers can be traced to the card they used.
 #
+# A figure with more than one method has a card for each: the usual one, and one with `when` that
+# stands in for it while that setting has that value.
+#
 # Loaded and checked at start-up by CalculationCards: every figure in Explainer.FIGURES needs a card.
 
-version: 1
+version: 2
 
 # Each setting a card uses, named in plain words as the sheets name it.
 settingNames:
+  bmr.method: How resting burn is worked out
   bmr.windowDays: Days it looks back
   bmr.kcalPerKg: Calories in a kg of weight
-  bmr.minCoverage: Days logged it needs to trust the sum
+  bmr.weighInSwingPct: How much a weigh-in swings from day to day
+  bmr.daySwingPct: How much one day's eating differs from your usual
+  bmr.fastestChangePct: The fastest body fat changes your weight in a week
+  bmr.driftPerWeek: How much resting burn itself changes in a typical week
+  bmr.startSpreadPct: How far off the figure it starts from may be
+  bmr.minCoverage: Days that must be logged for them to count in full
   bmr.smoothingBeta: How fast it moves each day
-  bmr.startKcal: Your starting figure
-  bmr.priorFactor: Starting figure from your height and weight, scaled by
-  bmr.bandLow: Bottom of the expected range
-  bmr.bandHigh: Top of the expected range
-  bmr.holdToBand: Hold an odd week to the expected range
-  bmr.weightEstimated: How much estimated days count
+  bmr.startKcal: A starting figure you set
+  bmr.priorFactor: The usual figure for your height, weight, age and sex, scaled by
+  bmr.bandLow: Bottom of the range expected
+  bmr.bandHigh: Top of the range expected
+  bmr.holdToBand: Make an odd week count for less
+  bmr.weightEstimated: How much food logged from a description or a photo counts
   bmr.weightReconstructed: How much days filled in later count
   activity.activeKcalSource: How active burn is counted
   activity.kcalPerStepPerKg: Calories a step burns, per kg
   activity.kcalPerKmPerKg: Calories a km walked burns, per kg
   energy.smoothingDays: Days the smoothed deficit looks back
-  trend.method: How weight is smoothed
-  trend.weightAlpha: How fast smoothed weight follows a weigh-in
-  trend.windowDays: Days smoothed weight looks back
+  trend.method: How the weight trend is worked out
+  trend.weightAlpha: How fast the weight trend follows a weigh-in
+  trend.windowDays: Days the weight trend looks back
   trend.restartGapDays: Start again after a long gap
   trend.restartReadings: Start again when weigh-ins move away
   trend.restartPct: How far away counts
@@ -35,23 +44,58 @@ cards:
   - figure: bmr.estimate
     name: Resting burn
     what: >-
-      The calories your body burns at rest in a day, worked out from what you ate, what you burned
-      moving and what your smoothed weight did over the days it looks back.
+      The energy your body uses in a day, before any activity. It isn't measured: it's the number
+      that makes the rest add up, in eaten − (resting + active) = weight change, worked out from what
+      you ate, what you burned moving and how your weight changed between your weigh-ins.
+    uses:
+      - Your weigh-ins over the days it looks back, and the straight line through them, at 7,700 kcal a kg unless set otherwise
+      - What you logged eating on the days between the first and last of those weigh-ins
+      - Your active burn on those days, from steps, sessions and devices
+      - What it starts from, until your own weigh-ins and logged days have checked it; that's the usual figure for your height, weight, age and sex (your weight taken as the middle of your latest week of weigh-ins), or the starting figure you set
+      - How much there is to go on, which sets its give or take, how far the days move it each day, and whether it's a rough estimate, an early read or firm; that's how far apart the weigh-ins are and how many of the days between them are logged
+      - How fast the weigh-ins moved; a change faster than body fat changes (1% of your weight a week unless set otherwise) is partly water, so those days count for less until it slows
+    ignores:
+      - Your weight trend, an average that can sit behind your weigh-ins; where the two disagree, the weigh-ins are what it reads. The trend only stands in for your weight, in the usual figure for your height, weight, age and sex, when there's no weigh-in in the days it looks back
+      - Days filled in later, which are estimates and some are worked out from this figure
+      - Days not logged, which count as missing, never as zero; a few are taken to be like the logged days around them, and a run of more than a week is left out
+      - A weigh-in too far from the others to be a weight, or out of line with the ones either side of it; it's left out and named
+      - A step up or down in the weigh-ins bigger than a body changes in that time, such as a different scale; the weight change is read on each side of the step, never across it
+      - Medicines, sleep, heart rate, stress or illness
+      - Body composition (fat, muscle, water) and body photos
+    cantTell:
+      - Water from fat in a weight change no faster than body fat changes; a kilo or two of water or salt reads as a lower or higher resting burn until it's behind the days it looks back over
+      - Whether the latest weigh-in is wrong, until a weigh-in after it shows it was
+      - Whether the days you didn't log were like the days you did
+      - Food or activity logged wrong; give or take allows for weigh-ins swinging and days not logged, not for that
+      - Your metabolism directly; it only works resting burn out from the equation
+    settings: [bmr.windowDays, bmr.kcalPerKg, bmr.weighInSwingPct, bmr.daySwingPct, bmr.fastestChangePct,
+      bmr.driftPerWeek, bmr.startSpreadPct, bmr.startKcal, bmr.priorFactor, bmr.bandLow, bmr.bandHigh,
+      bmr.holdToBand, bmr.weightEstimated]
+
+  # The earlier method, for anyone who chose it in Calculations.
+  - figure: bmr.estimate
+    when: { setting: bmr.method, is: windowed }
+    name: Resting burn
+    what: >-
+      The energy your body uses in a day, before any activity, worked out by the earlier method from
+      what you ate, what you burned moving and what your weight trend did over the days it looks back.
     uses:
       - What you logged eating, each day it looks back over
       - Your active burn on those days, from steps, sessions and devices
-      - Your smoothed weight at the start and end of those days, at 7,700 kcal a kg unless set otherwise
+      - Your weight trend at the start and end of those days, at 7,700 kcal a kg unless set otherwise
       - Your starting figure (set by you, or worked out from your height, weight, age and sex)
     ignores:
+      - Your weigh-ins themselves; it reads the weight trend, which can sit behind them after a gap or a quick change
       - Days not logged, which count as missing, never as zero
       - Medicines, sleep, heart rate, stress or illness
       - Body composition (fat, muscle, water) and body photos
     cantTell:
       - Water from fat in a weight change; a quick rise or fall is usually water, salt or a different scale
-      - Your metabolism directly; it only infers resting burn from the sum
+      - How far out the figure may be; it works out no give or take
+      - Your metabolism directly; it only works resting burn out from the equation
       - Whether a day's logging was complete, beyond the days you marked
-    settings: [bmr.windowDays, bmr.kcalPerKg, bmr.minCoverage, bmr.smoothingBeta, bmr.startKcal,
-      bmr.priorFactor, bmr.bandLow, bmr.bandHigh, bmr.holdToBand, bmr.weightEstimated,
+    settings: [bmr.method, bmr.windowDays, bmr.kcalPerKg, bmr.minCoverage, bmr.smoothingBeta,
+      bmr.startKcal, bmr.priorFactor, bmr.bandLow, bmr.bandHigh, bmr.holdToBand, bmr.weightEstimated,
       bmr.weightReconstructed]
 
   - figure: energy.balance
@@ -110,8 +154,8 @@ cards:
     settings: []
 
   - figure: weight.trend
-    name: Smoothed weight
-    what: Your weigh-ins smoothed so a day's ups and downs don't hide the direction.
+    name: Weight trend
+    what: Your weigh-ins averaged so a day's ups and downs don't hide the direction.
     uses:
       - Your weigh-ins, from you or your devices
     ignores:

@@ -8,6 +8,8 @@ abstract final class StatsFormat {
   static final _whole = NumberFormat('#,##0', 'en_AU');
   static final _oneDp = NumberFormat('#,##0.0', 'en_AU');
   static final _twoDp = NumberFormat('#,##0.00', 'en_AU');
+  static final _toFourDp = NumberFormat('#,##0.00##', 'en_AU');
+  static final _oneOrTwoDp = NumberFormat('#,##0.0#', 'en_AU');
 
   /// 1,954, or −1,052.
   static String whole(num? value) =>
@@ -19,6 +21,18 @@ abstract final class StatsFormat {
 
   static String twoDp(num? value) =>
       value == null ? missing : _minus(_twoDp.format(value));
+
+  /// A number in a table of working: whole when it is one (21, not 21.00),
+  /// else to two places, and up to four for a share under 1 (0.0394).
+  static String tidy(num? value) {
+    if (value == null) return missing;
+    if (value == value.roundToDouble()) return whole(value);
+    return value.abs() < 1 ? _minus(_toFourDp.format(value)) : twoDp(value);
+  }
+
+  /// A weigh-in as it was entered: 89.4, or 8.95 when it has a hundredth.
+  static String weighIn(num? kg) =>
+      kg == null ? missing : _minus(_oneOrTwoDp.format(kg));
 
   /// +0.4 or −15.1: a change, with its sign.
   static String change(num? value, {int places = 1}) {

@@ -327,6 +327,34 @@ void main() {
     expect(find.text('926 kcal', findRichText: true), findsOneWidget);
   });
 
+  testWidgets('the words under resting burn are the ones its working sheet '
+      'says beside the figure', (tester) async {
+    tester.usePhoneScreen();
+    final backend = FakeBackend();
+    final stats = backend.stats;
+    final days = backend.prefixHandlers['GET /api/v1/stats/days/']!;
+    backend.prefixHandlers['GET /api/v1/stats/days/'] = (request) {
+      if (request.options.path.endsWith('/tiles')) return days(request);
+      final day = stats.day(request.options.path.split('/').last);
+      // The server writes them, so Today and the sheet never differ.
+      day['estimatedBmr'] = {
+        ...(day['estimatedBmr']! as Map<String, Object?>),
+        'note': 'Last checked 21 April',
+      };
+      return FakeBackend.json(200, day);
+    };
+    await tester.pumpApp(
+      backend: backend,
+      overrides: [clockProvider.overrideWithValue(() => monday)],
+    );
+    await tester.skipSplash();
+
+    expect(
+      find.text('so far, of 1,851 today · Last checked 21 April'),
+      findsOneWidget,
+    );
+  });
+
   test('half the BMR is burnt by midday, none before, all after', () {
     final day = DateTime(2026, 6, 15);
     expect(bmrShareAt(day, DateTime(2026, 6, 15, 12)), 0.5);
@@ -334,7 +362,8 @@ void main() {
     expect(bmrShareAt(day, DateTime(2026, 6, 16, 1)), 1);
   });
 
-  testWidgets('resting burn shows its working as pictures', (tester) async {
+  testWidgets('resting burn opens its working: the answer first, the sums a '
+      'tap away', (tester) async {
     await pumpToday(tester);
 
     await tester.tap(find.text('Resting burn'));
@@ -342,36 +371,39 @@ void main() {
 
     expect(find.byType(WorkingPanel), findsOneWidget);
     expect(find.text('SHOW THE WORKING'), findsOneWidget);
-    // The sum first, in plain words (FR-TRD-06).
+    // The answer first (FR-TRD-06): the figure, how sure it is, and why.
+    expect(find.text('1,902 kcal a day', findRichText: true), findsOneWidget);
+    expect(find.text('Early read'), findsOneWidget);
+    expect(find.text('give or take 220'), findsOneWidget);
+    expect(find.textContaining('put it at 2,193 on their own'), findsOneWidget);
+    // No engine words, and the formula is a layer down.
+    expect(find.textContaining('window'), findsNothing);
+    expect(find.text('FORMULA'), findsNothing);
+    final sheet = find
+        .descendant(
+          of: find.byType(WorkingPanel),
+          matching: find.byType(Scrollable),
+        )
+        .first;
+    await tester.scrollUntilVisible(
+      find.text('See the full working'),
+      300,
+      scrollable: sheet,
+    );
+    await centre(tester, find.text('See the full working'));
+    await tester.tap(find.text('See the full working'));
+    await tester.settle();
+    await tester.scrollUntilVisible(
+      find.text('FORMULA'),
+      300,
+      scrollable: sheet,
+    );
     expect(
-      find.text("THIS WEEK'S SUM · A DAY, LOOKING BACK 7 DAYS"),
+      find.textContaining(
+        'these 6 days on their own = 2,400 − 400 − (−193) = 2,193',
+      ),
       findsOneWidget,
     );
-    expect(find.text('stored as weight'), findsOneWidget);
-    expect(find.text('Looks back 7 days'), findsOneWidget);
-    expect(find.text('7 days (yours)'), findsOneWidget);
-    expect(find.text('Weight rose 1.29 kg'), findsOneWidget);
-    expect(find.text('Likely water'), findsOneWidget);
-    expect(find.text('6 of 7 days logged'), findsOneWidget);
-    expect(find.text('FROM 241 TO TODAY\'S 1,630'), findsOneWidget);
-    // No engine words, and the notes and formula are a layer down.
-    expect(find.textContaining('window'), findsNothing);
-    expect(find.text('Your numbers'.toUpperCase()), findsNothing);
-    expect(find.textContaining("Can't be trusted this week"), findsNothing);
-    await tester.scrollUntilVisible(
-      find.text("How it's worked out"),
-      300,
-      scrollable: find
-          .descendant(
-            of: find.byType(WorkingPanel),
-            matching: find.byType(Scrollable),
-          )
-          .first,
-    );
-    await tester.tap(find.text("How it's worked out"));
-    await tester.settle();
-    expect(find.textContaining("Can't be trusted this week"), findsOneWidget);
-    expect(find.textContaining('B_raw = 0.34 × 1,030'), findsOneWidget);
   });
 
   testWidgets(
@@ -398,8 +430,8 @@ void main() {
       await tester.tap(find.text('See what your coach suggests'));
       await tester.settle();
       expect(find.text('Days it looks back'), findsOneWidget);
-      expect(find.text('7 days → 21 days'), findsOneWidget);
-      expect(find.text("Today's figure: 1,630 → 1,880"), findsOneWidget);
+      expect(find.text('7 days → 28 days'), findsOneWidget);
+      expect(find.text("Today's figure: 1,902 → 1,998"), findsOneWidget);
       expect(
         find.text(
           'Two of the days it looks back over were logged only in part.',
@@ -412,14 +444,14 @@ void main() {
       await tester.settle();
       expect(find.text('PREVIEW'), findsOneWidget);
       expect(
-        find.text('7 days → 21 days · suggested by your coach'),
+        find.text('7 days → 28 days · suggested by your coach'),
         findsOneWidget,
       );
-      expect(find.text('Calories left today: 250 kcal more'), findsOneWidget);
+      expect(find.text('Calories left today: 96 kcal more'), findsOneWidget);
       expect(find.text('PAST DAYS, RECALCULATED'), findsOneWidget);
       final preview = backend.sentTo('POST /api/v1/calc-profiles/preview').last;
       expect((preview.body! as Map)['figure'], 'bmr.estimate');
-      expect((preview.body! as Map)['changes'], {'bmr.windowDays': 21});
+      expect((preview.body! as Map)['changes'], {'bmr.windowDays': 28});
       // Nothing is saved until Apply.
       expect(backend.sentTo('POST /api/v1/calc-profiles'), isEmpty);
 
@@ -436,7 +468,7 @@ void main() {
       await tester.tap(find.text('Apply'));
       await tester.settle();
       final saved = backend.sentTo('POST /api/v1/calc-profiles').single;
-      expect((saved.body! as Map)['changes'], {'bmr.windowDays': 21});
+      expect((saved.body! as Map)['changes'], {'bmr.windowDays': 28});
       expect(find.text('PREVIEW'), findsNothing);
     },
   );
@@ -454,7 +486,7 @@ void main() {
             body:
                 'It looks back only a week, so one jump moves it a lot.\n\n'
                 "> It can't tell water from fat.\n\n"
-                '{{preview:bmr.windowDays=21|Days it looks back|7}}',
+                '{{preview:bmr.windowDays=28|Days it looks back|7}}',
           ),
         ),
       ]);
@@ -465,14 +497,18 @@ void main() {
       await tester.tap(find.text('Ask about this figure'));
       await tester.settle();
       expect(find.text("What can't this figure tell me?"), findsOneWidget);
-      expect(find.textContaining('never made for you'), findsOneWidget);
+      // A change is the person's to make: previewed first, applied by them.
+      expect(
+        find.textContaining('nothing changes unless you apply it'),
+        findsOneWidget,
+      );
 
       await tester.tap(find.text('What would make it steadier?'));
       await tester.settle();
       final asked = backend.sentTo('POST /api/v1/stats/working/questions');
       expect(asked.single.options.data, {
         'figure': 'bmr.estimate',
-        'date': '2026-08-08',
+        'date': '2026-06-30',
         'question': 'What would make it steadier?',
         'followUpOf': null,
       });
@@ -482,12 +518,12 @@ void main() {
       );
       expect(find.text("It can't tell water from fat."), findsOneWidget);
 
-      await centre(tester, find.text('Preview: Days it looks back 21 days'));
-      await tester.tap(find.text('Preview: Days it looks back 21 days'));
+      await centre(tester, find.text('Preview: Days it looks back 28 days'));
+      await tester.tap(find.text('Preview: Days it looks back 28 days'));
       await tester.settle();
       expect(find.text('PREVIEW'), findsOneWidget);
       expect(
-        find.text('7 days → 21 days · suggested by your coach'),
+        find.text('7 days → 28 days · suggested by your coach'),
         findsOneWidget,
       );
       // Nothing is saved until Apply.
@@ -521,7 +557,7 @@ void main() {
       backend.sentTo('POST /api/v1/stats/working/suggestions/dismiss'),
       hasLength(1),
     );
-    expect(find.text('7 days → 21 days'), findsNothing);
+    expect(find.text('7 days → 28 days'), findsNothing);
   });
 
   testWidgets('Active burn shows what it is made of', (tester) async {

@@ -15,6 +15,7 @@ import 'bmr_working.dart';
 import 'figure_working.dart';
 import 'stats_format.dart';
 import 'working_ask.dart';
+import 'working_preview.dart';
 import 'working_suggestions.dart';
 
 /// Which figure to explain (FR-TRD-06), as `GET /stats/explain` takes it.
@@ -135,39 +136,42 @@ class WorkingPanel extends ConsumerWidget {
     AppLocalizations l10n,
     Explanation e,
   ) {
-    final pictures = e.bmr != null;
+    final bmr = e.bmr;
+    final pictures = bmr != null;
     return [
       Semantics(
         header: true,
         child: Text(e.label ?? '', style: TokenText.title),
       ),
       const SizedBox(height: TokenSpace.s4),
-      Text.rich(
-        TextSpan(
-          text: StatsFormat.inUnit(e.value, e.unit),
-          children: [
-            if (e.unit != null)
-              TextSpan(
-                text: ' ${pictures ? l10n.workingPerDay : e.unit}',
-                style: TokenText.caption.copyWith(color: TokenColors.textMuted),
-              ),
-          ],
+      if (pictures && e.value == null)
+        Text(l10n.workingNoFigure, style: TokenText.displayL)
+      else
+        Text.rich(
+          TextSpan(
+            text: StatsFormat.inUnit(e.value, e.unit),
+            children: [
+              if (e.unit != null)
+                TextSpan(
+                  text: ' ${pictures ? l10n.workingPerDay : e.unit}',
+                  style: TokenText.caption.copyWith(
+                    color: TokenColors.textMuted,
+                  ),
+                ),
+            ],
+          ),
+          style: TokenText.displayXL,
         ),
-        style: TokenText.displayXL,
-      ),
-      // Resting burn is shown as pictures (FR-TRD-06): the sum, what's driving
-      // it, how it got to today's figure and the last 4 weeks. Its notes and
-      // paragraph move into How it's worked out.
+      // Resting burn leads with the answer (FR-TRD-06): what it is, how sure
+      // it is, why in two lines and the one thing to do. Then its pictures:
+      // the equation it's solved from, the days and weigh-ins behind it, and
+      // how far they moved it. The lines of arithmetic are a tap away, and
+      // the coach's card comes after them: it's about the settings, which the
+      // full working lists.
       if (pictures) ...[
-        const SizedBox(height: TokenSpace.s4),
-        Text(
-          l10n.workingBmrLead,
-          style: TokenText.bodyS.copyWith(color: TokenColors.textMuted),
-        ),
-        const SizedBox(height: TokenSpace.s14),
+        const SizedBox(height: TokenSpace.s8),
         BmrWorkingView(explanation: e),
-        const SizedBox(height: TokenLayout.cardGap),
-        CoachSuggestionsCard(figure: e.figure ?? query.figure, date: e.date),
+        BmrPictures(explanation: e),
       ] else if (e.picture case final picture?) ...[
         // Every other figure as pictures too (FR-TRD-06): its equation and
         // its last four weeks; the paragraph moves into How it's worked out.
@@ -180,12 +184,12 @@ class WorkingPanel extends ConsumerWidget {
         ],
         for (final note in e.notes ?? const <String>[]) ...[
           const SizedBox(height: TokenSpace.s10),
-          _Note(note),
+          WorkingNote(note),
         ],
       ] else ...[
         for (final note in e.notes ?? const <String>[]) ...[
           const SizedBox(height: TokenSpace.s10),
-          _Note(note),
+          WorkingNote(note),
         ],
         // In layers (app review, recommendation 16): one plain sentence, then
         // the numbers that went in, then how it's worked out for anyone who
@@ -197,7 +201,8 @@ class WorkingPanel extends ConsumerWidget {
       // sources or meals, and which counted. Their numbers stay a layer down.
       if ((e.parts ?? const []).isNotEmpty) ...[
         const SizedBox(height: TokenSpace.s20),
-        SectionLabel(l10n.workingBreakdown),
+        // Resting burn's parts are how much of today's has gone by.
+        SectionLabel(pictures ? l10n.workingTodaySoFar : l10n.workingBreakdown),
         const SizedBox(height: TokenSpace.s4),
         for (final part in e.parts!) _PartRow(part: part, l10n: l10n),
       ] else if (!pictures && (e.steps ?? const []).isNotEmpty) ...[
@@ -208,40 +213,69 @@ class WorkingPanel extends ConsumerWidget {
           _Row(
             leading: '',
             title: step.label ?? '',
-            trailing: step.value == null
-                ? StatsFormat.missing
-                : '${StatsFormat.twoDp(step.value)}${step.unit == null ? '' : ' ${step.unit}'}',
+            trailing: _stepValue(step.value, step.unit),
           ),
       ],
       const SizedBox(height: TokenSpace.s12),
-      Theme(
-        data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
-        child: ExpansionTile(
-          key: const ValueKey('workingHow'),
-          tilePadding: EdgeInsets.zero,
-          childrenPadding: EdgeInsets.zero,
-          expandedCrossAxisAlignment: CrossAxisAlignment.start,
-          title: Text(l10n.workingHow, style: TokenText.bodyS),
-          trailing: const Icon(
-            LucideIcons.chevronDown,
-            size: 18,
-            color: TokenColors.textMuted,
-          ),
-          children: [
-            if (pictures)
-              for (final note in e.notes ?? const <String>[]) ...[
+      _WorkingTile(
+        title: pictures ? l10n.workingFull : l10n.workingHow,
+        children: [
+          if (bmr != null) ...[
+            // What's already said, under the figure or with the picture of
+            // the days, isn't said again.
+            for (final note in e.notes ?? const <String>[])
+              if (!(bmr.notes ?? const <String>[]).contains(note) &&
+                  !(bmr.dayNotes ?? const <String>[]).contains(note)) ...[
                 const SizedBox(height: TokenSpace.s10),
-                _Note(note),
+                WorkingNote(note),
               ],
-            if (pictures || e.picture != null) ...[
-              const SizedBox(height: TokenSpace.s14),
-              Text(e.summary ?? '', style: TokenText.bodyS),
-            ],
-            ..._details(l10n, e),
+          ] else if (e.picture != null) ...[
+            const SizedBox(height: TokenSpace.s14),
+            Text(e.summary ?? '', style: TokenText.bodyS),
           ],
-        ),
+          ..._details(l10n, e),
+        ],
       ),
+      // Suggestions are about a figure's settings, so only once there's one.
+      if (pictures && e.value != null) ...[
+        const SizedBox(height: TokenSpace.s8),
+        CoachSuggestionsCard(figure: e.figure ?? query.figure, date: e.date),
+      ],
     ];
+  }
+
+  static final _share = NumberFormat('#,##0.###', 'en_AU');
+
+  /// A number in the working, as the lines above it show it: whole kcal, and
+  /// anything else without places it doesn't need.
+  static String _stepValue(num? value, String? unit) {
+    if (value == null) return StatsFormat.missing;
+    // A share reads as it does in the lines above it: 3.5%.
+    if (unit == '%') return '${_share.format(value)}%';
+    final text = unit == 'kcal'
+        ? StatsFormat.whole(value)
+        : StatsFormat.tidy(value);
+    return unit == null ? text : '$text $unit';
+  }
+
+  /// The days behind the figure, one row each. A run of days with nothing on
+  /// them is one row, so weeks away don't fill the list.
+  static List<Widget> _dayRows(AppLocalizations l10n, List<InputDay> days) {
+    const foldFrom = 3;
+    final rows = <Widget>[];
+    for (var i = 0; i < days.length; i++) {
+      var end = i;
+      while (end < days.length && _DayRow.nothingOn(days[end])) {
+        end++;
+      }
+      if (end - i >= foldFrom) {
+        rows.add(_DayRunRow(from: days[i], to: days[end - 1], l10n: l10n));
+        i = end - 1;
+      } else {
+        rows.add(_DayRow(day: days[i], l10n: l10n));
+      }
+    }
+    return rows;
   }
 
   /// How the figure is worked out: the formula with the user's numbers, the
@@ -259,6 +293,11 @@ class WorkingPanel extends ConsumerWidget {
         SectionLabel(l10n.workingWithYourNumbers),
         const SizedBox(height: TokenSpace.s8),
         _Code(e.worked ?? ''),
+        const SizedBox(height: TokenSpace.s8),
+        Text(
+          l10n.workingRounded,
+          style: TokenText.caption.copyWith(color: TokenColors.textMuted),
+        ),
       ],
       const SizedBox(height: TokenSpace.s20),
       SectionLabel(l10n.workingWindow),
@@ -272,14 +311,21 @@ class WorkingPanel extends ConsumerWidget {
           ),
           style: TokenText.bodyS,
         ),
-      const SizedBox(height: TokenSpace.s4),
-      Text(
-        l10n.workingCoverage(StatsFormat.percent(e.coverage), e.daysUsed ?? 0),
-        style: TokenText.bodyS.copyWith(color: TokenColors.textMuted),
-      ),
-      if (e.provenanceMix case final Mix mix) ...[
-        const SizedBox(height: TokenSpace.s8),
-        ProvenanceBar(mix: mix),
+      // Resting burn's picture of its days says how many counted, so it isn't
+      // said again here.
+      if (e.bmr == null) ...[
+        const SizedBox(height: TokenSpace.s4),
+        Text(
+          l10n.workingCoverage(
+            StatsFormat.percent(e.coverage),
+            e.daysUsed ?? 0,
+          ),
+          style: TokenText.bodyS.copyWith(color: TokenColors.textMuted),
+        ),
+        if (e.provenanceMix case final Mix mix) ...[
+          const SizedBox(height: TokenSpace.s8),
+          ProvenanceBar(mix: mix),
+        ],
       ],
       if ((e.steps ?? const []).isNotEmpty) ...[
         const SizedBox(height: TokenSpace.s20),
@@ -289,16 +335,17 @@ class WorkingPanel extends ConsumerWidget {
           _Row(
             leading: step.symbol ?? '',
             title: step.label ?? '',
-            trailing: step.value == null
-                ? StatsFormat.missing
-                : '${StatsFormat.twoDp(step.value)}${step.unit == null ? '' : ' ${step.unit}'}',
+            trailing: _stepValue(step.value, step.unit),
           ),
       ],
       if ((e.inputs ?? const []).isNotEmpty) ...[
         const SizedBox(height: TokenSpace.s20),
-        SectionLabel(l10n.workingDays),
+        // Resting burn's rows say whether each day counts, not where it's from.
+        SectionLabel(
+          e.bmr == null ? l10n.workingDays : l10n.workingDaysOneByOne,
+        ),
         const SizedBox(height: TokenSpace.s4),
-        for (final day in e.inputs!) _DayRow(day: day, l10n: l10n),
+        ..._dayRows(l10n, e.inputs!),
       ],
       if ((e.settings ?? const []).isNotEmpty) ...[
         const SizedBox(height: TokenSpace.s20),
@@ -307,11 +354,11 @@ class WorkingPanel extends ConsumerWidget {
         for (final setting in e.settings!)
           _Row(
             leading: '',
-            title: setting.key ?? '',
+            // In plain words, as the coach and its suggestions name it.
+            title: setting.name ?? setting.key ?? '',
             subtitle: setting.description,
-            trailing: setting.value == null
-                ? l10n.workingNotSet
-                : '${setting.value}',
+            // In plain words too: days, a percentage, on or off.
+            trailing: settingValueText(l10n, setting.key ?? '', setting.value),
           ),
       ],
       const SizedBox(height: TokenSpace.s16),
@@ -320,6 +367,49 @@ class WorkingPanel extends ConsumerWidget {
         style: TokenText.caption.copyWith(color: TokenColors.textMuted),
       ),
     ];
+  }
+}
+
+/// The row that opens the working behind a figure. Its chevron turns over
+/// while it's open, so it never points down at what's already showing.
+class _WorkingTile extends StatefulWidget {
+  const _WorkingTile({required this.title, required this.children});
+
+  final String title;
+  final List<Widget> children;
+
+  @override
+  State<_WorkingTile> createState() => _WorkingTileState();
+}
+
+class _WorkingTileState extends State<_WorkingTile> {
+  bool _open = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return Theme(
+      data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+      child: ExpansionTile(
+        key: const ValueKey('workingHow'),
+        tilePadding: EdgeInsets.zero,
+        childrenPadding: EdgeInsets.zero,
+        expandedCrossAxisAlignment: CrossAxisAlignment.start,
+        onExpansionChanged: (open) => setState(() => _open = open),
+        title: Text(widget.title, style: TokenText.bodyS),
+        trailing: AnimatedRotation(
+          turns: _open ? 0.5 : 0,
+          duration: MediaQuery.of(context).disableAnimations
+              ? Duration.zero
+              : TokenMotion.fast,
+          child: const Icon(
+            LucideIcons.chevronDown,
+            size: 18,
+            color: TokenColors.textMuted,
+          ),
+        ),
+        children: widget.children,
+      ),
+    );
   }
 }
 
@@ -380,43 +470,6 @@ class ProvenanceBar extends StatelessWidget {
   }
 }
 
-class _Note extends StatelessWidget {
-  const _Note(this.text);
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    final warning =
-        text.startsWith('Low confidence') ||
-        text.startsWith("Can't be trusted");
-    return Container(
-      padding: const EdgeInsets.all(TokenSpace.s12),
-      decoration: BoxDecoration(
-        color: TokenColors.surfacePill,
-        borderRadius: BorderRadius.circular(TokenRadius.tile),
-        border: Border.all(
-          color: warning ? TokenColors.statusWarning : TokenColors.borderGlass,
-        ),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(
-            warning ? LucideIcons.triangleAlert : LucideIcons.info,
-            size: 18,
-            color: warning
-                ? TokenColors.statusWarning
-                : TokenColors.accentLight,
-          ),
-          const SizedBox(width: TokenSpace.s10),
-          Expanded(child: Text(text, style: TokenText.bodyS)),
-        ],
-      ),
-    );
-  }
-}
-
 class _Code extends StatelessWidget {
   const _Code(this.text);
 
@@ -432,12 +485,20 @@ class _Code extends StatelessWidget {
         borderRadius: BorderRadius.circular(TokenRadius.tile),
         border: Border.all(color: TokenColors.borderGlass),
       ),
-      child: SelectableText(
-        text,
-        style: TokenText.bodyS.copyWith(
-          fontFeatures: const [FontFeature.tabularFigures()],
-          height: 1.6,
-        ),
+      // One paragraph for each line of working, so a line that wraps on a
+      // narrow screen still reads as one line.
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          for (final (i, line) in text.split('\n').indexed) ...[
+            if (i > 0) const SizedBox(height: TokenSpace.s8),
+            // A line of working is read, not lined up in columns.
+            SelectableText(
+              line,
+              style: workingProse(TokenText.bodyS.copyWith(height: 1.4)),
+            ),
+          ],
+        ],
       ),
     );
   }
@@ -475,12 +536,13 @@ class _Row extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(title, style: TokenText.bodyS),
+                // Words are read, not lined up in columns as the value is.
+                Text(title, style: workingProse(TokenText.bodyS)),
                 if (subtitle != null && subtitle!.isNotEmpty)
                   Text(
                     subtitle!,
-                    style: TokenText.caption.copyWith(
-                      color: TokenColors.textMuted,
+                    style: workingProse(
+                      TokenText.caption.copyWith(color: TokenColors.textMuted),
                     ),
                   ),
               ],
@@ -585,11 +647,69 @@ class _PartRow extends StatelessWidget {
   }
 }
 
+/// A run of days with nothing logged on any of them, as one row.
+class _DayRunRow extends StatelessWidget {
+  const _DayRunRow({required this.from, required this.to, required this.l10n});
+
+  final InputDay from;
+  final InputDay to;
+  final AppLocalizations l10n;
+
+  @override
+  Widget build(BuildContext context) {
+    final dates = DateFormat('d MMM', 'en_AU');
+    final first = ApiDate.parse(from.date!);
+    final last = ApiDate.parse(to.date!);
+    final range = l10n.workingDayRun(dates.format(first), dates.format(last));
+    final days = l10n.workingNDays(last.difference(first).inDays + 1);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: TokenSpace.s4),
+      child: Row(
+        children: [
+          const Icon(
+            LucideIcons.circleDashed,
+            size: 16,
+            color: TokenColors.textMuted,
+          ),
+          const SizedBox(width: TokenSpace.s8),
+          Expanded(
+            child: Text.rich(
+              TextSpan(
+                text: range,
+                children: [
+                  TextSpan(
+                    text: ' · $days · ${l10n.workingDayNothing}',
+                    style: TokenText.caption.copyWith(
+                      color: TokenColors.textMuted,
+                    ),
+                  ),
+                ],
+              ),
+              style: TokenText.bodyS,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _DayRow extends StatelessWidget {
   const _DayRow({required this.day, required this.l10n});
 
   final InputDay day;
   final AppLocalizations l10n;
+
+  static const double _iconSize = 16;
+
+  /// Whether nothing was logged on the day at all: no food, no activity, no
+  /// weigh-in, and no value of its own.
+  static bool nothingOn(InputDay day) =>
+      day.intake == null &&
+      day.active == null &&
+      day.weighIn == null &&
+      day.value == null &&
+      !(day.counted ?? false);
 
   @override
   Widget build(BuildContext context) {
@@ -614,16 +734,34 @@ class _DayRow extends StatelessWidget {
       excludeSemantics: true,
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: TokenSpace.s4),
-        child: Row(
+        // The day and what it is to the figure on one line, and what was
+        // logged on it under that, so neither wraps on a narrow phone.
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(
-              counted ? LucideIcons.circleCheck : LucideIcons.circleDashed,
-              size: 16,
-              color: counted ? TokenColors.accentLight : TokenColors.textMuted,
+            Row(
+              children: [
+                Icon(
+                  counted ? LucideIcons.circleCheck : LucideIcons.circleDashed,
+                  size: _iconSize,
+                  color: counted
+                      ? TokenColors.accentLight
+                      : TokenColors.textMuted,
+                ),
+                const SizedBox(width: TokenSpace.s8),
+                Expanded(child: Text(date, style: TokenText.bodyS)),
+                // A day with nothing on it says so on the line below.
+                if (parts.isNotEmpty)
+                  Text(
+                    day.source ?? '',
+                    style: TokenText.caption.copyWith(
+                      color: TokenColors.textMuted,
+                    ),
+                  ),
+              ],
             ),
-            const SizedBox(width: TokenSpace.s8),
-            SizedBox(width: 88, child: Text(date, style: TokenText.bodyS)),
-            Expanded(
+            Padding(
+              padding: const EdgeInsets.only(left: _iconSize + TokenSpace.s8),
               child: Text(
                 parts.isEmpty ? l10n.workingDayNothing : parts.join(' · '),
                 style: TokenText.caption.copyWith(
@@ -632,10 +770,6 @@ class _DayRow extends StatelessWidget {
                       : TokenColors.textMuted,
                 ),
               ),
-            ),
-            Text(
-              day.source ?? '',
-              style: TokenText.caption.copyWith(color: TokenColors.textMuted),
             ),
           ],
         ),

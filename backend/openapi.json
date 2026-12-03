@@ -2441,6 +2441,76 @@
         },
         "type": "object"
       },
+      "BmrDay": {
+        "properties": {
+          "date": {
+            "format": "date",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "LOGGED",
+              "FILLED_LATER",
+              "NOT_LOGGED",
+              "LEFT_OUT",
+              "OPEN"
+            ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "BmrEquation": {
+        "properties": {
+          "active": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "caption": {
+            "type": "string"
+          },
+          "eaten": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "heading": {
+            "type": "string"
+          },
+          "known": {
+            "type": "boolean"
+          },
+          "resting": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "restingLabel": {
+            "type": "string"
+          },
+          "weightChange": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "weightLine": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
       "BmrHistoryDay": {
         "properties": {
           "date": {
@@ -2457,14 +2527,7 @@
           "held": {
             "type": "boolean"
           },
-          "observed": {
-            "format": "double",
-            "type": [
-              "number",
-              "null"
-            ]
-          },
-          "raw": {
+          "plusMinus": {
             "format": "double",
             "type": [
               "number",
@@ -2474,8 +2537,35 @@
         },
         "type": "object"
       },
+      "BmrLineSegment": {
+        "properties": {
+          "end": {
+            "format": "double",
+            "type": "number"
+          },
+          "from": {
+            "format": "date",
+            "type": "string"
+          },
+          "start": {
+            "format": "double",
+            "type": "number"
+          },
+          "to": {
+            "format": "date",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "BmrLookBack": {
         "properties": {
+          "confidenceLabel": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "days": {
             "format": "int32",
             "type": "integer"
@@ -2487,7 +2577,7 @@
               "null"
             ]
           },
-          "stored": {
+          "plusMinus": {
             "format": "double",
             "type": [
               "number",
@@ -2501,14 +2591,62 @@
               "null"
             ]
           },
+          "sumPlusMinus": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
           "yours": {
             "type": "boolean"
           }
         },
         "type": "object"
       },
+      "BmrScaleRow": {
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "plusMinus": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "role": {
+            "enum": [
+              "BEFORE",
+              "DAYS",
+              "HELD",
+              "MIXED",
+              "FIGURE"
+            ],
+            "type": "string"
+          },
+          "value": {
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "type": "object"
+      },
       "BmrView": {
         "properties": {
+          "confidence": {
+            "enum": [
+              "STARTING",
+              "EARLY",
+              "FIRM",
+              null
+            ],
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "coverage": {
             "format": "double",
             "type": "number"
@@ -2518,6 +2656,19 @@
           },
           "lowConfidence": {
             "type": "boolean"
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "plusMinus": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
           },
           "startingEstimate": {
             "format": "double",
@@ -2536,8 +2687,24 @@
         },
         "type": "object"
       },
+      "BmrWeighIn": {
+        "properties": {
+          "date": {
+            "format": "date",
+            "type": "string"
+          },
+          "kg": {
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "type": "object"
+      },
       "BmrWorking": {
         "properties": {
+          "about": {
+            "type": "string"
+          },
           "bandHigh": {
             "format": "double",
             "type": [
@@ -2552,18 +2719,65 @@
               "null"
             ]
           },
-          "coverage": {
-            "format": "double",
-            "type": "number"
-          },
-          "estimate": {
-            "format": "double",
+          "confidence": {
+            "enum": [
+              "STARTING",
+              "EARLY",
+              "FIRM",
+              null
+            ],
             "type": [
-              "number",
+              "string",
               "null"
             ]
           },
+          "confidenceLabel": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "dayNotes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "days": {
+            "items": {
+              "$ref": "#/components/schemas/BmrDay"
+            },
+            "type": "array"
+          },
+          "daysLogged": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "daysTitle": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "equation": {
+            "$ref": "#/components/schemas/BmrEquation"
+          },
+          "flag": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "fromWeighIns": {
+            "type": "boolean"
+          },
           "gap": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "giveOrTakeNote": {
             "type": [
               "string",
               "null"
@@ -2578,10 +2792,15 @@
             },
             "type": "array"
           },
-          "impliedBalance": {
-            "format": "double",
+          "historyNote": {
             "type": [
-              "number",
+              "string",
+              "null"
+            ]
+          },
+          "historyTitle": {
+            "type": [
+              "string",
               "null"
             ]
           },
@@ -2589,9 +2808,12 @@
             "format": "int32",
             "type": "integer"
           },
-          "lambda": {
-            "format": "double",
-            "type": "number"
+          "lastChecked": {
+            "format": "date",
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "lookBack": {
             "items": {
@@ -2599,39 +2821,46 @@
             },
             "type": "array"
           },
-          "meanActive": {
-            "format": "double",
+          "method": {
+            "type": "string"
+          },
+          "movedNote": {
             "type": [
-              "number",
+              "string",
               "null"
             ]
           },
-          "meanIntake": {
-            "format": "double",
+          "next": {
+            "type": "string"
+          },
+          "notes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "periodDays": {
+            "format": "int32",
             "type": [
-              "number",
+              "integer",
               "null"
             ]
           },
-          "minCoverage": {
-            "format": "double",
-            "type": "number"
-          },
-          "observed": {
-            "format": "double",
+          "periodFrom": {
+            "format": "date",
             "type": [
-              "number",
+              "string",
               "null"
             ]
           },
-          "observedUsed": {
-            "format": "double",
+          "periodTo": {
+            "format": "date",
             "type": [
-              "number",
+              "string",
               "null"
             ]
           },
-          "previous": {
+          "plusMinus": {
             "format": "double",
             "type": [
               "number",
@@ -2648,51 +2877,75 @@
           "priorFromProfile": {
             "type": "boolean"
           },
-          "raw": {
-            "format": "double",
-            "type": [
-              "number",
-              "null"
-            ]
+          "scale": {
+            "items": {
+              "$ref": "#/components/schemas/BmrScaleRow"
+            },
+            "type": "array"
           },
-          "smoothingBeta": {
-            "format": "double",
-            "type": "number"
+          "segments": {
+            "items": {
+              "$ref": "#/components/schemas/BmrLineSegment"
+            },
+            "type": "array"
           },
-          "trendChange": {
-            "format": "double",
-            "type": [
-              "number",
-              "null"
-            ]
+          "trendOff": {
+            "type": "boolean"
           },
-          "trendEnd": {
-            "format": "double",
-            "type": [
-              "number",
-              "null"
-            ]
+          "weighInToCheck": {
+            "$ref": "#/components/schemas/BmrWeighIn",
+            "type": "null"
           },
-          "trendFrom": {
-            "format": "date",
+          "weighIns": {
+            "items": {
+              "$ref": "#/components/schemas/BmrWeighIn"
+            },
+            "type": "array"
+          },
+          "weighInsApart": {
+            "items": {
+              "$ref": "#/components/schemas/BmrWeighIn"
+            },
+            "type": "array"
+          },
+          "weighInsLeftOut": {
+            "items": {
+              "$ref": "#/components/schemas/BmrWeighIn"
+            },
+            "type": "array"
+          },
+          "weighInsNote": {
             "type": [
               "string",
               "null"
             ]
           },
-          "trendSpanDays": {
-            "format": "int32",
-            "type": [
-              "integer",
-              "null"
-            ]
-          },
-          "trendStart": {
+          "weightChange": {
             "format": "double",
             "type": [
               "number",
               "null"
             ]
+          },
+          "weightEnd": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "weightStart": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "why": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
           }
         },
         "type": "object"
@@ -3778,6 +4031,18 @@
               "null"
             ]
           },
+          "bmrConfidence": {
+            "enum": [
+              "STARTING",
+              "EARLY",
+              "FIRM",
+              null
+            ],
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "bmrLeaningOnPrior": {
             "type": "boolean"
           },
@@ -3893,6 +4158,12 @@
             "format": "double",
             "type": [
               "number",
+              "null"
+            ]
+          },
+          "bmrNote": {
+            "type": [
+              "string",
               "null"
             ]
           },
@@ -16105,6 +16376,9 @@
             "type": "string"
           },
           "key": {
+            "type": "string"
+          },
+          "name": {
             "type": "string"
           },
           "value": {}

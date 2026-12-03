@@ -28,7 +28,9 @@ void main() {
     expect(find.text('89.7 cm', findRichText: true), findsOneWidget);
     expect(find.textContaining('Food logged on 71% of days'), findsOneWidget);
     expect(find.textContaining('◆ filled in later'), findsOneWidget);
-    expect(find.text('Leaning on your starting estimate'), findsOneWidget);
+    // The few words under resting burn are the server's, the same as on its
+    // Show the working sheet.
+    expect(find.text('Rough estimate'), findsOneWidget);
   });
 
   testWidgets('the chart starts with weight, and every line can be toggled', (

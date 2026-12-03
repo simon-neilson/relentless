@@ -426,9 +426,9 @@ export function EnergyCard({ day, share, holding }: EnergyProps) {
   const bmrSoFar = fullBmr == null ? null : fullBmr * share;
   const fraction = intake == null || out == null || out <= 0 ? 0 : intake / out;
 
-  let bmrNote: string | null = null;
-  if (bmr?.lowConfidence) bmrNote = 'Low confidence';
-  else if (bmr?.leaningOnPrior) bmrNote = 'Leaning on your starting estimate';
+  // The few words its working says beside the figure (SPEC §5.3). The server writes them, so Today
+  // and the working never differ.
+  let bmrNote: string | null = bmr?.note ?? null;
   if (share < 1 && fullBmr != null) {
     const ofDay = `so far, of ${whole(fullBmr)} today`;
     bmrNote = bmrNote ? `${ofDay} · ${bmrNote}` : ofDay;

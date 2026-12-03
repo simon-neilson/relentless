@@ -1,11 +1,9 @@
 package app.relentless.stats;
 
 import app.relentless.common.db.RowLevelSecurity;
-import app.relentless.engine.BmrPoint;
 import app.relentless.engine.DayInput;
 import app.relentless.engine.DayResult;
 import app.relentless.engine.EngineParams;
-import app.relentless.engine.Prior;
 import app.relentless.engine.Provenance;
 import app.relentless.engine.ProvenanceMix;
 import app.relentless.engine.Reading;
@@ -19,6 +17,7 @@ import app.relentless.stats.StatsApi.WindowView;
 import app.relentless.stats.source.DailyValue;
 import app.relentless.stats.source.DayItems;
 import app.relentless.stats.source.DayRecord;
+import app.relentless.stats.working.CalculationCards;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -32,23 +31,10 @@ import org.springframework.transaction.annotation.Transactional;
 /**
  * Show the working (FR-TRD-06): for any calculated figure, the formula with the actual numbers, the
  * window and how much data was behind it, the days and sources that went in, the settings applied
- * and a plain-English explanation. For Estimated BMR it also says when the estimate is leaning on the
- * starting estimate because data was sparse.
+ * and a plain-English explanation. Resting burn's is written by {@link RestingBurnExplainer}.
  */
 @Service
 public class Explainer {
-
-    /** The numbers of days resting burn's working compares looking back, beside the user's own. */
-    private static final List<Integer> LOOK_BACK = List.of(7, 14, 21, 28);
-
-    /** Days of resting burn's history its working draws. */
-    private static final int HISTORY_DAYS = 28;
-
-    /**
-     * A daily balance from the weight change at least this big (about 0.45 kg a week) is fast enough
-     * to name as the likely cause when the observed value is out of range.
-     */
-    private static final double FAST_CHANGE_KCAL = 500;
 
     /** The figures with their own working; any other metric is explained as an aggregate. */
     public static final List<String> FIGURES = List.of(
@@ -60,29 +46,13 @@ public class Explainer {
             "weight.trend",
             "aggregate");
 
-    private static final List<String> BMR_SETTINGS = List.of(
-            "bmr.method",
-            "bmr.windowDays",
-            "bmr.kcalPerKg",
-            "bmr.minCoverage",
-            "bmr.weightEstimated",
-            "bmr.weightReconstructed",
-            "bmr.smoothingBeta",
-            "bmr.startKcal",
-            "bmr.priorFactor",
-            "bmr.bandLow",
-            "bmr.bandHigh",
-            "bmr.holdToBand",
-            "trend.method",
-            "activity.activeKcalSource",
-            "activity.kcalPerStepPerKg",
-            "activity.kcalPerKmPerKg");
-
     private final RowLevelSecurity rowLevelSecurity;
     private final SnapshotLoader loader;
     private final EngineSettings engineSettings;
     private final StatsService stats;
     private final Metrics metrics;
+    private final RestingBurnExplainer restingBurn;
+    private final CalculationCards cards;
     private final Clock clock;
 
     Explainer(
@@ -91,12 +61,16 @@ public class Explainer {
             EngineSettings engineSettings,
             StatsService stats,
             Metrics metrics,
+            RestingBurnExplainer restingBurn,
+            CalculationCards cards,
             Clock clock) {
         this.rowLevelSecurity = rowLevelSecurity;
         this.loader = loader;
         this.engineSettings = engineSettings;
         this.stats = stats;
         this.metrics = metrics;
+        this.restingBurn = restingBurn;
+        this.cards = cards;
         this.clock = clock;
     }
 
@@ -118,7 +92,7 @@ public class Explainer {
             if (metric == null || window == null || aggregation == null) {
                 throw new InvalidWindowException("aggregate needs metric, window and aggregation");
             }
-            return aggregate(snapshot, metric, Window.parse(window), Aggregation.parse(aggregation));
+            return named(aggregate(snapshot, metric, Window.parse(window), Aggregation.parse(aggregation)));
         }
         return explain(userId, snapshot, figure, day, descriptions, true);
     }
@@ -141,7 +115,7 @@ public class Explainer {
             Map<String, String> descriptions,
             boolean withLookBack) {
         Explanation e = switch (figure) {
-            case "bmr.estimate", "bmr.raw" -> bmr(userId, snapshot, day, descriptions, withLookBack);
+            case "bmr.estimate", "bmr.raw" -> restingBurn.explain(userId, snapshot, day, descriptions, withLookBack);
             case "energy.balance" -> balance(snapshot, day, descriptions);
             case "energy.balanceSmoothed" -> smoothed(snapshot, day, descriptions);
             case "energy.active" -> active(snapshot, day, descriptions);
@@ -158,330 +132,29 @@ public class Explainer {
             }
         };
         ExplainApi.FigurePicture picture = WorkingPictures.of(metrics, snapshot, e);
-        return picture == null ? e : e.withPicture(picture);
+        return named(picture == null ? e : e.withPicture(picture));
     }
 
-    private Explanation bmr(
-            UUID userId, Snapshot snapshot, LocalDate day, Map<String, String> descriptions, boolean withLookBack) {
-        DayResult result = snapshot.timeline().on(day);
-        EngineParams p = snapshot.params();
-        if (result == null) {
-            return empty(
-                    snapshot,
-                    "bmr.estimate",
-                    "Resting burn",
-                    day,
-                    "kcal",
-                    descriptions,
-                    BMR_SETTINGS,
-                    "There's no data yet, so there's no resting burn yet. It starts from your first logged day or weigh-in.");
-        }
-        BmrPoint b = result.bmr();
-        Prior prior = b.prior();
-        String formula = String.join(
-                "\n",
-                "coverage = Σ w(day) ÷ N",
-                "B_obs = Ī − Ā − ρ × ΔT ÷ days",
-                "B_used = B_obs, held to the plausible range",
-                "λ = min(1, coverage ÷ minCoverage)",
-                "B_raw = λ × B_used + (1 − λ) × prior",
-                "B = B(yesterday) + β × (B_raw − B(yesterday))");
-        List<String> worked = new ArrayList<>();
-        worked.add("coverage = " + Fmt.number(b.weightSum(), 1) + " ÷ " + b.windowDays() + " = "
-                + Fmt.percent(b.coverage()));
-        if (b.observed() != null) {
-            worked.add("B_obs = " + Fmt.kcal(b.meanIntake()) + " − " + Fmt.kcal(b.meanActive()) + " − "
-                    + Fmt.number((double) p.bmrKcalPerKg(), 0) + " × " + Fmt.signed(b.trendChange(), 2) + " ÷ "
-                    + b.trendSpanDays() + " = " + Fmt.kcal(b.observed()));
-            worked.add("B_used = " + Fmt.kcal(b.observedUsed())
-                    + (b.held() ? " (held to " + Fmt.kcal(b.bandLow()) + "–" + Fmt.kcal(b.bandHigh()) + ")" : ""));
-        } else {
-            worked.add("B_obs: none (" + gapText(b.gap()) + ")");
-        }
-        worked.add("λ = " + Fmt.number(b.lambda(), 2));
-        if (prior != null && b.observed() != null) {
-            worked.add("B_raw = " + Fmt.number(b.lambda(), 2) + " × " + Fmt.kcal(b.observedUsed()) + " + "
-                    + Fmt.number(1 - b.lambda(), 2) + " × " + Fmt.kcal(prior.kcal()) + " = " + Fmt.kcal(b.raw()));
-        } else {
-            worked.add("B_raw = " + Fmt.kcal(b.raw()));
-        }
-        if (b.previous() != null && b.raw() != null) {
-            worked.add("B = " + Fmt.kcal(b.previous()) + " + " + Fmt.number(p.bmrSmoothingBeta(), 2) + " × ("
-                    + Fmt.kcal(b.raw()) + " − " + Fmt.kcal(b.previous()) + ") = " + Fmt.kcal(b.estimate()));
-        } else {
-            worked.add("B = " + Fmt.kcal(b.estimate()));
-        }
-
-        List<Step> steps = List.of(
-                new Step("N", "Window", (double) b.windowDays(), "days"),
-                new Step("Σw", "Days counted, weighted by provenance", r(b.weightSum()), "days"),
-                new Step("coverage", "Coverage", r(b.coverage()), null),
-                new Step("Ī", "Average intake", r(b.meanIntake()), "kcal"),
-                new Step("Ā", "Average activity", r(b.meanActive()), "kcal"),
-                new Step("ΔT", "Change in trend weight", r(b.trendChange()), "kg"),
-                new Step(
-                        "days",
-                        "Days the change covers",
-                        b.trendSpanDays() == null ? null : b.trendSpanDays().doubleValue(),
-                        "days"),
-                new Step("ρ", "Energy per kg", (double) p.bmrKcalPerKg(), "kcal/kg"),
-                new Step("ρΔT÷days", "Implied daily balance", r(b.impliedBalance()), "kcal"),
-                new Step("B_obs", "Observed", r(b.observed()), "kcal"),
-                new Step("B_used", "Observed, as counted", r(b.observedUsed()), "kcal"),
-                new Step("prior", priorLabel(prior), prior == null ? null : r(prior.kcal()), "kcal"),
-                new Step("λ", "Share given to the observed value", r(b.lambda()), null),
-                new Step("B_raw", "Today's raw estimate", r(b.raw()), "kcal"),
-                new Step("β", "Smoothing", p.bmrSmoothingBeta(), null),
-                new Step("B(yesterday)", "Yesterday's estimate", r(b.previous()), "kcal"),
-                new Step("B", "Resting burn", r(b.estimate()), "kcal"));
-
-        List<InputDay> inputs = new ArrayList<>();
-        for (LocalDate d = b.windowFrom(); !d.isAfter(day); d = d.plusDays(1)) {
-            DayInput input = snapshot.inputs().get(d);
-            DayResult dayResult = snapshot.timeline().on(d);
-            double w = input == null ? 0 : input.weight(p);
-            inputs.add(new InputDay(
-                    d,
-                    snapshot.status(d),
-                    null,
-                    input == null ? null : r(input.intake()),
-                    input == null ? null : r(input.activeKcal(p)),
-                    dayResult == null ? null : dayResult.weighIn(),
-                    dayResult == null ? null : r(dayResult.trendWeight()),
-                    r(w),
-                    w > 0,
-                    input == null
-                            ? "nothing logged"
-                            : input.intake() == null ? "no food logged" : source(input.dayMix())));
-        }
-
-        List<String> notes = new ArrayList<>();
-        if (b.leaningOnPrior()) {
-            notes.add("Mixed with your starting figure: only " + Fmt.percent(b.coverage()) + " of the last "
-                    + b.windowDays() + " days are logged, under the " + Fmt.percent(p.bmrMinCoverage())
-                    + " it needs to trust this week's sum fully, so " + Fmt.percent(1 - b.lambda())
-                    + " comes from your starting figure of " + Fmt.kcal(prior.kcal()) + " kcal.");
-        }
-        if (b.held()) {
-            notes.add(heldNote(b));
-        } else if (b.lowConfidence()) {
-            notes.add(
-                    "Can't be trusted: " + Fmt.kcal(b.estimate()) + " kcal is "
-                            + (b.plausibility() == BmrPoint.Plausibility.BELOW_BAND ? "below" : "above")
-                            + " the expected range of " + Fmt.kcal(b.bandLow()) + "–" + Fmt.kcal(b.bandHigh())
-                            + " kcal around your starting figure. It's flagged, not corrected: check for days logged only in part, or activity counted twice.");
-        }
-        if (b.gap() != BmrPoint.Gap.NONE) {
-            notes.add("No sum this week: " + gapText(b.gap()) + ".");
-        }
-        if (prior == null) {
-            notes.add(
-                    "There's no starting figure: set one in Calculations (bmr.startKcal), or add your date of birth, sex and height to your profile.");
-        }
-
-        String summary = bmrSummary(b, prior, p, day);
-        List<ExplainApi.BreakdownPart> parts = new ArrayList<>();
-        double share = share(snapshot, result, day);
-        if (share < 1 && b.estimate() != null) {
-            // Today's card shows the resting burn so far (FR-TRD-08): it builds up evenly through the day.
-            parts.add(new ExplainApi.BreakdownPart(
-                    "Burnt so far",
-                    Fmt.percent(share) + " of the day has gone",
-                    r(b.estimate() * share),
-                    "kcal",
-                    0,
-                    null));
-            parts.add(new ExplainApi.BreakdownPart(
-                    "Still to come today", null, r(b.estimate() * (1 - share)), "kcal", 0, null));
-            parts.add(new ExplainApi.BreakdownPart(
-                    "Whole day", "Your resting burn for a full day", r(b.estimate()), "kcal", 0, null));
-        }
-        return new Explanation(
-                "bmr.estimate",
-                "Resting burn",
-                day,
-                r(b.estimate()),
-                "kcal",
-                formula,
-                String.join("\n", worked),
-                steps,
-                new WindowView("last:" + b.windowDays() + "@" + day, b.windowFrom(), day, b.windowDays()),
-                StatsApi.round(b.coverage(), 3),
-                Mix.of(b.mix()),
-                b.daysUsed(),
-                inputs,
-                settings(p, descriptions, BMR_SETTINGS),
-                summary,
-                notes,
-                EngineSettings.hash(p),
-                parts,
-                bmrWorking(snapshot, b, p, day, withLookBack ? lookBack(userId, snapshot, day) : List.of()));
+    private Explanation named(Explanation e) {
+        return named(e, cards);
     }
 
-    /** The working as values for the app's charts (FR-TRD-06), with four weeks of history. */
-    private static ExplainApi.BmrWorking bmrWorking(
-            Snapshot snapshot, BmrPoint b, EngineParams p, LocalDate day, List<ExplainApi.BmrLookBack> lookBack) {
-        List<ExplainApi.BmrHistoryDay> history = new ArrayList<>();
-        for (LocalDate d = day.minusDays(HISTORY_DAYS - 1L); !d.isAfter(day); d = d.plusDays(1)) {
-            DayResult result = snapshot.timeline().on(d);
-            if (result == null || result.bmr() == null || result.bmr().estimate() == null) {
-                continue;
-            }
-            BmrPoint point = result.bmr();
-            history.add(new ExplainApi.BmrHistoryDay(
-                    d, r(point.estimate()), r(point.raw()), r(point.observed()), point.held()));
-        }
-        Prior prior = b.prior();
-        return new ExplainApi.BmrWorking(
-                r(b.meanIntake()),
-                r(b.meanActive()),
-                b.trendFrom(),
-                r2(b.trendStart()),
-                r2(b.trendEnd()),
-                r2(b.trendChange()),
-                b.trendSpanDays(),
-                p.bmrKcalPerKg(),
-                r(b.impliedBalance()),
-                r(b.observed()),
-                r(b.observedUsed()),
-                b.held(),
-                b.gap() == BmrPoint.Gap.NONE ? null : gapText(b.gap()),
-                prior == null ? null : r(prior.kcal()),
-                prior != null && prior.source() == Prior.Source.MIFFLIN_ST_JEOR,
-                StatsApi.round(b.coverage(), 3),
-                p.bmrMinCoverage(),
-                StatsApi.round(b.lambda(), 3),
-                r(b.raw()),
-                r(b.previous()),
-                p.bmrSmoothingBeta(),
-                r(b.estimate()),
-                r(b.bandLow()),
-                r(b.bandHigh()),
-                history,
-                lookBack);
-    }
-
-    /**
-     * The day worked out looking back other numbers of days: the user's own, and {@link #LOOK_BACK}
-     * where they're allowed. Each is a full rerun with only {@code bmr.windowDays} changed, so the
-     * weight change is measured over those days, not scaled.
-     */
-    private List<ExplainApi.BmrLookBack> lookBack(UUID userId, Snapshot snapshot, LocalDate day) {
-        int yours = snapshot.params().bmrWindowDays();
-        java.util.TreeSet<Integer> days = new java.util.TreeSet<>(LOOK_BACK);
-        days.add(yours);
-        List<ExplainApi.BmrLookBack> out = new ArrayList<>();
-        for (int n : days) {
-            Snapshot run = n == yours ? snapshot : loader.load(userId, Map.of("bmr.windowDays", n));
-            DayResult result = run.timeline().on(day);
-            BmrPoint point = result == null ? null : result.bmr();
-            out.add(new ExplainApi.BmrLookBack(
-                    n,
-                    n == yours,
-                    point == null ? null : r(point.impliedBalance()),
-                    point == null ? null : r(point.observed()),
-                    point == null ? null : r(point.estimate())));
-        }
-        return out;
-    }
-
-    /**
-     * Why today's observed value was held to the band, naming what drove it: a weight change too
-     * fast to be tissue, or logging that doesn't add up.
-     */
-    private static String heldNote(BmrPoint b) {
-        boolean below = b.observed() < b.observedUsed();
-        StringBuilder text = new StringBuilder("Can't be trusted this week: the sum comes to ")
-                .append(Fmt.kcal(b.observed()))
-                .append(" kcal, ")
-                .append(below ? "below" : "above")
-                .append(" the expected range of ")
-                .append(Fmt.kcal(b.bandLow()))
-                .append("–")
-                .append(Fmt.kcal(b.bandHigh()))
-                .append(" kcal, so it's counted as ")
-                .append(Fmt.kcal(b.observedUsed()))
-                .append(". ");
-        boolean weightDriven = b.impliedBalance() != null
-                && Math.abs(b.impliedBalance()) >= FAST_CHANGE_KCAL
-                && (b.impliedBalance() > 0) == below;
-        if (weightDriven) {
-            text.append("Your smoothed weight ")
-                    .append(b.trendChange() > 0 ? "rose " : "fell ")
-                    .append(Fmt.kg(Math.abs(b.trendChange())))
-                    .append(" kg in ")
-                    .append(b.trendSpanDays())
-                    .append(" days, which reads as ")
-                    .append(Fmt.kcal(Math.abs(b.impliedBalance())))
-                    .append(" kcal a day ")
-                    .append(b.impliedBalance() > 0 ? "stored as weight" : "lost from weight")
-                    .append(
-                            ". A change that fast is more often water, a different scale or time of day, or few weigh-ins than ")
-                    .append(b.impliedBalance() > 0 ? "fat gained" : "fat lost")
-                    .append(".");
-        } else if (below) {
-            text.append("Check for days logged only in part, or activity counted twice.");
-        } else {
-            text.append("Check for food logged twice, or activity that wasn't logged.");
-        }
-        return text.toString();
+    /** The same working with each setting named in plain words, as the coach names it (FR-TRD-06). */
+    static Explanation named(Explanation e, CalculationCards cards) {
+        return e.withSettings(e.settings().stream()
+                .map(s -> new SettingUsed(s.key(), cards.settingName(s.key()), s.value(), s.description()))
+                .toList());
     }
 
     /**
      * How much of the resting burn has been burnt on the day, as Today shows it: the share of the day
      * gone while it's still open, otherwise all of it (FR-TRD-08).
      */
-    private double share(Snapshot snapshot, DayResult result, LocalDate day) {
+    static double share(Snapshot snapshot, DayResult result, LocalDate day, Clock clock) {
         if (result == null || !result.partial()) {
             return 1;
         }
         return EnergyParts.dayShare(day, snapshot.zone(), clock.instant());
-    }
-
-    private static String bmrSummary(BmrPoint b, Prior prior, EngineParams p, LocalDate day) {
-        StringBuilder text = new StringBuilder();
-        text.append(
-                "Resting burn is the energy your body uses in a day apart from activity. It comes from a sum: what you ate, less your activity, less what your weight says was stored or lost. ");
-        text.append("On ")
-                .append(Fmt.date(day))
-                .append(" it's ")
-                .append(Fmt.kcal(b.estimate()))
-                .append(" kcal. ");
-        if (b.observed() != null) {
-            text.append("Looking back ")
-                    .append(b.windowDays())
-                    .append(" days, ")
-                    .append(b.daysUsed())
-                    .append(" logged days averaged ")
-                    .append(Fmt.kcal(b.meanIntake()))
-                    .append(" kcal eaten and ")
-                    .append(Fmt.kcal(b.meanActive()))
-                    .append(" kcal of activity. ");
-            text.append("Your smoothed weight ")
-                    .append(b.trendChange() <= 0 ? "fell " : "rose ")
-                    .append(Fmt.kg(Math.abs(b.trendChange())))
-                    .append(" kg, about ")
-                    .append(Fmt.kcal(Math.abs(b.impliedBalance())))
-                    .append(" kcal a day ")
-                    .append(b.impliedBalance() <= 0 ? "lost from weight" : "stored as weight")
-                    .append(", so this week's sum is ")
-                    .append(Fmt.kcal(b.observed()))
-                    .append(" kcal. ");
-            if (b.held()) {
-                text.append("That's outside the expected range, so it counts as ")
-                        .append(Fmt.kcal(b.observedUsed()))
-                        .append(" kcal. ");
-            }
-        }
-        if (b.leaningOnPrior()) {
-            text.append("Not enough days were logged to trust that fully, so it's mixed with your starting figure of ")
-                    .append(Fmt.kcal(prior.kcal()))
-                    .append(" kcal. ");
-        }
-        text.append("Each day the figure moves ")
-                .append(Fmt.percent(p.bmrSmoothingBeta()))
-                .append(" of the way towards the new sum, so it changes gradually.");
-        return text.toString();
     }
 
     private Explanation balance(Snapshot snapshot, LocalDate day, Map<String, String> descriptions) {
@@ -504,7 +177,7 @@ public class Explainer {
         Double active = result.activeKcal() != null ? result.activeKcal() : Double.valueOf(0);
         // On a day still open, Today counts only the resting burn burnt so far (FR-TRD-08), so the
         // working matches the ring.
-        double share = share(snapshot, result, day);
+        double share = share(snapshot, result, day, clock);
         Double bmr = result.bmr().estimate();
         Double restingSoFar = null;
         Double out = result.out();
@@ -524,7 +197,7 @@ public class Explainer {
             notes.add(
                     soFar
                             ? "The day is still open, so this is the balance so far: " + Fmt.percent(share)
-                                    + " of the day's resting burn of " + Fmt.kcal(bmr) + " kcal has been burnt."
+                                    + " of the day's resting burn of " + Fmt.kcal(bmr) + " kcal has been burned."
                             : "The day is still open, so this is the balance so far.");
         }
         activeNote(input, p).ifPresent(notes::add);
@@ -540,7 +213,7 @@ public class Explainer {
         parts.add(new ExplainApi.BreakdownPart(
                 "− " + restingLabel,
                 (soFar ? Fmt.percent(share) + " of " + Fmt.kcal(bmr) + " kcal for the whole day" : "Your BMR")
-                        + ", burnt whatever you do",
+                        + ", burned whatever you do",
                 r(restingSoFar),
                 "kcal",
                 0,
@@ -1218,7 +891,7 @@ public class Explainer {
         return t.measuredOn() == null ? "From your profile" : "Measured on " + Fmt.date(t.measuredOn());
     }
 
-    private Explanation empty(
+    static Explanation empty(
             Snapshot snapshot,
             String figure,
             String label,
@@ -1247,33 +920,14 @@ public class Explainer {
                 EngineSettings.hash(snapshot.params()));
     }
 
-    private static List<SettingUsed> settings(
-            EngineParams params, Map<String, String> descriptions, List<String> keys) {
+    static List<SettingUsed> settings(EngineParams params, Map<String, String> descriptions, List<String> keys) {
         Map<String, Object> values = params.asSettings();
         return keys.stream()
-                .map(k -> new SettingUsed(k, values.get(k), descriptions.getOrDefault(k, "")))
+                .map(k -> new SettingUsed(k, k, values.get(k), descriptions.getOrDefault(k, "")))
                 .toList();
     }
 
-    private static String priorLabel(Prior prior) {
-        if (prior == null) {
-            return "Starting estimate (none)";
-        }
-        return prior.source() == Prior.Source.START_KCAL
-                ? "Starting estimate (bmr.startKcal)"
-                : "Starting estimate (Mifflin–St Jeor × bmr.priorFactor)";
-    }
-
-    private static String gapText(BmrPoint.Gap gap) {
-        return switch (gap) {
-            case NONE -> "";
-            case NO_COMPLETE_DAYS -> "no days logged in the days it looks back over";
-            case NO_WEIGH_INS -> "no weigh-ins in the days it looks back over, so the weight change can't be seen";
-            case NO_TREND_SPAN -> "weigh-ins only started today, so there's no change to measure yet";
-        };
-    }
-
-    private static String source(ProvenanceMix mix) {
+    static String source(ProvenanceMix mix) {
         ProvenanceMix shares = mix.shares();
         if (shares.isEmpty()) {
             return "no entries";
@@ -1295,7 +949,7 @@ public class Explainer {
         return StatsService.round(value);
     }
 
-    private static Double r2(Double value) {
+    static Double r2(Double value) {
         return value == null ? null : StatsApi.round(value, 2);
     }
 }

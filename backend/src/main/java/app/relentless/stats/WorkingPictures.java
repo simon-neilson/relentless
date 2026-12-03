@@ -63,7 +63,7 @@ final class WorkingPictures {
         Term result = new Term(e.value() <= 0 ? "deficit" : "surplus", Math.abs(e.value()), "kcal", "balance", null);
         DayResult today = snapshot.timeline().on(day);
         String untrusted = untrustedBmr(today)
-                ? "Resting burn can't be trusted this week, so this balance can't be either."
+                ? "Resting burn is outside its expected range, so this balance can't be trusted either."
                 : null;
         return new FigurePicture(
                 terms,

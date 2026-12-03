@@ -17,6 +17,7 @@ import app.relentless.settings.SettingsCatalog;
 import app.relentless.stats.ExplainApi.Explanation;
 import app.relentless.stats.Explainer;
 import app.relentless.stats.Metrics;
+import app.relentless.stats.RestingBurnForCoach;
 import app.relentless.stats.Snapshot;
 import app.relentless.stats.SnapshotLoader;
 import app.relentless.stats.calc.FigurePreviews;
@@ -40,6 +41,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
@@ -148,7 +150,7 @@ public class WorkingSuggestionsService {
      * they last were.
      */
     public WorkingSuggestions suggestions(UUID userId, String figure, LocalDate date) {
-        Card card = cardFor(figure);
+        cardFor(figure);
         if (!guard.aiAllowed(userId)) {
             return empty(figure, date, SuggestionsStatus.OFF);
         }
@@ -172,11 +174,12 @@ public class WorkingSuggestionsService {
         } catch (ErrorResponseException e) {
             return empty(figure, day, SuggestionsStatus.PAUSED);
         }
-        Optional<Reply> reply = write(userId, prepared.task(), card.card(), explanation);
+        CalculationCards.Card card = cardFor(figure, explanation);
+        Optional<Reply> reply = write(userId, prepared.task(), card, explanation);
         if (reply.isEmpty()) {
             return empty(figure, day, SuggestionsStatus.FAILED);
         }
-        Written written = check(userId, card.card(), explanation, reply.get());
+        Written written = check(userId, card, explanation, reply.get());
         Instant now = clock.instant();
         transactions.executeWithoutResult(status -> {
             rowLevelSecurity.bindUser(userId);
@@ -224,17 +227,24 @@ public class WorkingSuggestionsService {
         });
     }
 
-    private record Card(CalculationCards.Card card) {}
-
     private record Prepared(TaskSettings task, Explanation explanation, String hash, Stored stored) {}
 
-    private Card cardFor(String figure) {
+    private CalculationCards.Card cardFor(String figure) {
         if (figure == null || figure.equals("aggregate")) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Suggestions need a figure with its own working");
         }
         return cards.find(figure)
-                .map(Card::new)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "No working for " + figure));
+    }
+
+    /**
+     * The card for the figure as this sheet worked it out: the method it used is among the settings
+     * the sheet lists, so the suggestions stay within what that method reads.
+     */
+    CalculationCards.Card cardFor(String figure, Explanation explanation) {
+        Map<String, Object> used = new HashMap<>();
+        explanation.settings().forEach(setting -> used.put(setting.key(), setting.value()));
+        return cards.find(figure, used).orElseThrow();
     }
 
     private WorkingSuggestions empty(String figure, LocalDate date, SuggestionsStatus status) {
@@ -387,10 +397,10 @@ public class WorkingSuggestionsService {
                     .append(definition.description())
                     .append('\n');
         }
+        // Resting burn is read as its sheet reads; the rest as their working.
+        Object working = explanation.bmr() == null ? explanation : RestingBurnForCoach.sheet(explanation);
         text.append("</settings>\n\n<working>\n")
-                .append(json.writeValueAsString(explanation)
-                        .replace("<", "&lt;")
-                        .replace(">", "&gt;"))
+                .append(json.writeValueAsString(working).replace("<", "&lt;").replace(">", "&gt;"))
                 .append("\n</working>");
         return text.toString();
     }

@@ -408,7 +408,6 @@ class _Headlines extends StatelessWidget {
             'en_AU',
           ).format(DateTime.parse(chart.window!.from!));
     final last = days.isEmpty ? null : days.last;
-    final leaning = last?.bmrLeaningOnPrior ?? false;
     final lowConfidence = last?.bmrLowConfidence ?? false;
     return Column(
       children: [
@@ -484,11 +483,9 @@ class _Headlines extends StatelessWidget {
                   label: l10n.estimatedBmrShort,
                   value: StatsFormat.whole(summary?.bmr),
                   unit: l10n.kcal,
-                  note: lowConfidence
-                      ? l10n.bmrLowConfidence
-                      : leaning
-                      ? l10n.bmrLeaningOnStart
-                      : null,
+                  // The words its Show the working sheet says beside the
+                  // figure, which the server writes (SPEC §5.3).
+                  note: summary?.bmrNote,
                   warning: lowConfidence,
                   onTap: summary?.bmr == null
                       ? null

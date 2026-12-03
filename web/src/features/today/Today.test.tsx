@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import type { DayResponse, Entry } from '../../api/types';
 import { PanelProvider, usePanel } from '../../shell/panel';
 import { classOf, entryAmount, kindOf } from '../entries/entryClass';
-import { BudgetCard, tileFigure } from './Cards';
+import { BudgetCard, EnergyCard, tileFigure } from './Cards';
 import { Timeline } from './Timeline';
 
 // Made-up figures.
@@ -73,6 +73,60 @@ describe('Calories left', () => {
     expect(
       screen.getByText(/Holding steady · on course to finish 1,500 kcal under level/),
     ).toBeInTheDocument();
+  });
+});
+
+describe('Energy', () => {
+  const withBmr = (estimatedBmr: DayResponse['estimatedBmr']) =>
+    ({ ...day, activeKcal: 300, balance: -1500, estimatedBmr }) as DayResponse;
+
+  it('says under resting burn what its working says beside the figure, in the server’s words', () => {
+    const early = { value: 1800, coverage: 1, lowConfidence: false, leaningOnPrior: false };
+    const { unmount } = render(
+      wrap(
+        <EnergyCard
+          day={withBmr({ ...early, confidence: 'EARLY', note: 'Early read' })}
+          share={0.5}
+          holding={false}
+        />,
+      ),
+    );
+    expect(screen.getByText('so far, of 1,800 today · Early read')).toBeInTheDocument();
+    unmount();
+
+    render(
+      wrap(
+        <EnergyCard
+          day={withBmr({ ...early, confidence: 'FIRM', note: 'Last checked 21 April' })}
+          share={1}
+          holding={false}
+        />,
+      ),
+    );
+    expect(screen.getByText('Last checked 21 April')).toBeInTheDocument();
+  });
+
+  it('says nothing of a figure with nothing to qualify, and warns of one that’s flagged', () => {
+    const firm = { value: 1800, coverage: 1, lowConfidence: false, leaningOnPrior: false };
+    const { unmount } = render(
+      wrap(
+        <EnergyCard day={withBmr({ ...firm, confidence: 'FIRM', note: null })} share={1} holding={false} />,
+      ),
+    );
+    // Only the figure and its name: no words under it.
+    expect(screen.queryByText(/Firm|Early read|Starting figure|Looks too/)).not.toBeInTheDocument();
+    unmount();
+
+    render(
+      wrap(
+        <EnergyCard
+          day={withBmr({ ...firm, lowConfidence: true, note: 'Looks too low' })}
+          share={1}
+          holding={false}
+        />,
+      ),
+    );
+    expect(screen.getByText('Looks too low')).toBeInTheDocument();
   });
 });
 
