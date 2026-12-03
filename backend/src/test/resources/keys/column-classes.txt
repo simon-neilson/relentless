@@ -1045,8 +1045,10 @@ set_entry.value SEALED
 # setting
 setting.id READABLE
 setting.user_id READABLE
-setting.key PENDING
-setting.value PENDING
+setting.key READABLE
+# Only for the settings that work without the person's key reads (Setting.READABLE).
+setting.value READABLE
+setting.sealed_value SEALED
 setting.created_at READABLE
 setting.updated_at READABLE
 

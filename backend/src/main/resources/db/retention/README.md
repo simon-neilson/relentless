@@ -20,6 +20,8 @@ where s.at < now() - make_interval(days => coalesce(
      where user_id = s.user_id and key = 'sync.hrRawRetentionDays'), 30));
 ```
 
+  Settings are encrypted with the person's key (SPEC FR-KEY-01) and the rules run without it, so a period a rule reads must be one of the few kept readable: add its key to `Setting.READABLE` and to the `setting_readable_value` check, in a migration that moves its stored values from `sealed_value` to `value`.
+
 To see what the rules would delete without deleting anything: `GCP_PROJECT_ID=relentless-prod-4f56 infra/retention-sweep.sh --dry-run`.
 
 ## What §9.5 needs, and where it stands
