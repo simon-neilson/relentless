@@ -7390,6 +7390,101 @@
         },
         "type": "object"
       },
+      "GoalMilestone": {
+        "properties": {
+          "daysEarly": {
+            "format": "int32",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "due": {
+            "format": "date",
+            "type": "string"
+          },
+          "last": {
+            "type": "boolean"
+          },
+          "number": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "reachedOn": {
+            "format": "date",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "state": {
+            "enum": [
+              "REACHED",
+              "PASSED",
+              "NEXT",
+              "AHEAD"
+            ],
+            "type": "string"
+          },
+          "value": {
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "type": "object"
+      },
+      "GoalMilestones": {
+        "properties": {
+          "count": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/GoalMilestone"
+            },
+            "type": "array"
+          },
+          "next": {
+            "format": "int32",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "nextNeededPerWeek": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "nextProgress": {
+            "format": "double",
+            "type": "number"
+          },
+          "plannedFrom": {
+            "format": "double",
+            "type": "number"
+          },
+          "plannedOn": {
+            "format": "date",
+            "type": "string"
+          },
+          "reached": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "toGo": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
       "GoalPlace": {
         "properties": {
           "id": {
@@ -7415,6 +7510,9 @@
               "ONGOING"
             ],
             "type": "string"
+          },
+          "canBreakDown": {
+            "type": "boolean"
           },
           "comparator": {
             "enum": [
@@ -7477,6 +7575,10 @@
               "string",
               "null"
             ]
+          },
+          "milestones": {
+            "$ref": "#/components/schemas/GoalMilestones",
+            "type": "null"
           },
           "name": {
             "type": "string"
@@ -10074,6 +10176,138 @@
         },
         "type": "object"
       },
+      "MilestoneInput": {
+        "properties": {
+          "due": {
+            "format": "date",
+            "type": "string"
+          },
+          "value": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "due",
+          "value"
+        ],
+        "type": "object"
+      },
+      "MilestonePace": {
+        "properties": {
+          "due": {
+            "format": "date",
+            "type": "string"
+          },
+          "own": {
+            "type": "boolean"
+          },
+          "perWeek": {
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "type": "object"
+      },
+      "MilestonePlan": {
+        "properties": {
+          "due": {
+            "format": "date",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "everyWeeks": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "milestones": {
+            "items": {
+              "$ref": "#/components/schemas/MilestoneInput"
+            },
+            "type": "array"
+          },
+          "paces": {
+            "items": {
+              "$ref": "#/components/schemas/MilestonePace"
+            },
+            "type": "array"
+          },
+          "problem": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "start": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "startedOn": {
+            "format": "date",
+            "type": "string"
+          },
+          "unit": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "MilestonePlanRequest": {
+        "properties": {
+          "comparator": {
+            "enum": [
+              "AT_LEAST",
+              "AT_MOST",
+              "EQUAL",
+              "BETWEEN",
+              null
+            ],
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "due": {
+            "format": "date",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "everyWeeks": {
+            "format": "int32",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "goalId": {
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "metric": {
+            "pattern": "^[a-z][a-z0-9_.]{0,59}$",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "target": {
+            "type": [
+              "number",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
       "Mix": {
         "properties": {
           "estimated": {
@@ -11435,6 +11669,29 @@
           "name",
           "sessions",
           "weeks"
+        ],
+        "type": "object"
+      },
+      "SaveMilestonesRequest": {
+        "properties": {
+          "due": {
+            "format": "date",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "milestones": {
+            "items": {
+              "$ref": "#/components/schemas/MilestoneInput"
+            },
+            "maxItems": 11,
+            "minItems": 0,
+            "type": "array"
+          }
+        },
+        "required": [
+          "milestones"
         ],
         "type": "object"
       },
@@ -20640,6 +20897,38 @@
         ]
       }
     },
+    "/api/v1/goals/milestones/plan": {
+      "post": {
+        "description": "For a saved goal or a draft: one milestone about every few weeks on the straight line from today's figure to the target, worked out by code. An ongoing goal without a date gets paces to pick a date from instead (FR-GOAL-18).",
+        "operationId": "planMilestones",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MilestonePlanRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MilestonePlan"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "A plan of milestones for a long goal, not saved",
+        "tags": [
+          "Goals"
+        ]
+      }
+    },
     "/api/v1/goals/order": {
       "put": {
         "description": "The first listed comes first. Goals left out go after them (FR-GOAL-06).",
@@ -20660,6 +20949,73 @@
           }
         },
         "summary": "Set your goals' order, and which show on Today",
+        "tags": [
+          "Goals"
+        ]
+      }
+    },
+    "/api/v1/goals/{id}/milestones": {
+      "delete": {
+        "description": "The goal is judged on its whole line again (FR-GOAL-23).",
+        "operationId": "clearMilestones",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "summary": "Remove a goal's milestones",
+        "tags": [
+          "Goals"
+        ]
+      },
+      "put": {
+        "description": "Replaces the goal's milestones, as a new version of the goal. The goal's own target is always the last, so leave it out. Giving an ongoing goal a date makes it a goal by that date. Returns your goals as they now stand (FR-GOAL-18, FR-GOAL-23).",
+        "operationId": "saveMilestones",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveMilestonesRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GoalsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Save a goal's milestones",
         "tags": [
           "Goals"
         ]

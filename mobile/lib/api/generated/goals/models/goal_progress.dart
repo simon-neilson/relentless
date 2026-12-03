@@ -4,11 +4,13 @@ import 'goal_progress_cadence.dart';
 import 'goal_progress_comparator.dart';
 import 'goal_progress_history_item.dart';
 import 'goal_progress_kind.dart';
+import 'goal_progress_milestones.dart';
 import 'goal_progress_status.dart';
 
 class GoalProgress {
   const GoalProgress({
     this.cadence,
+    this.canBreakDown,
     this.comparator,
     this.coveredBy,
     this.due,
@@ -17,6 +19,7 @@ class GoalProgress {
     this.id,
     this.kind,
     this.metric,
+    this.milestones,
     this.name,
     this.neededPerWeek,
     this.periodFrom,
@@ -43,6 +46,9 @@ class GoalProgress {
     cadence: json.containsKey("cadence")
         ? GoalProgressCadence.fromJson(json["cadence"])
         : null,
+    canBreakDown: json.containsKey("canBreakDown")
+        ? json["canBreakDown"] as bool
+        : null,
     comparator: json.containsKey("comparator")
         ? GoalProgressComparator.fromJson(json["comparator"])
         : null,
@@ -61,6 +67,13 @@ class GoalProgress {
         ? GoalProgressKind.fromJson(json["kind"])
         : null,
     metric: json.containsKey("metric") ? json["metric"] as String? : null,
+    milestones: json.containsKey("milestones")
+        ? json["milestones"] == null
+              ? null
+              : GoalProgressMilestones.fromJson(
+                  json["milestones"] as Map<String, Object?>,
+                )
+        : null,
     name: json.containsKey("name") ? json["name"] as String : null,
     neededPerWeek: json.containsKey("neededPerWeek")
         ? json["neededPerWeek"] as num?
@@ -104,6 +117,8 @@ class GoalProgress {
 
   final GoalProgressCadence? cadence;
 
+  final bool? canBreakDown;
+
   final GoalProgressComparator? comparator;
 
   final String? coveredBy;
@@ -119,6 +134,8 @@ class GoalProgress {
   final GoalProgressKind? kind;
 
   final String? metric;
+
+  final GoalProgressMilestones? milestones;
 
   final String? name;
 
@@ -160,6 +177,7 @@ class GoalProgress {
 
   static const _knownKeys = <String>{
     "cadence",
+    "canBreakDown",
     "comparator",
     "coveredBy",
     "due",
@@ -168,6 +186,7 @@ class GoalProgress {
     "id",
     "kind",
     "metric",
+    "milestones",
     "name",
     "neededPerWeek",
     "periodFrom",
@@ -195,6 +214,7 @@ class GoalProgress {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     if (this.cadence != null) "cadence": this.cadence?.toJson(),
+    if (this.canBreakDown != null) "canBreakDown": this.canBreakDown,
     if (this.comparator != null) "comparator": this.comparator?.toJson(),
     if (this.coveredBy != null) "coveredBy": this.coveredBy,
     if (this.due != null) "due": this.due,
@@ -204,6 +224,7 @@ class GoalProgress {
     if (this.id != null) "id": this.id,
     if (this.kind != null) "kind": this.kind?.toJson(),
     if (this.metric != null) "metric": this.metric,
+    if (this.milestones != null) "milestones": this.milestones?.toJson(),
     if (this.name != null) "name": this.name,
     if (this.neededPerWeek != null) "neededPerWeek": this.neededPerWeek,
     if (this.periodFrom != null) "periodFrom": this.periodFrom,

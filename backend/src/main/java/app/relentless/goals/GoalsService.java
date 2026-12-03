@@ -11,6 +11,7 @@ import app.relentless.context.targets.TargetsApi;
 import app.relentless.goals.GoalsApi.GoalKind;
 import app.relentless.goals.GoalsApi.GoalProgress;
 import app.relentless.goals.GoalsApi.GoalsResponse;
+import app.relentless.settings.SettingsService;
 import app.relentless.stats.MetricSeries;
 import app.relentless.stats.Metrics;
 import app.relentless.stats.Snapshot;
@@ -19,6 +20,7 @@ import app.relentless.stats.source.DailyValue;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.TreeMap;
@@ -44,6 +46,8 @@ public class GoalsService {
     private final SnapshotLoader loader;
     private final Metrics metrics;
     private final HabitTicks ticks;
+    private final MilestoneStore milestoneStore;
+    private final SettingsService settings;
     private final RowLevelSecurity rowLevelSecurity;
 
     GoalsService(
@@ -51,11 +55,15 @@ public class GoalsService {
             SnapshotLoader loader,
             Metrics metrics,
             HabitTicks ticks,
+            MilestoneStore milestoneStore,
+            SettingsService settings,
             RowLevelSecurity rowLevelSecurity) {
         this.targets = targets;
         this.loader = loader;
         this.metrics = metrics;
         this.ticks = ticks;
+        this.milestoneStore = milestoneStore;
+        this.settings = settings;
         this.rowLevelSecurity = rowLevelSecurity;
     }
 
@@ -73,9 +81,12 @@ public class GoalsService {
             return new GoalsResponse(date, List.of(), TodayLines.of(List.of()));
         }
         Snapshot snapshot = loader.load(userId);
+        Map<UUID, MilestoneStore.Stored> plans = milestoneStore.all(userId);
+        int minWeeks = settings.value(userId, "goals.milestoneMinWeeks").asInt();
         List<GoalProgress> found = new ArrayList<>();
         for (Goal goal : goals) {
-            found.add(judge(userId, goal, snapshot, date));
+            found.add(
+                    judge(userId, goal, snapshot, date, plans.get(goal.target().id()), minWeeks));
         }
         return new GoalsResponse(date, found, TodayLines.of(found));
     }
@@ -105,72 +116,102 @@ public class GoalsService {
         }
     }
 
-    private GoalProgress judge(UUID userId, Goal goal, Snapshot snapshot, LocalDate date) {
-        TargetsApi.Target t = goal.target();
-        boolean habit = TargetService.isHabit(t.metric());
-        LocalDate startedOn = t.validFrom() != null
-                ? t.validFrom()
-                : goal.createdAt().atZone(snapshot.zone()).toLocalDate();
-        LocalDate from = startedOn.isBefore(date.minusDays(LOOKBACK_DAYS)) ? startedOn : date.minusDays(LOOKBACK_DAYS);
-        if (from.isBefore(date.minusDays(3660))) {
-            from = date.minusDays(3660);
-        }
+    /**
+     * A goal's figures: each day's value, and the days with a real reading behind them.
+     *
+     * @param metric the stats metric read; null for a habit or a goal the app can't measure
+     * @param additive the figure adds up over days, rather than being a level such as weight
+     * @param measurable there's a series to judge
+     * @param paused it's on an archived session category or type (FR-GOAL-11)
+     */
+    record Figures(
+            TreeMap<LocalDate, Double> values,
+            TreeSet<LocalDate> readings,
+            String metric,
+            boolean additive,
+            boolean measurable,
+            boolean paused) {}
 
+    /** Reads a goal's figures from {@code from} to {@code date}. */
+    Figures figures(UUID userId, TargetsApi.Target t, Snapshot snapshot, LocalDate from, LocalDate date) {
         TreeMap<LocalDate, Double> values = new TreeMap<>();
         TreeSet<LocalDate> readings = new TreeSet<>();
-        boolean additive = true;
-        String metric = null;
-        boolean measurable = true;
-        boolean paused = false;
-        if (habit) {
+        if (TargetService.isHabit(t.metric())) {
             for (LocalDate day : ticks.between(userId, t.id(), from, date)) {
                 values.put(day, 1.0);
                 readings.add(day);
             }
-        } else {
-            Optional<String> mapped = StatsTargets.statsMetric(t.metric());
-            paused = mapped.flatMap(m -> snapshot.sessions().metric(m))
-                    .map(m -> m.category().archived()
-                            || (m.type() != null && m.type().archived()))
-                    .orElse(false);
-            if (paused) {
-                metric = mapped.get();
-                measurable = false;
-            } else if (mapped.isPresent() && Metrics.isKnown(mapped.get(), snapshot)) {
-                metric = mapped.get();
-                boolean flip = StatsTargets.isDeficit(t.metric());
-                MetricSeries series = metrics.series(metric, snapshot, from, date);
-                additive = series.additive();
-                measurable = series.available();
-                for (DailyValue v : series.values()) {
-                    values.put(v.date(), flip ? -v.value() : v.value());
-                }
-                // A trend's days of real readings, such as weigh-ins; every day with a figure otherwise.
-                readings.addAll(Metrics.isTrend(metric) ? series.dayWeights().keySet() : values.keySet());
-            } else {
-                measurable = false;
-            }
+            return new Figures(values, readings, null, true, true, false);
         }
+        Optional<String> mapped = StatsTargets.statsMetric(t.metric());
+        boolean paused = mapped.flatMap(m -> snapshot.sessions().metric(m))
+                .map(m ->
+                        m.category().archived() || (m.type() != null && m.type().archived()))
+                .orElse(false);
+        if (paused) {
+            return new Figures(values, readings, mapped.get(), true, false, true);
+        }
+        if (mapped.isEmpty() || !Metrics.isKnown(mapped.get(), snapshot)) {
+            return new Figures(values, readings, null, true, false, false);
+        }
+        String metric = mapped.get();
+        boolean flip = StatsTargets.isDeficit(t.metric());
+        MetricSeries series = metrics.series(metric, snapshot, from, date);
+        for (DailyValue v : series.values()) {
+            values.put(v.date(), flip ? -v.value() : v.value());
+        }
+        // A trend's days of real readings, such as weigh-ins; every day with a figure otherwise.
+        readings.addAll(Metrics.isTrend(metric) ? series.dayWeights().keySet() : values.keySet());
+        return new Figures(values, readings, metric, series.additive(), series.available(), false);
+    }
 
-        double target = Math.abs(t.value().doubleValue());
-        if (!StatsTargets.isDeficit(t.metric())) {
-            target = t.value().doubleValue();
+    /** The day a goal started from: its first valid day, or the day it was added. */
+    static LocalDate startedOn(Goal goal, Snapshot snapshot) {
+        TargetsApi.Target t = goal.target();
+        return t.validFrom() != null
+                ? t.validFrom()
+                : goal.createdAt().atZone(snapshot.zone()).toLocalDate();
+    }
+
+    /** The figure a goal aims for, with a deficit's sign put right. */
+    static double target(TargetsApi.Target t) {
+        return StatsTargets.isDeficit(t.metric())
+                ? Math.abs(t.value().doubleValue())
+                : t.value().doubleValue();
+    }
+
+    private GoalProgress judge(
+            UUID userId, Goal goal, Snapshot snapshot, LocalDate date, MilestoneStore.Stored plan, int minWeeks) {
+        TargetsApi.Target t = goal.target();
+        boolean habit = TargetService.isHabit(t.metric());
+        LocalDate startedOn = startedOn(goal, snapshot);
+        LocalDate from = startedOn.isBefore(date.minusDays(LOOKBACK_DAYS)) ? startedOn : date.minusDays(LOOKBACK_DAYS);
+        if (plan != null && plan.start().due().isBefore(from)) {
+            from = plan.start().due();
         }
+        if (from.isBefore(date.minusDays(3660))) {
+            from = date.minusDays(3660);
+        }
+        Figures figures = figures(userId, t, snapshot, from, date);
+
+        double target = target(t);
         GoalMaths.Spec spec = new GoalMaths.Spec(
                 t.comparator(),
                 target,
                 t.valueHigh() == null ? null : t.valueHigh().doubleValue(),
                 t.cadence(),
-                additive,
+                figures.additive(),
                 startedOn,
                 t.cadence() == TargetCadence.BY_DATE ? t.validTo() : null,
                 habit);
-        GoalMaths.Days days = new GoalMaths.Days(values, snapshot.today(), snapshot.weekStart(), readings);
+        GoalMaths.Days days =
+                new GoalMaths.Days(figures.values(), snapshot.today(), snapshot.weekStart(), figures.readings());
+        boolean measurable = figures.measurable();
         GoalMaths.Judgement j = measurable
                 ? GoalMaths.judge(spec, days, date)
                 : new GoalMaths.Judgement(
                         null,
-                        paused ? GoalsApi.GoalStatus.PAUSED : GoalsApi.GoalStatus.NO_DATA,
+                        figures.paused() ? GoalsApi.GoalStatus.PAUSED : GoalsApi.GoalStatus.NO_DATA,
                         0,
                         0,
                         date,
@@ -180,35 +221,51 @@ public class GoalsService {
                         null);
         List<GoalsApi.GoalStatus> history = measurable ? GoalMaths.history(spec, days, date) : List.of();
 
+        boolean level = measurable && !habit && GoalMaths.level(spec);
+        GoalsApi.GoalMilestones milestones = null;
+        GoalsApi.GoalStatus status = j.status();
+        double severity = j.severity();
+        Double expected = j.expected();
+        if (plan != null && level && t.cadence() == TargetCadence.BY_DATE && t.validTo() != null) {
+            MilestoneJudge.Result m = MilestoneJudge.judge(plan, spec, days, date, target, t.validTo(), j);
+            milestones = m.milestones();
+            status = m.status();
+            severity = m.severity();
+            expected = m.expected();
+        }
+        boolean canBreakDown = plan == null && level && MilestoneJudge.longEnough(t, spec, j, date, minWeeks);
+
         return new GoalProgress(
                 t.id(),
                 t.sectionId(),
                 t.name(),
                 habit ? GoalKind.HABIT : GoalKind.MEASURED,
-                metric,
+                figures.metric(),
                 t.comparator(),
                 t.value(),
                 t.valueHigh(),
                 t.unit(),
                 t.cadence(),
                 goal.showOnToday(),
-                coveredBy(t, metric),
+                coveredBy(t, figures.metric()),
                 round(j.value()),
-                j.status(),
-                round2(j.severity()),
+                status,
+                round2(severity),
                 round2(j.progress()),
                 j.from(),
                 j.to(),
-                round(j.expected()),
+                round(expected),
                 round(j.start()),
                 j.start() != null ? startedOn : null,
                 t.cadence() == TargetCadence.BY_DATE ? t.validTo() : null,
                 round(j.neededPerWeek()),
                 round(j.change()),
-                habit ? values.containsKey(date) : null,
+                habit ? figures.values().containsKey(date) : null,
                 habit ? GoalMaths.streak(days, date) : 0,
                 history,
-                t.summary());
+                t.summary(),
+                milestones,
+                canBreakDown);
     }
 
     /**
