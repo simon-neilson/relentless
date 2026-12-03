@@ -737,7 +737,7 @@ public class MoneyService {
     }
 
     /** Everything the figures need, read once. */
-    private record Data(
+    record Data(
             List<MoneyAccount> accounts,
             List<MoneyCategory> categories,
             List<MoneyTransaction> records,
@@ -745,7 +745,7 @@ public class MoneyService {
             List<Cat> cats,
             List<Reading> readings) {}
 
-    private Data data(UUID userId, LocalDate today) {
+    Data data(UUID userId, LocalDate today) {
         List<MoneyAccount> accts = accounts.findByUserIdOrderByCreatedAt(userId);
         List<MoneyCategory> cats = categories.findByUserIdOrderByPosition(userId);
         List<MoneyTransaction> records =
@@ -767,7 +767,7 @@ public class MoneyService {
         return new Data(accts, cats, records, txns, catFigures, readings);
     }
 
-    private static Acct acct(MoneyAccount a) {
+    static Acct acct(MoneyAccount a) {
         return new Acct(a.getId(), a.isKeptByHand(), a.getCoveredTo(), a.getOpeningBalanceCents(), a.getOpeningOn());
     }
 

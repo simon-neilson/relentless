@@ -17,7 +17,7 @@
 # checked at start-up by CoachTasks. These are defaults: per-user task settings (FR-SET-03) come
 # with M4's task settings.
 
-version: 8
+version: 9
 
 # Tool lists that tasks share, by name. A task gives either toolSet or its own tools.
 toolSets:
@@ -41,6 +41,8 @@ toolSets:
     - get_session_types
     - propose_session_category
     - propose_session_type
+    - get_money
+    - get_money_records
   # The coach answering a question can also log a session the person says they did.
   coach_ask:
     - get_stats
@@ -62,6 +64,8 @@ toolSets:
     - get_session_types
     - propose_session_category
     - propose_session_type
+    - get_money
+    - get_money_records
     - log_session
 
 tasks:
