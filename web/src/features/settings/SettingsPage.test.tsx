@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { createMemoryRouter, RouterProvider } from 'react-router';
@@ -262,6 +262,32 @@ describe('Your own AI', () => {
     expect(
       within(card).getByText('Partly on Made-up AI: a model that can’t, hands these on'),
     ).toBeInTheDocument();
+  });
+
+  it('cancels while the check runs, and nothing is saved', async () => {
+    let finish: (answer: Response) => void = () => {};
+    const user = await open({
+      'GET /api/v1/ai/own': () => ({ enabled: true, consentVersion: 1, providers: [provider], connection: null }),
+      'PUT /api/v1/ai/own': () => new Promise<Response>((resolve) => (finish = resolve)),
+      'POST /api/v1/ai/own/attempts/:id/cancel': () => json(204),
+    });
+    const card = (await screen.findByRole('heading', { name: 'Your own AI' })).closest('section')!;
+
+    await user.click(within(card).getByRole('radio', { name: /Made-up AI/ }));
+    await user.type(within(card).getByLabelText('API key'), 'made-up-key-wxyz');
+    await user.click(within(card).getByRole('checkbox', { name: 'I agree to send my data to Made-up AI' }));
+    await user.click(within(card).getByRole('button', { name: 'Test and connect' }));
+    expect(await within(card).findByRole('button', { name: 'Checking…' })).toBeDisabled();
+
+    await user.click(within(card).getByRole('button', { name: 'Cancel' }));
+    const cancels = () => server.calls.filter((c) => c.path.endsWith('/cancel'));
+    await expect.poll(cancels).toHaveLength(1);
+    const attemptId = (server.to('PUT /api/v1/ai/own')[0]!.body as { attemptId: string }).attemptId;
+    expect(cancels()[0]!.params.id).toBe(attemptId);
+    // The form starts again, empty, and the check's late answer changes nothing.
+    await waitFor(() => expect(within(card).getByRole('radio', { name: /Made-up AI/ })).not.toBeChecked());
+    finish(json(409, { detail: 'Cancelled. Nothing was saved.' }));
+    expect(within(card).queryByRole('alert')).not.toBeInTheDocument();
   });
 
   it('disconnects after asking', async () => {

@@ -121,6 +121,42 @@ class OwnAiClient {
     );
   }
 
+  /// Cancel connecting your own AI while its check runs
+  ///
+  /// The attempt with this id won't save, however its check ends. 409 when it has already saved, so the app shows the connection and the person can disconnect it.
+  Future<void> postAiOwnAttemptsByAttemptIdCancel({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "http://localhost", "description": "Generated server url"},
+      ],
+      "openapi.security": [
+        {"bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "bearer": {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String attemptId,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(attemptId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "POST",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 204),
+    );
+    await _transport.request<dynamic>(
+      "/api/v1/ai/own/attempts/" + Uri.encodeComponent(attemptId) + "/cancel",
+      options: _options,
+      cancelToken: cancelToken,
+    );
+  }
+
   /// Check again what your own AI's models can do
   ///
   /// 422 with a reason when the provider refuses the key or can't be reached.

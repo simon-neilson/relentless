@@ -59,9 +59,17 @@ class _OwnAiScreenState extends ConsumerState<OwnAiScreen> {
                 ScaffoldMessenger.of(context)
                     .showSnackBar(SnackBar(content: Text(l10n.ownAiConnected)));
               },
+              // Nothing saved: back to Settings, or to the saved connection.
               onCancel: s.connection == null
-                  ? null
+                  ? context.pop
                   : () => setState(() => _changing = false),
+              onCancelTooLate: () {
+                setState(() => _changing = false);
+                ref.invalidate(ownAiStatusProvider);
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(content: Text(l10n.ownAiCancelTooLate)),
+                );
+              },
             ),
           AsyncData(value: final s) => _Connected(
             status: s,

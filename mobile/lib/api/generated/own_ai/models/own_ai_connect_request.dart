@@ -6,6 +6,7 @@ import 'own_ai_models.dart';
 class OwnAiConnectRequest {
   const OwnAiConnectRequest({
     this.apiKey,
+    this.attemptId,
     this.baseUrl,
     required this.consentVersion,
     required this.models,
@@ -17,6 +18,9 @@ class OwnAiConnectRequest {
   factory OwnAiConnectRequest.fromJson(Map<String, Object?> json) =>
       OwnAiConnectRequest(
         apiKey: json.containsKey("apiKey") ? json["apiKey"] as String? : null,
+        attemptId: json.containsKey("attemptId")
+            ? json["attemptId"] as String?
+            : null,
         baseUrl: json.containsKey("baseUrl")
             ? json["baseUrl"] as String?
             : null,
@@ -32,6 +36,8 @@ class OwnAiConnectRequest {
 
   final String? apiKey;
 
+  final String? attemptId;
+
   final String? baseUrl;
 
   final int consentVersion;
@@ -44,6 +50,7 @@ class OwnAiConnectRequest {
 
   static const _knownKeys = <String>{
     "apiKey",
+    "attemptId",
     "baseUrl",
     "consentVersion",
     "models",
@@ -57,6 +64,7 @@ class OwnAiConnectRequest {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     if (this.apiKey != null) "apiKey": this.apiKey,
+    if (this.attemptId != null) "attemptId": this.attemptId,
     if (this.baseUrl != null) "baseUrl": this.baseUrl,
     "consentVersion": this.consentVersion,
     "models": this.models.toJson(),

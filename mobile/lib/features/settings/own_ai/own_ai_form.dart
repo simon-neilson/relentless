@@ -13,6 +13,7 @@ import '../../../ui/error_message.dart';
 import '../../../ui/glass_card.dart';
 import '../../../ui/gradient_button.dart';
 import '../../../ui/section_label.dart';
+import '../../train/training_ids.dart';
 import 'own_ai.dart';
 
 /// Connecting your own AI, or changing it (FR-OWN-11): choose a provider,
@@ -24,7 +25,8 @@ class OwnAiForm extends ConsumerStatefulWidget {
     super.key,
     required this.status,
     required this.onConnected,
-    this.onCancel,
+    required this.onCancel,
+    required this.onCancelTooLate,
   });
 
   final OwnAiStatus status;
@@ -32,8 +34,12 @@ class OwnAiForm extends ConsumerStatefulWidget {
   /// Called once the connection is saved.
   final VoidCallback onConnected;
 
-  /// Shown as Cancel when changing a saved connection.
-  final VoidCallback? onCancel;
+  /// Cancel, at any step: nothing is saved. While the check runs, it stops
+  /// the attempt first.
+  final VoidCallback onCancel;
+
+  /// Cancel came after the check had passed and saved the connection.
+  final VoidCallback onCancelTooLate;
 
   @override
   ConsumerState<OwnAiForm> createState() => _OwnAiFormState();
@@ -51,6 +57,10 @@ class _OwnAiFormState extends ConsumerState<OwnAiForm> {
       OwnAiConnectRequestWhenUnable.relentless;
   bool _agreed = false;
   bool _busy = false;
+  bool _cancelling = false;
+
+  /// The attempt running, so Cancel can stop it; null once it's cancelled.
+  String? _attempt;
   bool _listing = false;
   String? _error;
 
@@ -139,7 +149,9 @@ class _OwnAiFormState extends ConsumerState<OwnAiForm> {
 
   Future<void> _connect() async {
     final l10n = AppLocalizations.of(context);
+    final attempt = TrainingIds.next();
     setState(() {
+      _attempt = attempt;
       _busy = true;
       _error = null;
     });
@@ -159,16 +171,58 @@ class _OwnAiFormState extends ConsumerState<OwnAiForm> {
               ),
               whenUnable: _whenUnable,
               consentVersion: widget.status.consentVersion ?? 1,
+              attemptId: attempt,
             ),
           );
+      if (_attempt != attempt) return;
       _key.clear();
       if (mounted) widget.onConnected();
     } on Object catch (error) {
-      if (mounted) {
+      if (mounted && _attempt == attempt) {
         setState(() => _error = ApiProblem.from(error).message(l10n));
       }
     } finally {
-      if (mounted) setState(() => _busy = false);
+      if (mounted && _attempt == attempt) {
+        setState(() {
+          _attempt = null;
+          _busy = false;
+        });
+      }
+    }
+  }
+
+  /// Cancel at any step. While the check runs, the attempt is stopped first,
+  /// so it never saves; if it had saved already, the connection is shown.
+  Future<void> _cancel() async {
+    final attempt = _attempt;
+    if (attempt == null) {
+      widget.onCancel();
+      return;
+    }
+    final l10n = AppLocalizations.of(context);
+    setState(() {
+      _attempt = null;
+      _cancelling = true;
+    });
+    try {
+      await ref
+          .read(apiProvider)
+          .ownAi
+          .postAiOwnAttemptsByAttemptIdCancel(attemptId: attempt);
+      if (mounted) widget.onCancel();
+    } on Object catch (error) {
+      if (!mounted) return;
+      final problem = ApiProblem.from(error);
+      if (problem.status == 409) {
+        widget.onCancelTooLate();
+        return;
+      }
+      setState(() {
+        _attempt = attempt;
+        _error = problem.message(l10n);
+      });
+    } finally {
+      if (mounted) setState(() => _cancelling = false);
     }
   }
 
@@ -451,15 +505,14 @@ class _OwnAiFormState extends ConsumerState<OwnAiForm> {
             onPressed: _ready ? _connect : null,
           ),
         ],
-        if (widget.onCancel case final cancel?) ...[
-          const SizedBox(height: TokenSpace.s8),
-          Center(
-            child: TextButton(
-              onPressed: _busy ? null : cancel,
-              child: Text(MaterialLocalizations.of(context).cancelButtonLabel),
-            ),
+        const SizedBox(height: TokenSpace.s8),
+        Center(
+          child: TextButton(
+            key: const ValueKey('ownAi.cancel'),
+            onPressed: _cancelling ? null : _cancel,
+            child: Text(MaterialLocalizations.of(context).cancelButtonLabel),
           ),
-        ],
+        ),
       ],
     );
   }

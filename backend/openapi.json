@@ -12453,6 +12453,13 @@
               "null"
             ]
           },
+          "attemptId": {
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "baseUrl": {
             "maxLength": 500,
             "minLength": 0,
@@ -19335,6 +19342,32 @@
           }
         },
         "summary": "Connect your own AI, or change it",
+        "tags": [
+          "Own AI"
+        ]
+      }
+    },
+    "/api/v1/ai/own/attempts/{attemptId}/cancel": {
+      "post": {
+        "description": "The attempt with this id won't save, however its check ends. 409 when it has already saved, so the app shows the connection and the person can disconnect it.",
+        "operationId": "cancelOwnAiAttempt",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "attemptId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "summary": "Cancel connecting your own AI while its check runs",
         "tags": [
           "Own AI"
         ]

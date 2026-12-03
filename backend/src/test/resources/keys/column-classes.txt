@@ -955,8 +955,8 @@ override.created_at READABLE
 override.updated_at READABLE
 
 # own_ai_attempt
-own_ai_attempt.id READABLE
 own_ai_attempt.user_id READABLE
+own_ai_attempt.attempt READABLE
 own_ai_attempt.outcome READABLE
 own_ai_attempt.at READABLE
 

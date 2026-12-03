@@ -2,11 +2,13 @@
 -- person while its check ran. Whichever writes the attempt's row first wins, so a cancel can't race a
 -- save on another server: a cancelled attempt never saves, and a cancel that comes too late says so.
 
+-- The attempt is the app's own token, like an idempotency key, and counts only for its person.
 create table own_ai_attempt (
-    id       uuid primary key,
     user_id  uuid        not null references app_user (id) on delete cascade,
+    attempt  text        not null check (length(attempt) between 1 and 100),
     outcome  text        not null check (outcome in ('SAVED', 'CANCELLED')),
-    at       timestamptz not null default now()
+    at       timestamptz not null default now(),
+    primary key (user_id, attempt)
 );
 
 create index own_ai_attempt_user_at on own_ai_attempt (user_id, at);
