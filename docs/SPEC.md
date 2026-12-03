@@ -38,7 +38,7 @@ The phone is where you log. A web client, for a computer, is where you sit down 
 
 - Acting as a doctor. The coach may give a properly qualified medical opinion (FR-COACH-08). It never gives a definitive diagnosis, never changes medication, and defers to your treating clinicians.
 - Shipping on iPhone. It's designed and agreed (§4.20, D32) and built as milestone M10. The server side can be built now; the on-phone slices wait until there's an iPhone to test on. Until then the app ships on Android only.
-- Social features, sharing, leaderboards.
+- Social features, public sharing and leaderboards. Sharing part of your record with someone you choose, such as a personal trainer, is §4.26 (D62).
 - Moving money, paying bills, financial product advice or tax advice (FR-MON-14). Money in Relentless is records, goals and coaching on the person's own figures.
 - Our own nutrition database. Claude estimates a food once, and your personal library and the estimate cache reuse those numbers for repeat foods and activities (FR-FOOD-05, FR-FOOD-09, FR-ACT-04). Barcode scanning, later, looks products up in a free open service rather than a database we build (FR-FOOD-08).
 - Shaping the data model around the legacy Google Sheets. The app starts clean. The back-load feature can still read and interpret your old Diet sheet and gym grid if you choose to load them (FR-BACK-06).
@@ -94,6 +94,7 @@ The phone is where you log. A web client, for a computer, is where you sit down 
 - **Measurement definition**: exactly what a measurement type measures, where and how, so values aren't ambiguous.
 - **Money account** and **transaction**: somewhere money is kept or owed (an everyday account, savings, a card, cash, a loan), and a record of money in or out of one, from a bank file, a feed or typed in (§4.25). A transaction has a **spending category**, which is data like a session category.
 - **Money month**: the month money goals are judged by, starting on the day the person chooses, such as payday (FR-MON-10).
+- **Manager**: another account that a person lets see part of their record, read-only, such as a personal trainer, a physio or a parent (§4.26). What they see is a **share**, chosen by the person by session category, and a manager's **code** is how a share starts.
 - **Universal input**: the type-or-talk bar on every screen. Whatever you type or say goes through Claude's intent handling (§4.16).
 
 ---
@@ -1849,6 +1850,74 @@ It's for people who already have the data, in their bank's exports, and want it 
   4. **Wider:** only when the number of connected people pays for any minimum, or a paid plan covers it. Moving provider is a change of adapter (FR-MON-17), and each connected person re-consents once.
   - A person without a feed is never worse off than today: files and typed records keep working, and the Money screen says how to bring an account up to date (FR-MON-09).
 
+### 4.26 Sharing with a manager
+
+Some people work with someone who looks after part of what they do: a personal trainer, a physio, a music teacher, a parent. A **manager** is another Relentless account that a person lets see part of their record, read-only, so the two work from the same sessions and goals (D62, ADR 0014). A personal trainer is the first case, and shapes the first screens around sessions, sets, records and the goals that measure them. Nothing in code names trainers, gyms or a particular category: what a manager can see is chosen by the person from their own session categories (FR-TRN-39), and the manager's title is data.
+
+The person is in charge throughout. Nothing is shared until they say so, they choose what, they can see who can see it and when each last looked, and they can stop at any time.
+
+- **FR-SHR-01** (Must) **Managers.**
+  - A manager is an account with the manager role. While Relentless is invite-only (R1), the role comes with a **manager invite**, minted by the operator's command as invites are (ADR 0003): signing up with it makes the account a manager. The same command gives the role to an existing account or takes it away. No screen and no API call can give it, and the server checks it on every manager request, as for admins (FR-ADM-01).
+  - A manager has a display name and a **title** that people see, such as "Personal trainer", "Physio" or "Music teacher", picked from suggestions or typed. The suggestions are data.
+  - A manager can use Relentless for themselves too. One who doesn't picks **I'm here for the people I look after** at setup. That skips their own health consents, quick profile, goals and devices: they accept the Terms, the Privacy notice and the Manager terms (FR-SHR-11) and land on People. **Use Relentless for yourself**, in Profile, runs the setup they skipped.
+- **FR-SHR-02** (Must) **A manager's code.**
+  - Each manager has one code, shown on **People → Add someone** as a short code, a link and a QR code to copy, send, or hold up to be scanned in person.
+  - The code carries the manager's **ask**: one or more session categories, by their starter key (Workout, for a trainer), and whether to ask for body measurements. The manager sets the ask when making the code. It's a suggestion only: the person decides (FR-SHR-03).
+  - **Someone already on Relentless** enters the code, scans it or opens the link, from **Sharing → Add a code** (FR-SHR-04).
+  - **Someone new** uses it as their invite code (FR-ACC-01): it lets them join, and after setup they're asked whether to share, as below. Saying no keeps their account and shares nothing.
+  - How many new accounts a code can let in is the manager's allowance (`sharing.codeSignupAllowance`, 20 to start), set by the operator's command. People already on Relentless don't count toward it.
+  - **Make a new code** voids the old one for anyone who hasn't used it yet. Shares already made stay.
+  - Codes have at least 40 random bits, are stored hashed like invites, and tries are rate-limited per account and per address.
+- **FR-SHR-03** (Must) **Asking the person.** A code shows one screen before anything is shared:
+  - who is asking: the manager's display name and title
+  - what they would see, as one switch per area (FR-SHR-05): each of the person's session categories, on if the code asked for it, and **Body measurements**, off unless the code asked for it. Every switch can be changed.
+  - in plain words: "They can see these, not change them. They never see your food, sleep, heart, body photos, money or chats with your coach. You can stop at any time, and you'll see when they last looked."
+  - **Share** and **Not now**. Share records the `share` consent (§9.4). Not now shares nothing and tells the manager nothing.
+  - A category the code asks for that the person doesn't have is listed as not recorded yet and isn't shared; they can turn it on later.
+- **FR-SHR-04** (Must) **Sharing, for the person.** **Profile → Data & privacy → Sharing**, on the phone and the web, lists:
+  - every manager who can see their data: name, title, what they see, since when and **when they last looked**
+  - for each, **Change what they see** (the same switches as FR-SHR-03), **Stop sharing** (their access ends on their next request, with no step on their side), and their views over the last 90 days, by day, time and page
+  - **Add a code**
+  - A person can share with at most `sharing.maxManagersPerPerson` (5) managers.
+- **FR-SHR-05** (Must) **What can be shared, and what never is.**
+  - **A session category**: its sessions (day, start, duration, type and name, the block and week); each session's exercises and sets as done (what the type records, and the set's kind); volume and the change on the previous one; records (§5.6, FR-TRN-47); the active block's plan and grid for those sessions (FR-TRN-16); and its reports by muscle (FR-TRN-18).
+  - **Goals that measure a shared area**: a goal whose metric reads only shared data, such as `sessions.<category>.*` of a shared category or its types, the names for the same figures (`workouts.count`, `gym.days`), `training.*` for its exercises, and `measurement.*` and `weight.trend` when body measurements are shared. The manager sees the goal's name, target, period, progress, pace and milestones (FR-GOAL-18), never its **why it matters**. Habits aren't shared.
+  - **Body measurements**, only when the person turns it on: the weight trend and tape measurements, with their goals.
+  - **Never shared:** food and drink; energy (calories, burns, BMR and balance), including a shared session's calories; device readings such as steps, heart rate and sleep, including a shared session's heart rate; body photos; context sections and health factors; conversations, briefings and every coach output; money; connected sources and calendar feeds; notes; settings.
+  - **Bodyweight stays private.** Where body measurements aren't shared, an exercise that counts bodyweight (FR-TRN-22) shows its reps and the load as entered, and leaves its volume out of every figure the manager sees, which say so ("excl. bodyweight exercises").
+- **FR-SHR-06** (Must) **People, the manager's section.**
+  - **The list.** Everyone sharing with the manager, with their preferred name (the manager can add a private label), the last session (when and what), sessions this week against their goal when one is shared ("3 of 4"), new records this week, and a dot for what's new since the manager last looked: sessions, records, a goal or milestone reached. It sorts by **Recent**, the default, **Longest since a session**, and **A to Z**.
+  - **Kind words.** A gap reads "Last session 9 days ago", never "missed", "slipping" or an error colour (D56). Nothing is filled in for a session that wasn't done (FR-TRN-45).
+  - **A person's page**, under a header with their name, what they share and since when:
+    - **Overview**: their shared goals with progress and pace, as goal cards; this week's sessions as a strip and the last 8 weeks against the goal; the latest records; and the active block's place (week 3 of 6, sessions done against the plan).
+    - **Sessions**: FR-TRN-25's list, read-only, with its date filter, totals and weeks. A session opens its summary with every set.
+    - **Exercises**: the exercise list and each exercise's page (FR-TRN-47), read-only: records, chart and history.
+    - **Plan**: the active block's grid (FR-TRN-16), read-only.
+    - **Body**, when shared: the weight trend and measurements.
+  - **Read-only everywhere.** No set editor, merge, undo, Ask the coach or Add. Sets aren't buttons on a manager's screens (FR-TRN-48 is the person's own). Figures are shown in the units the person recorded them in.
+  - **On the phone**, People is a button in the bottom bar for a manager who also uses Relentless, counted in the bar's six (D48), and the home screen of a manager-only account.
+  - **On the web**, People is in the sidebar; the list is a table with sortable columns, and each person's page and tab has its own address under `/people`. There's no download or CSV of another person's data (FR-WEB-10 doesn't apply).
+  - The list also shows how many people have joined with the manager's code (FR-SHR-10), as a count.
+- **FR-SHR-07** (Must) **Read-only and scoped, on the server.**
+  - Managers read through their own endpoints (§8.5), built to return only what FR-SHR-05 allows. The person's own endpoints are never opened to another account, and there's no acting as the person.
+  - Every request checks that the share is live and the area is in it, so stopping sharing, or changing what's shared, works on the next request. A person who isn't sharing, or an area that isn't shared, answers 404.
+  - Every view is recorded (manager, person, page, when). That's what **last looked** and the person's view log show (FR-SHR-04).
+  - A manager's phone and browser keep nothing of another person's beyond what's on screen: no offline copy and no browser storage (FR-WEB-11).
+  - No AI reads another person's data. The manager's own coach doesn't see it, and nothing on People calls the AI.
+  - Guard tests: for every manager endpoint, an isolation test that a manager gets nothing outside the share, from anyone else, or after it ends; and a test that every field a manager endpoint returns is on FR-SHR-05's list.
+- **FR-SHR-08** (Must) **Private custody** (D52). The server reads a Private account's data only while that person is using the app (FR-KEY-07), so a manager can't read it live.
+  - While the person's account is unlocked, the server keeps a **shared copy** for each of their managers: what FR-SHR-05 lets that manager see, sealed to the manager's account key (its public key, FR-KEY-07). It's refreshed on the person's unlocked requests, at most every 15 minutes, and when they finish a session.
+  - The manager's page says "Up to date as of 2:40 pm" for a Private person.
+  - Changing what's shared rebuilds the copy; stopping sharing deletes it. Turning on sharing in Private says: "Their copy is held under their account's key, not yours."
+  - Built after sharing works for Standard accounts. Until then, a Private account's Sharing says it isn't available yet in Private. Private isn't offered to anyone yet (FR-KEY-14).
+- **FR-SHR-09** (Must) **Ending.** Sharing ends when the person stops it, the manager removes the person, either account is deleted, or the manager loses the role. The manager's list shows "No longer sharing" for 7 days, then the row goes. A manager's account keeps nothing of the person's, and the person's data is unchanged.
+- **FR-SHR-10** (Should) **Who joined with a code.** When someone joins with a manager's code, their account records which code and manager let them in, and when, whether or not they share. It's held for a referral program and shown only as counts: to the manager ("4 people joined with your code") and in the admin console by the manager's label (FR-ADM-02). The person is told at the end of setup: "You joined with {name}'s code. They see only that someone joined, unless you choose to share." No rates, payouts or money are built (FR-SHR-15).
+- **FR-SHR-11** (Must) **Manager terms.** A short, versioned agreement a manager accepts before they can make a code: use what people share only to support them; don't copy it out, pass it on or use it for marketing; keep the account to yourself; follow the privacy law where you work; and stop when asked. It needs the legal check (§9.1) before managers from outside the owner's circle join (R3).
+- **FR-SHR-12** (Must) **Built behind a switch.** `sharing.enabled` hides Sharing and People until the slices are done. Demo accounts can't share or hold the role, except the demo manager (FR-SHR-13), and the server's demo guard and the apps both say so (FR-ACC-12).
+- **FR-SHR-13** (Should) **A demo manager.** A made-up trainer among the demo profiles (FR-ACC-12, D58), whose People are other demo profiles sharing Workout with them, so the feature can be shown to a trainer without anyone's real data.
+- **FR-SHR-14** (Later) More for managers: notes to the person on a session; a block the manager drafts for the person to accept; the manager's coach summarising a person, which needs the person's consent for that use and runs on the manager's budget; notifications; sharing a context section such as injuries; groups.
+- **FR-SHR-15** (Later) Referral payouts: a manager's share of the subscriptions of people their code let in, once there are subscriptions.
+
 ---
 
 ## 5. Calculation engine
@@ -2336,7 +2405,7 @@ It's run on demand before changing prompts or models. It costs money, so it's ne
 
 ### 7.3 Navigation
 
-The bottom bar has **Today · Goals · ＋ · your categories · Coach** (D51). Goals holds each goal's page and every other chart under Everything else (FR-GOAL-15), and ＋ opens Add over any screen, with the full Log chat a tap further (FR-NLI-11). Each session category in your menu has its own button, with its name and icon, your main type's first. Today, Goals, ＋ and Coach always have one, and with three or more categories one keeps a button and the next is **More** (FR-TRN-46, D48), so the bar never has more than six. The avatar opens Profile: your coach, settings, data & privacy, and usage.
+The bottom bar has **Today · Goals · ＋ · your categories · Coach** (D51). Goals holds each goal's page and every other chart under Everything else (FR-GOAL-15), and ＋ opens Add over any screen, with the full Log chat a tap further (FR-NLI-11). Each session category in your menu has its own button, with its name and icon, your main type's first. Today, Goals, ＋ and Coach always have one, and with three or more categories one keeps a button and the next is **More** (FR-TRN-46, D48), so the bar never has more than six. A manager who also uses Relentless has **People** in the bar, counted in the six, and a manager who doesn't opens on People (FR-SHR-06). The avatar opens Profile: your coach, settings, data & privacy, and usage.
 
 **The Goals layout is built behind a switch.** Until it's the default, **Goals layout** in Profile → Settings → Menu turns it on, kept with the account, and the earlier bar, **Today · Log · your categories · Trends · Coach**, shows otherwise. Once it has been tried on the phone, it becomes the default for everyone, and the switch and the earlier bar go in a later release. Nothing is lost either way: Trends' charts are Everything else, and Log is the chat that ＋ opens.
 
@@ -2560,9 +2629,15 @@ Every user-owned table has `user_id`, `created_at` and `updated_at`. Tables with
 | `data_key_copy` | id, user_id, kind (kms / device / passkey / recovery / connector), label (the device's or passkey's name), wrapped_key (the data key, wrapped by that copy's secret and bound to the account and the copy's id), credential_id (a passkey's), refresh_token_family (a device's, so signing out removes it), last_used_at, created_at. Replaces `user_data_key`; Private accounts have no `kms` row (FR-KEY-02, FR-KEY-03) |
 | `key_inbox` | id, user_id, sealed (data sealed to the account's public key), arrived_at: what arrives for a locked Private account, folded in on its next unlocked request (FR-KEY-07) |
 | `key_approval` | id, user_id, code_hash, public_key (the new device's), sealed_key (set once approved), expires_at (10 minutes) (FR-KEY-05) |
-| `invite` | code_hash, created_by, expires_at, used_by |
+| `invite` | code_hash, created_by, expires_at, used_by, manager (a manager invite, FR-SHR-01) |
+| `manager` | user_id (one per manager), display_name, title, signup_allowance, granted_at, revoked_at (FR-SHR-01) |
+| `manager_code` | id, manager_id, code_hash, ask (session category keys and body measurements), signups, created_at, voided_at (FR-SHR-02) |
+| `share` | id, person_id, manager_id, areas (the person's category ids and body measurements), label (the manager's own label for the person, encrypted with the manager's data key), started_at, ended_at, ended_by (FR-SHR-03, FR-SHR-09) |
+| `share_view` | share_id, page, viewed_at: each view a manager makes (FR-SHR-07) |
+| `share_copy` | share_id, sealed (the shared data, sealed to the manager's public key), refreshed_at: Private accounts only (FR-SHR-08) |
+| `referral` | user_id (who joined), code_id, manager_id, joined_at (FR-SHR-10) |
 | `refresh_token` | user_id, token_hash, family_id, expires_at, revoked_at, client (android / ios / web), client_label (e.g. "Chrome on macOS"), last_used_at (FR-WEB-04) |
-| `consent` | user_id, kind (terms / privacy / health_data / ai_processing / body_photos / own_ai), version, granted_at, withdrawn_at |
+| `consent` | user_id, kind (terms / privacy / health_data / ai_processing / body_photos / own_ai / share / manager_terms), share_id (for `share`), version, granted_at, withdrawn_at |
 | `own_ai_connection` | user_id (one per user), provider, base_url (self-hosted only, encrypted), api_key (encrypted, write-only), key_last4, quick_model, everyday_model, strongest_model, when_unable (relentless / off), checks (jsonb: each model's abilities), checked_at, last_ok_at, last_failure_code, last_failure_at (§4.24) |
 | `context_section` | id, user_id, type, title, body_md (encrypted for sensitive types), valid_from, valid_to, task_scope[], status, version |
 | `context_section_version` | section_id, version, body_md, changed_by (user / coach-approved), changed_at |
@@ -2667,6 +2742,8 @@ REST under `/api/v1`, documented with OpenAPI.
 | Body photos | `GET` / `PUT` / `DELETE /body-photos/consent` (the `body_photos` consent; withdrawing erases every photo), `POST /body-photos/process` (multipart: the photo and pose; processed in memory, returns a preview and a token held 15 minutes), `POST /body-photos` (saves a preview by its token, with date, time and note), `POST /body-photos/add` (multipart: a photo and its date; finds the pose, processes and saves it in one call, FR-PHOTO-11), `GET /body-photos?from&to`, `GET /body-photos/{id}`, `GET /body-photos/{id}/image`, `PATCH` / `DELETE /body-photos/{id}`, `POST /body-photos/{id}/restore`, `DELETE /body-photos/{id}/erase` (for good), `GET /body-photos/compare?a&b`, `POST /body-photos/analysis` (a photo and, optionally, an earlier one of the same pose: the fat and muscle analysis, kept or run now, FR-PHOTO-12) |
 | Your key (§4.23) | `GET /me/key` (custody and copies), `POST /me/key/private` (adds the person's copies, then erases the KMS copy), `POST /me/key/standard`, `POST /me/key/copies` (a device or passkey copy), `DELETE /me/key/copies/{id}`, `POST /me/key/recovery-code` (a new one, voiding the old), `POST /me/key/approvals` (a new device asks), `GET /me/key/approvals/{id}` (it collects the sealed key), `POST /me/key/approvals/approve` {code} (an unlocked device approves) |
 | Settings and usage | `GET` / `PATCH /settings`, `GET /usage`, `GET /health` (connection health, FR-SET-05) |
+| Sharing, for the person (§4.26) | `GET /me/shares`, `POST /me/shares/preview` {code} (who is asking and what for, with nothing saved), `POST /me/shares` {code, areas}, `PATCH /me/shares/{id}` {areas}, `DELETE /me/shares/{id}`, `GET /me/shares/{id}/views` |
+| People, for managers (§4.26, managers only, 404 to anyone else) | `GET /people`, `GET` / `POST /people/code` (the code and its ask; a new code), `GET /people/{shareId}/overview`, `GET /people/{shareId}/sessions?from&to`, `GET /people/{shareId}/sessions/{id}`, `GET /people/{shareId}/exercises`, `GET /people/{shareId}/exercises/{id}`, `GET /people/{shareId}/plan`, `GET /people/{shareId}/body`, `PATCH /people/{shareId}` {label}, `DELETE /people/{shareId}`. Each returns only what the share allows (FR-SHR-07) |
 | Admin (§4.22, admins only, 404 to anyone else) | `GET /admin/overview?from&to`, `GET /admin/people?from&to`, `GET /admin/engagement?from&to&by=function\|person\|week\|client`, `GET /admin/retention`, `GET /admin/ai?from&to&by=function\|agent\|model\|person\|day&then=…`. `GET /me/access` says whether the account is an admin, only so the web can show the link. |
 
 - **Which client.** Every request from an app or the web carries `X-Relentless-Client: android/<version>`, `ios/<version>` or `web/<version>`. Usage and Connection health show it, and signed-in devices are labelled by it (FR-WEB-04). It's informational: the server never trusts it for access.
@@ -2757,7 +2834,7 @@ The budget setup has no always-on scheduler.
   - in Private, the request carries the copy's secret, and the data key lives only in memory for that request (FR-KEY-04); the header is stripped from every log and error report
   - a guard test fails for any column of a person's data that isn't classified as readable or encrypted
 - **Isolation:**
-  - every query is scoped by `user_id` in the service layer
+  - every query is scoped by `user_id` in the service layer; a manager reads another person's data only through the People endpoints, which check the share on every request and return only what it allows (FR-SHR-07)
   - Postgres row-level security adds a second layer
   - integration tests prove that cross-user access fails
 - **Authentication:**
@@ -2797,6 +2874,7 @@ The budget setup has no always-on scheduler.
 - The Terms and the Privacy notice are versioned.
 - There are separate consents for storing health data and for AI processing by Anthropic, including the cross-border transfer.
 - Body photos have their own consent, `body_photos`, asked before the first one (FR-PHOTO-01). Withdrawing it erases every stored body photo.
+- Sharing with a manager has its own consent, `share`, one per manager, naming them and what's shared, recorded again when what's shared changes; stopping sharing withdraws it (FR-SHR-03, FR-SHR-04). Managers accept the Manager terms, `manager_terms`, versioned (FR-SHR-11).
 - Connecting your own AI has its own consent, `own_ai`, naming the provider, asked again when the provider changes (FR-OWN-08). Disconnecting withdraws it.
 - Every consent change is recorded with a timestamp and version. Material changes require consent again.
 
@@ -2811,6 +2889,8 @@ The budget setup has no always-on scheduler.
 | Conversations | 12 months by default, then summarised and deleted. You choose how long in Settings (`conversations.retentionMonths`). |
 | Exports | Download link valid for 24 hours; file deleted after 7 days |
 | Usage ledger, usage counts, audit log | 24 months |
+| A manager's views of a person (`share_view`) | 24 months; the person sees the last 90 days (FR-SHR-04) |
+| A Private person's shared copy | Until it's refreshed, or sharing stops (FR-SHR-08) |
 | Backups | 30 days, rolling |
 | Deleted account | Keys erased first, so the live data is unreadable at once (FR-KEY-08); live data removed immediately; gone from backups within 30 days, and in Private a backup is unreadable to Relentless from the start |
 
@@ -3004,6 +3084,7 @@ Work is delivered in vertical slices, each usable on your phone. Each milestone 
 | M18 | Your own AI (§4.24) | In slices: the spec; connections with encrypted keys, the provider catalogue, the safe HTTP client and the ability check behind `ownAi.enabled`; translation for the three wire formats and routing by ability; the phone's and the web's screens, consent, connection health and usage; then streaming | A person runs their coach on their own provider's key or their own model |
 | M19 | Your week (D56) | In slices: the spec and a preview; the story worked out on the server, with its tests (FR-COACH-11); the phone's story, Today's card and earlier weeks under Coach; the web's page (FR-WEB-16); then sharing a card (FR-COACH-12) | Someone who never types opens Your week on Monday, taps through how their goals, sessions and figures went, and nothing in it scolds them |
 | M20 | Money (§4.25, D57) | In slices, behind `money.enabled`: the spec and a preview; accounts, categories, transactions and the money settings on the server, with the money metrics, coverage and the guard tests (FR-MON-01 to FR-MON-04, FR-MON-08 to FR-MON-10, FR-MON-15); bank files, mapping, cleaning and duplicates (FR-MON-06, FR-MON-07); rules and the coach's suggestions (FR-MON-05); money goals, budgets and saving goals with milestones (FR-MON-11); the phone's Money screen, turning it on, typed records and the Money category with check-ins (FR-MON-12, FR-MON-13); the web's desk page and bulk review; the coach's tools and guardrails (FR-MON-14); bank feeds behind `BankFeedProvider`, on the sandbox first and a provider's once signed up (FR-MON-17) | A budget and a saving goal show on Today from a bank file, with every figure's working, and nothing about money shows for anyone who hasn't turned it on |
+| M21 | Sharing with a manager (§4.26, D62) | In slices, behind `sharing.enabled`: the spec and previews; the manager role and invite, codes and referrals, shares and consent, the view log and the guard tests (FR-SHR-01 to FR-SHR-03, FR-SHR-07, FR-SHR-10, FR-SHR-11); the person's Sharing on the phone and the web (FR-SHR-04); the manager's People API (FR-SHR-05, FR-SHR-06); People on the web; People on the phone and manager-only setup; the demo manager (FR-SHR-13); the shared copy for Private accounts (FR-SHR-08) | A trainer sees a person's sessions, sets, records and goals as soon as that person shares them, and nothing once they stop |
 
 ---
 
@@ -3071,6 +3152,7 @@ Work is delivered in vertical slices, each usable on your phone. Each milestone 
 | D59 | Microsoft sign-in beside Google and Apple, for personal (Outlook, Hotmail, Live) and work or school accounts, and Apple on Android and the web through Apple's web sign-in. Both go through the browser: the API brokers the provider's answer and hands the app or the page a short-lived sealed ticket that only it can use, with no client secret and nothing stored between the steps. Accounts are keyed on the provider's stable ids; an email links or makes an account only when the provider vouches for it. Each button shows only once its provider is set up (FR-ACC-13) | People with Hotmail or Outlook addresses, or a work Microsoft account, can join without a Google account, and an Apple-only account can use Android and the web. One flow serves both providers and both clients. Simon, 3 December 2026 |
 | D60 | Calendar feeds. An iCal link from a school app, a club or any calendar brings its dates in as **Coming up**, which Today shows and the coach plans around. Nothing on a calendar becomes a session. Feeds are general (any iCal link, none named in code), read only while the person uses the app, and the link is encrypted as a secret (FR-SRC-08) | School apps such as Compass offer no API to parents or students, but they do publish iCal links, and tests and due dates are what study is planned around. Simon, 3 December 2026 |
 | D61 | An exercise's page and editable sets. Each exercise has one page with its records, chart and every session with its sets; every exercise name opens it, and Reports' By exercise tab is replaced by it. Every done set shown anywhere opens an editor (phone sheet, web editor in place), with Undo. Merging starts from the exercise's page or a likely duplicate and compares the two side by side before you choose which to keep; it can be undone. Settings move behind the page's edit button (FR-TRN-02, FR-TRN-17, FR-TRN-47, FR-TRN-48) | History, fixing sets and merging were in three places that didn't link: history in Reports behind a picker, sets fixable only from inside a session, merge from the settings form. One place per exercise, and sets that are always buttons, make each job one tap from wherever you are. Simon, 3 December 2026 |
+| D62 | Sharing with a manager. A person can let another account, a **manager** such as a personal trainer, see part of their record, read-only (§4.26). They choose what by session category, plus body measurements if they want; goals that measure a shared area come with it; food, energy, device readings, body photos, context, chats and money are never shared. They see who can see it and when each last looked, and stop at any time. A manager's code, link or QR code starts a share and doubles as an invite, recording who joined with it for a later referral program. The role is the operator's to give while Relentless is invite-only, and no AI reads another person's data. Private accounts share through a copy sealed to the manager, refreshed while they use the app (FR-SHR-01 to FR-SHR-15, ADR 0014) | Trainers, physios, teachers and parents already follow people's progress, by screenshots and messages. Letting them see the real record makes the data mean more to both, and a trainer with clients on Relentless is a way for it to reach more people. Choosing by category keeps it general and keeps the rest private. Simon, 3 December 2026 |
 
 ---
 
