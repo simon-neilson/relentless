@@ -1,6 +1,11 @@
-import { useId, type InputHTMLAttributes } from 'react';
+import { useId, useMemo, type InputHTMLAttributes } from 'react';
+import { Link } from 'react-router';
 import { Minus, Plus } from 'lucide-react';
 import { api, ApiError, data } from '../../api/client';
+import type { components } from '../../api/schema';
+import { useExerciseSummaries } from '../train/data';
+import { exercisePath } from '../train/exercisePath';
+import { set, shortDay } from '../train/format';
 import { Button } from '../../ui/Button';
 import { IconButton } from '../../ui/IconButton';
 import { oneDp, whole } from '../../lib/format';
@@ -572,66 +577,102 @@ export function MealsTable({
 
 // --- Exercises ---
 
-const EXERCISE_COLUMNS: Column<Exercise>[] = [
-  {
-    key: 'name',
-    label: 'Exercise',
-    sort: (e) => e.name,
-    cell: (e) => (
-      <span className={styles.nameCell}>
-        {e.name}
-        {(e.aliases ?? []).length > 0 && <span className="caption muted">{e.aliases!.join(', ')}</span>}
-      </span>
-    ),
-    text: (e) => e.name ?? '',
-  },
-  {
-    key: 'equipment',
-    label: 'Equipment',
-    sort: (e) => equipmentLabel(e.equipment),
-    cell: (e) => equipmentLabel(e.equipment),
-    text: (e) => equipmentLabel(e.equipment),
-  },
-  {
-    key: 'muscles',
-    label: 'Muscles',
-    sort: (e) => musclesLabel(e).primary || null,
-    cell: (e) => {
-      const { primary, secondary } = musclesLabel(e);
-      return (
+type ExerciseSummary = components['schemas']['ExerciseSummary'];
+
+/**
+ * Your exercises' columns: the name opens its page (FR-TRN-47), then its history at a glance (last
+ * done, its best set that day, sessions), then what it is.
+ */
+function exerciseColumns(summaries: Map<string, ExerciseSummary> | undefined): Column<Exercise>[] {
+  const of = (e: Exercise) => summaries?.get(e.id!);
+  const best = (e: Exercise) => {
+    const b = of(e)?.lastBest;
+    return b ? set(b.loadEntered, b.reps) : '';
+  };
+  return [
+    {
+      key: 'name',
+      label: 'Exercise',
+      sort: (e) => e.name,
+      cell: (e) => (
         <span className={styles.nameCell}>
-          {primary || <span className="muted">Not set</span>}
-          {secondary && <span className="caption muted">{secondary}</span>}
+          <Link to={exercisePath(e.id!)} className={styles.nameLink}>
+            {e.name}
+          </Link>
+          {(e.aliases ?? []).length > 0 && <span className="caption muted">{e.aliases!.join(', ')}</span>}
         </span>
-      );
+      ),
+      text: (e) => e.name ?? '',
     },
-    text: (e) => [musclesLabel(e).primary, musclesLabel(e).secondary].filter(Boolean).join('; '),
-  },
-  {
-    key: 'records',
-    label: 'Records',
-    cell: (e) => <span className="muted">{recordsLabel(e.records, e.unit)}</span>,
-    text: (e) => recordsLabel(e.records, e.unit),
-  },
-  {
-    key: 'defaultRestSeconds',
-    label: 'Rest',
-    unit: 'seconds',
-    numeric: true,
-    sort: (e) => e.defaultRestSeconds,
-    cell: (e) => restLabel(e.defaultRestSeconds),
-    text: (e) => plain(e.defaultRestSeconds),
-  },
-  {
-    key: 'weightStep',
-    label: 'Step',
-    numeric: true,
-    sort: (e) => e.weightStep,
-    cell: (e) =>
-      (e.records ?? []).includes('WEIGHT') ? oneDp(e.weightStep) : <span className="muted">–</span>,
-    text: (e) => plain(e.weightStep),
-  },
-];
+    {
+      key: 'lastDone',
+      label: 'Last done',
+      sort: (e) => of(e)?.lastDone,
+      cell: (e) => (of(e)?.lastDone ? shortDay(of(e)!.lastDone) : <span className="muted">Not yet</span>),
+      text: (e) => of(e)?.lastDone ?? '',
+    },
+    {
+      key: 'bestSet',
+      label: 'Best set',
+      cell: (e) => best(e) || <span className="muted">–</span>,
+      text: best,
+    },
+    {
+      key: 'sessions',
+      label: 'Sessions',
+      numeric: true,
+      sort: (e) => of(e)?.sessions ?? 0,
+      cell: (e) => of(e)?.sessions ?? 0,
+      text: (e) => String(of(e)?.sessions ?? 0),
+    },
+    {
+      key: 'equipment',
+      label: 'Equipment',
+      sort: (e) => equipmentLabel(e.equipment),
+      cell: (e) => equipmentLabel(e.equipment),
+      text: (e) => equipmentLabel(e.equipment),
+    },
+    {
+      key: 'muscles',
+      label: 'Muscles',
+      sort: (e) => musclesLabel(e).primary || null,
+      cell: (e) => {
+        const { primary, secondary } = musclesLabel(e);
+        return (
+          <span className={styles.nameCell}>
+            {primary || <span className="muted">Not set</span>}
+            {secondary && <span className="caption muted">{secondary}</span>}
+          </span>
+        );
+      },
+      text: (e) => [musclesLabel(e).primary, musclesLabel(e).secondary].filter(Boolean).join('; '),
+    },
+    {
+      key: 'records',
+      label: 'Records',
+      cell: (e) => <span className="muted">{recordsLabel(e.records, e.unit)}</span>,
+      text: (e) => recordsLabel(e.records, e.unit),
+    },
+    {
+      key: 'defaultRestSeconds',
+      label: 'Rest',
+      unit: 'seconds',
+      numeric: true,
+      sort: (e) => e.defaultRestSeconds,
+      cell: (e) => restLabel(e.defaultRestSeconds),
+      text: (e) => plain(e.defaultRestSeconds),
+    },
+    {
+      key: 'weightStep',
+      label: 'Step',
+      numeric: true,
+      sort: (e) => e.weightStep,
+      cell: (e) =>
+        (e.records ?? []).includes('WEIGHT') ? oneDp(e.weightStep) : <span className="muted">–</span>,
+      text: (e) => plain(e.weightStep),
+    },
+  ];
+}
 
 function ExerciseEditor({ draft, set, problems, row }: EditorProps<ExerciseDraft> & { row?: Exercise }) {
   const { primary, secondary } = musclesLabel(row ?? {});
@@ -648,6 +689,9 @@ function ExerciseEditor({ draft, set, problems, row }: EditorProps<ExerciseDraft
           onChange={(e) => set({ name: e.target.value })}
         />
       </th>
+      <td colSpan={3}>
+        <span className="caption muted">Its history stays as it is</span>
+      </td>
       <td>
         <select
           className={styles.cellInput}
@@ -695,17 +739,19 @@ function ExerciseEditor({ draft, set, problems, row }: EditorProps<ExerciseDraft
 }
 
 /**
- * Your exercises (FR-TRN-02): name, equipment, rest and the weight step edited in place, with
- * duplicates merged above. The
+ * Your exercises (FR-TRN-02, FR-TRN-47): most recently done first, each name opening its page; name,
+ * equipment, rest and the weight step edited in place, with duplicates compared and merged above. The
  * muscles, the weight rule and what a set records stay as they are; new exercises are added
  * where their muscles are picked, in the app or the block builder.
  */
 export function ExercisesTable({ search }: { search: string }) {
   const exercises = useExercises();
+  const summaries = useExerciseSummaries();
+  const columns = useMemo(() => exerciseColumns(summaries.data), [summaries.data]);
   const byId = new Map((exercises.data ?? []).map((e) => [e.id!, e]));
   return (
     <>
-      {(exercises.data ?? []).length > 1 && <ExerciseMerge exercises={exercises.data!} />}
+      {(exercises.data ?? []).length > 1 && <ExerciseMerge />}
       <LibraryTable<Exercise, ExerciseDraft & { id?: string }, ExerciseInput>
         title="Exercises"
         noun="exercise"
@@ -717,8 +763,8 @@ export function ExercisesTable({ search }: { search: string }) {
         matches={(e, s) =>
           matches(s, e.name, [...(e.aliases ?? []), ...(e.muscles ?? []).map((m) => m.name ?? '')])
         }
-        columns={EXERCISE_COLUMNS}
-        defaultSort={{ column: 'name', descending: false }}
+        columns={columns}
+        defaultSort={{ column: 'lastDone', descending: true }}
         id={(e) => e.id!}
         name={(e) => e.name ?? 'this exercise'}
         toDraft={(e) => ({ ...exerciseDraft(e), id: e?.id })}

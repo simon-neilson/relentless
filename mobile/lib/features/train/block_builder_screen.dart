@@ -621,8 +621,10 @@ class _BlockBuilderScreenState extends ConsumerState<BlockBuilderScreen> {
               onTap: () =>
                   setState(() => _expanded = _expanded == i ? null : i),
               onChanged: () => setState(() {}),
-              onEdit: () =>
-                  _openExercise(item, AppRoutes.trainExercise(item.exerciseId)),
+              onEdit: () => _openExercise(
+                item,
+                AppRoutes.trainExerciseEdit(item.exerciseId),
+              ),
               onCopy: () => _openExercise(
                 item,
                 AppRoutes.trainExerciseCopyOf(item.exerciseId),

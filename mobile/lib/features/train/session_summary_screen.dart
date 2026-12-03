@@ -106,10 +106,21 @@ class _Summary extends ConsumerWidget {
   ) async {
     final l10n = AppLocalizations.of(context);
     final messenger = ScaffoldMessenger.of(context);
-    final changed = await editSet(context, exercise: exercise, set: set);
-    if (changed == null) return;
+    final changed = await editSet(
+      context,
+      workoutId: workout.id!,
+      exercise: exercise,
+      set: set,
+      where: whereSetWasDone(context, workout),
+    );
+    if (changed is! SetChanged) return;
     ref.invalidate(workoutProvider(workout.id!));
-    messenger.showSnackBar(SnackBar(content: Text(l10n.trainSetSaved)));
+    showSetUndo(
+      messenger,
+      l10n,
+      changed,
+      onUndone: () => ref.invalidate(workoutProvider(workout.id!)),
+    );
   }
 
   /// Opens the session to change or delete it (FR-TRN-25): its name, type,
@@ -232,7 +243,14 @@ class _Summary extends ConsumerWidget {
                   label: l10n.trainByExercise,
                   children: [
                     for (final e in byExercise) ...[
-                      _ExerciseLine(e),
+                      _ExerciseLine(
+                        e,
+                        onTap: e.exerciseId == null
+                            ? null
+                            : () => context.push(
+                                AppRoutes.trainExercise(e.exerciseId!),
+                              ),
+                      ),
                       _SetPills(
                         exercises: [
                           for (final x
@@ -707,9 +725,12 @@ class _IconLine extends StatelessWidget {
 
 /// An exercise's volume, and its change against last time.
 class _ExerciseLine extends StatelessWidget {
-  const _ExerciseLine(this.total);
+  const _ExerciseLine(this.total, {this.onTap});
 
   final ExerciseTotal total;
+
+  /// Opens the exercise's page (FR-TRN-47).
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -719,9 +740,21 @@ class _ExerciseLine extends StatelessWidget {
       child: Row(
         children: [
           Expanded(
-            child: Text(
-              e.name ?? '',
-              style: TokenText.bodyS.copyWith(fontSize: 13),
+            child: InkWell(
+              onTap: onTap,
+              child: Text.rich(
+                TextSpan(
+                  text: e.name ?? '',
+                  children: [
+                    if (onTap != null)
+                      const TextSpan(
+                        text: ' ›',
+                        style: TextStyle(color: TokenColors.accentLight),
+                      ),
+                  ],
+                ),
+                style: TokenText.bodyS.copyWith(fontSize: 13),
+              ),
             ),
           ),
           Text.rich(

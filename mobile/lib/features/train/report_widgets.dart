@@ -209,3 +209,99 @@ class ReportDivider extends StatelessWidget {
   Widget build(BuildContext context) =>
       const Divider(height: 1, thickness: 1, color: TokenColors.borderGlass);
 }
+
+/// A legend key: a short solid or dashed line.
+class ChartKey extends StatelessWidget {
+  const ChartKey({super.key, required this.color, this.dashed = false});
+
+  final Color color;
+  final bool dashed;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    width: 18,
+    height: 3,
+    child: dashed
+        ? Row(
+            children: [
+              for (var i = 0; i < 3; i++)
+                Expanded(
+                  child: Container(
+                    margin: const EdgeInsets.only(right: 2),
+                    color: color,
+                  ),
+                ),
+            ],
+          )
+        : ColoredBox(color: color),
+  );
+}
+
+/// Two series over the sessions, each scaled to its own range: e1RM solid,
+/// volume dashed (DESIGN.md §1: lines differ by dash, not just colour).
+class LinesPainter extends CustomPainter {
+  LinesPainter(this.series);
+
+  final List<List<double?>> series;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final grid = Paint()..color = TokenColors.chartGrid;
+    for (var i = 0; i <= 3; i++) {
+      canvas.drawLine(
+        Offset(0, size.height * i / 3),
+        Offset(size.width, size.height * i / 3),
+        grid,
+      );
+    }
+    for (final (index, values) in series.indexed) {
+      final known = values.whereType<double>();
+      if (known.isEmpty) continue;
+      final lo = known.reduce((a, b) => a < b ? a : b);
+      final hi = known.reduce((a, b) => a > b ? a : b);
+      final span = hi - lo == 0 ? 1 : hi - lo;
+      final points = <Offset>[
+        for (final (i, v) in values.indexed)
+          if (v != null)
+            Offset(
+              values.length == 1
+                  ? size.width / 2
+                  : size.width * i / (values.length - 1),
+              size.height - 6 - (size.height - 12) * (v - lo) / span,
+            ),
+      ];
+      final paint = Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = index == 0 ? 2.5 : 2
+        ..color = index == 0
+            ? TokenColors.textPrimary
+            : TokenColors.accentLight;
+      for (var i = 1; i < points.length; i++) {
+        if (index == 1) {
+          _dashed(canvas, points[i - 1], points[i], paint);
+        } else {
+          canvas.drawLine(points[i - 1], points[i], paint);
+        }
+      }
+      for (final p in points) {
+        canvas.drawCircle(p, 2.5, paint..style = PaintingStyle.fill);
+        paint.style = PaintingStyle.stroke;
+      }
+    }
+  }
+
+  static void _dashed(Canvas canvas, Offset a, Offset b, Paint paint) {
+    final length = (b - a).distance;
+    final direction = (b - a) / length;
+    for (var d = 0.0; d < length; d += 10) {
+      canvas.drawLine(
+        a + direction * d,
+        a + direction * (d + 6 > length ? length : d + 6),
+        paint,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(LinesPainter old) => old.series != series;
+}

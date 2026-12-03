@@ -46,7 +46,13 @@ abstract final class AppRoutes {
   /// A new exercise that starts as a copy of another one.
   static String trainExerciseCopyOf(String id) =>
       '$trainExerciseNew?copyOf=${Uri.encodeQueryComponent(id)}';
-  static String trainExercise(String id) => '/training/exercises/$id';
+
+  /// An exercise's page (FR-TRN-47): its id, name or an alias.
+  static String trainExercise(String exercise) =>
+      '/training/exercises/${Uri.encodeComponent(exercise)}';
+
+  /// An exercise's settings form.
+  static String trainExerciseEdit(String id) => '/training/exercises/$id/edit';
   static const trainBlockNew = '/training/blocks/new';
 
   /// Building a block with the coach (FR-TRN-31), carrying on with the
@@ -73,9 +79,9 @@ abstract final class AppRoutes {
   static const trainGrid = '/training/grid';
   static const trainReports = '/training/reports';
 
-  /// The reports, open on one exercise's history: its id, name or an alias.
+  /// One exercise's history: its page, by id, name or an alias.
   static String trainExerciseHistory(String exercise) =>
-      '$trainReports?exercise=${Uri.encodeQueryComponent(exercise)}';
+      trainExercise(exercise);
 
   /// Edit Today: goals' order and which show, and the standard cards
   /// (FR-GOAL-06).

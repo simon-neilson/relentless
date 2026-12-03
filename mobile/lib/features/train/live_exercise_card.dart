@@ -1,9 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../api/generated/relentless_api.dart';
 import '../../l10n/app_localizations.dart';
+import '../../routing/app_routes.dart';
 import '../../theme/tokens.g.dart';
 import 'beat_last_time.dart';
 import 'live_session.dart';
@@ -64,16 +66,25 @@ class LiveExerciseCard extends ConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      exercise.name ?? '',
-                      style: TokenText.title.copyWith(fontSize: 16),
-                    ),
-                    const SizedBox(height: 2),
-                    if (subtitle.isNotEmpty) Text(subtitle, style: muted),
-                  ],
+                // The name opens the exercise's page (FR-TRN-47).
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(TokenRadius.chip),
+                  onTap: exercise.exerciseId == null
+                      ? null
+                      : () => context.push(
+                          AppRoutes.trainExercise(exercise.exerciseId!),
+                        ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        exercise.name ?? '',
+                        style: TokenText.title.copyWith(fontSize: 16),
+                      ),
+                      const SizedBox(height: 2),
+                      if (subtitle.isNotEmpty) Text(subtitle, style: muted),
+                    ],
+                  ),
                 ),
               ),
               if (weights)

@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../api/api_problem.dart';
@@ -12,45 +14,187 @@ import '../../theme/tokens.g.dart';
 import '../../ui/bottom_insets.dart';
 import '../../ui/error_message.dart';
 import '../../ui/gradient_button.dart';
+import '../../ui/segmented.dart';
+import 'library_providers.dart';
 import 'quantity_controls.dart';
 import 'set_quantities.dart';
 import 'stepper_field.dart';
 import 'train_format.dart';
 import 'weight_rules.dart';
 
-/// What came of editing a finished session's set: the session as it is now.
-/// Null when nothing changed.
-Future<WorkoutView?> editSet(
+/// What came of the set sheet (FR-TRN-48).
+sealed class SetEdit {
+  const SetEdit();
+}
+
+/// The set was changed, deleted or moved: the session as it is now, what to
+/// say, and how to put it back.
+final class SetChanged extends SetEdit {
+  const SetChanged(this.view, this.message, this.undo);
+
+  final WorkoutView view;
+  final String message;
+  final Future<void> Function() undo;
+}
+
+/// "Open the whole session" was tapped.
+final class OpenSession extends SetEdit {
+  const OpenSession();
+}
+
+/// Opens the set sheet for a finished session's set. Null when nothing
+/// changed. [workoutId] is the session's; [canOpenSession] offers "Open the
+/// whole session", for a sheet opened from outside it.
+Future<SetEdit?> editSet(
   BuildContext context, {
+  required String workoutId,
   required ExerciseView exercise,
   required SetView set,
-}) => showAppSheet<WorkoutView>(
+  String? where,
+  bool canOpenSession = false,
+}) => showAppSheet<SetEdit>(
   context: context,
   isScrollControlled: true,
   useSafeArea: true,
-  builder: (_) => SetEditSheet(exercise: exercise, set: set),
+  builder: (_) => SetEditSheet(
+    workoutId: workoutId,
+    exercise: exercise,
+    set: set,
+    where: where,
+    canOpenSession: canOpenSession,
+  ),
 );
 
-/// Fixes a set of a finished session (FR-TRN-25): its weight and reps, with
-/// the live session's steppers, or deletes it. The server works out the
+/// Opens the set sheet for set [setId] of session [workoutId], wherever the
+/// set is shown (FR-TRN-48), and offers Undo once it's changed. Returns true
+/// when the set changed; [onOpenSession] runs for "Open the whole session",
+/// and [onUndone] once an Undo has put the set back.
+Future<bool> openSetEditor(
+  BuildContext context,
+  WidgetRef ref, {
+  required String workoutId,
+  required String setId,
+  VoidCallback? onOpenSession,
+  VoidCallback? onUndone,
+}) async {
+  final l10n = AppLocalizations.of(context);
+  final messenger = ScaffoldMessenger.of(context);
+  final WorkoutView view;
+  try {
+    view = await ref.read(apiProvider).training.getWorkoutsById(id: workoutId);
+  } on Object catch (error) {
+    messenger.showSnackBar(
+      SnackBar(content: Text(ApiProblem.from(error).message(l10n))),
+    );
+    return false;
+  }
+  if (!context.mounted) return false;
+  for (final exercise in view.exercises ?? const <ExerciseView>[]) {
+    for (final set in exercise.sets ?? const <SetView>[]) {
+      if (set.id != setId) continue;
+      final result = await editSet(
+        context,
+        workoutId: workoutId,
+        exercise: exercise,
+        set: set,
+        where: whereSetWasDone(context, view),
+        canOpenSession: onOpenSession != null,
+      );
+      if (result is OpenSession) onOpenSession?.call();
+      if (result is SetChanged) {
+        showSetUndo(messenger, l10n, result, onUndone: onUndone ?? () {});
+        return true;
+      }
+      return false;
+    }
+  }
+  return false;
+}
+
+/// Says what changed, with Undo (FR-HIST-02). [onUndone] runs once it's
+/// put back, to refresh what shows the set.
+void showSetUndo(
+  ScaffoldMessengerState messenger,
+  AppLocalizations l10n,
+  SetChanged changed, {
+  required VoidCallback onUndone,
+}) {
+  messenger.showSnackBar(
+    SnackBar(
+      content: Text(changed.message),
+      action: SnackBarAction(
+        label: l10n.logUndo,
+        onPressed: () async {
+          try {
+            await changed.undo();
+            onUndone();
+          } on Object catch (error) {
+            messenger.showSnackBar(
+              SnackBar(content: Text(ApiProblem.from(error).message(l10n))),
+            );
+          }
+        },
+      ),
+    ),
+  );
+}
+
+/// "Tue 24 Nov · Push · week 3": the day and session a set was done in.
+String whereSetWasDone(BuildContext context, WorkoutView view) {
+  final l10n = AppLocalizations.of(context);
+  final day = view.occurredOn == null
+      ? null
+      : DateFormat('EEE d MMM').format(DateTime.parse(view.occurredOn!));
+  return [
+    ?day,
+    if ((view.name ?? '').isNotEmpty) view.name!,
+    if (view.weekNo != null) l10n.trainWeekShort(view.weekNo!),
+  ].join(' · ');
+}
+
+/// Fixes a set of a finished session (FR-TRN-25, FR-TRN-48): its figures,
+/// with the live session's steppers, and its kind; deletes it; or moves the
+/// session's sets of the exercise to the right one. The server works out the
 /// session's volume, records and calories again.
 class SetEditSheet extends ConsumerStatefulWidget {
-  const SetEditSheet({super.key, required this.exercise, required this.set});
+  const SetEditSheet({
+    super.key,
+    required this.workoutId,
+    required this.exercise,
+    required this.set,
+    this.where,
+    this.canOpenSession = false,
+  });
 
+  final String workoutId;
   final ExerciseView exercise;
   final SetView set;
+
+  /// The day and session, under the title.
+  final String? where;
+  final bool canOpenSession;
 
   @override
   ConsumerState<SetEditSheet> createState() => _SetEditSheetState();
 }
 
 class _SetEditSheetState extends ConsumerState<SetEditSheet> {
+  // Read once, so an Undo after the sheet has closed can still reach it.
+  late final TrainingClient _api;
+
+  @override
+  void initState() {
+    super.initState();
+    _api = ref.read(apiProvider).training;
+  }
+
   late num _load = widget.set.loadEntered ?? 0;
   late int _reps = widget.set.reps ?? 0;
   late int? _seconds = widget.set.durationSeconds;
   late num? _meters = widget.set.distanceMeters;
   late int? _count = widget.set.count;
   late num? _value = widget.set.value;
+  late String _kind = widget.set.kind?.value ?? 'WORKING';
   late final _quantities = quantitiesOf(widget.exercise);
   bool _busy = false;
   Object? _error;
@@ -74,26 +218,106 @@ class _SetEditSheetState extends ConsumerState<SetEditSheet> {
         _seconds == set.durationSeconds &&
         _meters == set.distanceMeters &&
         _count == set.count &&
-        _value == set.value) {
+        _value == set.value &&
+        _kind == (set.kind?.value ?? 'WORKING')) {
       Navigator.of(context).pop();
       return;
     }
     await _run(
-      () => ref
-          .read(apiProvider)
-          .training
-          .patchSetsById(
-            id: widget.set.id!,
-            // Only what the exercise records (FR-TRN-40).
-            body: UpdateSetRequest(
-              loadEntered: weight ? _load : null,
-              reps: reps ? _reps : null,
-              durationSeconds: q.contains(SetQuantity.time) ? _seconds : null,
-              distanceMeters: q.contains(SetQuantity.distance) ? _meters : null,
-              count: q.contains(SetQuantity.count) ? _count : null,
-              value: q.contains(SetQuantity.number) ? _value : null,
-            ),
-          ),
+      () => _api.patchSetsById(
+        id: widget.set.id!,
+        // Only what the exercise records (FR-TRN-40).
+        body: UpdateSetRequest(
+          loadEntered: weight ? _load : null,
+          reps: reps ? _reps : null,
+          durationSeconds: q.contains(SetQuantity.time) ? _seconds : null,
+          distanceMeters: q.contains(SetQuantity.distance) ? _meters : null,
+          count: q.contains(SetQuantity.count) ? _count : null,
+          value: q.contains(SetQuantity.number) ? _value : null,
+          kind: _kind == (set.kind?.value ?? 'WORKING')
+              ? null
+              : UpdateSetRequestKind.fromJson(_kind),
+        ),
+      ),
+      AppLocalizations.of(context).trainSetSaved,
+      _restore,
+    );
+  }
+
+  /// Puts the set back as it was before this sheet changed it.
+  Future<void> _restore() async {
+    final set = widget.set;
+    await _api.patchSetsById(
+      id: set.id!,
+      body: UpdateSetRequest(
+        loadEntered: set.loadEntered,
+        reps: set.reps,
+        durationSeconds: set.durationSeconds,
+        distanceMeters: set.distanceMeters,
+        count: set.count,
+        value: set.value,
+        kind: set.kind == null
+            ? null
+            : UpdateSetRequestKind.fromJson(set.kind!.value),
+      ),
+    );
+  }
+
+  /// Logs a deleted set again, with its id, figures and time.
+  Future<void> _relog() async {
+    final set = widget.set;
+    await _api.postWorkoutsByIdSets(
+      id: widget.workoutId,
+      body: LogSetRequest(
+        id: set.id,
+        workoutExerciseId: widget.exercise.id!,
+        setNo: set.setNo ?? 1,
+        kind: set.kind == null
+            ? null
+            : LogSetRequestKind.fromJson(set.kind!.value),
+        loadEntered: set.loadEntered,
+        reps: set.reps,
+        durationSeconds: set.durationSeconds,
+        distanceMeters: set.distanceMeters,
+        count: set.count,
+        value: set.value,
+        completedAt: set.completedAt,
+        restSecondsActual: set.restSeconds,
+        rpe: set.rpe,
+        notes: set.notes,
+        bodyweightKg: set.bodyweightUsed,
+      ),
+    );
+  }
+
+  /// Moves this session's sets of the exercise to another exercise, for a
+  /// set logged under the wrong one (FR-TRN-48).
+  Future<void> _moveToAnother() async {
+    final l10n = AppLocalizations.of(context);
+    final from = widget.exercise.exerciseId;
+    final all = await ref.read(exercisesProvider.future);
+    if (!mounted) return;
+    final picked = await pickExercise(
+      context,
+      title: l10n.trainMoveSetsTitle(widget.exercise.name ?? ''),
+      exercises: [
+        for (final e in all)
+          if (e.id != from) e,
+      ],
+    );
+    if (picked == null || !mounted) return;
+    await _run(
+      () => _api.patchWorkoutsByIdExercisesByExerciseEntryId(
+        id: widget.workoutId,
+        exerciseEntryId: widget.exercise.id!,
+        body: UpdateWorkoutExerciseRequest(exerciseId: picked.id),
+      ),
+      l10n.trainSetsMoved(picked.name ?? ''),
+      () => _api.patchWorkoutsByIdExercisesByExerciseEntryId(
+        id: widget.workoutId,
+        exerciseEntryId: widget.exercise.id!,
+        body: UpdateWorkoutExerciseRequest(exerciseId: from),
+      ),
     );
   }
 
@@ -117,12 +341,19 @@ class _SetEditSheetState extends ConsumerState<SetEditSheet> {
       ),
     );
     if (confirmed != true) return;
+    if (!mounted) return;
     await _run(
-      () => ref.read(apiProvider).training.deleteSetsById(id: widget.set.id!),
+      () => _api.deleteSetsById(id: widget.set.id!),
+      l10n.trainSetDeleted,
+      _relog,
     );
   }
 
-  Future<void> _run(Future<WorkoutView> Function() change) async {
+  Future<void> _run(
+    Future<WorkoutView> Function() change,
+    String message,
+    Future<void> Function() undo,
+  ) async {
     setState(() {
       _busy = true;
       _error = null;
@@ -130,7 +361,7 @@ class _SetEditSheetState extends ConsumerState<SetEditSheet> {
     try {
       final view = await change();
       unawaited(HapticFeedback.lightImpact());
-      if (mounted) Navigator.of(context).pop(view);
+      if (mounted) Navigator.of(context).pop(SetChanged(view, message, undo));
     } on Object catch (error) {
       if (mounted) {
         setState(() {
@@ -168,6 +399,13 @@ class _SetEditSheetState extends ConsumerState<SetEditSheet> {
               style: TokenText.title,
             ),
           ),
+          if (widget.where case final where? when where.isNotEmpty) ...[
+            const SizedBox(height: TokenSpace.s4),
+            Text(
+              where,
+              style: TokenText.bodyS.copyWith(color: TokenColors.textMuted),
+            ),
+          ],
           if (widget.set.last case final last?) ...[
             const SizedBox(height: TokenSpace.s4),
             Text(
@@ -224,6 +462,31 @@ class _SetEditSheetState extends ConsumerState<SetEditSheet> {
             onCount: (v) => setState(() => _count = v),
             onValue: (v) => setState(() => _value = v),
           ),
+          const SizedBox(height: TokenSpace.s16),
+          Segmented<String>(
+            semanticLabel: l10n.trainSetKind,
+            segments: [
+              ('WARMUP', l10n.trainWarmUp),
+              ('WORKING', l10n.trainKindWorking),
+              ('DROP', l10n.trainDropSet),
+            ],
+            selected: _kind,
+            onSelected: (kind) => setState(() => _kind = kind),
+          ),
+          const SizedBox(height: TokenSpace.s8),
+          if (widget.canOpenSession)
+            _SheetRow(
+              icon: LucideIcons.calendarDays,
+              label: l10n.trainOpenWholeSession,
+              onTap: _busy
+                  ? null
+                  : () => Navigator.of(context).pop(const OpenSession()),
+            ),
+          _SheetRow(
+            icon: LucideIcons.arrowLeftRight,
+            label: l10n.trainWrongExercise,
+            onTap: _busy ? null : _moveToAnother,
+          ),
           if (error != null) ...[
             const SizedBox(height: TokenSpace.s12),
             ErrorMessage(ApiProblem.from(error).message(l10n)),
@@ -249,6 +512,166 @@ class _SetEditSheetState extends ConsumerState<SetEditSheet> {
                 ),
               ),
             ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SheetRow extends StatelessWidget {
+  const _SheetRow({required this.icon, required this.label, this.onTap});
+
+  final IconData icon;
+  final String label;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(
+          minHeight: TokenLayout.minTouchTarget + 4,
+        ),
+        child: Row(
+          children: [
+            Icon(icon, size: 18, color: TokenColors.textMuted),
+            const SizedBox(width: TokenSpace.s12),
+            Expanded(child: Text(label, style: TokenText.bodyS)),
+            const Icon(
+              LucideIcons.chevronRight,
+              size: 16,
+              color: TokenColors.textMuted,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// A sheet listing [exercises] with a search, for picking one.
+Future<ExerciseItem?> pickExercise(
+  BuildContext context, {
+  required String title,
+  required List<ExerciseItem> exercises,
+  Widget Function(ExerciseItem)? subtitle,
+  List<ExerciseItem> first = const [],
+  String? firstLabel,
+  String? hint,
+}) => showAppSheet<ExerciseItem>(
+  context: context,
+  isScrollControlled: true,
+  backgroundColor: TokenColors.bgBase,
+  builder: (context) => _ExercisePicker(
+    title: title,
+    hint: hint,
+    exercises: exercises,
+    subtitle: subtitle,
+    first: first,
+    firstLabel: firstLabel,
+  ),
+);
+
+class _ExercisePicker extends StatefulWidget {
+  const _ExercisePicker({
+    required this.title,
+    required this.exercises,
+    required this.first,
+    this.subtitle,
+    this.firstLabel,
+    this.hint,
+  });
+
+  final String title;
+  final String? hint;
+  final List<ExerciseItem> exercises;
+  final List<ExerciseItem> first;
+  final String? firstLabel;
+  final Widget Function(ExerciseItem)? subtitle;
+
+  @override
+  State<_ExercisePicker> createState() => _ExercisePickerState();
+}
+
+class _ExercisePickerState extends State<_ExercisePicker> {
+  String _query = '';
+
+  bool _matches(ExerciseItem e) {
+    final q = _query.trim().toLowerCase();
+    if (q.isEmpty) return true;
+    return (e.name ?? '').toLowerCase().contains(q) ||
+        (e.aliases ?? const []).any((a) => a.toLowerCase().contains(q));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final firstIds = {for (final e in widget.first) e.id};
+    final first = widget.first.where(_matches).toList();
+    final rest = widget.exercises
+        .where((e) => !firstIds.contains(e.id) && _matches(e))
+        .toList();
+    Widget tile(ExerciseItem e) => ListTile(
+      minTileHeight: 56,
+      title: Text(e.name ?? ''),
+      subtitle: widget.subtitle?.call(e),
+      trailing: const Icon(LucideIcons.chevronRight, size: 18),
+      onTap: () => Navigator.of(context).pop(e),
+    );
+    return SizedBox(
+      height: MediaQuery.sizeOf(context).height * 0.8,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(widget.title, style: TokenText.title),
+                if (widget.hint case final hint?) ...[
+                  const SizedBox(height: TokenSpace.s4),
+                  Text(
+                    hint,
+                    style: TokenText.bodyS.copyWith(
+                      color: TokenColors.textMuted,
+                    ),
+                  ),
+                ],
+                const SizedBox(height: TokenSpace.s12),
+                TextField(
+                  autofocus: false,
+                  decoration: InputDecoration(
+                    prefixIcon: const Icon(LucideIcons.search),
+                    hintText: l10n.trainSearchExercises,
+                  ),
+                  onChanged: (text) => setState(() => _query = text),
+                ),
+              ],
+            ),
+          ),
+          Expanded(
+            child: ListView(
+              padding: EdgeInsets.zero.clearSystemBar(context),
+              children: [
+                if (first.isNotEmpty && widget.firstLabel != null)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+                    child: Text(
+                      widget.firstLabel!.toUpperCase(),
+                      style: TokenText.label.copyWith(
+                        color: TokenColors.textMuted,
+                      ),
+                    ),
+                  ),
+                for (final e in first) tile(e),
+                if (first.isNotEmpty && rest.isNotEmpty)
+                  const Divider(height: 16),
+                for (final e in rest) tile(e),
+              ],
+            ),
           ),
         ],
       ),

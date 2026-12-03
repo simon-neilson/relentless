@@ -246,6 +246,13 @@ void main() {
         'reps': 7,
       });
       expect(find.text('Set saved'), findsOneWidget);
+
+      // Every set change can be undone (FR-TRN-48, D61).
+      await tester.tap(find.text('Undo'));
+      await tester.settle();
+      final back = backend.sentTo('PATCH /api/v1/sets/set-1').last.body! as Map;
+      expect(back['loadEntered'], 98.2);
+      expect(back['reps'], 8);
     });
 
     testWidgets('a past session shows the review the coach already wrote, '
