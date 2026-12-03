@@ -45,7 +45,8 @@ public class UserKeys {
     }
 
     /** One copy, as Settings lists it. */
-    public record CopyView(UUID id, KeyCopyKind kind, String label, Instant createdAt, Instant lastUsedAt) {}
+    public record CopyView(
+            UUID id, KeyCopyKind kind, String label, String credentialId, Instant createdAt, Instant lastUsedAt) {}
 
     /** Standard while the account has a KMS copy (or no key yet); Private otherwise. */
     public enum Custody {
@@ -66,7 +67,8 @@ public class UserKeys {
 
     public List<CopyView> copies(UUID userId) {
         return copies.findByUserIdOrderByCreatedAt(userId).stream()
-                .map(c -> new CopyView(c.getId(), c.getKind(), c.getLabel(), c.getCreatedAt(), c.getLastUsedAt()))
+                .map(c -> new CopyView(
+                        c.getId(), c.getKind(), c.getLabel(), c.getCredentialId(), c.getCreatedAt(), c.getLastUsedAt()))
                 .toList();
     }
 
@@ -97,7 +99,7 @@ public class UserKeys {
                 kind == KeyCopyKind.PASSKEY ? credentialId : null,
                 kind == KeyCopyKind.DEVICE ? sessionId : null));
         copies.flush();
-        return new CopyView(copy.getId(), kind, label, copy.getCreatedAt(), null);
+        return new CopyView(copy.getId(), kind, label, copy.getCredentialId(), copy.getCreatedAt(), null);
     }
 
     /**

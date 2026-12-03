@@ -3,10 +3,12 @@ import { FileKey, KeyRound, Monitor, Server } from 'lucide-react';
 import { Button } from '../../ui/Button';
 import { GlassCard } from '../../ui/GlassCard';
 import { StatusChip } from '../../ui/StatusChip';
-import { ago } from './data';
+import { PasskeyCancelledError, passkeysWork } from '../../auth/passkey';
+import { ago, useProfile } from './data';
 import {
   copyName,
   keyProblem,
+  useAddPasskey,
   useApproveDevice,
   useGoStandard,
   useNewRecoveryCode,
@@ -50,6 +52,7 @@ export function YourKeyCard() {
           <CopyRow key={copy.id} copy={copy} />
         ))}
       </ul>
+      {passkeysWork() && <AddPasskey />}
       {isPrivate && <ApproveDevice />}
       <NewRecoveryCode />
       {isPrivate ? (
@@ -102,6 +105,45 @@ function CopyRow({ copy }: { copy: KeyCopy }) {
           </Button>
         ))}
     </li>
+  );
+}
+
+function AddPasskey() {
+  const add = useAddPasskey();
+  const profile = useProfile();
+  const account = profile.data;
+  const [outcome, setOutcome] = useState<string>();
+
+  const make = () => {
+    if (!account?.id) return;
+    setOutcome(undefined);
+    add.mutate(
+      { id: account.id, name: account.email ?? account.preferredName ?? 'Relentless' },
+      {
+        onSuccess: () => setOutcome('Added. Your passkey can now unlock your data.'),
+        onError: (error) =>
+          setOutcome(error instanceof PasskeyCancelledError ? undefined : keyProblem(error)),
+      },
+    );
+  };
+
+  return (
+    <div>
+      <h3 className="label">Passkey</h3>
+      <p className="caption muted">
+        A passkey on this computer, your phone or a security key can unlock your data, with no code to type.
+      </p>
+      <div className={styles.formActions}>
+        <Button disabled={!account?.id || add.isPending} onClick={make}>
+          Add a passkey
+        </Button>
+      </div>
+      {outcome && (
+        <p className="caption" role="status">
+          {outcome}
+        </p>
+      )}
+    </div>
   );
 }
 

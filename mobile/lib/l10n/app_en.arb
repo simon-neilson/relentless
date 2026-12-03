@@ -7980,5 +7980,12 @@
   "keyRecoveryField": "Recovery code",
   "keyUnlock": "Unlock",
   "keyRecoveryWrong": "That recovery code didn't unlock your data. Check it and try again.",
-  "keyNoRecovery": "Your account has no recovery code. Approve this phone from another device instead."
+  "keyNoRecovery": "Your account has no recovery code. Approve this phone from another device instead.",
+  "keyUsePasskey": "Use your passkey",
+  "keyPasskeyNoMatch": "That passkey doesn't hold a copy of your key. Try another, or approve from another device.",
+  "keyPasskeyCantUnlock": "That passkey can't unlock your data. Approve from another device or use your recovery code.",
+  "keyAddPasskey": "Add a passkey",
+  "keyAddPasskeySubtitle": "Unlock your data with a passkey, with no code to type",
+  "keyPasskeyAdded": "Added. Your passkey can now unlock your data.",
+  "keyPasskeyNoPrf": "That passkey can't hold a copy of your key. Try one saved in Google Password Manager or on a security key."
 }

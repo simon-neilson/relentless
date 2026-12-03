@@ -12,9 +12,11 @@ import 'package:relentless/api/key_interceptor.dart';
 import 'package:relentless/features/auth/token_store.dart';
 import 'package:relentless/features/key/device_key.dart';
 import 'package:relentless/features/key/key_unlock.dart';
+import 'package:relentless/features/key/passkeys.dart';
 
 import '../../helpers/app_harness.dart';
 import '../../helpers/fake_backend.dart';
+import '../../helpers/fake_passkeys.dart';
 
 // A Private account on this phone (SPEC FR-KEY-04, FR-KEY-05): the key's
 // header on calls that need sign-in, being locked out, and the ways a phone
@@ -27,6 +29,7 @@ void main() {
   late FakeBackend backend;
   late ProviderContainer container;
   late int locks;
+  late FakePasskeys passkeys;
 
   setUp(() {
     FlutterSecureStorage.setMockInitialValues({
@@ -34,8 +37,10 @@ void main() {
     });
     backend = FakeBackend();
     locks = 0;
+    passkeys = FakePasskeys();
     container = ProviderContainer(
       overrides: [
+        passkeysProvider.overrideWithValue(passkeys),
         dioProvider.overrideWith(
           (ref) => buildDio(
             tokens: TokenStore(const FlutterSecureStorage()),
@@ -147,6 +152,102 @@ void main() {
     );
 
     expect(await store().read(), isNull);
+  });
+
+  group('a passkey', () {
+    const passkeyId = '00000000-0000-4000-8000-0000000000p1';
+
+    void servePasskey({String? stored}) {
+      backend.handlers['GET /api/v1/me/key'] = (_) => FakeBackend.json(200, {
+        'custody': 'PRIVATE',
+        'privateOffered': true,
+        'copies': [
+          {
+            'id': passkeyId,
+            'kind': 'PASSKEY',
+            'label': 'Passkey',
+            'credentialId': stored ?? passkeys.credentialId,
+            'createdAt': '2026-12-01T00:00:00Z',
+            'lastUsedAt': null,
+          },
+        ],
+      });
+      backend.handlers['POST /api/v1/me/key/copies'] = (request) {
+        if (request.options.headers[keyHeader] !=
+            '$passkeyId.${passkeys.secret}') {
+          return FakeBackend.problem(423, 'Locked');
+        }
+        return FakeBackend.json(201, {
+          'id': deviceId,
+          'kind': 'DEVICE',
+          'label': 'Android phone',
+          'createdAt': '2026-12-03T00:00:00Z',
+          'lastUsedAt': null,
+        });
+      };
+    }
+
+    test('unlocks, and the phone keeps a copy of its own', () async {
+      servePasskey();
+      container.read(keyLockProvider.notifier).locked();
+
+      expect(await container.read(keyUnlockerProvider).offersPasskey(), isTrue);
+      await container.read(keyUnlockerProvider).unlockWithPasskey();
+
+      expect(passkeys.asked.single, [passkeys.credentialId]);
+      final body =
+          backend.sentTo('POST /api/v1/me/key/copies').single.body!
+              as Map<String, Object?>;
+      expect(body['kind'], 'DEVICE');
+      expect(await store().read(), '$deviceId.${body['secret']}');
+      expect(container.read(keyLockProvider), isFalse);
+    });
+
+    test(
+      'one that holds no copy says so and leaves the phone locked',
+      () async {
+        servePasskey(stored: 'b3RoZXItY3JlZGVudGlhbA');
+        container.read(keyLockProvider.notifier).locked();
+
+        await expectLater(
+          container.read(keyUnlockerProvider).unlockWithPasskey(),
+          throwsA(isA<NoMatchingPasskey>()),
+        );
+        expect(await store().read(), isNull);
+        expect(container.read(keyLockProvider), isTrue);
+      },
+    );
+
+    test('is made for the account and added as a copy', () async {
+      backend.handlers['GET /api/v1/me'] = (_) => FakeBackend.json(200, {
+        'id': '00000000-0000-4000-8000-0000000000a1',
+        'email': 'someone@example.com',
+      });
+      backend.handlers['POST /api/v1/me/key/copies'] = (_) =>
+          FakeBackend.json(201, {
+            'id': passkeyId,
+            'kind': 'PASSKEY',
+            'label': 'Passkey',
+            'credentialId': passkeys.credentialId,
+            'createdAt': '2026-12-03T00:00:00Z',
+            'lastUsedAt': null,
+          });
+
+      await container.read(keyUnlockerProvider).addPasskey();
+
+      expect(passkeys.made.single.name, 'someone@example.com');
+      expect(backend.sentTo('POST /api/v1/me/key/copies').single.body, {
+        'credentialId': passkeys.credentialId,
+        'kind': 'PASSKEY',
+        'label': 'Passkey',
+        'secret': passkeys.secret,
+      });
+    });
+  });
+
+  test('the salt is the same one the web uses', () {
+    // SHA-256 of "relentless key copy v1", base64url, as the web makes it.
+    expect(passkeySalt(), 'c-10uoDDxdCUJoU2oL1aJcW5l9lMGv5tPCH06L_CEiY');
   });
 
   test('the recovery secret is the code\'s letters and digits, upper case', () {

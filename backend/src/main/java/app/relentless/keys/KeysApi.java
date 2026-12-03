@@ -28,6 +28,11 @@ final class KeysApi {
             @Schema(nullable = true, description = "The device's or passkey's name")
             String label,
 
+            @Schema(
+                    nullable = true,
+                    description = "A passkey's credential id, so a device can tell which copy its passkey opens")
+            String credentialId,
+
             Instant createdAt,
             @Schema(nullable = true) Instant lastUsedAt) {}
 
