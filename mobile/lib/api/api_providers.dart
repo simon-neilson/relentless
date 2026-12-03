@@ -7,9 +7,11 @@ import '../core/build_info.dart';
 import '../core/sync/connection.dart';
 import '../features/auth/session.dart';
 import '../features/auth/token_store.dart';
+import '../features/key/device_key.dart';
 import 'api_config.dart';
 import 'auth_interceptor.dart';
 import 'generated/relentless_api.dart';
+import 'key_interceptor.dart';
 
 final tokenStoreProvider = Provider<TokenStore>(
   (ref) => TokenStore(const FlutterSecureStorage()),
@@ -20,6 +22,8 @@ final dioProvider = Provider<Dio>((ref) {
   final dio = buildDio(
     tokens: ref.watch(tokenStoreProvider),
     onSessionEnded: () => ref.read(sessionProvider.notifier).ended(),
+    keys: ref.watch(deviceKeyStoreProvider),
+    onLocked: () => ref.read(keyLockProvider.notifier).locked(),
   );
   withReachability(ref, dio);
   ref.onDispose(dio.close);
@@ -64,9 +68,14 @@ String clientId({TargetPlatform? platform}) {
 }
 
 /// Sets up Dio for the API. Tests pass a fake [adapter] in place of the network.
+///
+/// With [keys], calls that need sign-in carry this phone's copy of the key, and
+/// a `423 Locked` answer calls [onLocked] (FR-KEY-04).
 Dio buildDio({
   required TokenStore tokens,
   required void Function() onSessionEnded,
+  DeviceKeyStore? keys,
+  void Function()? onLocked,
   HttpClientAdapter? adapter,
 }) {
   final dio = Dio(
@@ -81,6 +90,11 @@ Dio buildDio({
   dio.interceptors.add(
     AuthInterceptor(dio: dio, tokens: tokens, onSessionEnded: onSessionEnded),
   );
+  if (keys != null) {
+    dio.interceptors.add(
+      KeyInterceptor(store: keys, onLocked: onLocked ?? () {}),
+    );
+  }
   return dio;
 }
 

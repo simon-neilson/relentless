@@ -4,6 +4,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../api/api_problem.dart';
+import '../../api/generated/relentless_api.dart';
 import '../../l10n/app_localizations.dart';
 import '../../routing/app_routes.dart';
 import '../../theme/tokens.g.dart';
@@ -13,6 +14,7 @@ import '../../ui/screen_background.dart';
 import '../../ui/section_label.dart';
 import '../auth/session.dart';
 import '../health_connect/sync/health_sync_controller.dart';
+import '../key/key_unlock.dart';
 import '../lock/app_lock_settings.dart';
 import '../lock/device_auth.dart';
 import '../money/money_data.dart';
@@ -45,6 +47,13 @@ class SettingsScreen extends ConsumerWidget {
     final lock = ref.watch(appLockSettingsProvider);
     final canLock = ref.watch(_canLockProvider).value ?? true;
     final advanced = ref.watch(advancedToolsProvider);
+    // Your key shows once Private is offered, or the account is Private
+    // (SPEC §4.23): until then nothing about it changes for anyone.
+    final key = ref.watch(keyStatusProvider).value;
+    final showKey =
+        key != null &&
+        (key.privateOffered == true ||
+            key.custody == KeyStatusResponseCustody.private);
 
     return ScreenBackground(
       child: Scaffold(
@@ -97,6 +106,16 @@ class SettingsScreen extends ConsumerWidget {
                       ),
                       onTap: () =>
                           _chooseLockAfter(context, ref, lock.timeoutMinutes),
+                    ),
+                  ],
+                  if (showKey) ...[
+                    const Divider(height: 1),
+                    ListTile(
+                      leading: const Icon(LucideIcons.keyRound),
+                      title: Text(l10n.keyTitle),
+                      subtitle: Text(l10n.keySettingsSubtitle),
+                      trailing: const Icon(LucideIcons.chevronRight),
+                      onTap: () => context.push(AppRoutes.yourKey),
                     ),
                   ],
                 ],

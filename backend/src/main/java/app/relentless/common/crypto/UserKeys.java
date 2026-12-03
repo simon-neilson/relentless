@@ -28,13 +28,20 @@ public class UserKeys {
     private final DataKeys dataKeys;
     private final SealedValues values;
     private final SealingBackfill sealing;
+    private final KeyInbox inbox;
     private final SecureRandom random = new SecureRandom();
 
-    UserKeys(DataKeyCopyRepository copies, DataKeys dataKeys, SealedValues values, SealingBackfill sealing) {
+    UserKeys(
+            DataKeyCopyRepository copies,
+            DataKeys dataKeys,
+            SealedValues values,
+            SealingBackfill sealing,
+            KeyInbox inbox) {
         this.copies = copies;
         this.dataKeys = dataKeys;
         this.values = values;
         this.sealing = sealing;
+        this.inbox = inbox;
     }
 
     /** One copy, as Settings lists it. */
@@ -47,6 +54,10 @@ public class UserKeys {
     }
 
     public Custody custody(UUID userId) {
+        return custodyOf(copies, userId);
+    }
+
+    static Custody custodyOf(DataKeyCopyRepository copies, UUID userId) {
         if (copies.findByUserIdAndKind(userId, KeyCopyKind.KMS).isPresent() || !copies.existsByUserId(userId)) {
             return Custody.STANDARD;
         }
@@ -182,6 +193,8 @@ public class UserKeys {
         }
         // Encrypted while the KMS copy can still open the key, then the copy goes (FR-KEY-02).
         sealing.sealAll(userId);
+        // So what arrives while no one's there can wait, sealed, for the next unlock (FR-KEY-07).
+        inbox.ensureKeyPair(userId);
         all.stream().filter(c -> c.getKind() == KeyCopyKind.KMS).forEach(copies::delete);
         copies.flush();
         dataKeys.forget(userId);
@@ -195,6 +208,8 @@ public class UserKeys {
         SecretKey key = dataKeys.forUser(userId);
         copies.save(dataKeys.kmsCopy(userId, UUID.randomUUID(), key));
         copies.flush();
+        // A Standard account's records never wait.
+        inbox.foldWaiting(userId);
     }
 
     /** Removes the device copies tied to a session that has ended (FR-KEY-03). */

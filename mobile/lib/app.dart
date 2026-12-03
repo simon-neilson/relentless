@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'core/build_info.dart';
 import 'features/ai/simulated_ai_banner.dart';
 import 'features/auth/demo_banner.dart';
+import 'features/key/unlock_key_screen.dart';
 import 'features/lock/lock_screen.dart';
 import 'features/reminders/reminders.dart';
 import 'l10n/app_localizations.dart';
@@ -31,7 +32,9 @@ class RelentlessApp extends ConsumerWidget {
       // and the demo strip says a demo account is shared (FR-ACC-12).
       builder: (context, child) => BuildLabel(
         child: SimulatedAiBanner(
-          child: DemoBanner(child: AppLockGate(child: child!)),
+          child: DemoBanner(
+            child: AppLockGate(child: KeyLockGate(child: child!)),
+          ),
         ),
       ),
       localizationsDelegates: const [
