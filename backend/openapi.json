@@ -430,6 +430,18 @@
         },
         "type": "object"
       },
+      "AdminAiDemoUse": {
+        "properties": {
+          "calls": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "costAud": {
+            "type": "number"
+          }
+        },
+        "type": "object"
+      },
       "AdminAiFigures": {
         "properties": {
           "cacheReadTokens": {
@@ -531,6 +543,9 @@
           },
           "costPerPersonMonthAud": {
             "type": "number"
+          },
+          "demo": {
+            "$ref": "#/components/schemas/AdminAiDemoUse"
           },
           "from": {
             "format": "date",
@@ -3185,6 +3200,59 @@
         },
         "type": "object"
       },
+      "BrowserLinkRequest": {
+        "properties": {
+          "ticket": {
+            "maxLength": 8192,
+            "minLength": 0,
+            "type": "string"
+          },
+          "verifier": {
+            "maxLength": 128,
+            "minLength": 43,
+            "type": "string"
+          }
+        },
+        "required": [
+          "ticket",
+          "verifier"
+        ],
+        "type": "object"
+      },
+      "BrowserSignInRequest": {
+        "properties": {
+          "inviteCode": {
+            "maxLength": 64,
+            "minLength": 0,
+            "type": "string"
+          },
+          "preferredName": {
+            "maxLength": 50,
+            "minLength": 1,
+            "type": "string"
+          },
+          "ticket": {
+            "maxLength": 8192,
+            "minLength": 0,
+            "type": "string"
+          },
+          "timezone": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "verifier": {
+            "maxLength": 128,
+            "minLength": 43,
+            "type": "string"
+          }
+        },
+        "required": [
+          "ticket",
+          "timezone",
+          "verifier"
+        ],
+        "type": "object"
+      },
       "BudgetStatus": {
         "properties": {
           "limitAud": {
@@ -5202,6 +5270,16 @@
           },
           "appleNonce": {
             "maxLength": 256,
+            "minLength": 0,
+            "type": "string"
+          },
+          "browserTicket": {
+            "maxLength": 8192,
+            "minLength": 0,
+            "type": "string"
+          },
+          "browserVerifier": {
+            "maxLength": 128,
             "minLength": 0,
             "type": "string"
           },
@@ -15485,6 +15563,40 @@
         },
         "type": "object"
       },
+      "SignInMethods": {
+        "properties": {
+          "apple": {
+            "type": "boolean"
+          },
+          "google": {
+            "type": "boolean"
+          },
+          "microsoft": {
+            "type": "boolean"
+          },
+          "password": {
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "SignInProviders": {
+        "properties": {
+          "apple": {
+            "type": "boolean"
+          },
+          "appleInBrowser": {
+            "type": "boolean"
+          },
+          "google": {
+            "type": "boolean"
+          },
+          "microsoft": {
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
       "SignedInDevice": {
         "properties": {
           "current": {
@@ -18270,6 +18382,33 @@
         },
         "type": "object"
       },
+      "WebBrowserSignInRequest": {
+        "properties": {
+          "sharedComputer": {
+            "type": "boolean"
+          },
+          "ticket": {
+            "maxLength": 8192,
+            "minLength": 0,
+            "type": "string"
+          },
+          "timezone": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "verifier": {
+            "maxLength": 128,
+            "minLength": 43,
+            "type": "string"
+          }
+        },
+        "required": [
+          "ticket",
+          "timezone",
+          "verifier"
+        ],
+        "type": "object"
+      },
       "WebDemoSignInRequest": {
         "properties": {
           "profileId": {
@@ -19406,6 +19545,155 @@
         ]
       }
     },
+    "/api/v1/auth/browser/link": {
+      "post": {
+        "description": "Signs in with it from then on, beside the others. One linked to another Relentless account can't be linked (409). Ends the password of an account made before Google sign-in.",
+        "operationId": "browserLink",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BrowserLinkRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "summary": "Link your account to the Microsoft or Apple account in a ticket",
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/api/v1/auth/browser/sign-in": {
+      "post": {
+        "description": "Signs in the account linked to the Microsoft or Apple account in the ticket. An account with the same email that the provider vouches for is linked on the way. With no Relentless account, an invite code makes one; without it the answer is 403. 401 for a ticket that has run out, or a verifier that doesn't match.",
+        "operationId": "browserSignIn",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BrowserSignInRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TokenResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [],
+        "summary": "Sign in with a ticket from the browser",
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/api/v1/auth/browser/{provider}/callback": {
+      "post": {
+        "description": "Called by the provider through the browser, never by the app.",
+        "operationId": "callback",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "provider",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "properties": {
+                  "form": {
+                    "additionalProperties": {
+                      "type": "string"
+                    },
+                    "type": "object"
+                  }
+                },
+                "required": [
+                  "form"
+                ],
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "security": [],
+        "summary": "Where Microsoft or Apple posts its answer",
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/api/v1/auth/browser/{provider}/start": {
+      "get": {
+        "description": "Opened in a browser, not called: sends it to Microsoft or Apple. When that's done, the browser comes back to the app (client=app) or the web (client=web) with a ticket, or with an error: cancelled, failed, too-many or unavailable.",
+        "operationId": "start",
+        "parameters": [
+          {
+            "description": "microsoft or apple",
+            "in": "path",
+            "name": "provider",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "app or web",
+            "in": "query",
+            "name": "client",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "base64url SHA-256 of a random verifier the client keeps",
+            "in": "query",
+            "name": "challenge",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "security": [],
+        "summary": "Start signing in through the browser",
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
     "/api/v1/auth/demo": {
       "get": {
         "description": "Shared accounts of made-up people that anyone can open from the sign-in screen, with no password (FR-ACC-12). Empty, with enabled false, when the server offers none.",
@@ -19595,6 +19883,50 @@
         ]
       }
     },
+    "/api/v1/auth/methods": {
+      "get": {
+        "operationId": "methods",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignInMethods"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "How your account signs in",
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/api/v1/auth/providers": {
+      "get": {
+        "description": "The app and the web show a button only for a provider that's set up.",
+        "operationId": "providers",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignInProviders"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [],
+        "summary": "Which ways in this server offers",
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
     "/api/v1/auth/refresh": {
       "post": {
         "description": "Each refresh token works once.",
@@ -19623,6 +19955,50 @@
         },
         "security": [],
         "summary": "Swap a refresh token for new tokens",
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/api/v1/auth/web/browser": {
+      "post": {
+        "description": "Hands in the ticket that came back from the browser sign-in (D59). As with Google, only an existing account can sign in on the web: one with no Relentless account gets 403.",
+        "operationId": "webBrowserSignIn",
+        "parameters": [
+          {
+            "description": "web/<version>",
+            "in": "header",
+            "name": "X-Relentless-Client",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WebBrowserSignInRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebAccessToken"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [],
+        "summary": "Sign in to the web client with Microsoft or Apple",
         "tags": [
           "Auth"
         ]
@@ -29951,7 +30327,7 @@
       "name": "Admin"
     },
     {
-      "description": "Sign in with Google or Apple, registration and sessions (FR-ACC-01, FR-ACC-02, FR-IOS-02)",
+      "description": "Sign in with Google, Apple or Microsoft, registration and sessions (FR-ACC-01, FR-ACC-02, FR-IOS-02, D59)",
       "name": "Auth"
     },
     {

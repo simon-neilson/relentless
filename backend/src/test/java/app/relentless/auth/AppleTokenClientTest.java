@@ -71,8 +71,11 @@ class AppleTokenClientTest {
                 "https://appleid.apple.com/auth/revoke",
                 "TEAM123ABC",
                 "KEY123ABCD",
-                privateKey);
-        AuthProperties properties = new AuthProperties(null, null, null, null, null, null, null, null, apple);
+                privateKey,
+                null,
+                "https://appleid.apple.com/auth/authorize");
+        AuthProperties properties =
+                new AuthProperties(null, null, null, null, null, null, null, null, apple, null, null);
         return new AppleTokenClient(properties, JsonMapper.builder().build(), Clock.fixed(NOW, ZoneOffset.UTC));
     }
 

@@ -1,3 +1,5 @@
+// First, before the router reads the address: the return from a Microsoft or Apple sign-in.
+import './auth/browserReturn';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import '@fontsource-variable/inter';

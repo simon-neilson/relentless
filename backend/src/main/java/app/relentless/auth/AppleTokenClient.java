@@ -64,12 +64,15 @@ class AppleTokenClient implements AppleTokens {
     }
 
     @Override
-    public Optional<String> refreshToken(String clientId, String authorizationCode) {
+    public Optional<String> refreshToken(String clientId, String authorizationCode, String redirectUri) {
         Map<String, String> form = new LinkedHashMap<>();
         form.put("client_id", clientId);
         form.put("client_secret", clientSecret(clientId));
         form.put("code", authorizationCode);
         form.put("grant_type", "authorization_code");
+        if (redirectUri != null) {
+            form.put("redirect_uri", redirectUri);
+        }
         try {
             HttpResponse<String> response = post(apple.tokenUri(), form);
             if (response.statusCode() != 200) {
@@ -93,7 +96,7 @@ class AppleTokenClient implements AppleTokens {
 
     @Override
     public boolean revoke(String refreshToken) {
-        for (String clientId : apple.clientIds()) {
+        for (String clientId : apple.audiences()) {
             if (revoke(clientId, refreshToken)) {
                 return true;
             }

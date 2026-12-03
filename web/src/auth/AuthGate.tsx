@@ -1,7 +1,8 @@
-import { useCallback, useEffect, type ReactNode } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, data } from '../api/client';
-import { session } from './session';
+import { browserErrorMessage, takeBrowserReturn } from './browser';
+import { NoAccountError, SignInUnavailableError, session } from './session';
 import { useSession } from './useSession';
 import { useIdleLock } from './useIdleLock';
 import { KeyGate } from './KeyGate';
@@ -15,9 +16,10 @@ export const LOCK_AFTER_MINUTES = 30;
 export function AuthGate({ children }: { children: ReactNode }) {
   const { status, reason } = useSession();
   const queries = useQueryClient();
+  const [arrivalError, setArrivalError] = useState<string>();
 
   useEffect(() => {
-    void session.restore();
+    void begin().then(setArrivalError);
   }, []);
 
   useEffect(() => {
@@ -32,12 +34,47 @@ export function AuthGate({ children }: { children: ReactNode }) {
       </div>
     );
   }
-  if (status === 'signedOut') return <SignInPage reason={reason} />;
+  if (status === 'signedOut')
+    return (
+      // A new error from coming back starts the page afresh, showing it.
+      <SignInPage key={arrivalError ?? ''} reason={reason} arrivalError={arrivalError} />
+    );
   return (
     <Locking>
       <KeyGate>{children}</KeyGate>
     </Locking>
   );
+}
+
+let beginning: Promise<string | undefined> | undefined;
+
+/**
+ * Signs in with the ticket a Microsoft or Apple sign-in brought back, if this load is that return
+ * (D59), or else picks up the session from the cookie. Once per page load, as React may mount twice.
+ * Resolves to what to tell the person if coming back didn't sign them in.
+ */
+function begin(): Promise<string | undefined> {
+  beginning ??= (async () => {
+    const arrived = takeBrowserReturn();
+    if (arrived && 'ticket' in arrived) {
+      try {
+        await session.signInWithTicket(arrived.ticket, arrived.verifier, arrived.sharedComputer);
+        return undefined;
+      } catch (e) {
+        await session.restore();
+        return e instanceof NoAccountError
+          ? "There's no Relentless account for that account yet. Set Relentless up in the app first, then sign in here with the same account."
+          : e instanceof SignInUnavailableError
+            ? "That sign-in isn't set up on the server yet."
+            : "That didn't work. Check your connection and try again.";
+      }
+    }
+    await session.restore();
+    return arrived ? browserErrorMessage(arrived.error) : undefined;
+  })().finally(() => {
+    beginning = undefined;
+  });
+  return beginning;
 }
 
 function Locking({ children }: { children: ReactNode }) {

@@ -20,6 +20,8 @@ import '../../ui/error_message.dart';
 import '../../ui/glass_card.dart';
 import '../../ui/screen_background.dart';
 import '../../ui/section_label.dart';
+import '../auth/browser_failure_message.dart';
+import '../auth/browser_sign_in.dart';
 import '../auth/google_failure_message.dart';
 import '../auth/google_id_tokens.dart';
 import '../auth/password_field.dart';
@@ -609,10 +611,14 @@ class _DataPrivacyScreenState extends ConsumerState<DataPrivacyScreen> {
   }
 }
 
+/// How the person confirms deleting their account (FR-DATA-03).
+enum _Confirm { google, microsoft, apple, password }
+
 /// Deleting the account asks the user to confirm who they are again
-/// (FR-DATA-03): a fresh Google sign-in, or the password for an account that
-/// isn't linked to Google yet. Afterwards the phone forgets the session, and
-/// the router goes to sign-in.
+/// (FR-DATA-03): a fresh Google sign-in, a fresh Microsoft or Apple sign-in
+/// through the browser for an account without Google (D59), or the password
+/// for an account that isn't linked to any of them yet. Afterwards the phone
+/// forgets the session, and the router goes to sign-in.
 class _DeleteAccountDialog extends ConsumerStatefulWidget {
   const _DeleteAccountDialog();
 
@@ -624,21 +630,31 @@ class _DeleteAccountDialog extends ConsumerStatefulWidget {
 class _DeleteAccountDialogState extends ConsumerState<_DeleteAccountDialog> {
   final _password = TextEditingController();
 
-  /// Whether the account signs in with Google; null until the server says.
-  bool? _linked;
+  /// How the account confirms; null until the server says.
+  _Confirm? _confirm;
   bool _busy = false;
   String? _error;
 
   @override
   void initState() {
     super.initState();
-    _loadLinked();
+    _loadMethods();
   }
 
-  Future<void> _loadLinked() async {
+  Future<void> _loadMethods() async {
     try {
-      final status = await ref.read(apiProvider).auth.getAuthGoogleLink();
-      if (mounted) setState(() => _linked = status.linked ?? false);
+      final methods = await ref.read(apiProvider).auth.getAuthMethods();
+      if (mounted) {
+        setState(
+          () => _confirm = methods.google == true
+              ? _Confirm.google
+              : methods.microsoft == true
+              ? _Confirm.microsoft
+              : methods.apple == true
+              ? _Confirm.apple
+              : _Confirm.password,
+        );
+      }
     } on Object catch (error) {
       if (mounted) {
         setState(
@@ -656,20 +672,42 @@ class _DeleteAccountDialogState extends ConsumerState<_DeleteAccountDialog> {
     super.dispose();
   }
 
+  Future<DeleteAccountRequest> _request(_Confirm confirm) async {
+    switch (confirm) {
+      case _Confirm.google:
+        return DeleteAccountRequest(
+          googleIdToken: await ref.read(googleIdTokensProvider).idToken(),
+        );
+      case _Confirm.microsoft || _Confirm.apple:
+        final ticket = await ref
+            .read(browserSignInProvider)
+            .ticket(
+              confirm == _Confirm.microsoft
+                  ? BrowserProvider.microsoft
+                  : BrowserProvider.apple,
+            );
+        return DeleteAccountRequest(
+          browserTicket: ticket.ticket,
+          browserVerifier: ticket.verifier,
+        );
+      case _Confirm.password:
+        return DeleteAccountRequest(password: _password.text);
+    }
+  }
+
   Future<void> _delete() async {
-    final linked = _linked;
-    if (linked == null || (!linked && _password.text.isEmpty)) return;
+    final confirm = _confirm;
+    if (confirm == null ||
+        (confirm == _Confirm.password && _password.text.isEmpty)) {
+      return;
+    }
     final l10n = AppLocalizations.of(context);
     setState(() {
       _busy = true;
       _error = null;
     });
     try {
-      final body = linked
-          ? DeleteAccountRequest(
-              googleIdToken: await ref.read(googleIdTokensProvider).idToken(),
-            )
-          : DeleteAccountRequest(password: _password.text);
+      final body = await _request(confirm);
       await ref.read(apiProvider).privacy.deleteMe(body: body);
       if (mounted) Navigator.pop(context);
       await ref.read(sessionProvider.notifier).accountDeleted();
@@ -677,6 +715,13 @@ class _DeleteAccountDialogState extends ConsumerState<_DeleteAccountDialog> {
       if (mounted) {
         setState(() {
           _error = googleFailureMessage(failure, l10n);
+          _busy = false;
+        });
+      }
+    } on BrowserSignInFailure catch (failure) {
+      if (mounted) {
+        setState(() {
+          _error = browserFailureMessage(failure, l10n);
           _busy = false;
         });
       }
@@ -702,9 +747,11 @@ class _DeleteAccountDialogState extends ConsumerState<_DeleteAccountDialog> {
           children: [
             Text(l10n.privacyDeleteWarning),
             const SizedBox(height: TokenSpace.s16),
-            switch (_linked) {
-              true => Text(l10n.privacyDeleteWithGoogle),
-              false => Column(
+            switch (_confirm) {
+              _Confirm.google => Text(l10n.privacyDeleteWithGoogle),
+              _Confirm.microsoft => Text(l10n.privacyDeleteWithMicrosoft),
+              _Confirm.apple => Text(l10n.privacyDeleteWithApple),
+              _Confirm.password => Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Text(l10n.privacyDeleteWithPassword),
@@ -732,7 +779,7 @@ class _DeleteAccountDialogState extends ConsumerState<_DeleteAccountDialog> {
         ),
         TextButton(
           style: TextButton.styleFrom(foregroundColor: TokenColors.statusError),
-          onPressed: _busy || _linked == null ? null : _delete,
+          onPressed: _busy || _confirm == null ? null : _delete,
           child: Text(l10n.privacyDeleteConfirm),
         ),
       ],

@@ -365,6 +365,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/browser/link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Link your account to the Microsoft or Apple account in a ticket
+         * @description Signs in with it from then on, beside the others. One linked to another Relentless account can't be linked (409). Ends the password of an account made before Google sign-in.
+         */
+        post: operations["browserLink"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/browser/sign-in": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sign in with a ticket from the browser
+         * @description Signs in the account linked to the Microsoft or Apple account in the ticket. An account with the same email that the provider vouches for is linked on the way. With no Relentless account, an invite code makes one; without it the answer is 403. 401 for a ticket that has run out, or a verifier that doesn't match.
+         */
+        post: operations["browserSignIn"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/browser/{provider}/callback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Where Microsoft or Apple posts its answer
+         * @description Called by the provider through the browser, never by the app.
+         */
+        post: operations["callback"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/browser/{provider}/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Start signing in through the browser
+         * @description Opened in a browser, not called: sends it to Microsoft or Apple. When that's done, the browser comes back to the app (client=app) or the web (client=web) with a ticket, or with an error: cancelled, failed, too-many or unavailable.
+         */
+        get: operations["start"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/demo": {
         parameters: {
             query?: never;
@@ -467,6 +547,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/methods": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** How your account signs in */
+        get: operations["methods"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/providers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Which ways in this server offers
+         * @description The app and the web show a button only for a provider that's set up.
+         */
+        get: operations["providers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/refresh": {
         parameters: {
             query?: never;
@@ -481,6 +598,26 @@ export interface paths {
          * @description Each refresh token works once.
          */
         post: operations["refresh"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/web/browser": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sign in to the web client with Microsoft or Apple
+         * @description Hands in the ticket that came back from the browser sign-in (D59). As with Google, only an existing account can sign in on the web: one with no Relentless account gets 403.
+         */
+        post: operations["webBrowserSignIn"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5119,6 +5256,11 @@ export interface components {
         AdminAccessResponse: {
             admin?: boolean;
         };
+        AdminAiDemoUse: {
+            /** Format: int64 */
+            calls?: number;
+            costAud?: number;
+        };
         AdminAiFigures: {
             /** Format: int64 */
             cacheReadTokens?: number;
@@ -5159,6 +5301,7 @@ export interface components {
         AdminAiUsageResponse: {
             by?: string;
             costPerPersonMonthAud?: number;
+            demo?: components["schemas"]["AdminAiDemoUse"];
             /** Format: date */
             from?: string;
             groups?: components["schemas"]["AdminAiGroup"][];
@@ -6007,6 +6150,17 @@ export interface components {
             /** Format: double */
             value?: number | null;
         };
+        BrowserLinkRequest: {
+            ticket: string;
+            verifier: string;
+        };
+        BrowserSignInRequest: {
+            inviteCode?: string;
+            preferredName?: string;
+            ticket: string;
+            timezone: string;
+            verifier: string;
+        };
         BudgetStatus: {
             limitAud?: number;
             /** Format: date */
@@ -6579,6 +6733,8 @@ export interface components {
         DeleteAccountRequest: {
             appleIdentityToken?: string;
             appleNonce?: string;
+            browserTicket?: string;
+            browserVerifier?: string;
             googleIdToken?: string;
             password?: string;
         };
@@ -9447,6 +9603,18 @@ export interface components {
             rows?: number;
             sessions?: components["schemas"]["GridSession"][];
         };
+        SignInMethods: {
+            apple?: boolean;
+            google?: boolean;
+            microsoft?: boolean;
+            password?: boolean;
+        };
+        SignInProviders: {
+            apple?: boolean;
+            appleInBrowser?: boolean;
+            google?: boolean;
+            microsoft?: boolean;
+        };
         SignedInDevice: {
             current?: boolean;
             /** Format: uuid */
@@ -10271,6 +10439,12 @@ export interface components {
             expiresIn?: number;
             tokenType?: string;
         };
+        WebBrowserSignInRequest: {
+            sharedComputer?: boolean;
+            ticket: string;
+            timezone: string;
+            verifier: string;
+        };
         WebDemoSignInRequest: {
             /** Format: uuid */
             profileId: string;
@@ -10912,6 +11086,106 @@ export interface operations {
             };
         };
     };
+    browserLink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BrowserLinkRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    browserSignIn: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BrowserSignInRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TokenResponse"];
+                };
+            };
+        };
+    };
+    callback: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                provider: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/x-www-form-urlencoded": {
+                    form: {
+                        [key: string]: string;
+                    };
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    start: {
+        parameters: {
+            query: {
+                /** @description app or web */
+                client: string;
+                /** @description base64url SHA-256 of a random verifier the client keeps */
+                challenge?: string;
+            };
+            header?: never;
+            path: {
+                /** @description microsoft or apple */
+                provider: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     getDemoProfiles: {
         parameters: {
             query?: never;
@@ -11068,6 +11342,46 @@ export interface operations {
             };
         };
     };
+    methods: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignInMethods"];
+                };
+            };
+        };
+    };
+    providers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignInProviders"];
+                };
+            };
+        };
+    };
     refresh: {
         parameters: {
             query?: never;
@@ -11088,6 +11402,33 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TokenResponse"];
+                };
+            };
+        };
+    };
+    webBrowserSignIn: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description web/<version> */
+                "X-Relentless-Client": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WebBrowserSignInRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WebAccessToken"];
                 };
             };
         };

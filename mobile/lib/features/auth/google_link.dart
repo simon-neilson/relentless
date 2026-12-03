@@ -6,8 +6,10 @@ import '../../api/generated/relentless_api.dart';
 import 'google_id_tokens.dart';
 
 /// Whether the signed-in account still has to be linked to a Google account:
-/// the one-time step for accounts made before Google sign-in (FR-ACC-01). The
-/// router shows the linking screen while this is true.
+/// the one-time step for accounts made before Google sign-in (FR-ACC-01), whose
+/// only way in is a password. An account that signs in with Microsoft or Apple
+/// is never asked (D59). The router shows the linking screen while this is
+/// true.
 final googleLinkNeededProvider = NotifierProvider<GoogleLinkNeeded, bool>(
   GoogleLinkNeeded.new,
 );
@@ -22,8 +24,11 @@ class GoogleLinkNeeded extends Notifier<bool> {
       state = false;
       return;
     }
-    final status = await ref.read(apiProvider).auth.getAuthGoogleLink();
-    state = status.linked == false;
+    final methods = await ref.read(apiProvider).auth.getAuthMethods();
+    state =
+        methods.google == false &&
+        methods.apple != true &&
+        methods.microsoft != true;
   }
 
   /// Links the account to the Google account the user picks. From then on
