@@ -3,9 +3,10 @@
 //   dart run tool/generate_icons.dart
 //
 // Run it from mobile/, or run tool/gen_icons.sh, which also renders the PNGs. It
-// draws the brand ring and the mark from lib/ui/brand_geometry.dart, in the colours
-// of docs/design/tokens.json, and writes:
+// draws the brand ring and the mark (the R and its full stop) from
+// lib/ui/brand_geometry.dart, in the colours of docs/design/tokens.json, and writes:
 //   ../docs/design/icon/*.svg                    the sources, one per asset
+//   ../web/public/favicon.svg                    the web's favicon, the same as icon.svg
 //   android/app/src/main/res/drawable/ic_*.xml   the same shapes as vector drawables
 //
 // SVG has no sweep gradient, so the ring's gradient is a fan of thin wedges
@@ -18,6 +19,7 @@ import 'package:relentless/ui/brand_geometry.dart';
 
 const _tokensPath = '../docs/design/tokens.json';
 const _svgDir = '../docs/design/icon';
+const _favicon = '../web/public/favicon.svg';
 const _drawableDir = 'android/app/src/main/res/drawable';
 
 /// The adaptive icon's canvas, in dp. Launchers show the middle [_visible] dp
@@ -119,11 +121,12 @@ void main() {
   for (final MapEntry(key: name, value: content) in svgs.entries) {
     File('$_svgDir/$name').writeAsStringSync(content);
   }
+  File(_favicon).writeAsStringSync(svgs['icon.svg']!);
   for (final MapEntry(key: name, value: content) in drawables.entries) {
     File('$_drawableDir/$name').writeAsStringSync(content);
   }
   stdout.writeln(
-    'Wrote ${svgs.length} SVGs to $_svgDir and '
+    'Wrote ${svgs.length} SVGs to $_svgDir, the favicon to $_favicon and '
     '${drawables.length} drawables to $_drawableDir',
   );
 }
@@ -144,6 +147,7 @@ void _checkSafeZone() {
 class _Tokens {
   _Tokens(Map<String, dynamic> json)
     : bgBase = _hex(json, ['color', 'bg', 'base']),
+      stop = _hex(json, ['color', 'accent', 'blue']),
       bgDeep = _hex(json, ['color', 'bg', 'deep']),
       bgGlow = _hex(json, ['color', 'bg', 'glow']),
       trackOpacity = (_at(json, [
@@ -171,6 +175,9 @@ class _Tokens {
   final String bgBase;
   final String bgDeep;
   final String bgGlow;
+
+  /// The mark's full stop: `accent.blue`.
+  final String stop;
   final String trackColour;
   final double trackOpacity;
   final List<_Stop> brand;
@@ -303,6 +310,23 @@ class _Artwork {
         'L${_n(_m(BrandGeometry.markLegEndX))},$bottom';
   }
 
+  /// The full stop's centre and radius.
+  String get _stopX => _n(_m(BrandGeometry.markStopX));
+  String get _stopY => _n(_m(BrandGeometry.markStopY));
+  String get _stopRadius => _n(BrandGeometry.markStopRadius * markSize);
+
+  /// The full stop as a path, for Android: two half circles.
+  String get stopPath {
+    final r = BrandGeometry.markStopRadius * markSize;
+    final left = _n(_m(BrandGeometry.markStopX) - r);
+    final right = _n(_m(BrandGeometry.markStopX) + r);
+    return 'M$left,$_stopY A$_stopRadius,$_stopRadius 0 1,1 $right,$_stopY '
+        'A$_stopRadius,$_stopRadius 0 1,1 $left,$_stopY Z';
+  }
+
+  String _svgStop(String colour) =>
+      '  <circle cx="$_stopX" cy="$_stopY" r="$_stopRadius" fill="$colour"/>\n';
+
   // --- SVG ---
 
   String svg(String id, {required bool track, bool arc = true}) {
@@ -371,6 +395,7 @@ class _Artwork {
       'stroke-width="${_n(_markStroke)}" stroke-linecap="round" '
       'stroke-linejoin="round"/>',
     );
+    out.write(_svgStop(_tokens.stop));
     return out.toString();
   }
 
@@ -380,7 +405,8 @@ class _Artwork {
         'stroke-width="${_n(r.stroke)}" stroke-linecap="round"/>\n'
         '  <path d="$markPath" fill="none" stroke="#FFFFFF" '
         'stroke-width="${_n(_markStroke)}" stroke-linecap="round" '
-        'stroke-linejoin="round"/>\n';
+        'stroke-linejoin="round"/>\n'
+        '${_svgStop('#FFFFFF')}';
   }
 
   // --- Android ---
@@ -456,6 +482,11 @@ class _Artwork {
             </gradient>
         </aapt:attr>
     </path>
+
+    <!-- The full stop -->
+    <path
+        android:pathData="$stopPath"
+        android:fillColor="${_argb(_tokens.stop)}" />
 ''');
     return out.toString();
   }
@@ -473,6 +504,9 @@ class _Artwork {
         android:strokeColor="#FFFFFFFF"
         android:strokeLineCap="round"
         android:strokeLineJoin="round" />
+    <path
+        android:pathData="$stopPath"
+        android:fillColor="#FFFFFFFF" />
 ''';
 }
 

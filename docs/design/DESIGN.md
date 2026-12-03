@@ -117,7 +117,7 @@ The lines differ in lightness and dash pattern, not just hue:
 
 | Role | Font | Size / weight | Notes |
 |---|---|---|---|
-| Wordmark | Space Grotesk | 30 / 700, tracking 0.22em, capitals | RELENTLESS, with gradient text |
+| Wordmark | Space Grotesk | 30 / 700, tracking 0.14em, capitals | RELENTLESS. with gradient text, closed by a full stop (below) |
 | Display Hero | Space Grotesk | 52 / 700, tracking −0.03em | The one big number on a screen: the goal hero's count, a goal page's figure, a reached goal |
 | Display XL | Space Grotesk | 34 / 700 | Hero numbers inside cards, screen dates |
 | Display L | Space Grotesk | 28 / 600 | Screen titles, the date on Today |
@@ -132,6 +132,15 @@ The lines differ in lightness and dash pattern, not just hue:
 - An energy balance in words is a number without a sign and the word that says which way it goes: "780 kcal deficit", "120 kcal surplus", "kcal deficit so far" under the ring. Never "−780". Only a chart's axis is signed, and its line is called Balance.
 - Text scales with Android's font-size setting. Layouts must hold up at 130%.
 - **One hero per screen.** Display Hero appears once on a screen, or not at all. Everything else steps down from it.
+
+### The full stop
+
+The wordmark and the mark both end in a full stop: RELENTLESS. and R. It says the thing is done, and it's the brand's one assertive note.
+
+- **A drawn dot, not the font's full stop**, so it's the same in every font and at every size: a solid circle 0.24em across (a little heavier than the letters' stems) sitting on the baseline, 0.04em after the last letter. The last letter's tracking gives way to that gap, so the stop sits tight.
+- **`accent.blue`, solid.** The gradient runs blue to white across the word, and the stop comes back to the blue it started from: the end of one push is the start of the next. Never gradient-filled, never glowing.
+- **On the mark**, the stop sits on the R's baseline after the leg, 1.3 times the stroke across (§9).
+- `Wordmark` (phone) and `Wordmark` (web) draw it; the figures are `BrandGeometry.wordmarkStopSize` and `wordmarkStopGap`. Screen readers hear "Relentless".
 
 ---
 
@@ -214,7 +223,7 @@ The splash plays on a cold start only, and runs about 1.4 s.
 | 0 ms | Android's system splash: the mark inside the ring's faint track, on `bg.base` (§9). The Flutter splash's first frame is the same picture, so the handover has no cut |
 | 0–1,400 ms | A blue bloom swells behind the mark, peaking at about 770 ms |
 | 150–1,450 ms | The ring draws itself round the mark with the brand gradient, stopping at 83% |
-| 550–1,250 ms | The RELENTLESS wordmark rises and fades in |
+| 550–1,250 ms | The RELENTLESS. wordmark rises and fades in |
 | 250–1,750 ms | A faint diagonal light sweep passes across the screen |
 
 - The ring (132 px) sits at the centre of the screen, where the system splash draws it, with the mark (56 px) inside and the wordmark below.
@@ -402,14 +411,14 @@ Mock-up with made-up figures: https://claude.ai/artifact/T3hHsBRjvoYXBcRhy3LwXu
 
 ## 9. App icon
 
-The splash's ring and mark, on midnight: the brand ring drawn to 83% round a monoline R.
+The splash's ring and mark, on midnight: the brand ring drawn to 83% round a monoline R and its full stop.
 
 ![The icon under launcher masks, at 48 dp, themed, as the notification icon and on the system splash](icon/preview.png)
 
 | Part | What it is |
 |---|---|
 | Ring | The brand ring (`BrandRing`): `surface.track` under an arc of `gradient.brand` that runs clockwise from the top to 83% of a turn, blue at the start and white at the end, with round caps. On the icon it's 6 dp on a 49 dp circle, heavier than the splash's 8 on 132 so it holds up at 48 dp. |
-| Mark | A monoline R (`BrandMark`): one stroke with round ends and joins, lit with `gradient.brand` from blue at the baseline to white at the top. Its stroke is 13% of its box. |
+| Mark | A monoline R (`BrandMark`): one stroke with round ends and joins, lit with `gradient.brand` from blue at the baseline to white at the top. Its stroke is 13% of its box. Then its full stop (§2): a solid `accent.blue` dot 17% of the box across on the same baseline, a short gap after the leg. The R moves left so the R and its stop together are centred. On the themed and notification icons the stop is the same single colour as the rest. |
 | Background | `bg.base`, with `bg.glow` behind the top of the ring and `bg.deep` in the corners, as on every screen |
 
 **The files.** Everything is generated, so change the generator, not the output:
@@ -419,7 +428,7 @@ mobile/tool/gen_icons.sh
 ```
 
 - `mobile/lib/ui/brand_geometry.dart` holds the mark's shape. `BrandMark` draws it in the app and `mobile/tool/generate_icons.dart` draws it into every icon, so they can't drift apart.
-- `generate_icons.dart` writes the SVG sources in [`icon/`](icon/) and the Android vector drawables. `gen_icons.sh` runs it, then renders the PNGs from the SVGs with headless Chrome.
+- `generate_icons.dart` writes the SVG sources in [`icon/`](icon/), the web's favicon (`web/public/favicon.svg`, the same as `icon.svg`) and the Android vector drawables. `gen_icons.sh` runs it, then renders the PNGs from the SVGs with headless Chrome.
 
 | Asset | Source | Android resource |
 |---|---|---|
