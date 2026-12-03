@@ -6,9 +6,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 import app.relentless.support.IntegrationTest;
 import app.relentless.support.TestApi;
 import app.relentless.support.TestApi.TestUser;
+import app.relentless.support.WaitingValues;
 import java.time.LocalDate;
 import java.time.ZoneId;
-import java.util.UUID;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
@@ -55,14 +56,10 @@ class YourFiguresIntegrationTest extends IntegrationTest {
 
     private void steps(TestUser user, int daysAgo, int steps) {
         LocalDate today = LocalDate.now(ZoneId.of(TestApi.TIMEZONE));
-        ownerJdbc()
-                .update(
-                        "insert into app.activity_entry (id, user_id, occurred_on, type, description, steps,"
-                                + " source, provenance, confidence) values (?, ?, ?, 'steps', 'Watch', ?,"
-                                + " 'HEALTH_CONNECT', 'PRECISE', 1)",
-                        UUID.randomUUID(),
-                        user.id(),
-                        today.minusDays(daysAgo),
-                        steps);
+        WaitingValues.insertActivity(
+                ownerJdbc(),
+                user.id(),
+                today.minusDays(daysAgo),
+                Map.of("type", "steps", "description", "Watch", "steps", steps));
     }
 }

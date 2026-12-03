@@ -51,6 +51,38 @@ class SealedEntriesIntegrationTest extends IntegrationTest {
     }
 
     @Test
+    void anActivitysTypeAndValuesAreStoredEncryptedAndCountInTheDay() {
+        TestUser user = Consents.consentedUser(api);
+        log(
+                user,
+                Map.of(
+                        "kind",
+                        "ACTIVITY",
+                        "occurredOn",
+                        DAY,
+                        "description",
+                        "Mowing the lawn",
+                        "activity",
+                        Map.of("type", "mowing", "durationMin", 60, "activeKcal", 310)));
+
+        Map<String, Object> raw = ownerJdbc()
+                .queryForMap(
+                        "select type, description, duration_min, active_kcal from app.activity_entry where user_id = ?",
+                        user.id());
+        for (Object stored : raw.values()) {
+            byte[] bytes = (byte[]) stored;
+            assertThat(bytes[0]).as("encrypted").isEqualTo((byte) 1);
+            assertThat(new String(bytes, StandardCharsets.ISO_8859_1)).doesNotContain("mowing", "Mowing", "310");
+        }
+
+        JsonNode day = api.body(api.get("/api/v1/days/" + DAY, user.accessToken()));
+        assertThat(day.get("totals").get("activeKcal").decimalValue()).isEqualByComparingTo("310");
+        JsonNode activity = day.get("entries").get(0).get("activity");
+        assertThat(activity.get("type").stringValue()).isEqualTo("mowing");
+        assertThat(activity.get("durationMin").decimalValue()).isEqualByComparingTo("60");
+    }
+
+    @Test
     void valuesWaitingToBeEncryptedAreReadAndThenEncrypted() {
         TestUser user = Consents.consentedUser(api);
         log(user, food("Banana", 105, null));

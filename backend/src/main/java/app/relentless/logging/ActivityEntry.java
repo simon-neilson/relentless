@@ -1,5 +1,6 @@
 package app.relentless.logging;
 
+import app.relentless.common.crypto.Sealed;
 import app.relentless.common.persistence.AbstractEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -12,8 +13,7 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
-import org.hibernate.annotations.JdbcTypeCode;
-import org.hibernate.type.SqlTypes;
+import java.util.regex.Pattern;
 
 /** An activity on a day: steps, a session, sport or physical work (FR-ACT-01, FR-ACT-02). */
 @Entity
@@ -46,7 +46,20 @@ class ActivityEntry extends AbstractEntity {
             activeKcal = Numbers.scale(activeKcal, 1);
             confidence = Numbers.scale(confidence, 2);
             assumptions = assumptions == null ? List.of() : List.copyOf(assumptions);
+            if (type == null || !TYPE.matcher(type).matches()) {
+                throw new IllegalArgumentException("An activity's type is a key of lower-case letters, digits and _");
+            }
+            Checks.text("description", description, 1, EntriesApi.MAX_DESCRIPTION);
+            Checks.atLeast("duration", durationMin, 0);
+            Checks.atLeast("steps", steps == null ? null : BigDecimal.valueOf(steps), 0);
+            Checks.atLeast("distance", distanceKm, 0);
+            Checks.atLeast("active kcal", activeKcal, 0);
+            Checks.text("source app", sourceApp, 0, 100);
+            Checks.text("source device", sourceDevice, 0, 100);
+            Checks.between("confidence", Checks.required("confidence", confidence), 0, 1);
         }
+
+        private static final Pattern TYPE = Pattern.compile("[a-z][a-z0-9_]{0,39}");
     }
 
     @Column(nullable = false)
@@ -57,34 +70,51 @@ class ActivityEntry extends AbstractEntity {
 
     private Instant occurredAt;
 
+    // What was done and how much are health values, encrypted with the person's key (FR-KEY-01).
+    // The database can't check them any more, so State does.
+
+    @Sealed("activity_entry.type")
     @Column(nullable = false)
     private String type;
 
+    @Sealed("activity_entry.description")
     @Column(nullable = false)
     private String description;
 
+    @Sealed("activity_entry.duration_min")
     private BigDecimal durationMin;
+
+    @Sealed("activity_entry.steps")
     private Integer steps;
+
+    @Sealed("activity_entry.distance_km")
     private BigDecimal distanceKm;
+
+    @Sealed("activity_entry.active_kcal")
     private BigDecimal activeKcal;
+
     private UUID activityItemId;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private EntrySource source;
 
+    @Sealed("activity_entry.source_app")
     private String sourceApp;
+
+    @Sealed("activity_entry.source_device")
     private String sourceDevice;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private Provenance provenance;
 
+    @Sealed("activity_entry.confidence")
     @Column(nullable = false)
     private BigDecimal confidence;
 
-    @JdbcTypeCode(SqlTypes.ARRAY)
-    @Column(nullable = false, columnDefinition = "text[]")
+    @Sealed("activity_entry.assumptions")
+    @Column(nullable = false)
     private List<String> assumptions;
 
     private UUID conversationId;
