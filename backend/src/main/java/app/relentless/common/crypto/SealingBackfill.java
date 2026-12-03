@@ -45,7 +45,10 @@ public class SealingBackfill {
             SealedColumn.of("goal_plan.start_value", "target_id"),
             SealedColumn.of("hr_sample.bpm", "at"),
             SealedColumn.of("working_suggestion.body", "figure"),
-            SealedColumn.of("working_suggestion.dismissed", "figure"));
+            SealedColumn.of("working_suggestion.dismissed", "figure"),
+            SealedColumn.of("workout_session_removed.session", "session_id"),
+            SealedColumn.of("workout_session_removed.exercises", "session_id"),
+            SealedColumn.of("workout_session_removed.sets", "session_id"));
 
     /**
      * A sealed column, from its {@link Sealed} name.

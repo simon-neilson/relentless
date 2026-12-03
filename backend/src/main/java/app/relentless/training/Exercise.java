@@ -1,5 +1,7 @@
 package app.relentless.training;
 
+import app.relentless.common.crypto.Sealed;
+import app.relentless.common.crypto.ValueChecks;
 import app.relentless.common.persistence.AbstractEntity;
 import app.relentless.sessions.SessionCatalog.SetRecord;
 import jakarta.persistence.CollectionTable;
@@ -10,6 +12,8 @@ import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.JoinColumn;
+import jakarta.persistence.PrePersist;
+import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -29,11 +33,14 @@ public class Exercise extends AbstractEntity {
     @Column(nullable = false)
     private UUID userId;
 
+    // Encrypted with the person's key (SPEC FR-KEY-01); checkValues checks what the database did.
+
+    @Sealed("exercise.name")
     @Column(nullable = false)
     private String name;
 
-    @JdbcTypeCode(SqlTypes.ARRAY)
-    @Column(nullable = false, columnDefinition = "text[]")
+    @Sealed("exercise.aliases")
+    @Column(nullable = false)
     private List<String> aliases = new ArrayList<>();
 
     @Enumerated(EnumType.STRING)
@@ -44,14 +51,18 @@ public class Exercise extends AbstractEntity {
     @Column(nullable = false)
     private WeightRule weightRule;
 
+    @Sealed("exercise.base_load")
     private BigDecimal baseLoad;
 
+    @Sealed("exercise.weight_step")
     @Column(nullable = false)
     private BigDecimal weightStep;
 
+    @Sealed("exercise.default_rest_s")
     @Column(name = "default_rest_s", nullable = false)
-    private int defaultRestSeconds;
+    private Integer defaultRestSeconds = 0;
 
+    @Sealed("exercise.notes")
     @Column(nullable = false)
     private String notes = "";
 
@@ -63,6 +74,7 @@ public class Exercise extends AbstractEntity {
     private UUID mergedIntoId;
 
     /** The starter exercise this one came from or was matched to, if any (FR-TRN-02). */
+    @Sealed("exercise.catalog_key")
     private String catalogKey;
 
     /** What each set records (FR-TRN-40), as lower-case quantity names. */
@@ -71,6 +83,7 @@ public class Exercise extends AbstractEntity {
     private List<String> records = new ArrayList<>(List.of("weight", "reps"));
 
     /** The unit of a number it records, such as a score or a level; null if none. */
+    @Sealed("exercise.unit")
     private String unit;
 
     /** Its session type, or null for the type everything so far is (FR-TRN-39). */
@@ -81,6 +94,24 @@ public class Exercise extends AbstractEntity {
     private Set<ExerciseMuscle> muscles = new HashSet<>();
 
     protected Exercise() {}
+
+    @PrePersist
+    @PreUpdate
+    void checkValues() {
+        ValueChecks.text("name", name, 1, 80);
+        ValueChecks.atLeast("base load", baseLoad, 0);
+        if (weightRule == WeightRule.BASE_PLUS) {
+            ValueChecks.required("base load", baseLoad);
+        }
+        ValueChecks.required("weight step", weightStep);
+        ValueChecks.above("weight step", weightStep, 0);
+        ValueChecks.between("default rest", defaultRestSeconds, 0, 900);
+        ValueChecks.text("notes", notes, 0, 1000);
+        if (catalogKey != null && !catalogKey.matches("[a-z][a-z0-9_]{0,59}")) {
+            throw new IllegalArgumentException("An exercise's starter key must be a lower-case key");
+        }
+        ValueChecks.text("unit", unit, 0, 20);
+    }
 
     Exercise(UUID id, UUID userId) {
         super(id);
@@ -188,11 +219,11 @@ public class Exercise extends AbstractEntity {
 
     void setWeightRule(WeightRule weightRule, BigDecimal baseLoad) {
         this.weightRule = weightRule;
-        this.baseLoad = weightRule == WeightRule.BASE_PLUS ? baseLoad : null;
+        this.baseLoad = weightRule == WeightRule.BASE_PLUS ? ValueChecks.scaled(baseLoad, 2) : null;
     }
 
     void setWeightStep(BigDecimal weightStep) {
-        this.weightStep = weightStep;
+        this.weightStep = ValueChecks.scaled(weightStep, 2);
     }
 
     void setDefaultRestSeconds(int defaultRestSeconds) {
