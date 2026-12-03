@@ -73,6 +73,8 @@ import '../features/trends/metric_screen.dart';
 import '../features/trends/trends_screen.dart';
 import '../theme/tokens.g.dart';
 import 'app_routes.dart';
+import '../features/recap/recap_story_screen.dart';
+import '../features/recap/recap_weeks_screen.dart';
 
 /// The app's routes (SPEC §7.3, §7.4): the splash, onboarding, then the five
 /// tabs, with Profile and Settings opening over them.
@@ -199,6 +201,15 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: AppRoutes.trainSummary(':id'),
         builder: (_, state) =>
             SessionSummaryScreen(workoutId: state.pathParameters['id']!),
+      ),
+      GoRoute(
+        path: AppRoutes.recap(),
+        builder: (_, state) =>
+            RecapStoryScreen(start: state.uri.queryParameters['start']),
+      ),
+      GoRoute(
+        path: AppRoutes.recapWeeks,
+        builder: (_, _) => const RecapWeeksScreen(),
       ),
       GoRoute(
         path: AppRoutes.editToday,

@@ -313,7 +313,8 @@ void main() {
   });
 
   group('shownTodayCards', () {
-    test('keeps the saved order and adds new cards at the end', () {
+    test('keeps the saved order and adds new cards at the end, Your week '
+        'first', () {
       expect(
         shownTodayCards(
           const TodayLayout(
@@ -324,10 +325,19 @@ void main() {
             ],
           ),
         ),
-        ['timeline', 'budget', 'coach', 'macros', 'metrics', 'session'],
+        [
+          'recap',
+          'timeline',
+          'budget',
+          'coach',
+          'macros',
+          'metrics',
+          'session',
+        ],
       );
       // Until the layout loads, the food cards wait for it (FR-TRD-12).
       expect(shownTodayCards(null), [
+        'recap',
         'coach',
         'metrics',
         'session',
@@ -351,7 +361,7 @@ void main() {
             foodInUse: false,
           ),
         ),
-        ['coach', 'macros', 'metrics', 'session', 'timeline'],
+        ['recap', 'coach', 'macros', 'metrics', 'session', 'timeline'],
       );
     });
   });

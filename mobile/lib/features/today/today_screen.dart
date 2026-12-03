@@ -21,6 +21,8 @@ import '../health_connect/sync/health_connect_screen.dart';
 import '../health_connect/sync/health_sync.dart';
 import '../health_connect/sync/health_sync_controller.dart';
 import '../health_connect/sync/sync_types.dart';
+import '../recap/recap_data.dart';
+import '../recap/recap_today_card.dart';
 import '../shell/tab_page.dart';
 import 'budget_card.dart';
 import 'add_what_you_do_card.dart';
@@ -62,7 +64,13 @@ class TodayScreen extends ConsumerWidget {
     // A sync from anywhere (a tap on steps, opening the app) brings in new
     // device figures, so the day's stats are read again once it finishes.
     final layout = ref.watch(todayLayoutProvider).value;
-    final cards = shownTodayCards(layout);
+    // Your week takes its place only while it shows, so the hero card stays
+    // the first one on screen (FR-COACH-11).
+    final recapShows = ref.watch(recapOnTodayProvider);
+    final cards = [
+      for (final key in shownTodayCards(layout))
+        if (key != recapTodayCard || recapShows) key,
+    ];
     final metrics = todayMetrics(layout);
     final tiles = (date: date, metrics: metrics.join(','));
     ref.listen(healthSyncProvider.select((s) => s.running), (was, now) {
@@ -184,6 +192,8 @@ class TodayScreen extends ConsumerWidget {
             ),
           ],
           'timeline' => [TodayTimeline(entries: entries, date: date)],
+          // Last week's story, for the first days of a week (FR-COACH-11).
+          'recap' when !isPast => [const RecapTodayCard()],
           // The coach and the next session are about today.
           'coach' when !isPast => [const CoachLineCard()],
           'session' when !isPast => [const NextSessionCard()],

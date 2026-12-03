@@ -6285,5 +6285,684 @@
   "milestoneEditDate": "Date",
   "@milestoneEditDate": {"description": "Field label."},
   "milestoneEditDone": "Done",
-  "@milestoneEditDone": {"description": "Closes the edit dialog."}
+  "@milestoneEditDone": {"description": "Closes the edit dialog."},
+  "todayCardRecap": "Your week",
+  "@todayCardRecap": {
+    "description": "Edit Today: the Your week card, shown for the first days of a week (FR-COACH-11)."
+  },
+  "recapTitle": "Your week",
+  "@recapTitle": {
+    "description": "Your week's title (FR-COACH-11)."
+  },
+  "recapTodayLabel": "Your week · {dates}",
+  "@recapTodayLabel": {
+    "description": "Today's Your week card: its label, with the week's dates.",
+    "placeholders": {
+      "dates": {
+        "type": "String"
+      }
+    }
+  },
+  "recapTodayOpen": "Open your week",
+  "@recapTodayOpen": {
+    "description": "Today's Your week card: what tapping it does, for screen readers."
+  },
+  "recapGoalsOnTrack": "{onTrack} of {total, plural, =1{1 goal} other{{total} goals}} on track",
+  "@recapGoalsOnTrack": {
+    "description": "How many goals were on track or done for the week.",
+    "placeholders": {
+      "onTrack": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "recapDaysRecorded": "{count, plural, =1{1 day} other{{count} days}} with something recorded",
+  "@recapDaysRecorded": {
+    "description": "A week without goals: the days with any data.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "recapOfTotal": "{part} of {total}",
+  "@recapOfTotal": {
+    "description": "A hero figure, such as 6 of 7.",
+    "placeholders": {
+      "part": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "recapVerdictSub": "{total, plural, =1{goal on track or done} other{goals on track or done}}",
+  "@recapVerdictSub": {
+    "description": "Under the week's hero figure.",
+    "placeholders": {
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "recapDaysWithDataSub": "{count, plural, =1{day with something recorded} other{days with something recorded}}",
+  "@recapDaysWithDataSub": {
+    "description": "Under the hero figure of a week without goals.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "recapMoreGoals": "{count, plural, =1{and 1 more goal} other{and {count} more goals}} in Goals",
+  "@recapMoreGoals": {
+    "description": "The first card: goals left out of the story.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "recapTargetAtLeast": "{amount} {unit} or more",
+  "@recapTargetAtLeast": {
+    "description": "A goal's target.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "recapTargetAtMost": "{amount} {unit} or less",
+  "@recapTargetAtMost": {
+    "description": "A goal's target.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "recapTargetBetween": "{low} to {high} {unit}",
+  "@recapTargetBetween": {
+    "description": "A goal's target range.",
+    "placeholders": {
+      "low": {
+        "type": "String"
+      },
+      "high": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "recapTargetEqual": "{amount} {unit}",
+  "@recapTargetEqual": {
+    "description": "A goal's target.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "recapDaysMetSub": "days at {target}",
+  "@recapDaysMetSub": {
+    "description": "A goal for each day: under the days met.",
+    "placeholders": {
+      "target": {
+        "type": "String"
+      }
+    }
+  },
+  "recapDaysTickedSub": "days ticked",
+  "@recapDaysTickedSub": {
+    "description": "A habit: under the days ticked."
+  },
+  "recapWeekTotalSub": "{unit} this week, for a goal of {target}",
+  "@recapWeekTotalSub": {
+    "description": "A weekly goal: under the week's total.",
+    "placeholders": {
+      "unit": {
+        "type": "String"
+      },
+      "target": {
+        "type": "String"
+      }
+    }
+  },
+  "recapChangeSub": "{unit} this week",
+  "@recapChangeSub": {
+    "description": "A level, such as weight: under the week's change.",
+    "placeholders": {
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "recapAheadOfLine": "{amount} {unit} ahead of the line to {due}",
+  "@recapAheadOfLine": {
+    "description": "A goal by a date: where it stands against the line to its target.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      },
+      "due": {
+        "type": "String"
+      }
+    }
+  },
+  "recapOnTheLine": "Right on the line to {due}",
+  "@recapOnTheLine": {
+    "description": "A goal by a date, level with the line.",
+    "placeholders": {
+      "due": {
+        "type": "String"
+      }
+    }
+  },
+  "recapToTheLine": "{amount} {unit} from the line to {due}",
+  "@recapToTheLine": {
+    "description": "A goal by a date behind its line, said without blame.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      },
+      "due": {
+        "type": "String"
+      }
+    }
+  },
+  "recapNoDataSub": "Nothing recorded for this goal this week",
+  "@recapNoDataSub": {
+    "description": "A goal with no data for the week. Never zero."
+  },
+  "recapStatusDone": "Done",
+  "@recapStatusDone": {
+    "description": "A goal's week: done."
+  },
+  "recapStatusOnTrack": "On track",
+  "@recapStatusOnTrack": {
+    "description": "A goal's week: on track."
+  },
+  "recapStatusBehind": "Behind",
+  "@recapStatusBehind": {
+    "description": "A goal's week: behind. Said softly, never as a failure."
+  },
+  "recapStatusNoData": "No data",
+  "@recapStatusNoData": {
+    "description": "A goal's week: nothing to judge it on."
+  },
+  "recapStatusTooEarly": "Too early to say",
+  "@recapStatusTooEarly": {
+    "description": "A goal's week: too early to judge."
+  },
+  "recapStreakDays": "{count, plural, =1{1 day} other{{count} days}} in a row",
+  "@recapStreakDays": {
+    "description": "A goal's streak, in days.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "recapStreakWeeks": "{count, plural, =1{1 week} other{{count} weeks}} in a row",
+  "@recapStreakWeeks": {
+    "description": "A goal's streak, in weeks.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "recapOpenGoal": "Open goal",
+  "@recapOpenGoal": {
+    "description": "A goal's card: opens the goal."
+  },
+  "recapMomentsTitle": "Moments",
+  "@recapMomentsTitle": {
+    "description": "The moments card's title."
+  },
+  "recapMomentGoalReached": "{name}: goal reached",
+  "@recapMomentGoalReached": {
+    "description": "A moment.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "recapMomentMilestone": "{name}: milestone {number} reached, {value} {unit}",
+  "@recapMomentMilestone": {
+    "description": "A moment.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "number": {
+        "type": "int"
+      },
+      "value": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "recapMomentNewLow": "{name}: a new low, {value} {unit}",
+  "@recapMomentNewLow": {
+    "description": "A moment.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "value": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "recapMomentNewHigh": "{name}: a new high, {value} {unit}",
+  "@recapMomentNewHigh": {
+    "description": "A moment.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "value": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "recapMomentBestWeek": "{name}: your best week since you started, {value} {unit}",
+  "@recapMomentBestWeek": {
+    "description": "A moment.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "value": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "recapMomentStreakDays": "{name}: {count} days in a row",
+  "@recapMomentStreakDays": {
+    "description": "A moment: a streak in days.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "recapMomentStreakWeeks": "{name}: {count} weeks in a row",
+  "@recapMomentStreakWeeks": {
+    "description": "A moment: a streak in weeks.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "recapSessionsTitle": "Sessions",
+  "@recapSessionsTitle": {
+    "description": "The sessions card's title."
+  },
+  "recapSessionsSub": "{count, plural, =1{session} other{sessions}}, {duration} in all",
+  "@recapSessionsSub": {
+    "description": "Under the week's session count.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "recapSessionLine": "{count} · {duration}",
+  "@recapSessionLine": {
+    "description": "A category or type's sessions this week.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "recapHoursMinutes": "{hours} h {minutes} min",
+  "@recapHoursMinutes": {
+    "description": "A duration.",
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      },
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "recapMinutes": "{minutes} min",
+  "@recapMinutes": {
+    "description": "A duration under an hour.",
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "recapFiguresTitle": "Your figures",
+  "@recapFiguresTitle": {
+    "description": "The card of the person's own figures against their usual."
+  },
+  "recapFigureADay": "{value} {unit} a day",
+  "@recapFigureADay": {
+    "description": "A figure's daily average this week.",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "recapAboveUsual": "about {amount} more than usual",
+  "@recapAboveUsual": {
+    "description": "A figure above the person's own usual. Neutral, never a fault.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "recapBelowUsual": "about {amount} less than usual",
+  "@recapBelowUsual": {
+    "description": "A figure below the person's own usual. Neutral, never a fault.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "recapWithinUsual": "within your usual",
+  "@recapWithinUsual": {
+    "description": "A figure within the person's own usual."
+  },
+  "recapUsualUnknown": "not enough data yet for your usual",
+  "@recapUsualUnknown": {
+    "description": "A figure without enough data before the week to know the usual."
+  },
+  "recapFoodTitle": "Food",
+  "@recapFoodTitle": {
+    "description": "The food card's title."
+  },
+  "recapFoodSub": "kcal a day, over the {days, plural, =1{1 day} other{{days} days}} you logged",
+  "@recapFoodSub": {
+    "description": "Under the food card's average intake.",
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "recapFoodProtein": "{grams} g protein a day",
+  "@recapFoodProtein": {
+    "description": "Food card: average protein.",
+    "placeholders": {
+      "grams": {
+        "type": "String"
+      }
+    }
+  },
+  "recapFoodBalance": "{kcal} kcal balance a day",
+  "@recapFoodBalance": {
+    "description": "Food card: average energy balance, signed.",
+    "placeholders": {
+      "kcal": {
+        "type": "String"
+      }
+    }
+  },
+  "recapNextTitle": "Next week",
+  "@recapNextTitle": {
+    "description": "The last card's title."
+  },
+  "recapNextWeekTarget": "{amount} {unit} keeps {name} on pace",
+  "@recapNextWeekTarget": {
+    "description": "Next week: a weekly goal behind.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "recapNextWeekLimit": "Staying under {amount} {unit} keeps {name} on pace",
+  "@recapNextWeekLimit": {
+    "description": "Next week: a weekly limit over.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "recapNextEachDay": "{name}: {target} on most days",
+  "@recapNextEachDay": {
+    "description": "Next week: a goal for each day behind.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "target": {
+        "type": "String"
+      }
+    }
+  },
+  "recapNextTicks": "Ticking {name} on most days keeps it on pace",
+  "@recapNextTicks": {
+    "description": "Next week: a habit behind.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "recapNextTicksDays": "Ticking {name} on {amount} days keeps it on pace",
+  "@recapNextTicksDays": {
+    "description": "Next week: a habit for N days a week behind.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "recapNextBackToLine": "{amount} {unit} brings {name} back to the line for {due}",
+  "@recapNextBackToLine": {
+    "description": "Next week: a goal by a date behind its line.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      },
+      "due": {
+        "type": "String"
+      }
+    }
+  },
+  "recapNextKeepMoving": "Keep {name} moving toward its target",
+  "@recapNextKeepMoving": {
+    "description": "Next week: an ongoing level that isn't moving.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "recapNextMilestone": "Next for {name}: {amount} {unit} by {due}",
+  "@recapNextMilestone": {
+    "description": "Next week: the next milestone and its date.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      },
+      "due": {
+        "type": "String"
+      }
+    }
+  },
+  "recapNextKeepGoing": "Keep it going",
+  "@recapNextKeepGoing": {
+    "description": "Next week: every goal went well."
+  },
+  "recapNextSetGoals": "Set a goal or two, and next week's story shows how they go",
+  "@recapNextSetGoals": {
+    "description": "Next week: no goals yet."
+  },
+  "recapNextNothingJudged": "Your goals had nothing to go on this week. Next week's data brings them back in.",
+  "@recapNextNothingJudged": {
+    "description": "Next week: goals, but none could be judged. Never blames."
+  },
+  "recapReadReview": "Read your coach's review",
+  "@recapReadReview": {
+    "description": "The last card's main button: the weekly review (FR-COACH-04)."
+  },
+  "recapSetGoals": "Set goals",
+  "@recapSetGoals": {
+    "description": "The last card's main button when there are no goals."
+  },
+  "recapEarlierWeeks": "Earlier weeks",
+  "@recapEarlierWeeks": {
+    "description": "Opens the list of past weeks' stories."
+  },
+  "recapDone": "Done",
+  "@recapDone": {
+    "description": "Closes the story."
+  },
+  "recapClose": "Close",
+  "@recapClose": {
+    "description": "Closes the story."
+  },
+  "recapNextCard": "Next card",
+  "@recapNextCard": {
+    "description": "Screen reader button: the next card."
+  },
+  "recapPreviousCard": "Previous card",
+  "@recapPreviousCard": {
+    "description": "Screen reader button: the card before."
+  },
+  "recapCardOf": "Card {index} of {total}",
+  "@recapCardOf": {
+    "description": "Screen reader: where you are in the story.",
+    "placeholders": {
+      "index": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "recapNoStory": "There's no story for this week yet. A week needs a few days of data, or a goal to judge.",
+  "@recapNoStory": {
+    "description": "A week without a story."
+  },
+  "recapLoadError": "Your week couldn't load just now.",
+  "@recapLoadError": {
+    "description": "Your week failed to load."
+  },
+  "recapRetry": "Try again",
+  "@recapRetry": {
+    "description": "Retries loading Your week."
+  },
+  "recapWeeksTitle": "Earlier weeks",
+  "@recapWeeksTitle": {
+    "description": "The list of past weeks' stories."
+  },
+  "recapWeeksNone": "No weeks with a story yet. They start once a week has a few days of data.",
+  "@recapWeeksNone": {
+    "description": "No past weeks yet."
+  },
+  "recapWeekDays": "{count, plural, =1{1 day} other{{count} days}} with data",
+  "@recapWeekDays": {
+    "description": "A past week in the list.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "recapCoachTitle": "Your week",
+  "@recapCoachTitle": {
+    "description": "Coach tab: the card listing past weeks' stories."
+  },
+  "recapCoachLatest": "Last week: {dates}",
+  "@recapCoachLatest": {
+    "description": "Coach tab: opens the last week's story.",
+    "placeholders": {
+      "dates": {
+        "type": "String"
+      }
+    }
+  }
 }
