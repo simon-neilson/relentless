@@ -178,6 +178,8 @@ Built in `svt/` (README there) and `.github/workflows/svt.yml`: load, stress, fa
 
 Staging holds only synthetic users and can't reach prod's database, keys or buckets. **SVT never runs against prod.** (D41.)
 
+Built: `infra/staging-bootstrap.sh` (run once by the owner) and the manual **Staging SVT** workflow, with `svt/cloudrun.py` reading Cloud Run's metrics. Cloud Run's latency covers every request, simulated coach answers included, so its p95 is reported and warned about, not a pass mark; server errors fail the run.
+
 ### 5.6 AI quality and safety (evals)
 
 Unchanged in spirit (§6.9): run by hand before changing a prompt or a task's model, never in CI. Add:
@@ -194,9 +196,13 @@ Built: `evals/cases/safety.yml` (10 cases, graded by `SafetyChecks`), run by han
 - Add the AI connection check: the existing `AiServiceProbe` reads the model through the Models API, which costs no tokens. A failure there alerts but doesn't roll back.
 - Add a read-only API check with a dedicated synthetic test account (sign in, read Today), so a deploy that breaks sign-in or the database role is caught in minutes. The account is a made-up user in prod with no real data. (D41.)
 
+Built: the **After deploy** workflow runs `tool/after_deploy_check.py` once each deploy succeeds, signing in as the account `--make-check-account` makes (backend/README.md); the AI probe is part of the same connection health call. A failure opens a GitHub issue.
+
 ### 5.8 Backups
 
 A backup never restored is a hope. Once a month, the backup job, which already holds the key, restores the newest dump into a throwaway Postgres on the runner, runs Flyway validate and compares table row counts with prod's, then deletes it. It prints counts only, never data. (D43.)
+
+**On hold (3 December 2026).** The premise was wrong: the backup job can only encrypt with the KMS key and only add files to the bucket, by design, so it can't read or restore a backup. Restoring needs a project owner (`infra/restore.sh`, run by hand). The owner chose to leave the monthly restore out for now rather than give CI a key that can decrypt backups.
 
 ## 6. Where each test runs
 
@@ -208,7 +214,7 @@ A backup never restored is a hope. Once a month, the backup job, which already h
 | Weekly (`main`) and by hand | SVT Tier 1: load, stress, failure, duplicates; then the 2-hour soak | About 2.5 hours, unattended |
 | By hand | SVT Tier 2 on staging; evals; recorder | 15 to 30 minutes |
 | After each deploy | Smoke, AI probe, read-only test account check | Under a minute |
-| Monthly | Backup restore | About 10 minutes |
+| Monthly | Backup restore (on hold, §5.8) | About 10 minutes |
 
 A pull request can ask for SVT Tier 1 with an `svt` label, for changes to the database layer, the AI loop, sync or anything else performance-sensitive. Failures in scheduled runs open a GitHub issue rather than emailing.
 
