@@ -16,6 +16,7 @@ import java.util.HexFormat;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.jspecify.annotations.Nullable;
@@ -143,20 +144,64 @@ final class MoneyFiles {
 
     // --- OFX and QFX ---
 
-    private static final Pattern OFX_TRANSACTION = Pattern.compile(
-            "<STMTTRN>(.*?)(?=</STMTTRN>|<STMTTRN>|</BANKTRANLIST>|$)", Pattern.DOTALL | Pattern.CASE_INSENSITIVE);
-    private static final Pattern OFX_LEDGER = Pattern.compile(
-            "<LEDGERBAL>(.*?)(?=</LEDGERBAL>|<AVAILBAL>|</STMTRS>|</CCSTMTRS>|$)",
-            Pattern.DOTALL | Pattern.CASE_INSENSITIVE);
-    private static final Pattern OFX_TRANLIST =
-            Pattern.compile("<BANKTRANLIST>(.*?)<STMTTRN>", Pattern.DOTALL | Pattern.CASE_INSENSITIVE);
+    private static final Pattern TAG_NAME = Pattern.compile("/?[A-Za-z][A-Za-z0-9.]{0,39}");
+
+    /** An OFX tag: its name in capitals, where it starts and where its text starts. */
+    private record Tag(String name, int start, int end) {}
+
+    /**
+     * Every tag in the file, found in one pass, so a large or odd file can't make reading slow. Text
+     * that only looks like a tag is skipped.
+     */
+    private static List<Tag> tags(String text) {
+        List<Tag> tags = new ArrayList<>();
+        int close = -1;
+        for (int i = text.indexOf('<'); i >= 0; i = text.indexOf('<', i + 1)) {
+            if (close < i) {
+                close = text.indexOf('>', i);
+                if (close < 0) {
+                    break;
+                }
+            }
+            if (close - i - 1 <= 41) {
+                String name = text.substring(i + 1, close);
+                if (TAG_NAME.matcher(name).matches()) {
+                    tags.add(new Tag(name.toUpperCase(Locale.ROOT), i, close + 1));
+                }
+            }
+        }
+        return tags;
+    }
+
+    /** The text after the tag at {@code from}, up to the next of the given tags or the end of the file. */
+    private static String block(String text, List<Tag> tags, int from, Set<String> ends) {
+        for (int k = from + 1; k < tags.size(); k++) {
+            if (ends.contains(tags.get(k).name())) {
+                return text.substring(tags.get(from).end(), tags.get(k).start());
+            }
+        }
+        return text.substring(tags.get(from).end());
+    }
+
+    private static int first(List<Tag> tags, String name) {
+        for (int k = 0; k < tags.size(); k++) {
+            if (tags.get(k).name().equals(name)) {
+                return k;
+            }
+        }
+        return -1;
+    }
 
     private static Parsed ofx(String text) {
         List<Row> rows = new ArrayList<>();
         int unreadable = 0;
-        Matcher m = OFX_TRANSACTION.matcher(text);
-        while (m.find()) {
-            String block = m.group(1);
+        List<Tag> tags = tags(text);
+        Set<String> transactionEnds = Set.of("/STMTTRN", "STMTTRN", "/BANKTRANLIST");
+        for (int k = 0; k < tags.size(); k++) {
+            if (!tags.get(k).name().equals("STMTTRN")) {
+                continue;
+            }
+            String block = block(text, tags, k, transactionEnds);
             LocalDate on = ofxDate(ofxField(block, "DTPOSTED"));
             Long cents = cents(ofxField(block, "TRNAMT"));
             if (on == null || cents == null || cents == 0) {
@@ -171,18 +216,19 @@ final class MoneyFiles {
             limit(rows);
         }
         Statement statement = null;
-        Matcher ledger = OFX_LEDGER.matcher(text);
-        if (ledger.find()) {
-            Long cents = cents(ofxField(ledger.group(1), "BALAMT"));
-            LocalDate on = ofxDate(ofxField(ledger.group(1), "DTASOF"));
+        int ledger = first(tags, "LEDGERBAL");
+        if (ledger >= 0) {
+            String block = block(text, tags, ledger, Set.of("/LEDGERBAL", "AVAILBAL", "/STMTRS", "/CCSTMTRS"));
+            Long cents = cents(ofxField(block, "BALAMT"));
+            LocalDate on = ofxDate(ofxField(block, "DTASOF"));
             if (cents != null && on != null) {
                 statement = new Statement(on, cents);
             }
         }
         LocalDate periodEnd = null;
-        Matcher list = OFX_TRANLIST.matcher(text);
-        if (list.find()) {
-            periodEnd = ofxDate(ofxField(list.group(1), "DTEND"));
+        int list = first(tags, "BANKTRANLIST");
+        if (list >= 0) {
+            periodEnd = ofxDate(ofxField(block(text, tags, list, Set.of("STMTTRN", "/BANKTRANLIST")), "DTEND"));
         }
         return new Parsed(
                 Format.OFX,

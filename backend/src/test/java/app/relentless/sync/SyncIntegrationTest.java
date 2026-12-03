@@ -815,8 +815,7 @@ class SyncIntegrationTest extends IntegrationTest {
 
         JsonNode device = export.get("sections").get("deviceData");
         assertThat(device.get("sleep")).hasSize(1);
-        assertThat(device.get("records").get(0).get("healthConnectId").stringValue())
-                .isEqualTo("s-1");
+        assertThat(device.get("records").get(0).get("externalId").stringValue()).isEqualTo("s-1");
     }
 
     // --- Helpers ---

@@ -776,8 +776,8 @@ public class BodyPhotoService {
                 boolean better = held == null
                         || away < held.daysAway()
                         || (away == held.daysAway()
-                                && held.source() == EntrySource.HEALTH_CONNECT
-                                && r.source() != EntrySource.HEALTH_CONNECT);
+                                && held.source().isDevice()
+                                && !r.source().isDevice());
                 if (away <= days && better) {
                     nearest.put(
                             r.type(), new NearbyMeasurement(r.type(), r.value(), r.unit(), r.on(), away, r.source()));

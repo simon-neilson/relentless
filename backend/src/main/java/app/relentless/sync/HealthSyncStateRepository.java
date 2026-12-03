@@ -9,5 +9,7 @@ interface HealthSyncStateRepository extends JpaRepository<HealthSyncState, UUID>
 
     List<HealthSyncState> findByUserId(UUID userId);
 
-    Optional<HealthSyncState> findByUserIdAndRecordType(UUID userId, String recordType);
+    List<HealthSyncState> findByUserIdAndHub(UUID userId, String hub);
+
+    Optional<HealthSyncState> findByUserIdAndHubAndRecordType(UUID userId, String hub, String recordType);
 }

@@ -11,6 +11,7 @@ import 'models/ignore_quiet_types_request.dart'
     show IgnoreQuietTypesRequest;
 import 'models/sync_batch_request.dart' as models show SyncBatchRequest;
 import 'models/sync_batch_response.dart' as models show SyncBatchResponse;
+import 'models/sync_hub.dart' as models show SyncHub;
 import 'models/sync_status.dart' as models show SyncStatus;
 import 'models/update_sync_type_request.dart'
     as models
@@ -23,7 +24,7 @@ class DeviceSyncClient {
 
   /// Each day's sleep, heart rate and hourly steps
   ///
-  /// Daily summaries from Health Connect, never raw samples: the sleep that ended each day, with its stages, the day's heart rate, and steps hour by hour. Days with none are left out. At most a year.
+  /// Daily summaries from the phone's health hubs, never raw samples: the sleep that ended each day, with its stages, the day's heart rate, and steps hour by hour. Days with none are left out. At most a year.
   Future<models.DeviceDailySummaries> getSyncDaily({
     Map<String, Object?> extra = const {
       "openapi.servers": [
@@ -141,6 +142,88 @@ class DeviceSyncClient {
     );
   }
 
+  /// Send a batch of Apple Health records
+  ///
+  /// As for Health Connect, with Apple Health's own ids and sync state (FR-DEV-11): a sample's UUID is its id. Where both hubs send the same day, each figure is the larger of the two (FR-DEV-12). Needs health-data consent.
+  Future<models.SyncBatchResponse> postSyncHealthkit({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "http://localhost", "description": "Generated server url"},
+      ],
+      "openapi.security": [
+        {"bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "bearer": {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required models.SyncBatchRequest body,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "POST",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "application/json",
+      headers: {
+        for (final entry
+            in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+      },
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/sync/healthkit",
+      options: _options,
+      data: convert.jsonEncode(body),
+      cancelToken: cancelToken,
+    );
+    return models.SyncBatchResponse.fromJson(
+      response.data as Map<String, Object?>,
+    );
+  }
+
+  /// Disconnect Apple Health
+  ///
+  /// Forgets where Apple Health's syncing had got to; Health Connect is left as it is. With deleteData=true, also deletes everything Apple Health brought in; a day both hubs sent keeps Health Connect's figures, and measurements logged by hand are kept.
+  Future<models.DisconnectResponse> deleteSyncHealthkit({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "http://localhost", "description": "Generated server url"},
+      ],
+      "openapi.security": [
+        {"bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "bearer": {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    bool? deleteData,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "DELETE",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/sync/healthkit",
+      options: _options,
+      queryParameters: <String, Object?>{
+        if (deleteData != null) "deleteData": deleteData,
+      },
+      cancelToken: cancelToken,
+    );
+    return models.DisconnectResponse.fromJson(
+      response.data as Map<String, Object?>,
+    );
+  }
+
   /// Ignore quiet data types until they're back
   ///
   /// Stops warning about types that have stopped arriving (STALE), for example from a watch that isn't worn. Each stays ignored only until newer data of it arrives, then it's tracked as usual. Types that aren't stale are left as they are.
@@ -158,6 +241,7 @@ class DeviceSyncClient {
     },
     CancelToken? cancelToken,
     Options? options,
+    models.SyncHub? hub,
     required models.IgnoreQuietTypesRequest body,
   }) async {
     final _options = (options ?? Options()).copyWith(
@@ -176,6 +260,7 @@ class DeviceSyncClient {
     final response = await _transport.request<dynamic>(
       "/api/v1/sync/ignored",
       options: _options,
+      queryParameters: <String, Object?>{if (hub != null) "hub": hub.toJson()},
       data: convert.jsonEncode(body),
       cancelToken: cancelToken,
     );
@@ -198,6 +283,7 @@ class DeviceSyncClient {
     CancelToken? cancelToken,
     Options? options,
     required String key,
+    models.SyncHub? hub,
   }) async {
     if (const {'', '.', '..'}.contains(Uri.encodeComponent(key))) {
       throw ArgumentError('Invalid path segment.');
@@ -212,6 +298,7 @@ class DeviceSyncClient {
     final response = await _transport.request<dynamic>(
       "/api/v1/sync/ignored/" + Uri.encodeComponent(key),
       options: _options,
+      queryParameters: <String, Object?>{if (hub != null) "hub": hub.toJson()},
       cancelToken: cancelToken,
     );
     return models.SyncStatus.fromJson(response.data as Map<String, Object?>);
@@ -219,7 +306,7 @@ class DeviceSyncClient {
 
   /// Where syncing stands
   ///
-  /// Each data type from the registry, whether it's on, when it last synced and arrived, counts, errors and the changes token to read from next.
+  /// Each data type the hub reads, whether it's on, when it last synced and arrived, counts, errors and the changes token to read from next. Without a hub, the one synced most recently.
   Future<models.SyncStatus> getSyncStatus({
     Map<String, Object?> extra = const {
       "openapi.servers": [
@@ -234,6 +321,7 @@ class DeviceSyncClient {
     },
     CancelToken? cancelToken,
     Options? options,
+    models.SyncHub? hub,
   }) async {
     final _options = (options ?? Options()).copyWith(
       method: "GET",
@@ -245,6 +333,7 @@ class DeviceSyncClient {
     final response = await _transport.request<dynamic>(
       "/api/v1/sync/status",
       options: _options,
+      queryParameters: <String, Object?>{if (hub != null) "hub": hub.toJson()},
       cancelToken: cancelToken,
     );
     return models.SyncStatus.fromJson(response.data as Map<String, Object?>);
@@ -266,6 +355,7 @@ class DeviceSyncClient {
     CancelToken? cancelToken,
     Options? options,
     required String key,
+    models.SyncHub? hub,
     required models.UpdateSyncTypeRequest body,
   }) async {
     if (const {'', '.', '..'}.contains(Uri.encodeComponent(key))) {
@@ -287,6 +377,7 @@ class DeviceSyncClient {
     final response = await _transport.request<dynamic>(
       "/api/v1/sync/types/" + Uri.encodeComponent(key),
       options: _options,
+      queryParameters: <String, Object?>{if (hub != null) "hub": hub.toJson()},
       data: convert.jsonEncode(body),
       cancelToken: cancelToken,
     );

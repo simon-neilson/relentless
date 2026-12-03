@@ -11,23 +11,30 @@ import app.relentless.sync.seams.DeviceEntryWriter;
 import app.relentless.sync.seams.EntryChanges;
 import app.relentless.sync.seams.EntryKind;
 import app.relentless.sync.seams.WorkoutSessions;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
+import java.util.TreeSet;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import tools.jackson.databind.json.JsonMapper;
 
 /**
- * Disconnecting Health Connect (FR-DEV-08). The phone stops reading; here, where syncing had got to
- * is forgotten, so connecting again reads the history again (and dedupe stops it duplicating
- * anything kept). The user's choice of types is kept.
+ * Disconnecting a hub, Health Connect or Apple Health (FR-DEV-08, FR-DEV-12). The phone stops
+ * reading; here, where that hub's syncing had got to is forgotten, so connecting again reads the
+ * history again (and dedupe stops it duplicating anything kept). The user's choice of types is kept,
+ * and the other hub is left as it is.
  *
- * <p>With {@code deleteData}, everything Health Connect brought in goes too: its entries (soft
- * deleted, in a changeset that can be undone), its sleep (also in the history), heart rate, and its
- * figures on workouts. Measurements logged by hand that a reading merged with stay: they were the
- * user's own.
+ * <p>With {@code deleteData}, everything the hub brought in goes too: its entries (soft deleted, in a
+ * changeset that can be undone), its sleep (also in the history), and its figures on workouts. A day
+ * both hubs sent keeps its entry with the other hub's figures. Heart rate and hourly steps are kept
+ * per person, not per hub, so they go only when no other hub is in use. Measurements logged by hand
+ * that a reading merged with stay: they were the user's own.
  */
 @Service
 public class SyncDisconnectService {
@@ -39,11 +46,14 @@ public class SyncDisconnectService {
     private final HrSamples heartRateSamples;
     private final StepsByHourRepository stepsByHour;
     private final HealthSyncStateRepository states;
+    private final DeviceDays deviceDays;
+    private final DeviceDayHubRepository hubDays;
     private final DeviceEntryWriter entries;
     private final WorkoutSessions workouts;
     private final ChangesetService changesets;
     private final RowLevelSecurity rowLevelSecurity;
     private final AuditService audit;
+    private final JsonMapper json;
 
     SyncDisconnectService(
             ExternalRefRepository refs,
@@ -53,11 +63,14 @@ public class SyncDisconnectService {
             HrSamples heartRateSamples,
             StepsByHourRepository stepsByHour,
             HealthSyncStateRepository states,
+            DeviceDays deviceDays,
+            DeviceDayHubRepository hubDays,
             DeviceEntryWriter entries,
             WorkoutSessions workouts,
             ChangesetService changesets,
             RowLevelSecurity rowLevelSecurity,
-            AuditService audit) {
+            AuditService audit,
+            JsonMapper json) {
         this.refs = refs;
         this.sleeps = sleeps;
         this.sleepRevisions = sleepRevisions;
@@ -65,29 +78,45 @@ public class SyncDisconnectService {
         this.heartRateSamples = heartRateSamples;
         this.stepsByHour = stepsByHour;
         this.states = states;
+        this.deviceDays = deviceDays;
+        this.hubDays = hubDays;
         this.entries = entries;
         this.workouts = workouts;
         this.changesets = changesets;
         this.rowLevelSecurity = rowLevelSecurity;
         this.audit = audit;
+        this.json = json;
     }
 
     @Transactional
-    public SyncApi.DisconnectResponse disconnect(UUID userId, boolean deleteData) {
+    public SyncApi.DisconnectResponse disconnect(UUID userId, Hub hub, boolean deleteData) {
         rowLevelSecurity.bindUser(userId);
-        states.findByUserId(userId).forEach(HealthSyncState::reset);
+        List<HealthSyncState> all = states.findByUserId(userId);
+        all.stream().filter(state -> hub.id().equals(state.getHub())).forEach(HealthSyncState::reset);
         if (!deleteData) {
-            audit.record(userId, AuditActor.USER, AuditAction.HEALTH_CONNECT_DISCONNECTED, null, null);
+            audit.record(
+                    userId,
+                    AuditActor.USER,
+                    hub == Hub.APPLE_HEALTH
+                            ? AuditAction.APPLE_HEALTH_DISCONNECTED
+                            : AuditAction.HEALTH_CONNECT_DISCONNECTED,
+                    null,
+                    null);
             return new SyncApi.DisconnectResponse(false, 0);
         }
 
-        List<ExternalRef> all =
-                refs.findByUserIdAndSourceOrderByRecordTypeAscRecordStartAtAsc(userId, ExternalRef.HEALTH_CONNECT);
-        deleteEntries(userId, all);
-        List<SleepSession> sleep = sleeps.findByUserIdOrderByStartAtAsc(userId);
+        List<ExternalRef> own = refs.findByUserIdAndSourceOrderByRecordTypeAscRecordStartAtAsc(userId, hub.id());
+        boolean otherHubInUse =
+                all.stream().anyMatch(state -> !hub.id().equals(state.getHub()) && state.getLastSyncedAt() != null)
+                        || refs.findByUserIdOrderByRecordTypeAscRecordStartAtAsc(userId).stream()
+                                .anyMatch(ref -> !hub.id().equals(ref.getSource())
+                                        && Hub.ofId(ref.getSource()).isPresent());
+        Set<UUID> kept = keepSharedDays(userId, hub, own, otherHubInUse);
+        deleteEntries(userId, own, kept, hub);
+        List<SleepSession> sleep = sleeps.findByUserIdAndSourceOrderByStartAtAsc(userId, hub.id());
         if (!sleep.isEmpty()) {
             Changeset changeset =
-                    changesets.open(userId, ChangeOrigin.SYNC, "Health Connect data deleted: sleep", null, null);
+                    changesets.open(userId, ChangeOrigin.SYNC, hub.label() + " data deleted: sleep", null, null);
             for (SleepSession session : sleep) {
                 changesets.record(
                         changeset,
@@ -98,12 +127,61 @@ public class SyncDisconnectService {
             }
             sleeps.deleteAllInBatch(sleep);
         }
-        refs.deleteAllInBatch(all);
-        int days = heartRateDays.deleteAllOf(userId);
-        heartRateSamples.deleteAll(userId);
-        stepsByHour.deleteAllOf(userId);
-        audit.record(userId, AuditActor.USER, AuditAction.DEVICE_DATA_DELETED, null, null);
-        return new SyncApi.DisconnectResponse(true, all.size() + days);
+        refs.deleteAllInBatch(own);
+        hubDays.deleteAllInBatch(hubDays.findByUserIdAndHub(userId, hub.id()));
+        int days = 0;
+        if (!otherHubInUse) {
+            days = heartRateDays.deleteAllOf(userId);
+            heartRateSamples.deleteAll(userId);
+            stepsByHour.deleteAllOf(userId);
+        }
+        audit.record(userId, AuditActor.USER, AuditAction.DEVICE_DATA_DELETED, "hub", hub.id());
+        return new SyncApi.DisconnectResponse(true, own.size() + days);
+    }
+
+    /**
+     * The days the other hub sent too keep their entry, worked out again from the other hub's figures
+     * alone (FR-DEV-12), and their hourly steps follow. The days only this hub sent lose their hours.
+     *
+     * @return the entries kept
+     */
+    private Set<UUID> keepSharedDays(UUID userId, Hub hub, List<ExternalRef> own, boolean otherHubInUse) {
+        Set<LocalDate> dates = new TreeSet<>();
+        for (ExternalRef ref : own) {
+            if (ref.getLink() == RefLink.OWN
+                    && SyncIngestService.ACTIVITY_ENTRY.equals(ref.getEntityType())
+                    && DeviceDays.KEYS.contains(ref.getRecordType())) {
+                dates.add(DeviceDays.dateOf(ref.getExternalId()));
+            }
+        }
+        Set<UUID> kept = new LinkedHashSet<>();
+        List<EntryChanges.Update> updates = new ArrayList<>();
+        for (LocalDate date : dates) {
+            Map<Hub, Map<String, ExternalRef>> refsByHub = deviceDays.refs(userId, date);
+            List<HubDay> others = deviceDays.others(userId, date, hub, refsByHub);
+            Optional<UUID> entryId = DeviceDays.entryId(refsByHub);
+            Optional<StepsByHour> hours = stepsByHour.findByUserIdAndDate(userId, date);
+            if (others.isEmpty() || entryId.isEmpty()) {
+                if (otherHubInUse) {
+                    hours.ifPresent(stepsByHour::delete);
+                }
+                continue;
+            }
+            HubDay rest = HubDay.combine(others);
+            updates.add(new EntryChanges.Update(entryId.get(), rest.asEntry(date)));
+            kept.add(entryId.get());
+            if (rest.steps() == null || rest.stepsByHour() == null) {
+                hours.ifPresent(stepsByHour::delete);
+            } else {
+                StepsByHour row = hours.orElseGet(() -> new StepsByHour(userId, date));
+                row.setHours(json.writeValueAsString(rest.stepsByHour()));
+                stepsByHour.save(row);
+            }
+        }
+        if (!updates.isEmpty()) {
+            entries.apply(userId, new EntryChanges(List.of(), updates, List.of()), hub);
+        }
+        return kept;
     }
 
     /**
@@ -116,12 +194,13 @@ public class SyncDisconnectService {
     public int deleteSourceRecords(UUID userId, String source) {
         rowLevelSecurity.bindUser(userId);
         List<ExternalRef> all = refs.findByUserIdAndSourceOrderByRecordTypeAscRecordStartAtAsc(userId, source);
-        deleteEntries(userId, all);
+        // Its records are deletes only; the hub names the changeset as it always has.
+        deleteEntries(userId, all, Set.of(), Hub.HEALTH_CONNECT);
         refs.deleteAllInBatch(all);
         return all.size();
     }
 
-    private void deleteEntries(UUID userId, List<ExternalRef> all) {
+    private void deleteEntries(UUID userId, List<ExternalRef> all, Set<UUID> kept, Hub hub) {
         // Daily totals of several types share one entry, so each entry is deleted once.
         Set<UUID> activities = new LinkedHashSet<>();
         Set<UUID> measurements = new LinkedHashSet<>();
@@ -130,7 +209,7 @@ public class SyncDisconnectService {
                 case MERGED -> {}
                 case ATTACHED -> {
                     // Only a device's record put figures on the Train session; a source's just joined it.
-                    if (ExternalRef.HEALTH_CONNECT.equals(ref.getSource())) {
+                    if (Hub.ofId(ref.getSource()).isPresent()) {
                         workouts.detach(userId, ref.getEntityId(), ref.getExternalId());
                     }
                 }
@@ -138,16 +217,17 @@ public class SyncDisconnectService {
                     switch (ref.getEntityType()) {
                         case SyncIngestService.ACTIVITY_ENTRY -> activities.add(ref.getEntityId());
                         case SyncIngestService.MEASUREMENT -> measurements.add(ref.getEntityId());
-                        default -> {} // Health Connect's sleep is deleted by its disconnect
+                        default -> {} // A hub's sleep is deleted by its disconnect
                     }
                 }
             }
         }
         List<EntryChanges.Delete> deletes = new ArrayList<>();
+        activities.removeAll(kept);
         activities.forEach(id -> deletes.add(new EntryChanges.Delete(EntryKind.ACTIVITY, id)));
         measurements.forEach(id -> deletes.add(new EntryChanges.Delete(EntryKind.MEASUREMENT, id)));
         if (!deletes.isEmpty()) {
-            entries.apply(userId, new EntryChanges(List.of(), List.of(), deletes));
+            entries.apply(userId, new EntryChanges(List.of(), List.of(), deletes), hub);
         }
     }
 }

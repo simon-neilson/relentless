@@ -55,15 +55,16 @@ public class SleepSession extends AbstractEntity {
         ValueChecks.text("device", device, 0, 200);
     }
 
-    SleepSession(UUID userId, String externalId) {
-        this(UUID.randomUUID(), userId, externalId);
+    SleepSession(UUID userId, String source, String externalId) {
+        this(UUID.randomUUID(), userId, source, externalId);
     }
 
-    SleepSession(UUID id, UUID userId, String externalId) {
+    /** @param source the hub it came through, {@link Hub#id()} */
+    SleepSession(UUID id, UUID userId, String source, String externalId) {
         super(id);
         this.userId = userId;
         this.externalId = externalId;
-        this.source = ExternalRef.HEALTH_CONNECT;
+        this.source = source;
     }
 
     void set(

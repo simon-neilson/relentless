@@ -5,6 +5,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
@@ -43,6 +44,7 @@ class SleepRevisionStore implements RevisionStore {
     JsonNode state(SleepSession session) {
         Map<String, Object> state = new LinkedHashMap<>();
         state.put("externalId", session.getExternalId());
+        state.put("source", session.getSource());
         state.put("occurredOn", session.getOccurredOn().toString());
         state.put("startAt", session.getStartAt().toString());
         state.put("endAt", session.getEndAt().toString());
@@ -59,8 +61,12 @@ class SleepRevisionStore implements RevisionStore {
             found.ifPresent(sleeps::delete);
             return;
         }
-        SleepSession session = found.orElseGet(
-                () -> new SleepSession(entityId, userId, state.get("externalId").stringValue()));
+        SleepSession session = found.orElseGet(() -> new SleepSession(
+                entityId,
+                userId,
+                // States from before Apple Health have no source: they all came through Health Connect.
+                Objects.requireNonNullElse(text(state, "source"), Hub.HEALTH_CONNECT.id()),
+                state.get("externalId").stringValue()));
         session.set(
                 LocalDate.parse(state.get("occurredOn").stringValue()),
                 Instant.parse(state.get("startAt").stringValue()),

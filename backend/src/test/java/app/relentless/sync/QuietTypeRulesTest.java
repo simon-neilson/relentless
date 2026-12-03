@@ -46,7 +46,7 @@ class QuietTypeRulesTest {
     @Test
     void anIgnoredTypeIsIgnoredUntilNewerDataArrives() {
         Instant through = NOW.minus(Duration.ofDays(5));
-        HealthSyncState state = new HealthSyncState(java.util.UUID.randomUUID(), "heartRate");
+        HealthSyncState state = new HealthSyncState(java.util.UUID.randomUUID(), Hub.HEALTH_CONNECT, "heartRate");
         assertThat(SyncStatusService.isIgnored(state, through)).isFalse();
 
         state.ignoreThrough(through);
@@ -84,6 +84,7 @@ class QuietTypeRulesTest {
         return new DataType(
                 "weight",
                 "WeightRecord",
+                "HKQuantityTypeIdentifierBodyMass",
                 StoredAs.MEASUREMENT,
                 Aggregation.LATEST,
                 DefaultState.ENABLED,

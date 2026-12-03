@@ -3347,6 +3347,65 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/money/rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Your categorising rules, in the order they're tried */
+        get: operations["getMoneyRules"];
+        put?: never;
+        /**
+         * Add a rule, tried before the others
+         * @description Records whose cleaned description holds the text, within the amount range and in the account when given, go to the category, confirmed. With applyToPast, the matching records already here that you haven't placed yourself move too, as one change you can undo.
+         */
+        post: operations["createMoneyRule"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/money/rules/order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Put your rules in the order to try them */
+        put: operations["putMoneyRuleOrder"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/money/rules/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Change a rule */
+        put: operations["putMoneyRule"];
+        post?: never;
+        /**
+         * Remove a rule
+         * @description Records it placed stay where they are.
+         */
+        delete: operations["deleteMoneyRule"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/money/settings": {
         parameters: {
             query?: never;
@@ -3409,6 +3468,26 @@ export interface paths {
          * @description Something that happened, never in the future. Negative for money out. Undo is in the history.
          */
         post: operations["createMoneyTransaction"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/money/transactions/batch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Place many records in one category, or delete them
+         * @description One change, so Undo takes it back whole. Placing a record confirms its category.
+         */
+        post: operations["batchMoneyTransactions"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4136,7 +4215,7 @@ export interface paths {
         };
         /**
          * Each day's sleep, heart rate and hourly steps
-         * @description Daily summaries from Health Connect, never raw samples: the sleep that ended each day, with its stages, the day's heart rate, and steps hour by hour. Days with none are left out. At most a year.
+         * @description Daily summaries from the phone's health hubs, never raw samples: the sleep that ended each day, with its stages, the day's heart rate, and steps hour by hour. Days with none are left out. At most a year.
          */
         get: operations["getDeviceDailySummaries"];
         put?: never;
@@ -4166,6 +4245,30 @@ export interface paths {
          * @description Forgets where syncing had got to. With deleteData=true, also deletes everything Health Connect brought in; measurements logged by hand are kept.
          */
         delete: operations["disconnectHealthConnect"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sync/healthkit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send a batch of Apple Health records
+         * @description As for Health Connect, with Apple Health's own ids and sync state (FR-DEV-11): a sample's UUID is its id. Where both hubs send the same day, each figure is the larger of the two (FR-DEV-12). Needs health-data consent.
+         */
+        post: operations["syncAppleHealth"];
+        /**
+         * Disconnect Apple Health
+         * @description Forgets where Apple Health's syncing had got to; Health Connect is left as it is. With deleteData=true, also deletes everything Apple Health brought in; a day both hubs sent keeps Health Connect's figures, and measurements logged by hand are kept.
+         */
+        delete: operations["disconnectAppleHealth"];
         options?: never;
         head?: never;
         patch?: never;
@@ -4217,7 +4320,7 @@ export interface paths {
         };
         /**
          * Where syncing stands
-         * @description Each data type from the registry, whether it's on, when it last synced and arrived, counts, errors and the changes token to read from next.
+         * @description Each data type the hub reads, whether it's on, when it last synced and arrived, counts, errors and the changes token to read from next. Without a hub, the one synced most recently.
          */
         get: operations["getSyncStatus"];
         put?: never;
@@ -6485,7 +6588,7 @@ export interface components {
             /** @enum {string|null} */
             provenance?: "PRECISE" | "ESTIMATED" | "RECONSTRUCTED" | null;
             /** @enum {string} */
-            source?: "CHAT" | "PHOTO" | "FORM" | "IMPORT" | "BACKFILL" | "ESTIMATE" | "HEALTH_CONNECT" | "WORKOUT" | "SOURCE";
+            source?: "CHAT" | "PHOTO" | "FORM" | "IMPORT" | "BACKFILL" | "ESTIMATE" | "HEALTH_CONNECT" | "APPLE_HEALTH" | "WORKOUT" | "SOURCE";
             /** Format: time-local */
             time?: string | null;
         };
@@ -7776,6 +7879,18 @@ export interface components {
             /** Format: date */
             onDate: string;
         };
+        MoneyBatchRequest: {
+            /** Format: uuid */
+            categoryId?: string | null;
+            delete?: boolean | null;
+            ids: string[];
+        };
+        MoneyBatchResponse: {
+            /** Format: int32 */
+            changed?: number;
+            /** Format: uuid */
+            changesetId?: string | null;
+        };
         MoneyCategoriesResponse: {
             categories?: components["schemas"]["MoneyCategoryView"][];
         };
@@ -7832,6 +7947,9 @@ export interface components {
         MoneyImportRowView: {
             /** Format: int64 */
             amountCents?: number;
+            categoryConfirmed?: boolean;
+            /** Format: uuid */
+            categoryId?: string | null;
             description?: string | null;
             duplicate?: boolean;
             /** Format: date */
@@ -7863,6 +7981,8 @@ export interface components {
             /** Format: int64 */
             outCents?: number;
             /** Format: int32 */
+            placedByRules?: number;
+            /** Format: int32 */
             records?: number;
             rows?: components["schemas"]["MoneyImportRowView"][];
             sample?: string[][];
@@ -7871,6 +7991,8 @@ export interface components {
             /** Format: date */
             statementBalanceOn?: string | null;
             status?: string;
+            /** Format: int32 */
+            suggested?: number;
             /** Format: date */
             to?: string | null;
             /** Format: int32 */
@@ -7878,6 +8000,46 @@ export interface components {
         };
         MoneyImportsResponse: {
             imports?: components["schemas"]["MoneyImportView"][];
+        };
+        MoneyRuleOrderRequest: {
+            ids: string[];
+        };
+        MoneyRuleRequest: {
+            /** Format: uuid */
+            accountId?: string | null;
+            applyToPast?: boolean | null;
+            /** Format: uuid */
+            categoryId: string;
+            matchText: string;
+            /** Format: int64 */
+            maxCents?: number | null;
+            /** Format: int64 */
+            minCents?: number | null;
+        };
+        MoneyRuleResult: {
+            /** Format: int32 */
+            applied?: number;
+            /** Format: uuid */
+            changesetId?: string | null;
+            rule?: components["schemas"]["MoneyRuleView"];
+        };
+        MoneyRuleView: {
+            /** Format: uuid */
+            accountId?: string | null;
+            /** Format: uuid */
+            categoryId?: string;
+            /** Format: uuid */
+            id?: string;
+            matchText?: string;
+            /** Format: int64 */
+            maxCents?: number | null;
+            /** Format: int64 */
+            minCents?: number | null;
+            /** Format: int32 */
+            position?: number;
+        };
+        MoneyRulesResponse: {
+            rules?: components["schemas"]["MoneyRuleView"][];
         };
         MoneySettingsRequest: {
             coachCanSee?: boolean | null;
@@ -9259,6 +9421,11 @@ export interface components {
             /** Format: int32 */
             updated?: number;
         };
+        /**
+         * @description A phone's health hub (FR-DEV-12)
+         * @enum {string}
+         */
+        SyncHub: "HEALTH_CONNECT" | "APPLE_HEALTH";
         SyncStatus: {
             /** Format: int32 */
             backgroundIntervalMinutes?: number;
@@ -9266,6 +9433,7 @@ export interface components {
             historyDays?: number;
             /** Format: int32 */
             hrRawRetentionDays?: number;
+            hub?: components["schemas"]["SyncHub"];
             /** Format: date-time */
             lastSyncedAt?: string | null;
             /** Format: int32 */
@@ -15080,6 +15248,120 @@ export interface operations {
             };
         };
     };
+    getMoneyRules: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MoneyRulesResponse"];
+                };
+            };
+        };
+    };
+    createMoneyRule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MoneyRuleRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MoneyRuleResult"];
+                };
+            };
+        };
+    };
+    putMoneyRuleOrder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MoneyRuleOrderRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MoneyRulesResponse"];
+                };
+            };
+        };
+    };
+    putMoneyRule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MoneyRuleRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MoneyRuleResult"];
+                };
+            };
+        };
+    };
+    deleteMoneyRule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     getMoneySettings: {
         parameters: {
             query?: never;
@@ -15191,6 +15473,30 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MoneyTransactionView"];
+                };
+            };
+        };
+    };
+    batchMoneyTransactions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MoneyBatchRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MoneyBatchResponse"];
                 };
             };
         };
@@ -16353,9 +16659,57 @@ export interface operations {
             };
         };
     };
-    ignoreQuietTypes: {
+    syncAppleHealth: {
         parameters: {
             query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SyncBatchRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyncBatchResponse"];
+                };
+            };
+        };
+    };
+    disconnectAppleHealth: {
+        parameters: {
+            query?: {
+                deleteData?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DisconnectResponse"];
+                };
+            };
+        };
+    };
+    ignoreQuietTypes: {
+        parameters: {
+            query?: {
+                hub?: components["schemas"]["SyncHub"];
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -16379,7 +16733,9 @@ export interface operations {
     };
     stopIgnoringType: {
         parameters: {
-            query?: never;
+            query?: {
+                hub?: components["schemas"]["SyncHub"];
+            };
             header?: never;
             path: {
                 key: string;
@@ -16401,7 +16757,9 @@ export interface operations {
     };
     getSyncStatus: {
         parameters: {
-            query?: never;
+            query?: {
+                hub?: components["schemas"]["SyncHub"];
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -16421,7 +16779,9 @@ export interface operations {
     };
     updateSyncType: {
         parameters: {
-            query?: never;
+            query?: {
+                hub?: components["schemas"]["SyncHub"];
+            };
             header?: never;
             path: {
                 key: string;

@@ -224,7 +224,7 @@ class ConnectionHealthRulesTest {
     }
 
     private static SyncApi.SyncStatus sync(Instant last, List<SyncApi.TypeStatus> types) {
-        return new SyncApi.SyncStatus(last, 1, types, List.of(), 60, 365, 0);
+        return new SyncApi.SyncStatus(app.relentless.sync.Hub.HEALTH_CONNECT, last, 1, types, List.of(), 60, 365, 0);
     }
 
     private static SyncApi.TypeStatus type(SyncApi.TypeHealth health) {

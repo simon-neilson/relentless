@@ -8,13 +8,20 @@ import java.time.Instant;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 
-/** Where syncing stands for one data type, and whether the user has switched it on or off. */
+/**
+ * Where syncing stands for one data type on one hub, and whether the user has switched it on or off
+ * there. Each hub has its own (FR-DEV-12), so an iPhone and an Android phone never reset each other.
+ */
 @Entity
 @Table(name = "health_sync_state")
 public class HealthSyncState extends AbstractEntity {
 
     @Column(nullable = false)
     private UUID userId;
+
+    /** {@link Hub#id()}. */
+    @Column(nullable = false)
+    private String hub;
 
     @Column(nullable = false)
     private String recordType;
@@ -38,10 +45,15 @@ public class HealthSyncState extends AbstractEntity {
 
     protected HealthSyncState() {}
 
-    HealthSyncState(UUID userId, String recordType) {
+    HealthSyncState(UUID userId, Hub hub, String recordType) {
         super(UUID.randomUUID());
         this.userId = userId;
+        this.hub = hub.id();
         this.recordType = recordType;
+    }
+
+    String getHub() {
+        return hub;
     }
 
     void synced(Instant at, @Nullable String changeToken) {
