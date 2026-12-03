@@ -9,6 +9,10 @@ relentless:
       # Every MockMvc request comes from 127.0.0.1, so the per-address limit is covered by
       # FailedAttemptLimiterTest instead.
       max-failures-per-address: 10000
+  privacy:
+    user-keys:
+      # Tests write health values encrypted, as production will once the switch is on (FR-KEY-14).
+      seal-values: true
   training:
     # Between batches that estimate nothing, so a paused coach stops the server's run quickly.
     burns-pause: PT0.1S

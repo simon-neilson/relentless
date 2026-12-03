@@ -153,9 +153,13 @@ relentless:
     data-key-cache: 5m
   # Your key (SPEC §4.23). Private custody stays off until unlocking works on the phone and the
   # web and has been tried on real phones (FR-KEY-14).
+  # SEAL_HEALTH_VALUES (the operator's switch privacy.userKeys) encrypts health values with each
+  # person's key as they're written, and the waiting ones when the person next uses the app. Once
+  # anyone has gone Private, it must stay on.
   privacy:
     user-keys:
       private-offered: ${PRIVATE_CUSTODY_OFFERED:false}
+      seal-values: ${SEAL_HEALTH_VALUES:false}
 
   anthropic:
     api-key: ${ANTHROPIC_API_KEY:}
