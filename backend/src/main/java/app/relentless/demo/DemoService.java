@@ -1,0 +1,461 @@
+package app.relentless.demo;
+
+import app.relentless.common.db.RowLevelSecurity;
+import app.relentless.common.demo.DemoProperties;
+import app.relentless.common.web.Problems;
+import app.relentless.privacy.AuditAction;
+import app.relentless.privacy.AuditActor;
+import app.relentless.privacy.AuditService;
+import jakarta.persistence.EntityManager;
+import java.sql.Date;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Timestamp;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.time.temporal.ChronoUnit;
+import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.UUID;
+import org.jspecify.annotations.Nullable;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
+
+/**
+ * The demo profiles (SPEC FR-ACC-12): shared accounts of made-up people that anyone can open from
+ * the sign-in screen, each keeping what people change in it.
+ *
+ * <p>A profile has a live account, which people sign in to, and a baseline account, the copy that
+ * Reset puts back. A built-in profile is built from its persona file the first time someone opens
+ * it. Its persona's simulated watch, phone and scale go on feeding the live account through the day,
+ * as a real one's would: opening it fills in what they'd have sent since, and one left for days is
+ * first copied forward, moving its sessions to the copy, so its goals and Today never go stale.
+ *
+ * <p>Copies are made row by row in the database ({@code demo_copy_account}), which works because
+ * demo accounts share one data key.
+ */
+@Service
+public class DemoService {
+
+    private static final Logger log = LoggerFactory.getLogger(DemoService.class);
+
+    private final JdbcTemplate jdbc;
+    private final Personas personas;
+    private final DemoSeeder seeder;
+    private final DemoProperties properties;
+    private final EntityManager entityManager;
+    private final RowLevelSecurity rowLevelSecurity;
+    private final AuditService audit;
+    private final Clock clock;
+
+    DemoService(
+            JdbcTemplate jdbc,
+            Personas personas,
+            DemoSeeder seeder,
+            DemoProperties properties,
+            EntityManager entityManager,
+            RowLevelSecurity rowLevelSecurity,
+            AuditService audit,
+            Clock clock) {
+        this.rowLevelSecurity = rowLevelSecurity;
+        this.audit = audit;
+        this.jdbc = jdbc;
+        this.personas = personas;
+        this.seeder = seeder;
+        this.properties = properties;
+        this.entityManager = entityManager;
+        this.clock = clock;
+    }
+
+    /**
+     * A demo profile.
+     *
+     * @param persona the persona file it's built from; null for a copy made with Save as
+     * @param feed the persona whose simulated sources feed it; null for none
+     * @param live its live account and how far its data runs; null until it's first opened
+     * @param baseline the copy Reset puts back; null until it's first built
+     */
+    public record DemoProfile(
+            UUID id,
+            @Nullable String persona,
+            String name,
+            String summary,
+            int position,
+            @Nullable String feed,
+            @Nullable Account live,
+            @Nullable Account baseline,
+            @Nullable String timezone,
+            Instant createdAt) {}
+
+    /**
+     * A demo account and how far its data runs.
+     *
+     * @param fedUntil the moment its made-up data runs to
+     * @param origin the day its persona's trends end on, moved forward with it
+     */
+    public record Account(UUID userId, Instant fedUntil, LocalDate origin) {}
+
+    public boolean enabled() {
+        return properties.enabled();
+    }
+
+    /** The profiles to choose from, in order. Built-in ones are listed before they're first built. */
+    @Transactional
+    public List<DemoProfile> profiles() {
+        if (!enabled()) {
+            return List.of();
+        }
+        addMissingPersonas();
+        return jdbc.query(
+                "select * from app.demo_profile where deleted_at is null order by position, created_at",
+                DemoService::row);
+    }
+
+    /**
+     * The live account of a profile, to sign in to, brought up to now: built if it has never been
+     * opened, and otherwise filled in with what its sources would have sent since it was last
+     * opened. The caller's transaction holds the profile until it commits, so two people opening it
+     * at once don't both build it.
+     *
+     * @param timezone the timezone to build it in, the first time it's opened
+     */
+    @Transactional
+    public UUID liveAccount(UUID profileId, String timezone) {
+        requireEnabled();
+        DemoProfile profile = lock(profileId);
+        String zone = profile.timezone() != null ? profile.timezone() : timezone;
+        if (profile.live() == null) {
+            Account baseline = baseline(profile, zone);
+            Account live = current(baseline, profile.feed(), zone, false);
+            saveAccounts(profileId, live, baseline, zone);
+            return live.userId();
+        }
+        return keepCurrent(profile).userId();
+    }
+
+    /**
+     * Brings a live demo account up to now when its session is renewed, and says which account the
+     * session now belongs to: a demo left for days is moved forward to a new account, and its
+     * sessions with it. Any other account is left alone.
+     */
+    @Transactional
+    public UUID keepCurrent(UUID liveUserId) {
+        if (!enabled()) {
+            return liveUserId;
+        }
+        return jdbc
+                .query(
+                        "select * from app.demo_profile where live_user_id = ? and deleted_at is null for update",
+                        DemoService::row,
+                        liveUserId)
+                .stream()
+                .findFirst()
+                .map(profile -> keepCurrent(profile).userId())
+                .orElse(liveUserId);
+    }
+
+    /**
+     * Fills in a live demo account's sources up to now, while someone is using it, if no one else is
+     * already doing so. It never moves the account: a demo left for days is moved when its session
+     * is next renewed.
+     */
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void topUp(UUID liveUserId) {
+        if (!enabled()) {
+            return;
+        }
+        jdbc
+                .query(
+                        "select * from app.demo_profile where live_user_id = ? and deleted_at is null"
+                                + " for update skip locked",
+                        DemoService::row,
+                        liveUserId)
+                .stream()
+                .findFirst()
+                .filter(profile -> profile.live() != null && profile.timezone() != null)
+                .filter(profile -> daysBehind(profile.live(), ZoneId.of(profile.timezone())) < 2)
+                .ifPresent(this::keepCurrent);
+    }
+
+    /**
+     * Saves a profile, as it is now with everything people changed, as a new profile with its own
+     * live account and baseline (an admin's Save as). Its sources go on feeding it as they fed the
+     * profile it came from.
+     */
+    @Transactional
+    public DemoProfile saveAs(UUID adminId, UUID profileId, String name, String summary) {
+        requireEnabled();
+        audited(adminId, profileId);
+        Integer count =
+                jdbc.queryForObject("select count(*) from app.demo_profile where deleted_at is null", Integer.class);
+        if (count != null && count >= properties.maxProfiles()) {
+            throw Problems.conflict("There are already " + count + " demo profiles. Delete one first.");
+        }
+        DemoProfile source = lock(profileId);
+        String zone = source.timezone() == null ? "UTC" : source.timezone();
+        liveAccount(profileId, zone);
+        Account from = Objects.requireNonNull(lock(profileId).live());
+        Account baseline = new Account(copy(from.userId(), 0), from.fedUntil(), from.origin());
+        Account live = new Account(copy(from.userId(), 0), from.fedUntil(), from.origin());
+        UUID id = UUID.randomUUID();
+        Integer position =
+                jdbc.queryForObject("select coalesce(max(position), 0) + 1 from app.demo_profile", Integer.class);
+        jdbc.update(
+                "insert into app.demo_profile (id, persona, name, summary, position, feed, timezone)"
+                        + " values (?, null, ?, ?, ?, ?, ?)",
+                id,
+                name.strip(),
+                summary == null ? "" : summary.strip(),
+                position,
+                source.feed(),
+                zone);
+        saveAccounts(id, live, baseline, zone);
+        log.info("Saved demo profile {} as {}", profileId, id);
+        return lock(id);
+    }
+
+    /**
+     * Puts a profile back as it was saved: a built-in one is built again from its persona file, a
+     * copy goes back to how it was when it was saved, then its sources fill in the time since.
+     * People signed in to it stay signed in.
+     */
+    @Transactional
+    public DemoProfile reset(UUID adminId, UUID profileId) {
+        requireEnabled();
+        audited(adminId, profileId);
+        DemoProfile profile = lock(profileId);
+        String zone = profile.timezone() == null ? "UTC" : profile.timezone();
+        Account baseline;
+        if (profile.persona() != null) {
+            if (profile.baseline() != null) {
+                deleteAccount(profile.baseline().userId());
+            }
+            baseline = build(profile, zone);
+        } else if (profile.baseline() != null) {
+            baseline = profile.baseline();
+        } else {
+            throw Problems.conflict("This demo profile has nothing saved to reset it to.");
+        }
+        Account live = current(baseline, profile.feed(), zone, false);
+        if (profile.live() != null) {
+            moveSessions(profile.live().userId(), live.userId());
+            deleteAccount(profile.live().userId());
+        }
+        saveAccounts(profileId, live, baseline, zone);
+        log.info("Reset demo profile {}", profileId);
+        return lock(profileId);
+    }
+
+    /**
+     * Deletes a profile and its accounts, signing out everyone in it. A built-in profile stays gone,
+     * rather than being built again.
+     */
+    @Transactional
+    public void delete(UUID adminId, UUID profileId) {
+        requireEnabled();
+        audited(adminId, profileId);
+        DemoProfile profile = lock(profileId);
+        if (profile.live() != null) {
+            deleteAccount(profile.live().userId());
+        }
+        if (profile.baseline() != null) {
+            deleteAccount(profile.baseline().userId());
+        }
+        if (profile.persona() != null) {
+            jdbc.update(
+                    "update app.demo_profile set deleted_at = now(), live_user_id = null, baseline_user_id = null,"
+                            + " updated_at = now() where id = ?",
+                    profileId);
+        } else {
+            jdbc.update("delete from app.demo_profile where id = ?", profileId);
+        }
+        log.info("Deleted demo profile {}", profileId);
+    }
+
+    /** Renames a profile, or changes its line in the chooser. */
+    @Transactional
+    public DemoProfile describe(UUID adminId, UUID profileId, String name, String summary) {
+        requireEnabled();
+        audited(adminId, profileId);
+        lock(profileId);
+        jdbc.update(
+                "update app.demo_profile set name = ?, summary = ?, updated_at = now() where id = ?",
+                name.strip(),
+                summary == null ? "" : summary.strip(),
+                profileId);
+        return lock(profileId);
+    }
+
+    /** The profile's baseline, built from its persona the first time. */
+    private Account baseline(DemoProfile profile, String zone) {
+        if (profile.baseline() != null) {
+            return profile.baseline();
+        }
+        return build(profile, zone);
+    }
+
+    private Account build(DemoProfile profile, String zone) {
+        Persona persona = personas.get(profile.persona())
+                .orElseThrow(() -> Problems.conflict("This demo profile's made-up person is no longer there."));
+        DemoSeeder.Built built = seeder.build(persona, zone);
+        entityManager.flush();
+        entityManager.clear();
+        log.info("Built demo persona {} from {} days of history", persona.key(), persona.historyDays());
+        return new Account(built.userId(), built.fedUntil(), built.origin());
+    }
+
+    /** Brings the profile's live account up to now and records how far it runs. */
+    private Account keepCurrent(DemoProfile profile) {
+        Account live = Objects.requireNonNull(profile.live());
+        String zone = profile.timezone() == null ? "UTC" : profile.timezone();
+        Account now = current(live, profile.feed(), zone, true);
+        if (!now.userId().equals(live.userId())) {
+            moveSessions(live.userId(), now.userId());
+            deleteAccount(live.userId());
+            log.info("Moved demo profile {} forward to today", profile.id());
+        }
+        jdbc.update(
+                "update app.demo_profile set live_user_id = ?, live_fed_until = ?, live_origin = ?,"
+                        + " updated_at = now() where id = ?",
+                now.userId(),
+                Timestamp.from(now.fedUntil()),
+                Date.valueOf(now.origin()),
+                profile.id());
+        return now;
+    }
+
+    /**
+     * An account brought up to now. One whose data stops before yesterday is first copied forward
+     * so its last day is yesterday (a copy is always made when {@code inPlace} is false); then its
+     * sources fill in the rest, to this moment.
+     */
+    private Account current(Account account, @Nullable String feedKey, String zone, boolean inPlace) {
+        ZoneId zoneId = ZoneId.of(zone);
+        Optional<Persona> feed = feedKey == null ? Optional.empty() : personas.get(feedKey);
+        long behind = daysBehind(account, zoneId);
+        int shift = (int) (feed.isPresent() ? Math.max(0, behind - 1) : behind);
+        Account moved = account;
+        if (shift > 0 || !inPlace) {
+            moved = new Account(
+                    copy(account.userId(), shift),
+                    account.fedUntil().plus(shift, ChronoUnit.DAYS),
+                    account.origin().plusDays(shift));
+        }
+        if (feed.isEmpty()) {
+            return moved;
+        }
+        Instant now = clock.instant();
+        entityManager.clear();
+        seeder.feed(moved.userId(), feed.get(), zoneId, moved.origin(), moved.fedUntil(), now);
+        entityManager.flush();
+        entityManager.clear();
+        return new Account(moved.userId(), now.isAfter(moved.fedUntil()) ? now : moved.fedUntil(), moved.origin());
+    }
+
+    private long daysBehind(Account account, ZoneId zone) {
+        LocalDate fed = LocalDate.ofInstant(account.fedUntil(), zone);
+        return Math.max(0, ChronoUnit.DAYS.between(fed, LocalDate.now(clock.withZone(zone))));
+    }
+
+    private void saveAccounts(UUID profileId, Account live, Account baseline, String zone) {
+        jdbc.update(
+                "update app.demo_profile set live_user_id = ?, live_fed_until = ?, live_origin = ?,"
+                        + " baseline_user_id = ?, baseline_fed_until = ?, baseline_origin = ?, timezone = ?,"
+                        + " updated_at = now() where id = ?",
+                live.userId(),
+                Timestamp.from(live.fedUntil()),
+                Date.valueOf(live.origin()),
+                baseline.userId(),
+                Timestamp.from(baseline.fedUntil()),
+                Date.valueOf(baseline.origin()),
+                zone,
+                profileId);
+    }
+
+    private UUID copy(UUID from, int shiftDays) {
+        entityManager.flush();
+        return jdbc.queryForObject("select app.demo_copy_account(?, ?)", UUID.class, from, shiftDays);
+    }
+
+    private void moveSessions(UUID from, UUID to) {
+        jdbc.queryForObject("select app.demo_move_sessions(?, ?)::text", String.class, from, to);
+    }
+
+    private void deleteAccount(UUID userId) {
+        entityManager.flush();
+        entityManager.clear();
+        jdbc.queryForObject("select app.demo_delete_account(?)", Boolean.class, userId);
+    }
+
+    private void addMissingPersonas() {
+        for (Persona p : personas.all()) {
+            jdbc.update(
+                    "insert into app.demo_profile (id, persona, name, summary, position, feed)"
+                            + " values (?, ?, ?, ?, ?, ?) on conflict (persona) where persona is not null do update set name = excluded.name,"
+                            + " summary = excluded.summary, position = excluded.position",
+                    UUID.randomUUID(),
+                    p.key(),
+                    p.name(),
+                    p.summary() == null ? "" : p.summary(),
+                    p.position(),
+                    p.key());
+        }
+    }
+
+    private DemoProfile lock(UUID profileId) {
+        addMissingPersonas();
+        Optional<DemoProfile> profile = jdbc
+                .query(
+                        "select * from app.demo_profile where id = ? and deleted_at is null for update",
+                        DemoService::row,
+                        profileId)
+                .stream()
+                .findFirst();
+        return profile.orElseThrow(() -> Problems.notFound("There's no such demo profile."));
+    }
+
+    /** Records which admin changed which profile (FR-ADM-14), before anything else is written. */
+    private void audited(UUID adminId, UUID profileId) {
+        rowLevelSecurity.bindUser(adminId);
+        audit.record(adminId, AuditActor.ADMIN, AuditAction.ADMIN_CHANGED_DEMO, "demo_profile", profileId);
+        entityManager.flush();
+    }
+
+    private void requireEnabled() {
+        if (!enabled()) {
+            throw Problems.of(HttpStatus.NOT_FOUND, "There are no demo accounts here.");
+        }
+    }
+
+    private static DemoProfile row(ResultSet rs, int n) throws SQLException {
+        return new DemoProfile(
+                rs.getObject("id", UUID.class),
+                rs.getString("persona"),
+                rs.getString("name"),
+                rs.getString("summary"),
+                rs.getInt("position"),
+                rs.getString("feed"),
+                account(rs, "live"),
+                account(rs, "baseline"),
+                rs.getString("timezone"),
+                rs.getTimestamp("created_at").toInstant());
+    }
+
+    private static @Nullable Account account(ResultSet rs, String which) throws SQLException {
+        UUID userId = rs.getObject(which + "_user_id", UUID.class);
+        Timestamp fedUntil = rs.getTimestamp(which + "_fed_until");
+        Date origin = rs.getDate(which + "_origin");
+        if (userId == null || fedUntil == null || origin == null) {
+            return null;
+        }
+        return new Account(userId, fedUntil.toInstant(), origin.toLocalDate());
+    }
+}

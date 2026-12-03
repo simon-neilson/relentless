@@ -114,6 +114,10 @@ class AppRoleGrantsIntegrationTest extends IntegrationTest {
             entry("usage_day", NO_DELETE),
             // Coach suggestions per figure (FR-TRD-10): written over in place; gone with the account.
             entry("working_suggestion", NO_DELETE),
+            // Demo profiles (FR-ACC-12): shared by every demo account, kept by the app.
+            entry("demo_profile", FULL),
+            // The demo accounts' shared data key: made once, never changed.
+            entry("demo_keyring", READ_APPEND),
             // Flyway's own history: the app has no business with it.
             entry("flyway_schema_history", Set.of()));
 

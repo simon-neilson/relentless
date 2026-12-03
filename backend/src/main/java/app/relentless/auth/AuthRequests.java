@@ -2,7 +2,10 @@ package app.relentless.auth;
 
 import app.relentless.common.validation.TimeZoneId;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
+import java.util.List;
+import java.util.UUID;
 
 /** Request bodies for the auth endpoints. Their toString never includes secrets. */
 final class AuthRequests {
@@ -47,6 +50,31 @@ final class AuthRequests {
             return "LoginRequest[email=***, password=***]";
         }
     }
+
+    /**
+     * Signs in to a demo account (FR-ACC-12).
+     *
+     * @param profileId the demo profile chosen
+     * @param timezone the phone's or browser's IANA time zone; a demo opened for the first time is
+     *     built in it
+     */
+    record DemoSignInRequest(
+            @NotNull UUID profileId, @NotBlank @TimeZoneId String timezone) {}
+
+    /** @param sharedComputer end the session's cookie when the browser closes */
+    record WebDemoSignInRequest(
+            @NotNull UUID profileId, @NotBlank @TimeZoneId String timezone, boolean sharedComputer) {}
+
+    /**
+     * A demo profile to choose (FR-ACC-12): a made-up person whose shared account anyone can open.
+     *
+     * @param name such as "Ava, 38"
+     * @param summary who they are and what their account shows
+     */
+    record DemoProfileOption(UUID id, String name, String summary) {}
+
+    /** @param enabled false when this server offers no demo accounts */
+    record DemoProfilesResponse(boolean enabled, List<DemoProfileOption> profiles) {}
 
     /** Used to refresh and to sign out. */
     record RefreshTokenRequest(@NotBlank @Size(max = 128) String refreshToken) {

@@ -149,6 +149,18 @@ relentless:
     # How long each request of the ability check may take (FR-OWN-03).
     check-timeout: 20s
 
+  # Demo accounts (SPEC FR-ACC-12): shared accounts of made-up data, opened from the sign-in screen
+  # with one tap. DEMO_ENABLED=false hides them and refuses demo sign-in.
+  demo:
+    enabled: ${DEMO_ENABLED:true}
+    # What every demo account together may spend on AI in a day, in A$. Past it, AI features pause
+    # in the demos until the next day; everything else keeps working.
+    ai-daily-cap-aud: ${DEMO_AI_DAILY_CAP_AUD:3}
+    # Demo sign-ins from one address in an hour, so nobody can hammer it.
+    sign-ins-per-hour: 30
+    # The most demo profiles there can be, built-in ones and copies made with Save as together.
+    max-profiles: 20
+
   # The most any user's monthly AI budget (FR-SET-04) can be, in A$, whatever they set (SPEC §6.8).
   # The server's owner pays for everyone's AI; this stops one account running up the bill.
   ai-budget:
