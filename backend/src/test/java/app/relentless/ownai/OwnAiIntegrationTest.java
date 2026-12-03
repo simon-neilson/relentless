@@ -8,6 +8,7 @@ import app.relentless.support.TestApi.TestUser;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -91,6 +92,32 @@ class OwnAiIntegrationTest extends IntegrationTest {
         assertThat(consentCurrent(user)).isFalse();
         assertThat(api.body(api.get(OWN, user.accessToken())).get("connection").isNull())
                 .isTrue();
+    }
+
+    @Test
+    void aCancelledAttemptNeverSavesAndALateCancelSaysItConnected() {
+        TestUser user = Consents.consentedUser(api);
+        UUID cancelled = UUID.randomUUID();
+        // Cancelled while its check ran: the check finishes, but nothing is saved or consented.
+        assertThat(api.post(OWN + "/attempts/" + cancelled + "/cancel", user.accessToken(), null))
+                .hasStatus(HttpStatus.NO_CONTENT);
+        assertThat(api.post(OWN + "/attempts/" + cancelled + "/cancel", user.accessToken(), null))
+                .hasStatus(HttpStatus.NO_CONTENT);
+        Map<String, Object> body = connect(SELF_HOSTED, model.baseUrl(), KEY);
+        body.put("attemptId", cancelled);
+        assertThat(api.put(OWN, user.accessToken(), body)).hasStatus(HttpStatus.CONFLICT);
+        assertThat(api.body(api.get(OWN, user.accessToken())).get("connection").isNull())
+                .isTrue();
+        assertThat(consentCurrent(user)).isFalse();
+
+        // Saved before the cancel came: the cancel says so, and the connection stays for Disconnect.
+        UUID saved = UUID.randomUUID();
+        body.put("attemptId", saved);
+        assertThat(api.put(OWN, user.accessToken(), body)).hasStatusOk();
+        assertThat(api.post(OWN + "/attempts/" + saved + "/cancel", user.accessToken(), null))
+                .hasStatus(HttpStatus.CONFLICT);
+        assertThat(api.body(api.get(OWN, user.accessToken())).get("connection").isNull())
+                .isFalse();
     }
 
     @Test

@@ -173,6 +173,7 @@ public class OwnAiService {
         String newKeyGiven = blankToNull(request.apiKey());
 
         return bound(userId, false, () -> {
+            endAttempt(userId, request.attemptId(), Attempt.SAVED);
             // Asked again whenever the provider changes, so the consent names the one in use (FR-OWN-08).
             if (!sameProvider || !consents.isCurrent(userId, ConsentKind.OWN_AI)) {
                 consents.grantBound(userId, ConsentKind.OWN_AI, request.consentVersion());
@@ -196,6 +197,39 @@ public class OwnAiService {
             log.info("Own AI connected: {}", provider.id());
             return view(userId, connection);
         });
+    }
+
+    /**
+     * Cancels an attempt to connect while its check runs: it won't save, however the check ends. 409 when
+     * it saved first.
+     */
+    public void cancel(UUID userId, UUID attemptId) {
+        requireEnabled();
+        bound(userId, false, () -> {
+            endAttempt(userId, attemptId, Attempt.CANCELLED);
+            return null;
+        });
+    }
+
+    private enum Attempt {
+        SAVED,
+        CANCELLED
+    }
+
+    /** Ends the attempt, or fails with 409 when it had already ended the other way. */
+    private void endAttempt(UUID userId, @Nullable UUID attemptId, Attempt outcome) {
+        if (attemptId == null) {
+            return;
+        }
+        connections.forgetAttempts(userId, clock.instant().minus(Duration.ofDays(1)));
+        if (connections.endAttempt(attemptId, userId, outcome.name()) == 0
+                && !connections.attemptOutcome(attemptId).orElse("").equals(outcome.name())) {
+            String detail = outcome == Attempt.SAVED
+                    ? "Cancelled. Nothing was saved."
+                    : "It had already connected.";
+            throw new ErrorResponseException(
+                    HttpStatus.CONFLICT, ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, detail), null);
+        }
     }
 
     /** Runs the check again on the saved connection (FR-OWN-03). */

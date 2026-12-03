@@ -4,9 +4,11 @@ import app.relentless.common.web.CurrentUser;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -43,6 +45,17 @@ class OwnAiController {
                     + " feature is off.")
     OwnAiApi.ConnectionView connect(CurrentUser user, @Valid @RequestBody OwnAiApi.ConnectRequest request) {
         return service.connect(user.id(), request);
+    }
+
+    @PostMapping("/attempts/{attemptId}/cancel")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(
+            operationId = "cancelOwnAiAttempt",
+            summary = "Cancel connecting your own AI while its check runs",
+            description = "The attempt with this id won't save, however its check ends. 409 when it has"
+                    + " already saved, so the app shows the connection and the person can disconnect it.")
+    void cancel(CurrentUser user, @PathVariable UUID attemptId) {
+        service.cancel(user.id(), attemptId);
     }
 
     @PostMapping("/check")
