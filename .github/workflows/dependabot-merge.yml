@@ -1,0 +1,120 @@
+# Merges Dependabot's minor and patch updates once every check on them has passed, then starts
+# the deploys their merge would have started (infra/README.md, "Dependency updates"). Major
+# updates, and anything whose update type isn't clear, stay open for the owner or a thread.
+#
+# It runs when a check workflow finishes on a pull request, and merges only when that was the
+# last one still running. A merge made with this workflow's token doesn't start the workflows
+# that a push to main normally does, so this starts Deploy and Android APK itself when the
+# update touches what they ship.
+
+name: Dependabot merge
+
+on:
+  workflow_run:
+    workflows: [CI, CodeQL, Android APK]
+    types: [completed]
+
+permissions:
+  contents: write
+  pull-requests: write
+  checks: read
+  actions: write
+
+concurrency:
+  group: dependabot-merge-${{ github.event.workflow_run.head_branch }}
+  cancel-in-progress: false
+
+jobs:
+  merge:
+    name: Merge
+    if: >-
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      startsWith(github.event.workflow_run.head_branch, 'dependabot/')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Find the pull request
+        id: pr
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          BRANCH: ${{ github.event.workflow_run.head_branch }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          pr=$(gh api "repos/$REPO/pulls?state=open&head=${REPO%%/*}:$BRANCH" --jq '.[0]')
+          number=$(jq -r '.number // empty' <<<"$pr")
+          author=$(jq -r '.user.login // empty' <<<"$pr")
+          head=$(jq -r '.head.sha // empty' <<<"$pr")
+          if [ -z "$number" ] || [ "$author" != "dependabot[bot]" ]; then
+            echo "No open Dependabot pull request for $BRANCH." >> "$GITHUB_STEP_SUMMARY"; exit 0
+          fi
+          if [ "$head" != "$SHA" ]; then
+            echo "#$number has moved on since this run; its newer checks decide." >> "$GITHUB_STEP_SUMMARY"; exit 0
+          fi
+          echo "number=$number" >> "$GITHUB_OUTPUT"
+
+      - name: Decide
+        id: decide
+        if: ${{ steps.pr.outputs.number }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          NUMBER: ${{ steps.pr.outputs.number }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          gh api "repos/$REPO/pulls/$NUMBER/commits" --jq '.[].commit.message' > messages.txt
+          python3 tool/dependabot_update_kind.py < messages.txt > decision.txt
+          { echo "#$NUMBER:"; echo '```'; cat decision.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$(head -1 decision.txt)" != merge ]; then
+            echo "Left open: not only minor and patch updates." >> "$GITHUB_STEP_SUMMARY"; exit 0
+          fi
+          # Every check on the commit has to be finished and passed (or skipped). The required
+          # ones must be there, so a check that hasn't started yet can't be missed.
+          gh api "repos/$REPO/commits/$SHA/check-runs?per_page=100" > checks.json
+          pending=$(jq '[.check_runs[] | select(.status != "completed")] | length' checks.json)
+          failed=$(jq '[.check_runs[] | select(.status == "completed" and (.conclusion | IN("success","skipped","neutral") | not))] | length' checks.json)
+          missing=$(jq '[["Secret scan","Backend","Mobile","Container image"][] as $n | select([.check_runs[].name] | index($n) | not)] | length' checks.json)
+          echo "Checks: $pending still running, $failed failed, $missing required not yet reported." >> "$GITHUB_STEP_SUMMARY"
+          if [ "$pending" = 0 ] && [ "$failed" = 0 ] && [ "$missing" = 0 ]; then
+            echo "merge=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Merge
+        id: merge
+        if: ${{ steps.decide.outputs.merge == 'true' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          NUMBER: ${{ steps.pr.outputs.number }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          files=$(gh api "repos/$REPO/pulls/$NUMBER/files?per_page=100" --jq '.[].filename')
+          gh api -X PUT "repos/$REPO/pulls/$NUMBER/merge" -f merge_method=squash -f sha="$SHA" > /dev/null
+          echo "Merged #$NUMBER." >> "$GITHUB_STEP_SUMMARY"
+          # The same paths that start Deploy and Android APK on a push to main.
+          if grep -vE '^backend/src/test/|^web/src/.*\.test\.tsx?$|\.md$' <<<"$files" | grep -qE '^(backend/|web/)'; then
+            echo "deploy=true" >> "$GITHUB_OUTPUT"
+          fi
+          if grep -vE '^mobile/test/|\.md$' <<<"$files" | grep -q '^mobile/'; then
+            echo "apk=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Deploy the API
+        if: ${{ steps.merge.outputs.deploy == 'true' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh workflow run deploy.yml --ref main
+          echo "Started Deploy." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Publish the APK
+        if: ${{ steps.merge.outputs.apk == 'true' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh workflow run android-apk.yml --ref main
+          echo "Started Android APK." >> "$GITHUB_STEP_SUMMARY"
