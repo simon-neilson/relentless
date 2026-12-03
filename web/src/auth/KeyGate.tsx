@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, data } from '../api/client';
 import { Button } from '../ui/Button';
 import { Wordmark } from '../ui/Wordmark';
 import { approvalKeys, canBeApproved, type ApprovalKeys } from './approval';
 import { pageKey } from './key';
+import { askPasskey, NoPrfError, PasskeyCancelledError, passkeysWork } from './passkey';
 import { session } from './session';
 import styles from './KeyGate.module.css';
 
@@ -44,16 +45,54 @@ interface Pending {
 
 type Step = 'choose' | 'waiting' | 'expired';
 
+/** The account's passkey copies, by credential id, so the page can ask for one of them. */
+function usePasskeyCopies() {
+  const status = useQuery({
+    queryKey: ['me', 'key'],
+    queryFn: async () => data(await api.GET('/api/v1/me/key')),
+  });
+  return (status.data?.copies ?? []).filter(
+    (copy) => copy.kind === 'PASSKEY' && copy.id && copy.credentialId,
+  );
+}
+
 /**
- * The ways to unlock the web (FR-KEY-06): approve from a device that's unlocked. The recovery code
- * isn't offered here, so it's never typed on a computer that might be shared.
+ * The ways to unlock the web (FR-KEY-06): a passkey first, when the account has one, then approving
+ * from a device that's unlocked. The recovery code isn't offered here, so it's never typed on a
+ * computer that might be shared.
  */
-// INTEGRATION(passkey): offer "Use your passkey" first once passkey copies are built (slice 4c).
 export function UnlockPage({ pollMs = POLL_MS }: { pollMs?: number }) {
   const [step, setStep] = useState<Step>('choose');
   const [pending, setPending] = useState<Pending>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
+  const passkeys = usePasskeyCopies();
+  const offerPasskey = passkeys.length > 0 && passkeysWork();
+
+  const unlockWithPasskey = async () => {
+    setBusy(true);
+    setError(undefined);
+    try {
+      const used = await askPasskey(passkeys.map((copy) => copy.credentialId!));
+      const copy = passkeys.find((c) => c.credentialId === used.credentialId);
+      if (!copy) {
+        setError(
+          'That passkey doesn’t hold a copy of your key. Try another, or approve from another device.',
+        );
+        return;
+      }
+      pageKey.unlock(`${copy.id}.${used.secret}`);
+    } catch (e) {
+      if (e instanceof PasskeyCancelledError) return;
+      setError(
+        e instanceof NoPrfError
+          ? 'That passkey can’t unlock your data here. Approve from another device instead.'
+          : 'That didn’t work. Try again, or approve from another device.',
+      );
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const start = async () => {
     setBusy(true);
@@ -111,8 +150,17 @@ export function UnlockPage({ pollMs = POLL_MS }: { pollMs?: number }) {
         <p className="muted">Your data is Private. This page needs to be approved before it can open it.</p>
         {step === 'choose' && (
           <div className={styles.actions}>
-            <Button variant="primary" disabled={busy} onClick={() => void start()}>
-              {busy ? 'Starting…' : 'Approve from another device'}
+            {offerPasskey && (
+              <Button variant="primary" disabled={busy} onClick={() => void unlockWithPasskey()}>
+                Use your passkey
+              </Button>
+            )}
+            <Button
+              variant={offerPasskey ? 'secondary' : 'primary'}
+              disabled={busy}
+              onClick={() => void start()}
+            >
+              {busy && !offerPasskey ? 'Starting…' : 'Approve from another device'}
             </Button>
           </div>
         )}

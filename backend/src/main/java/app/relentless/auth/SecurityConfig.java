@@ -47,6 +47,9 @@ class SecurityConfig {
                         .permitAll()
                         .requestMatchers("/error")
                         .permitAll()
+                        // Which phone app may use this address's passkeys (FR-KEY-03).
+                        .requestMatchers(HttpMethod.GET, "/.well-known/assetlinks.json")
+                        .permitAll()
                         .anyRequest()
                         .authenticated())
                 .oauth2ResourceServer(resourceServer -> resourceServer.jwt(Customizer.withDefaults()))

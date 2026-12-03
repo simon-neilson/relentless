@@ -5,6 +5,7 @@ import 'package:relentless/api/key_interceptor.dart';
 import 'package:relentless/app.dart';
 import 'package:relentless/features/key/device_key.dart';
 import 'package:relentless/features/key/key_unlock.dart';
+import 'package:relentless/features/key/passkeys.dart';
 import 'package:relentless/features/key/unlock_key_screen.dart';
 import 'package:relentless/features/key/your_key_screen.dart';
 import 'package:relentless/features/train/rest_alerts.dart';
@@ -12,6 +13,7 @@ import 'package:relentless/features/train/rest_alerts.dart';
 import '../../helpers/app_harness.dart';
 import '../../helpers/fake_backend.dart';
 import '../../helpers/fake_device_auth.dart';
+import '../../helpers/fake_passkeys.dart';
 import '../../helpers/fake_rest_alerts.dart';
 
 // Your key on the phone (SPEC §4.23): the screen under Settings, going
@@ -223,5 +225,51 @@ void main() {
     expect(find.textContaining('That code expired'), findsOneWidget);
     expect(find.text('Get a new code'), findsOneWidget);
     expect(backend.sentTo('GET /api/v1/me/key/approvals/a1'), hasLength(1));
+  });
+
+  testWidgets('a locked phone offers its passkey first', (tester) async {
+    tester.usePhoneScreen();
+    const passkeyId = '00000000-0000-4000-8000-0000000000p1';
+    final passkeys = FakePasskeys();
+    final backend = FakeBackend();
+    backend.handlers['GET /api/v1/me/key'] = (_) => FakeBackend.json(200, {
+      'custody': 'PRIVATE',
+      'privateOffered': true,
+      'copies': [
+        {
+          ...copy(passkeyId, 'PASSKEY', 'Passkey'),
+          'credentialId': passkeys.credentialId,
+        },
+      ],
+    });
+    backend.handlers['POST /api/v1/me/key/copies'] = (request) =>
+        request.options.headers[keyHeader] == '$passkeyId.${passkeys.secret}'
+        ? FakeBackend.json(201, copy(deviceId, 'DEVICE', 'Android phone'))
+        : FakeBackend.problem(423, 'Locked');
+    await tester.pumpApp(
+      backend: backend,
+      overrides: [
+        restAlertsProvider.overrideWithValue(FakeRestAlerts()),
+        passkeysProvider.overrideWithValue(passkeys),
+      ],
+    );
+    await tester.skipSplash();
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(RelentlessApp)),
+    );
+    container.read(keyLockProvider.notifier).locked();
+    await tester.pumpAndSettle();
+
+    expect(find.text('Use your passkey'), findsOneWidget);
+    expect(find.text('Approve from another device'), findsOneWidget);
+
+    await tester.tap(find.text('Use your passkey'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(UnlockKeyScreen), findsNothing);
+    expect(
+      await container.read(deviceKeyStoreProvider).read(),
+      startsWith('$deviceId.'),
+    );
   });
 }

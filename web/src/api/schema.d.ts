@@ -7934,6 +7934,8 @@ export interface components {
         KeyCopyView: {
             /** Format: date-time */
             createdAt?: string;
+            /** @description A passkey's credential id, so a device can tell which copy its passkey opens */
+            credentialId?: string | null;
             /** Format: uuid */
             id?: string;
             /** @enum {string} */
