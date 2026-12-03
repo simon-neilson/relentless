@@ -132,6 +132,31 @@ void main() {
       expect(find.bySemanticsLabel('Password'), findsNothing);
     });
 
+    testWidgets('Try a demo opens a made-up person with no password', (
+      tester,
+    ) async {
+      final backend = await tester.pumpApp(signedIn: false);
+      await tester.skipSplash();
+
+      await tester.tap(find.text('Try a demo, no sign-in needed'));
+      await tester.settle();
+      expect(find.text('Made-up person'), findsOneWidget);
+      await tester.tap(find.text('Made-up person'));
+      await tester.settle();
+
+      expect(find.byType(SignInScreen), findsNothing);
+      expect(
+        backend.requests.map((r) => r.key),
+        contains('POST /api/v1/auth/demo'),
+      );
+      expect(
+        find.text(
+          'Demo account. A made-up person, shared by everyone who opens it.',
+        ),
+        findsOneWidget,
+      );
+    });
+
     testWidgets('the terms and privacy notice can be read before agreeing', (
       tester,
     ) async {

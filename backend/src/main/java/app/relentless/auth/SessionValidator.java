@@ -32,7 +32,12 @@ class SessionValidator implements OAuth2TokenValidator<Jwt> {
             return OAuth2TokenValidatorResult.failure(SESSION_ENDED);
         }
         try {
-            return lookup.isSessionActive(UUID.fromString(sessionId))
+            // The session must still belong to the token's account: a demo account's sessions move to
+            // its replacement when its data moves forward (FR-ACC-12), and a token for the old one
+            // must be renewed.
+            return lookup.sessionUser(UUID.fromString(sessionId))
+                            .map(user -> user.toString().equals(token.getSubject()))
+                            .orElse(false)
                     ? OAuth2TokenValidatorResult.success()
                     : OAuth2TokenValidatorResult.failure(SESSION_ENDED);
         } catch (IllegalArgumentException notAUuid) {

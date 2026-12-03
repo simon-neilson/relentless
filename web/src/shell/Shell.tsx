@@ -13,6 +13,7 @@ import { categoryPath, splitMenu, useSessionMenu } from '../features/train/sessi
 import { sessionIcon } from '../ui/sessionIcons';
 import { SidePanel } from './SidePanel';
 import { SimulatedAiBanner } from './SimulatedAiBanner';
+import { DemoBanner } from './DemoBanner';
 import { useShortcuts } from './useShortcuts';
 import styles from './Shell.module.css';
 
@@ -193,6 +194,7 @@ export function Shell() {
       </nav>
       {navOpen && <div className={styles.scrim} onClick={() => setNavOpen(false)} aria-hidden />}
       <main id="content" className={styles.main} tabIndex={-1}>
+        <DemoBanner />
         <SimulatedAiBanner />
         <Outlet />
       </main>

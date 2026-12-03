@@ -99,7 +99,12 @@ abstract final class DeviceKeys {
   /// closed, by goal id and milestone (FR-GOAL-20). No figures.
   static const milestoneMoments = 'goals.milestoneMoments';
 
+  /// The signed-in account is a shared demo account (FR-ACC-12): the phone
+  /// sends it nothing from Health Connect.
+  static const demoAccount = 'account.demo';
+
   static const all = {
+    demoAccount,
     addWhatYouDoHidden,
     goalsLayout,
     milestoneMoments,

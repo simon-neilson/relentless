@@ -45,7 +45,7 @@ import org.springframework.transaction.support.TransactionTemplate;
  * estimates their burns afterwards (FR-TRN-14).
  */
 @Service
-class HistoryImportService {
+public class HistoryImportService {
 
     static final LocalTime DEFAULT_START = LocalTime.of(17, 30);
     static final int DEFAULT_MINUTES = 60;
@@ -108,7 +108,7 @@ class HistoryImportService {
      * first, since the coach proposes their muscles and rule outside any database transaction; the
      * rest goes in together or not at all.
      */
-    HistoryImportResult load(UUID userId, HistoryImportFile file, boolean dryRun) {
+    public HistoryImportResult load(UUID userId, HistoryImportFile file, boolean dryRun) {
         Plan plan = transactions.execute(status -> {
             rowLevelSecurity.bindUser(userId);
             requireHealthDataConsent(userId);

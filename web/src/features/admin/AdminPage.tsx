@@ -5,16 +5,18 @@ import { Page } from '../../ui/Page';
 import { Segmented } from '../../ui/Segmented';
 import { NotFound } from '../../shell/NotFound';
 import { AiView, EngagementView, OverviewView, PeopleTable } from './AdminViews';
+import { DemoProfilesView } from './DemoProfilesView';
 import { periodOf, useAccess, type Dimension, type PeriodKey } from './data';
 import styles from './Admin.module.css';
 
-type View = 'overview' | 'people' | 'engagement' | 'ai';
+type View = 'overview' | 'people' | 'engagement' | 'ai' | 'demo';
 
 const VIEWS: { value: View; label: string }[] = [
   { value: 'overview', label: 'Overview' },
   { value: 'people', label: 'People' },
   { value: 'engagement', label: 'Engagement' },
   { value: 'ai', label: 'AI usage' },
+  { value: 'demo', label: 'Demo accounts' },
 ];
 
 const PERIODS: { value: PeriodKey; label: string }[] = [
@@ -78,7 +80,7 @@ export default function AdminPage() {
       <div className={styles.stack}>
         <div className={styles.bar}>
           <Segmented label="View" segments={VIEWS} value={view} onChange={(v) => set({ view: v })} />
-          {view !== 'people' && (
+          {view !== 'people' && view !== 'demo' && (
             <Segmented
               label="Period"
               size="small"
@@ -90,6 +92,7 @@ export default function AdminPage() {
         </div>
         {view === 'overview' && <OverviewView period={period} />}
         {view === 'people' && <PeopleTable />}
+        {view === 'demo' && <DemoProfilesView />}
         {view === 'engagement' && <EngagementView period={period} />}
         {view === 'ai' && (
           <AiView

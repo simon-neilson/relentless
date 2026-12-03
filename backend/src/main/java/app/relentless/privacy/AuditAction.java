@@ -57,6 +57,8 @@ public enum AuditAction {
     ADMIN_REVOKED,
     /** An admin opened a view of the admin console; the view's name, never its figures (FR-ADM-11). */
     ADMIN_VIEWED,
+    /** An admin saved, reset, renamed or deleted a demo profile; its id, never what's in it (FR-ADM-14). */
+    ADMIN_CHANGED_DEMO,
     /** A device's or passkey's copy of the account's key was added (FR-KEY-03). */
     KEY_COPY_ADDED,
     /** A copy of the account's key was removed (FR-KEY-03). */
