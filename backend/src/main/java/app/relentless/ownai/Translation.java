@@ -232,7 +232,7 @@ final class Translation {
      */
     static String ledgerModel(Target target) {
         String model = target.provider().selfHosted() ? "model" : target.model();
-        return "own:" + target.provider().id() + "/" + model;
+        return PersonalAi.LEDGER_PREFIX + target.provider().id() + "/" + model;
     }
 
     static ObjectNode text(String text) {

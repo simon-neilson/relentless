@@ -8,15 +8,33 @@ import app.relentless.support.TestApi.TestUser;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
 import tools.jackson.databind.JsonNode;
 
-/** Connecting and disconnecting a person's own AI (FR-OWN-01, FR-OWN-06, FR-OWN-07, FR-OWN-08). Made-up keys. */
+/**
+ * Connecting and disconnecting a person's own AI (FR-OWN-01, FR-OWN-06, FR-OWN-07, FR-OWN-08). Made-up
+ * keys, and a fake self-hosted server, so nothing here calls a real provider.
+ */
 class OwnAiIntegrationTest extends IntegrationTest {
 
     private static final String OWN = "/api/v1/ai/own";
     private static final String KEY = "sk-test-made-up-key-0000-abcd";
+    private static final String SELF_HOSTED = "self-hosted";
+
+    private FakeChatServer model;
+
+    @BeforeEach
+    void startModel() {
+        model = new FakeChatServer();
+    }
+
+    @AfterEach
+    void stopModel() {
+        model.close();
+    }
 
     @Test
     void theProvidersAreListedAndNothingIsConnected() {
@@ -30,8 +48,8 @@ class OwnAiIntegrationTest extends IntegrationTest {
     @Test
     void aKeyIsStoredEncryptedAndNeverReturned() {
         TestUser user = Consents.consentedUser(api);
-        JsonNode connection = api.body(api.put(OWN, user.accessToken(), connect("openai", null, KEY)));
-        assertThat(connection.get("provider").stringValue()).isEqualTo("openai");
+        JsonNode connection = api.body(api.put(OWN, user.accessToken(), connect(SELF_HOSTED, model.baseUrl(), KEY)));
+        assertThat(connection.get("provider").stringValue()).isEqualTo(SELF_HOSTED);
         assertThat(connection.get("keyLast4").stringValue()).isEqualTo("abcd");
         assertThat(connection.toString()).doesNotContain(KEY);
         assertThat(api.text(api.get(OWN, user.accessToken()))).doesNotContain(KEY);
@@ -44,7 +62,7 @@ class OwnAiIntegrationTest extends IntegrationTest {
         assertThat(consentCurrent(user)).isTrue();
 
         // Changing the models keeps the key when none is sent.
-        Map<String, Object> change = connect("openai", null, null);
+        Map<String, Object> change = connect(SELF_HOSTED, model.baseUrl(), null);
         assertThat(api.body(api.put(OWN, user.accessToken(), change))
                         .get("keyLast4")
                         .stringValue())
@@ -54,15 +72,16 @@ class OwnAiIntegrationTest extends IntegrationTest {
     @Test
     void theExportNamesTheProviderButNeverTheKey() {
         TestUser user = Consents.consentedUser(api);
-        assertThat(api.put(OWN, user.accessToken(), connect("xai", null, KEY))).hasStatusOk();
+        assertThat(api.put(OWN, user.accessToken(), connect(SELF_HOSTED, model.baseUrl(), KEY)))
+                .hasStatusOk();
         String export = api.text(api.post("/api/v1/me/export", user.accessToken(), null));
-        assertThat(export).contains("ownAi").contains("xai").doesNotContain(KEY);
+        assertThat(export).contains("ownAi").contains(SELF_HOSTED).doesNotContain(KEY);
     }
 
     @Test
     void disconnectingErasesTheKeyAndWithdrawsTheConsent() {
         TestUser user = Consents.consentedUser(api);
-        assertThat(api.put(OWN, user.accessToken(), connect("anthropic", null, KEY)))
+        assertThat(api.put(OWN, user.accessToken(), connect(SELF_HOSTED, model.baseUrl(), KEY)))
                 .hasStatusOk();
         assertThat(api.delete(OWN, user.accessToken(), null)).hasStatus(HttpStatus.NO_CONTENT);
         Integer rows = ownerJdbc()
@@ -90,21 +109,21 @@ class OwnAiIntegrationTest extends IntegrationTest {
             assertThat(api.put(OWN, user.accessToken(), connect("self-hosted", bad, null)))
                     .hasStatus(HttpStatus.BAD_REQUEST);
         }
-        JsonNode ok = api.body(
-                api.put(OWN, user.accessToken(), connect("self-hosted", "https://models.example.com/v1/", null)));
-        assertThat(ok.get("baseUrl").stringValue()).isEqualTo("https://models.example.com/v1");
+        // The fake server is on this machine, which only tests allow; a trailing slash is dropped.
+        JsonNode ok = api.body(api.put(OWN, user.accessToken(), connect("self-hosted", model.baseUrl() + "/", null)));
+        assertThat(ok.get("baseUrl").stringValue()).isEqualTo(model.baseUrl());
         assertThat(ok.get("keyLast4").isNull()).isTrue();
         String stored = ownerJdbc()
                 .queryForObject(
                         "select base_url from app.own_ai_connection where user_id = ?", String.class, user.id());
-        assertThat(stored).doesNotContain("example.com");
+        assertThat(stored).doesNotContain("127.0.0.1");
     }
 
     @Test
     void someoneElsesConnectionIsNeverSeen() {
         TestUser owner = Consents.consentedUser(api);
         TestUser other = Consents.consentedUser(api);
-        assertThat(api.put(OWN, owner.accessToken(), connect("openai", null, KEY)))
+        assertThat(api.put(OWN, owner.accessToken(), connect(SELF_HOSTED, model.baseUrl(), KEY)))
                 .hasStatusOk();
         assertThat(api.body(api.get(OWN, other.accessToken())).get("connection").isNull())
                 .isTrue();

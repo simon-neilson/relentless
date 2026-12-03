@@ -802,7 +802,7 @@ public class AgentLoop {
         ledger.record(new UsageRecord(
                 userId,
                 s.task(),
-                model,
+                PersonalAi.recordedModel(model, response),
                 conversation.id(),
                 usage.inputTokens(),
                 usage.outputTokens(),

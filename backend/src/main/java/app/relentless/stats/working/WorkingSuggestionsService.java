@@ -4,6 +4,7 @@ import app.relentless.ai.AiCall;
 import app.relentless.ai.AiGateway;
 import app.relentless.ai.AiSettingsService;
 import app.relentless.ai.BudgetGuard;
+import app.relentless.ai.PersonalAi;
 import app.relentless.ai.PromptAssembler;
 import app.relentless.ai.TaskSettings;
 import app.relentless.ai.usage.UsageLedger;
@@ -300,7 +301,7 @@ public class WorkingSuggestionsService {
         ledger.record(new UsageRecord(
                 userId,
                 TASK,
-                task.model(),
+                PersonalAi.recordedModel(task.model(), message),
                 null,
                 message.usage().inputTokens(),
                 message.usage().outputTokens(),

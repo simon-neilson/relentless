@@ -18,6 +18,18 @@ public interface PersonalAi {
      */
     String CARRIED = "relentless-own:";
 
+    /** Starts the model a call on a person's own AI is recorded under, such as {@code own:openai/gpt-x} (FR-OWN-09). */
+    String LEDGER_PREFIX = "own:";
+
+    /**
+     * The model to record a call under in the usage ledger: the person's own AI's when it answered,
+     * so it costs Relentless nothing, or else the one asked for.
+     */
+    static String recordedModel(String asked, com.anthropic.models.messages.Message reply) {
+        String answered = reply.model().asString();
+        return answered.startsWith(LEDGER_PREFIX) ? answered : asked;
+    }
+
     /**
      * Runs the request on the person's own AI when it should (FR-OWN-04).
      *

@@ -4,6 +4,7 @@ import app.relentless.ai.AiCall;
 import app.relentless.ai.AiGateway;
 import app.relentless.ai.AiSettingsService;
 import app.relentless.ai.BudgetGuard;
+import app.relentless.ai.PersonalAi;
 import app.relentless.ai.TaskSettings;
 import app.relentless.ai.usage.UsageLedger;
 import app.relentless.ai.usage.UsageRecord;
@@ -157,7 +158,7 @@ class BodyPhotoCheck {
             ledger.record(new UsageRecord(
                     userId,
                     TASK,
-                    task.model(),
+                    PersonalAi.recordedModel(task.model(), reply),
                     null,
                     reply.usage().inputTokens(),
                     reply.usage().outputTokens(),

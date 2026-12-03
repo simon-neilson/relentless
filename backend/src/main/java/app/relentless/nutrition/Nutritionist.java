@@ -5,6 +5,7 @@ import app.relentless.ai.AiGateway;
 import app.relentless.ai.AiSettingsService;
 import app.relentless.ai.BudgetGuard;
 import app.relentless.ai.ContextSource;
+import app.relentless.ai.PersonalAi;
 import app.relentless.ai.TaskSettings;
 import app.relentless.ai.TurnWords;
 import app.relentless.ai.usage.UsageLedger;
@@ -303,7 +304,7 @@ public class Nutritionist {
             ledger.record(new UsageRecord(
                     userId,
                     TASK,
-                    model,
+                    PersonalAi.recordedModel(model, reply),
                     conversationId,
                     reply.usage().inputTokens(),
                     reply.usage().outputTokens(),
