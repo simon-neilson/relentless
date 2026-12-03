@@ -154,6 +154,13 @@ describe('the Log panel', () => {
     expect(
       server.to('POST /api/v1/conversations/a1/messages').map((c) => (c.body as { text: string }).text),
     ).toEqual(['a flat white', 'a banana']);
+    // Each reply sits under its own message, in the order things were said.
+    const said = ['a flat white', 'Logged a flat white.', 'a banana', 'Logged a banana.'].map((text) =>
+      screen.getByText(text),
+    );
+    for (const [earlier, later] of said.slice(0, -1).map((el, i) => [el, said[i + 1]!] as const)) {
+      expect(earlier.compareDocumentPosition(later) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    }
   });
 
   it('asks a question with its controls and sends the answer', async () => {

@@ -118,12 +118,22 @@ class LogQueue extends Notifier<LogQueueState> {
     }
   }
 
-  /// Adds [log] at the end, with its photos kept on the phone.
-  Future<void> add(QueuedLog log, {List<Uint8List> photos = const []}) async {
+  /// Adds [log] at the end, with its photos kept on the phone. [first] puts
+  /// it at the front instead: one that was on its way when it didn't get
+  /// through goes before anything said after it.
+  Future<void> add(
+    QueuedLog log, {
+    List<Uint8List> photos = const [],
+    bool first = false,
+  }) async {
     if (photos.isNotEmpty) {
       await ref.read(queuedPhotoStoreProvider).put(log.id, photos);
     }
-    _save([...state.items, log]);
+    final rest = [
+      for (final item in state.items)
+        if (item.id != log.id) item,
+    ];
+    _save(first ? [log, ...rest] : [...rest, log]);
   }
 
   /// Takes [id] out of the queue: it was sent, or removed. Its photos go too.
