@@ -1,6 +1,7 @@
 package app.relentless.coach.output;
 
 import app.relentless.coach.CoachTask;
+import app.relentless.common.crypto.Sealed;
 import app.relentless.common.persistence.AbstractEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Convert;
@@ -12,8 +13,6 @@ import jakarta.persistence.Table;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.UUID;
-import org.hibernate.annotations.JdbcTypeCode;
-import org.hibernate.type.SqlTypes;
 
 /** One coaching output (SPEC §8.4). The question, text and transcript are stored encrypted. */
 @Entity
@@ -45,20 +44,16 @@ class CoachOutputEntity extends AbstractEntity {
     @Column(nullable = false)
     private String bodyMd = "";
 
-    @JdbcTypeCode(SqlTypes.JSON)
-    @Column(nullable = false)
+    @Sealed("coach_output.stats_refs")
     private String statsRefs = "[]";
 
-    @JdbcTypeCode(SqlTypes.JSON)
-    @Column(nullable = false)
+    @Sealed("coach_output.alerts")
     private String alerts = "[]";
 
-    @JdbcTypeCode(SqlTypes.JSON)
-    @Column(nullable = false)
+    @Sealed("coach_output.proposals")
     private String proposals = "[]";
 
-    @JdbcTypeCode(SqlTypes.JSON)
-    @Column(nullable = false)
+    @Sealed("coach_output.uncited_figures")
     private String uncitedFigures = "[]";
 
     private String transcript;

@@ -3062,6 +3062,188 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/money/accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Your money accounts, with balances */
+        get: operations["getMoneyAccounts"];
+        put?: never;
+        /** Add a money account */
+        post: operations["createMoneyAccount"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/money/accounts/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Change or archive a money account
+         * @description An archived account keeps its records.
+         */
+        patch: operations["updateMoneyAccount"];
+        trace?: never;
+    };
+    "/api/v1/money/accounts/{id}/balances": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add a balance read off an account
+         * @description A real reading: the balance is carried forward from it by the records since.
+         */
+        post: operations["addMoneyBalance"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/money/categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Your spending categories */
+        get: operations["getMoneyCategories"];
+        put?: never;
+        /** Add a category */
+        post: operations["createMoneyCategory"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/money/categories/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Change or archive a category */
+        patch: operations["updateMoneyCategory"];
+        trace?: never;
+    };
+    "/api/v1/money/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Your money settings
+         * @description Whether you've turned Money on, when your money month starts, whether the coach can see your money, and the kinds of account you can add. 404 while Money isn't available.
+         */
+        get: operations["getMoneySettings"];
+        /**
+         * Change your money settings
+         * @description Fields left out stay as they are. Turning Money on adds the starter categories you don't have yet.
+         */
+        put: operations["putMoneySettings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/money/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A money month's figures
+         * @description Spending, money in and saved for the money month holding the day (today by default), judged only to the last day every account is covered for.
+         */
+        get: operations["getMoneySummary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/money/transactions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Your money records
+         * @description From one day to another, at most 400 days, newest first, optionally for one account or category. Descriptions are cleaned: long numbers show only their last four digits.
+         */
+        get: operations["getMoneyTransactions"];
+        put?: never;
+        /**
+         * Add a money record by hand
+         * @description Something that happened, never in the future. Negative for money out. Undo is in the history.
+         */
+        post: operations["createMoneyTransaction"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/money/transactions/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete a money record, with Undo */
+        delete: operations["deleteMoneyTransaction"];
+        options?: never;
+        head?: never;
+        /**
+         * Change a money record
+         * @description Fields left out stay as they are. Choosing a category confirms it.
+         */
+        patch: operations["updateMoneyTransaction"];
+        trace?: never;
+    };
     "/api/v1/muscles": {
         parameters: {
             query?: never;
@@ -7330,6 +7512,157 @@ export interface components {
             precise?: number;
             /** Format: double */
             reconstructed?: number;
+        };
+        MoneyAccountKindView: {
+            byHand?: boolean;
+            key?: string;
+            name?: string;
+            owed?: boolean;
+            savings?: boolean;
+        };
+        MoneyAccountRequest: {
+            archived?: boolean | null;
+            countsAsSavings?: boolean | null;
+            keptByHand?: boolean | null;
+            kind?: string | null;
+            last4?: string | null;
+            name?: string | null;
+            /** Format: int64 */
+            openingBalanceCents?: number | null;
+            /** Format: date */
+            openingOn?: string | null;
+        };
+        MoneyAccountView: {
+            archived?: boolean;
+            /** Format: int64 */
+            balanceCents?: number | null;
+            countsAsSavings?: boolean;
+            /** Format: date */
+            coveredTo?: string | null;
+            /** Format: uuid */
+            id?: string;
+            keptByHand?: boolean;
+            kind?: string;
+            last4?: string | null;
+            name?: string;
+            /** Format: int64 */
+            openingBalanceCents?: number | null;
+            /** Format: date */
+            openingOn?: string | null;
+        };
+        MoneyAccountsResponse: {
+            accounts?: components["schemas"]["MoneyAccountView"][];
+        };
+        MoneyBalanceRequest: {
+            /** Format: int64 */
+            balanceCents: number;
+            /** Format: date */
+            onDate: string;
+        };
+        MoneyCategoriesResponse: {
+            categories?: components["schemas"]["MoneyCategoryView"][];
+        };
+        MoneyCategoryFigure: {
+            /** Format: uuid */
+            categoryId?: string;
+            name?: string;
+            /** Format: int64 */
+            spentCents?: number;
+        };
+        MoneyCategoryRequest: {
+            archived?: boolean | null;
+            icon?: string | null;
+            kind?: string | null;
+            name?: string | null;
+            /** Format: uuid */
+            parentId?: string | null;
+            /** Format: int32 */
+            position?: number | null;
+        };
+        MoneyCategoryView: {
+            archived?: boolean;
+            icon?: string;
+            /** Format: uuid */
+            id?: string;
+            kind?: string;
+            name?: string;
+            /** Format: uuid */
+            parentId?: string | null;
+            /** Format: int32 */
+            position?: number;
+        };
+        MoneySettingsRequest: {
+            coachCanSee?: boolean | null;
+            enabled?: boolean | null;
+            homeCurrency?: string | null;
+            /** Format: int32 */
+            monthStartDay?: number | null;
+        };
+        MoneySettingsView: {
+            accountKinds?: components["schemas"]["MoneyAccountKindView"][];
+            coachCanSee?: boolean;
+            enabled?: boolean;
+            homeCurrency?: string;
+            /** Format: int32 */
+            monthStartDay?: number;
+        };
+        MoneySummaryResponse: {
+            accounts?: components["schemas"]["MoneyAccountView"][];
+            byCategory?: components["schemas"]["MoneyCategoryFigure"][];
+            /** Format: date */
+            from?: string;
+            /** Format: int64 */
+            inCents?: number;
+            /** Format: date */
+            judgedTo?: string | null;
+            missing?: string[];
+            /** Format: int64 */
+            savedCents?: number;
+            /** Format: int64 */
+            spentCents?: number;
+            /** Format: date */
+            to?: string;
+            /** Format: int32 */
+            toReview?: number;
+            /** Format: int64 */
+            uncategorisedCents?: number;
+        };
+        MoneyTransactionRequest: {
+            /** Format: uuid */
+            accountId?: string | null;
+            /** Format: int64 */
+            amountCents?: number | null;
+            /** Format: uuid */
+            categoryId?: string | null;
+            description?: string | null;
+            note?: string | null;
+            /** Format: date */
+            occurredOn?: string | null;
+            pending?: boolean | null;
+            said?: boolean | null;
+        };
+        MoneyTransactionView: {
+            /** Format: uuid */
+            accountId?: string;
+            /** Format: int64 */
+            amountCents?: number;
+            categoryConfirmed?: boolean;
+            /** Format: uuid */
+            categoryId?: string | null;
+            /** Format: uuid */
+            changesetId?: string | null;
+            description?: string | null;
+            /** Format: uuid */
+            id?: string;
+            note?: string | null;
+            /** Format: date */
+            occurredOn?: string;
+            pending?: boolean;
+            source?: string;
+            transfer?: boolean;
+        };
+        MoneyTransactionsResponse: {
+            transactions?: components["schemas"]["MoneyTransactionView"][];
         };
         MovingFigure: {
             helpsUp?: boolean;
@@ -13978,6 +14311,335 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MeasurementDefinitionVersionsResponse"];
+                };
+            };
+        };
+    };
+    getMoneyAccounts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MoneyAccountsResponse"];
+                };
+            };
+        };
+    };
+    createMoneyAccount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MoneyAccountRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MoneyAccountView"];
+                };
+            };
+        };
+    };
+    updateMoneyAccount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MoneyAccountRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MoneyAccountView"];
+                };
+            };
+        };
+    };
+    addMoneyBalance: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MoneyBalanceRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MoneyAccountView"];
+                };
+            };
+        };
+    };
+    getMoneyCategories: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MoneyCategoriesResponse"];
+                };
+            };
+        };
+    };
+    createMoneyCategory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MoneyCategoryRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MoneyCategoryView"];
+                };
+            };
+        };
+    };
+    updateMoneyCategory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MoneyCategoryRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MoneyCategoryView"];
+                };
+            };
+        };
+    };
+    getMoneySettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MoneySettingsView"];
+                };
+            };
+        };
+    };
+    putMoneySettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MoneySettingsRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MoneySettingsView"];
+                };
+            };
+        };
+    };
+    getMoneySummary: {
+        parameters: {
+            query?: {
+                day?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MoneySummaryResponse"];
+                };
+            };
+        };
+    };
+    getMoneyTransactions: {
+        parameters: {
+            query: {
+                from: string;
+                to: string;
+                accountId?: string | null;
+                categoryId?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MoneyTransactionsResponse"];
+                };
+            };
+        };
+    };
+    createMoneyTransaction: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MoneyTransactionRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MoneyTransactionView"];
+                };
+            };
+        };
+    };
+    deleteMoneyTransaction: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MoneyTransactionView"];
+                };
+            };
+        };
+    };
+    updateMoneyTransaction: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MoneyTransactionRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MoneyTransactionView"];
                 };
             };
         };

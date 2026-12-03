@@ -1,5 +1,6 @@
 package app.relentless.ai;
 
+import app.relentless.common.crypto.Sealed;
 import app.relentless.common.persistence.AbstractEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -7,8 +8,6 @@ import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.Table;
 import java.util.UUID;
-import org.hibernate.annotations.JdbcTypeCode;
-import org.hibernate.type.SqlTypes;
 
 /** One message, exactly as sent or returned (SPEC §6.5). Append-only. */
 @Entity
@@ -35,13 +34,16 @@ class ConversationMessage extends AbstractEntity {
     private Role role;
 
     /** The Messages API message param, as JSON. */
-    @JdbcTypeCode(SqlTypes.JSON)
-    @Column(nullable = false)
+    @Sealed("conversation_message.content")
+    @Column(updatable = false)
     private String content;
 
+    @Sealed("conversation_message.display_text")
+    @Column(updatable = false)
     private String displayText;
 
-    @JdbcTypeCode(SqlTypes.JSON)
+    @Sealed("conversation_message.events")
+    @Column(updatable = false)
     private String events;
 
     private String model;

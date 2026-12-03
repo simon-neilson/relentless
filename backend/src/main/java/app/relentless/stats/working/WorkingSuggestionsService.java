@@ -10,6 +10,7 @@ import app.relentless.ai.TaskSettings;
 import app.relentless.ai.usage.UsageLedger;
 import app.relentless.ai.usage.UsageRecord;
 import app.relentless.coach.CoachGuard;
+import app.relentless.common.crypto.SealedValues;
 import app.relentless.common.db.RowLevelSecurity;
 import app.relentless.settings.SettingDefinition;
 import app.relentless.settings.SettingsCatalog;
@@ -89,6 +90,7 @@ public class WorkingSuggestionsService {
     private final RowLevelSecurity rowLevelSecurity;
     private final TransactionTemplate transactions;
     private final JdbcTemplate jdbc;
+    private final SealedValues sealed;
     private final JsonMapper json;
     private final Clock clock;
 
@@ -107,6 +109,7 @@ public class WorkingSuggestionsService {
             RowLevelSecurity rowLevelSecurity,
             TransactionTemplate transactions,
             JdbcTemplate jdbc,
+            SealedValues sealed,
             JsonMapper json,
             Clock clock) {
         this.explainer = explainer;
@@ -123,6 +126,7 @@ public class WorkingSuggestionsService {
         this.rowLevelSecurity = rowLevelSecurity;
         this.transactions = transactions;
         this.jdbc = jdbc;
+        this.sealed = sealed;
         this.json = json;
         this.clock = clock;
     }
@@ -132,6 +136,9 @@ public class WorkingSuggestionsService {
 
     /** A suggestion put off with Not now. */
     record Put(String key, String value) {}
+
+    static final String BODY = "working_suggestion.body";
+    static final String DISMISSED = "working_suggestion.dismissed";
 
     /** The checked suggestions as they're stored. */
     record Written(List<WorkingSuggestion> suggestions, List<String> notes, String settingsLookRight) {}
@@ -176,15 +183,16 @@ public class WorkingSuggestionsService {
             jdbc.update(
                     """
                     insert into working_suggestion (user_id, figure, input_hash, body, dismissed, model, created_at)
-                    values (?, ?, ?, ?::jsonb, '[]'::jsonb, ?, ?)
+                    values (?, ?, ?, ?, ?, ?, ?)
                     on conflict (user_id, figure) do update
-                        set input_hash = excluded.input_hash, body = excluded.body, dismissed = '[]'::jsonb,
+                        set input_hash = excluded.input_hash, body = excluded.body, dismissed = excluded.dismissed,
                             model = excluded.model, created_at = excluded.created_at
                     """,
                     userId,
                     figure,
                     prepared.hash(),
-                    json.writeValueAsString(written),
+                    sealed.seal(userId, BODY, json.writeValueAsString(written)),
+                    sealed.seal(userId, DISMISSED, "[]"),
                     prepared.task().model(),
                     Timestamp.from(now));
         });
@@ -196,11 +204,23 @@ public class WorkingSuggestionsService {
         cardFor(figure);
         transactions.executeWithoutResult(status -> {
             rowLevelSecurity.bindUser(userId);
-            jdbc.update("""
-                    update working_suggestion
-                       set dismissed = dismissed || jsonb_build_array(jsonb_build_object('key', ?::text, 'value', ?::text))
-                     where user_id = ? and figure = ?
-                    """, key, String.valueOf(value), userId, figure);
+            // Sealed with the person's key (FR-KEY-01), so the list is added to here, not in SQL.
+            List<byte[]> rows = jdbc.queryForList(
+                    "select dismissed from working_suggestion where user_id = ? and figure = ? for update",
+                    byte[].class,
+                    userId,
+                    figure);
+            if (rows.isEmpty()) {
+                return;
+            }
+            List<Put> dismissed = new ArrayList<>(
+                    json.readValue(sealed.text(userId, DISMISSED, rows.getFirst()), new TypeReference<List<Put>>() {}));
+            dismissed.add(new Put(key, String.valueOf(value)));
+            jdbc.update(
+                    "update working_suggestion set dismissed = ? where user_id = ? and figure = ?",
+                    sealed.seal(userId, DISMISSED, json.writeValueAsString(dismissed)),
+                    userId,
+                    figure);
         });
     }
 
@@ -238,7 +258,7 @@ public class WorkingSuggestionsService {
 
     private Stored stored(UUID userId, String figure) {
         List<Map<String, Object>> rows = jdbc.queryForList("""
-                select input_hash, body::text as body, dismissed::text as dismissed, created_at
+                select input_hash, body, dismissed, created_at
                   from working_suggestion where user_id = ? and figure = ?
                 """, userId, figure);
         if (rows.isEmpty()) {
@@ -248,8 +268,9 @@ public class WorkingSuggestionsService {
         try {
             return new Stored(
                     (String) row.get("input_hash"),
-                    json.readValue((String) row.get("body"), Written.class),
-                    json.readValue((String) row.get("dismissed"), new TypeReference<List<Put>>() {}),
+                    json.readValue(sealed.text(userId, BODY, row.get("body")), Written.class),
+                    json.readValue(
+                            sealed.text(userId, DISMISSED, row.get("dismissed")), new TypeReference<List<Put>>() {}),
                     ((Timestamp) row.get("created_at")).toInstant());
         } catch (JacksonException e) {
             // Written in an older shape: write them again.

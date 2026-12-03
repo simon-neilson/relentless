@@ -1,18 +1,20 @@
 package app.relentless.drafts;
 
+import app.relentless.common.crypto.Sealed;
+import app.relentless.common.crypto.ValueChecks;
 import app.relentless.common.persistence.AbstractEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
+import jakarta.persistence.PrePersist;
+import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
 import java.time.LocalDate;
 import java.util.Arrays;
 import java.util.List;
 import java.util.UUID;
 import java.util.stream.Collectors;
-import org.hibernate.annotations.JdbcTypeCode;
-import org.hibernate.type.SqlTypes;
 
 /** One proposed entry in a draft. */
 @Entity
@@ -32,8 +34,7 @@ class DraftItem extends AbstractEntity {
     private LocalDate occurredOn;
 
     /** The entry as it would be logged ({@code EntriesApi.EntryInput}), as JSON. */
-    @JdbcTypeCode(SqlTypes.JSON)
-    @Column(nullable = false)
+    @Sealed("draft_item.entry")
     private String entry;
 
     @Enumerated(EnumType.STRING)
@@ -41,13 +42,24 @@ class DraftItem extends AbstractEntity {
     private DraftItemStatus status;
 
     private String sourceRef;
+
+    @Sealed("draft_item.note")
     private String note;
+
     private UUID committedEntryId;
 
     /** Readings this item replaces, excluded when it's saved; entry ids, comma-separated. */
     private String replaces;
 
     protected DraftItem() {}
+
+    /** What the database checked before these values were encrypted (FR-KEY-01). */
+    @PrePersist
+    @PreUpdate
+    void checkValues() {
+        ValueChecks.required("entry", entry);
+        ValueChecks.text("note", note, 0, 500);
+    }
 
     DraftItem(
             UUID id,
