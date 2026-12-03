@@ -234,6 +234,7 @@ public class GoalsService {
             expected = m.expected();
         }
         boolean canBreakDown = plan == null && level && MilestoneJudge.longEnough(t, spec, j, date, minWeeks);
+        List<GoalsApi.GoalAction> actions = measurable && !habit ? actions(t, j, milestones, date) : List.of();
 
         return new GoalProgress(
                 t.id(),
@@ -265,7 +266,29 @@ public class GoalsService {
                 history,
                 t.summary(),
                 milestones,
-                canBreakDown);
+                canBreakDown,
+                actions);
+    }
+
+    /**
+     * What's waiting on the person's answer for a goal by a date (FR-GOAL-22): reached, its date
+     * passed, or a milestone passed by.
+     */
+    static List<GoalsApi.GoalAction> actions(
+            TargetsApi.Target t, GoalMaths.Judgement whole, GoalsApi.GoalMilestones milestones, LocalDate date) {
+        if (t.cadence() != TargetCadence.BY_DATE || t.validTo() == null) {
+            return List.of();
+        }
+        if (whole.status() == GoalsApi.GoalStatus.DONE) {
+            return List.of(GoalsApi.GoalAction.KEEP, GoalsApi.GoalAction.RAISE, GoalsApi.GoalAction.RETIRE);
+        }
+        if (date.isAfter(t.validTo())) {
+            return List.of(GoalsApi.GoalAction.MOVE_DATE, GoalsApi.GoalAction.KEEP_GOING, GoalsApi.GoalAction.RETIRE);
+        }
+        boolean passedBy = milestones != null
+                && milestones.next() != null
+                && milestones.items().stream().anyMatch(m -> m.state() == GoalsApi.MilestoneState.PASSED);
+        return passedBy ? List.of(GoalsApi.GoalAction.REPLAN) : List.of();
     }
 
     /**

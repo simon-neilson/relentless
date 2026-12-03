@@ -15,6 +15,8 @@ void main() {
   Map<String, Object?> weight({
     Map<String, Object?>? milestones,
     bool canBreakDown = false,
+    List<String> actions = const [],
+    String status = 'ON_TRACK',
   }) => {
     'id': 'w1',
     'sectionId': 'sec-goals',
@@ -27,7 +29,7 @@ void main() {
     'cadence': 'BY_DATE',
     'showOnToday': true,
     'value': 101.9,
-    'status': 'ON_TRACK',
+    'status': status,
     'severity': 0.0,
     'progress': 0.3,
     'periodFrom': '2026-12-01',
@@ -41,6 +43,7 @@ void main() {
     'summary': 'Weight: 95 kg by 1 Jun',
     'milestones': milestones,
     'canBreakDown': canBreakDown,
+    'actions': actions,
   };
 
   const milestones = {
@@ -107,6 +110,8 @@ void main() {
           'paces': <Object?>[],
           'problem': null,
         });
+    backend.handlers['POST /api/v1/goals/w1/lifecycle'] = (_) =>
+        FakeBackend.json(200, {'date': date, 'goals': <Object?>[]});
     backend.handlers['PUT /api/v1/goals/w1/milestones'] = (_) =>
         FakeBackend.json(200, {
           'date': date,
@@ -162,5 +167,46 @@ void main() {
       {'due': '2027-02-01', 'value': 99.3},
     ]);
     expect(find.text('Milestones saved'), findsOneWidget);
+  });
+
+  testWidgets('a reached goal offers Keep, Raise or Retire, and retiring '
+      'can be undone', (tester) async {
+    final backend = await pumpToday(
+      tester,
+      weight(status: 'DONE', actions: ['KEEP', 'RAISE', 'RETIRE']),
+    );
+
+    await tester.tap(find.text('Weight'));
+    await tester.settle();
+    expect(find.text('Reached. What\'s next?'), findsOneWidget);
+    expect(find.text('Keep it'), findsOneWidget);
+    expect(find.text('Raise it'), findsOneWidget);
+
+    await tester.tap(find.text('Retire it'));
+    await tester.settle();
+    final sent = backend.sentTo('POST /api/v1/goals/w1/lifecycle');
+    expect((sent.single.body! as Map<String, Object?>)['action'], 'RETIRE');
+    expect(find.text('Goal retired'), findsOneWidget);
+
+    await tester.tap(find.text('Undo'));
+    await tester.settle();
+    final undone = backend.sentTo('POST /api/v1/goals/w1/lifecycle');
+    expect((undone.last.body! as Map<String, Object?>)['action'], 'REACTIVATE');
+  });
+
+  testWidgets('a passed-by milestone offers a re-plan', (tester) async {
+    final backend = await pumpToday(
+      tester,
+      weight(milestones: milestones, actions: ['REPLAN']),
+    );
+
+    await tester.tap(find.text('Weight'));
+    await tester.settle();
+    await tester.tap(find.text('Re-plan from here'));
+    await tester.settle();
+
+    final sent = backend.sentTo('POST /api/v1/goals/w1/lifecycle');
+    expect((sent.single.body! as Map<String, Object?>)['action'], 'REPLAN');
+    expect(find.text('Goal updated'), findsOneWidget);
   });
 }
