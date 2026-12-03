@@ -1,5 +1,5 @@
 // GENERATED CODE. Do not edit by hand.
-// Source: docs/design/tokens.json (Midnight Glass 1.0.0).
+// Source: docs/design/tokens.json (Midnight Glass 1.1.0).
 // Regenerate with: dart run tool/generate_design_tokens.dart
 
 import 'package:flutter/animation.dart';
@@ -156,6 +156,15 @@ abstract final class TokenText {
   /// Show [wordmark] text in capitals.
   static const bool wordmarkUppercase = true;
 
+  /// `type.displayHero`: display 52 / 700.
+  static const TextStyle displayHero = TextStyle(
+    fontFamily: TokenFonts.display,
+    fontSize: 52,
+    fontWeight: FontWeight.w700,
+    letterSpacing: -1.56,
+    fontFeatures: [FontFeature.tabularFigures()],
+  );
+
   /// `type.displayXL`: display 34 / 700.
   static const TextStyle displayXL = TextStyle(
     fontFamily: TokenFonts.display,
@@ -282,8 +291,20 @@ abstract final class TokenMotion {
   /// Screen transitions, chart redraws.
   static const Duration slow = Duration(milliseconds: 400);
 
+  /// Unhurried changes: a goal slipping, a missed day (motion by mood).
+  static const Duration soft = Duration(milliseconds: 600);
+
+  /// A chart drawing in, a hero figure counting to its value.
+  static const Duration reveal = Duration(milliseconds: 700);
+
+  /// The gap between cards rising in, one after another.
+  static const Duration stagger = Duration(milliseconds: 40);
+
   /// The standard easing curve.
   static const Cubic ease = Cubic(0.2, 0.7, 0.2, 1);
+
+  /// Fast out, long settle: wins, fills and draw-ins. Never overshoots.
+  static const Cubic emphasized = Cubic(0.16, 1, 0.3, 1);
 }
 
 /// The splash timeline (`splash`, DESIGN.md §5).

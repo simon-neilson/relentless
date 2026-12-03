@@ -2,6 +2,7 @@ package app.relentless.privacy;
 
 import app.relentless.auth.GoogleSignInService;
 import app.relentless.auth.PasswordConfirmation;
+import app.relentless.common.crypto.UserKeys;
 import app.relentless.common.db.RowLevelSecurity;
 import app.relentless.user.AppUser;
 import app.relentless.user.AppUserRepository;
@@ -17,10 +18,11 @@ import org.springframework.web.ErrorResponseException;
 /**
  * Deletes an account and all its personal data from the live database (FR-DATA-03).
  *
- * <p>Deleting the {@code app_user} row cascades to every user-owned table. Audit events are kept
- * but unlinked ({@code user_id} set to null), so the record of the deletion survives. Backups age
- * out within their 30-day retention (§9.5). Stored files (exports, photos) are added here when
- * those features arrive.
+ * <p>Every copy of the account's data key is erased first (FR-KEY-08). Then deleting the {@code
+ * app_user} row cascades to every user-owned table. Audit events are kept but unlinked ({@code
+ * user_id} set to null), so the record of the deletion survives. Backups age out within their
+ * 30-day retention (§9.5). Stored files (exports, photos) are added here when those features
+ * arrive.
  */
 @Service
 public class AccountDeletionService {
@@ -30,18 +32,21 @@ public class AccountDeletionService {
     private final GoogleSignInService google;
     private final RowLevelSecurity rowLevelSecurity;
     private final AuditService audit;
+    private final UserKeys keys;
 
     public AccountDeletionService(
             AppUserRepository users,
             PasswordConfirmation passwordConfirmation,
             GoogleSignInService google,
             RowLevelSecurity rowLevelSecurity,
-            AuditService audit) {
+            AuditService audit,
+            UserKeys keys) {
         this.users = users;
         this.passwordConfirmation = passwordConfirmation;
         this.google = google;
         this.rowLevelSecurity = rowLevelSecurity;
         this.audit = audit;
+        this.keys = keys;
     }
 
     /**
@@ -60,6 +65,7 @@ public class AccountDeletionService {
         } else if (!StringUtils.hasText(password) || !passwordConfirmation.matches(user, password, clientAddress)) {
             throw new ConfirmationFailedException("The password is incorrect.");
         }
+        keys.eraseAll(userId);
         users.delete(user);
         users.flush();
         audit.record(null, AuditActor.USER, AuditAction.ACCOUNT_DELETED, "app_user", userId);

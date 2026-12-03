@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:material_ui/material_ui.dart';
@@ -36,6 +37,79 @@ void main() {
       'due': '2026-09-01',
       'history': ['ON_TRACK', 'BEHIND', 'BEHIND'],
       'metric': 'measurement.waist',
+      'sectionId': 'section-1',
+    },
+    'by a date, with milestones, one reached and one passed by': {
+      'name': 'Weight',
+      'summary': 'Weight: 95 kg by 1 Jun',
+      'cadence': 'BY_DATE',
+      'kind': 'MEASURED',
+      'status': 'ON_TRACK',
+      'unit': 'kg',
+      'start': 104,
+      'startedOn': '2026-12-03',
+      'target': 95,
+      'value': 101.9,
+      'expected': 102.1,
+      'neededPerWeek': -0.4,
+      'due': '2027-06-01',
+      'metric': 'weight.trend',
+      'sectionId': 'section-1',
+      'milestones': {
+        'count': 4,
+        'reached': 1,
+        'next': 3,
+        'nextProgress': 0.2,
+        'nextNeededPerWeek': -0.3,
+        'toGo': 0.9,
+        'plannedFrom': 104,
+        'plannedOn': '2026-12-03',
+        'items': [
+          {
+            'number': 1,
+            'value': 102.5,
+            'due': '2027-01-02',
+            'state': 'REACHED',
+            'reachedOn': '2026-12-28',
+            'daysEarly': 5,
+            'last': false,
+          },
+          {
+            'number': 2,
+            'value': 101.0,
+            'due': '2027-02-01',
+            'state': 'PASSED',
+            'last': false,
+          },
+          {
+            'number': 3,
+            'value': 99.5,
+            'due': '2027-03-03',
+            'state': 'NEXT',
+            'last': false,
+          },
+          {
+            'number': 4,
+            'value': 95,
+            'due': '2027-06-01',
+            'state': 'AHEAD',
+            'last': true,
+          },
+        ],
+      },
+    },
+    'by a date, long enough to break down': {
+      'name': 'Waist',
+      'cadence': 'BY_DATE',
+      'kind': 'MEASURED',
+      'status': 'ON_TRACK',
+      'unit': 'cm',
+      'start': 100,
+      'target': 90,
+      'value': 99,
+      'expected': 99.5,
+      'due': '2027-06-01',
+      'canBreakDown': true,
       'sectionId': 'section-1',
     },
     'by a date, ahead, gaining': {
@@ -122,12 +196,14 @@ void main() {
     final lines = StringBuffer();
     for (final MapEntry(key: name, value: json) in goals.entries) {
       await tester.pumpWidget(
-        MaterialApp(
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: Scaffold(
-            body: SingleChildScrollView(
-              child: GoalDetail(goal: GoalProgress.fromJson(json)),
+        ProviderScope(
+          child: MaterialApp(
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: Scaffold(
+              body: SingleChildScrollView(
+                child: GoalDetail(goal: GoalProgress.fromJson(json)),
+              ),
             ),
           ),
         ),

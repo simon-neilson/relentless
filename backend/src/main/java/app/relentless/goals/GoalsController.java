@@ -11,6 +11,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -25,10 +26,12 @@ class GoalsController {
 
     private final GoalsService goals;
     private final TodayLayouts layouts;
+    private final MilestoneService milestones;
 
-    GoalsController(GoalsService goals, TodayLayouts layouts) {
+    GoalsController(GoalsService goals, TodayLayouts layouts, MilestoneService milestones) {
         this.goals = goals;
         this.layouts = layouts;
+        this.milestones = milestones;
     }
 
     @GetMapping("/goals")
@@ -70,6 +73,39 @@ class GoalsController {
             @PathVariable UUID id,
             @PathVariable @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
         goals.tick(user.id(), id, date, false);
+    }
+
+    @PostMapping("/goals/milestones/plan")
+    @Operation(
+            operationId = "planMilestones",
+            summary = "A plan of milestones for a long goal, not saved",
+            description = "For a saved goal or a draft: one milestone about every few weeks on the straight line from"
+                    + " today's figure to the target, worked out by code. An ongoing goal without a date gets paces"
+                    + " to pick a date from instead (FR-GOAL-18).")
+    GoalsApi.MilestonePlan planMilestones(CurrentUser user, @Valid @RequestBody GoalsApi.MilestonePlanRequest request) {
+        return milestones.plan(user.id(), request);
+    }
+
+    @PutMapping("/goals/{id}/milestones")
+    @Operation(
+            operationId = "saveMilestones",
+            summary = "Save a goal's milestones",
+            description = "Replaces the goal's milestones, as a new version of the goal. The goal's own target is"
+                    + " always the last, so leave it out. Giving an ongoing goal a date makes it a goal by that date."
+                    + " Returns your goals as they now stand (FR-GOAL-18, FR-GOAL-23).")
+    GoalsApi.GoalsResponse saveMilestones(
+            CurrentUser user, @PathVariable UUID id, @Valid @RequestBody GoalsApi.SaveMilestonesRequest request) {
+        return milestones.save(user.id(), id, request);
+    }
+
+    @DeleteMapping("/goals/{id}/milestones")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(
+            operationId = "clearMilestones",
+            summary = "Remove a goal's milestones",
+            description = "The goal is judged on its whole line again (FR-GOAL-23).")
+    void clearMilestones(CurrentUser user, @PathVariable UUID id) {
+        milestones.clear(user.id(), id);
     }
 
     @GetMapping("/today/layout")

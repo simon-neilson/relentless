@@ -21,6 +21,70 @@ spoken: −0.5 cm a week
 spoken: 1 of 3 on track
 spoken: Edit goal
 spoken: See in Trends
+== by a date, with milestones, one reached and one passed by
+Target
+95 kg by 1 Jun · Due 1 Jun
+Next milestone
+99.5 kg by 3 Mar · 0.9 kg to go
+Needed for this one
+−0.3 kg a week
+Milestones
+1 of 4 reached
+Started
+3 Dec · 104.0 kg
+Pace line today
+102.1 kg · 0.2 kg ahead
+Needed from here
+−0.4 kg a week
+102.5 kg by 2 Jan
+Reached 28 Dec · 5 days early
+101.0 kg by 1 Feb
+Date passed
+99.5 kg by 3 Mar
+Next
+The goal · 95.0 kg
+1 Jun
+Change milestones
+Edit goal
+See in Trends
+spoken: Target
+spoken: 95 kg by 1 Jun · Due 1 Jun
+spoken: Next milestone
+spoken: 99.5 kg by 3 Mar · 0.9 kg to go
+spoken: Needed for this one
+spoken: −0.3 kg a week
+spoken: Milestones
+spoken: 1 of 4 reached
+spoken: Started
+spoken: 3 Dec · 104.0 kg
+spoken: Pace line today
+spoken: 102.1 kg · 0.2 kg ahead
+spoken: Needed from here
+spoken: −0.4 kg a week
+spoken: 102.5 kg by 2 Jan
+spoken: Reached 28 Dec · 5 days early
+spoken: 101.0 kg by 1 Feb
+spoken: Date passed
+spoken: 99.5 kg by 3 Mar
+spoken: Next
+spoken: The goal · 95.0 kg
+spoken: 1 Jun
+spoken: Change milestones
+spoken: Edit goal
+spoken: See in Trends
+== by a date, long enough to break down
+Started
+– · 100.0 cm
+Pace line today
+99.5 cm · 0.5 cm ahead
+Break into milestones
+Edit goal
+spoken: Started
+spoken: – · 100.0 cm
+spoken: Pace line today
+spoken: 99.5 cm · 0.5 cm ahead
+spoken: Break into milestones
+spoken: Edit goal
 == by a date, ahead, gaining
 Target
 Lift 120 kg

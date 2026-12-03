@@ -54,8 +54,11 @@ class GoalsAiTools {
                         + " by now, a by-date goal's start, due date and change still needed a week, an ongoing"
                         + " level's change over the last 2 weeks (recentChange: it has no date, so it's on track"
                         + " while heading toward the target), a habit's tick and streak, and the 7 periods before,"
-                        + " oldest first. NO_DATA on a level such as weight means no weigh-in in the period. Give"
-                        + " date (YYYY-MM-DD), or null for today.",
+                        + " oldest first. NO_DATA on a level such as weight means no weigh-in in the period. A long"
+                        + " goal may have milestones (checkpoints every few weeks, the goal itself last): then its"
+                        + " status is for the next milestone, and milestones says how many are reached, which is"
+                        + " next and how far there is to go; canBreakDown says a goal is long enough to have them"
+                        + " and has none. Give date (YYYY-MM-DD), or null for today.",
                 object(properties(prop("date", nullableString("YYYY-MM-DD; null for today"))), List.of("date")),
                 call -> json.valueToTree(goals.progressBound(call.userId(), dateOr(call, "date"))));
     }

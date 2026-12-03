@@ -73,6 +73,7 @@ The phone's cards, in Edit Today's order, flowed into columns. The timeline move
 - **Range brush** under the chart: the whole history in miniature, with a draggable window. `RangeChips` above it as on the phone.
 - **Compare**: "Compare with the 90 days before" (the range's own length) draws the earlier range faintly behind, aligned by day.
 - **Table** under the brush: one row per day (or week, by a `Segmented` switch), a column per metric, sortable, with Copy and Download CSV (FR-WEB-10).
+- **Estimates** (FR-MEAS-06 to FR-MEAS-08), from a button beside Body photos: a card per equation with its latest estimate or "Not yet". One estimate opens with the chart and the day's sum (each input × its coefficient) on the left, and on the right the change and companion tiles, what moved it, how sure it is and where it comes from. Always badged Estimated; Show the working opens in the panel.
 
 ### Block builder ([preview](web/block-builder.webp))
 

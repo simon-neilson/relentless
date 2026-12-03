@@ -97,6 +97,23 @@ button {
   white-space: nowrap;
 }
 
+/* Cards rising in on the first open of the day (DESIGN.md §4). Set --rise-index for the stagger. */
+.rise {
+  animation: rise calc(var(--motion-base) * 1.5) var(--motion-emphasized) both;
+  animation-delay: calc(min(var(--rise-index, 0), 6) * var(--motion-stagger));
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

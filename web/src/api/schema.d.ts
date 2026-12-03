@@ -2129,6 +2129,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/goals/milestones/plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * A plan of milestones for a long goal, not saved
+         * @description For a saved goal or a draft: one milestone about every few weeks on the straight line from today's figure to the target, worked out by code. An ongoing goal without a date gets paces to pick a date from instead (FR-GOAL-18).
+         */
+        post: operations["planMilestones"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/goals/order": {
         parameters: {
             query?: never;
@@ -2144,6 +2164,30 @@ export interface paths {
         put: operations["placeGoals"];
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/goals/{id}/milestones": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Save a goal's milestones
+         * @description Replaces the goal's milestones, as a new version of the goal. The goal's own target is always the last, so leave it out. Giving an ongoing goal a date makes it a goal by that date. Returns your goals as they now stand (FR-GOAL-18, FR-GOAL-23).
+         */
+        put: operations["saveMilestones"];
+        post?: never;
+        /**
+         * Remove a goal's milestones
+         * @description The goal is judged on its whole line again (FR-GOAL-23).
+         */
+        delete: operations["clearMilestones"];
         options?: never;
         head?: never;
         patch?: never;
@@ -2672,6 +2716,123 @@ export interface paths {
         put?: never;
         /** Export all of your data as JSON */
         post: operations["export"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/key": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Your key's custody and copies */
+        get: operations["getKey"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/key/copies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add this device's or a passkey's copy of your key
+         * @description A device's copy opens only for this session, and replaces any copy it had. In Private, the request must be unlocked (423 otherwise).
+         */
+        post: operations["addKeyCopy"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/key/copies/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Remove a copy of your key
+         * @description 404 when there's no such copy; 409 for Relentless's own copy, or a Private account's last.
+         */
+        delete: operations["removeKeyCopy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/key/private": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Go Private: only your devices, passkey and recovery code can unlock your data
+         * @description Erases Relentless's copy of your key. 409 without a recovery code and a device or passkey copy; 404 while Private isn't offered.
+         */
+        post: operations["goPrivate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/key/recovery-code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Make a new recovery code
+         * @description Shown once. The old code stops working.
+         */
+        post: operations["newRecoveryCode"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/key/standard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Go back to Standard: Relentless keeps a copy and can restore access
+         * @description The request must be unlocked (423 otherwise).
+         */
+        post: operations["goStandard"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4085,6 +4246,16 @@ export interface components {
             label: string;
             /** Format: int32 */
             reviewIntervalDays?: number;
+        };
+        /** @description A device's or a passkey's copy to add */
+        AddKeyCopyRequest: {
+            /** @description A passkey's credential id */
+            credentialId?: string | null;
+            /** @enum {string} */
+            kind: "DEVICE" | "PASSKEY";
+            label: string;
+            /** @description The copy's secret, base64url: a device's random 32 bytes or the passkey's PRF output */
+            secret: string;
         };
         AddMuscleRequest: {
             /** Format: uuid */
@@ -6169,6 +6340,40 @@ export interface components {
             /** Format: int32 */
             windowDays?: number;
         };
+        GoalMilestone: {
+            /** Format: int32 */
+            daysEarly?: number | null;
+            /** Format: date */
+            due?: string;
+            last?: boolean;
+            /** Format: int32 */
+            number?: number;
+            /** Format: date */
+            reachedOn?: string | null;
+            /** @enum {string} */
+            state?: "REACHED" | "PASSED" | "NEXT" | "AHEAD";
+            /** Format: double */
+            value?: number;
+        };
+        GoalMilestones: {
+            /** Format: int32 */
+            count?: number;
+            items?: components["schemas"]["GoalMilestone"][];
+            /** Format: int32 */
+            next?: number | null;
+            /** Format: double */
+            nextNeededPerWeek?: number | null;
+            /** Format: double */
+            nextProgress?: number;
+            /** Format: double */
+            plannedFrom?: number;
+            /** Format: date */
+            plannedOn?: string;
+            /** Format: int32 */
+            reached?: number;
+            /** Format: double */
+            toGo?: number | null;
+        };
         GoalPlace: {
             /** Format: uuid */
             id: string;
@@ -6177,6 +6382,7 @@ export interface components {
         GoalProgress: {
             /** @enum {string} */
             cadence?: "DAILY" | "WEEKLY" | "BY_DATE" | "ONGOING";
+            canBreakDown?: boolean;
             /** @enum {string} */
             comparator?: "AT_LEAST" | "AT_MOST" | "EQUAL" | "BETWEEN";
             coveredBy?: string | null;
@@ -6190,6 +6396,7 @@ export interface components {
             /** @enum {string} */
             kind?: "MEASURED" | "HABIT";
             metric?: string | null;
+            milestones?: components["schemas"]["GoalMilestones"];
             name?: string;
             /** Format: double */
             neededPerWeek?: number | null;
@@ -6604,6 +6811,30 @@ export interface components {
             interviews?: components["schemas"]["InterviewSummary"][];
         };
         JsonNode: unknown;
+        /** @description One copy of the account's key (FR-KEY-03) */
+        KeyCopyView: {
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: uuid */
+            id?: string;
+            /** @enum {string} */
+            kind?: "KMS" | "DEVICE" | "PASSKEY" | "RECOVERY";
+            /** @description The device's or passkey's name */
+            label?: string | null;
+            /** Format: date-time */
+            lastUsedAt?: string | null;
+        };
+        /** @description The account's key: its custody and copies */
+        KeyStatusResponse: {
+            copies?: components["schemas"]["KeyCopyView"][];
+            /**
+             * @description Who can unlock the account's data (FR-KEY-02)
+             * @enum {string}
+             */
+            custody?: "STANDARD" | "PRIVATE";
+            /** @description Whether Private can be chosen yet (FR-KEY-14) */
+            privateOffered?: boolean;
+        };
         LastSet: {
             /** Format: int32 */
             count?: number | null;
@@ -6840,6 +7071,44 @@ export interface components {
         MetricsWithData: {
             metrics?: components["schemas"]["MetricDays"][];
             window?: components["schemas"]["WindowView"];
+        };
+        MilestoneInput: {
+            /** Format: date */
+            due: string;
+            value: number;
+        };
+        MilestonePace: {
+            /** Format: date */
+            due?: string;
+            own?: boolean;
+            /** Format: double */
+            perWeek?: number;
+        };
+        MilestonePlan: {
+            /** Format: date */
+            due?: string | null;
+            /** Format: int32 */
+            everyWeeks?: number;
+            milestones?: components["schemas"]["MilestoneInput"][];
+            paces?: components["schemas"]["MilestonePace"][];
+            problem?: string | null;
+            /** Format: double */
+            start?: number | null;
+            /** Format: date */
+            startedOn?: string;
+            unit?: string;
+        };
+        MilestonePlanRequest: {
+            /** @enum {string|null} */
+            comparator?: "AT_LEAST" | "AT_MOST" | "EQUAL" | "BETWEEN" | null;
+            /** Format: date */
+            due?: string | null;
+            /** Format: int32 */
+            everyWeeks?: number | null;
+            /** Format: uuid */
+            goalId?: string | null;
+            metric?: string | null;
+            target?: number | null;
         };
         Mix: {
             /** Format: double */
@@ -7169,6 +7438,11 @@ export interface components {
             setId?: string | null;
             value?: number;
         };
+        /** @description A new recovery code, shown once */
+        RecoveryCodeResponse: {
+            /** @description 32 letters and digits in groups of 4. Its secret is the letters and digits alone, upper case */
+            code?: string;
+        };
         RefineBlockRequest: {
             text: string;
         };
@@ -7235,6 +7509,11 @@ export interface components {
             startDate?: string;
             /** Format: int32 */
             weeks: number;
+        };
+        SaveMilestonesRequest: {
+            /** Format: date */
+            due?: string | null;
+            milestones: components["schemas"]["MilestoneInput"][];
         };
         SaveRequest: {
             changes: {
@@ -11783,6 +12062,30 @@ export interface operations {
             };
         };
     };
+    planMilestones: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MilestonePlanRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MilestonePlan"];
+                };
+            };
+        };
+    };
     placeGoals: {
         parameters: {
             query?: never;
@@ -11795,6 +12098,52 @@ export interface operations {
                 "application/json": components["schemas"]["PlaceGoalsRequest"];
             };
         };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    saveMilestones: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveMilestonesRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GoalsResponse"];
+                };
+            };
+        };
+    };
+    clearMilestones: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description No Content */
             204: {
@@ -12692,6 +13041,130 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ExportBundle"];
+                };
+            };
+        };
+    };
+    getKey: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KeyStatusResponse"];
+                };
+            };
+        };
+    };
+    addKeyCopy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddKeyCopyRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KeyCopyView"];
+                };
+            };
+        };
+    };
+    removeKeyCopy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    goPrivate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KeyStatusResponse"];
+                };
+            };
+        };
+    };
+    newRecoveryCode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecoveryCodeResponse"];
+                };
+            };
+        };
+    };
+    goStandard: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KeyStatusResponse"];
                 };
             };
         };

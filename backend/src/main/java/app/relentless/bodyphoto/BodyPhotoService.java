@@ -11,6 +11,7 @@ import app.relentless.bodyphoto.BodyPhotosApi.BodyPhotoProblem;
 import app.relentless.bodyphoto.BodyPhotosApi.BodyPhotoSaveRequest;
 import app.relentless.bodyphoto.BodyPhotosApi.BodyPhotoView;
 import app.relentless.common.crypto.FieldCipher;
+import app.relentless.common.crypto.KeyUnlock;
 import app.relentless.common.db.RowLevelSecurity;
 import app.relentless.common.web.Problems;
 import app.relentless.consent.ConsentApi;
@@ -422,7 +423,7 @@ public class BodyPhotoService {
         }
         try {
             return processor
-                    .submit(() -> processNow(bytes, pose, heightMm, ownTorsoShare))
+                    .submit(KeyUnlock.carry(() -> processNow(bytes, pose, heightMm, ownTorsoShare)))
                     .get();
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
