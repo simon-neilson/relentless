@@ -29,4 +29,13 @@ public enum EntrySource {
     public boolean isDevice() {
         return this == HEALTH_CONNECT || this == APPLE_HEALTH;
     }
+
+    /**
+     * Whether the user said what this was themselves: in chat, a photo, a form or chip, or a recall
+     * backfill. Imports, weight-change estimates, devices, workouts and connected sources are made by
+     * the system, so they never stand for something the user logged (FR-FOOD-05 suggestions).
+     */
+    public boolean isLoggedByUser() {
+        return this == CHAT || this == PHOTO || this == FORM || this == BACKFILL;
+    }
 }
