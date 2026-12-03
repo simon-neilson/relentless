@@ -180,9 +180,13 @@ public class DemoService {
                         liveUserId)
                 .stream()
                 .findFirst()
-                .filter(profile -> profile.live() != null && profile.timezone() != null)
-                .filter(profile -> daysBehind(profile.live(), ZoneId.of(profile.timezone())) < 2)
-                .ifPresent(this::keepCurrent);
+                .ifPresent(profile -> {
+                    Account live = profile.live();
+                    String zone = profile.timezone();
+                    if (live != null && zone != null && daysBehind(live, ZoneId.of(zone)) < 2) {
+                        keepCurrent(profile);
+                    }
+                });
     }
 
     /**
@@ -235,19 +239,23 @@ public class DemoService {
         String zone = profile.timezone() == null ? "UTC" : profile.timezone();
         Account baseline;
         if (profile.persona() != null) {
-            if (profile.baseline() != null) {
-                deleteAccount(profile.baseline().userId());
+            Account old = profile.baseline();
+            if (old != null) {
+                deleteAccount(old.userId());
             }
             baseline = build(profile, zone);
-        } else if (profile.baseline() != null) {
-            baseline = profile.baseline();
         } else {
-            throw Problems.conflict("This demo profile has nothing saved to reset it to.");
+            Account saved = profile.baseline();
+            if (saved == null) {
+                throw Problems.conflict("This demo profile has nothing saved to reset it to.");
+            }
+            baseline = saved;
         }
         Account live = current(baseline, profile.feed(), zone, false);
-        if (profile.live() != null) {
-            moveSessions(profile.live().userId(), live.userId());
-            deleteAccount(profile.live().userId());
+        Account previous = profile.live();
+        if (previous != null) {
+            moveSessions(previous.userId(), live.userId());
+            deleteAccount(previous.userId());
         }
         saveAccounts(profileId, live, baseline, zone);
         log.info("Reset demo profile {}", profileId);
@@ -263,11 +271,13 @@ public class DemoService {
         requireEnabled();
         audited(adminId, profileId);
         DemoProfile profile = lock(profileId);
-        if (profile.live() != null) {
-            deleteAccount(profile.live().userId());
+        Account live = profile.live();
+        if (live != null) {
+            deleteAccount(live.userId());
         }
-        if (profile.baseline() != null) {
-            deleteAccount(profile.baseline().userId());
+        Account baseline = profile.baseline();
+        if (baseline != null) {
+            deleteAccount(baseline.userId());
         }
         if (profile.persona() != null) {
             jdbc.update(

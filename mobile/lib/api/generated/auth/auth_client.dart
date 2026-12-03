@@ -7,6 +7,8 @@ import 'package:dio/dio.dart' show Dio, Options, ResponseType, CancelToken;
 import 'models/apple_link_request.dart' as models show AppleLinkRequest;
 import 'models/apple_link_status.dart' as models show AppleLinkStatus;
 import 'models/apple_sign_in_request.dart' as models show AppleSignInRequest;
+import 'models/demo_profiles_response.dart' as models show DemoProfilesResponse;
+import 'models/demo_sign_in_request.dart' as models show DemoSignInRequest;
 import 'models/google_link_request.dart' as models show GoogleLinkRequest;
 import 'models/google_link_status.dart' as models show GoogleLinkStatus;
 import 'models/google_sign_in_request.dart' as models show GoogleSignInRequest;
@@ -15,6 +17,9 @@ import 'models/refresh_token_request.dart' as models show RefreshTokenRequest;
 import 'models/signed_in_device.dart' as models show SignedInDevice;
 import 'models/token_response.dart' as models show TokenResponse;
 import 'models/web_access_token.dart' as models show WebAccessToken;
+import 'models/web_demo_sign_in_request.dart'
+    as models
+    show WebDemoSignInRequest;
 import 'models/web_sign_in_request.dart' as models show WebSignInRequest;
 
 class AuthClient {
@@ -130,6 +135,74 @@ class AuthClient {
       data: convert.jsonEncode(body),
       cancelToken: cancelToken,
     );
+  }
+
+  /// The demo accounts to choose from
+  ///
+  /// Shared accounts of made-up people that anyone can open from the sign-in screen, with no password (FR-ACC-12). Empty, with enabled false, when the server offers none.
+  Future<models.DemoProfilesResponse> getAuthDemo({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "http://localhost", "description": "Generated server url"},
+      ],
+      "openapi.security": [],
+      "openapi.securitySchemes": {},
+    },
+    CancelToken? cancelToken,
+    Options? options,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/auth/demo",
+      options: _options,
+      cancelToken: cancelToken,
+    );
+    return models.DemoProfilesResponse.fromJson(
+      response.data as Map<String, Object?>,
+    );
+  }
+
+  /// Sign in to a demo account
+  ///
+  /// Opens the chosen demo profile's shared account (FR-ACC-12). It's built the first time it's opened, and moved forward to today when it was last opened on an earlier day. 404 when there's no such profile, 429 after too many demo sign-ins from one address.
+  Future<models.TokenResponse> postAuthDemo({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "http://localhost", "description": "Generated server url"},
+      ],
+      "openapi.security": [],
+      "openapi.securitySchemes": {},
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required models.DemoSignInRequest body,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "POST",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "application/json",
+      headers: {
+        for (final entry
+            in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+      },
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/auth/demo",
+      options: _options,
+      data: convert.jsonEncode(body),
+      cancelToken: cancelToken,
+    );
+    return models.TokenResponse.fromJson(response.data as Map<String, Object?>);
   }
 
   /// Sign in with Google
@@ -348,6 +421,49 @@ class AuthClient {
       cancelToken: cancelToken,
     );
     return models.TokenResponse.fromJson(response.data as Map<String, Object?>);
+  }
+
+  /// Sign in to a demo account on the web
+  ///
+  /// Opens the chosen demo profile's shared account (FR-ACC-12), as the app's demo sign-in does. The refresh token is set as an HttpOnly cookie; the access token is in the body.
+  Future<models.WebAccessToken> postAuthWebDemo({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "http://localhost", "description": "Generated server url"},
+      ],
+      "openapi.security": [],
+      "openapi.securitySchemes": {},
+    },
+    CancelToken? cancelToken,
+    Options? options,
+
+    /// web/<version>
+    required String xRelentlessClient,
+    required models.WebDemoSignInRequest body,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "POST",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "application/json",
+      headers: {
+        for (final entry
+            in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+        "X-Relentless-Client": xRelentlessClient,
+      },
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/auth/web/demo",
+      options: _options,
+      data: convert.jsonEncode(body),
+      cancelToken: cancelToken,
+    );
+    return models.WebAccessToken.fromJson(
+      response.data as Map<String, Object?>,
+    );
   }
 
   /// Sign in to the web client with Google

@@ -19,7 +19,7 @@ import tools.jackson.databind.json.JsonMapper;
 
 /** The made-up people demo profiles are built from: {@code resources/demo/personas/*.json}. */
 @Component
-class Personas {
+final class Personas {
 
     private static final Pattern KEY = Pattern.compile("^[a-z][a-z0-9_]{0,39}$");
 

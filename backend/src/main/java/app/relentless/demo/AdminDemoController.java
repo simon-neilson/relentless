@@ -57,16 +57,16 @@ class AdminDemoController {
             Instant createdAt) {
 
         static AdminDemoProfile of(DemoService.DemoProfile p, Personas personas) {
+            DemoService.Account live = p.live();
+            String feed = p.feed();
             return new AdminDemoProfile(
                     p.id(),
                     p.name(),
                     p.summary(),
                     p.persona() != null,
-                    p.live() != null,
-                    p.live() == null ? null : p.live().fedUntil(),
-                    p.feed() == null
-                            ? null
-                            : personas.get(p.feed()).map(Persona::name).orElse(null),
+                    live != null,
+                    live == null ? null : live.fedUntil(),
+                    feed == null ? null : personas.get(feed).map(Persona::name).orElse(null),
                     p.createdAt());
         }
     }

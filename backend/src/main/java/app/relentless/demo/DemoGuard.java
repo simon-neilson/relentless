@@ -91,7 +91,10 @@ class DemoGuard implements WebMvcConfigurer {
                         if (refused(request.getMethod(), request.getRequestURI())) {
                             throw Problems.of(HttpStatus.FORBIDDEN, NOT_IN_DEMO);
                         }
-                        topUp(UUID.fromString(auth.getToken().getSubject()));
+                        String subject = auth.getToken().getSubject();
+                        if (subject != null) {
+                            topUp(UUID.fromString(subject));
+                        }
                         return true;
                     }
                 })
