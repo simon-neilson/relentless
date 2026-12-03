@@ -12,6 +12,7 @@ import '../../ui/form_page.dart';
 import '../../ui/gradient_button.dart';
 import 'browser_failure_message.dart';
 import 'browser_sign_in.dart';
+import 'demo_sheet.dart';
 import 'google_failure_message.dart';
 import 'google_id_tokens.dart';
 import 'password_field.dart';
@@ -157,6 +158,15 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
           TextButton(
             onPressed: () => context.go(AppRoutes.register),
             child: Text(l10n.signInNeedsInvite),
+          ),
+        ],
+        if (!_withPassword) ...[
+          const SizedBox(height: TokenSpace.s8),
+          TextButton(
+            onPressed: _busy
+                ? null
+                : () => showDemoSheet(context, timezone: _timezone),
+            child: Text(l10n.signInTryDemo),
           ),
         ],
         const SizedBox(height: TokenSpace.s8),

@@ -49,11 +49,14 @@ class WebAuthController {
     private final GoogleSignInService google;
     private final BrowserSignInService browser;
     private final SessionService sessions;
+    private final DemoSignInService demo;
 
-    WebAuthController(GoogleSignInService google, BrowserSignInService browser, SessionService sessions) {
+    WebAuthController(
+            GoogleSignInService google, BrowserSignInService browser, SessionService sessions, DemoSignInService demo) {
         this.google = google;
         this.browser = browser;
         this.sessions = sessions;
+        this.demo = demo;
     }
 
     /**
@@ -151,6 +154,29 @@ class WebAuthController {
                 http.getRemoteAddr(),
                 SessionKind.web(request.sharedComputer()),
                 DeviceLabels.ofUserAgent(userAgent));
+        setCookie(response, tokens, request.sharedComputer());
+        return WebAccessToken.of(tokens);
+    }
+
+    @PostMapping("/demo")
+    @Operation(
+            operationId = "webSignInToDemo",
+            summary = "Sign in to a demo account on the web",
+            description = "Opens the chosen demo profile's shared account (FR-ACC-12), as the app's demo sign-in"
+                    + " does. The refresh token is set as an HttpOnly cookie; the access token is in the body.")
+    WebAccessToken webSignInToDemo(
+            @Parameter(description = "web/<version>") @RequestHeader(CLIENT_HEADER) String client,
+            @Parameter(hidden = true) @RequestHeader(name = HttpHeaders.USER_AGENT, required = false) String userAgent,
+            @Valid @RequestBody AuthRequests.WebDemoSignInRequest request,
+            HttpServletRequest http,
+            HttpServletResponse response) {
+        requireWeb(client);
+        TokenResponse tokens = demo.signIn(
+                request.profileId(),
+                request.timezone(),
+                SessionKind.web(request.sharedComputer()),
+                DeviceLabels.ofUserAgent(userAgent),
+                http.getRemoteAddr());
         setCookie(response, tokens, request.sharedComputer());
         return WebAccessToken.of(tokens);
     }

@@ -18,7 +18,10 @@ public record ProfileResponse(
         @Schema(nullable = true) LocalDate dob,
         @Schema(nullable = true) Sex sex,
         @Schema(nullable = true) BigDecimal heightCm,
-        Instant createdAt) {
+        Instant createdAt,
+
+        @Schema(description = "A shared demo account of made-up data (FR-ACC-12)")
+        boolean demo) {
 
     static ProfileResponse from(AppUser user, SealedValues sealed) {
         return new ProfileResponse(
@@ -31,6 +34,7 @@ public record ProfileResponse(
                 user.getDob(sealed),
                 user.getSex(sealed),
                 user.getHeightCm(sealed),
-                user.getCreatedAt());
+                user.getCreatedAt(),
+                user.isDemo());
     }
 }

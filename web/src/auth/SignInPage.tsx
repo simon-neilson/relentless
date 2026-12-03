@@ -5,6 +5,7 @@ import { NoAccountError, SignInUnavailableError, session, type SignedOutReason }
 import { AppleLogo, MicrosoftLogo } from './ProviderLogos';
 import { Button } from '../ui/Button';
 import { Wordmark } from '../ui/Wordmark';
+import { DemoChooser } from './DemoChooser';
 import styles from './SignInPage.module.css';
 
 const HEADINGS: Record<NonNullable<SignedOutReason> | 'none', { title: string; line: string }> = {
@@ -132,10 +133,16 @@ export function SignInPage({
             {error}
           </p>
         )}
+        <DemoChooser sharedComputer={shared} initiallyOpen={isDemoLink()} />
         <p className={`${styles.footer} muted`}>
           New to Relentless? Set it up in the app first: logging, your watch and the gym happen on your phone.
         </p>
       </div>
     </main>
   );
+}
+
+/** The demo link, `/demo`, opens the chooser straight away. */
+function isDemoLink(): boolean {
+  return typeof window !== 'undefined' && window.location.pathname.replace(/\/+$/, '') === '/demo';
 }

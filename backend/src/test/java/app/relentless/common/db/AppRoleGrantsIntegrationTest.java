@@ -43,6 +43,8 @@ class AppRoleGrantsIntegrationTest extends IntegrationTest {
             entry("context_section_version", READ_APPEND),
             // Copies of data keys are added and removed; only when one was last used changes (FR-KEY-03).
             entry("data_key_copy", NO_UPDATE),
+            // A new device's request: approved, wrong codes counted, then collected (FR-KEY-05).
+            entry("key_approval", FULL),
             entry("coverage_template", FULL),
             entry("coverage_state", FULL),
             entry("day", NO_DELETE),
@@ -130,6 +132,10 @@ class AppRoleGrantsIntegrationTest extends IntegrationTest {
             entry("usage_day", NO_DELETE),
             // Coach suggestions per figure (FR-TRD-10): written over in place; gone with the account.
             entry("working_suggestion", NO_DELETE),
+            // Demo profiles (FR-ACC-12): shared by every demo account, kept by the app.
+            entry("demo_profile", FULL),
+            // The demo accounts' shared data key: made once, never changed.
+            entry("demo_keyring", READ_APPEND),
             // Flyway's own history: the app has no business with it.
             entry("flyway_schema_history", Set.of()));
 

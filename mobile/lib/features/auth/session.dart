@@ -13,6 +13,7 @@ import '../profile/profile_setup.dart';
 import '../setup/setup_step.dart';
 import '../shell/goals_layout.dart';
 import 'browser_sign_in.dart';
+import 'demo_account.dart';
 import 'google_id_tokens.dart';
 import 'google_link.dart';
 import 'token_store.dart';
@@ -93,6 +94,21 @@ class SessionController extends Notifier<SessionStatus> {
         ),
       ),
     );
+    await _begin(response);
+  }
+
+  /// Opens a demo profile's shared account, with no password (FR-ACC-12).
+  /// Throws [ApiProblem].
+  Future<void> signInToDemo({
+    required String profileId,
+    required String timezone,
+  }) async {
+    final response = await _call(
+      () => _api.auth.postAuthDemo(
+        body: DemoSignInRequest(profileId: profileId, timezone: timezone),
+      ),
+    );
+    await ref.read(demoAccountProvider.notifier).set(true);
     await _begin(response);
   }
 
@@ -189,6 +205,7 @@ class SessionController extends Notifier<SessionStatus> {
 
   Future<void> _end({bool forgetGoogle = true}) async {
     await _tokens.clear();
+    await ref.read(demoAccountProvider.notifier).set(false);
     await ref.read(sectionDraftStoreProvider).clearAll();
     await ref.read(consentsCompleteProvider.notifier).forget();
     await ref.read(profileSetupDoneProvider.notifier).forget();

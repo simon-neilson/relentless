@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react';
-import { createBrowserRouter, Outlet, RouterProvider } from 'react-router';
+import { createBrowserRouter, Navigate, Outlet, RouterProvider } from 'react-router';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AuthGate } from './auth/AuthGate';
 import { ApiError } from './api/client';
@@ -79,6 +79,8 @@ const router = createBrowserRouter([
               { path: 'you/history', element: <HistoryPage /> },
               { path: 'you/settings', element: <SettingsPage /> },
               { path: 'admin', element: <AdminPage /> },
+              // The demo link (FR-ACC-12): signed out it shows the demo chooser, signed in it's Today.
+              { path: 'demo', element: <Navigate to="/" replace /> },
               { path: '*', element: <NotFound /> },
             ],
           },

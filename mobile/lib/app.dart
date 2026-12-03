@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'core/build_info.dart';
 import 'features/ai/simulated_ai_banner.dart';
+import 'features/auth/demo_banner.dart';
 import 'features/lock/lock_screen.dart';
 import 'features/reminders/reminders.dart';
 import 'l10n/app_localizations.dart';
@@ -26,9 +27,12 @@ class RelentlessApp extends ConsumerWidget {
       routerConfig: router,
       // The build label sits over everything, the lock screen too, so every
       // screenshot shows which build it's from (temporary, see BuildInfo).
-      // The simulated-AI strip does too, so no test screen passes for prod.
+      // The simulated-AI strip does too, so no test screen passes for prod,
+      // and the demo strip says a demo account is shared (FR-ACC-12).
       builder: (context, child) => BuildLabel(
-        child: SimulatedAiBanner(child: AppLockGate(child: child!)),
+        child: SimulatedAiBanner(
+          child: DemoBanner(child: AppLockGate(child: child!)),
+        ),
       ),
       localizationsDelegates: const [
         AppLocalizations.delegate,

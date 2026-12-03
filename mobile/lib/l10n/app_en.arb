@@ -335,6 +335,12 @@
   "browserSignInFailed": "That sign-in didn't work. Check your connection and try again.",
   "signInButton": "Sign in",
   "signInCreateAccount": "New here? Create an account",
+  "signInTryDemo": "Try a demo, no sign-in needed",
+  "demoTitle": "Try a demo",
+  "demoIntro": "Made-up people with months of data. Each is one account shared by everyone who opens it, so what you change stays.",
+  "demoNone": "There are no demos on this server.",
+  "demoUnavailable": "The demos couldn't load. Check your connection and try again.",
+  "demoBanner": "Demo account. A made-up person, shared by everyone who opens it.",
   "signInNeedsInvite": "Create an account with an invite code",
   "signInUsePassword": "Made your account before Google sign-in? Use your password",
   "signInPasswordIntro": "Only for accounts made before Google sign-in. Afterwards you'll link your Google account once.",
@@ -7572,5 +7578,219 @@
         "type": "int"
       }
     }
+  },
+  "moneyTitle": "Money",
+  "@moneyTitle": {
+    "description": "The Money screen and its settings (SPEC §4.25)."
+  },
+  "moneyMonth": "This money month",
+  "@moneyMonth": {
+    "description": "The Money screen: the hero card when its dates are unknown."
+  },
+  "moneyMonthDates": "Money month · {from} to {to}",
+  "@moneyMonthDates": {
+    "description": "The Money screen: the money month's dates (FR-MON-10).",
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "moneySpent": "spent",
+  "@moneySpent": {
+    "description": "The Money screen: after the month's spending, with no budget."
+  },
+  "moneySpentOf": "spent of {budget}",
+  "@moneySpentOf": {
+    "description": "The Money screen: after the month's spending, against the budget.",
+    "placeholders": {
+      "budget": {
+        "type": "String"
+      }
+    }
+  },
+  "moneyIn": "{amount} in",
+  "@moneyIn": {
+    "description": "The Money screen: the month's money in.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "moneyDaysLeft": "{days, plural, =1{1 day left} other{{days} days left}}",
+  "@moneyDaysLeft": {
+    "description": "The Money screen: days left in the money month.",
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "moneyNothingLoaded": "No account is loaded for this month yet, so nothing is judged.",
+  "@moneyNothingLoaded": {
+    "description": "The Money screen: no day of the month is covered by every account (FR-MON-09)."
+  },
+  "moneyJudgedToMissing": "Judged to {day}: {accounts} not loaded since.",
+  "@moneyJudgedToMissing": {
+    "description": "The Money screen: the month is judged only to the last day every account is covered for (FR-MON-09).",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      },
+      "accounts": {
+        "type": "String"
+      }
+    }
+  },
+  "moneyGoals": "Your money goals",
+  "@moneyGoals": {
+    "description": "The Money screen: section label."
+  },
+  "moneyToReview": "{count, plural, =1{1 record to review this month} other{{count} records to review this month}}",
+  "@moneyToReview": {
+    "description": "The Money screen: records whose category isn't confirmed yet.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "moneyByCategory": "Spending against your usual",
+  "@moneyByCategory": {
+    "description": "The Money screen: section label (FR-MON-12)."
+  },
+  "moneyByCategoryNote": "Bars show this month so far against your usual month, the median of your last six loaded months. Orange is ahead of the month's pace.",
+  "@moneyByCategoryNote": {
+    "description": "The Money screen: under spending by category."
+  },
+  "moneyByCategoryNoUsual": "Your usual month shows once a month before this one is loaded.",
+  "@moneyByCategoryNoUsual": {
+    "description": "The Money screen: under spending by category, before any earlier month is covered."
+  },
+  "moneyAccounts": "Accounts",
+  "@moneyAccounts": {
+    "description": "The Money screen: section label."
+  },
+  "moneyNoAccounts": "No accounts yet. Add one, then load a file from your bank or type records.",
+  "@moneyNoAccounts": {
+    "description": "The Money screen: no accounts."
+  },
+  "moneyTypedRecords": "Typed records",
+  "@moneyTypedRecords": {
+    "description": "The Money screen: an account kept by hand, such as cash."
+  },
+  "moneyNotLoaded": "Not loaded yet",
+  "@moneyNotLoaded": {
+    "description": "The Money screen: an account with no file loaded."
+  },
+  "moneyCoveredTo": "to {day}",
+  "@moneyCoveredTo": {
+    "description": "The Money screen: the last day an account is loaded for.",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "moneyRecords": "{days, plural, other{Records, last {days} days}}",
+  "@moneyRecords": {
+    "description": "The Money screen: section label for the records list.",
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "moneyNoRecords": "No records in these days.",
+  "@moneyNoRecords": {
+    "description": "The Money screen: an empty records list."
+  },
+  "moneyTransfer": "Transfer",
+  "@moneyTransfer": {
+    "description": "A record that moves your own money between accounts."
+  },
+  "moneyUncategorised": "No category",
+  "@moneyUncategorised": {
+    "description": "A record with no category yet."
+  },
+  "moneyPending": "pending",
+  "@moneyPending": {
+    "description": "A record the bank hasn't posted yet."
+  },
+  "moneyAddRecord": "Add a record",
+  "@moneyAddRecord": {
+    "description": "The Money screen: the action to type a record."
+  },
+  "moneyRecordAdded": "Record added. Undo is in the history.",
+  "@moneyRecordAdded": {
+    "description": "After a typed record is saved."
+  },
+  "moneyRecordTitle": "Add a record",
+  "@moneyRecordTitle": {
+    "description": "The typed record sheet: title (FR-MON-04)."
+  },
+  "moneyRecordAccount": "Account",
+  "@moneyRecordAccount": {
+    "description": "The typed record sheet: field."
+  },
+  "moneyRecordOut": "Money out",
+  "@moneyRecordOut": {
+    "description": "The typed record sheet: spending."
+  },
+  "moneyRecordIn": "Money in",
+  "@moneyRecordIn": {
+    "description": "The typed record sheet: income or a refund."
+  },
+  "moneyRecordAmount": "Amount",
+  "@moneyRecordAmount": {
+    "description": "The typed record sheet: field."
+  },
+  "moneyRecordDescription": "What it was",
+  "@moneyRecordDescription": {
+    "description": "The typed record sheet: field."
+  },
+  "moneyRecordDescriptionHint": "Such as the shop or payee",
+  "@moneyRecordDescriptionHint": {
+    "description": "The typed record sheet: hint."
+  },
+  "moneyRecordCategory": "Category",
+  "@moneyRecordCategory": {
+    "description": "The typed record sheet: field."
+  },
+  "moneyRecordCategoryAuto": "Let your rules choose",
+  "@moneyRecordCategoryAuto": {
+    "description": "The typed record sheet: no category, so rules and starter words place it (FR-MON-05)."
+  },
+  "moneyRecordDay": "Day",
+  "@moneyRecordDay": {
+    "description": "The typed record sheet: the day it happened."
+  },
+  "moneyRecordNeeds": "Choose an account, and give an amount and what it was.",
+  "@moneyRecordNeeds": {
+    "description": "The typed record sheet: something is missing."
+  },
+  "moneyRecordSave": "Save",
+  "@moneyRecordSave": {
+    "description": "The typed record sheet: save."
+  },
+  "moneySettingsSwitch": "Track money",
+  "@moneySettingsSwitch": {
+    "description": "Settings → Money: the switch (FR-MON-01)."
+  },
+  "moneySettingsOn": "On. Turning it off hides Money and keeps your records.",
+  "@moneySettingsOn": {
+    "description": "Settings → Money: on."
+  },
+  "moneySettingsOff": "Spending, budgets and saving goals, from files from your bank or records you type.",
+  "@moneySettingsOff": {
+    "description": "Settings → Money: off."
+  },
+  "moneyOpen": "Open Money",
+  "@moneyOpen": {
+    "description": "Settings → Money: open the Money screen."
   }
 }

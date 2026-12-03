@@ -24,6 +24,90 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/demo-profiles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The demo profiles
+         * @description Every demo profile the sign-in screen offers, in its order. Admins only (FR-ADM-14).
+         */
+        get: operations["getAdminDemoProfiles"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/demo-profiles/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete a demo profile
+         * @description Deletes the profile and its accounts, signing out everyone in it. Admins only (FR-ADM-14).
+         */
+        delete: operations["deleteAdminDemoProfile"];
+        options?: never;
+        head?: never;
+        /**
+         * Rename a demo profile
+         * @description Changes its name and line in the chooser. Admins only (FR-ADM-14).
+         */
+        patch: operations["describeAdminDemoProfile"];
+        trace?: never;
+    };
+    "/api/v1/admin/demo-profiles/{id}/copy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Save a demo profile as a new one
+         * @description Copies the profile as it is now, with everything changed in it, into a new profile with its own shared account. Reset puts the new one back to this copy. Admins only (FR-ADM-14).
+         */
+        post: operations["saveAdminDemoProfileAs"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/demo-profiles/{id}/reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reset a demo profile
+         * @description Puts the profile back as it was saved: a built-in one is built again from its made-up person, a copy goes back to how it was when saved. Anyone signed in to it stays signed in. Admins only (FR-ADM-14).
+         */
+        post: operations["resetAdminDemoProfile"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/engagement": {
         parameters: {
             query?: never;
@@ -361,6 +445,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/demo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The demo accounts to choose from
+         * @description Shared accounts of made-up people that anyone can open from the sign-in screen, with no password (FR-ACC-12). Empty, with enabled false, when the server offers none.
+         */
+        get: operations["getDemoProfiles"];
+        put?: never;
+        /**
+         * Sign in to a demo account
+         * @description Opens the chosen demo profile's shared account (FR-ACC-12). It's built the first time it's opened, and moved forward to today when it was last opened on an earlier day. 404 when there's no such profile, 429 after too many demo sign-ins from one address.
+         */
+        post: operations["signInToDemo"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/google": {
         parameters: {
             query?: never;
@@ -510,6 +618,26 @@ export interface paths {
          * @description Hands in the ticket that came back from the browser sign-in (D59). As with Google, only an existing account can sign in on the web: one with no Relentless account gets 403.
          */
         post: operations["webBrowserSignIn"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/web/demo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sign in to a demo account on the web
+         * @description Opens the chosen demo profile's shared account (FR-ACC-12), as the app's demo sign-in does. The refresh token is set as an HttpOnly cookie; the access token is in the body.
+         */
+        post: operations["webSignInToDemo"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3042,6 +3170,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/key/approvals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask to be approved from a device that's unlocked
+         * @description For a signed-in device that holds no copy of the key (FR-KEY-05). Gives a six-digit code that lasts 10 minutes. A new request replaces this device's old one.
+         */
+        post: operations["startKeyApproval"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/key/approvals/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Approve a new device by the code it shows
+         * @description The request must be unlocked (423 otherwise). 404 when no waiting device shows that code; five wrong codes void every waiting request.
+         */
+        post: operations["approveKeyApproval"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/key/approvals/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Collect this device's request
+         * @description Only the device that asked can collect it. Once approved, the sealed copy is given once.
+         */
+        get: operations["getKeyApproval"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/key/copies": {
         parameters: {
             query?: never;
@@ -5113,6 +5301,27 @@ export interface components {
             /** Format: date */
             day?: string;
         };
+        AdminDemoProfile: {
+            builtIn?: boolean;
+            /** Format: date-time */
+            createdAt?: string;
+            fedBy?: string | null;
+            /** Format: date-time */
+            fedUntil?: string | null;
+            /** Format: uuid */
+            id?: string;
+            name?: string;
+            opened?: boolean;
+            summary?: string;
+        };
+        AdminDemoProfileRequest: {
+            name: string;
+            summary?: string;
+        };
+        AdminDemoProfilesResponse: {
+            enabled?: boolean;
+            profiles?: components["schemas"]["AdminDemoProfile"][];
+        };
         AdminEngagementResponse: {
             clients?: components["schemas"]["AdminClientUse"][];
             /** Format: date */
@@ -5328,6 +5537,10 @@ export interface components {
             bodyMd: string;
             /** @enum {string} */
             mode: "APPEND" | "REPLACE";
+        };
+        /** @description The code a new device shows */
+        ApproveKeyRequest: {
+            code: string;
         };
         ApproveRequest: {
             activate?: boolean;
@@ -6502,6 +6715,21 @@ export interface components {
         Deletion: {
             externalId: string;
         };
+        DemoProfileOption: {
+            /** Format: uuid */
+            id?: string;
+            name?: string;
+            summary?: string;
+        };
+        DemoProfilesResponse: {
+            enabled?: boolean;
+            profiles?: components["schemas"]["DemoProfileOption"][];
+        };
+        DemoSignInRequest: {
+            /** Format: uuid */
+            profileId: string;
+            timezone: string;
+        };
         DeviceDailySummaries: {
             days?: components["schemas"]["DeviceDailySummary"][];
         };
@@ -7657,6 +7885,25 @@ export interface components {
             interviews?: components["schemas"]["InterviewSummary"][];
         };
         JsonNode: unknown;
+        /** @description The code to type on a device that's unlocked */
+        KeyApprovalStarted: {
+            /** @description Six digits */
+            code?: string;
+            /** Format: date-time */
+            expiresAt?: string;
+            /** Format: uuid */
+            id?: string;
+        };
+        /** @description A new device's request, as it collects it */
+        KeyApprovalView: {
+            /** @description Once approved: this device's copy, as its X-Relentless-Key header carries it, sealed to its public key (base64url). Given once. */
+            sealedCopy?: string | null;
+            /**
+             * @description Where a request to approve a device stands
+             * @enum {string}
+             */
+            status?: "WAITING" | "APPROVED" | "EXPIRED";
+        };
         /** @description One copy of the account's key (FR-KEY-03) */
         KeyCopyView: {
             /** Format: date-time */
@@ -8061,6 +8308,8 @@ export interface components {
             name?: string;
             /** Format: int64 */
             spentCents?: number;
+            /** Format: int64 */
+            usualCents?: number | null;
         };
         MoneyCategoryRequest: {
             archived?: boolean | null;
@@ -8576,6 +8825,8 @@ export interface components {
         ProfileResponse: {
             /** Format: date-time */
             createdAt?: string;
+            /** @description A shared demo account of made-up data (FR-ACC-12) */
+            demo?: boolean;
             /** Format: date */
             dob?: string | null;
             email?: string;
@@ -9494,6 +9745,13 @@ export interface components {
         StartInterviewRequest: {
             itemKey?: string;
         };
+        /** @description A new device asking to be approved (FR-KEY-05) */
+        StartKeyApprovalRequest: {
+            /** @description What this device will be listed as */
+            label: string;
+            /** @description This device's X25519 public key, 32 bytes, base64url */
+            publicKey: string;
+        };
         StartWorkoutRequest: {
             exerciseIds?: string[] | null;
             /** Format: uuid */
@@ -10137,6 +10395,12 @@ export interface components {
             timezone: string;
             verifier: string;
         };
+        WebDemoSignInRequest: {
+            /** Format: uuid */
+            profileId: string;
+            sharedComputer?: boolean;
+            timezone: string;
+        };
         WebSignInRequest: {
             idToken: string;
             sharedComputer?: boolean;
@@ -10304,6 +10568,120 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AdminAiUsageResponse"];
+                };
+            };
+        };
+    };
+    getAdminDemoProfiles: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminDemoProfilesResponse"];
+                };
+            };
+        };
+    };
+    deleteAdminDemoProfile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    describeAdminDemoProfile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminDemoProfileRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminDemoProfile"];
+                };
+            };
+        };
+    };
+    saveAdminDemoProfileAs: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminDemoProfileRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminDemoProfile"];
+                };
+            };
+        };
+    };
+    resetAdminDemoProfile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminDemoProfile"];
                 };
             };
         };
@@ -10758,6 +11136,50 @@ export interface operations {
             };
         };
     };
+    getDemoProfiles: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DemoProfilesResponse"];
+                };
+            };
+        };
+    };
+    signInToDemo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DemoSignInRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TokenResponse"];
+                };
+            };
+        };
+    };
     google: {
         parameters: {
             query?: never;
@@ -10947,6 +11369,33 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["WebBrowserSignInRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WebAccessToken"];
+                };
+            };
+        };
+    };
+    webSignInToDemo: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description web/<version> */
+                "X-Relentless-Client": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WebDemoSignInRequest"];
             };
         };
         responses: {
@@ -14943,6 +15392,74 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["KeyStatusResponse"];
+                };
+            };
+        };
+    };
+    startKeyApproval: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StartKeyApprovalRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KeyApprovalStarted"];
+                };
+            };
+        };
+    };
+    approveKeyApproval: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApproveKeyRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getKeyApproval: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KeyApprovalView"];
                 };
             };
         };

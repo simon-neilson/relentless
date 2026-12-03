@@ -79,6 +79,7 @@ app_user.apple_subject READABLE
 app_user.microsoft_subject READABLE
 app_user.apple_refresh_token READABLE
 app_user.member_no READABLE
+app_user.demo READABLE
 
 # audit_event
 audit_event.id READABLE
@@ -336,6 +337,30 @@ day.status READABLE
 day.closed_at READABLE
 day.created_at READABLE
 day.updated_at READABLE
+
+# demo_keyring (the one data key every demo account shares; demos hold only made-up people)
+demo_keyring.id READABLE
+demo_keyring.wrapped_key ENCRYPTED
+demo_keyring.wrapped_by READABLE
+demo_keyring.created_at READABLE
+
+# demo_profile (a made-up person's name and line in the chooser, and which accounts are theirs)
+demo_profile.id READABLE
+demo_profile.persona READABLE
+demo_profile.name READABLE
+demo_profile.summary READABLE
+demo_profile.position READABLE
+demo_profile.feed READABLE
+demo_profile.live_user_id READABLE
+demo_profile.live_fed_until READABLE
+demo_profile.live_origin READABLE
+demo_profile.baseline_user_id READABLE
+demo_profile.baseline_fed_until READABLE
+demo_profile.baseline_origin READABLE
+demo_profile.timezone READABLE
+demo_profile.deleted_at READABLE
+demo_profile.created_at READABLE
+demo_profile.updated_at READABLE
 
 # derived_target
 derived_target.id READABLE
@@ -684,6 +709,19 @@ invite.used_by READABLE
 invite.used_at READABLE
 invite.created_at READABLE
 invite.updated_at READABLE
+
+# key_approval
+key_approval.id READABLE
+key_approval.user_id READABLE
+key_approval.session_id READABLE
+key_approval.label READABLE
+key_approval.code_hash READABLE
+key_approval.public_key READABLE
+key_approval.sealed ENCRYPTED
+key_approval.wrong_codes READABLE
+key_approval.expires_at READABLE
+key_approval.created_at READABLE
+key_approval.updated_at READABLE
 
 # meal_template
 meal_template.id READABLE
