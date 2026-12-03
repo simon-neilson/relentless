@@ -1,8 +1,9 @@
 package app.relentless.bodyphoto;
 
+import app.relentless.ai.AiCall;
+import app.relentless.ai.AiGateway;
 import app.relentless.ai.AiSettingsService;
 import app.relentless.ai.BudgetGuard;
-import app.relentless.ai.ClaudeGateway;
 import app.relentless.ai.TaskSettings;
 import app.relentless.ai.usage.UsageLedger;
 import app.relentless.ai.usage.UsageRecord;
@@ -78,7 +79,7 @@ class BodyPhotoCheck {
             Say nothing about the body itself: not its size, shape, weight or attractiveness. Advice is \
             one short sentence the person can act on when retaking it. An empty list means it's fine.""";
 
-    private final ClaudeGateway gateway;
+    private final AiGateway gateway;
     private final AiSettingsService settings;
     private final ConsentService consents;
     private final ObjectProvider<BudgetGuard> budget;
@@ -88,7 +89,7 @@ class BodyPhotoCheck {
     private final JsonMapper json;
 
     BodyPhotoCheck(
-            ClaudeGateway gateway,
+            AiGateway gateway,
             AiSettingsService settings,
             ConsentService consents,
             ObjectProvider<BudgetGuard> budget,
@@ -146,7 +147,7 @@ class BodyPhotoCheck {
         Message reply;
         long started = System.nanoTime();
         try {
-            reply = gateway.create(params, Duration.ofSeconds(task.timeoutSeconds()));
+            reply = gateway.create(new AiCall(userId, task.task()), params, Duration.ofSeconds(task.timeoutSeconds()));
         } catch (AnthropicException | IllegalStateException e) {
             log.warn("Body photo check failed: {}", e.getClass().getSimpleName());
             return Optional.empty();

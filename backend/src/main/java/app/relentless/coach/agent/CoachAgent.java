@@ -1,5 +1,7 @@
 package app.relentless.coach.agent;
 
+import app.relentless.ai.AiCall;
+import app.relentless.ai.AiGateway;
 import app.relentless.coach.CoachTaskSettings;
 import app.relentless.coach.tools.CoachTool;
 import app.relentless.coach.tools.CoachToolbox;
@@ -65,13 +67,13 @@ public class CoachAgent {
 
     private static final Logger log = LoggerFactory.getLogger(CoachAgent.class);
 
-    private final ClaudeGateway gateway;
+    private final AiGateway gateway;
     private final UsageRecorder ledger;
     private final CoachToolbox toolbox;
     private final JsonMapper json;
     private final Clock clock;
 
-    CoachAgent(ClaudeGateway gateway, UsageRecorder ledger, CoachToolbox toolbox, JsonMapper json, Clock clock) {
+    CoachAgent(AiGateway gateway, UsageRecorder ledger, CoachToolbox toolbox, JsonMapper json, Clock clock) {
         this.gateway = gateway;
         this.ledger = ledger;
         this.toolbox = toolbox;
@@ -175,7 +177,8 @@ public class CoachAgent {
             java.util.function.Consumer<String> onText) {
         Instant started = clock.instant();
         try {
-            return gateway.send(params, left, onText);
+            return gateway.send(
+                    new AiCall(request.userId(), request.settings().task().key()), params, left, onText);
         } catch (AnthropicException e) {
             boolean outOfTime = !clock.instant().isBefore(deadline);
             log.warn(

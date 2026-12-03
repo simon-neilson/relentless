@@ -103,7 +103,7 @@ public class AgentLoop {
 
     static final String DECLINED = "I can't help with that one.";
 
-    private final ClaudeGateway claude;
+    private final AiGateway claude;
     private final ConversationStore store;
     private final PromptAssembler prompts;
     private final ToolRegistry tools;
@@ -124,7 +124,7 @@ public class AgentLoop {
     private final Clock clock;
 
     AgentLoop(
-            ClaudeGateway claude,
+            AiGateway claude,
             ConversationStore store,
             PromptAssembler prompts,
             ToolRegistry tools,
@@ -520,10 +520,10 @@ public class AgentLoop {
                 // fallback: a stream refused part-way carries the partial and a fallback block that the
                 // history would have to echo specially, while a plain call leaves the partial out.
                 if (models.get(model).serverFallback()) {
-                    response = claude.create(request, left);
+                    response = claude.create(new AiCall(userId, s.task()), request, left);
                 } else {
                     boolean[] any = {false};
-                    response = claude.stream(request, left, text -> {
+                    response = claude.stream(new AiCall(userId, s.task()), request, left, text -> {
                         any[0] = true;
                         sink.accept(AgentEvent.delta(text));
                     });
@@ -531,7 +531,12 @@ public class AgentLoop {
                 }
             } catch (AnthropicException e) {
                 log.warn("Claude call failed for conversation {} on {}: {}", conversation.id(), model, describe(e));
-                finish(userId, conversation.id(), FAILED, sink);
+                // The person's own AI says what failed and what to do, naming their provider (FR-OWN-05).
+                finish(
+                        userId,
+                        conversation.id(),
+                        e instanceof PersonalAiException own ? own.getMessage() : FAILED,
+                        sink);
                 return;
             }
             long latencyMs = (System.nanoTime() - started) / 1_000_000;

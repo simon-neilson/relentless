@@ -9,6 +9,11 @@ relentless:
       # Every MockMvc request comes from 127.0.0.1, so the per-address limit is covered by
       # FailedAttemptLimiterTest instead.
       max-failures-per-address: 10000
+  own-ai:
+    # The feature is on in tests, and a fake provider on this machine may be called over http
+    # (SPEC FR-OWN-07). Prod refuses to start with allow-local-addresses.
+    enabled: true
+    allow-local-addresses: true
   training:
     # Between batches that estimate nothing, so a paused coach stops the server's run quickly.
     burns-pause: PT0.1S
@@ -20,3 +25,5 @@ relentless:
       health-data: 1
       ai-processing: 1
       body-photos: 1
+      # Asked when a person connects their own AI (SPEC FR-OWN-08).
+      own-ai: 1

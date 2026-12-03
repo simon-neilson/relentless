@@ -1,8 +1,9 @@
 package app.relentless.training;
 
+import app.relentless.ai.AiCall;
+import app.relentless.ai.AiGateway;
 import app.relentless.ai.AiSettingsService;
 import app.relentless.ai.BudgetGuard;
-import app.relentless.ai.ClaudeGateway;
 import app.relentless.ai.ContextSource;
 import app.relentless.ai.TaskSettings;
 import app.relentless.ai.usage.UsageLedger;
@@ -121,7 +122,7 @@ public class SessionBurns {
     private final SettingsService userSettings;
     private final ContextSource context;
     private final ConsentService consents;
-    private final ClaudeGateway gateway;
+    private final AiGateway gateway;
     private final AiSettingsService settings;
     private final ObjectProvider<BudgetGuard> budget;
     private final UsageLedger ledger;
@@ -141,7 +142,7 @@ public class SessionBurns {
             SettingsService userSettings,
             ContextSource context,
             ConsentService consents,
-            ClaudeGateway gateway,
+            AiGateway gateway,
             AiSettingsService settings,
             ObjectProvider<BudgetGuard> budget,
             UsageLedger ledger,
@@ -284,7 +285,7 @@ public class SessionBurns {
         Message reply;
         long started = System.nanoTime();
         try {
-            reply = gateway.create(params, Duration.ofSeconds(task.timeoutSeconds()));
+            reply = gateway.create(new AiCall(userId, task.task()), params, Duration.ofSeconds(task.timeoutSeconds()));
         } catch (AnthropicException | IllegalStateException e) {
             log.warn("Session burn failed: {}", e.getClass().getSimpleName());
             return false;

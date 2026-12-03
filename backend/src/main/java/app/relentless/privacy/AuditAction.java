@@ -50,5 +50,9 @@ public enum AuditAction {
     /** The operator took the admin role away (FR-ADM-01). Written by the database command. */
     ADMIN_REVOKED,
     /** An admin opened a view of the admin console; the view's name, never its figures (FR-ADM-11). */
-    ADMIN_VIEWED
+    ADMIN_VIEWED,
+    /** A person connected their own AI, or changed its provider, key or models; never the key (FR-OWN-06). */
+    OWN_AI_CONNECTED,
+    /** A person disconnected their own AI, and its key was erased (FR-OWN-06). */
+    OWN_AI_DISCONNECTED
 }

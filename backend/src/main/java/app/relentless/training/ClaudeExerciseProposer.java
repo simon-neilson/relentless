@@ -1,8 +1,9 @@
 package app.relentless.training;
 
+import app.relentless.ai.AiCall;
+import app.relentless.ai.AiGateway;
 import app.relentless.ai.AiSettingsService;
 import app.relentless.ai.BudgetGuard;
-import app.relentless.ai.ClaudeGateway;
 import app.relentless.ai.TaskSettings;
 import app.relentless.ai.usage.UsageLedger;
 import app.relentless.ai.usage.UsageRecord;
@@ -61,7 +62,7 @@ class ClaudeExerciseProposer implements ExerciseProposer {
             - primaryMuscles and secondaryMuscles: keys from the list given, only those keys
             Keep each name exactly as given. When a name is unclear, choose OTHER and AS_SHOWN.""";
 
-    private final ClaudeGateway gateway;
+    private final AiGateway gateway;
     private final AiSettingsService settings;
     private final ObjectProvider<BudgetGuard> budget;
     private final UsageLedger ledger;
@@ -70,7 +71,7 @@ class ClaudeExerciseProposer implements ExerciseProposer {
     private final JsonMapper json;
 
     ClaudeExerciseProposer(
-            ClaudeGateway gateway,
+            AiGateway gateway,
             AiSettingsService settings,
             ObjectProvider<BudgetGuard> budget,
             UsageLedger ledger,
@@ -120,7 +121,7 @@ class ClaudeExerciseProposer implements ExerciseProposer {
         Message reply;
         long started = System.nanoTime();
         try {
-            reply = gateway.create(params, Duration.ofSeconds(task.timeoutSeconds()));
+            reply = gateway.create(new AiCall(userId, task.task()), params, Duration.ofSeconds(task.timeoutSeconds()));
         } catch (AnthropicException | IllegalStateException e) {
             log.warn("Exercise proposals failed: {}", e.getClass().getSimpleName());
             return List.of();

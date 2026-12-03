@@ -1,8 +1,9 @@
 package app.relentless.bodyphoto;
 
+import app.relentless.ai.AiCall;
+import app.relentless.ai.AiGateway;
 import app.relentless.ai.AiSettingsService;
 import app.relentless.ai.BudgetGuard;
-import app.relentless.ai.ClaudeGateway;
 import app.relentless.ai.TaskSettings;
 import app.relentless.ai.usage.UsageLedger;
 import app.relentless.ai.usage.UsageRecord;
@@ -129,7 +130,7 @@ class BodyPhotoAnalyst {
             about skin, marks or anything else in the image. Confidence must fall when the photos are \
             unclear, half turned, far apart in stance or light, or the change is small.""";
 
-    private final ClaudeGateway gateway;
+    private final AiGateway gateway;
     private final AiSettingsService settings;
     private final ConsentService consents;
     private final ObjectProvider<BudgetGuard> budget;
@@ -139,7 +140,7 @@ class BodyPhotoAnalyst {
     private final JsonMapper json;
 
     BodyPhotoAnalyst(
-            ClaudeGateway gateway,
+            AiGateway gateway,
             AiSettingsService settings,
             ConsentService consents,
             ObjectProvider<BudgetGuard> budget,
@@ -247,7 +248,7 @@ class BodyPhotoAnalyst {
         Message reply;
         long started = System.nanoTime();
         try {
-            reply = gateway.create(params, Duration.ofSeconds(task.timeoutSeconds()));
+            reply = gateway.create(new AiCall(userId, task.task()), params, Duration.ofSeconds(task.timeoutSeconds()));
         } catch (AnthropicException | IllegalStateException e) {
             log.warn("Body photo analysis failed: {}", e.getClass().getSimpleName());
             return Outcome.not(Status.FAILED);
