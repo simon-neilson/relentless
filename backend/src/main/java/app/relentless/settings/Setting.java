@@ -24,7 +24,10 @@ class Setting extends AbstractEntity {
      * settings lists the same keys.
      */
     static final Set<String> READABLE = Set.of(
-            "ai.monthlyBudgetAud", "sync.hrRawRetentionDays", "bodyPhotos.purgeAfterDays", "conversations.retentionMonths");
+            "ai.monthlyBudgetAud",
+            "sync.hrRawRetentionDays",
+            "bodyPhotos.purgeAfterDays",
+            "conversations.retentionMonths");
 
     @Column(nullable = false)
     private UUID userId;

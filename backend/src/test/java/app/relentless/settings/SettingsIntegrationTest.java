@@ -122,9 +122,7 @@ class SettingsIntegrationTest extends IntegrationTest {
         TestUser user = api.registerUser();
 
         JsonNode changed = api.body(api.patch(
-                "/api/v1/settings",
-                user.accessToken(),
-                Map.of("bmr.startKcal", 2345, "sync.hrRawRetentionDays", 9)));
+                "/api/v1/settings", user.accessToken(), Map.of("bmr.startKcal", 2345, "sync.hrRawRetentionDays", 9)));
 
         assertThat(setting(changed, "bmr.startKcal").get("value").intValue()).isEqualTo(2345);
         Map<String, Object> burn = ownerJdbc()
