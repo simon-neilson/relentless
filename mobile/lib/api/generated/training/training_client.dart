@@ -2,7 +2,8 @@
 
 import 'dart:convert' as convert;
 
-import 'package:dio/dio.dart' show Dio, Options, ResponseType, CancelToken;
+import 'package:dio/dio.dart'
+    show Dio, Options, ResponseType, CancelToken, FormData;
 
 import 'models/add_muscle_request.dart' as models show AddMuscleRequest;
 import 'models/add_workout_exercise_request.dart'
@@ -55,6 +56,9 @@ import 'models/muscle_groups_response.dart' as models show MuscleGroupsResponse;
 import 'models/muscle_report.dart' as models show MuscleReport;
 import 'models/next_session.dart' as models show NextSession;
 import 'models/plan_record.dart' as models show PlanRecord;
+import 'models/post_api_v1_training_history_workout_app_weight_unit.dart'
+    as models
+    show PostApiV1TrainingHistoryWorkoutAppWeightUnit;
 import 'models/refine_block_request.dart' as models show RefineBlockRequest;
 import 'models/remove_exercise_response.dart'
     as models
@@ -81,6 +85,9 @@ import 'models/update_workout_exercise_request.dart'
     as models
     show UpdateWorkoutExerciseRequest;
 import 'models/update_workout_request.dart' as models show UpdateWorkoutRequest;
+import 'models/workout_csv_import_result.dart'
+    as models
+    show WorkoutCsvImportResult;
 import 'models/workout_view.dart' as models show WorkoutView;
 import 'models/workouts_response.dart' as models show WorkoutsResponse;
 
@@ -1563,6 +1570,57 @@ class TrainingClient {
       cancelToken: cancelToken,
     );
     return models.HistoryImportResult.fromJson(
+      response.data as Map<String, Object?>,
+    );
+  }
+
+  /// Bring in sessions from another workout app's CSV export
+  ///
+  /// Reads the file's sessions, at the days and times they were done, and adds those that aren't here yet: one in Train that overlaps it or has most of its exercises, or one logged another way that day, is left out, so nothing counts twice. Exercises are matched to yours, then to the starter library, else added for you to review. With dryRun (the default), says what it would add and writes nothing. Up to 10 MB. Afterwards, ask for the coach's burn estimates with estimateSessionBurns.
+  Future<models.WorkoutCsvImportResult> postTrainingHistoryWorkoutApp({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "http://localhost", "description": "Generated server url"},
+      ],
+      "openapi.security": [
+        {"bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "bearer": {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    bool? dryRun,
+
+    /// The unit the file's weights are in, when its columns don't say
+    models.PostApiV1TrainingHistoryWorkoutAppWeightUnit? weightUnit,
+    FormData? body,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "POST",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "multipart/form-data",
+      headers: {
+        for (final entry
+            in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+      },
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/training/history/workout-app",
+      options: _options,
+      queryParameters: <String, Object?>{
+        if (dryRun != null) "dryRun": dryRun,
+        if (weightUnit != null) "weightUnit": weightUnit.toJson(),
+      },
+      data: body == null ? null : body,
+      cancelToken: cancelToken,
+    );
+    return models.WorkoutCsvImportResult.fromJson(
       response.data as Map<String, Object?>,
     );
   }

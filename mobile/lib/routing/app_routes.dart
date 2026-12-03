@@ -65,6 +65,9 @@ abstract final class AppRoutes {
   /// Your sessions, filtered by date (FR-TRN-25).
   static const trainSessions = '/training/sessions';
 
+  /// Bringing sessions in from another workout app's CSV export (FR-TRN-50).
+  static const trainImport = '/training/import';
+
   /// A finished session opened from Sessions, to view and fix it.
   static String trainSessionView(String id) => '/training/sessions/$id';
 

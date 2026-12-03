@@ -5052,6 +5052,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/training/history/workout-app": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Bring in sessions from another workout app's CSV export
+         * @description Reads the file's sessions, at the days and times they were done, and adds those that aren't here yet: one in Train that overlaps it or has most of its exercises, or one logged another way that day, is left out, so nothing counts twice. Exercises are matched to yours, then to the starter library, else added for you to review. With dryRun (the default), says what it would add and writes nothing. Up to 10 MB. Afterwards, ask for the coach's burn estimates with estimateSessionBurns.
+         */
+        post: operations["importWorkoutAppCsv"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/training/next": {
         parameters: {
             query?: never;
@@ -11156,6 +11176,45 @@ export interface components {
             suggestions?: components["schemas"]["WorkingSuggestion"][];
             /** Format: date-time */
             writtenAt?: string | null;
+        };
+        WorkoutCsvDuplicate: {
+            /** Format: date */
+            date?: string;
+            matched?: string | null;
+            name?: string;
+            /** @enum {string} */
+            reason?: "IN_TRAIN" | "LOGGED";
+        };
+        WorkoutCsvExercise: {
+            matched?: string | null;
+            name?: string;
+            /** Format: int32 */
+            sets?: number;
+            /** @enum {string} */
+            source?: "EXISTING" | "LIBRARY" | "NEW";
+        };
+        WorkoutCsvImportResult: {
+            /** Format: int32 */
+            burnsPending?: number;
+            dryRun?: boolean;
+            /** Format: int32 */
+            duplicateCount?: number;
+            duplicates?: components["schemas"]["WorkoutCsvDuplicate"][];
+            exercises?: components["schemas"]["WorkoutCsvExercise"][];
+            /** Format: date */
+            first?: string | null;
+            /** Format: date */
+            last?: string | null;
+            leftOut?: string[];
+            /** Format: int32 */
+            sessionsAdded?: number;
+            /** Format: int32 */
+            sessionsInFile?: number;
+            /** Format: int32 */
+            setsAdded?: number;
+            unitFromFile?: boolean;
+            /** @enum {string} */
+            weightUnit?: "KG" | "LB";
         };
         WorkoutItem: {
             /** Format: int32 */
@@ -18891,6 +18950,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HistoryImportResult"];
+                };
+            };
+        };
+    };
+    importWorkoutAppCsv: {
+        parameters: {
+            query?: {
+                dryRun?: boolean;
+                /** @description The unit the file's weights are in, when its columns don't say */
+                weightUnit?: "KG" | "LB" | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkoutCsvImportResult"];
                 };
             };
         };
