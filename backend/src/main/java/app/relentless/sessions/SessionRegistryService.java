@@ -187,8 +187,8 @@ public class SessionRegistryService {
         Map<String, List<String>> words = liveWords(userId);
         for (SessionCatalog.TypeSeed t : catalog.types()) {
             boolean taken = words.entrySet().stream()
-                    .anyMatch(o -> !o.getKey().equals(t.key())
-                            && o.getValue().stream().anyMatch(t.aliases()::contains));
+                    .anyMatch(o ->
+                            !o.getKey().equals(t.key()) && o.getValue().stream().anyMatch(t.aliases()::contains));
             if (taken) {
                 continue;
             }
@@ -211,8 +211,7 @@ public class SessionRegistryService {
             insert.setParameter("name", sealed.seal(userId, SessionColumns.TYPE_NAME, t.name()));
             insert.setParameter("icon", sealedOrNone(userId, SessionColumns.TYPE_ICON, t.icon()));
             insert.setParameter(
-                    "aliases",
-                    sealed.seal(userId, SessionColumns.TYPE_ALIASES, json.writeValueAsString(t.aliases())));
+                    "aliases", sealed.seal(userId, SessionColumns.TYPE_ALIASES, json.writeValueAsString(t.aliases())));
             insert.setParameter("records", String.join(",", t.setRecords()));
             insert.setParameter(
                     "totals", sealed.seal(userId, SessionColumns.TYPE_TOTALS, json.writeValueAsString(t.totals())));

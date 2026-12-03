@@ -17,8 +17,8 @@ import jakarta.persistence.Query;
 import java.security.SecureRandom;
 import java.text.Normalizer;
 import java.util.ArrayList;
-import java.util.HexFormat;
 import java.util.HashSet;
+import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -81,7 +81,8 @@ public class SessionRegistryWrites {
         insert.setParameter("id", id);
         insert.setParameter("user", userId);
         insert.setParameter("key", freeKey("session_category", "c_", userId));
-        insert.setParameter("name", seal(userId, SessionColumns.CATEGORY_NAME, in.name().strip()));
+        insert.setParameter(
+                "name", seal(userId, SessionColumns.CATEGORY_NAME, in.name().strip()));
         insert.setParameter("icon", seal(userId, SessionColumns.CATEGORY_ICON, text(in.icon())));
         insert.setParameter("description", seal(userId, SessionColumns.CATEGORY_DESCRIPTION, text(in.description())));
         insert.setParameter("burns", in.burnsEnergy());
@@ -90,7 +91,10 @@ public class SessionRegistryWrites {
         insert.setParameter("clinician", Boolean.TRUE.equals(in.clinicianPlans()));
         insert.setParameter(
                 "prompts",
-                seal(userId, SessionColumns.CATEGORY_PROMPTS, prompts(in.prompts() == null ? List.of() : in.prompts())));
+                seal(
+                        userId,
+                        SessionColumns.CATEGORY_PROMPTS,
+                        prompts(in.prompts() == null ? List.of() : in.prompts())));
         insert.executeUpdate();
         return id;
     }
@@ -140,7 +144,8 @@ public class SessionRegistryWrites {
         insert.setParameter("user", userId);
         insert.setParameter("category", categoryId);
         insert.setParameter("key", freeKey("session_type", "t_", userId));
-        insert.setParameter("name", seal(userId, SessionColumns.TYPE_NAME, in.name().strip()));
+        insert.setParameter(
+                "name", seal(userId, SessionColumns.TYPE_NAME, in.name().strip()));
         insert.setParameter("icon", sealedOrNone(userId, SessionColumns.TYPE_ICON, text(in.icon())));
         insert.setParameter("aliases", seal(userId, SessionColumns.TYPE_ALIASES, json.writeValueAsString(aliases)));
         insert.setParameter("records", String.join(",", records(in.setRecords())));
@@ -180,7 +185,10 @@ public class SessionRegistryWrites {
         if (in.aliases() != null) {
             set.put(
                     "aliases",
-                    seal(userId, SessionColumns.TYPE_ALIASES, json.writeValueAsString(aliases(userId, id, in.aliases()))));
+                    seal(
+                            userId,
+                            SessionColumns.TYPE_ALIASES,
+                            json.writeValueAsString(aliases(userId, id, in.aliases()))));
         }
         if (in.setRecords() != null) {
             put(set, "set_records", records(in.setRecords()).toArray(String[]::new));
@@ -334,7 +342,9 @@ public class SessionRegistryWrites {
         if (name == null || name.isBlank() || name.strip().length() > 60) {
             throw invalid("A session category needs a name of up to 60 characters.");
         }
-        if (text(icon).length() > 40 || text(description).length() > 500 || text(coachBrief).length() > 1000) {
+        if (text(icon).length() > 40
+                || text(description).length() > 500
+                || text(coachBrief).length() > 1000) {
             throw invalid("An icon is up to 40 characters, a description 500 and how the coach treats it 1,000.");
         }
     }

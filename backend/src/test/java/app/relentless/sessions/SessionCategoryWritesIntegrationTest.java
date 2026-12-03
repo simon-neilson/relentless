@@ -88,8 +88,9 @@ class SessionCategoryWritesIntegrationTest extends IntegrationTest {
         assertThat(ink.get("burnsEnergy").booleanValue()).isFalse();
         assertThat(ink.get("ownSwitches").booleanValue()).isFalse();
         // Its metrics are named for its keys.
-        assertThat(ink.get("metrics").toString()).contains("sessions." + quill.get("key").stringValue() + "."
-                + ink.get("key").stringValue() + ".count");
+        assertThat(ink.get("metrics").toString())
+                .contains("sessions." + quill.get("key").stringValue() + "."
+                        + ink.get("key").stringValue() + ".count");
 
         // Another type can't take one of its words.
         assertThat(api.post(
@@ -117,16 +118,12 @@ class SessionCategoryWritesIntegrationTest extends IntegrationTest {
         assertThat(ink.get("burnsEnergy").booleanValue()).isTrue();
         assertThat(ink.get("ownSwitches").booleanValue()).isTrue();
         all = patch(user, CATEGORIES + "/types/" + typeId, Map.of("followCategory", true));
-        assertThat(type(category(all, categoryId), typeId)
-                        .get("burnsEnergy")
-                        .booleanValue())
+        assertThat(type(category(all, categoryId), typeId).get("burnsEnergy").booleanValue())
                 .isFalse();
 
         // Archived, it stays listed with its history, and its word is free for another type.
         all = patch(user, CATEGORIES + "/types/" + typeId, Map.of("archived", true));
-        assertThat(type(category(all, categoryId), typeId)
-                        .get("archived")
-                        .booleanValue())
+        assertThat(type(category(all, categoryId), typeId).get("archived").booleanValue())
                 .isTrue();
         post(user, CATEGORIES + "/" + categoryId + "/types", Map.of("name", "Blotting", "aliases", List.of("nibwork")));
 
@@ -239,7 +236,8 @@ class SessionCategoryWritesIntegrationTest extends IntegrationTest {
                 .hasStatus(HttpStatus.CONFLICT);
 
         // A rejected one saves nothing.
-        JsonNode another = tools.proposeType(user.id(), json.readTree("""
+        JsonNode another =
+                tools.proposeType(user.id(), json.readTree("""
                         {"categoryKey": "%s", "newCategory": null,
                          "type": {"name": "Glass polishing", "icon": null, "aliases": [], "setRecords": ["done"],
                                   "totals": [], "headlineTotal": null, "better": "NEITHER"},
@@ -252,7 +250,8 @@ class SessionCategoryWritesIntegrationTest extends IntegrationTest {
         assertThat(typeCount(user)).isEqualTo(types + 1);
 
         // A type they already have isn't proposed again; a session is logged with it instead.
-        assertThatThrownBy(() -> tools.proposeType(user.id(), json.readTree("""
+        assertThatThrownBy(() -> tools.proposeType(
+                        user.id(), json.readTree("""
                                 {"categoryKey": "%s", "newCategory": null,
                                  "type": {"name": "Wick trimming", "icon": null, "aliases": [], "setRecords": [],
                                           "totals": [], "headlineTotal": null, "better": "NEITHER"},
@@ -272,11 +271,13 @@ class SessionCategoryWritesIntegrationTest extends IntegrationTest {
                 .isTrue();
         // Never ahead of time: a planned session isn't logged.
         assertThatThrownBy(() -> tools.logSession(
-                        user.id(), json.readTree("""
+                        user.id(),
+                        json.readTree("""
                                 {"typeKey": "%s",
                                  "session": {"date": "%s", "time": null, "minutes": 10, "distanceKm": null},
                                  "description": null, "activeKcal": null}
-                                """.formatted(wickKey, LocalDate.now().plusDays(1))), LocalDate.now()))
+                                """.formatted(wickKey, LocalDate.now().plusDays(1))),
+                        LocalDate.now()))
                 .isInstanceOf(ErrorResponseException.class);
     }
 
@@ -292,7 +293,8 @@ class SessionCategoryWritesIntegrationTest extends IntegrationTest {
                 Map.of("name", "Raft tying", "setRecords", List.of("count")));
         String typeId =
                 type(category(all, "Driftcraft"), "Raft tying").get("id").stringValue();
-        String raftKey = type(category(all, "Driftcraft"), "Raft tying").get("key").stringValue();
+        String raftKey =
+                type(category(all, "Driftcraft"), "Raft tying").get("key").stringValue();
         LocalDate day = LocalDate.now().minusDays(2);
 
         // Picked in Log: a word no type has, but the type picked.
@@ -484,7 +486,10 @@ class SessionCategoryWritesIntegrationTest extends IntegrationTest {
                              "value": %s, "date": "%s"}]}
                 """;
         String id = tools.proposePage(
-                        user.id(), json.readTree(figure.formatted(wickKey, 12, day)), SessionProposals.Source.ASSISTANT, day)
+                        user.id(),
+                        json.readTree(figure.formatted(wickKey, 12, day)),
+                        SessionProposals.Source.ASSISTANT,
+                        day)
                 .get("proposalId")
                 .stringValue();
 
@@ -518,7 +523,10 @@ class SessionCategoryWritesIntegrationTest extends IntegrationTest {
 
         // Read again the same day, the new figure replaces the old one.
         String again = tools.proposePage(
-                        user.id(), json.readTree(figure.formatted(wickKey, 15, day)), SessionProposals.Source.ASSISTANT, day)
+                        user.id(),
+                        json.readTree(figure.formatted(wickKey, 15, day)),
+                        SessionProposals.Source.ASSISTANT,
+                        day)
                 .get("proposalId")
                 .stringValue();
         api.post(CATEGORIES + "/proposals/" + again + "/accept", user.accessToken(), Map.of());
@@ -577,14 +585,16 @@ class SessionCategoryWritesIntegrationTest extends IntegrationTest {
         for (Object stored : ownerJdbc().queryForMap(query, user.id()).values()) {
             byte[] bytes = (byte[]) stored;
             assertThat(bytes[0]).as("encrypted").isEqualTo((byte) 1);
-            assertThat(new String(bytes, java.nio.charset.StandardCharsets.ISO_8859_1)).doesNotContain(hidden);
+            assertThat(new String(bytes, java.nio.charset.StandardCharsets.ISO_8859_1))
+                    .doesNotContain(hidden);
         }
     }
 
     /** The first category with this id or name: a person's own has a random key. */
     private static JsonNode category(JsonNode all, String idOrName) {
         for (JsonNode c : all.get("categories")) {
-            if (c.get("id").stringValue().equals(idOrName) || c.get("name").stringValue().equals(idOrName)) {
+            if (c.get("id").stringValue().equals(idOrName)
+                    || c.get("name").stringValue().equals(idOrName)) {
                 return c;
             }
         }
@@ -594,7 +604,8 @@ class SessionCategoryWritesIntegrationTest extends IntegrationTest {
     /** The type with this id or name. */
     private static JsonNode type(JsonNode category, String idOrName) {
         for (JsonNode t : category.get("types")) {
-            if (t.get("id").stringValue().equals(idOrName) || t.get("name").stringValue().equals(idOrName)) {
+            if (t.get("id").stringValue().equals(idOrName)
+                    || t.get("name").stringValue().equals(idOrName)) {
                 return t;
             }
         }

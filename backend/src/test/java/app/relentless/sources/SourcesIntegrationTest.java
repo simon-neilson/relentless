@@ -210,10 +210,12 @@ class SourcesIntegrationTest extends IntegrationTest {
 
     /** The start of a type's metrics' names: its category's key and its own, which are random. */
     private String metricOf(TestUser user, UUID typeId) {
-        for (JsonNode c : api.body(api.get("/api/v1/session-categories", user.accessToken())).get("categories")) {
+        for (JsonNode c : api.body(api.get("/api/v1/session-categories", user.accessToken()))
+                .get("categories")) {
             for (JsonNode t : c.get("types")) {
                 if (t.get("id").stringValue().equals(typeId.toString())) {
-                    return "sessions." + c.get("key").stringValue() + "." + t.get("key").stringValue();
+                    return "sessions." + c.get("key").stringValue() + "."
+                            + t.get("key").stringValue();
                 }
             }
         }

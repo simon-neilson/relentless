@@ -443,7 +443,10 @@ public class SessionProposals {
             if (total.from() != SessionCatalog.Source.RECORDED) {
                 throw Problems.conflict("That total has changed since. Reject this one.");
             }
-            if (t.value() == null || t.value().signum() < 0 || total.unit().isBlank() || total.unit().length() > 20) {
+            if (t.value() == null
+                    || t.value().signum() < 0
+                    || total.unit().isBlank()
+                    || total.unit().length() > 20) {
                 throw invalid("A total's value is zero or more, in a unit of up to 20 characters.");
             }
             saveTotal(userId, type.id(), t.date(), total, t.value());
@@ -457,7 +460,8 @@ public class SessionProposals {
      */
     private void saveTotal(UUID userId, UUID typeId, LocalDate day, Total total, BigDecimal value) {
         entityManager
-                .createNativeQuery("select id from {h-schema}session_type where id = :type and user_id = :user for update")
+                .createNativeQuery(
+                        "select id from {h-schema}session_type where id = :type and user_id = :user for update")
                 .setParameter("type", typeId)
                 .setParameter("user", userId)
                 .getResultList();
