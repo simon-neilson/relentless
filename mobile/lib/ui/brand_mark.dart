@@ -4,10 +4,9 @@ import 'package:flutter/widgets.dart';
 
 import '../theme/tokens.g.dart';
 import 'brand_geometry.dart';
-import 'gradient_text.dart';
 
 /// The Relentless mark: a monoline R, lit by the brand gradient from blue at
-/// the baseline to white at the top.
+/// the baseline to white at the top, and its full stop in `accent.blue`.
 ///
 /// It sits inside [BrandRing] on the splash, and the two together are the app
 /// icon (DESIGN.md §9). The shape comes from [BrandGeometry], which the icon
@@ -62,7 +61,13 @@ class _MarkPainter extends CustomPainter {
       ..lineTo(stem * unit, waist * unit)
       ..moveTo(BrandGeometry.markLegStartX * unit, waist * unit)
       ..lineTo(BrandGeometry.markLegEndX * unit, bottom * unit);
-    canvas.drawPath(path, paint);
+    canvas
+      ..drawPath(path, paint)
+      ..drawCircle(
+        const Offset(BrandGeometry.markStopX, BrandGeometry.markStopY) * unit,
+        BrandGeometry.markStopRadius * unit,
+        Paint()..color = TokenColors.accentBlue,
+      );
   }
 
   @override
@@ -145,20 +150,70 @@ class BrandRingPainter extends CustomPainter {
       oldDelegate.strokeWidth != strokeWidth;
 }
 
-/// RELENTLESS in Space Grotesk capitals, filled with the brand gradient.
+/// RELENTLESS. in Space Grotesk capitals, filled with the brand gradient from
+/// blue to white, and closed by a full stop in `accent.blue` (DESIGN.md §2).
+///
+/// The stop is a drawn dot rather than the font's full stop, so its size and
+/// colour are the brand's in every font and at every size.
 class Wordmark extends StatelessWidget {
-  const Wordmark({super.key});
+  const Wordmark({super.key, this.style = TokenText.wordmark});
+
+  /// The wordmark's text style. Its size sets the stop's size and gap.
+  final TextStyle style;
 
   @override
   Widget build(BuildContext context) {
     const name = 'Relentless';
-    // Letter spacing also follows the last letter. Matching it on the left
-    // keeps the word optically centred.
-    return Padding(
-      padding: EdgeInsets.only(left: TokenText.wordmark.letterSpacing ?? 0),
-      child: GradientText(
-        TokenText.wordmarkUppercase ? name.toUpperCase() : name,
-        style: TokenText.wordmark,
+    final word = TokenText.wordmarkUppercase ? name.toUpperCase() : name;
+    final size = style.fontSize ?? TokenText.wordmark.fontSize!;
+    final stop = BrandGeometry.wordmarkStopSize * size;
+    return Semantics(
+      label: name,
+      excludeSemantics: true,
+      // Both parts sit on the alphabetic baseline: the word by its own, and
+      // the stop, which has none, by its bottom edge.
+      child: Text.rich(
+        TextSpan(
+          children: [
+            WidgetSpan(
+              alignment: PlaceholderAlignment.baseline,
+              baseline: TextBaseline.alphabetic,
+              child: ShaderMask(
+                blendMode: BlendMode.srcIn,
+                shaderCallback: TokenGradients.brand.createShader,
+                child: Text.rich(
+                  TextSpan(
+                    style: style,
+                    children: [
+                      TextSpan(text: word.substring(0, word.length - 1)),
+                      // Tracking follows every letter, the last one too. The
+                      // last letter's is the gap before the stop instead.
+                      TextSpan(
+                        text: word.substring(word.length - 1),
+                        style: TextStyle(
+                          letterSpacing: BrandGeometry.wordmarkStopGap * size,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            WidgetSpan(
+              alignment: PlaceholderAlignment.baseline,
+              baseline: TextBaseline.alphabetic,
+              child: SizedBox.square(
+                dimension: stop,
+                child: const DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: TokenColors.accentBlue,
+                    shape: BoxShape.circle,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
