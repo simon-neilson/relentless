@@ -186,6 +186,16 @@ export function TrendChart({ series, from, to, pinned, onPin }: Props) {
                     {compact(tick)}
                   </text>
                 ))}
+                {s.normal && (
+                  <rect
+                    className={styles.normal}
+                    data-testid={`normal-${s.metric}`}
+                    x={0}
+                    width={inner.width}
+                    y={y(s.normal.high)}
+                    height={Math.max(1, y(s.normal.low) - y(s.normal.high))}
+                  />
+                )}
                 {s.previous && <Lines points={s.previous} x={xOf} y={y} dash={slot.dash} faint />}
                 <Lines points={s.points} x={xOf} y={y} dash={slot.dash} />
               </g>

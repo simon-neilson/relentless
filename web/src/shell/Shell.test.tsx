@@ -20,11 +20,16 @@ const item = (key: string, name: string) => ({
 let server: FakeApi | undefined;
 afterEach(() => server?.restore());
 
-async function renderShell(categories: ReturnType<typeof item>[], at: string) {
+async function renderShell(
+  categories: ReturnType<typeof item>[],
+  at: string,
+  more: Parameters<typeof signedInApi>[0] = {},
+) {
   server = await signedInApi({
     'GET /api/v1/me': () => ({ email: 'someone@example.test' }),
     'GET /api/v1/me/access': () => ({ admin: false }),
     'GET /api/v1/session-categories/menu': () => ({ categories, arranged: true }),
+    ...more,
   });
   const router = createMemoryRouter(
     [{ path: '/', element: <Shell />, children: [{ path: '*', element: <h1>Screen</h1> }] }],
@@ -86,5 +91,34 @@ describe('your session categories in the navigation (FR-TRN-46)', () => {
     expect(usesBlocks(category(['WEIGHT', 'REPS']))).toBe(true);
     expect(usesBlocks(category(['TIME']))).toBe(false);
     expect(usesBlocks(undefined)).toBe(true);
+  });
+});
+
+describe('the Goals layout at desk width (FR-WEB-14)', () => {
+  const layout = {
+    'GET /api/v1/settings': () => ({
+      version: 11,
+      settings: [{ key: 'ui.goalsLayout', value: true, defaultValue: false, overridden: true }],
+    }),
+    'GET /api/v1/goals': () => ({
+      date: '2026-06-15',
+      goals: [{ id: 'goal-a', name: 'Lighter by spring', status: 'ON_TRACK' }],
+    }),
+  };
+
+  it('puts Add at the top, and each goal and Everything else under Goals', async () => {
+    const nav = await renderShell([item('kitecraft', 'Kitecraft')], '/', layout);
+
+    const goal = await within(nav).findByRole('link', { name: 'Lighter by spring' });
+    expect(goal).toHaveAttribute('href', '/goals/goal-a');
+    expect(within(nav).getByRole('button', { name: /Add/ })).toBeInTheDocument();
+    expect(within(nav).getByRole('link', { name: 'Everything else' })).toHaveAttribute('href', '/trends');
+    expect(within(nav).queryByRole('button', { name: 'Log' })).toBeNull();
+    expect(within(nav).queryByRole('link', { name: 'Trends' })).toBeNull();
+    const names = within(nav)
+      .getAllByRole('listitem')
+      .map((li) => li.textContent);
+    expect(names.indexOf('Kitecraft')).toBeGreaterThan(names.indexOf('Everything else'));
+    expect(names.indexOf('Coach')).toBeGreaterThan(names.indexOf('Kitecraft'));
   });
 });

@@ -133,3 +133,23 @@ describe('catalog', () => {
     expect(workingFigure('sleep.duration')).toBeNull();
   });
 });
+
+describe('your normal on a chart (FR-TRD-13)', () => {
+  it('widens the scale to take in the band', async () => {
+    const points = [
+      { date: new Date(2026, 5, 1), iso: '2026-06-01', value: 10, trend: null },
+      { date: new Date(2026, 5, 2), iso: '2026-06-02', value: 12, trend: null },
+    ];
+    const [low, high] = extentOf({
+      metric: 'm',
+      label: 'M',
+      unit: null,
+      slot: 0,
+      points,
+      normal: { low: 4, high: 20 },
+    });
+
+    expect(low).toBeLessThanOrEqual(4);
+    expect(high).toBeGreaterThanOrEqual(20);
+  });
+});
