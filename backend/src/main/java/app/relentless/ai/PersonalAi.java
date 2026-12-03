@@ -47,4 +47,9 @@ public interface PersonalAi {
 
     /** Whether the person has their own AI connected, so Relentless's budget doesn't stop them (FR-OWN-09). */
     boolean connected(java.util.UUID userId);
+
+    /** A provider's name for people, such as "OpenAI", from its id; the id when it isn't known. */
+    default String providerLabel(String providerId) {
+        return providerId;
+    }
 }
