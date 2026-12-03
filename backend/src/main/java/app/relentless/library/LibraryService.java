@@ -502,13 +502,18 @@ public class LibraryService {
     /**
      * Foods logged at least three times in the last 60 days that aren't in the library, and foods
      * logged together on several days that aren't a meal template, offered for saving (FR-FOOD-05).
+     * Only entries the user logged count: imported totals and backfilled estimates are not foods.
      */
     @Transactional
     public LibraryApi.SuggestionsResponse suggestions(UUID userId) {
         rowLevelSecurity.bindUser(userId);
         LocalDate today = entries.currentDay(userId);
         List<EntriesApi.Entry> food =
-                entries.entriesBound(userId, today.minusDays(SUGGEST_DAYS), today, Set.of(EntryKind.FOOD), false);
+                entries
+                        .entriesBound(userId, today.minusDays(SUGGEST_DAYS), today, Set.of(EntryKind.FOOD), false)
+                        .stream()
+                        .filter(e -> e.source().isLoggedByUser())
+                        .toList();
         Set<String> known = new HashSet<>();
         foods.listed(userId).forEach(f -> {
             known.add(Library.normalise(f.getName()));
