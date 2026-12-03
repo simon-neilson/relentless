@@ -230,6 +230,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/ai/own/attempts/{attemptId}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancel connecting your own AI while its check runs
+         * @description The attempt with this id won't save, however its check ends. 409 when it has already saved, so the app shows the connection and the person can disconnect it.
+         */
+        post: operations["cancelOwnAiAttempt"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/ai/own/check": {
         parameters: {
             query?: never;
@@ -8716,6 +8736,8 @@ export interface components {
         };
         OwnAiConnectRequest: {
             apiKey?: string | null;
+            /** Format: uuid */
+            attemptId?: string | null;
             baseUrl?: string | null;
             /** Format: int32 */
             consentVersion: number;
@@ -10898,6 +10920,26 @@ export interface operations {
             query?: never;
             header?: never;
             path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    cancelOwnAiAttempt: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                attemptId: string;
+            };
             cookie?: never;
         };
         requestBody?: never;

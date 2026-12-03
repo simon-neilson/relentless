@@ -30,6 +30,25 @@ export function useConnectOwnAi() {
   });
 }
 
+/**
+ * Stops an attempt to connect while its check runs, so it never saves (FR-OWN-03). 'saved' when the
+ * check had already passed and saved the connection first.
+ */
+export function useCancelOwnAiAttempt() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: async (attemptId: string): Promise<'cancelled' | 'saved'> => {
+      const result = await api.POST('/api/v1/ai/own/attempts/{attemptId}/cancel', {
+        params: { path: { attemptId } },
+      });
+      if (result.response.status === 409) return 'saved';
+      if (!result.response.ok) throw new Error(`The server answered ${result.response.status}`);
+      return 'cancelled';
+    },
+    onSettled: () => client.invalidateQueries({ queryKey: ownAiKey }),
+  });
+}
+
 export function useRecheckOwnAi() {
   const client = useQueryClient();
   return useMutation({

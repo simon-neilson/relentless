@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:dio/dio.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -180,6 +182,60 @@ void main() {
     final partly = find.textContaining('Partly on Made-up AI');
     await tester.scrollUntilVisible(partly, 200, scrollable: _list);
     expect(partly, findsOneWidget);
+  });
+
+  testWidgets('Cancel stops the check and leaves with nothing saved', (
+    tester,
+  ) async {
+    tester.usePhoneScreen();
+    final backend = _backend();
+    final answer = Completer<ResponseBody>();
+    backend.slowHandlers['PUT /api/v1/ai/own'] = (_) => answer.future;
+    final cancelled = <String>[];
+    backend.prefixHandlers['POST /api/v1/ai/own/attempts/'] = (request) {
+      cancelled.add(request.options.path);
+      return ResponseBody.fromString('', 204);
+    };
+    await _openOwnAi(tester, backend);
+
+    await tester.tap(find.byKey(const ValueKey('ownAi.provider.made-up')));
+    await tester.settle();
+    final key = find.byKey(const ValueKey('ownAi.key'));
+    await tester.scrollUntilVisible(key, 200, scrollable: _list);
+    await tester.enterText(key, 'made-up-key-wxyz');
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.settle();
+    final agree = find.byKey(const ValueKey('ownAi.agree'));
+    await tester.scrollUntilVisible(agree, 200, scrollable: _list);
+    await tester.ensureVisible(agree);
+    await tester.pump();
+    await tester.tap(agree);
+    await tester.settle();
+    final connect = find.text('Test and connect');
+    await tester.scrollUntilVisible(connect, 200, scrollable: _list);
+    await tester.ensureVisible(connect);
+    await tester.pump();
+    await tester.tap(connect);
+    await tester.pump();
+
+    // The check is running: Cancel still works, and stops this attempt.
+    final cancel = find.byKey(const ValueKey('ownAi.cancel'));
+    await tester.scrollUntilVisible(cancel, 200, scrollable: _list);
+    await tester.ensureVisible(cancel);
+    await tester.pump();
+    await tester.tap(cancel);
+    await tester.settle();
+    final put = backend.requests.where((r) => r.key == 'PUT /api/v1/ai/own');
+    final attemptId =
+        (put.single.body! as Map<String, Object?>)['attemptId']! as String;
+    expect(cancelled, ['/api/v1/ai/own/attempts/$attemptId/cancel']);
+    // Back in Settings, and the check's late answer changes nothing.
+    expect(find.byType(OwnAiScreen), findsNothing);
+    answer.complete(
+      FakeBackend.json(409, {'detail': 'Cancelled. Nothing was saved.'}),
+    );
+    await tester.settle();
+    expect(find.byType(OwnAiScreen), findsNothing);
   });
 
   testWidgets('disconnecting asks first, then Relentless runs the coach', (

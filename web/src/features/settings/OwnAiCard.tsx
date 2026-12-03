@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
 import { Check, RefreshCw, X } from 'lucide-react';
 import { Button } from '../../ui/Button';
 import { ConfirmDialog } from '../../ui/ConfirmDialog';
@@ -12,6 +12,7 @@ import {
   TIERS,
   failureWords,
   listModels,
+  useCancelOwnAiAttempt,
   useConnectOwnAi,
   useDisconnectOwnAi,
   useOwnAi,
@@ -33,6 +34,9 @@ import styles from './Settings.module.css';
 export function OwnAiCard() {
   const status = useOwnAi();
   const [changing, setChanging] = useState(false);
+  // Remounting the form clears it when a first connect is cancelled.
+  const [formKey, setFormKey] = useState(0);
+  const [notice, setNotice] = useState<string | null>(null);
   const s = status.data;
   if (!s?.enabled) return null;
   const connection = s.connection ?? null;
@@ -52,13 +56,37 @@ export function OwnAiCard() {
         </div>
         {connection && !changing && <StatusChip tone="good">Connected</StatusChip>}
       </header>
+      {notice && (
+        <p className="caption" role="status">
+          {notice}
+        </p>
+      )}
       {connection && !changing ? (
-        <Connected status={s} connection={connection} onChange={() => setChanging(true)} />
+        <Connected
+          status={s}
+          connection={connection}
+          onChange={() => {
+            setNotice(null);
+            setChanging(true);
+          }}
+        />
       ) : (
         <ConnectForm
+          key={formKey}
           status={s}
           onDone={() => setChanging(false)}
-          onCancel={connection ? () => setChanging(false) : undefined}
+          // Nothing is saved: back to the saved connection, or an empty form.
+          onCancel={() => {
+            setNotice(null);
+            if (connection) setChanging(false);
+            else setFormKey((k) => k + 1);
+          }}
+          onCancelTooLate={() => {
+            setChanging(false);
+            setNotice(
+              'It had already connected before you cancelled. Disconnect it below if you don’t want it.',
+            );
+          }}
         />
       )}
     </GlassCard>
@@ -217,15 +245,20 @@ function ConnectForm({
   status,
   onDone,
   onCancel,
+  onCancelTooLate,
 }: {
   status: OwnAiStatus;
   onDone: () => void;
-  onCancel?: () => void;
+  onCancel: () => void;
+  onCancelTooLate: () => void;
 }) {
   const [draft, setDraft] = useState(() => draftOf(status));
   const [listed, setListed] = useState<string[] | null>(null);
   const [listProblem, setListProblem] = useState<string | null>(null);
   const connect = useConnectOwnAi();
+  const cancelAttempt = useCancelOwnAiAttempt();
+  // The attempt running, so Cancel can stop it while its check runs.
+  const attempt = useRef<string | null>(null);
   const providers = status.providers ?? [];
   const provider: OwnAiProvider | undefined = providers.find((p) => p.id === draft.provider);
   const saved = status.connection ?? null;
@@ -274,6 +307,8 @@ function ConnectForm({
   const submit = (event: FormEvent) => {
     event.preventDefault();
     if (!ready || !provider) return;
+    const attemptId = crypto.randomUUID();
+    attempt.current = attemptId;
     connect.mutate(
       {
         provider: draft.provider,
@@ -286,9 +321,30 @@ function ConnectForm({
         },
         whenUnable: draft.whenUnable,
         consentVersion: status.consentVersion ?? 1,
+        attemptId,
       },
-      { onSuccess: onDone },
+      {
+        onSuccess: () => {
+          if (attempt.current === attemptId) onDone();
+        },
+        onSettled: () => {
+          if (attempt.current === attemptId) attempt.current = null;
+        },
+      },
     );
+  };
+
+  const cancel = () => {
+    const running = attempt.current;
+    if (!running) {
+      onCancel();
+      return;
+    }
+    attempt.current = null;
+    connect.reset();
+    cancelAttempt.mutate(running, {
+      onSuccess: (ended) => (ended === 'saved' ? onCancelTooLate() : onCancel()),
+    });
   };
 
   return (
@@ -466,11 +522,9 @@ function ConnectForm({
         </>
       )}
       <div className={styles.formActions}>
-        {onCancel && (
-          <Button type="button" variant="ghost" disabled={connect.isPending} onClick={onCancel}>
-            Cancel
-          </Button>
-        )}
+        <Button type="button" variant="ghost" disabled={cancelAttempt.isPending} onClick={cancel}>
+          Cancel
+        </Button>
         <Button type="submit" variant="primary" disabled={!ready || connect.isPending}>
           {connect.isPending ? 'Checking…' : 'Test and connect'}
         </Button>

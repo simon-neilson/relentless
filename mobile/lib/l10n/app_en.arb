@@ -6517,6 +6517,8 @@
   "ownAiChecking": "Checking each model with a few tiny requests on your key. This costs a fraction of a cent on your account.",
   "ownAiTestAndConnect": "Test and connect",
   "ownAiConnected": "Your own AI is connected",
+  "ownAiCancelTooLate": "It had already connected before you cancelled. Disconnect it below if you don't want it.",
+  "@ownAiCancelTooLate": {"description": "Snack bar when Cancel came after the check passed and saved."},
   "ownAiRunsNow": "Running your coach now",
   "ownAiRunsOn": "{provider}",
   "@ownAiRunsOn": {"placeholders": {"provider": {"type": "String"}}},

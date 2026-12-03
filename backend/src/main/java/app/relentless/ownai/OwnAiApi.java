@@ -8,6 +8,7 @@ import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
 import java.time.Instant;
 import java.util.List;
+import java.util.UUID;
 
 /** Request and response shapes for {@code /api/v1/ai/own} (SPEC §4.24). */
 public final class OwnAiApi {
@@ -120,6 +121,7 @@ public final class OwnAiApi {
      * @param baseUrl required for self-hosted and other; ignored otherwise
      * @param apiKey null keeps the saved key, when the provider hasn't changed
      * @param consentVersion the {@code OWN_AI} consent version the person agreed to, naming this provider
+     * @param attemptId made up by the app for this attempt, so Cancel can stop it while its check runs
      */
     @Schema(name = "OwnAiConnectRequest")
     public record ConnectRequest(
@@ -128,5 +130,6 @@ public final class OwnAiApi {
             @Schema(nullable = true) @Size(max = 1000) String apiKey,
             @NotNull @Valid Models models,
             @NotNull WhenUnable whenUnable,
-            @NotNull @Positive Integer consentVersion) {}
+            @NotNull @Positive Integer consentVersion,
+            @Schema(nullable = true) UUID attemptId) {}
 }
