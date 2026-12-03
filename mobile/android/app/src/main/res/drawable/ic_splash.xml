@@ -16,7 +16,7 @@
 
     <!-- The mark: blue at the baseline to white at the top -->
     <path
-        android:pathData="M134.76,158.56 L134.76,129.44 L145.68,129.44 A7.56,7.56 0 0,1 145.68,144.56 L134.76,144.56 M142.32,144.56 L153.24,158.56"
+        android:pathData="M128.6,158.56 L128.6,129.44 L139.52,129.44 A7.56,7.56 0 0,1 139.52,144.56 L128.6,144.56 M136.16,144.56 L147.08,158.56"
         android:strokeWidth="7.28"
         android:strokeLineCap="round"
         android:strokeLineJoin="round">
@@ -33,4 +33,9 @@
             </gradient>
         </aapt:attr>
     </path>
+
+    <!-- The full stop -->
+    <path
+        android:pathData="M153.52,157.44 A4.76,4.76 0 1,1 163.04,157.44 A4.76,4.76 0 1,1 153.52,157.44 Z"
+        android:fillColor="#FF2E6BFF" />
 </vector>
