@@ -2074,8 +2074,8 @@ Prompt caches are kept separately for each model, so a task gets the most from c
 - `search_food_library(query)`
 - `get_context_section(type)`
 - `get_coverage(sectionType)`
-- `get_money(window, by?)`: spending and money in by category, saved, and each account's balance and covered-to date, worked out by code, only while Money and **Coach can see your money** are on (FR-MON-15)
-- `get_money_records(window, category?, query?)`: records with their cleaned descriptions (FR-MON-07), never the originals
+- `get_money(window)`: spending and money in by category, saved, and each account's balance and covered-to date, worked out by code, only while Money and **Coach can see your money** are on (FR-MON-15)
+- `get_money_records(window, category?, query?)`: records with their cleaned descriptions (FR-MON-07), never the originals, and none from a bank feed until the legal check allows it (FR-MON-17)
 - `get_goal_progress(date | window)`: each goal's figure, target, status, pace and hit rate, and its milestones (FR-GOAL-18), as Today and Trends show them (§4.18)
 - `get_sync_status()`: when each device data type last arrived, so the coach can tell missing data from no activity
 - `get_body_photos(window)`: body photos' dates, poses, figures with ±, changes and circumference estimates (FR-PHOTO-08)
