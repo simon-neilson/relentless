@@ -17,7 +17,9 @@ import org.springframework.web.bind.annotation.RestController;
 /** Signed-in devices (FR-WEB-04): the phones and browsers signed in to the account. */
 @RestController
 @RequestMapping("/api/v1/me/sessions")
-@Tag(name = "Auth", description = "Sign in with Google, registration and sessions (FR-ACC-01, FR-ACC-02)")
+@Tag(
+        name = "Auth",
+        description = "Sign in with Google or Apple, registration and sessions (FR-ACC-01, FR-ACC-02, FR-IOS-02)")
 class SignedInDevicesController {
 
     private final SessionService sessions;

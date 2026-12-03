@@ -1,5 +1,6 @@
 package app.relentless.privacy;
 
+import app.relentless.auth.AppleSignInService;
 import app.relentless.auth.GoogleSignInService;
 import app.relentless.auth.PasswordConfirmation;
 import app.relentless.common.crypto.UserKeys;
@@ -30,6 +31,7 @@ public class AccountDeletionService {
     private final AppUserRepository users;
     private final PasswordConfirmation passwordConfirmation;
     private final GoogleSignInService google;
+    private final AppleSignInService apple;
     private final RowLevelSecurity rowLevelSecurity;
     private final AuditService audit;
     private final UserKeys keys;
@@ -38,37 +40,66 @@ public class AccountDeletionService {
             AppUserRepository users,
             PasswordConfirmation passwordConfirmation,
             GoogleSignInService google,
+            AppleSignInService apple,
             RowLevelSecurity rowLevelSecurity,
             AuditService audit,
             UserKeys keys) {
         this.users = users;
         this.passwordConfirmation = passwordConfirmation;
         this.google = google;
+        this.apple = apple;
         this.rowLevelSecurity = rowLevelSecurity;
         this.audit = audit;
         this.keys = keys;
     }
 
     /**
-     * The user confirms who they are again: with a fresh Google sign-in for a linked account, or
-     * otherwise with the password. Wrong passwords count towards the sign-in limits, so this can't
-     * be used to guess the password.
+     * The user confirms who they are again: with a fresh sign-in to the Google or Apple account
+     * linked to it, or, for an account with neither, with the password. Wrong passwords count
+     * towards the sign-in limits, so this can't be used to guess the password.
+     *
+     * <p>An account with Apple linked has its Apple tokens revoked first, as Apple requires
+     * (FR-IOS-02). A failed revocation doesn't stop the deletion.
      */
     @Transactional
-    public void delete(UUID userId, String googleIdToken, String password, String clientAddress) {
+    public void delete(UUID userId, Confirmation confirmation, String clientAddress) {
         rowLevelSecurity.bindUser(userId);
         AppUser user = users.findById(userId).orElseThrow(UserNotFoundException::new);
-        if (user.getGoogleSubject() != null) {
-            if (!StringUtils.hasText(googleIdToken) || !google.confirms(user, googleIdToken)) {
-                throw new ConfirmationFailedException("Sign in with the Google account linked to this account.");
+        boolean hasGoogle = user.getGoogleSubject() != null;
+        boolean hasApple = user.getAppleSubject() != null;
+        if (hasGoogle || hasApple) {
+            boolean confirmed = (hasGoogle
+                            && StringUtils.hasText(confirmation.googleIdToken())
+                            && google.confirms(user, confirmation.googleIdToken()))
+                    || (hasApple && apple.confirms(user, confirmation.appleIdentityToken(), confirmation.appleNonce()));
+            if (!confirmed) {
+                throw new ConfirmationFailedException(
+                        hasGoogle && hasApple
+                                ? "Sign in with the Google or Apple account linked to this account."
+                                : hasApple
+                                        ? "Sign in with the Apple account linked to this account."
+                                        : "Sign in with the Google account linked to this account.");
             }
-        } else if (!StringUtils.hasText(password) || !passwordConfirmation.matches(user, password, clientAddress)) {
+        } else if (!StringUtils.hasText(confirmation.password())
+                || !passwordConfirmation.matches(user, confirmation.password(), clientAddress)) {
             throw new ConfirmationFailedException("The password is incorrect.");
+        }
+        if (hasApple) {
+            apple.revokeForDeletion(user);
         }
         keys.eraseAll(userId);
         users.delete(user);
         users.flush();
         audit.record(null, AuditActor.USER, AuditAction.ACCOUNT_DELETED, "app_user", userId);
+    }
+
+    /** How the person confirmed: one of a fresh Google sign-in, a fresh Apple sign-in, or the password. */
+    public record Confirmation(String googleIdToken, String appleIdentityToken, String appleNonce, String password) {
+
+        @Override
+        public String toString() {
+            return "Confirmation[***]";
+        }
     }
 
     static class ConfirmationFailedException extends ErrorResponseException {
