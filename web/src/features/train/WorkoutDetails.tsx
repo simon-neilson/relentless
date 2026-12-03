@@ -3,6 +3,7 @@ import { StatusChip } from '../../ui/StatusChip';
 import { isWeightAndReps, load, longDay, minutesBetween, percent, setFigures, volume } from './format';
 import styles from './Train.module.css';
 import { useWorkout } from './data';
+import { SessionManage } from './SessionManage';
 import { recordsWeight, useSessionCatalog } from './sessionMenu';
 
 const KIND: Record<string, string> = { WARMUP: 'Warm-up', WORKING: 'Working', DROP: 'Drop set' };
@@ -103,6 +104,7 @@ export function WorkoutDetails({ id }: { id: string }) {
         <ExerciseSets key={exercise.id} exercise={exercise} />
       ))}
       {view.notes && <p className={styles.selectable}>{view.notes}</p>}
+      <SessionManage key={`${view.id}:${view.name}:${view.startedAt}:${view.endedAt}`} view={view} />
     </div>
   );
 }

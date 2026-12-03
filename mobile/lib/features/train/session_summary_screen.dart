@@ -6,7 +6,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../api/api_problem.dart';
-import '../../api/api_providers.dart';
 import '../../api/generated/relentless_api.dart';
 import '../../l10n/app_localizations.dart';
 import '../../routing/app_routes.dart';
@@ -20,6 +19,7 @@ import '../log/day_data.dart';
 import '../log/entry_sheet.dart';
 import '../log/log_settings.dart';
 import '../log/undo.dart';
+import 'session_edit_sheet.dart';
 import 'session_kinds_providers.dart';
 import 'session_review.dart';
 import 'set_edit_sheet.dart';
@@ -112,78 +112,39 @@ class _Summary extends ConsumerWidget {
     messenger.showSnackBar(SnackBar(content: Text(l10n.trainSetSaved)));
   }
 
-  /// Opens the session's log entry, as the Log's day view does (FR-TRN-14):
-  /// its date and time move the session, and Delete deletes it until it's
-  /// restored. A session with no entry can only be deleted, for good.
+  /// Opens the session to change or delete it (FR-TRN-25): its name, type,
+  /// times and notes, and Delete, which asks first. From Sessions, a delete
+  /// closes the summary so the list offers Undo; just finished, it goes to
+  /// the category's screen and offers Undo there.
   Future<void> _editSession(BuildContext context, WidgetRef ref) async {
     final l10n = AppLocalizations.of(context);
-    final messenger = ScaffoldMessenger.of(context);
     final navigator = Navigator.of(context);
-    final entryId = workout.summary?.activityEntryId;
-    if (entryId == null) {
-      await _discard(context, ref);
-      return;
-    }
-    final Entry entry;
-    try {
-      entry = await ref.read(apiProvider).entries.getEntriesById(id: entryId);
-    } on Object catch (error) {
-      messenger.showSnackBar(
-        SnackBar(content: Text(ApiProblem.from(error).message(l10n))),
-      );
-      return;
-    }
-    if (!context.mounted) return;
-    final edit = await editEntry(context, entry);
-    if (edit == null || !context.mounted) return;
+    final router = GoRouter.of(context);
+    final result = await editSession(context, workout);
+    if (result == null || !context.mounted) return;
     ref.read(entriesChangedProvider.notifier).changed();
-    if (edit.deletedId != null) {
-      navigator.pop(SessionDeleted(edit));
+    if (result is SessionDeleted) {
+      if (fromList) {
+        navigator.pop(result);
+        return;
+      }
+      showUndoToast(
+        context,
+        ref,
+        message: l10n.trainSessionDeleted,
+        changesetId: result.edit?.result.changesetId,
+        seconds:
+            result.edit?.result.undoSeconds ??
+            (ref.read(logSettingsProvider).value ?? const LogSettings())
+                .undoSeconds,
+      );
+      router.go(AppRoutes.train);
       return;
     }
     ref.invalidate(workoutProvider(workout.id!));
-    showUndoToast(
-      context,
-      ref,
-      message: l10n.logEntrySaved,
-      changesetId: edit.result.changesetId,
-      seconds:
-          edit.result.undoSeconds ??
-          (ref.read(logSettingsProvider).value ?? const LogSettings())
-              .undoSeconds,
-    );
-  }
-
-  Future<void> _discard(BuildContext context, WidgetRef ref) async {
-    final l10n = AppLocalizations.of(context);
-    final messenger = ScaffoldMessenger.of(context);
-    final navigator = Navigator.of(context);
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(l10n.trainDeleteSessionTitle),
-        content: Text(l10n.trainDeleteSessionBody),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: Text(l10n.cancel),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            child: Text(l10n.trainDeleteSession),
-          ),
-        ],
-      ),
-    );
-    if (confirmed != true) return;
-    try {
-      await ref.read(apiProvider).training.deleteWorkoutsById(id: workout.id!);
-      navigator.pop(const SessionDeleted(null));
-    } on Object catch (error) {
-      messenger.showSnackBar(
-        SnackBar(content: Text(ApiProblem.from(error).message(l10n))),
-      );
-    }
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(l10n.logEntrySaved)));
   }
 
   String _shareText(AppLocalizations l10n, _Comparison comparison) {
@@ -327,6 +288,19 @@ class _Summary extends ConsumerWidget {
                 ),
               ),
               const SizedBox(width: 10),
+              // Just finished, it can be put right or deleted here too.
+              if (!fromList) ...[
+                SizedBox.square(
+                  dimension: 52,
+                  child: IconButton.outlined(
+                    key: const ValueKey('trainEditJustFinished'),
+                    tooltip: l10n.trainEditSession,
+                    icon: const Icon(LucideIcons.pencil, size: 18),
+                    onPressed: () => _editSession(context, ref),
+                  ),
+                ),
+                const SizedBox(width: 10),
+              ],
               Expanded(
                 child: fromList
                     ? GradientButton(

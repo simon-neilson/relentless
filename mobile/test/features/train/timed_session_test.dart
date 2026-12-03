@@ -1,6 +1,8 @@
+import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:relentless/features/train/live_session_screen.dart';
+import 'package:relentless/features/train/session_edit_sheet.dart';
 
 import '../../helpers/app_harness.dart';
 import '../../helpers/fake_backend.dart';
@@ -64,10 +66,9 @@ void main() {
     'exercises': <Object?>[],
   };
 
-  testWidgets('a session that records no weight is timed, with notes', (
-    tester,
-  ) async {
-    tester.usePhoneScreen();
+  /// A backend for a person whose menu has only the made-up category, with
+  /// the session started kept in [current].
+  FakeBackend serve(Map<String, Object?> current) {
     final backend = FakeBackend();
     backend.menu = {
       'categories': [
@@ -87,14 +88,14 @@ void main() {
         FakeBackend.json(200, catalog());
     backend.handlers['GET /api/v1/exercises'] = (_) =>
         FakeBackend.json(200, {'exercises': <Object?>[]});
-    late Map<String, Object?> view;
     backend.handlers['POST /api/v1/workouts'] = (request) {
       final body = (request.body! as Map).cast<String, Object?>();
       final id = body['id']! as String;
-      view = started(id);
+      current
+        ..clear()
+        ..addAll(started(id));
       backend.handlers['POST /api/v1/workouts/$id/finish'] = (_) {
-        view = {
-          ...view,
+        current.addAll({
           'status': 'FINISHED',
           'endedAt': DateTime.now().toUtc().toIso8601String(),
           'summary': {
@@ -102,18 +103,27 @@ void main() {
             'sets': 0,
             'byExercise': const <Object?>[],
             'records': const <Object?>[],
+            'activityEntryId': 'entry-timed',
           },
-        };
-        return FakeBackend.json(200, view);
+        });
+        return FakeBackend.json(200, current);
       };
-      return FakeBackend.json(201, view);
+      return FakeBackend.json(201, current);
     };
     backend.prefixHandlers['GET /api/v1/workouts/'] = (_) =>
-        FakeBackend.json(200, view);
+        FakeBackend.json(200, current);
     backend.prefixHandlers['PATCH /api/v1/workouts/'] = (request) {
-      view = {...view, ...(request.body! as Map).cast<String, Object?>()};
-      return FakeBackend.json(200, view);
+      current.addAll((request.body! as Map).cast<String, Object?>());
+      return FakeBackend.json(200, current);
     };
+    return backend;
+  }
+
+  testWidgets('a session that records no weight is timed, with notes', (
+    tester,
+  ) async {
+    tester.usePhoneScreen();
+    final backend = serve({});
     await tester.pumpApp(backend: backend);
     await tester.skipSplash();
     await tester.tap(find.text('Made-up category').last);
@@ -176,5 +186,100 @@ void main() {
     expect(find.text('Sets'), findsNothing);
     expect(find.text('Active'), findsNothing);
     expect(find.text('By exercise'), findsNothing);
+  });
+
+  testWidgets('a session under way can be discarded, after asking', (
+    tester,
+  ) async {
+    tester.usePhoneScreen();
+    final backend = serve({});
+    backend.prefixHandlers['DELETE /api/v1/workouts/'] = (_) =>
+        ResponseBody.fromString('', 204);
+    await tester.pumpApp(backend: backend);
+    await tester.skipSplash();
+    await tester.tap(find.text('Made-up category').last);
+    await tester.settle();
+    await tester.tapText('Start Timed thing');
+
+    await tester.tap(find.byKey(const ValueKey('trainSessionMenu')));
+    await tester.settle();
+    await tester.tapText('Discard session');
+    expect(find.text('Discard this session?'), findsOneWidget);
+    // Cancel keeps it.
+    await tester.tapText('Cancel');
+    expect(find.byType(LiveSessionScreen), findsOneWidget);
+    expect(backend.requests.where((r) => r.key.startsWith('DELETE')), isEmpty);
+
+    await tester.tap(find.byKey(const ValueKey('trainSessionMenu')));
+    await tester.settle();
+    await tester.tapText('Discard session');
+    await tester.tap(find.byKey(const ValueKey('trainConfirmDiscard')));
+    await tester.settle();
+    expect(
+      backend.requests
+          .where((r) => r.key.startsWith('DELETE /api/v1/workouts/'))
+          .length,
+      1,
+    );
+    expect(find.byType(LiveSessionScreen), findsNothing);
+    expect(find.text('Session discarded'), findsOneWidget);
+  });
+
+  testWidgets('a finished session can be edited, and deleted with Undo', (
+    tester,
+  ) async {
+    tester.usePhoneScreen();
+    final backend = serve({});
+    backend.handlers['DELETE /api/v1/entries/entry-timed'] = (_) =>
+        FakeBackend.json(200, {
+          'changesetId': 'change-1',
+          'undoSeconds': 10,
+          'entries': const <Object?>[],
+        });
+    await tester.pumpApp(backend: backend);
+    await tester.skipSplash();
+    await tester.tap(find.text('Made-up category').last);
+    await tester.settle();
+    await tester.tapText('Start Timed thing');
+    await tester.tap(find.text('Finish').last);
+    await tester.settle();
+    await tester.tap(find.text('Finish').last);
+    await tester.settle();
+
+    // Renamed from the summary just after finishing.
+    await tester.tap(find.byKey(const ValueKey('trainEditJustFinished')));
+    await tester.settle();
+    await tester.enterText(
+      find.byKey(const ValueKey('trainSessionName')),
+      'Renamed',
+    );
+    await tester.tapText('Save');
+    final patch = backend.requests
+        .where((r) => r.key.startsWith('PATCH /api/v1/workouts/'))
+        .single;
+    expect(patch.body, {'name': 'Renamed'});
+
+    // Deleting asks first, goes through its log entry, and offers Undo.
+    await tester.pump(const Duration(seconds: 6));
+    await tester.settle();
+    await tester.tap(find.byKey(const ValueKey('trainEditJustFinished')));
+    await tester.settle();
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('trainDeleteSession')),
+      200,
+      scrollable: find
+          .descendant(
+            of: find.byType(SessionEditSheet),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    await tester.tap(find.byKey(const ValueKey('trainDeleteSession')));
+    await tester.settle();
+    expect(find.text('Delete this session?'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('trainConfirmDeleteSession')));
+    await tester.settle();
+    expect(backend.sentTo('DELETE /api/v1/entries/entry-timed'), hasLength(1));
+    expect(find.text('Undo'), findsOneWidget);
   });
 }

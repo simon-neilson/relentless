@@ -26,6 +26,7 @@ import 'session_prompts.dart';
 import 'set_feedback.dart';
 import 'set_quantities.dart';
 import 'train_format.dart';
+import 'training_providers.dart';
 
 /// The one screen while training (FR-TRN-08, FR-TRN-11, SPEC §7.4): the
 /// volume to beat and pace, the exercise chips, every set of the current
@@ -181,6 +182,50 @@ class _LiveSessionScreenState extends ConsumerState<LiveSessionScreen> {
     }
   }
 
+  /// Ends the session without keeping it, once asked: nothing of it goes
+  /// on the log or the figures (FR-TRN-45), and its prompts and rest timer
+  /// stop.
+  Future<void> _discard() async {
+    final l10n = AppLocalizations.of(context);
+    final router = GoRouter.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(l10n.trainDiscardTitle),
+        content: Text(l10n.trainDiscardBody),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text(l10n.cancel),
+          ),
+          TextButton(
+            key: const ValueKey('trainConfirmDiscard'),
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text(
+              l10n.trainDiscard,
+              style: const TextStyle(color: TokenColors.statusError),
+            ),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    try {
+      await ref.read(liveSessionProvider.notifier).discard();
+      ref.read(restTimerProvider.notifier).dismiss();
+      ref.invalidate(nextSessionProvider);
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(l10n.trainSessionDiscarded)));
+      router.go(AppRoutes.train);
+    } on Object catch (error) {
+      messenger.showSnackBar(
+        SnackBar(content: Text(ApiProblem.from(error).message(l10n))),
+      );
+    }
+  }
+
   Future<void> _finish() async {
     final l10n = AppLocalizations.of(context);
     final router = GoRouter.of(context);
@@ -322,6 +367,7 @@ class _LiveSessionScreenState extends ConsumerState<LiveSessionScreen> {
                     workout: workout,
                     now: ref.read(clockProvider)(),
                     onFinish: workout == null || state.busy ? null : _finish,
+                    onDiscard: workout == null || state.busy ? null : _discard,
                   ),
                   AnimatedSize(
                     duration: TokenMotion.slow,
@@ -364,11 +410,15 @@ class _Header extends StatelessWidget {
     required this.workout,
     required this.now,
     required this.onFinish,
+    this.onDiscard,
   });
 
   final WorkoutView? workout;
   final DateTime now;
   final VoidCallback? onFinish;
+
+  /// Ends it without keeping it, from the menu beside Finish.
+  final VoidCallback? onDiscard;
 
   @override
   Widget build(BuildContext context) {
@@ -414,6 +464,30 @@ class _Header extends StatelessWidget {
                 const SyncPill(padding: EdgeInsets.only(top: 4)),
               ],
             ),
+          ),
+          PopupMenuButton<String>(
+            key: const ValueKey('trainSessionMenu'),
+            tooltip: l10n.trainSessionMore,
+            enabled: onDiscard != null,
+            icon: const Icon(LucideIcons.ellipsisVertical, size: 20),
+            onSelected: (_) => onDiscard?.call(),
+            itemBuilder: (_) => [
+              PopupMenuItem(
+                key: const ValueKey('trainDiscardSession'),
+                value: 'discard',
+                child: Row(
+                  children: [
+                    const Icon(
+                      LucideIcons.trash2,
+                      size: 18,
+                      color: TokenColors.statusError,
+                    ),
+                    const SizedBox(width: TokenSpace.s8),
+                    Text(l10n.trainDiscardSession),
+                  ],
+                ),
+              ),
+            ],
           ),
           SizedBox(
             height: 40,
