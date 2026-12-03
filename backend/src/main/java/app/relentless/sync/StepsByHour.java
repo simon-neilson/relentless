@@ -1,13 +1,15 @@
 package app.relentless.sync;
 
+import app.relentless.common.crypto.Sealed;
+import app.relentless.common.crypto.ValueChecks;
 import app.relentless.common.persistence.AbstractEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.PrePersist;
+import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
 import java.time.LocalDate;
 import java.util.UUID;
-import org.hibernate.annotations.JdbcTypeCode;
-import org.hibernate.type.SqlTypes;
 
 /** A day's steps hour by hour, from Health Connect's hourly totals (FR-DEV-02). */
 @Entity
@@ -21,11 +23,20 @@ public class StepsByHour extends AbstractEntity {
     private LocalDate date;
 
     /** JSON: 24 totals from local midnight. */
-    @JdbcTypeCode(SqlTypes.JSON)
-    @Column(nullable = false)
+    @Sealed("steps_by_hour.hours")
     private String hours;
 
     protected StepsByHour() {}
+
+    /** What the database checked before the hours were encrypted (FR-KEY-01): 24 of them. */
+    @PrePersist
+    @PreUpdate
+    void checkValues() {
+        String json = ValueChecks.required("hours", hours).strip();
+        if (!json.startsWith("[") || !json.endsWith("]") || json.split(",", -1).length != 24) {
+            throw new IllegalArgumentException("A day's steps by hour must be a list of 24 totals");
+        }
+    }
 
     StepsByHour(UUID userId, LocalDate date) {
         super(UUID.randomUUID());

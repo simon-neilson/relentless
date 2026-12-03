@@ -39,17 +39,29 @@ public class SealingBackfill {
     private static final int BATCH = 200;
     private static final Pattern NAME = Pattern.compile("[a-z][a-z0-9_]*");
 
-    /** A sealed column, from its {@link Sealed} name. */
-    public record SealedColumn(String table, String column) {
+    /** Sealed columns that plain SQL writes, with no entity to mark them. */
+    private static final List<SealedColumn> WRITTEN_IN_SQL = List.of(SealedColumn.of("hr_sample.bpm", "at"));
+
+    /**
+     * A sealed column, from its {@link Sealed} name.
+     *
+     * @param key the column that finds a row: its id, unless the table has none
+     */
+    public record SealedColumn(String table, String column, String key) {
 
         static SealedColumn of(String name) {
+            return of(name, "id");
+        }
+
+        static SealedColumn of(String name, String key) {
             String[] parts = name.split("\\.");
             if (parts.length != 2
                     || !NAME.matcher(parts[0]).matches()
-                    || !NAME.matcher(parts[1]).matches()) {
+                    || !NAME.matcher(parts[1]).matches()
+                    || !NAME.matcher(key).matches()) {
                 throw new IllegalArgumentException("A sealed column is named table.column: " + name);
             }
-            return new SealedColumn(parts[0], parts[1]);
+            return new SealedColumn(parts[0], parts[1], key);
         }
 
         public String name() {
@@ -84,7 +96,7 @@ public class SealingBackfill {
         background.shutdownNow();
     }
 
-    /** Every column an entity marks {@link Sealed}, in name order. */
+    /** Every column an entity marks {@link Sealed}, and those plain SQL seals, in name order. */
     public List<SealedColumn> columns() {
         return columns;
     }
@@ -133,18 +145,19 @@ public class SealingBackfill {
     private int sealBatch(UUID userId, SealedColumn column) {
         @SuppressWarnings("unchecked")
         List<Object[]> rows = entityManager
-                .createNativeQuery("select id, " + column.column() + " from {h-schema}" + column.table()
-                        + " where user_id = :user and substring(" + column.column()
-                        + " from 1 for 1) = decode('00', 'hex') limit " + BATCH)
+                .createNativeQuery(
+                        "select " + column.key() + ", " + column.column() + " from {h-schema}" + column.table()
+                                + " where user_id = :user and substring(" + column.column()
+                                + " from 1 for 1) = decode('00', 'hex') limit " + BATCH)
                 .setParameter("user", userId)
                 .getResultList();
         for (Object[] row : rows) {
             String plain = values.open(userId, column.name(), (byte[]) row[1]);
             entityManager
                     .createNativeQuery("update {h-schema}" + column.table() + " set " + column.column()
-                            + " = :sealed where id = :id and user_id = :user")
+                            + " = :sealed where " + column.key() + " = :key and user_id = :user")
                     .setParameter("sealed", values.sealNow(userId, column.name(), plain))
-                    .setParameter("id", row[0])
+                    .setParameter("key", row[0])
                     .setParameter("user", userId)
                     .executeUpdate();
         }
@@ -152,7 +165,7 @@ public class SealingBackfill {
     }
 
     private static List<SealedColumn> columns(EntityManagerFactory factory) {
-        List<SealedColumn> found = new ArrayList<>();
+        List<SealedColumn> found = new ArrayList<>(WRITTEN_IN_SQL);
         for (EntityType<?> entity : factory.getMetamodel().getEntities()) {
             for (Class<?> type = entity.getJavaType();
                     type != null && type != Object.class;
