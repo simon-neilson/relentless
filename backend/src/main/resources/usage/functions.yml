@@ -14,6 +14,7 @@ functions:
   - { id: measurements, label: Measurements }
   - { id: training, label: Training }
   - { id: goals, label: Goals }
+  - { id: your_week, label: Your week }
   - { id: trends, label: Trends }
   - { id: coach, label: Coach }
   - { id: your_coach, label: Your coach }
@@ -34,6 +35,8 @@ routes:
 
   # Seeing goals' progress: a goal check (FR-ADM-05).
   - { route: "/api/v1/goals/**", function: goals }
+  # Your week, a week told as a story (FR-COACH-11).
+  - { route: "/api/v1/recap/**", function: your_week }
   - { route: "/api/v1/today/**", function: today }
   - { route: "/api/v1/stats/days/**", function: today }
   - { route: "/api/v1/days/gaps", function: imports }

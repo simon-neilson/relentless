@@ -199,6 +199,43 @@ settings:
     description: >-
       Most milestones a goal can have, counting the goal itself (FR-GOAL-18)
 
+  # Your week (FR-COACH-11).
+
+  - key: recap.todayDays
+    type: integer
+    default: 3
+    min: 0
+    max: 7
+    description: Days at the start of a week that Today offers the last week's story (FR-COACH-11)
+
+  - key: recap.minDays
+    type: integer
+    default: 3
+    min: 1
+    max: 7
+    description: A week needs data on this many of its days, or a goal judged, to have a story (FR-COACH-11)
+
+  - key: recap.maxGoalCards
+    type: integer
+    default: 5
+    min: 1
+    max: 8
+    description: Most goal cards in a week's story; any others are counted on its first card (FR-COACH-11)
+
+  - key: recap.cardSeconds
+    type: integer
+    default: 7
+    min: 3
+    max: 30
+    description: Seconds before a story card moves on by itself; reduced motion stops it (FR-COACH-11)
+
+  - key: recap.metricMinDays
+    type: integer
+    default: 4
+    min: 1
+    max: 7
+    description: Days of the week a figure needs data on to be on Your figures (FR-COACH-11)
+
   # The web client (SPEC §4.19).
 
   - key: web.lockAfterMinutes

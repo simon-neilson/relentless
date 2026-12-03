@@ -187,6 +187,7 @@ class FakeBackend implements HttpClientAdapter {
       'GET /api/v1/today/layout': (_) => json(200, {
         'cards': [
           for (final key in [
+            'recap',
             'budget',
             'coach',
             'energy',

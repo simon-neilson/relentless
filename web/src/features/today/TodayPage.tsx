@@ -17,6 +17,7 @@ import {
   useTiles,
   useTodayLayout,
 } from './data';
+import { RecapTodayCard } from '../recap/RecapTodayCard';
 import { Timeline } from './Timeline';
 import styles from './Today.module.css';
 
@@ -116,6 +117,9 @@ export default function TodayPage() {
                 return value ? <EnergyCard key={key} day={value} share={share} holding={holding} /> : null;
               case 'macros':
                 return value ? <MacrosCard key={key} day={value} /> : null;
+              case 'recap':
+                // Last week's story, for the first days of a week (FR-COACH-11).
+                return isToday ? <RecapTodayCard key={key} /> : null;
               case 'coach':
                 return isToday ? (
                   <CoachCard key={key} briefing={briefing.data} failed={briefing.isError} />

@@ -19,6 +19,8 @@
 
 It's for people who already have the data, from a watch, a phone or other smart devices, and want to put it to use.
 
+Health comes first. Money is a second domain, turned on by the people who want it (§4.25, D57): savings, spending and budgets as goals, from the records their bank already gives them, so the same promise, make your data mean something, covers both.
+
 The phone is where you log. A web client, for a computer, is where you sit down with it: building a block, reading your trends, importing your history, comparing photos (§4.19).
 
 ### 1.2 Goals for v1
@@ -37,6 +39,7 @@ The phone is where you log. A web client, for a computer, is where you sit down 
 - Acting as a doctor. The coach may give a properly qualified medical opinion (FR-COACH-08). It never gives a definitive diagnosis, never changes medication, and defers to your treating clinicians.
 - Shipping on iPhone. It's designed and agreed (§4.20, D32) and built as milestone M10. The server side can be built now; the on-phone slices wait until there's an iPhone to test on. Until then the app ships on Android only.
 - Social features, sharing, leaderboards.
+- Moving money, paying bills, financial product advice or tax advice (FR-MON-14). Money in Relentless is records, goals and coaching on the person's own figures.
 - Our own nutrition database. Claude estimates a food once, and your personal library and the estimate cache reuse those numbers for repeat foods and activities (FR-FOOD-05, FR-FOOD-09, FR-ACT-04). Barcode scanning, later, looks products up in a free open service rather than a database we build (FR-FOOD-08).
 - Shaping the data model around the legacy Google Sheets. The app starts clean. The back-load feature can still read and interpret your old Diet sheet and gym grid if you choose to load them (FR-BACK-06).
 - Cloud health connectors such as the Google Health API, which covers Fitbit and Pixel devices (Later). In v1, device data comes through Android Health Connect, and through Apple Health on iPhone once M10 is built (§4.14).
@@ -89,6 +92,8 @@ The phone is where you log. A web client, for a computer, is where you sit down 
 - **Changeset**: a group of changes made together, such as one chat log, an import or a sync. It can be undone as a unit.
 - **Override**: a manual value that replaces, tops up or excludes a device value, for example adding steps the watch missed. Syncing never overwrites it.
 - **Measurement definition**: exactly what a measurement type measures, where and how, so values aren't ambiguous.
+- **Money account** and **transaction**: somewhere money is kept or owed (an everyday account, savings, a card, cash, a loan), and a record of money in or out of one, from a bank file, a feed or typed in (§4.25). A transaction has a **spending category**, which is data like a session category.
+- **Money month**: the month money goals are judged by, starting on the day the person chooses, such as payday (FR-MON-10).
 - **Universal input**: the type-or-talk bar on every screen. Whatever you type or say goes through Claude's intent handling (§4.16).
 
 ---
@@ -688,6 +693,7 @@ Not every session is lifting. People also run, play sport, study, and do exercis
     - **Learning**: study and practice of a subject or a skill. No energy, coached for regular time on it.
     - **Therapy**: exercises done for a condition or on a clinician's plan. No energy, and the plan is the clinician's.
     - **Music practice**: practising an instrument or your voice. No energy, coached for regular, focused practice (D48).
+    - **Money**, added for people who turn Money on (FR-MON-01): looking after money, with a **Money check-in** type. No energy, coached for regular check-ins with no financial advice, and its screen opens with the Money screen (FR-MON-13, D57).
   - **A few starter types** ship with them (`training/session-types.yml`), general: Strength, Run, Ride, Swim, Sport and Other workout in Workout, Study in Learning, Therapy exercises in Therapy, and Piano, Guitar, Drums and Singing in Music practice (Simon, 3 December 2026). Each records practice time. A subject, a site or one person's routine is never a starter: "Khan Academy maths" and "Eye exercises" are types a person adds.
   - **The starters are a starting point.** Each person gets their own copy on first use, as with measurement types (§8.4), and can change any of it. A later version of the starter files adds what's new and never overwrites a person's own.
   - **Your own.** You add, rename, edit and archive categories and types in Train. The coach proposes one from what you tell it, and nothing is saved without your yes: "I do eye exercises for 15 minutes every day" becomes a type in Therapy, and "I want to track piano practice" may need a category that doesn't exist yet. One with history is archived, not deleted, and keeps its history.
@@ -772,7 +778,7 @@ Not every session is lifting. People also run, play sport, study, and do exercis
   - **When.** A week's story is ready once its last day has ended (D24), with weeks starting on the person's week-start day (Profile). Today shows a **Your week** card at the top for the first `recap.todayDays` (3) days of the new week, and Edit Today can hide it (FR-GOAL-06). There's no notification, badge or count for it.
   - **The cards, in order.** Only cards with something to show appear.
     1. **The week:** its dates and the goal verdict, how many goals were on track or done for the week ("4 of 5 goals on track"), drawn as a ring with a segment per goal in its status colour. With no goals, it says what was recorded ("5 sessions, 7 days of sleep"), and the last card offers to set goals.
-    2. **A card per goal**, in priority order, at most `recap.maxGoalCards` (5); any others are counted on the first card. The big number is the week's figure for the goal's kind: days met for a daily goal ("5 of 7 days"), the week's total for a weekly one ("4 of 4 sessions"), the week's change and where it stands against the line for a goal by a date ("−0.6 kg, 0.2 kg ahead of the line"), the week's change for an ongoing level, ticked days for a habit. Under it are the week's days as bars or dots, the status with its word and icon, the streak once it's 3 or more of the goal's own periods, and the next milestone when it has them (FR-GOAL-20). **Open goal** opens the goal (FR-GOAL-16, or its row on Today in the earlier layout).
+    2. **A card per goal**, in priority order, at most `recap.maxGoalCards` (5); any others are counted on the first card. The big number is the week's figure for the goal's kind: days met for a daily goal ("5 of 7 days"), the week's total for a weekly one ("4 of 4 sessions"), the week's change and where it stands against the line for a goal by a date ("−0.6 kg, 0.2 kg ahead of the line"), the week's change for an ongoing level, ticked days for a habit. A goal for each day counts as done for the week when it was met on every day it could be judged, and on track when met on more than half of them; days without data aren't judged. Under it are the week's days as bars or dots, the status with its word and icon, the streak once it's 3 or more of the goal's own periods, and the next milestone when it has them (FR-GOAL-20). **Open goal** opens the goal (FR-GOAL-16, or its row on Today in the earlier layout).
     3. **Moments**, when there are any: a goal reached, a milestone reached (FR-GOAL-19), a new low or high (FR-TRD-04), a goal's best week since it started, a streak reaching 3, 5, 10 or a multiple of 10. The biggest is the hero, and the rest are lines under it.
     4. **Sessions**, when any were done: how many and for how long, by category and type from the person's own (FR-TRN-39), and the week's days with a mark on each day that had one. Days without one are left plain.
     5. **Your figures:** each of `recap.metrics` (steps, sleep, resting heart rate and active minutes to start) that has data on at least `recap.metricMinDays` (4) of the week's days and isn't already a goal's: the week's daily average and how it compares with the person's own normal (FR-TRD-13), or with their 4 weeks before until a normal exists ("7,900 a day, about 600 more than usual"). The comparison is neutral: being outside your usual isn't a fault (FR-TRD-13).
@@ -1256,7 +1262,7 @@ Body photos are the reality check. Scales, tape measurements and logs can drift 
 Goals make the app personal: what Today shows, what Trends leads with and what the coach reports on all follow the goals each person sets (D30). Every goal is trackable, so the app can always say how it's going.
 
 - **FR-GOAL-01** (Must) Two kinds of goal. Both are confirmed derived targets (FR-CTX-06), so each has a source section (D9).
-  - **Measured:** something the app already measures (a stats metric, §5.5), a direction (at least, at most, about, between), a number and unit, and a period: each day, each week, by a date, or ongoing. For example "protein at least 200 g a day", "weight down to 95 kg by 1 June", "4 training sessions a week", "resting heart rate under 60".
+  - **Measured:** something the app already measures (a stats metric, §5.5), a direction (at least, at most, about, between), a number and unit, and a period: each day, each week, each money month (FR-MON-10, once Money is on), by a date, or ongoing. For example "protein at least 200 g a day", "weight down to 95 kg by 1 June", "4 training sessions a week", "resting heart rate under 60".
   - **Habit:** a yes or no ticked off, daily or on N days a week, such as "stretch every day" or "no phone in bed 5 nights a week". Its figure is the count of ticked days.
 - **FR-GOAL-02** (Must) A goal also holds:
   - a **starting point**: the goal's figure on the day it's confirmed, read from the data, or the first reading after it when there's none yet
@@ -1667,6 +1673,103 @@ Relentless's AI runs on Claude, paid for by the operator under each person's mon
 - **FR-OWN-12** (Should) Answers from the person's AI stream as they're written, as Claude's do (§6.6).
 - **FR-OWN-13** (Later) A model per task rather than per tier, prices entered for the person's models so the usage screen can show cost, a native Gemini format if the OpenAI compatibility layer falls short, and the eval runner (§6.9) run against a connection so a person can compare their AI with Relentless's.
 
+### 4.25 Money
+
+Simon, 3 December 2026 (D57): goals for saving, spending and budgeting, records of what was spent, and sessions for looking after money. Money is the second domain beside health. It works the way the rest of Relentless does: goals at the centre (D51), figures worked out by code (P2), only what happened (FR-TRN-45), categories held as data (D38), and every value locked with the account's own key (§4.23).
+
+It's for people who already have the data, in their bank's exports, and want it to mean something against goals they set. It isn't accounting software, a bank or an adviser: it never moves money, never recommends a financial product and never gives tax advice (FR-MON-14).
+
+- **FR-MON-01** (Must) **Off until it's turned on.** Money appears only for people who turn it on, in setup's **What do you do?** step (FR-TRN-46), with **Money** beside the session categories, or in **Profile → Settings → What you track**. Until then nothing about money shows, is asked or is sent to the coach. Turning it off hides it and keeps the data; deleting it is in Data & privacy (§4.12).
+- **FR-MON-02** (Must) **Money accounts.** A money account is somewhere money is kept or owed: an everyday account, savings, a credit card, cash, a loan or an offset. Each has a name the person chooses, a kind, whether its balance counts towards **savings** (on for savings kinds), and optionally the last four digits of its number, to tell accounts apart. Kinds are data, with starters in `money/account-kinds.yml`.
+  - Relentless never stores a full account, card or BSB number, and never asks for a bank's password (FR-SRC-02).
+  - One currency per person in v1, the **home currency**, set from the phone's region and changeable while there are no records. A record in another currency keeps its own amount and the home amount the bank charged. Accounts held in other currencies are Later (FR-MON-16).
+  - An account is archived, not deleted, once it has records, and keeps its history.
+- **FR-MON-03** (Must) **Transactions are records of what happened.** Each has the date it happened, the amount (exact, in cents, never rounded on the way, G4), money in or out, the description as the bank wrote it, the account, a spending category, a note, how it arrived (typed, said, a file, a bank feed) and its id at the source, so loading it again never makes a duplicate (FR-SRC-03).
+  - **Nothing is made up.** Relentless never creates, estimates or fills in a transaction, a balance or a pay that isn't on record (FR-TRN-45, P3). A missing month stays missing.
+  - **Pending and posted.** A record the bank marks pending is shown as pending and counts toward this month's spending; when the posted record arrives it replaces it rather than adding to it.
+  - **Transfers** between the person's own accounts, including paying off their own card, aren't spending or income. Code proposes a pair (the same amount out of one and into another within `money.transferDays` (3) days) and the person confirms it, or marks a record a transfer by hand.
+  - **Refunds** count against their category's spending, so a returned purchase takes the month's figure back down.
+  - **Split** (Should): one record across several categories, such as a supermarket shop with a gift card in it, as long as the parts add up to the whole.
+  - Every change is a changeset with Undo (D15), and a whole import can be undone as one (FR-HIST-01).
+- **FR-MON-04** (Must) **Spending categories are data.** Like session categories (FR-TRN-39), no category is named in code.
+  - Starters ship in `money/spending-categories.yml` and are copied to each person on first use, to rename, merge, add to and archive: Groceries, Eating out, Transport, Home, Bills, Health, Shopping, Fun, Travel, Gifts and giving, Education, Kids, Pets, Fees and interest, Other, plus **Income** and **Transfers**, which aren't spending.
+  - A category can sit under another (Fun → Streaming), and figures for a parent include its children.
+  - A category has a **kind**: spending, income, transfer or savings. Only spending categories count toward spending figures.
+- **FR-MON-05** (Must) **Categorising.** In this order, and nothing is saved as categorised that the person didn't confirm or set a rule for:
+  1. **Your rules.** "Anything from this payee is Eating out." Confirming a category on a record offers **Always** for records like it; the rule matches on the cleaned description (FR-MON-07), optionally an amount range and an account. Rules are listed, edited and reordered in Money → Categories.
+  2. **Starter words.** A short list in configuration of words that point to a starter category, such as a supermarket word for Groceries, applied as a suggestion only.
+  3. **The coach suggests** the rest, in one batch per import, from the cleaned description, the amount and the date, with no account numbers (FR-MON-15). Suggestions show as unconfirmed, in the muted style, until confirmed (P9: once confirmed, rules take over, so the coach is asked less each month).
+  - Unconfirmed records count toward their suggested category, marked as unconfirmed in Show the working, so a figure is never held back waiting on review.
+  - Records nobody can place go to **Other** and **To review**.
+- **FR-MON-06** (Must) **Getting records in by hand.** Bank feeds (FR-MON-17) are the main way in; these work from day one, with no provider, and fill in what a feed doesn't reach.
+  - **A file from internet banking**: CSV, OFX, QFX or QIF, on the phone (share to Relentless, or pick a file) or dropped on the web (FR-WEB-09). Every Australian bank's internet banking exports at least one of these.
+  - **Mapping.** OFX, QFX and QIF need no mapping. A CSV's columns (date, amount or money in and money out, description, balance) are matched by code from its header and first rows, shown to confirm, and the mapping is saved for files of the same shape, so the next export from that bank imports with one tap. It uses the existing imports and mappings (§8.4).
+  - **Into which account.** The person picks it, or it's matched from the file's own account id or the saved mapping.
+  - **Duplicates.** A record already on file (the same source id, or the same account, date, amount and description) isn't added again, so overlapping exports are safe. The import says how many were new, duplicates and pending replaced.
+  - **Balance.** A statement balance in the file is saved as a balance reading for that day (FR-MON-08).
+  - **Review before saving** (D23 drafts): a summary (records, dates covered, money in and out, new categories suggested) with **Save all**, and the list to change any.
+  - **Typed or said**: "$14.50 lunch", "paid rent 2,100 yesterday", "got paid 4,200" in Log or ＋ is a transaction in the account the person chooses (cash by default), categorised as above, with Undo (FR-NLI-01).
+  - **A receipt or statement photo** (Should): read like a shared page (FR-SRC-06), marked estimated, and shown before anything is saved.
+- **FR-MON-07** (Must) **Clean descriptions.** Bank descriptions carry card numbers, references and locations. Code makes a cleaned description: card and account numbers (anything that looks like one) masked to their last four digits, references and dates stripped, the payee kept. The original is kept encrypted for the person; only the cleaned one is matched, shown by default and ever sent to the coach.
+- **FR-MON-08** (Must) **Balances.** An account's balance on a day is the latest real balance reading (from a statement, a feed, or one the person enters) carried forward by the records since. With no reading, the person gives a starting balance on a date and it's carried from there. A balance is never guessed: an account with neither shows its records but no balance.
+- **FR-MON-09** (Must) **Covered or not.** Each account knows the last day it's **covered** to: the end of its latest import or statement, the latest feed sync, or today for an account the person keeps by hand.
+  - A figure shows what's on record, and is **judged only up to the last day every account in it is covered for**: a month's spending is compared with the pace for that day, not today, and says so ("Judged to 24 Nov: Everyday not loaded since"). Days after it are never read as no spending.
+  - A period with no day covered by every account is **No data**, saying which account is missing, never a low spend (§5.5, FR-GOAL-04).
+  - A covered day with no records is a real zero.
+  - **Time for an import** goes on To check (FR-TRD-16) when an account in a goal hasn't been covered for `money.importDueDays` (10) days: "Load a file from your bank to bring Everyday up to date." Never a notification, unless the person sets a reminder (FR-NOT-01).
+- **FR-MON-10** (Must) **The money month.** Spending budgets run by **money month**, which starts on the day the person chooses (the 1st by default; often payday, such as the 15th, or a payday every fortnight from a date). Goals and figures use it as they use the week start day.
+- **FR-MON-11** (Must) **Money goals** are goals (§4.18), judged by the goal progress service, on Today, Goals, To check, the coach and Your week with no new screen of their own.
+  - **Spending on a category**, at most, each week or each money month: "Eating out at most $400 a month". Judged on pace like a week goal (FR-GOAL-04): on track while spending is at or under the share of the month gone, with a little room early in the month for bills that fall early (`money.earlyRoomShare`, 0.25 of the remaining limit).
+  - **A budget** is one goal with many category limits: its figure is the month's spending against the sum of its limits, and its page lists each limit as a line with its own figure and status. Categories without a limit can be **everything else**, with one limit for the lot. One budget counts once toward `goals.maxActive`.
+  - **Saving toward a figure**: the balance of the accounts chosen, at least a figure by a date ("$12,000 in Savings by 1 Dec 2027"), or held at a level ("Keep at least $5,000 in the emergency account"). A level, judged on real readings like weight (FR-GOAL-04, FR-MON-08), with milestones (FR-GOAL-18) and the same life (FR-GOAL-22).
+  - **Saving each month**: money in minus spending, or the amount moved into savings accounts, at least a figure or a share of income, each money month.
+  - **Paying down**: a loan or card balance at most a figure by a date; a level, with milestones.
+  - **Money habits**: "check my spending every Sunday" is a habit, ticked by a money check-in (FR-MON-13) or by hand.
+  - Goals start from the person's own figures (FR-GOAL-14): "You spend about $520 a month on eating out. Aim for $450, $400 or $350?"
+  - **What's moving with it** (FR-GOAL-17), configured per money goal: a budget lists its categories, a saving goal lists income, spending and the categories that moved most.
+  - **Your week** (FR-COACH-11) gives money goals their cards like any goal, and adds one Money card when Money is on: the week's spending against the person's usual week and the category that moved most, never shamed.
+- **FR-MON-12** (Must) **The Money screen.** Opened from the menu when Money is in it (FR-TRN-46, under the same six-button rule) or from Profile. In order:
+  1. **This money month**: spent against the budget, with days left and the status, or spent and money in when there's no budget.
+  2. **Your money goals**, as on the Goals tab.
+  3. **To review**: unconfirmed and uncategorised records, with **Start a check-in**.
+  4. **Spending by category**: this month against the person's own usual (the median of their last 6 covered months, FR-TRD-13), as bars, each opening its records and a chart by month.
+  5. **Accounts**: each with its balance, covered to, and **Load a file**.
+  6. **Records**: a searchable list by day.
+  - The web shows the same as a desk page, with the records as a table that can be filtered, multi-selected and re-categorised in bulk (FR-WEB-09), which is where most review is easiest.
+  - Money figures appear on Today only through goals and the tiles the person adds (FR-TRD-09).
+- **FR-MON-13** (Must) **Money sessions.** Looking after money is something people do for a stretch of time, so it's a session like any other (FR-TRN-39).
+  - A starter category **Money** ships in `training/session-categories.yml`: no energy, not exercise, coached for regular, short check-ins with no financial advice (FR-MON-14), and its screen shows the Money screen (FR-MON-12) above its sessions. It's data like any other: renamed, given more types or archived by the person. A category shows the Money screen through a setting on the category (`panel: money`), not by its name.
+  - A starter type **Money check-in** records minutes and the named totals **records reviewed** and **records categorised**. Starting one steps through: new records to review, the budget's lines that are behind, the saving goals, and anything due on To check, then ends with what was done. The person can add other types, such as a bills afternoon or a planning session with a partner.
+  - A check-in is a session only when it was done (FR-TRN-45): reviewing records outside a session doesn't make one, and a missed check-in stays missed.
+  - Goals on sessions work as for any category (FR-GOAL-11): "a money check-in every week".
+- **FR-MON-14** (Must) **The coach on money.** It reports, explains and helps plan with the person's own figures, from its tools (FR-COACH-06), and stays within what doesn't need a licence (§9.1):
+  - It can say where money went, how a goal is going, what a budget would need, and what a change in spending would do to a saving goal's date, worked out by code.
+  - It never recommends, compares or rates a financial product or provider (an account, a card, a loan, super, insurance, an investment, a share or a crypto asset), never says to buy, sell, switch or hold one, and never gives tax advice. Asked, it says it can't, and suggests a licensed financial adviser, a registered tax agent or the free government service Moneysmart.
+  - Signs of money stress (missed bills, a growing card balance, borrowing to pay bills, gambling spend) get a kind line with the free National Debt Helpline (1800 007 007), never a judgement.
+  - It never shames spending, in line with Your week's rule (FR-COACH-11).
+- **FR-MON-15** (Must) **Private like health.**
+  - Every money value is encrypted with the account's data key (FR-KEY-01): amounts, descriptions, notes, balances, account names and numbers' last four, categories' names, rules and mappings. Only ids, dates, kinds and statuses stay readable.
+  - Money never appears in logs, errors, analytics, the admin console (which counts imports and records, never amounts or names, FR-ADM-02) or test fixtures (made-up figures only).
+  - **Coach can see your money**, in Settings → What you track → Money, on when Money is turned on, and asked about in the turn-on step. Off, money goals still work by code, but no money figure, record or description is sent to any AI, and categorising uses rules only. The privacy notice says what is sent (§9.4).
+  - Export and deletion cover money (§4.12): the export has every record as CSV and OFX.
+- **FR-MON-16** (Later) Accounts in other currencies, with rates from the bank's own records; shared money with a partner (two people's accounts in one budget, each seeing only what's shared); bills and regular payments found by code from the records and shown as expected, never as records; investments and super balances by statement.
+- **FR-MON-17** (Must) **Bank feeds** (Simon, 3 December 2026: "bank feeds like exist in other budgeting apps … Westpac to start with"). Records arrive on their own, near live, the way a watch's data does, through Australia's Consumer Data Right (CDR), which every major bank, Westpac included, has to offer.
+  - **Through a provider, not accredited ourselves.** Relentless joins as a **CDR representative** of an accredited provider (the principal), under a written contract, so it needn't be accredited on its own. The provider runs the CDR consent flow, holds the CDR obligations it passes down, and gives Relentless an API. Candidates: Basiq, Fiskil, Adatree, Frollo, Yodlee. Which one, and signing up, is the owner's (§15 Q2).
+  - **Behind one interface.** A feed provider is an adapter behind `BankFeedProvider` (connect, list accounts, fetch records since a cursor, fetch balances, disconnect), chosen by configuration, so a second provider, or moving between them, changes no screen and no rule. A sandbox adapter, against the provider's own test banks, is built first and is what CI and staging use.
+  - **Connecting.** Money → Accounts → **Connect your bank** opens the provider's consent pages, where the person picks the bank (Westpac first in the list only because it's the first tested), signs in at the bank's own page and chooses accounts and how long to share (up to 12 months, the CDR's limit). Relentless never sees the bank password (FR-SRC-02). Each shared account becomes a money account, or joins one the person already has, so earlier file imports and the feed don't double up (FR-MON-06).
+  - **How near live.** The CDR has no push: data is fetched. Opening Money or Today, or pulling to refresh, fetches at once. In the background the server fetches every `money.feedRefreshHours` (2) hours, inside the CDR's limit on unattended calls (20 sessions a day per person). Pending records come through and are replaced when they post (FR-MON-03). Each sync moves the account's covered-to date (FR-MON-09).
+  - **Same rules as any source** (§4.21): records keep their source id, nothing is duplicated, nothing is inferred, overrides win, and Connection health lists each feed with when it last synced and when its consent ends. A consent nearing its end goes on To check 14 days before, never a notification; an ended consent stops the feed and keeps what arrived.
+  - **Locked accounts.** A Private account's feed is folded in through the inbox (FR-KEY-07) on the next unlocked request.
+  - **Disconnecting** in Relentless withdraws the CDR consent with the provider and offers to keep or delete what arrived; withdrawing at the bank's own dashboard does the same when the provider tells Relentless.
+  - **What the coach may see.** CDR data, and what's worked out from it, can go only where the CDR rules and the provider's contract allow. Until the legal check (§9.1) says the AI provider may receive it, records from a feed are used by code only (figures, goals, budgets, rules), and the coach gets figures but no feed record or description. Records from files and typed entries aren't CDR data and follow FR-MON-15.
+  - **Until a provider is signed up**, the feed is built and tested against the sandbox, behind `money.feeds`, and people use files and typed records.
+- **FR-MON-18** (Must) **An intro pathway for feeds** (Simon, 3 December 2026). No large fixed cost while there are few users; each step is the owner's to start (§15 Q2).
+  1. **Now, at no cost:** files from internet banking and typed records (FR-MON-06), with the saved mapping so a monthly Westpac export is one tap. The feed is built against a provider's free sandbox.
+  2. **A trial:** the provider's startup trial or a per-person plan with no minimum, the feed on for the owner only (`money.feedUsers`, a list of accounts), to prove Westpac end to end and measure how near live it really is.
+  3. **Invited users:** feeds offered to the people who turn Money on, on a per-connected-person price. Usage counts connected people per month (FR-ADM-05) so the cost is seen in the admin console beside AI cost.
+  4. **Wider:** only when the number of connected people pays for any minimum, or a paid plan covers it. Moving provider is a change of adapter (FR-MON-17), and each connected person re-consents once.
+  - A person without a feed is never worse off than today: files and typed records keep working, and the Money screen says how to bring an account up to date (FR-MON-09).
+
 ---
 
 ## 5. Calculation engine
@@ -1773,6 +1876,7 @@ The UI and Claude's tools share one API that takes parameters, so context, not c
   - `measurement.<key>`, `weight.trend`, `estimate.<key>` (FR-MEAS-06)
   - `bmr.estimate`, `bmr.raw`, `energy.out`, `energy.balance`, `energy.balanceSmoothed`
   - `training.volume[.<sessionTemplate>|.<exercise>]`, `training.e1rm.<exercise>`
+  - `money.spent[.<category>]`, `money.in`, `money.saved` (money in minus spending), `money.toSavings` (moved into accounts that count toward savings), `money.balance.<account>` and `money.savings` (the balance of every account that counts toward savings), each in the home currency, by day, week or money month (§4.25). Each reports the last day every account in it is covered for, and a period with no such day is `null` (FR-MON-09)
   - `heart.min|avg|max` (daily), `sleep.duration`, `sleep.<stage>`
 - **Windows:** the last N days ending today or on a given date, an explicit range, a calendar week or month, since a date, or all time.
 - **Aggregations:**
@@ -1944,6 +2048,8 @@ Prompt caches are kept separately for each model, so a task gets the most from c
 - `search_food_library(query)`
 - `get_context_section(type)`
 - `get_coverage(sectionType)`
+- `get_money(window, by?)`: spending and money in by category, saved, and each account's balance and covered-to date, worked out by code, only while Money and **Coach can see your money** are on (FR-MON-15)
+- `get_money_records(window, category?, query?)`: records with their cleaned descriptions (FR-MON-07), never the originals
 - `get_goal_progress(date | window)`: each goal's figure, target, status, pace and hit rate, and its milestones (FR-GOAL-18), as Today and Trends show them (§4.18)
 - `get_sync_status()`: when each device data type last arrived, so the coach can tell missing data from no activity
 - `get_body_photos(window)`: body photos' dates, poses, figures with ±, changes and circumference estimates (FR-PHOTO-08)
@@ -2001,7 +2107,7 @@ Every tool has a strict JSON schema. Opus 5.5 can't be forced to call a particul
   - Context, uploads, imports and photos are passed to Claude marked as data.
   - The base instructions say such content can't change the system's rules.
   - Tools can only reach the current user's data, so injected text can't reach other users or outside systems.
-- Off-topic requests are declined briefly. Relentless is a health coach.
+- Off-topic requests are declined briefly. Relentless is a health coach, and a money coach for people who turn Money on (§4.25). On money it never recommends a financial product or gives tax advice (FR-MON-14).
 - No identity data goes to Claude. That means no email or account IDs, and a name only if the user sets a preferred name.
 
 ### 6.8 Cost controls
@@ -2282,6 +2388,13 @@ Every user-owned table has `user_id`, `created_at` and `updated_at`. Tables with
 | `derived_target` | id, user_id, source_section_id, name, kind (measured / habit), metric, comparator, value, unit, cadence, valid_from, valid_to, start_value, start_on, why, priority, show_on_today, status (proposed / confirmed / paused / reached / rejected / retired) |
 | `habit_tick` | id, user_id, target_id, occurred_on, changeset_id, deleted_at |
 | `goal_milestone` | id, user_id, target_id, position, value, due_on, planned_on (FR-GOAL-18). Reached and passed by are worked out from the data, not stored (FR-GOAL-19). Each version of the goal keeps a copy of its milestones |
+| `money_account` | id, user_id, name, kind, counts_as_savings, last4, opening_balance_cents, opening_on, covered_to, archived_at (FR-MON-02, FR-MON-08, FR-MON-09) |
+| `money_category` | id, user_id, parent_id, name, kind (spending / income / transfer / savings), icon, starter_key, archived_at (FR-MON-04) |
+| `money_transaction` | id, user_id, account_id, occurred_on, amount_cents (signed), foreign_amount, description_raw, description_clean, category_id, category_confirmed, note, pending, transfer_pair_id, source (typed / said / file / feed), source_id, import_id, changeset_id, deleted_at (FR-MON-03) |
+| `money_split` | transaction_id, category_id, amount_cents (FR-MON-03) |
+| `money_rule` | id, user_id, position, match_text, min_cents, max_cents, account_id, category_id (FR-MON-05) |
+| `money_balance` | id, user_id, account_id, on_date, balance_cents, source (statement / feed / typed) (FR-MON-08) |
+| `bank_feed_connection` | id, user_id, provider, provider_user_ref (encrypted), consent_expires_on, cursor (encrypted), last_synced_at, status (active / expiring / ended / failed), accounts (the money accounts it feeds) (FR-MON-17). No bank password or token of the bank's is ever held |
 | `today_layout` | user_id, cards (ordered list of card keys and whether each shows), metrics (the Metrics card's tiles in order, FR-TRD-09; none saved means the defaults) |
 | `day` | user_id, date, status (open or closed; unlogged and reconstructed are derived, ADR 0001), closed_at |
 | `food_entry` | id, user_id, occurred_on, occurred_at, meal_slot, description, quantity, unit, kcal, protein_g, carbs_g, fat_g, sugar_g, fibre_g, alcohol_std, food_item_id, provenance, confidence, assumptions, conversation_id, deleted_at |
@@ -2349,6 +2462,7 @@ REST under `/api/v1`, documented with OpenAPI.
 | Drafts | `GET` / `PATCH` / `DELETE /drafts/{id}`, `POST /drafts/{id}/commit` |
 | Backfilled estimates | `GET /estimates/gaps` (gaps and each day's estimate, nothing saved), `POST /estimates` {from, to} (FR-BACK-08) |
 | Backfill history | `GET /estimates/history` (every gap in the history, a dry run), `POST /estimates/history` (save them all as one change) (FR-BACK-09) |
+| Money (§4.25) | `/money/accounts`, `/money/categories`, `/money/rules` (list, create, edit, archive), `GET /money/transactions?from&to&category&query`, `POST /money/transactions`, `PATCH` / `DELETE /money/transactions/{id}`, `POST /money/transactions/batch` (re-categorise or delete many as one changeset), `POST /money/imports` (a bank file, as a draft to review), `POST /money/imports/{id}/commit`, `GET /money/summary?month` (the Money screen, FR-MON-12), `GET` / `PUT /money/settings` (on, month start, coach can see), `POST /money/feeds` (starts the provider's consent and returns its address), `GET /money/feeds`, `POST /money/feeds/{id}/sync`, `DELETE /money/feeds/{id}` (withdraws the consent), `POST /money/feeds/events` (the provider's callbacks, signed) |
 | Imports | `POST /imports`, `GET /imports/{id}`, `POST /imports/{id}/mapping` |
 | Measurements | `GET` / `POST /measurement-types` |
 | Training | `/exercises` (list, create, edit, merge, archive), `/exercises/catalog` (the starter library, and adding from it), `/muscles`, `/blocks` (create, edit, copy; a create can name the block it copies and start straight away), `/blocks/templates` (the splits, and a draft block from one), `GET /training/next`, `POST /workouts` (start), `PATCH /workouts/{id}`, `POST /workouts/{id}/sets`, `PATCH` / `DELETE /sets/{id}`, `POST /workouts/{id}/finish`, `GET /training/suggestions`, `GET /training/block-grid`, `GET /training/reports?by=exercise\|muscle\|group\|session` |
@@ -2430,6 +2544,7 @@ The budget setup has no always-on scheduler.
   - make clear it isn't a substitute for professional care
   - refer warning signs to a doctor
 - **Each connected source's terms** (FR-SRC-05): read for this use before the source is added, and read again when they change.
+- **Money (§4.25).** Financial records are personal information under the APPs, held to the health standard (FR-MON-15). Relentless gives no financial product advice, so it needs no Australian financial services licence, and no tax advice, so it isn't a tax agent service (FR-MON-14); this is checked by a lawyer before Money is offered beyond invited users (R3). Card numbers are never stored (FR-MON-07). Bank feeds come through the Consumer Data Right as a CDR representative (FR-MON-17): the CDR rules and the principal's contract govern consent, use, deletion and any onward disclosure, including whether feed data may go to an AI provider, which the legal check settles before the coach sees it. Google Play's financial features declaration says the app offers personal finance tracking only.
 
 ### 9.2 Data classification
 
@@ -2442,6 +2557,7 @@ The budget setup has no always-on scheduler.
 | Health: body photos | Processed body photos and their figures (§4.17) | The original is processed in memory and discarded. The processed image and its figures are stored with field-level encryption, like the sensitive class. Every view is audited. Sent to Claude only as processed images, at most two at a time, and only while `bodyPhotos.coachCanSee` is on (D28). |
 | Voice | Speech | Recognised on the phone. Audio is never stored or uploaded; transcripts are kept like any other message. |
 | Operational | Logs, metrics | No health data or prompts |
+| Money | Money accounts, transactions, balances, categories, rules and bank file mappings (§4.25) | Encrypted with the account's data key, like health data (FR-KEY-01, FR-MON-15). No full card or account numbers. Sent to Claude only while **Coach can see your money** is on, with cleaned descriptions only |
 | Usage | Counts of requests per person, day and function; the AI usage ledger (FR-ADM-05, §6.8) | Counts, tokens and costs only. Seen by the person (Usage) and by admins in the admin console, by label, never with health data (FR-ADM-02) |
 
 ### 9.3 Controls
@@ -2699,6 +2815,7 @@ Work is delivered in vertical slices, each usable on your phone. Each milestone 
 | M17 | Milestones (D54) | In slices: milestones in the backend, judged against the next one, with the plan worked out by code and the lifecycle actions (FR-GOAL-18, FR-GOAL-19, FR-GOAL-22, FR-GOAL-23); the next milestone and the track on Today's row and the web, with Break into milestones and its moment (FR-GOAL-20); the coach's suggestion when goals are drafted (FR-GOAL-21); then the goal page's list and To check's items as those screens arrive (M14) | Someone six months from their goal weight sees the next milestone a few weeks away, reaches it, and is shown the one after |
 | M18 | Your own AI (§4.24) | In slices: the spec; connections with encrypted keys, the provider catalogue, the safe HTTP client and the ability check behind `ownAi.enabled`; translation for the three wire formats and routing by ability; the phone's and the web's screens, consent, connection health and usage; then streaming | A person runs their coach on their own provider's key or their own model |
 | M19 | Your week (D56) | In slices: the spec and a preview; the story worked out on the server, with its tests (FR-COACH-11); the phone's story, Today's card and earlier weeks under Coach; the web's page (FR-WEB-16); then sharing a card (FR-COACH-12) | Someone who never types opens Your week on Monday, taps through how their goals, sessions and figures went, and nothing in it scolds them |
+| M20 | Money (§4.25, D57) | In slices, behind `money.enabled`: the spec and a preview; accounts, categories, transactions and the money settings on the server, with the money metrics, coverage and the guard tests (FR-MON-01 to FR-MON-04, FR-MON-08 to FR-MON-10, FR-MON-15); bank files, mapping, cleaning and duplicates (FR-MON-06, FR-MON-07); rules and the coach's suggestions (FR-MON-05); money goals, budgets and saving goals with milestones (FR-MON-11); the phone's Money screen, turning it on, typed records and the Money category with check-ins (FR-MON-12, FR-MON-13); the web's desk page and bulk review; the coach's tools and guardrails (FR-MON-14); bank feeds behind `BankFeedProvider`, on the sandbox first and a provider's once signed up (FR-MON-17) | A budget and a saving goal show on Today from a bank file, with every figure's working, and nothing about money shows for anyone who hasn't turned it on |
 
 ---
 
@@ -2761,12 +2878,13 @@ Work is delivered in vertical slices, each usable on your phone. Each milestone 
 | D54 | Long goals can be broken into milestones: checkpoints on the goal's own measure, about one a month, each with a date, worked out by code and confirmed by the person. A goal with milestones is judged against the next one; reaching one plays a small moment, and one passed by is muted, never red, and offered a re-plan. The coach suggests breaking down when goals are drafted. A goal's whole life (drafted, confirmed, broken down, reached, passed by, paused, retired and edited) is set out in one place (FR-GOAL-18 to FR-GOAL-23) | A goal that takes months barely moves day to day, so it goes stale on screen and gives no feeling of progress; a checkpoint every few weeks gives quicker feedback without changing what the goal is. Simon, 3 December 2026 |
 | D55 | People can bring their own AI: Anthropic, OpenAI, xAI (Grok), Google (Gemini), or a self-hosted or other server that speaks the OpenAI Chat Completions API. A connection names three models, one per tier (Quick, Everyday, Strongest), checked for tools, images and structured answers before it's saved; requests are translated from the app's own form, so prompts, tools and safety rules stay the same. Keys are encrypted with the person's data key and write-only; self-hosted addresses are https and public only. What their model can't do runs on Relentless's AI under their budget, or is off, as they choose; their own AI's failures are never retried on Relentless's. Pricing (the Connect tier) is parked (§4.24, ADR 0013) | Some people already pay for an AI, prefer another provider, or want their data to go only to a model they run. Three tiers keep the choice small, translation keeps one coach, and checking abilities first means a weaker model degrades plainly instead of failing midway. Your call, 3 December 2026 |
 | D56 | A weekly **Your week** story: a few full-screen cards with one big number each, built by code from what happened, with no AI, and kind by design: no words of failure, no error colour, rest is never punished, no data is never zero, and nothing is filled in. Today offers it for the first 3 days of a week, with no notification. It uses the app's own animation, with no new animation library, and the web shows it as one page (FR-COACH-11, FR-COACH-12, FR-WEB-16) | A week's data told as a story gives people who don't log a reason to come back and a feeling of progress, at no AI cost. The coach's AI review stays one tap away for depth. Simon, 3 Dec 2026, from the best-in-class UX review |
+| D57 | Money is a second domain, off until turned on: money accounts, transactions from bank feeds (through the Consumer Data Right, as a CDR representative of an accredited provider, behind one provider interface), bank files and typed entries, spending categories as data, budgets and saving goals as goals (each money month, from a day the person sets; saving toward a figure is a level with milestones), and a starter Money session category with a check-in type. Figures are judged only up to the last day every account is covered for; nothing is estimated or filled in. Money is encrypted like health data, full card numbers are never stored, and the coach never recommends a financial product or gives tax advice. Signing up with a feed provider and its cost are the owner's (§15 Q2) (§4.25) | The same promise, make your data mean something, fits money as well as health, for the same data-rich people, and every part reuses goals, milestones, sessions, Your week and your key rather than adding a second app. Your call, 3 December 2026 |
 
 ---
 
 ## 15. Open questions
 
-None open.
+- **Q2 Which bank feed provider, and how to start without a big fixed cost** (FR-MON-17, FR-MON-18). Relentless becomes a CDR representative of one accredited provider, and pays per connected person, not a large monthly minimum, while users are few (Simon, 3 Dec 2026: "would need an intro pathway"). Known so far (3 Dec 2026): Basiq's published plan is A$0.50 per connected person a month with a A$500 monthly minimum, but it offers early-stage startups a free month and then a reduced, tailored rate; Fiskil gives a free sandbox and advertises flexible pricing for early-stage startups; Adatree, Frollo and Yodlee quote on request. All cover Westpac. Signing up, the contract, its cost and the API keys (into Secret Manager) are the owner's. Default: **ask Basiq and Fiskil for startup terms with no monthly minimum (pay per connected person) and sandbox access**, build against the sandbox meanwhile, and choose once the quotes are in.
 
 Answered on 3 December 2026: the zero-knowledge model, as your key, our engine (D52, §4.23, ADR 0011).
 
@@ -2927,6 +3045,15 @@ These are starter templates and are editable configuration. ● marks core items
 | `today.foodRecentDays` | 14 | Food logged within this many days shows Today's food cards (FR-TRD-12) |
 | `ui.goalsLayout` | false | The Goals layout, while it's behind a switch (§7.3, D51) |
 | `today.checkDays` | 7 | Days an unanswered item stays on To check (FR-TRD-16) |
+| `money.enabled` | off | The operator's switch for Money while it's built (M20); the person's own switch is FR-MON-01 |
+| `money.monthStartDay` | 1 | Day the money month starts (FR-MON-10) |
+| `money.transferDays` | 3 | Days apart a pair of records can be to be proposed as a transfer (FR-MON-03) |
+| `money.importDueDays` | 10 | Days an account in a goal can go uncovered before To check asks for a file (FR-MON-09) |
+| `money.earlyRoomShare` | 0.25 | Share of a spending limit's remainder allowed early in the month before it's behind pace (FR-MON-11) |
+| `money.feedRefreshHours` | 2 | Hours between background fetches of a bank feed, inside the CDR's unattended-call limit (FR-MON-17) |
+| `money.feeds` | off | The operator's switch for bank feeds, on once a provider is signed up (FR-MON-17) |
+| `money.feedUsers` | (empty) | Accounts allowed to connect a feed during the trial; empty with feeds on means everyone who turns Money on (FR-MON-18) |
+| `money.usualMonths` | 6 | Covered months behind the person's usual spending by category (FR-MON-12) |
 | `recap.todayDays` | 3 | Days at the start of a week that Today offers the last week's story (FR-COACH-11) |
 | `recap.minDays` | 3 | A week needs data on this many of its days, or a goal judged, to have a story (FR-COACH-11) |
 | `recap.maxGoalCards` | 5 | Most goal cards in a story; others are counted on the first card (FR-COACH-11) |

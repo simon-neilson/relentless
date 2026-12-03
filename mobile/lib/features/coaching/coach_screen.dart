@@ -14,6 +14,7 @@ import '../../ui/error_message.dart';
 import '../../ui/glass_card.dart';
 import '../../ui/section_label.dart';
 import '../shell/tab_page.dart';
+import '../recap/recap_today_card.dart';
 import 'ask_or_log.dart';
 import 'coach_data.dart';
 import 'coach_output_view.dart';
@@ -39,6 +40,7 @@ class CoachScreen extends ConsumerWidget {
         const BriefingCard(),
         const _AskCard(),
         const _WeeklyCard(),
+        const RecapCoachCard(),
         const _RecentQuestions(),
       ],
     );

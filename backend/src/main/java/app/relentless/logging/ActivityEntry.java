@@ -1,6 +1,7 @@
 package app.relentless.logging;
 
 import app.relentless.common.crypto.Sealed;
+import app.relentless.common.crypto.ValueChecks;
 import app.relentless.common.persistence.AbstractEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -49,14 +50,14 @@ class ActivityEntry extends AbstractEntity {
             if (type == null || !TYPE.matcher(type).matches()) {
                 throw new IllegalArgumentException("An activity's type is a key of lower-case letters, digits and _");
             }
-            Checks.text("description", description, 1, EntriesApi.MAX_DESCRIPTION);
-            Checks.atLeast("duration", durationMin, 0);
-            Checks.atLeast("steps", steps == null ? null : BigDecimal.valueOf(steps), 0);
-            Checks.atLeast("distance", distanceKm, 0);
-            Checks.atLeast("active kcal", activeKcal, 0);
-            Checks.text("source app", sourceApp, 0, 100);
-            Checks.text("source device", sourceDevice, 0, 100);
-            Checks.between("confidence", Checks.required("confidence", confidence), 0, 1);
+            ValueChecks.text("description", description, 1, EntriesApi.MAX_DESCRIPTION);
+            ValueChecks.atLeast("duration", durationMin, 0);
+            ValueChecks.atLeast("steps", steps == null ? null : BigDecimal.valueOf(steps), 0);
+            ValueChecks.atLeast("distance", distanceKm, 0);
+            ValueChecks.atLeast("active kcal", activeKcal, 0);
+            ValueChecks.text("source app", sourceApp, 0, 100);
+            ValueChecks.text("source device", sourceDevice, 0, 100);
+            ValueChecks.between("confidence", ValueChecks.required("confidence", confidence), 0, 1);
         }
 
         private static final Pattern TYPE = Pattern.compile("[a-z][a-z0-9_]{0,39}");

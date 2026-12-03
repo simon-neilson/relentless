@@ -222,7 +222,7 @@ class GoalsIntegrationTest extends IntegrationTest {
         TestUser user = consentedUser(api);
         JsonNode body = api.body(api.get("/api/v1/today/layout", user.accessToken()));
         assertThat(body.get("cards").findValuesAsString("key"))
-                .containsExactly("budget", "coach", "energy", "macros", "metrics", "session", "timeline");
+                .containsExactly("recap", "budget", "coach", "energy", "macros", "metrics", "session", "timeline");
         assertThat(strings(body.get("metrics")))
                 .containsExactly(
                         "measurement.weight", "measurement.waist", "activity.steps", "sleep.duration", "heart.resting");
@@ -239,8 +239,8 @@ class GoalsIntegrationTest extends IntegrationTest {
         body = api.body(api.get("/api/v1/today/layout", user.accessToken()));
         JsonNode layout = body.get("cards");
         assertThat(layout.findValuesAsString("key"))
-                .containsExactly("timeline", "metrics", "budget", "coach", "energy", "macros", "session");
-        assertThat(layout.get(1).get("shown").booleanValue()).isFalse();
+                .containsExactly("recap", "timeline", "metrics", "budget", "coach", "energy", "macros", "session");
+        assertThat(layout.get(2).get("shown").booleanValue()).isFalse();
         assertThat(strings(body.get("metrics"))).containsExactly("sleep.duration", "intake.protein");
 
         // A save from an app that doesn't send tiles keeps them.
