@@ -43,6 +43,8 @@ class AppRoleGrantsIntegrationTest extends IntegrationTest {
             entry("context_section_version", READ_APPEND),
             // Copies of data keys are added and removed; only when one was last used changes (FR-KEY-03).
             entry("data_key_copy", NO_UPDATE),
+            // A new device's request: approved, wrong codes counted, then collected (FR-KEY-05).
+            entry("key_approval", FULL),
             entry("coverage_template", FULL),
             entry("coverage_state", FULL),
             entry("day", NO_DELETE),

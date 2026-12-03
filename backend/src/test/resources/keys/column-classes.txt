@@ -677,6 +677,19 @@ invite.used_at READABLE
 invite.created_at READABLE
 invite.updated_at READABLE
 
+# key_approval
+key_approval.id READABLE
+key_approval.user_id READABLE
+key_approval.session_id READABLE
+key_approval.label READABLE
+key_approval.code_hash READABLE
+key_approval.public_key READABLE
+key_approval.sealed ENCRYPTED
+key_approval.wrong_codes READABLE
+key_approval.expires_at READABLE
+key_approval.created_at READABLE
+key_approval.updated_at READABLE
+
 # meal_template
 meal_template.id READABLE
 meal_template.user_id READABLE

@@ -1287,6 +1287,20 @@
         ],
         "type": "object"
       },
+      "ApproveKeyRequest": {
+        "description": "The code a new device shows",
+        "properties": {
+          "code": {
+            "maxLength": 6,
+            "minLength": 6,
+            "type": "string"
+          }
+        },
+        "required": [
+          "code"
+        ],
+        "type": "object"
+      },
       "ApproveRequest": {
         "properties": {
           "activate": {
@@ -9379,6 +9393,46 @@
         "type": "object"
       },
       "JsonNode": {},
+      "KeyApprovalStarted": {
+        "description": "The code to type on a device that's unlocked",
+        "properties": {
+          "code": {
+            "description": "Six digits",
+            "type": "string"
+          },
+          "expiresAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "KeyApprovalView": {
+        "description": "A new device's request, as it collects it",
+        "properties": {
+          "sealedCopy": {
+            "description": "Once approved: this device's copy, as its X-Relentless-Key header carries it, sealed to its public key (base64url). Given once.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "description": "Where a request to approve a device stands",
+            "enum": [
+              "WAITING",
+              "APPROVED",
+              "EXPIRED"
+            ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "KeyCopyView": {
         "description": "One copy of the account's key (FR-KEY-03)",
         "properties": {
@@ -15628,6 +15682,28 @@
             "type": "string"
           }
         },
+        "type": "object"
+      },
+      "StartKeyApprovalRequest": {
+        "description": "A new device asking to be approved (FR-KEY-05)",
+        "properties": {
+          "label": {
+            "description": "What this device will be listed as",
+            "maxLength": 100,
+            "minLength": 0,
+            "type": "string"
+          },
+          "publicKey": {
+            "description": "This device's X25519 public key, 32 bytes, base64url",
+            "maxLength": 64,
+            "minLength": 0,
+            "type": "string"
+          }
+        },
+        "required": [
+          "label",
+          "publicKey"
+        ],
         "type": "object"
       },
       "StartWorkoutRequest": {
@@ -24692,6 +24768,96 @@
           }
         },
         "summary": "Your key's custody and copies",
+        "tags": [
+          "Your key"
+        ]
+      }
+    },
+    "/api/v1/me/key/approvals": {
+      "post": {
+        "description": "For a signed-in device that holds no copy of the key (FR-KEY-05). Gives a six-digit code that lasts 10 minutes. A new request replaces this device's old one.",
+        "operationId": "startKeyApproval",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartKeyApprovalRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KeyApprovalStarted"
+                }
+              }
+            },
+            "description": "Created"
+          }
+        },
+        "summary": "Ask to be approved from a device that's unlocked",
+        "tags": [
+          "Your key"
+        ]
+      }
+    },
+    "/api/v1/me/key/approvals/approve": {
+      "post": {
+        "description": "The request must be unlocked (423 otherwise). 404 when no waiting device shows that code; five wrong codes void every waiting request.",
+        "operationId": "approveKeyApproval",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApproveKeyRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "summary": "Approve a new device by the code it shows",
+        "tags": [
+          "Your key"
+        ]
+      }
+    },
+    "/api/v1/me/key/approvals/{id}": {
+      "get": {
+        "description": "Only the device that asked can collect it. Once approved, the sealed copy is given once.",
+        "operationId": "getKeyApproval",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KeyApprovalView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Collect this device's request",
         "tags": [
           "Your key"
         ]

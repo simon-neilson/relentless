@@ -9,7 +9,16 @@ import app.relentless.keys.KeysApi.KeyStatusResponse;
 import app.relentless.privacy.AuditAction;
 import app.relentless.privacy.AuditActor;
 import app.relentless.privacy.AuditService;
+import app.relentless.common.crypto.ApprovalSeal;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.security.SecureRandom;
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.Base64;
+import java.util.List;
 import java.util.UUID;
 import org.springframework.context.event.EventListener;
 import org.springframework.http.HttpStatus;
@@ -26,12 +35,128 @@ class KeysService {
     private final RowLevelSecurity rowLevelSecurity;
     private final AuditService audit;
     private final KeysProperties properties;
+    private final KeyApprovalRepository approvals;
+    private final Clock clock;
+    private final SecureRandom random = new SecureRandom();
 
-    KeysService(UserKeys keys, RowLevelSecurity rowLevelSecurity, AuditService audit, KeysProperties properties) {
+    /** How long a new device's request waits (FR-KEY-05). */
+    static final Duration APPROVAL_LIFETIME = Duration.ofMinutes(10);
+
+    /** Wrong codes an account's waiting requests survive. */
+    static final int WRONG_CODES = 5;
+
+    KeysService(
+            UserKeys keys,
+            RowLevelSecurity rowLevelSecurity,
+            AuditService audit,
+            KeysProperties properties,
+            KeyApprovalRepository approvals,
+            Clock clock) {
         this.keys = keys;
         this.rowLevelSecurity = rowLevelSecurity;
         this.audit = audit;
         this.properties = properties;
+        this.approvals = approvals;
+        this.clock = clock;
+    }
+
+    /** A new device asks to be approved: it gets a six-digit code to type on an unlocked one. */
+    @Transactional
+    KeysApi.KeyApprovalStarted startApproval(UUID userId, UUID sessionId, KeysApi.StartKeyApprovalRequest request) {
+        rowLevelSecurity.bindUser(userId);
+        if (sessionId == null) {
+            throw badRequest("Only a signed-in device can ask to be approved");
+        }
+        byte[] publicKey;
+        try {
+            publicKey = Base64.getUrlDecoder().decode(request.publicKey());
+        } catch (IllegalArgumentException e) {
+            throw badRequest("The public key isn't base64url");
+        }
+        if (publicKey.length != ApprovalSeal.KEY_BYTES) {
+            throw badRequest("The public key isn't an X25519 key");
+        }
+        Instant now = clock.instant();
+        // A device asks once at a time: a new request replaces its old one.
+        approvals.findByUserId(userId).stream()
+                .filter(a -> a.getSessionId().equals(sessionId) || a.getExpiresAt().isBefore(now))
+                .forEach(approvals::delete);
+        approvals.flush();
+        String code = String.format("%06d", random.nextInt(1_000_000));
+        KeyApproval approval = approvals.save(new KeyApproval(
+                UUID.randomUUID(),
+                userId,
+                sessionId,
+                request.label().strip(),
+                codeHash(userId, code),
+                publicKey,
+                now.plus(APPROVAL_LIFETIME)));
+        return new KeysApi.KeyApprovalStarted(approval.getId(), code, approval.getExpiresAt());
+    }
+
+    /**
+     * An unlocked device approves the new one showing {@code code}: the new device gets a copy of its
+     * own, sealed so only it can open it. False when no waiting request has that code.
+     */
+    @Transactional
+    boolean approve(UUID userId, String code) {
+        rowLevelSecurity.bindUser(userId);
+        Instant now = clock.instant();
+        byte[] hash = codeHash(userId, code.strip());
+        List<KeyApproval> waiting = approvals.findByUserId(userId).stream()
+                .filter(a -> a.getSealed() == null && a.getExpiresAt().isAfter(now))
+                .toList();
+        KeyApproval match = waiting.stream()
+                .filter(a -> MessageDigest.isEqual(a.getCodeHash(), hash))
+                .findFirst()
+                .orElse(null);
+        if (match == null) {
+            // Six digits are few, so wrong guesses void every waiting request after a handful.
+            for (KeyApproval a : waiting) {
+                a.wrongCode();
+                if (a.getWrongCodes() >= WRONG_CODES) {
+                    approvals.delete(a);
+                }
+            }
+            return false;
+        }
+        String header = keys.approvedDeviceCopy(userId, match.getLabel(), match.getSessionId());
+        match.setSealed(ApprovalSeal.seal(match.getPublicKey(), header.getBytes(StandardCharsets.US_ASCII)));
+        audit.record(userId, AuditActor.USER, AuditAction.KEY_COPY_ADDED, "key_approval", match.getId());
+        return true;
+    }
+
+    /** The new device collects its request: once approved, its sealed copy, given once. */
+    @Transactional
+    KeysApi.KeyApprovalView collect(UUID userId, UUID sessionId, UUID id) {
+        rowLevelSecurity.bindUser(userId);
+        KeyApproval approval = approvals
+                .findByIdAndUserId(id, userId)
+                .filter(a -> a.getSessionId().equals(sessionId))
+                .orElse(null);
+        if (approval == null) {
+            return new KeysApi.KeyApprovalView(KeysApi.KeyApprovalStatus.EXPIRED, null);
+        }
+        if (approval.getSealed() != null) {
+            approvals.delete(approval);
+            return new KeysApi.KeyApprovalView(
+                    KeysApi.KeyApprovalStatus.APPROVED,
+                    Base64.getUrlEncoder().withoutPadding().encodeToString(approval.getSealed()));
+        }
+        if (approval.getExpiresAt().isBefore(clock.instant())) {
+            approvals.delete(approval);
+            return new KeysApi.KeyApprovalView(KeysApi.KeyApprovalStatus.EXPIRED, null);
+        }
+        return new KeysApi.KeyApprovalView(KeysApi.KeyApprovalStatus.WAITING, null);
+    }
+
+    private static byte[] codeHash(UUID userId, String code) {
+        try {
+            return MessageDigest.getInstance("SHA-256")
+                    .digest((userId + ":" + code).getBytes(StandardCharsets.UTF_8));
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException("SHA-256 is missing from this Java runtime", e);
+        }
     }
 
     @Transactional(readOnly = true)

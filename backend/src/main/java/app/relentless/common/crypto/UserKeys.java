@@ -90,6 +90,22 @@ public class UserKeys {
     }
 
     /**
+     * A new device's own copy, made for it by an unlocked device (FR-KEY-05): a random secret, tied
+     * to the new device's session. Returns what its {@code X-Relentless-Key} header carries, {@code
+     * <copy id>.<secret>}, for sealing to the new device only.
+     *
+     * @throws KeyLockedException when the approving request can't unlock the key
+     */
+    public String approvedDeviceCopy(UUID userId, String label, UUID sessionId) {
+        byte[] secret = new byte[32];
+        random.nextBytes(secret);
+        CopyView copy = addCopy(userId, KeyCopyKind.DEVICE, label, secret, null, sessionId);
+        String header = copy.id() + "." + java.util.Base64.getUrlEncoder().withoutPadding().encodeToString(secret);
+        java.util.Arrays.fill(secret, (byte) 0);
+        return header;
+    }
+
+    /**
      * A new recovery code, replacing the old one, which stops working. Shown once: only its copy of
      * the key is kept.
      */

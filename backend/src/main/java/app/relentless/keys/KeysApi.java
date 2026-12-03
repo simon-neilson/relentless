@@ -63,4 +63,37 @@ final class KeysApi {
                     description = "32 letters and digits in groups of 4. Its secret is the letters and digits alone,"
                             + " upper case")
             String code) {}
+
+    @Schema(description = "A new device asking to be approved (FR-KEY-05)")
+    record StartKeyApprovalRequest(
+            @NotBlank @Size(max = 100) @Schema(description = "What this device will be listed as") String label,
+
+            @NotBlank
+            @Size(max = 64)
+            @Schema(description = "This device's X25519 public key, 32 bytes, base64url")
+            String publicKey) {}
+
+    @Schema(description = "The code to type on a device that's unlocked")
+    record KeyApprovalStarted(
+            UUID id, @Schema(description = "Six digits") String code, Instant expiresAt) {}
+
+    @Schema(description = "The code a new device shows")
+    record ApproveKeyRequest(@NotBlank @Size(min = 6, max = 6) String code) {}
+
+    @Schema(description = "Where a request to approve a device stands")
+    enum KeyApprovalStatus {
+        WAITING,
+        APPROVED,
+        EXPIRED
+    }
+
+    @Schema(description = "A new device's request, as it collects it")
+    record KeyApprovalView(
+            KeyApprovalStatus status,
+
+            @Schema(
+                    nullable = true,
+                    description = "Once approved: this device's copy, as its X-Relentless-Key header carries it,"
+                            + " sealed to its public key (base64url). Given once.")
+            String sealedCopy) {}
 }
