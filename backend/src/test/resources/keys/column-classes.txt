@@ -338,20 +338,20 @@ day.updated_at READABLE
 derived_target.id READABLE
 derived_target.user_id READABLE
 derived_target.section_id READABLE
-derived_target.name PENDING
-derived_target.rationale PENDING
+derived_target.name SEALED
+derived_target.rationale SEALED
 derived_target.text_encrypted READABLE
-derived_target.metric PENDING
-derived_target.comparator PENDING
-derived_target.value PENDING
-derived_target.value_high PENDING
-derived_target.unit PENDING
-derived_target.cadence PENDING
+derived_target.metric SEALED
+derived_target.comparator READABLE
+derived_target.value SEALED
+derived_target.value_high SEALED
+derived_target.unit SEALED
+derived_target.cadence READABLE
 derived_target.valid_from READABLE
 derived_target.valid_to READABLE
 derived_target.status READABLE
 derived_target.origin READABLE
-derived_target.source_version PENDING
+derived_target.source_version READABLE
 derived_target.version READABLE
 derived_target.created_at READABLE
 derived_target.updated_at READABLE
@@ -363,15 +363,15 @@ derived_target_version.id READABLE
 derived_target_version.user_id READABLE
 derived_target_version.target_id READABLE
 derived_target_version.version READABLE
-derived_target_version.name PENDING
-derived_target_version.rationale PENDING
+derived_target_version.name SEALED
+derived_target_version.rationale SEALED
 derived_target_version.text_encrypted READABLE
-derived_target_version.metric PENDING
-derived_target_version.comparator PENDING
-derived_target_version.value PENDING
-derived_target_version.value_high PENDING
-derived_target_version.unit PENDING
-derived_target_version.cadence PENDING
+derived_target_version.metric SEALED
+derived_target_version.comparator READABLE
+derived_target_version.value SEALED
+derived_target_version.value_high SEALED
+derived_target_version.unit SEALED
+derived_target_version.cadence READABLE
 derived_target_version.valid_from READABLE
 derived_target_version.valid_to READABLE
 derived_target_version.status READABLE
@@ -379,7 +379,7 @@ derived_target_version.changed_by READABLE
 derived_target_version.changed_at READABLE
 derived_target_version.created_at READABLE
 derived_target_version.updated_at READABLE
-derived_target_version.milestones PENDING
+derived_target_version.milestones SEALED
 
 # draft
 draft.id READABLE
@@ -563,7 +563,7 @@ goal_milestone.target_id READABLE
 goal_milestone.position READABLE
 goal_milestone.planned_on READABLE
 goal_milestone.due_on READABLE
-goal_milestone.value PENDING
+goal_milestone.value SEALED
 goal_milestone.created_at READABLE
 goal_milestone.updated_at READABLE
 
@@ -571,7 +571,7 @@ goal_milestone.updated_at READABLE
 goal_plan.user_id READABLE
 goal_plan.target_id READABLE
 goal_plan.start_on READABLE
-goal_plan.start_value PENDING
+goal_plan.start_value SEALED
 goal_plan.created_at READABLE
 goal_plan.updated_at READABLE
 

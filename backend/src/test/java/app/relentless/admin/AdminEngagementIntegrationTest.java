@@ -178,11 +178,13 @@ class AdminEngagementIntegrationTest extends IntegrationTest {
                 .update(
                         "insert into app.derived_target (id, user_id, section_id, name, metric, comparator,"
                                 + " value, cadence, status, origin, source_version, version, created_at)"
-                                + " values (?, ?, ?, 'A made-up goal', 'steps', 'AT_LEAST', 1000, 'DAILY',"
-                                + " 'CONFIRMED', 'USER', 1, 1, ?)",
+                                + " values (?, ?, ?, ?, ?, 'AT_LEAST', ?, 'DAILY', 'CONFIRMED', 'USER', 1, 1, ?)",
                         UUID.randomUUID(),
                         user.id(),
                         section,
+                        WaitingValues.of("A made-up goal"),
+                        WaitingValues.of("steps"),
+                        WaitingValues.of(1000),
                         at);
     }
 }
