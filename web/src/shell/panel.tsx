@@ -20,14 +20,19 @@ interface PanelValue {
   askFocus: number;
   /** A question handed to the coach from the Log, to ask in the Coach tab. */
   coachQuestion: { id: number; text: string } | null;
+  /** Something to log handed to the Log's input, from Find or add (FR-WEB-15). */
+  logDraft: { id: number; text: string } | null;
+  /** Whether Find or add is open (FR-WEB-15, the Goals layout's ⌘K). */
+  finding: boolean;
+  setFinding: (open: boolean) => void;
   setTab: (tab: PanelTab) => void;
   show: (tab: PanelTab) => void;
   showDetails: (details: PanelDetails) => void;
   clearDetails: (key?: string) => void;
   toggle: () => void;
   close: () => void;
-  /** Opens the Log with its input focused: type to log or ask (⌘K, FR-NLI-01). */
-  ask: () => void;
+  /** Opens the Log with its input focused: type to log or ask (⌘K, FR-NLI-01). With text, the input starts with it. */
+  ask: (text?: string) => void;
   /** Opens the Coach tab and asks it a question. */
   askCoach: (question: string) => void;
 }
@@ -43,6 +48,8 @@ export function PanelProvider({ children }: { children: ReactNode }) {
   const [details, setDetails] = useState<PanelDetails | null>(null);
   const [askFocus, setAskFocus] = useState(0);
   const [coachQuestion, setCoachQuestion] = useState<{ id: number; text: string } | null>(null);
+  const [logDraft, setLogDraft] = useState<{ id: number; text: string } | null>(null);
+  const [finding, setFinding] = useState(false);
 
   const remember = useCallback((next: boolean) => {
     setOpen(next);
@@ -56,6 +63,9 @@ export function PanelProvider({ children }: { children: ReactNode }) {
       details,
       askFocus,
       coachQuestion,
+      logDraft,
+      finding,
+      setFinding,
       setTab,
       show: (next) => {
         setTab(next);
@@ -69,10 +79,11 @@ export function PanelProvider({ children }: { children: ReactNode }) {
       clearDetails: (key) => setDetails((current) => (key && current?.key !== key ? current : null)),
       toggle: () => remember(!open),
       close: () => remember(false),
-      ask: () => {
+      ask: (text) => {
         setTab('log');
         remember(true);
         setAskFocus((n) => n + 1);
+        if (text) setLogDraft((current) => ({ id: (current?.id ?? 0) + 1, text }));
       },
       askCoach: (text) => {
         setTab('coach');
@@ -80,7 +91,7 @@ export function PanelProvider({ children }: { children: ReactNode }) {
         setCoachQuestion((current) => ({ id: (current?.id ?? 0) + 1, text }));
       },
     }),
-    [open, tab, details, askFocus, coachQuestion, remember],
+    [open, tab, details, askFocus, coachQuestion, logDraft, finding, remember],
   );
 
   return <PanelContext.Provider value={value}>{children}</PanelContext.Provider>;

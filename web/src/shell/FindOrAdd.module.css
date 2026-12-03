@@ -1,0 +1,59 @@
+/* Find or add (FR-WEB-15). */
+
+.dialog {
+  width: min(560px, calc(100vw - 32px));
+  margin-top: 12vh;
+  padding: 10px;
+  border-radius: var(--radius-card);
+  border: 1px solid var(--color-border-glass);
+  background: var(--color-bg-deep);
+  color: var(--color-text-primary);
+  box-shadow: var(--glow-card);
+}
+
+.dialog::backdrop {
+  background: color-mix(in srgb, var(--color-bg-deep) 60%, transparent);
+  backdrop-filter: blur(4px);
+}
+
+.input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--color-border-glass);
+  background: var(--color-surface-glass);
+  color: inherit;
+  font: inherit;
+}
+
+.list {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+}
+
+.option {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.option svg {
+  width: 16px;
+  height: 16px;
+}
+
+.option[aria-selected='true'] {
+  background: var(--color-surface-pill);
+}
+
+.label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

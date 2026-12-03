@@ -234,6 +234,31 @@ button.item[aria-pressed='true'] {
   }
 }
 
+/* The Goals layout (FR-WEB-14): Add at the top, and each goal under Goals. */
+.add {
+  margin-bottom: 8px;
+  color: var(--color-text-primary);
+  background: var(--color-surface-pill) !important;
+}
+
+.nested {
+  margin-left: 18px;
+}
+
+.nested .item {
+  height: 34px;
+  font-weight: 500;
+}
+
+.dot {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  margin: 0 7px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
 /* Medium: a rail of icons (FR-WEB-05). Labels stay for screen readers. */
 @media (min-width: 600px) and (max-width: 1023px) {
   .nav {
@@ -257,6 +282,15 @@ button.item[aria-pressed='true'] {
   .item {
     justify-content: center;
     padding: 0;
+  }
+
+  /* The rail keeps Goals and Everything else; each goal is on the Goals screen. */
+  .nested {
+    margin-left: 0;
+  }
+
+  .nested li:has(.dot) {
+    display: none;
   }
 
   .section {

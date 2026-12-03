@@ -333,6 +333,13 @@ function Composer({
     if (panel.askFocus > 0) input.current?.focus();
   }, [panel.askFocus]);
 
+  // Text handed over from Find or add starts the input, ready to send (FR-WEB-15).
+  const handed = panel.logDraft;
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (handed) setDraft(handed.text);
+  }, [handed]);
+
   useEffect(() => {
     const urls = photos.map((photo) => URL.createObjectURL(photo));
     // The previews follow the photos chosen; the URLs are let go with them.

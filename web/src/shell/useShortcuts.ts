@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { useNavigate } from 'react-router';
+import { useGoalsLayout } from '../features/goals/data';
 import { categoryPath, useSessionMenu } from '../features/train/sessionMenu';
 import { AREAS } from './areas';
 import { usePanel } from './panel';
@@ -18,12 +19,15 @@ export function useShortcuts() {
   const panel = usePanel();
   const navigate = useNavigate();
   const first = useSessionMenu().data?.categories?.[0]?.key;
+  const finds = useGoalsLayout();
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
       if (event.defaultPrevented) return;
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault();
-        panel.ask();
+        // The Goals layout's ⌘K finds as well as adds (FR-WEB-15).
+        if (finds) panel.setFinding(true);
+        else panel.ask();
         return;
       }
       if (event.metaKey || event.ctrlKey || event.altKey) return;
@@ -51,5 +55,5 @@ export function useShortcuts() {
     }
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [panel, navigate, first]);
+  }, [panel, navigate, first, finds]);
 }
