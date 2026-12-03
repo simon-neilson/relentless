@@ -114,6 +114,7 @@ class _EditTodayScreenState extends ConsumerState<EditTodayScreen> {
     'timeline' => l10n.todayCardTimeline,
     'coach' => l10n.todayCardCoach,
     'session' => l10n.todayCardSession,
+    'recap' => l10n.todayCardRecap,
     _ => key,
   };
 

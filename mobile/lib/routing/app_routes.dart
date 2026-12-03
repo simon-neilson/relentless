@@ -80,6 +80,15 @@ abstract final class AppRoutes {
   /// (FR-GOAL-06).
   static const editToday = '$today/edit';
 
+  /// Your week (FR-COACH-11): the last week that has ended, or the week
+  /// holding [start], told as a story, full screen.
+  static String recap({String? start}) => start == null
+      ? '/your-week'
+      : Uri(path: '/your-week', queryParameters: {'start': start}).toString();
+
+  /// Earlier weeks: every week with a story, newest first.
+  static const recapWeeks = '/your-week/earlier';
+
   /// Edit Today, opened at the Metrics card's tiles (FR-TRD-09).
   static const editTodayMetrics = '$editToday?at=metrics';
 

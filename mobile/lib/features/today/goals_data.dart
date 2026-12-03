@@ -38,10 +38,12 @@ class GoalsChanged extends Notifier<int> {
   void changed() => state++;
 }
 
-/// Today's standard cards in their default order (FR-GOAL-06): what's left
-/// first, then a line from the coach, then how the day stands (app review,
-/// recommendation 11). The same as the server's TodayLayouts.DEFAULT_ORDER.
+/// Today's standard cards in their default order (FR-GOAL-06): last week's
+/// story while it shows (FR-COACH-11), what's left, then a line from the
+/// coach, then how the day stands (app review, recommendation 11). The same
+/// as the server's TodayLayouts.DEFAULT_ORDER.
 const defaultTodayCards = [
+  'recap',
   'budget',
   'coach',
   'energy',
@@ -50,6 +52,10 @@ const defaultTodayCards = [
   'session',
   'timeline',
 ];
+
+/// Your week's card on Today (FR-COACH-11), first when a layout doesn't
+/// name it yet.
+const recapTodayCard = 'recap';
 
 /// Today's layout. Until it loads, or if it can't, the default order with
 /// every card shown.
@@ -77,11 +83,14 @@ List<String> shownTodayCards(TodayLayout? layout) {
   final cards = layout?.cards ?? const <TodayCard>[];
   final named = {for (final card in cards) card.key};
   return [
+    // A layout saved before Your week gets it first, as the server does.
+    if (!named.contains(recapTodayCard)) recapTodayCard,
     for (final card in cards)
       if (defaultTodayCards.contains(card.key) && (card.shown ?? true))
         card.key,
     for (final key in defaultTodayCards)
-      if (!named.contains(key) &&
+      if (key != recapTodayCard &&
+          !named.contains(key) &&
           (layout != null || !foodTodayCards.contains(key)))
         key,
   ];
@@ -95,9 +104,11 @@ List<TodayCard> allTodayCards(TodayLayout? layout) {
   ];
   final named = {for (final card in cards) card.key};
   return [
+    if (!named.contains(recapTodayCard))
+      const TodayCard(key: recapTodayCard, shown: true),
     ...cards,
     for (final key in defaultTodayCards)
-      if (!named.contains(key))
+      if (key != recapTodayCard && !named.contains(key))
         foodTodayCards.contains(key)
             ? TodayCard(key: key, shown: layout?.foodInUse ?? false, auto: true)
             : TodayCard(key: key, shown: true),
