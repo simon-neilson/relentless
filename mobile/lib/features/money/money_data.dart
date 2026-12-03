@@ -74,11 +74,14 @@ final _exact = NumberFormat.currency(
 
 /// Whole dollars, such as $1,840, for figures and bars.
 String moneyWhole(num? cents) =>
-    cents == null ? StatsFormat.missing : _whole.format(cents / 100);
+    cents == null ? StatsFormat.missing : _minus(_whole.format(cents / 100));
 
 /// Dollars and cents, such as −$18.40, for a record.
 String moneyExact(num? cents) =>
-    cents == null ? StatsFormat.missing : _exact.format(cents / 100);
+    cents == null ? StatsFormat.missing : _minus(_exact.format(cents / 100));
+
+/// A true minus sign, as the rest of the app shows one.
+String _minus(String text) => text.replaceFirst('-', '\u2212');
 
 /// Cents from what was typed, such as "18.40" or "\$1,200"; null when it
 /// isn't an amount.

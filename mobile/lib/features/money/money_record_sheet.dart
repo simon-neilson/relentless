@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../api/generated/relentless_api.dart';
@@ -155,9 +156,7 @@ class _MoneyRecordSheetState extends ConsumerState<MoneyRecordSheet> {
           ListTile(
             contentPadding: EdgeInsets.zero,
             title: Text(l10n.moneyRecordDay),
-            trailing: Text(
-              MaterialLocalizations.of(context).formatMediumDate(_day),
-            ),
+            trailing: Text(DateFormat('EEE d MMM').format(_day)),
             onTap: _pickDay,
           ),
           if (_error != null) ...[

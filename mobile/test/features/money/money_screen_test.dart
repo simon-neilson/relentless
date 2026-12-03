@@ -166,5 +166,6 @@ void main() {
     expect(moneyCents('0'), isNull);
     expect(moneyCents('12.345'), isNull);
     expect(moneyCents('abc'), isNull);
+    expect(moneyExact(-1840), '\u2212\$18.40');
   });
 }
