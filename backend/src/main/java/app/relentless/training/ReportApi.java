@@ -121,6 +121,8 @@ public final class ReportApi {
     /**
      * A set done, as an exercise's history shows it (FR-TRN-47). The figures it doesn't record are
      * null (FR-TRN-40).
+     *
+     * @param rpe how hard it was, as RPE (FR-TRN-12); null when no effort was given
      */
     public record HistorySet(
             UUID id,
@@ -133,7 +135,8 @@ public final class ReportApi {
             @Schema(nullable = true) Integer durationSeconds,
             @Schema(nullable = true) BigDecimal distanceMeters,
             @Schema(nullable = true) Integer count,
-            @Schema(nullable = true) BigDecimal value) {}
+            @Schema(nullable = true) BigDecimal value,
+            @Schema(nullable = true) BigDecimal rpe) {}
 
     /**
      * A set of weight and reps, with where it was done so it can be opened (FR-TRN-48).

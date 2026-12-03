@@ -383,6 +383,8 @@ public final class WorkoutApi {
     /**
      * Changes the fields that are present.
      *
+     * @param rpe how hard the set was, as RPE (FR-TRN-12): RIR is entered as 10 minus the reps left
+     * @param clearRpe true takes the set's effort off; rpe is then ignored
      * @param restSecondsActual the rest after this set, when its timer is changed (FR-TRN-27)
      */
     public record UpdateSetRequest(
@@ -390,6 +392,7 @@ public final class WorkoutApi {
             @DecimalMin("0") @DecimalMax("9999") BigDecimal loadEntered,
             @Min(0) @Max(200) Integer reps,
             @DecimalMin("1") @DecimalMax("10") BigDecimal rpe,
+            Boolean clearRpe,
             @Size(max = 300) String notes,
             @Min(0) @Max(3600) Integer restSecondsActual,
             @DecimalMin("20") @DecimalMax("400") BigDecimal bodyweightKg,

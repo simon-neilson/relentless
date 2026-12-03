@@ -10,9 +10,19 @@ import { Page } from '../../ui/Page';
 import { Segmented } from '../../ui/Segmented';
 import { equipmentLabel, useExercises, type Exercise } from '../library/data';
 import { MergePicker, useMerge } from '../library/ExerciseMerge';
-import { useExercisePage } from './data';
+import { useEffortScale, useExercisePage } from './data';
 import { exercisePath } from './exercisePath';
-import { arrowPercent, isWeightAndReps, load, longDay, set, setFigures, shortDay, volume } from './format';
+import {
+  arrowPercent,
+  isWeightAndReps,
+  load,
+  longDay,
+  set,
+  setFigures,
+  shortDay,
+  volume,
+  withEffort,
+} from './format';
 import { useSetEditor, type SetContext } from './SetEditor';
 import editorStyles from './SetEditor.module.css';
 import styles from './Train.module.css';
@@ -94,6 +104,7 @@ export default function ExercisePage() {
         distanceMeters: s.distanceMeters,
         count: s.count,
         value: s.value,
+        rpe: s.rpe,
       },
       context(session),
     );
@@ -296,6 +307,7 @@ function SessionsTable({
   onSet: (set: HistorySet, session: ExerciseSession) => void;
 }) {
   const weights = isWeightAndReps(records);
+  const scale = useEffortScale();
   const oldestFirst = [...history].sort((a, b) => (a.occurredOn ?? '').localeCompare(b.occurredOn ?? ''));
   const rows = oldestFirst
     .map((h, i) => {
@@ -330,7 +342,7 @@ function SessionsTable({
             <td>
               <div className={styles.setButtons}>
                 {(h.sets ?? []).map((s) => {
-                  const figures = setFigures(records, s, exercise?.unit);
+                  const figures = withEffort(setFigures(records, s, exercise?.unit), s.rpe, scale);
                   return (
                     <button
                       key={s.id}

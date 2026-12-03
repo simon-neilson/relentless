@@ -1,6 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
 import { api, data } from '../../api/client';
 import { addDays, isoDate, today } from '../../lib/dates';
+import { useSettings } from '../settings/data';
+import type { EffortScale } from './format';
 
 export const trainKeys = {
   next: ['train', 'next'] as const,
@@ -119,4 +121,11 @@ export function useExercisePage(exerciseId: string, from: string | null) {
       ),
     placeholderData: (previous) => previous,
   });
+}
+
+/** How the account enters and shows a set's effort (`training.effortScale`, FR-TRN-12). */
+export function useEffortScale(): EffortScale {
+  const settings = useSettings();
+  const value = settings.data?.settings?.find((s) => s.key === 'training.effortScale')?.value;
+  return value === 'rir' ? 'rir' : 'rpe';
 }

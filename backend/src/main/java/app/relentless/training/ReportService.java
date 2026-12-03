@@ -658,7 +658,8 @@ public class ReportService {
                         s.getDurationSeconds(),
                         s.getDistanceMeters(),
                         s.getCount(),
-                        s.getValue()))
+                        s.getValue(),
+                        s.getRpe()))
                 .toList();
     }
 

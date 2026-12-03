@@ -15,6 +15,7 @@ import '../../ui/bottom_insets.dart';
 import '../../ui/error_message.dart';
 import '../../ui/gradient_button.dart';
 import '../../ui/segmented.dart';
+import 'effort.dart';
 import 'library_providers.dart';
 import 'quantity_controls.dart';
 import 'set_quantities.dart';
@@ -195,6 +196,7 @@ class _SetEditSheetState extends ConsumerState<SetEditSheet> {
   late int? _count = widget.set.count;
   late num? _value = widget.set.value;
   late String _kind = widget.set.kind?.value ?? 'WORKING';
+  late num? _rpe = widget.set.rpe;
   late final _quantities = quantitiesOf(widget.exercise);
   bool _busy = false;
   Object? _error;
@@ -219,6 +221,7 @@ class _SetEditSheetState extends ConsumerState<SetEditSheet> {
         _meters == set.distanceMeters &&
         _count == set.count &&
         _value == set.value &&
+        _rpe == set.rpe &&
         _kind == (set.kind?.value ?? 'WORKING')) {
       Navigator.of(context).pop();
       return;
@@ -234,6 +237,8 @@ class _SetEditSheetState extends ConsumerState<SetEditSheet> {
           distanceMeters: q.contains(SetQuantity.distance) ? _meters : null,
           count: q.contains(SetQuantity.count) ? _count : null,
           value: q.contains(SetQuantity.number) ? _value : null,
+          rpe: _rpe == set.rpe ? null : _rpe,
+          clearRpe: _rpe == null && set.rpe != null ? true : null,
           kind: _kind == (set.kind?.value ?? 'WORKING')
               ? null
               : UpdateSetRequestKind.fromJson(_kind),
@@ -256,6 +261,8 @@ class _SetEditSheetState extends ConsumerState<SetEditSheet> {
         distanceMeters: set.distanceMeters,
         count: set.count,
         value: set.value,
+        rpe: set.rpe,
+        clearRpe: set.rpe == null ? true : null,
         kind: set.kind == null
             ? null
             : UpdateSetRequestKind.fromJson(set.kind!.value),
@@ -474,6 +481,10 @@ class _SetEditSheetState extends ConsumerState<SetEditSheet> {
             onSelected: (kind) => setState(() => _kind = kind),
           ),
           const SizedBox(height: TokenSpace.s8),
+          _EffortRow(
+            rpe: _rpe,
+            onChanged: _busy ? null : (rpe) => setState(() => _rpe = rpe),
+          ),
           if (widget.canOpenSession)
             _SheetRow(
               icon: LucideIcons.calendarDays,
@@ -519,8 +530,40 @@ class _SetEditSheetState extends ConsumerState<SetEditSheet> {
   }
 }
 
+/// The set's effort (FR-TRN-12): "Effort · @ 8", tapped to change.
+class _EffortRow extends ConsumerWidget {
+  const _EffortRow({required this.rpe, required this.onChanged});
+
+  final num? rpe;
+  final ValueChanged<num?>? onChanged;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final effort = Effort.label(l10n, ref.watch(effortScaleProvider), rpe);
+    return _SheetRow(
+      key: const ValueKey('setEffort'),
+      icon: LucideIcons.gauge,
+      label: effort == null
+          ? l10n.trainEffort
+          : '${l10n.trainEffort} · $effort',
+      onTap: onChanged == null
+          ? null
+          : () async {
+              final picked = await pickEffort(context, rpe: rpe);
+              if (picked != null) onChanged!(picked.rpe);
+            },
+    );
+  }
+}
+
 class _SheetRow extends StatelessWidget {
-  const _SheetRow({required this.icon, required this.label, this.onTap});
+  const _SheetRow({
+    super.key,
+    required this.icon,
+    required this.label,
+    this.onTap,
+  });
 
   final IconData icon;
   final String label;
