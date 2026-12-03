@@ -227,6 +227,7 @@ public class RecapService {
             figure = switch (g.cadence()) {
                 case DAILY -> g.kind() == GoalKind.HABIT ? RecapGoalFigure.DAYS_TICKED : RecapGoalFigure.DAYS_MET;
                 case WEEKLY -> RecapGoalFigure.WEEK_TOTAL;
+                case MONTHLY -> RecapGoalFigure.MONTH_SO_FAR;
                 case BY_DATE -> RecapGoalFigure.CHANGE_BY_DATE;
                 case ONGOING -> RecapGoalFigure.CHANGE_ONGOING;
             };
@@ -371,6 +372,10 @@ public class RecapService {
                 case WEEKLY -> {
                     kind = RecapNextKind.WEEK_TARGET;
                     amount = target;
+                }
+                case MONTHLY -> {
+                    kind = RecapNextKind.MONTH_LEFT;
+                    amount = Math.max(0, target - (g.value() == null ? 0 : g.value()));
                 }
                 case BY_DATE -> {
                     kind = RecapNextKind.BACK_TO_LINE;

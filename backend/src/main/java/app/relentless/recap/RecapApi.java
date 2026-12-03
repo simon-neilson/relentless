@@ -67,6 +67,8 @@ public final class RecapApi {
         DAYS_TICKED,
         /** A weekly goal: the week's {@code value} against the target. */
         WEEK_TOTAL,
+        /** A money month's goal: the month's {@code value} so far against the target (FR-MON-11). */
+        MONTH_SO_FAR,
         /** A level by a date, such as weight: the week's {@code change}, and where it stands against the line. */
         CHANGE_BY_DATE,
         /** An ongoing level: the week's {@code change}. */
@@ -211,6 +213,11 @@ public final class RecapApi {
     public enum RecapNextKind {
         /** A weekly goal behind: reach {@code amount} next week, or stay under it for a limit. */
         WEEK_TARGET,
+        /**
+         * A money month's goal behind: {@code amount} left of the month's limit, or still to go for
+         * an at-least goal (FR-MON-11).
+         */
+        MONTH_LEFT,
         /** A goal for each day behind: {@code amount} on most days. */
         EACH_DAY,
         /** A habit behind: tick it on most days, or {@code amount} days for one N days a week. */

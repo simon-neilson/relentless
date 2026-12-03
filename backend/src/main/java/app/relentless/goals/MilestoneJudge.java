@@ -127,7 +127,7 @@ final class MilestoneJudge {
                         && ChronoUnit.WEEKS.between(date, t.validTo()) >= minWeeks
                         && j.status() != GoalStatus.DONE;
             case ONGOING -> j.value() != null && !inside(spec, j.value());
-            case DAILY, WEEKLY -> false;
+            case DAILY, WEEKLY, MONTHLY -> false;
         };
     }
 

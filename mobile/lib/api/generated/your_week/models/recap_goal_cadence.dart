@@ -3,6 +3,7 @@
 enum RecapGoalCadence {
   daily("DAILY"),
   weekly("WEEKLY"),
+  monthly("MONTHLY"),
   byDate("BY_DATE"),
   ongoing("ONGOING");
 

@@ -20,4 +20,13 @@ public interface MetricProvider {
 
     /** One value per date that has one, in date order. */
     List<DailyValue> daily(UUID userId, String metric, LocalDate from, LocalDate to);
+
+    /**
+     * Whether the metric's values stop at the last day its figures are complete for, such as money
+     * judged only to the day every bank account is covered (FR-MON-09). Days after its last value
+     * are then unknown, never nothing, though the metric adds up.
+     */
+    default boolean stopsWhereComplete(String metric) {
+        return false;
+    }
 }

@@ -6008,7 +6008,7 @@ export interface components {
         };
         CreateTargetRequest: {
             /** @enum {string} */
-            cadence: "DAILY" | "WEEKLY" | "BY_DATE" | "ONGOING";
+            cadence: "DAILY" | "WEEKLY" | "MONTHLY" | "BY_DATE" | "ONGOING";
             /** @enum {string} */
             comparator: "AT_LEAST" | "AT_MOST" | "EQUAL" | "BETWEEN";
             metric: string;
@@ -6123,7 +6123,7 @@ export interface components {
         };
         DataSetTarget: {
             /** @enum {string} */
-            cadence?: "DAILY" | "WEEKLY" | "BY_DATE" | "ONGOING";
+            cadence?: "DAILY" | "WEEKLY" | "MONTHLY" | "BY_DATE" | "ONGOING";
             /** @enum {string} */
             comparator?: "AT_LEAST" | "AT_MOST" | "EQUAL" | "BETWEEN";
             metric?: string;
@@ -6932,7 +6932,7 @@ export interface components {
         GoalProgress: {
             actions?: ("KEEP" | "RAISE" | "RETIRE" | "MOVE_DATE" | "KEEP_GOING" | "REPLAN" | "REACTIVATE")[];
             /** @enum {string} */
-            cadence?: "DAILY" | "WEEKLY" | "BY_DATE" | "ONGOING";
+            cadence?: "DAILY" | "WEEKLY" | "MONTHLY" | "BY_DATE" | "ONGOING";
             canBreakDown?: boolean;
             /** @enum {string} */
             comparator?: "AT_LEAST" | "AT_MOST" | "EQUAL" | "BETWEEN";
@@ -6944,6 +6944,8 @@ export interface components {
             history?: ("DONE" | "ON_TRACK" | "BEHIND" | "OFF_TRACK" | "TO_GO" | "TOO_EARLY" | "NO_DATA" | "PAUSED")[];
             /** Format: uuid */
             id?: string;
+            /** Format: date */
+            judgedTo?: string | null;
             /** @enum {string} */
             kind?: "MEASURED" | "HABIT";
             metric?: string | null;
@@ -8385,7 +8387,7 @@ export interface components {
             /** Format: double */
             aheadOfLine?: number | null;
             /** @enum {string} */
-            cadence?: "DAILY" | "WEEKLY" | "BY_DATE" | "ONGOING";
+            cadence?: "DAILY" | "WEEKLY" | "MONTHLY" | "BY_DATE" | "ONGOING";
             /** Format: double */
             change?: number | null;
             /** @enum {string} */
@@ -8398,7 +8400,7 @@ export interface components {
             /** Format: date */
             due?: string | null;
             /** @enum {string} */
-            figure?: "DAYS_MET" | "DAYS_TICKED" | "WEEK_TOTAL" | "CHANGE_BY_DATE" | "CHANGE_ONGOING" | "NO_DATA";
+            figure?: "DAYS_MET" | "DAYS_TICKED" | "WEEK_TOTAL" | "MONTH_SO_FAR" | "CHANGE_BY_DATE" | "CHANGE_ONGOING" | "NO_DATA";
             /** Format: uuid */
             id?: string;
             /** @enum {string} */
@@ -8417,7 +8419,7 @@ export interface components {
         };
         RecapMoment: {
             /** @enum {string} */
-            cadence?: "DAILY" | "WEEKLY" | "BY_DATE" | "ONGOING";
+            cadence?: "DAILY" | "WEEKLY" | "MONTHLY" | "BY_DATE" | "ONGOING";
             /** Format: int32 */
             count?: number | null;
             /** Format: uuid */
@@ -8439,7 +8441,7 @@ export interface components {
             /** Format: uuid */
             goalId?: string | null;
             /** @enum {string} */
-            kind?: "WEEK_TARGET" | "EACH_DAY" | "TICKS" | "BACK_TO_LINE" | "KEEP_MOVING" | "NEXT_MILESTONE" | "KEEP_GOING" | "SET_GOALS" | "NOTHING_JUDGED";
+            kind?: "WEEK_TARGET" | "MONTH_LEFT" | "EACH_DAY" | "TICKS" | "BACK_TO_LINE" | "KEEP_MOVING" | "NEXT_MILESTONE" | "KEEP_GOING" | "SET_GOALS" | "NOTHING_JUDGED";
             name?: string | null;
             unit?: string | null;
         };
@@ -9277,7 +9279,7 @@ export interface components {
         };
         Target: {
             /** @enum {string} */
-            cadence?: "DAILY" | "WEEKLY" | "BY_DATE" | "ONGOING";
+            cadence?: "DAILY" | "WEEKLY" | "MONTHLY" | "BY_DATE" | "ONGOING";
             /** @enum {string} */
             comparator?: "AT_LEAST" | "AT_MOST" | "EQUAL" | "BETWEEN";
             /** Format: uuid */
@@ -9309,7 +9311,7 @@ export interface components {
         };
         TargetVersion: {
             /** @enum {string} */
-            cadence?: "DAILY" | "WEEKLY" | "BY_DATE" | "ONGOING";
+            cadence?: "DAILY" | "WEEKLY" | "MONTHLY" | "BY_DATE" | "ONGOING";
             /** Format: date-time */
             changedAt?: string;
             /** @enum {string} */
@@ -9454,7 +9456,7 @@ export interface components {
             /** Format: date */
             due?: string | null;
             /** @enum {string} */
-            fix?: "SHORT_TODAY" | "OVER_TODAY" | "SHORT_THIS_WEEK" | "OVER_THIS_WEEK" | "UNDER_A_DAY_THIS_WEEK" | "OVER_A_DAY_THIS_WEEK" | "ABOVE_LINE" | "BELOW_LINE" | "ABOVE_TARGET" | "BELOW_TARGET" | "TICK_TODAY" | "STATUS" | "NO_DATA" | "TOO_EARLY";
+            fix?: "SHORT_TODAY" | "OVER_TODAY" | "SHORT_THIS_WEEK" | "OVER_THIS_WEEK" | "SHORT_THIS_MONTH" | "OVER_THIS_MONTH" | "UNDER_A_DAY_THIS_WEEK" | "OVER_A_DAY_THIS_WEEK" | "ABOVE_LINE" | "BELOW_LINE" | "ABOVE_TARGET" | "BELOW_TARGET" | "TICK_TODAY" | "STATUS" | "NO_DATA" | "TOO_EARLY";
             /** Format: uuid */
             goalId?: string;
             name?: string;
@@ -9664,7 +9666,7 @@ export interface components {
         };
         UpdateTargetRequest: {
             /** @enum {string} */
-            cadence?: "DAILY" | "WEEKLY" | "BY_DATE" | "ONGOING";
+            cadence?: "DAILY" | "WEEKLY" | "MONTHLY" | "BY_DATE" | "ONGOING";
             /** @enum {string} */
             comparator?: "AT_LEAST" | "AT_MOST" | "EQUAL" | "BETWEEN";
             /** Format: int32 */

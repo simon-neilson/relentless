@@ -237,4 +237,88 @@ class GoalMathsTest {
         assertThat(GoalMaths.judge(byDate, days, TODAY).status()).isEqualTo(GoalStatus.NO_DATA);
         assertThat(GoalMaths.judge(byDate, days, TODAY.minusDays(10)).status()).isNotEqualTo(GoalStatus.NO_DATA);
     }
+
+    // --- Money months (FR-MON-10, FR-MON-11) ---
+
+    private static Days month(TreeMap<LocalDate, Double> values, LocalDate judgedTo) {
+        return new Days(values, TODAY, DayOfWeek.MONDAY, new java.util.TreeSet<>(values.keySet()), 15, 0.25, judgedTo);
+    }
+
+    private static TreeMap<LocalDate, Double> spent(LocalDate from, LocalDate to, double total) {
+        var values = new TreeMap<LocalDate, Double>();
+        long n = java.time.temporal.ChronoUnit.DAYS.between(from, to) + 1;
+        for (LocalDate d = from; !d.isAfter(to); d = d.plusDays(1)) {
+            values.put(d, total / n);
+        }
+        return values;
+    }
+
+    @Test
+    void aMoneyMonthStartsOnTheChosenDay() {
+        assertThat(GoalMaths.monthOf(TODAY, 15)).isEqualTo(LocalDate.of(2026, 11, 15));
+        assertThat(GoalMaths.monthOf(LocalDate.of(2026, 11, 10), 15)).isEqualTo(LocalDate.of(2026, 10, 15));
+        assertThat(GoalMaths.monthOf(TODAY, 1)).isEqualTo(LocalDate.of(2026, 11, 1));
+        assertThat(GoalMaths.monthOf(LocalDate.of(2026, 3, 1), 28)).isEqualTo(LocalDate.of(2026, 2, 28));
+    }
+
+    @Test
+    void aMonthlyLimitAllowsSomeRoomEarlyForBills() {
+        Spec limit = spec(TargetComparator.AT_MOST, 400, TargetCadence.MONTHLY, true);
+        LocalDate from = LocalDate.of(2026, 11, 15);
+        // 15 Nov to 14 Dec is 30 days; on the 25th, 10.5 of them are gone: a pace of $140, plus a
+        // quarter of the $260 left, is $205.
+        Judgement easy = GoalMaths.judge(limit, month(spent(from, TODAY, 190), null), TODAY);
+        assertThat(easy.status()).isEqualTo(GoalStatus.ON_TRACK);
+        assertThat(easy.expected()).isCloseTo(205, org.assertj.core.data.Offset.offset(1e-6));
+        assertThat(easy.from()).isEqualTo(from);
+        assertThat(easy.to()).isEqualTo(LocalDate.of(2026, 12, 14));
+        assertThat(GoalMaths.judge(limit, month(spent(from, TODAY, 230), null), TODAY)
+                        .status())
+                .isEqualTo(GoalStatus.BEHIND);
+        assertThat(GoalMaths.judge(limit, month(spent(from, TODAY, 410), null), TODAY)
+                        .status())
+                .isEqualTo(GoalStatus.OFF_TRACK);
+    }
+
+    @Test
+    void aMonthIsJudgedOnlyToTheLastDayEveryAccountIsCoveredFor() {
+        Spec limit = spec(TargetComparator.AT_MOST, 400, TargetCadence.MONTHLY, true);
+        LocalDate from = LocalDate.of(2026, 11, 15);
+        LocalDate covered = LocalDate.of(2026, 11, 20);
+        // Covered to the 20th: 6 days of 30 gone, a pace of $80 plus a quarter of $320, $160.
+        Judgement j = GoalMaths.judge(limit, month(spent(from, covered, 150), covered), TODAY);
+        assertThat(j.status()).isEqualTo(GoalStatus.ON_TRACK);
+        assertThat(j.value()).isCloseTo(150, org.assertj.core.data.Offset.offset(1e-6));
+        assertThat(j.expected()).isCloseTo(160, org.assertj.core.data.Offset.offset(1e-6));
+        assertThat(GoalMaths.judge(limit, month(spent(from, covered, 170), covered), TODAY)
+                        .status())
+                .isEqualTo(GoalStatus.BEHIND);
+
+        // Nothing covered this month is no data, never a month with no spending.
+        LocalDate before = LocalDate.of(2026, 11, 10);
+        assertThat(GoalMaths.judge(limit, month(spent(from.minusMonths(1), before, 300), before), TODAY)
+                        .status())
+                .isEqualTo(GoalStatus.NO_DATA);
+        Spec daily = spec(TargetComparator.AT_MOST, 20, TargetCadence.DAILY, true);
+        assertThat(GoalMaths.judge(daily, month(new TreeMap<>(), before), TODAY.minusDays(1))
+                        .status())
+                .isEqualTo(GoalStatus.NO_DATA);
+    }
+
+    @Test
+    void aMonthlyGoalsHistoryIsItsEarlierMonths() {
+        Spec limit = new Spec(
+                TargetComparator.AT_MOST,
+                400,
+                null,
+                TargetCadence.MONTHLY,
+                true,
+                LocalDate.of(2026, 9, 15),
+                null,
+                false);
+        var values = spent(LocalDate.of(2026, 9, 15), LocalDate.of(2026, 10, 14), 350);
+        values.putAll(spent(LocalDate.of(2026, 10, 15), LocalDate.of(2026, 11, 14), 500));
+        assertThat(GoalMaths.history(limit, month(values, null), TODAY))
+                .containsExactly(GoalStatus.DONE, GoalStatus.OFF_TRACK);
+    }
 }

@@ -216,6 +216,7 @@ String goalFigure(AppLocalizations l10n, GoalProgress goal) {
   }
   return switch (goal.cadence) {
     GoalProgressCadence.weekly => l10n.goalFigureWeek(shown, target, unit),
+    GoalProgressCadence.monthly => l10n.goalFigureMonth(shown, target, unit),
     GoalProgressCadence.byDate => l10n.goalFigureByDate(
       shown,
       unit,
@@ -491,6 +492,7 @@ class _HeadlineFigure extends StatelessWidget {
     final words = switch (goal.cadence) {
       GoalProgressCadence.daily => l10n.goalTargetDay(target, unit),
       GoalProgressCadence.weekly => l10n.goalTargetWeek(target, unit),
+      GoalProgressCadence.monthly => l10n.goalTargetMonth(target, unit),
       _ => null,
     };
     if (words == null) return null;

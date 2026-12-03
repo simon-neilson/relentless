@@ -45,7 +45,7 @@ import org.springframework.stereotype.Component;
 public class Metrics {
 
     private static final Pattern MEASUREMENT = Pattern.compile("measurement\\.([a-z][a-zA-Z0-9_]{0,39})(\\.trend)?");
-    private static final List<String> PROVIDED_PREFIXES = List.of("heart.", "sleep.", "training.");
+    private static final List<String> PROVIDED_PREFIXES = List.of("heart.", "sleep.", "training.", "money.");
     private static final Pattern ESTIMATE = Pattern.compile("estimate\\.([a-z][a-zA-Z0-9]{0,39})");
     private static final Pattern SESSIONS = Pattern.compile("sessions(\\.[a-z][a-z0-9_]{0,39}){2,3}");
 
@@ -131,6 +131,14 @@ public class Metrics {
     /** Whether the metric is a trend line rather than raw daily values. */
     public static boolean isTrend(String metric) {
         return metric.equals("weight.trend") || (metric.startsWith("measurement.") && metric.endsWith(".trend"));
+    }
+
+    /**
+     * Whether the metric's values stop at the last day its figures are complete for, such as
+     * money's (FR-MON-09): days after its last value are unknown, never nothing.
+     */
+    public boolean stopsWhereComplete(String metric) {
+        return providers.stream().anyMatch(p -> p.supports(metric) && p.stopsWhereComplete(metric));
     }
 
     /** The equation behind an estimate metric ({@code estimate.<key>}, FR-MEAS-06), if it is one. */

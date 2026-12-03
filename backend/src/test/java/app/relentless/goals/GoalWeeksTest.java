@@ -61,7 +61,8 @@ class GoalWeeksTest {
                 "",
                 null,
                 false,
-                java.util.List.of());
+                java.util.List.of(),
+                null);
         return GoalWeeks.of(p, progress, MONDAY);
     }
 

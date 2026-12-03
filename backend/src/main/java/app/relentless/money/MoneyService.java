@@ -629,6 +629,11 @@ public class MoneyService {
         return s;
     }
 
+    /** The day the person's money month starts (FR-MON-10): the 1st until they choose another. */
+    public int monthStartDay(UUID userId) {
+        return settings.findById(userId).map(MoneySettings::getMonthStartDay).orElse(1);
+    }
+
     /** Today on the person's own calendar. Banks date records by calendar day, so no day cutoff applies. */
     LocalDate today(UUID userId) {
         ZoneId zone =
