@@ -206,7 +206,12 @@ class TodayScreen extends ConsumerWidget {
     ];
     // Every goal hidden or covered: nothing to add.
     if (list.isEmpty && (goals.goals?.isNotEmpty ?? false)) return null;
-    return GoalsCard(goals: list, date: date, openGoal: openGoal);
+    return GoalsCard(
+      goals: list,
+      date: date,
+      openGoal: openGoal,
+      line: goals.line,
+    );
   }
 }
 

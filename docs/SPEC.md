@@ -725,8 +725,8 @@ Not every session is lifting. People also run, play sport, study, and do exercis
   - Trends shows any category or type by week: how many sessions, the minutes, the days, and each named total. The gym attendance card (FR-TRN-29) is this chart for Strength, and the same card can be added for any other.
 - **FR-TRN-46** (Must) **Your categories in the menu, and your main type** (D48). Nothing about which sessions you do is assumed.
   - **Chosen in setup.** Onboarding asks **What do you do?** after the quick profile (§7.4): every starter category with its starter types, and **Your own** in each and **Something else** for a type or category that isn't there, which the coach helps set up (FR-TRN-39). Nothing is ticked for you. You tick the types you do, any number, and the first you tick is your **main type**, marked **Main**; tapping another's star makes it the main one. **None of these for now** goes on with none.
-  - **The menu follows your categories.** A category is **in the menu** when you ticked a type in it, added one since, or have a session in it, until you take it out. Each gets its own button in the bottom bar, between Log and Trends, with its name and icon, the main type's category first (§7.3). There's no Train button: a category's button opens what Train was, for that category.
-  - **Never more than six buttons.** Today, Log, Trends and Coach always have one, and up to two categories fit beside them. With three or more, one category keeps a button (your main one, unless you choose another) and the next slot is **More**, a sheet listing the rest, with **Put in the menu**, **Add a category** and **Arrange the menu**. With none, there's no category button, and **Add what you do** sits on Today until you add one or hide it.
+  - **The menu follows your categories.** A category is **in the menu** when you ticked a type in it, added one since, or have a session in it, until you take it out. Each gets its own button in the bottom bar, between ＋ and Coach in the Goals layout (between Log and Trends in the earlier one, §7.3), with its name and icon, the main type's category first (§7.3). There's no Train button: a category's button opens what Train was, for that category.
+  - **Never more than six buttons.** Today, Goals, ＋ and Coach always have one (Today, Log, Trends and Coach in the earlier layout), and up to two categories fit beside them. With three or more, one category keeps a button (your main one, unless you choose another) and the next slot is **More**, a sheet listing the rest, with **Put in the menu**, **Add a category** and **Arrange the menu**. With none, there's no category button, and **Add what you do** sits on Today until you add one or hide it.
   - **Arrange the menu** in **Profile → Settings → Menu**: which categories are in it, their order, which keeps a button, and your main type.
   - **What the main type does.** A new session from a category's button starts as that category's main type (the first you ticked in it), and the main type's category comes first. You can change the type before you start. Nothing else is assumed from it: the coach still asks when it can't tell which type a session was.
   - **A category's screen** is what Train was, for its types: the next session and its target, **Start a session** (its main type, or pick one), Sessions (FR-TRN-25) and plans. The block grid, reports and muscle map (FR-TRN-16 to FR-TRN-19) show where a type's exercises record weight and reps.
@@ -773,7 +773,8 @@ Not every session is lifting. People also run, play sport, study, and do exercis
 - **FR-TRD-01** (Must) Today shows:
   - energy in, active burn, Estimated BMR and balance
   - the calories left in the day's budget and the target deficit, with how the day is going (FR-TRD-07)
-  - your goals first, one row each in your order, with how each is going (FR-GOAL-05)
+  - your goals first, one row each in your order, with how each is going (FR-GOAL-05), and what changed on top (FR-TRD-15)
+  - what's waiting on your answer (FR-TRD-16)
   - macros against derived targets
   - the metrics you choose, such as weight, steps and sleep (FR-TRD-09)
   - a timeline of entries
@@ -798,8 +799,8 @@ Not every session is lifting. People also run, play sport, study, and do exercis
   - **Starts simple.** It opens with weight only, and the weight goal as a dashed line when there is one (a derived target on `weight.trend`). Waist, balance and resting burn are a tap away on the legend, and the kcal axis shows only when one of them is on (app review, recommendation 16).
 - **FR-TRD-06** (Must) Show the working. Tapping any calculated figure (Estimated BMR, the day's balance, active burn, eaten, the smoothed deficit, trend weight, a weekly average) opens a sheet that shows how it was worked out as pictures first and words second (Simon, 2 Dec 2026). Every figure's sheet has the same parts, in this order:
   1. **The figure** and one plain sentence on what it is.
-  2. **The equation.** The figure's accounting equation as a row of terms with their values and colours, and a bar showing how they combine. Each figure has its own: resting burn is eaten − activity − stored as weight = resting burn, a day over the window (§5.3); the day's balance is eaten − resting burn − active burn; active burn is steps + workouts + other activities (§5.4); eaten is the meals added up; the smoothed deficit is the average of the days' balances; trend weight is yesterday's trend + α × (today's weigh-in − yesterday's trend) (§5.2); an aggregate is its days combined. When the equation gives something the calculation won't trust, the sheet says so beside it (for resting burn, a value outside the plausible range).
-  3. **What's driving it.** The inputs and settings that move the result most, biggest first, each with a small chart and a label for how much it matters. Coverage is always one of them: which days are logged, filled in later or missing. A setting that drives the result, such as the window, shows a what-if: the same figure worked out with other values of that setting.
+  2. **What's driving it.** The inputs and settings that move the result most, biggest first, each as a line of plain words with a short bar and a label for how much it matters, so the reason is there before any maths (D51). Coverage is always one of them: which days are logged, filled in later or missing. Each line opens a small chart of its own. A setting that drives the result, such as the window, shows a what-if: the same figure worked out with other values of that setting.
+  3. **The equation.** The figure's accounting equation as a row of terms with their values and colours, and a bar showing how they combine. Each figure has its own: resting burn is eaten − activity − stored as weight = resting burn, a day over the window (§5.3); the day's balance is eaten − resting burn − active burn; active burn is steps + workouts + other activities (§5.4); eaten is the meals added up; the smoothed deficit is the average of the days' balances; trend weight is yesterday's trend + α × (today's weigh-in − yesterday's trend) (§5.2); an aggregate is its days combined. When the equation gives something the calculation won't trust, the sheet says so beside it (for resting burn, a value outside the plausible range).
   4. **How it got to today's figure,** where the equation isn't the end: for resting burn, held to the range, blended with the starting estimate, then smoothed from yesterday's estimate, as points on one scale.
   5. **The last 4 weeks** of the figure, with the days it was flagged marked.
   6. **Coach suggests** (FR-TRD-10), and **Ask about this figure** pinned at the bottom of the sheet (FR-TRD-11).
@@ -860,6 +861,24 @@ Not every session is lifting. People also run, play sport, study, and do exercis
   - **Trends.** The body and energy chart (FR-TRD-05) lists the balance, the smoothed deficit and resting burn in its legend only when food was logged in the chart's range. Weight, waist and goal lines are always there.
   - **Tiles.** Food and drink and Energy metrics can still be added as tiles (FR-TRD-09), and show a dash with no data.
   - The web's Today follows the same rule (§4.19).
+- **FR-TRD-13** (Must) **Your normal** (D51). For a metric with data on at least `stats.normalMinDays` (14) of the last `stats.normalDays` (56) days, its normal is the middle half of the person's own daily figures over those days (the 25th to 75th percentile), worked out by the stats service (§5.5). It answers "am I OK?" without a target to beat.
+  - **On a metric tile** (FR-TRD-09) and on Everything else (FR-GOAL-15), the figure has a range bar under it: the normal as a shaded band, on a scale from the period's lowest to highest, and a dot for the shown day.
+  - **Colour.** The dot is neutral. It takes the behind colour only when the metric has a goal and the day is on the goal's wrong side of the band, because being outside your usual isn't a fault in itself.
+  - **On a chart** the normal can be shown as a band behind the line, from the legend.
+  - Without enough data, the tile shows its figure and 7-day average as before.
+- **FR-TRD-14** (Must) **Scrub to read** (D51). On every line chart, on the phone and the web, dragging a finger along it (or hovering with a pointer) moves a cursor to the nearest day with data, with its date and figure in a label above, and the chart's headline shows that day until the finger lifts. On the phone a light tick plays as the cursor reaches each day with data, when haptics are on.
+  - **Last period.** Where the span before the chosen range has data, it's drawn faintly behind the line, labelled, and can be turned off from the legend. A goal's page uses the same weeks a year earlier (FR-GOAL-16).
+  - Bars always start at zero. Two scales on one chart stay limited to the body and energy chart (FR-TRD-05).
+- **FR-TRD-15** (Must) **What changed comes first** (D51). In Your goals on Today (FR-GOAL-05), a goal with something new on the shown day moves to the top and is marked with what happened, in this order: reached (FR-GOAL-10), slipped to Behind or Off track, a new low or high (FR-TRD-04), back on track. The rest keep their priority order. Only the goal rows move: the cards keep the order set in Edit Today (FR-GOAL-06).
+- **FR-TRD-16** (Must) **To check** (D51). Under Your goals, Today has a **To check** card: the things already waiting on the person's answer, each answered with a tap where it can be.
+  - **What's on it:**
+    - a session a device or connected source recorded whose type couldn't be matched, so it's an Other workout (FR-TRN-39): the person's types, most likely first, and **Leave it**
+    - a goal that's been reached or whose date has passed (FR-GOAL-10): **Keep**, **Raise** or **Retire**
+    - a back-fill or import draft waiting for review (§4.7): **Review**
+    - a question the coach asked in Log that hasn't been answered: **Answer**
+  - **Only what's there.** Every item is something already recorded or already asked. Answering changes only what was picked, as an ordinary change with Undo (D15). Nothing is offered that didn't happen: no planned session to tick, no estimate to accept, no session made from a walk the watch noticed (FR-TRN-45). Leaving an item changes nothing.
+  - **Never homework.** At most three show, newest first, with **See all** past that. An item left for `today.checkDays` (7) days leaves the card, and what it was about stays as it was. With nothing to check, the card isn't shown. There's no count on the app icon and no notification for it.
+  - The list comes from the server (`GET /today/checks`), so the phone and the web show the same, and Edit Today can hide the card.
 
 ### 4.11 Reminders
 
@@ -1110,6 +1129,13 @@ On iPhone, **Apple Health** (HealthKit) is the same kind of hub: the Apple Watch
   - **A question said in Log** (or the quick-log sheet) isn't answered there. Log says it sounds like a question for your coach, with an **Ask your coach** button that opens the answer with the question already asked.
   - **Something to record typed into Coach's box** ("2 eggs and toast") gets a short sheet first, "Log this?", with **Log it** (sends it to today's Log chat and opens Log) or **Ask your coach about it**. It reads as a question when it has a "?" or starts with a question word ("how", "should", "is"...), and then goes straight to the coach.
   - The coach itself never claims to have saved something said to it in Coach; it says Log records it. Merging Log and Coach into one place is left for later (app review, recommendation 13).
+- **FR-NLI-11** (Must) **The ＋ button** (D51). In the Goals layout (§7.3), a ＋ in the middle of the bottom bar opens **Add** over whatever is on screen, so logging is a tap from anywhere without being a tab:
+  - **the mic**, largest, which starts listening on a tap (FR-NLI-07)
+  - **Photo**, **Type** and **Measure**: the composer's camera menu (food, body photo), the keyboard, and a measurement (§4.6)
+  - **Again**: your favourites, one tap each, as the composer's chips are now. Shown only when you have some
+  - **Open the log**: the full Log chat, with its history, Your library, Measurements, Drafts and Imports, as Log is now (§7.4)
+
+  What's said or typed goes to the shown day's Log conversation and is processed as in Log. Its processed message shows in the sheet with Undo, and the sheet stays open for the next thing. Log keeps its job: a question hands off to Coach (FR-NLI-10), and what's on screen is passed as context (FR-NLI-04). Where the bar shows, the ＋ takes the place of the floating mic (FR-NLI-01).
 
 ### 4.17 Body progress photos
 
@@ -1275,6 +1301,26 @@ Goals make the app personal: what Today shows, what Trends leads with and what t
   - **The interview reads data.** The `interview` task gets read-only stats and goal progress tools (§6.4) for this, as the coach has.
   - **Add a goal without the chat.** Your goals and Profile → Your coach have **Add a goal**: a form with no AI. Pick a metric (those with data first, each with its 30-day figure), a direction, a number and a period or a date; or a habit's name and its days. It saves an active goal straight away, with undo (FR-CTX-04). The coach's quick add stays (FR-GOAL-03 step 7).
   - A goal on a metric with no data yet can still be made, and its starting point follows FR-GOAL-02.
+- **FR-GOAL-15** (Must) **The Goals tab** (D51). In the Goals layout (§7.3), goals have a tab of their own, second in the bottom bar.
+  - **At the top:** the last 7 days, one ring each, filled by how many goals were on track that day.
+  - **Your goals,** in priority order, a card each: the name, the figure against the target, the status with its word and icon, a 4-week sparkline with the target line, and the streak once it's 3 or more. Paused and reached goals are folded under them. **Add a goal** (FR-GOAL-14) ends the list.
+  - **Everything else:** every chart Trends has that isn't a goal's (FR-TRD-02, FR-TRD-05, FR-TRN-29, FR-TRN-44), with the metric and range pickers, your normal on each (FR-TRD-13), and the Body photos card (FR-PHOTO-07). A metric with a goal is listed here too, so nothing has to be looked for in two places.
+  - With no goals, the tab opens on Add a goal and the coach's offer to set them, with Everything else under it.
+  - It takes the place of Trends' Goals section (FR-GOAL-08), and its cards open the goal pages.
+- **FR-GOAL-16** (Must) **A goal's page** (D51). Tapping a goal anywhere (its card, its row on Today, its line in To check) opens its page, in this order:
+  1. **The headline:** the goal's figure, the largest type on the screen, with chips for its status, its target and anything new (New low, Best week).
+  2. **Its chart:** the figure per period (raw points and trend for a measurement), the target line and, for a goal by a date, a shaded corridor from today to the date for the pace that reaches it. Range chips (1M, 3M, 6M, 1Y, All), scrubbing (FR-TRD-14), and the same weeks a year earlier drawn faintly behind where there's data for them.
+  3. **What's moving with it** (FR-GOAL-17).
+  4. **The figures:** this period, the pace needed (FR-GOAL-05), what's left, the hit rate and streak over the range ("22 of 30 days") and the starting point. Each opens Show the working (FR-TRD-06).
+  5. **The coach:** the goal's line from today's briefing when there is one, and **Ask about this goal**, which opens Coach with the goal in view. Opening the page writes nothing with AI.
+  6. **Edit**, which opens the goal in Profile → Your coach, as the edit link does now.
+
+  A habit's page has a strip of ticked and missed days in place of the line, and this week's ticks.
+- **FR-GOAL-17** (Must) **What's moving with it** (D51). A goal's page lists the figures that tend to move a goal of its kind, each as a line of words with a short bar and a verdict: **Helping**, **Usual** or **Watch**. It's worked out by code with no AI, so it's there when the page opens and costs nothing.
+  - **Which figures** is configuration for each goal metric, not code: a weight goal, for example, lists the day's balance, sessions in each category that counts as exercise, steps and sleep. A figure with data on fewer than 14 of the last 28 days is left out, and food figures follow FR-TRD-12.
+  - **The verdict** compares the last 4 weeks with the person's own 8 weeks before them, in the direction that helps the goal (configured with the figure). Moved the helpful way by more than its usual week-to-week spread: Helping. The other way by more than that: Watch. Otherwise: Usual. A figure with a goal of its own uses that goal's status. The bar's length is the size of the move against the spread, capped.
+  - **Honest about cause.** The list says that these move with the goal and aren't proof of what caused it. The coach can go further when asked, with figures from its tools (FR-COACH-06).
+  - Each line opens that figure's own goal page or chart.
 
 ### 4.19 The web client
 
@@ -1312,6 +1358,8 @@ The phone is where things happen: a meal, a set, a weigh-in, the watch syncing. 
 - **FR-WEB-11** (Must) **Nothing kept in the browser.** The web keeps no health data at rest: no local storage, IndexedDB or service-worker cache of it, and API answers say `Cache-Control: no-store`. Only harmless preferences are kept in the browser, such as panel widths and whether the coach panel is open. Body photos are fetched with the access token and shown from memory, never by a plain image link.
 - **FR-WEB-12** (Must) **Offline is read-only.** Without a connection, the web keeps showing what it has loaded, says plainly that it's offline, and turns off anything that changes data until it's back. It has no queue: logging offline is the phone's job (NFR-UX-06).
 - **FR-WEB-13** (Must) **Browsers.** The current and previous versions of Chrome, Edge, Safari and Firefox on a computer. Phone browsers get the compact layout and a pointer to the app.
+- **FR-WEB-14** (Must) **Goals at desk width** (D51). In the Goals layout, the sidebar lists Today, Goals (with each goal under it, and Everything else), the categories in the menu and Coach, with Profile at the foot. On expanded and large widths a goal's page (FR-GOAL-16) puts the headline, chart and figures in the content column and What's moving with it and the coach's line in the right-hand panel. Opening Log or Coach replaces that panel (FR-WEB-07). **Add**, at the top of the sidebar, opens the Log panel, as `Ctrl`/`⌘` `K` does.
+- **FR-WEB-15** (Should) **Find or add.** `Ctrl`/`⌘` `K` opens one box that both finds and adds: typing a goal's, chart's, category's or screen's name lists it to jump to, and anything else goes to the Log panel as something to log, or to Coach when it reads as a question (FR-NLI-10).
 
 | ID | Target |
 |---|---|
@@ -1447,7 +1495,7 @@ The owner runs Relentless for other people as well, and pays for everyone's AI (
 
 ### 4.23 Your own AI
 
-Relentless's AI runs on Claude, paid for by the operator under each person's monthly budget (§6.8, FR-SET-04). Some people would rather use an AI account of their own: one they already pay for, a provider they prefer, or a model they run themselves so their data goes nowhere else. **Your own AI** lets a person connect their own provider and key, and Relentless then runs their AI tasks on it instead (D51, ADR 0010). Pricing for this (the "Connect" tier) is parked: nothing here charges or checks a plan.
+Relentless's AI runs on Claude, paid for by the operator under each person's monthly budget (§6.8, FR-SET-04). Some people would rather use an AI account of their own: one they already pay for, a provider they prefer, or a model they run themselves so their data goes nowhere else. **Your own AI** lets a person connect their own provider and key, and Relentless then runs their AI tasks on it instead (D52, ADR 0011). Pricing for this (the "Connect" tier) is parked: nothing here charges or checks a plan.
 
 - **FR-OWN-01** (Must) **Providers.** A person can connect one of:
   - **Anthropic** (Claude), **OpenAI** (GPT), **xAI** (Grok) and **Google** (Gemini), each with an API key from their own account with that provider
@@ -1680,7 +1728,7 @@ The UI and Claude's tools share one API that takes parameters, so context, not c
 
 ### 6.1 Approach
 
-- AI is Claude via the Anthropic API, unless a person connects their own AI (§4.23, D51). It's called only from the backend, using the official Anthropic Java SDK; a person's own AI is reached by translating the same requests to its provider's format, also only from the backend.
+- AI is Claude via the Anthropic API, unless a person connects their own AI (§4.23, D52). It's called only from the backend, using the official Anthropic Java SDK; a person's own AI is reached by translating the same requests to its provider's format, also only from the backend.
 - **The agent loop runs in Spring** (the Messages API with tool use), not in Anthropic's Managed Agents service (D4), for three reasons:
   - every tool lives inside the app
   - health data stays in our database
@@ -1872,16 +1920,19 @@ It's run on demand before changing prompts or models. It costs money, so it's ne
 
 ### 7.3 Navigation
 
-The bottom bar has **Today · Log · your categories · Trends · Coach**. Each session category in your menu has its own button, with its name and icon, your main type's first. With three or more, one keeps a button and the next is **More** (FR-TRN-46, D48), so the bar never has more than six. The avatar opens Profile: your coach, settings, data & privacy, and usage.
+The bottom bar has **Today · Goals · ＋ · your categories · Coach** (D51). Goals holds each goal's page and every other chart under Everything else (FR-GOAL-15), and ＋ opens Add over any screen, with the full Log chat a tap further (FR-NLI-11). Each session category in your menu has its own button, with its name and icon, your main type's first. Today, Goals, ＋ and Coach always have one, and with three or more categories one keeps a button and the next is **More** (FR-TRN-46, D48), so the bar never has more than six. The avatar opens Profile: your coach, settings, data & privacy, and usage.
 
-On the web (§4.19), the same five are a sidebar on wide windows and a rail on medium ones, with Profile's pages listed under them, and Log and Coach open as a panel beside the screen (FR-WEB-05, FR-WEB-07). Narrow windows get the bottom bar.
+**The Goals layout is built behind a switch.** Until it's the default, **Goals layout** in Profile → Settings → Menu turns it on, kept with the account, and the earlier bar, **Today · Log · your categories · Trends · Coach**, shows otherwise. Once it has been tried on the phone, it becomes the default for everyone, and the switch and the earlier bar go in a later release. Nothing is lost either way: Trends' charts are Everything else, and Log is the chat that ＋ opens.
+
+On the web (§4.19), the same are a sidebar on wide windows and a rail on medium ones, with Profile's pages listed under them, and Log and Coach open as a panel beside the screen (FR-WEB-05, FR-WEB-07, FR-WEB-14). Narrow windows get the bottom bar.
 
 ### 7.4 Key screens
 
 - **Everywhere:** the type-or-talk bar, or the floating mic (FR-NLI-01).
 - **Today:**
   - Getting started, for someone new (FR-ACC-11)
-  - Your goals first: a row per goal with its status, habit ticks, and Edit Today (FR-GOAL-05, FR-GOAL-06), then Today's line (FR-GOAL-13)
+  - Your goals first: a row per goal with its status, habit ticks, and Edit Today (FR-GOAL-05, FR-GOAL-06), with what changed on top (FR-TRD-15), then Today's line (FR-GOAL-13)
+  - To check: what's waiting on your answer, when anything is (FR-TRD-16)
   - Calories left, the energy ring and macros only while food is part of how the person uses the app (FR-TRD-12)
   - then the standard cards, in this default order, each of which Edit Today can move or hide. What's left comes first because it's what people act on:
     1. calories left in the day's budget, against the target deficit (FR-TRD-07), with the hero glow when it's first
@@ -1893,7 +1944,7 @@ On the web (§4.19), the same five are a sidebar on wide windows and a rail on m
     7. timeline of entries, each with a provenance badge
   - the day's history, with undo and revert (FR-HIST-02, FR-HIST-03)
   - day switcher
-- **Log:** a chat with the coach.
+- **Log:** a chat with the coach. In the Goals layout it's opened from ＋ (FR-NLI-11) rather than a tab, and is otherwise the same.
   - The composer has camera, gallery, favourites chips and a date chip for back-dating.
   - Each message that logs something is shown processed: the person's own words (or photo) in their bubble, marked with a tick and a summary of what was saved (energy and macros for food, the amount for anything else). There is no separate confirmation card, and the coach's explanation of what it did isn't a separate chat message.
   - Tapping a processed message opens it: the coach's explanation, any question answered on the way, each entry with its amount, provenance and time, and Edit, Delete and Undo. Tapping it again folds it away. Edit opens an entry (choosing one first when there are several). Delete removes everything the message saved, with Undo on the toast.
@@ -1918,7 +1969,9 @@ On the web (§4.19), the same five are a sidebar on wide windows and a rail on m
   - the block builder: start with the coach, from a split, a copy of one of your blocks or from scratch, sessions × weeks, exercise picker grouped by muscle group, sets 1–6, rep range, rest
   - the exercise library: add, edit, merge, archive, with muscles and equipment
   - the block grid (spreadsheet-style totals) and reports by exercise, muscle and muscle group, including the body map
-- **Trends:**
+- **Goals** (the Goals layout, D51): the last 7 days, a card per goal, Add a goal, then Everything else (FR-GOAL-15). Each goal opens its page: headline, chart with scrubbing and its pace corridor, what's moving with it, the figures, the coach's line and Edit (FR-GOAL-16, FR-GOAL-17).
+- **Add** (＋, the Goals layout): the mic, Photo, Type, Measure, your favourites and Open the log (FR-NLI-11).
+- **Trends** (the earlier layout; in the Goals layout these are Goals and Everything else):
   - your goals first (FR-GOAL-08), then the body and energy chart (FR-TRD-05), with Show the working on every figure
   - gym attendance: days at the gym each week, against a goal like "train 5 days a week" (FR-TRN-29)
   - metric and range pickers
@@ -2172,6 +2225,7 @@ REST under `/api/v1`, documented with OpenAPI.
 | Library | `GET` / `POST` / `PATCH` / `DELETE /library/foods`, `/library/meals`, `/library/activities` |
 | Stats | `GET /stats`, `GET /stats/days/{date}`, `GET /stats/days/{date}/tiles?metrics` (Today's metric tiles in one call, FR-TRD-09), `GET /trends` |
 | Coach | `GET /briefings/today`, `GET /reviews` |
+| Goals layout (D51) | `GET /today/checks` (To check, FR-TRD-16), `GET /goals/{id}/page?range` (a goal's page with its chart, pace corridor, last-year line and what's moving with it, FR-GOAL-16, FR-GOAL-17), `GET /stats/normal?metrics&date` (your normal for each metric, FR-TRD-13) |
 | Body photos | `GET` / `PUT` / `DELETE /body-photos/consent` (the `body_photos` consent; withdrawing erases every photo), `POST /body-photos/process` (multipart: the photo and pose; processed in memory, returns a preview and a token held 15 minutes), `POST /body-photos` (saves a preview by its token, with date, time and note), `POST /body-photos/add` (multipart: a photo and its date; finds the pose, processes and saves it in one call, FR-PHOTO-11), `GET /body-photos?from&to`, `GET /body-photos/{id}`, `GET /body-photos/{id}/image`, `PATCH` / `DELETE /body-photos/{id}`, `POST /body-photos/{id}/restore`, `DELETE /body-photos/{id}/erase` (for good), `GET /body-photos/compare?a&b`, `POST /body-photos/analysis` (a photo and, optionally, an earlier one of the same pose: the fat and muscle analysis, kept or run now, FR-PHOTO-12) |
 | Settings and usage | `GET` / `PATCH /settings`, `GET /usage`, `GET /health` (connection health, FR-SET-05) |
 | Admin (§4.22, admins only, 404 to anyone else) | `GET /admin/overview?from&to`, `GET /admin/people?from&to`, `GET /admin/engagement?from&to&by=function\|person\|week\|client`, `GET /admin/retention`, `GET /admin/ai?from&to&by=function\|agent\|model\|person\|day&then=…`. `GET /me/access` says whether the account is an admin, only so the web can show the link. |
@@ -2496,7 +2550,8 @@ Work is delivered in vertical slices, each usable on your phone. Each milestone 
 | M11 | Web client | §4.19, in slices: the web app's foundation and web sign-in; serving it from Cloud Run; Today with the coach panel; then the block builder, grid and reports; the Trends workbench; imports, drafts, week view and history; Your coach and the libraries; body photos. Design: [design/WEB.md](design/WEB.md) | Sat at a computer, a block is built, a month of trends read side by side and a draft reviewed, without picking up the phone |
 | M12 | Session categories, types and connected sources (§4.8, §4.21) | In slices: the backfilled estimate's everyday movement (FR-BACK-08); categories and types as data, with every existing session becoming Strength in Workout and no figure changing; energy and counting by category and type; sets that record a time, a distance, a count or a number in the live session; adding a category or a type in the app and through the coach; goals, Trends and Today tiles on any category or type; the timer, intervals and prompts; a clinician's plan; the source registry, sync and status; sources with no official API | A session in each of three categories, one of them added in the app that day, is logged in Train with the right figures and no calories that weren't burned. A missed session shows as missed and counts for nothing. A session a source recorded appears without typing |
 | M13 | Admin console (§4.22) | In slices: the admin role, its guard, audit and isolation tests; the function registry and counting use by day; the function on every AI call; the admin API; the web's Overview and People; Engagement and retention; AI usage | Sat at the web, the owner sees each member's week-4 retention and AI cost per person per month, and no health figure appears anywhere in the console or its API |
-| M14 | Your own AI (§4.23) | In slices: the spec; connections with encrypted keys, the provider catalogue, the safe HTTP client and the ability check behind `ownAi.enabled`; translation for the three wire formats and routing by ability; the phone's and the web's screens, consent, connection health and usage; then streaming | A person runs their coach on their own provider's key or their own model |
+| M14 | Goals at the centre (D51) | In slices, behind the Goals layout switch: your normal on Today's tiles and scrubbing on charts (FR-TRD-13, FR-TRD-14) and What's driving it first on Show the working (FR-TRD-06); the Goals tab and Everything else; a goal's page and what's moving with it; To check and what changed first on Today; the ＋ button and Add; the web's sidebar and goal page; then the switch becomes the default | Someone who never logs opens Goals, sees how each goal is going and what's moving with it, and answers To check in a tap, while the earlier layout is still one switch away |
+| M15 | Your own AI (§4.23) | In slices: the spec; connections with encrypted keys, the provider catalogue, the safe HTTP client and the ability check behind `ownAi.enabled`; translation for the three wire formats and routing by ability; the phone's and the web's screens, consent, connection health and usage; then streaming | A person runs their coach on their own provider's key or their own model |
 
 ---
 
@@ -2554,7 +2609,8 @@ Work is delivered in vertical slices, each usable on your phone. Each milestone 
 | D48 | No session type is assumed. New users choose the types they do, and their main one, during setup, with nothing ticked for them. The bottom bar has no Train button: each category in your menu has its own, at most six buttons in all, with **More** for the rest once there are three or more categories. Music practice joins the starters, with Piano, Guitar, Drums and Singing (FR-TRN-39, FR-TRN-46) | People do different things, and a preset or a fixed Train button would assume one of them. Six is the most a phone's bar holds readably, and More keeps every category one tap away. Your call, 3 December 2026 |
 | D49 | The lean model mix: Haiku 5.5 for input, the daily briefing and post-log reactions; Sonnet 5.5 for coaching, the nutritionist and session burns, as well as photos, back-fill, imports and the interview, each escalating to Opus 5.5; Opus 5.5 kept for context extraction, body photo analysis and drafting a block. Each task moves once its evals show it within 10% of Opus 5.5 (FR-AI-07). All are settings | Coaching on Opus 5.5 costs about A$10 a month for someone who only reads the briefing, and about A$15 for a heavy logger; the lean mix brings that to about A$2–5 while the evals guard quality. Simon, 3 December 2026, replacing D5's model choices |
 | D50 | Food is optional depth. The app must be worth using with no typing: Today leads with goals and a line written by code, goals start from the person's own data, food figures and food coaching appear only for people who log food, and nothing nags them to log (FR-TRD-12, FR-GOAL-13, FR-GOAL-14, FR-COACH-10, FR-NOT-01) | Most people with a watch, phone or scale won't log food, and an app that reads them as a food diary shows empty cards and false deficits. Non-logger review, Simon, 3 December 2026 |
-| D51 | People can bring their own AI: Anthropic, OpenAI, xAI (Grok), Google (Gemini), or a self-hosted or other server that speaks the OpenAI Chat Completions API. A connection names three models, one per tier (Quick, Everyday, Strongest), checked for tools, images and structured answers before it's saved; requests are translated from the app's own form, so prompts, tools and safety rules stay the same. Keys are encrypted with the person's data key and write-only; self-hosted addresses are https and public only. What their model can't do runs on Relentless's AI under their budget, or is off, as they choose; their own AI's failures are never retried on Relentless's. Pricing (the Connect tier) is parked (§4.23, ADR 0010) | Some people already pay for an AI, prefer another provider, or want their data to go only to a model they run. Three tiers keep the choice small, translation keeps one coach, and checking abilities first means a weaker model degrades plainly instead of failing midway. Your call, 3 December 2026 |
+| D51 | Goals at the centre. The bottom bar becomes **Today · Goals · ＋ · your categories · Coach**. Trends moves into Goals: each goal has a page with its chart, its pace and what's moving with it, and every other chart is under Everything else. Log stops being a tab and opens from ＋ on any screen. Today gets To check and puts what changed first, and figures get your normal and scrubbing. Built behind a switch and made the default once tried (§7.3, FR-GOAL-15 to FR-GOAL-17, FR-NLI-11, FR-TRD-13 to FR-TRD-16, FR-WEB-14) | Goals are how the app relates someone's data to what they want, so they should be the way in rather than a section of Trends, and someone who doesn't log shouldn't see logging as a main tab. Chosen from three directions built on a review of best-in-class app design. Simon, 3 December 2026 |
+| D52 | People can bring their own AI: Anthropic, OpenAI, xAI (Grok), Google (Gemini), or a self-hosted or other server that speaks the OpenAI Chat Completions API. A connection names three models, one per tier (Quick, Everyday, Strongest), checked for tools, images and structured answers before it's saved; requests are translated from the app's own form, so prompts, tools and safety rules stay the same. Keys are encrypted with the person's data key and write-only; self-hosted addresses are https and public only. What their model can't do runs on Relentless's AI under their budget, or is off, as they choose; their own AI's failures are never retried on Relentless's. Pricing (the Connect tier) is parked (§4.23, ADR 0011) | Some people already pay for an AI, prefer another provider, or want their data to go only to a model they run. Three tiers keep the choice small, translation keeps one coach, and checking abilities first means a weaker model degrades plainly instead of failing midway. Your call, 3 December 2026 |
 
 ---
 
@@ -2714,6 +2770,9 @@ These are starter templates and are editable configuration. ● marks core items
 | `bodyPhotos.timerSeconds` | 10 | The body photo camera's self-timer; 0 is off |
 | `goals.maxActive` | 8 | Most goals active at once (FR-GOAL-02) |
 | `today.foodRecentDays` | 14 | Food logged within this many days shows Today's food cards (FR-TRD-12) |
+| `today.checkDays` | 7 | Days an unanswered item stays on To check (FR-TRD-16) |
+| `stats.normalDays` | 56 | Days your normal is worked out over (FR-TRD-13) |
+| `stats.normalMinDays` | 14 | Days with data needed for a normal (FR-TRD-13) |
 | `reminders.evening.foodRecentDays` | 7 | Food logged within this many days turns the evening nudge on by default (FR-NOT-01) |
 | `bodyPhotos.purgeAfterDays` | 30 | Days after deletion before a body photo's image is erased for good |
 | `bodyPhotos.calibrationDays` | 3 | How close in date a tape measurement must be to a photo pair to calibrate it |

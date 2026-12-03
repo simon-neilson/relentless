@@ -97,6 +97,28 @@ class GoalsIntegrationTest extends IntegrationTest {
     }
 
     @Test
+    void todaysLineComesWithTheGoals() {
+        TestUser user = consentedUser(api);
+        String today = today(user);
+
+        // With no goals, it offers to set them (FR-GOAL-13).
+        assertThat(line(user, today).get("kind").stringValue()).isEqualTo("NO_GOALS");
+
+        write(api, user, "goals_phases", "Eat 150 g protein.");
+        UUID goals = sectionId(api, user, "goals_phases");
+        create(user, goals, "Protein", "protein_g", "AT_LEAST", 150, "g", "DAILY");
+
+        JsonNode line = line(user, today);
+        assertThat(line.get("kind").stringValue()).isEqualTo("ATTENTION");
+        assertThat(line.get("total").intValue()).isEqualTo(1);
+        JsonNode item = line.get("items").get(0);
+        assertThat(item.get("name").stringValue()).isEqualTo("Protein");
+        assertThat(item.get("fix").stringValue()).isEqualTo("SHORT_TODAY");
+        assertThat(item.get("amount").doubleValue()).isEqualTo(150.0);
+        assertThat(item.get("unit").stringValue()).isEqualTo("g");
+    }
+
+    @Test
     void aGoalOnASessionTypeIsPausedWhileTheTypeIsArchived() {
         TestUser user = consentedUser(api);
         write(api, user, "goals_phases", "Practise three times a week.");
@@ -362,6 +384,12 @@ class GoalsIntegrationTest extends IntegrationTest {
                         "cadence", cadence));
         assertThat(result).hasStatus(HttpStatus.CREATED);
         return api.body(result).get("id").stringValue();
+    }
+
+    private JsonNode line(TestUser user, String date) {
+        MvcTestResult result = api.get("/api/v1/goals?date=" + date, user.accessToken());
+        assertThat(result).hasStatusOk();
+        return api.body(result).get("line");
     }
 
     private JsonNode progress(TestUser user, String date) {

@@ -70,14 +70,14 @@ public class GoalsService {
     public GoalsResponse progressBound(UUID userId, LocalDate date) {
         List<Goal> goals = targets.goalsBound(userId, date);
         if (goals.isEmpty()) {
-            return new GoalsResponse(date, List.of());
+            return new GoalsResponse(date, List.of(), TodayLines.of(List.of()));
         }
         Snapshot snapshot = loader.load(userId);
         List<GoalProgress> found = new ArrayList<>();
         for (Goal goal : goals) {
             found.add(judge(userId, goal, snapshot, date));
         }
-        return new GoalsResponse(date, found);
+        return new GoalsResponse(date, found, TodayLines.of(found));
     }
 
     /** Sets the goals' order and whether each shows on Today (FR-GOAL-06). */

@@ -1,8 +1,8 @@
-# ADR 0010: Bring your own AI
+# ADR 0011: Bring your own AI
 
 - Status: accepted (the owner asked for it on 3 December 2026; the design choices below were made for him under his standing rule to decide and report)
 - Date: 3 December 2026
-- Spec: D51, §4.23 (FR-OWN-01 to FR-OWN-13), §6.1, §6.8, §8.4, §9.3, §9.4, §9.8
+- Spec: D52, §4.23 (FR-OWN-01 to FR-OWN-13), §6.1, §6.8, §8.4, §9.3, §9.4, §9.8
 
 ## Context
 

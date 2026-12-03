@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 
 import { ArrowRight, Check, CircleAlert, CircleCheck, Sparkles, TriangleAlert } from 'lucide-react';
 import { api } from '../../api/client';
-import type { DayResponse, DayTile, GoalProgress, TodayBriefing } from '../../api/types';
+import type { DayResponse, DayTile, GoalProgress, TodayBriefing, TodayLine } from '../../api/types';
 import { formatClock } from '../../lib/dates';
 import { figureOf } from '../../lib/figures';
 import { MISSING, oneDp, whole } from '../../lib/format';
@@ -14,6 +14,7 @@ import { CoachMarkdown } from '../coach/CoachMarkdown';
 import { digest } from '../coach/markdown';
 import { energyBudget, levelInWords, type EnergyBudget } from './budget';
 import { dayKeys } from './data';
+import { goalsLineText } from './goalsLine';
 import { Ring } from './Ring';
 import styles from './Today.module.css';
 
@@ -35,8 +36,20 @@ function goalTone(status: string | undefined): Tone {
   return 'muted';
 }
 
-/** Your goals (FR-GOAL-04, FR-GOAL-05): each with its figure, progress and status. */
-export function GoalsCard({ goals, date }: { goals: GoalProgress[]; date: string }) {
+/**
+ * Your goals (FR-GOAL-04, FR-GOAL-05): each with its figure, progress and status, then Today's
+ * line (FR-GOAL-13).
+ */
+export function GoalsCard({
+  goals,
+  date,
+  line,
+}: {
+  goals: GoalProgress[];
+  date: string;
+  line?: TodayLine | null;
+}) {
+  const said = goals.length === 0 ? null : goalsLineText(line);
   return (
     <GlassCard className={`${styles.card} ${styles.wide}`} aria-labelledby="goals-title">
       <header className={styles.cardHead}>
@@ -52,6 +65,7 @@ export function GoalsCard({ goals, date }: { goals: GoalProgress[]; date: string
           ))}
         </ul>
       )}
+      {said && <p data-testid="goals-line">{said}</p>}
     </GlassCard>
   );
 }
