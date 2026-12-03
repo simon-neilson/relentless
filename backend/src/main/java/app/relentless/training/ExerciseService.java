@@ -25,6 +25,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
@@ -59,6 +60,7 @@ public class ExerciseService {
     private final TransactionTemplate transactions;
     private final Clock clock;
     private final SessionRegistryService registries;
+    private final ApplicationEventPublisher events;
 
     ExerciseService(
             ExerciseRepository exercises,
@@ -72,7 +74,8 @@ public class ExerciseService {
             SettingsService settings,
             TransactionTemplate transactions,
             Clock clock,
-            SessionRegistryService registries) {
+            SessionRegistryService registries,
+            ApplicationEventPublisher events) {
         this.exercises = exercises;
         this.muscles = muscles;
         this.groups = groups;
@@ -85,6 +88,7 @@ public class ExerciseService {
         this.transactions = transactions;
         this.clock = clock;
         this.registries = registries;
+        this.events = events;
     }
 
     // --- Muscles (FR-TRN-03) ---
@@ -158,6 +162,26 @@ public class ExerciseService {
                 .filter(e -> muscleFilter == null
                         || e.getMuscles().stream().anyMatch(m -> muscleFilter.contains(m.muscleId())))
                 .map(e -> toApi(e, lookup))
+                .toList());
+    }
+
+    /** Exercises in the library that are likely the same one: their names share their words. */
+    @Transactional(readOnly = true)
+    public ExerciseApi.ExerciseDuplicatesResponse duplicates(UUID userId) {
+        rowLevelSecurity.bindUser(userId);
+        Lookup lookup = lookup();
+        Map<UUID, Exercise> byId = new LinkedHashMap<>();
+        Map<UUID, List<String>> names = new LinkedHashMap<>();
+        for (Exercise e : exercises.findByUserIdAndArchivedAtIsNullOrderByNameAsc(userId)) {
+            byId.put(e.getId(), e);
+            List<String> all = new ArrayList<>();
+            all.add(e.getName());
+            all.addAll(e.getAliases());
+            names.put(e.getId(), all);
+        }
+        return new ExerciseApi.ExerciseDuplicatesResponse(ExerciseDuplicates.groups(names).stream()
+                .map(group -> new ExerciseApi.ExerciseDuplicateGroup(
+                        group.stream().map(id -> toApi(byId.get(id), lookup)).toList()))
                 .toList());
     }
 
@@ -304,7 +328,9 @@ public class ExerciseService {
         aliases.add(source.getName());
         aliases.addAll(source.getAliases());
         target.setAliases(cleanAliases(aliases, target.getName()));
-        history.move(userId, source, target);
+        // Records from the first moved set on compare against both exercises' sets now (FR-TRN-13).
+        history.move(userId, source, target)
+                .ifPresent(from -> events.publishEvent(new ExerciseMergedEvent(userId, target.getId(), from)));
         source.mergeInto(target.getId(), clock.instant());
         exercises.saveAll(List.of(source, target));
         exercises.flush();

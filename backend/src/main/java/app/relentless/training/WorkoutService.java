@@ -563,6 +563,10 @@ public class WorkoutService {
     }
 
     /** Works out again the previous session and records of every finished session from a time on. */
+    void recordsFrom(UUID userId, Instant from) {
+        refreshFrom(userId, from);
+    }
+
     private void refreshFrom(UUID userId, Instant from) {
         for (WorkoutSession session : sessions.findByUserIdAndStatusAndStartedAtGreaterThanEqualOrderByStartedAtAsc(
                 userId, WorkoutStatus.FINISHED, from)) {

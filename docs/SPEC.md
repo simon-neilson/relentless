@@ -440,6 +440,8 @@ Gym training is a daily, in-the-moment activity, so this area is built for one-h
   - Your own gym log adds to it: the exercises in your spreadsheet's block grid, loaded with the back-load importer (FR-BACK-06).
     - Claude proposes muscles, equipment and weight steps for each imported exercise, and you confirm them.
   - You can add, edit, merge duplicates and delete. An exercise that has history is archived instead of deleted, so past sessions and reports stay intact.
+    - **Merging** moves the duplicate's sets, session and template entries to the exercise kept, and its name and aliases become aliases of it. Personal records are worked out again over the combined history, so only the best of both stands. The duplicate is archived. On the phone and on the web.
+    - **Likely duplicates** are pointed out above the library: exercises whose names or aliases have the same words in another order or with other punctuation. You pick the one to keep; nothing is merged for you.
 - **FR-TRN-03** (Must) Muscles and muscle groups are data, and editable.
   - Groups: Chest, Back, Shoulders, Arms, Legs, Core.
   - Muscles within each group, e.g. Shoulders: front, side and rear delts. Legs: quads, hamstrings, glutes, calves, adductors.

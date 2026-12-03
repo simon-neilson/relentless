@@ -2514,6 +2514,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/exercises/duplicates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Exercises that are likely the same one
+         * @description Groups whose names or aliases have the same words in another order, to offer a merge.
+         */
+        get: operations["listExerciseDuplicates"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/exercises/import": {
         parameters: {
             query?: never;
@@ -7489,6 +7509,12 @@ export interface components {
         };
         EstimatesResponse: {
             estimates?: components["schemas"]["EstimateSummary"][];
+        };
+        ExerciseDuplicateGroup: {
+            exercises?: components["schemas"]["ExerciseItem"][];
+        };
+        ExerciseDuplicatesResponse: {
+            groups?: components["schemas"]["ExerciseDuplicateGroup"][];
         };
         ExerciseItem: {
             aliases?: string[];
@@ -14803,6 +14829,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ExerciseItem"];
+                };
+            };
+        };
+    };
+    listExerciseDuplicates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExerciseDuplicatesResponse"];
                 };
             };
         };

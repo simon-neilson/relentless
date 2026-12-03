@@ -2035,6 +2035,28 @@
       }
     }
   },
+  "trainDuplicatesTitle": "These look like the same exercise",
+  "trainDuplicatesKeep": "Which one do you want to keep?",
+  "trainDuplicatesKeepThis": "Keep {exercise}",
+  "@trainDuplicatesKeepThis": {
+    "placeholders": {
+      "exercise": {
+        "type": "String"
+      }
+    }
+  },
+  "trainDuplicatesBody": "{others} becomes an alias of {keep}. Its sets, history and records move there, and it’s archived.",
+  "@trainDuplicatesBody": {
+    "placeholders": {
+      "others": {
+        "type": "String"
+      },
+      "keep": {
+        "type": "String"
+      }
+    }
+  },
+  "trainDuplicatesMerge": "Merge",
   "interviewStart": "Interview me",
   "interviewResume": "Carry on with the interview",
   "interviewCardTitle": "Let your coach interview you",

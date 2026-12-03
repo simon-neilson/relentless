@@ -4,6 +4,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../api/api_problem.dart';
+import '../../api/api_providers.dart';
 import '../../api/generated/relentless_api.dart';
 import '../../l10n/app_localizations.dart';
 import '../../routing/app_routes.dart';
@@ -158,6 +159,13 @@ class _ExerciseLibraryScreenState extends ConsumerState<ExerciseLibraryScreen> {
             ),
           ),
         ],
+        for (final group
+            in ref.watch(exerciseDuplicatesProvider).value ??
+                const <List<ExerciseItem>>[])
+          if (group.length > 1) ...[
+            const SizedBox(height: 10),
+            _DuplicatesCard(group: group),
+          ],
         for (final key in order)
           if (byGroup[key] case final items?) ...[
             const SizedBox(height: 14),
@@ -314,3 +322,119 @@ String equipmentLabel(AppLocalizations l10n, String? equipment) =>
       'BODYWEIGHT' => l10n.trainEquipmentBodyweight,
       _ => l10n.trainEquipmentOther,
     };
+
+/// A group of exercises that look like the same one (FR-TRN-02), with a
+/// merge: pick the one to keep, and the others move into it.
+class _DuplicatesCard extends ConsumerWidget {
+  const _DuplicatesCard({required this.group});
+
+  final List<ExerciseItem> group;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: TokenColors.accentBlue.withValues(alpha: 0.1),
+        borderRadius: BorderRadius.circular(TokenRadius.tile),
+        border: Border.all(
+          color: TokenColors.accentLight.withValues(alpha: 0.35),
+        ),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  l10n.trainDuplicatesTitle,
+                  style: TokenText.bodyS.copyWith(fontSize: 13),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  group.map((e) => e.name ?? '').join(' · '),
+                  style: TokenText.caption.copyWith(
+                    color: TokenColors.textMuted,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          TextButton(
+            onPressed: () => _merge(context, ref),
+            child: Text(l10n.trainDuplicatesMerge),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _merge(BuildContext context, WidgetRef ref) async {
+    final l10n = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final keep = await showAppSheet<ExerciseItem>(
+      context: context,
+      backgroundColor: TokenColors.bgBase,
+      builder: (context) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: Text(l10n.trainDuplicatesKeep, style: TokenText.title),
+            ),
+            for (final e in group)
+              ListTile(
+                minTileHeight: 52,
+                title: Text(l10n.trainDuplicatesKeepThis(e.name ?? '')),
+                onTap: () => Navigator.of(context).pop(e),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (keep == null || !context.mounted) return;
+    final others = group.where((e) => e.id != keep.id).toList();
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(l10n.trainMergeTitle),
+        content: Text(
+          l10n.trainDuplicatesBody(
+            others.map((e) => e.name ?? '').join(', '),
+            keep.name ?? '',
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text(l10n.cancel),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text(l10n.trainDuplicatesMerge),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    try {
+      for (final other in others) {
+        await ref
+            .read(apiProvider)
+            .training
+            .postExercisesByIdMerge(
+              id: other.id!,
+              body: MergeExerciseRequest(intoId: keep.id!),
+            );
+      }
+    } on Object catch (error) {
+      messenger.showSnackBar(
+        SnackBar(content: Text(ApiProblem.from(error).message(l10n))),
+      );
+    }
+    ref.invalidate(exercisesProvider);
+  }
+}
