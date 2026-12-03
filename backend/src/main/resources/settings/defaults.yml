@@ -6,7 +6,7 @@
 # Each setting has: key, type (integer, decimal, boolean or choice), default, and optionally
 # min, max, choices, nullable (may be unset) and description.
 
-version: 9
+version: 10
 
 settings:
   # --- User settings (FR-SET-01). Units, timezone and week start are on the profile. ---
@@ -164,6 +164,15 @@ settings:
       default
 
   # Goals and milestones (SPEC §4.18).
+
+  - key: today.checkDays
+    type: integer
+    default: 7
+    min: 1
+    max: 30
+    description: >-
+      An item on To check that's left this many days leaves the card, and what it was about stays
+      as it was (FR-TRD-16)
 
   - key: goals.milestoneMinWeeks
     type: integer

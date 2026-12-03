@@ -3834,6 +3834,26 @@ export interface paths {
         patch: operations["updateSyncType"];
         trace?: never;
     };
+    "/api/v1/today/checks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * To check: what's waiting on your answer
+         * @description Things already recorded or already asked that wait on the person's answer, newest first: a goal reached or whose date passed, a milestone passed by, a draft to review, a question the coach asked in Log (FR-TRD-16). Each waiting fewer than today.checkDays days.
+         */
+        get: operations["getTodayChecks"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/today/layout": {
         parameters: {
             query?: never;
@@ -8616,6 +8636,25 @@ export interface components {
             auto?: boolean | null;
             key: string;
             shown?: boolean;
+        };
+        TodayCheck: {
+            actions?: ("KEEP" | "RAISE" | "RETIRE" | "MOVE_DATE" | "KEEP_GOING" | "REPLAN" | "REACTIVATE" | "PAUSE" | "RESUME")[];
+            /** Format: date */
+            day?: string | null;
+            /** Format: uuid */
+            draftId?: string | null;
+            goal?: components["schemas"]["GoalProgress"];
+            key?: string;
+            /** @enum {string} */
+            kind?: "GOAL_REACHED" | "GOAL_DATE_PASSED" | "MILESTONE_PASSED" | "DRAFT" | "COACH_QUESTION";
+            /** Format: date */
+            since?: string;
+            title?: string | null;
+        };
+        TodayChecks: {
+            /** Format: date */
+            date?: string;
+            items?: components["schemas"]["TodayCheck"][];
         };
         TodayLayout: {
             cards: components["schemas"]["TodayCard"][];
@@ -14873,6 +14912,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SyncStatus"];
+                };
+            };
+        };
+    };
+    getTodayChecks: {
+        parameters: {
+            query: {
+                date: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TodayChecks"];
                 };
             };
         };

@@ -99,3 +99,13 @@ Future<void> reactivateGoal(WidgetRef ref, String goalId) async {
       );
   ref.read(goalsChangedProvider.notifier).changed();
 }
+
+/// To check on a day (FR-TRD-16): what's waiting on the person's answer,
+/// newest first. Reloads when an entry or a goal changes.
+final todayChecksProvider = FutureProvider.autoDispose
+    .family<TodayChecks, String>((ref, date) {
+      ref
+        ..watch(entriesChangedProvider)
+        ..watch(goalsChangedProvider);
+      return ref.watch(apiProvider).goals.getTodayChecks(date: date);
+    }, retry: (_, _) => null);

@@ -7,6 +7,8 @@ import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../goals/to_check.dart';
+import '../shell/goals_layout.dart';
 import '../../api/api_problem.dart';
 import '../../api/generated/relentless_api.dart';
 import '../../l10n/app_localizations.dart';
@@ -148,7 +150,14 @@ class TodayScreen extends ConsumerWidget {
   }) {
     final date = apiDate(day);
     final holding = isHoldingSteady(value, goals: goals?.goals);
-    final goalsCard = _goalsCard(goals, cards, date, isToday: !isPast);
+    final goalsLayout = ref.watch(goalsLayoutProvider);
+    final goalsCard = _goalsCard(
+      goals,
+      cards,
+      date,
+      isToday: !isPast,
+      changedFirst: goalsLayout,
+    );
     // One hero a screen (DESIGN.md §2): with the goal hero up, the first
     // standard card is a plain one.
     final heroFree = goalsCard is! GoalsCard || goalsCard.goals.isEmpty;
@@ -162,6 +171,8 @@ class TodayScreen extends ConsumerWidget {
       if (goals?.goals case final all? when !isPast && all.isNotEmpty)
         MilestoneMomentCard(goals: all, day: day),
       ?goalsCard,
+      // What's waiting on an answer, under Your goals (FR-TRD-16).
+      if (goalsLayout && !isPast) ToCheckCard(date: date),
       for (final key in cards)
         ...switch (key) {
           'energy' => [
@@ -209,6 +220,7 @@ class TodayScreen extends ConsumerWidget {
     List<String> shown,
     String date, {
     required bool isToday,
+    bool changedFirst = false,
   }) {
     if (goals == null) return null;
     final list = [
@@ -226,6 +238,7 @@ class TodayScreen extends ConsumerWidget {
       openGoal: openGoal,
       line: goals.line,
       isToday: isToday,
+      changedFirst: changedFirst,
       // The day's first look at its goals plays the entrance, once.
       reveal: list.isNotEmpty && Entrances.firstTime('today-goals-$date'),
     );

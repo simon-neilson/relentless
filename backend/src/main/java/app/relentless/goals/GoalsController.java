@@ -28,8 +28,15 @@ class GoalsController {
     private final TodayLayouts layouts;
     private final MilestoneService milestones;
     private final GoalLifecycle lifecycle;
+    private final TodayChecks todayChecks;
 
-    GoalsController(GoalsService goals, TodayLayouts layouts, MilestoneService milestones, GoalLifecycle lifecycle) {
+    GoalsController(
+            GoalsService goals,
+            TodayLayouts layouts,
+            MilestoneService milestones,
+            GoalLifecycle lifecycle,
+            TodayChecks todayChecks) {
+        this.todayChecks = todayChecks;
         this.goals = goals;
         this.layouts = layouts;
         this.milestones = milestones;
@@ -59,6 +66,18 @@ class GoalsController {
             @PathVariable UUID id,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
         return goals.page(user.id(), id, date);
+    }
+
+    @GetMapping("/today/checks")
+    @Operation(
+            operationId = "getTodayChecks",
+            summary = "To check: what's waiting on your answer",
+            description = "Things already recorded or already asked that wait on the person's answer, newest first:"
+                    + " a goal reached or whose date passed, a milestone passed by, a draft to review, a question"
+                    + " the coach asked in Log (FR-TRD-16). Each waiting fewer than today.checkDays days.")
+    GoalsApi.TodayChecks checks(
+            CurrentUser user, @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
+        return todayChecks.of(user.id(), date);
     }
 
     @GetMapping("/goals/past")

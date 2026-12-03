@@ -14967,6 +14967,84 @@
         ],
         "type": "object"
       },
+      "TodayCheck": {
+        "properties": {
+          "actions": {
+            "items": {
+              "enum": [
+                "KEEP",
+                "RAISE",
+                "RETIRE",
+                "MOVE_DATE",
+                "KEEP_GOING",
+                "REPLAN",
+                "REACTIVATE",
+                "PAUSE",
+                "RESUME"
+              ],
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "day": {
+            "format": "date",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "draftId": {
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "goal": {
+            "$ref": "#/components/schemas/GoalProgress",
+            "type": "null"
+          },
+          "key": {
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "GOAL_REACHED",
+              "GOAL_DATE_PASSED",
+              "MILESTONE_PASSED",
+              "DRAFT",
+              "COACH_QUESTION"
+            ],
+            "type": "string"
+          },
+          "since": {
+            "format": "date",
+            "type": "string"
+          },
+          "title": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "TodayChecks": {
+        "properties": {
+          "date": {
+            "format": "date",
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/TodayCheck"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
       "TodayLayout": {
         "properties": {
           "cards": {
@@ -24994,6 +25072,39 @@
         "summary": "Switch a data type on or off",
         "tags": [
           "Device sync"
+        ]
+      }
+    },
+    "/api/v1/today/checks": {
+      "get": {
+        "description": "Things already recorded or already asked that wait on the person's answer, newest first: a goal reached or whose date passed, a milestone passed by, a draft to review, a question the coach asked in Log (FR-TRD-16). Each waiting fewer than today.checkDays days.",
+        "operationId": "getTodayChecks",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "date",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TodayChecks"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "To check: what's waiting on your answer",
+        "tags": [
+          "Goals"
         ]
       }
     },

@@ -706,7 +706,7 @@ class GoalActions extends ConsumerWidget {
                 TextButton(
                   key: ValueKey('goalAction-${action.value}'),
                   onPressed: () => answerGoal(context, ref, goal, action),
-                  child: Text(_label(l10n, action)),
+                  child: Text(label(l10n, action)),
                 ),
             ],
           ),
@@ -715,7 +715,8 @@ class GoalActions extends ConsumerWidget {
     );
   }
 
-  static String _label(AppLocalizations l10n, GoalProgressActionsItem a) =>
+  /// An answer's words on its button.
+  static String label(AppLocalizations l10n, GoalProgressActionsItem a) =>
       switch (a) {
         GoalProgressActionsItem.keep => l10n.goalActionKeep,
         GoalProgressActionsItem.raise => l10n.goalActionRaise,

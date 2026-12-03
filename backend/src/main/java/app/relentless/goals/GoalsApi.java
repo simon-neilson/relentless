@@ -326,6 +326,50 @@ public final class GoalsApi {
     /** @param goals the most recently retired first */
     public record PastGoalsResponse(List<PastGoal> goals) {}
 
+    /** What a To check item is about (FR-TRD-16). */
+    public enum CheckKind {
+        /** A goal was reached: Keep, Raise or Retire. */
+        GOAL_REACHED,
+        /** A goal's date passed before it was reached: Move the date, Keep it going or Retire. */
+        GOAL_DATE_PASSED,
+        /** A milestone's date passed before it was reached: Re-plan, Keep the plan or Move the date. */
+        MILESTONE_PASSED,
+        /** A back-fill or import draft waiting for review. */
+        DRAFT,
+        /** A question the coach asked in Log that hasn't been answered. */
+        COACH_QUESTION
+    }
+
+    /**
+     * One thing on To check: something already recorded or already asked, waiting on the person's
+     * answer (FR-TRD-16). Nothing on it is made up.
+     *
+     * @param key stays the same for the same item from day to day
+     * @param since the day it started waiting
+     * @param goal the goal it's about, for a goal or milestone item
+     * @param actions the answers to offer for a goal or milestone item, in order
+     * @param draftId the draft to review, for a draft
+     * @param title the draft's title, for a draft
+     * @param day the Log day the coach asked on, for a coach question
+     */
+    public record TodayCheck(
+            String key,
+            CheckKind kind,
+            LocalDate since,
+            @Schema(nullable = true) GoalProgress goal,
+            List<GoalAction> actions,
+            @Schema(nullable = true) UUID draftId,
+            @Schema(nullable = true) String title,
+            @Schema(nullable = true) LocalDate day) {}
+
+    /**
+     * To check on a day (FR-TRD-16).
+     *
+     * @param items newest first, each waiting fewer than {@code today.checkDays} days; the card shows
+     *     the first three and See all for the rest
+     */
+    public record TodayChecks(LocalDate date, List<TodayCheck> items) {}
+
     /** What Today's line says (FR-GOAL-13). */
     public enum TodayLineKind {
         /** No goals on Today: it offers to set them. */

@@ -255,6 +255,36 @@ class MilestonesIntegrationTest extends IntegrationTest {
     }
 
     @Test
+    void toCheckListsAGoalWhoseDatePassedUntilItIsAnswered() {
+        TestUser user = consentedUser(api);
+        LocalDate today = today();
+        assertThat(checks(user, today)).isEmpty();
+        weighIns(user, today, 56, 106.0, -0.07);
+        write(api, user, "goals_phases", "Get my weight down to 90 kg.");
+        UUID section = sectionId(api, user, "goals_phases");
+        String id = create(user, section, "weight_kg", "AT_MOST", 90, "BY_DATE", today.minusDays(3));
+
+        JsonNode items = checks(user, today);
+        assertThat(items).hasSize(1);
+        assertThat(items.get(0).get("kind").stringValue()).isEqualTo("GOAL_DATE_PASSED");
+        assertThat(items.get(0).get("since").stringValue())
+                .isEqualTo(today.minusDays(2).toString());
+        assertThat(items.get(0).get("goal").get("id").stringValue()).isEqualTo(id);
+        assertThat(strings(items.get(0).get("actions"))).containsExactly("MOVE_DATE", "KEEP_GOING", "RETIRE");
+
+        answer(user, id, Map.of("action", "KEEP_GOING"));
+        assertThat(checks(user, today)).isEmpty();
+
+        TestUser other = consentedUser(api);
+        assertThat(checks(other, today)).isEmpty();
+    }
+
+    private JsonNode checks(TestUser user, LocalDate date) {
+        return api.body(ok(api.get("/api/v1/today/checks?date=" + date, user.accessToken())))
+                .get("items");
+    }
+
+    @Test
     void aPassedByMilestoneIsOfferedARePlanThatKeepsItAsItWas() {
         TestUser user = consentedUser(api);
         LocalDate today = today();

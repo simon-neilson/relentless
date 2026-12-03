@@ -14,6 +14,7 @@ import 'models/place_goals_request.dart' as models show PlaceGoalsRequest;
 import 'models/save_milestones_request.dart'
     as models
     show SaveMilestonesRequest;
+import 'models/today_checks.dart' as models show TodayChecks;
 import 'models/today_layout.dart' as models show TodayLayout;
 
 class GoalsClient {
@@ -417,6 +418,41 @@ class GoalsClient {
       options: _options,
       cancelToken: cancelToken,
     );
+  }
+
+  /// To check: what's waiting on your answer
+  ///
+  /// Things already recorded or already asked that wait on the person's answer, newest first: a goal reached or whose date passed, a milestone passed by, a draft to review, a question the coach asked in Log (FR-TRD-16). Each waiting fewer than today.checkDays days.
+  Future<models.TodayChecks> getTodayChecks({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "http://localhost", "description": "Generated server url"},
+      ],
+      "openapi.security": [
+        {"bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "bearer": {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String date,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/today/checks",
+      options: _options,
+      queryParameters: <String, Object?>{"date": date},
+      cancelToken: cancelToken,
+    );
+    return models.TodayChecks.fromJson(response.data as Map<String, Object?>);
   }
 
   /// Which of Today's standard cards show, in order (FR-GOAL-06)
