@@ -13,6 +13,7 @@ import java.util.Map;
 import java.util.NavigableMap;
 import java.util.NavigableSet;
 import java.util.TreeSet;
+import org.jspecify.annotations.Nullable;
 
 /**
  * How a goal is judged on a day (FR-GOAL-04). Pure: the figures come in, the judgement goes out, so
@@ -71,16 +72,39 @@ final class GoalMaths {
      * @param readings the days with a real reading behind them. A trend, such as weight's, has a
      *     figure every day between weigh-ins, but only these days were measured, so a level goal
      *     with none in its period has no data rather than the trend's guess.
+     * @param monthStartDay the day the person's money month starts (FR-MON-10)
+     * @param earlyRoom the share of what's left of a monthly limit allowed on top of the month's
+     *     pace, for bills that fall early (FR-MON-11)
+     * @param judgedTo the last day the figures are complete for, such as the last day every bank
+     *     account is covered (FR-MON-09); null when every day up to today is. Days after it are
+     *     never read as nothing.
      */
     record Days(
             NavigableMap<LocalDate, Double> values,
             LocalDate today,
             DayOfWeek weekStart,
-            NavigableSet<LocalDate> readings) {
+            NavigableSet<LocalDate> readings,
+            int monthStartDay,
+            double earlyRoom,
+            @Nullable LocalDate judgedTo) {
 
         /** Figures that are all readings, such as daily totals. */
         Days(NavigableMap<LocalDate, Double> values, LocalDate today, DayOfWeek weekStart) {
             this(values, today, weekStart, new TreeSet<>(values.keySet()));
+        }
+
+        /** Figures complete up to today, with months from the 1st and no early room. */
+        Days(
+                NavigableMap<LocalDate, Double> values,
+                LocalDate today,
+                DayOfWeek weekStart,
+                NavigableSet<LocalDate> readings) {
+            this(values, today, weekStart, readings, 1, 0, null);
+        }
+
+        /** Whether the figures stop short of the day: it's after the last day they're complete for. */
+        boolean beyond(LocalDate date) {
+            return judgedTo != null && date.isAfter(judgedTo);
         }
 
         boolean open(LocalDate date) {
@@ -128,7 +152,14 @@ final class GoalMaths {
     static Judgement judge(Spec spec, Days days, LocalDate date) {
         return switch (spec.cadence()) {
             case DAILY -> daily(spec, days, date);
-            case WEEKLY -> weekly(spec, days, date);
+            case WEEKLY -> {
+                LocalDate from = weekOf(date, days.weekStart());
+                yield period(spec, days, date, from, from.plusDays(6), 0);
+            }
+            case MONTHLY -> {
+                LocalDate from = monthOf(date, days.monthStartDay());
+                yield period(spec, days, date, from, from.plusMonths(1).minusDays(1), days.earlyRoom());
+            }
             case BY_DATE -> byDate(spec, days, date);
             case ONGOING -> ongoing(spec, days, date);
         };
@@ -141,9 +172,17 @@ final class GoalMaths {
             LocalDate at = switch (spec.cadence()) {
                 case DAILY -> date.minusDays(i);
                 case WEEKLY -> weekOf(date.minusWeeks(i), days.weekStart()).plusDays(6);
+                case MONTHLY ->
+                    monthOf(date.minusMonths(i), days.monthStartDay())
+                            .plusMonths(1)
+                            .minusDays(1);
                 case BY_DATE, ONGOING -> date.minusWeeks(i);
             };
-            LocalDate periodStart = spec.cadence() == TargetCadence.WEEKLY ? at.minusDays(6) : at;
+            LocalDate periodStart = switch (spec.cadence()) {
+                case WEEKLY -> at.minusDays(6);
+                case MONTHLY -> monthOf(at, days.monthStartDay());
+                default -> at;
+            };
             if (spec.startedOn() != null
                     && periodStart.isBefore(spec.startedOn())
                     && spec.cadence() != TargetCadence.ONGOING) {
@@ -174,6 +213,9 @@ final class GoalMaths {
     }
 
     private static Judgement daily(Spec spec, Days days, LocalDate date) {
+        if (days.beyond(date)) {
+            return none(date, date);
+        }
         Double value = days.values().get(date);
         boolean open = days.open(date);
         if (value == null
@@ -189,9 +231,23 @@ final class GoalMaths {
         return new Judgement(value, point.status, point.severity, fill(spec, value), date, date, null, null, null);
     }
 
-    private static Judgement weekly(Spec spec, Days days, LocalDate date) {
-        LocalDate from = weekOf(date, days.weekStart());
-        LocalDate to = from.plusDays(6);
+    /**
+     * A week or money month on pace: an at-least target is on track while the figure keeps up with
+     * the share of the period gone, an at-most one while it stays under that share, plus {@code
+     * earlyRoom} of what's left of the limit. Figures that stop short of the day are judged at the
+     * last day they're complete for (FR-MON-09), and a period with none of those days has no data.
+     */
+    private static Judgement period(
+            Spec spec, Days days, LocalDate asked, LocalDate from, LocalDate to, double earlyRoom) {
+        LocalDate date = asked;
+        LocalDate judgedTo = days.judgedTo();
+        if (judgedTo != null && date.isAfter(judgedTo)) {
+            if (from.isAfter(judgedTo)) {
+                return none(from, to);
+            }
+            date = judgedTo;
+        }
+        long length = ChronoUnit.DAYS.between(from, to) + 1;
         boolean open = days.open(date) || date.isBefore(to);
         Map<LocalDate, Double> week = days.values().subMap(from, true, date, true);
         if (!spec.additive()) {
@@ -212,8 +268,11 @@ final class GoalMaths {
             return new Judgement(value, point.status, point.severity, fill(spec, value), from, to, null, null, null);
         }
         long elapsed = ChronoUnit.DAYS.between(from, date) + 1;
-        double share = Math.min(1, (days.open(date) ? elapsed - 0.5 : elapsed) / 7.0);
+        double share = Math.min(1, (days.open(date) ? elapsed - 0.5 : elapsed) / (double) length);
         double expected = t * share;
+        if (spec.comparator() == TargetComparator.AT_MOST) {
+            expected += earlyRoom * (t - expected);
+        }
         GoalStatus status;
         double severity = 0;
         if (spec.comparator() == TargetComparator.AT_LEAST) {
@@ -456,6 +515,16 @@ final class GoalMaths {
 
     static LocalDate weekOf(LocalDate date, DayOfWeek weekStart) {
         return date.with(TemporalAdjusters.previousOrSame(weekStart));
+    }
+
+    /** The first day of the money month the day is in, for a month starting on {@code startDay}. */
+    static LocalDate monthOf(LocalDate date, int startDay) {
+        LocalDate start = date.withDayOfMonth(Math.min(startDay, date.lengthOfMonth()));
+        if (start.isAfter(date)) {
+            LocalDate before = date.minusMonths(1);
+            start = before.withDayOfMonth(Math.min(startDay, before.lengthOfMonth()));
+        }
+        return start;
     }
 
     private static double safe(double v) {

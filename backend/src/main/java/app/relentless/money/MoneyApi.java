@@ -1,5 +1,6 @@
 package app.relentless.money;
 
+import app.relentless.context.targets.TargetCadence;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
@@ -339,4 +340,42 @@ public final class MoneyApi {
 
     public record MoneyBatchResponse(
             int changed, @Schema(nullable = true) @Nullable UUID changesetId) {}
+
+    // --- Budgets (FR-MON-11) ---
+
+    /**
+     * One limit in a budget.
+     *
+     * @param categoryId a spending category, counted with its children; null for everything else,
+     *     the spending no other limit counts
+     */
+    public record MoneyBudgetLimitView(
+            @Schema(nullable = true) @Nullable UUID categoryId,
+            @Min(1) @Max(100_000_000_000L) long limitCents) {}
+
+    /**
+     * A budget: one goal, at most the sum of its limits, each week or money month. It goes in the
+     * section with your other goals and counts once toward how many goals you keep.
+     *
+     * @param cadence MONTHLY (the default) or WEEKLY
+     */
+    public record MoneyBudgetRequest(
+            @NotNull UUID sectionId,
+            @NotBlank @Size(max = 100) String name,
+            @Schema(nullable = true) @Nullable TargetCadence cadence,
+            @NotNull @Size(min = 1, max = 50) List<@Valid MoneyBudgetLimitView> limits) {}
+
+    /** A budget's limits, all of them, in the order to show them. */
+    public record MoneyBudgetLimitsRequest(
+            @NotNull @Size(min = 1, max = 50) List<@Valid MoneyBudgetLimitView> limits) {}
+
+    /**
+     * @param targetId the budget's goal, which Goals judges and shows with a line for each limit
+     * @param metric what the goal reads; {@code <metric>.<n>} reads the n-th limit, from 0
+     * @param totalCents the sum of the limits: the goal's target
+     */
+    public record MoneyBudgetView(
+            UUID id, UUID targetId, String metric, List<MoneyBudgetLimitView> limits, long totalCents) {}
+
+    public record MoneyBudgetsResponse(List<MoneyBudgetView> budgets) {}
 }

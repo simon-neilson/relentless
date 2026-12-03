@@ -570,8 +570,8 @@ public class EntryTables implements DailyEntries {
             totals.add(new RecordedTotal(
                     date(row[0]),
                     row[1].toString(),
-                    row[2].toString(),
-                    number(row[3]),
+                    sealed.text(userId, "session_total.name", row[2]),
+                    sealed.decimal(userId, "session_total.value", row[3]).doubleValue(),
                     Provenance.valueOf(row[4].toString()),
                     instant(row[5])));
         }
@@ -586,7 +586,9 @@ public class EntryTables implements DailyEntries {
         query.setParameter("user", userId);
         query.setParameter("key", typeKey);
         List<?> units = query.getResultList();
-        return units.isEmpty() ? Optional.empty() : Optional.of(units.getFirst().toString());
+        return units.isEmpty()
+                ? Optional.empty()
+                : Optional.ofNullable(sealed.text(userId, "measurement_type.unit", units.getFirst()));
     }
 
     @Override

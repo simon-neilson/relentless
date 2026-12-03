@@ -91,6 +91,10 @@ abstract final class DeviceKeys {
   /// The Add what you do card on Today was hidden (FR-TRN-46).
   static const addWhatYouDoHidden = 'menu.addWhatYouDoHidden';
 
+  /// The Goals layout is on (`ui.goalsLayout`, D51), kept so the bar is right
+  /// before the server answers.
+  static const goalsLayout = 'ui.goalsLayout';
+
   /// The milestone moments that have played on this phone, and those
   /// closed, by goal id and milestone (FR-GOAL-20). No figures.
   static const milestoneMoments = 'goals.milestoneMoments';
@@ -102,6 +106,7 @@ abstract final class DeviceKeys {
   static const all = {
     demoAccount,
     addWhatYouDoHidden,
+    goalsLayout,
     milestoneMoments,
     advancedTools,
     dailyTotalsVersion,

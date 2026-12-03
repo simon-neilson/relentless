@@ -56,6 +56,16 @@ String goalsLineItemText(AppLocalizations l10n, TodayLineItem item) {
       unit,
     ),
     TodayLineItemFix.overThisWeek => l10n.todayLineOverWeek(name, amount, unit),
+    TodayLineItemFix.shortThisMonth => l10n.todayLineShortMonth(
+      name,
+      amount,
+      unit,
+    ),
+    TodayLineItemFix.overThisMonth => l10n.todayLineOverMonth(
+      name,
+      amount,
+      unit,
+    ),
     TodayLineItemFix.underADayThisWeek => l10n.todayLineUnderADay(
       name,
       amount,

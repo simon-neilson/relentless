@@ -202,6 +202,8 @@ relentless:
     user-keys:
       private-offered: ${PRIVATE_CUSTODY_OFFERED:false}
       seal-values: ${SEAL_HEALTH_VALUES:false}
+      # With seal-values on, encrypt every Standard account's waiting values at start (FR-KEY-14).
+      sweep-on-start: true
 
   anthropic:
     api-key: ${ANTHROPIC_API_KEY:}

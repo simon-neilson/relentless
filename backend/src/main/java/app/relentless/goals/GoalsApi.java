@@ -79,6 +79,8 @@ public final class GoalsApi {
      * @param actions what's waiting on the person's answer for this goal, in the order to offer them
      *     (FR-GOAL-22): Keep, Raise or Retire once it's reached; Move the date, Keep it going or Retire
      *     once its date has passed; Re-plan once a milestone was passed by. Empty for none.
+     * @param pausedOn the day the person paused it, while it's paused (FR-GOAL-22); its status is
+     *     then {@code PAUSED}
      */
     public record GoalProgress(
             UUID id,
@@ -111,7 +113,23 @@ public final class GoalsApi {
             String summary,
             @Schema(nullable = true) GoalMilestones milestones,
             boolean canBreakDown,
-            List<GoalAction> actions) {}
+            List<GoalAction> actions,
+            @Schema(nullable = true) LocalDate judgedTo,
+            List<GoalPart> parts,
+            @Schema(nullable = true) LocalDate pausedOn) {}
+
+    /**
+     * One part of a goal made of several, such as a budget's limit for a category (FR-MON-11),
+     * judged on its own by the goal's rule.
+     */
+    public record GoalPart(
+            String name,
+            String metric,
+            double target,
+            @Schema(nullable = true) Double value,
+            GoalStatus status,
+            double progress,
+            @Schema(nullable = true) Double expected) {}
 
     /** What can be done with a goal at a turn in its life (FR-GOAL-22). */
     public enum GoalAction {
@@ -128,7 +146,11 @@ public final class GoalsApi {
         /** A milestone was passed by: what's left, from today's figure, over the remaining dates. */
         REPLAN,
         /** Retired: make it active again. */
-        REACTIVATE
+        REACTIVATE,
+        /** Active: stop judging it for now, with its dates held. */
+        PAUSE,
+        /** Paused: judge it again, moving its date and open milestones back by the time paused if asked. */
+        RESUME
     }
 
     /**
@@ -136,11 +158,14 @@ public final class GoalsApi {
      *
      * @param target the new target, for {@code RAISE}
      * @param due the new date, for {@code RAISE} (optional) and {@code MOVE_DATE}
+     * @param shift for {@code RESUME}: move the goal's date and its open milestones back by the
+     *     days it was paused
      */
     public record GoalLifecycleRequest(
             @NotNull GoalAction action,
             @Schema(nullable = true) BigDecimal target,
-            @Schema(nullable = true) LocalDate due) {}
+            @Schema(nullable = true) LocalDate due,
+            @Schema(nullable = true) Boolean shift) {}
 
     /** How a milestone stands (FR-GOAL-19). */
     public enum MilestoneState {
@@ -264,6 +289,102 @@ public final class GoalsApi {
      */
     public record GoalsResponse(LocalDate date, List<GoalProgress> goals, TodayLine line) {}
 
+    /** Which way a figure moving with a goal is going for it (FR-GOAL-17). */
+    public enum MovingVerdict {
+        /** Moved the way that helps the goal by more than its usual week-to-week spread. */
+        HELPING,
+        /** Within its usual spread. */
+        USUAL,
+        /** Moved the other way by more than its usual spread. */
+        WATCH
+    }
+
+    /**
+     * A figure that tends to move a goal of its kind, against the person's own usual (FR-GOAL-17).
+     * It moves with the goal; it isn't proof of what caused it.
+     *
+     * @param helpsUp the figure helps the goal by going up; false, by going down
+     * @param recent its average a day over the last 4 weeks
+     * @param usual its average a day over the 8 weeks before
+     * @param size how far it moved against its usual spread, the helpful way positive, from -1 to 1
+     * @param ownGoal it has a goal of its own, whose status set the verdict
+     */
+    public record MovingFigure(
+            String metric,
+            String label,
+            String unit,
+            boolean helpsUp,
+            double recent,
+            double usual,
+            MovingVerdict verdict,
+            double size,
+            boolean ownGoal) {}
+
+    /**
+     * A goal's page (FR-GOAL-16): how it stands on the day, and what's moving with it. Its chart
+     * comes from {@code GET /trends} on the goal's metric.
+     */
+    public record GoalPage(LocalDate date, GoalProgress goal, List<MovingFigure> moving) {}
+
+    /**
+     * A retired goal, under Past goals at the end of the Goals tab (FR-GOAL-22).
+     *
+     * @param goal the goal as it stood on the day it was retired
+     * @param retiredOn the day it was retired
+     * @param reachedOn the day it was reached, if it was
+     */
+    public record PastGoal(
+            GoalProgress goal,
+            LocalDate retiredOn,
+            @Schema(nullable = true) LocalDate reachedOn) {}
+
+    /** @param goals the most recently retired first */
+    public record PastGoalsResponse(List<PastGoal> goals) {}
+
+    /** What a To check item is about (FR-TRD-16). */
+    public enum CheckKind {
+        /** A goal was reached: Keep, Raise or Retire. */
+        GOAL_REACHED,
+        /** A goal's date passed before it was reached: Move the date, Keep it going or Retire. */
+        GOAL_DATE_PASSED,
+        /** A milestone's date passed before it was reached: Re-plan, Keep the plan or Move the date. */
+        MILESTONE_PASSED,
+        /** A back-fill or import draft waiting for review. */
+        DRAFT,
+        /** A question the coach asked in Log that hasn't been answered. */
+        COACH_QUESTION
+    }
+
+    /**
+     * One thing on To check: something already recorded or already asked, waiting on the person's
+     * answer (FR-TRD-16). Nothing on it is made up.
+     *
+     * @param key stays the same for the same item from day to day
+     * @param since the day it started waiting
+     * @param goal the goal it's about, for a goal or milestone item
+     * @param actions the answers to offer for a goal or milestone item, in order
+     * @param draftId the draft to review, for a draft
+     * @param title the draft's title, for a draft
+     * @param day the Log day the coach asked on, for a coach question
+     */
+    public record TodayCheck(
+            String key,
+            CheckKind kind,
+            LocalDate since,
+            @Schema(nullable = true) GoalProgress goal,
+            List<GoalAction> actions,
+            @Schema(nullable = true) UUID draftId,
+            @Schema(nullable = true) String title,
+            @Schema(nullable = true) LocalDate day) {}
+
+    /**
+     * To check on a day (FR-TRD-16).
+     *
+     * @param items newest first, each waiting fewer than {@code today.checkDays} days; the card shows
+     *     the first three and See all for the rest
+     */
+    public record TodayChecks(LocalDate date, List<TodayCheck> items) {}
+
     /** What Today's line says (FR-GOAL-13). */
     public enum TodayLineKind {
         /** No goals on Today: it offers to set them. */
@@ -286,6 +407,10 @@ public final class GoalsApi {
         SHORT_THIS_WEEK,
         /** {@code amount} over the week's limit. */
         OVER_THIS_WEEK,
+        /** {@code amount} still to go this money month (FR-MON-10). */
+        SHORT_THIS_MONTH,
+        /** {@code amount} over the money month's limit, or its pace. */
+        OVER_THIS_MONTH,
         /** A week's average {@code amount} a day under the target. */
         UNDER_A_DAY_THIS_WEEK,
         /** A week's average {@code amount} a day over the target. */

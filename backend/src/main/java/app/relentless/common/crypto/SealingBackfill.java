@@ -18,6 +18,9 @@ import java.util.concurrent.Executors;
 import java.util.regex.Pattern;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.context.event.ApplicationReadyEvent;
+import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Propagation;
@@ -30,7 +33,9 @@ import org.springframework.transaction.support.TransactionTemplate;
  * <p>Columns move to {@code bytea} holding their values marked as not yet encrypted ({@link
  * SealedValues}). Once the operator's switch is on, this encrypts a person's values the first time
  * they use the app after a restart, in the background, and all of them at once before they go
- * Private. It works in Java, a batch at a time, so the database never sees a key.
+ * Private. At start it also goes through every Standard account, so the values of someone who
+ * doesn't come back don't wait for them. It works in Java, a batch at a time, so the database never
+ * sees a key.
  */
 @Component
 public class SealingBackfill {
@@ -50,6 +55,20 @@ public class SealingBackfill {
             SealedColumn.of("workout_session_removed.exercises", "session_id"),
             SealedColumn.of("workout_session_removed.sets", "session_id"),
             SealedColumn.of("custom_reminder.name"),
+            SealedColumn.of("session_category.name"),
+            SealedColumn.of("session_category.icon"),
+            SealedColumn.of("session_category.description"),
+            SealedColumn.of("session_category.coach_brief"),
+            SealedColumn.of("session_category.prompts"),
+            SealedColumn.of("session_type.name"),
+            SealedColumn.of("session_type.icon"),
+            SealedColumn.of("session_type.aliases"),
+            SealedColumn.of("session_type.totals"),
+            SealedColumn.of("session_type.headline_total"),
+            SealedColumn.of("session_type.prompts"),
+            SealedColumn.of("session_total.name"),
+            SealedColumn.of("session_total.value"),
+            SealedColumn.of("session_total.unit"),
             SealedColumn.of("today_layout.cards", "user_id"),
             SealedColumn.of("today_layout.metrics", "user_id"),
             SealedColumn.ofAccount("app_user.dob"),
@@ -97,6 +116,7 @@ public class SealingBackfill {
     private final RowLevelSecurity rowLevelSecurity;
     private final TransactionTemplate transactions;
     private final List<SealedColumn> columns;
+    private final boolean sweepOnStart;
     private final Set<UUID> sealed = ConcurrentHashMap.newKeySet();
     private final ExecutorService background = Executors.newSingleThreadExecutor(
             Thread.ofVirtual().name("sealing-backfill").factory());
@@ -105,11 +125,42 @@ public class SealingBackfill {
             SealedValues values,
             RowLevelSecurity rowLevelSecurity,
             PlatformTransactionManager transactionManager,
-            EntityManagerFactory factory) {
+            EntityManagerFactory factory,
+            @Value("${relentless.privacy.user-keys.sweep-on-start:true}") boolean sweepOnStart) {
         this.values = values;
         this.rowLevelSecurity = rowLevelSecurity;
         this.transactions = new TransactionTemplate(transactionManager);
         this.columns = columns(factory);
+        this.sweepOnStart = sweepOnStart;
+    }
+
+    /** Once the server is up, encrypts every Standard account's waiting values in the background. */
+    @EventListener(ApplicationReadyEvent.class)
+    void sweepSoon() {
+        if (values.sealing() && sweepOnStart) {
+            background.execute(this::sweep);
+        }
+    }
+
+    /**
+     * Encrypts the waiting values of every account in Standard custody, one after another (FR-KEY-14).
+     * Private accounts encrypted everything before they went Private. Returns how many accounts it
+     * finished.
+     */
+    int sweep() {
+        @SuppressWarnings("unchecked")
+        List<UUID> accounts = transactions.execute(tx -> entityManager
+                .createNativeQuery("select * from {h-schema}sealing_standard_accounts()")
+                .getResultList());
+        int done = 0;
+        for (UUID userId : accounts) {
+            if (seal(userId)) {
+                sealed.add(userId);
+                done++;
+            }
+        }
+        log.info("Encrypted the waiting values of {} of {} accounts", done, accounts.size());
+        return done;
     }
 
     @PreDestroy
@@ -131,25 +182,33 @@ public class SealingBackfill {
             return;
         }
         background.execute(() -> {
-            try {
-                for (SealedColumn column : columns) {
-                    int done;
-                    do {
-                        done = transactions.execute(tx -> {
-                            rowLevelSecurity.bindUser(userId);
-                            return sealBatch(userId, column);
-                        });
-                    } while (done == BATCH);
-                }
-            } catch (RuntimeException e) {
-                // Tried again the next time they use the app. Never logs a value.
+            if (!seal(userId)) {
+                // Tried again the next time they use the app.
                 sealed.remove(userId);
-                log.warn(
-                        "Couldn't encrypt the waiting values of user {}: {}",
-                        userId,
-                        e.getClass().getSimpleName());
             }
         });
+    }
+
+    /** Encrypts a person's waiting values, a batch per transaction. Never logs a value. */
+    private boolean seal(UUID userId) {
+        try {
+            for (SealedColumn column : columns) {
+                int done;
+                do {
+                    done = transactions.execute(tx -> {
+                        rowLevelSecurity.bindUser(userId);
+                        return sealBatch(userId, column);
+                    });
+                } while (done == BATCH);
+            }
+            return true;
+        } catch (RuntimeException e) {
+            log.warn(
+                    "Couldn't encrypt the waiting values of user {}: {}",
+                    userId,
+                    e.getClass().getSimpleName());
+            return false;
+        }
     }
 
     /** Encrypts every waiting value of the user the transaction is bound to, before going Private. */

@@ -141,7 +141,7 @@ class RowLevelSecurityIntegrationTest extends IntegrationTest {
         assertThatThrownBy(() -> transaction.executeWithoutResult(status -> {
                     rowLevelSecurity.bindUser(alice.id());
                     appJdbc.update(
-                            "insert into setting (id, user_id, key, value) values (?, ?, 'undo.seconds', '5')",
+                            "insert into setting (id, user_id, key, value) values (?, ?, 'sync.hrRawRetentionDays', '5')",
                             UUID.randomUUID(),
                             bob.id());
                 }))

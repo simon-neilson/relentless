@@ -151,6 +151,10 @@ String recapNextText(AppLocalizations l10n, RecapNext next) {
       next.comparator == RecapNextComparator.atMost
           ? l10n.recapNextWeekLimit(amount, unit, name)
           : l10n.recapNextWeekTarget(amount, unit, name),
+    RecapNextKind.monthLeft =>
+      next.comparator == RecapNextComparator.atMost
+          ? l10n.recapNextMonthLimit(amount, unit, name)
+          : l10n.recapNextMonthTarget(amount, unit, name),
     RecapNextKind.eachDay => l10n.recapNextEachDay(
       name,
       recapTarget(

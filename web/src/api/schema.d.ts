@@ -2403,6 +2403,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/goals/past": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Past goals: every retired goal
+         * @description Most recently retired first, each as it stood on the day it was retired, with its milestones (FR-GOAL-22). Make one active again with its lifecycle's REACTIVATE.
+         */
+        get: operations["getPastGoals"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/goals/{id}/lifecycle": {
         parameters: {
             query?: never;
@@ -2442,6 +2462,26 @@ export interface paths {
          * @description The goal is judged on its whole line again (FR-GOAL-23).
          */
         delete: operations["clearMilestones"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/goals/{id}/page": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A goal's page: how it stands on a day, and what's moving with it
+         * @description The goal as GET /goals gives it, and the figures that tend to move a goal of its kind, each judged against your own last 8 weeks, worked out by code (FR-GOAL-16, FR-GOAL-17). Its chart is GET /trends on the goal's metric.
+         */
+        get: operations["getGoalPage"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -3243,6 +3283,65 @@ export interface paths {
          * @description A real reading: the balance is carried forward from it by the records since.
          */
         post: operations["addMoneyBalance"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/money/budgets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Your budgets and their limits */
+        get: operations["getMoneyBudgets"];
+        put?: never;
+        /**
+         * Add a budget
+         * @description One goal, at most the sum of its limits each money month or week, judged on pace like any goal. Goals shows a line for each limit. It counts once toward how many goals you keep.
+         */
+        post: operations["createMoneyBudget"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/money/budgets/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A budget and its limits */
+        get: operations["getMoneyBudget"];
+        put?: never;
+        post?: never;
+        /** Remove a budget and its goal */
+        delete: operations["deleteMoneyBudget"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/money/budgets/{id}/limits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Change a budget's limits
+         * @description All of them, in order. The goal's target moves to their sum, as a new version of the goal.
+         */
+        put: operations["putMoneyBudgetLimits"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -4346,6 +4445,26 @@ export interface paths {
         head?: never;
         /** Switch a data type on or off */
         patch: operations["updateSyncType"];
+        trace?: never;
+    };
+    "/api/v1/today/checks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * To check: what's waiting on your answer
+         * @description Things already recorded or already asked that wait on the person's answer, newest first: a goal reached or whose date passed, a milestone passed by, a draft to review, a question the coach asked in Log (FR-TRD-16). Each waiting fewer than today.checkDays days.
+         */
+        get: operations["getTodayChecks"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/today/layout": {
@@ -6157,7 +6276,7 @@ export interface components {
         };
         CreateTargetRequest: {
             /** @enum {string} */
-            cadence: "DAILY" | "WEEKLY" | "BY_DATE" | "ONGOING";
+            cadence: "DAILY" | "WEEKLY" | "MONTHLY" | "BY_DATE" | "ONGOING";
             /** @enum {string} */
             comparator: "AT_LEAST" | "AT_MOST" | "EQUAL" | "BETWEEN";
             metric: string;
@@ -6272,7 +6391,7 @@ export interface components {
         };
         DataSetTarget: {
             /** @enum {string} */
-            cadence?: "DAILY" | "WEEKLY" | "BY_DATE" | "ONGOING";
+            cadence?: "DAILY" | "WEEKLY" | "MONTHLY" | "BY_DATE" | "ONGOING";
             /** @enum {string} */
             comparator?: "AT_LEAST" | "AT_MOST" | "EQUAL" | "BETWEEN";
             metric?: string;
@@ -7049,9 +7168,10 @@ export interface components {
         };
         GoalLifecycleRequest: {
             /** @enum {string} */
-            action: "KEEP" | "RAISE" | "RETIRE" | "MOVE_DATE" | "KEEP_GOING" | "REPLAN" | "REACTIVATE";
+            action: "KEEP" | "RAISE" | "RETIRE" | "MOVE_DATE" | "KEEP_GOING" | "REPLAN" | "REACTIVATE" | "PAUSE" | "RESUME";
             /** Format: date */
             due?: string | null;
+            shift?: boolean | null;
             target?: number | null;
         };
         GoalMilestone: {
@@ -7088,15 +7208,35 @@ export interface components {
             /** Format: double */
             toGo?: number | null;
         };
+        GoalPage: {
+            /** Format: date */
+            date?: string;
+            goal?: components["schemas"]["GoalProgress"];
+            moving?: components["schemas"]["MovingFigure"][];
+        };
+        GoalPart: {
+            /** Format: double */
+            expected?: number | null;
+            metric?: string;
+            name?: string;
+            /** Format: double */
+            progress?: number;
+            /** @enum {string} */
+            status?: "DONE" | "ON_TRACK" | "BEHIND" | "OFF_TRACK" | "TO_GO" | "TOO_EARLY" | "NO_DATA" | "PAUSED";
+            /** Format: double */
+            target?: number;
+            /** Format: double */
+            value?: number | null;
+        };
         GoalPlace: {
             /** Format: uuid */
             id: string;
             showOnToday?: boolean;
         };
         GoalProgress: {
-            actions?: ("KEEP" | "RAISE" | "RETIRE" | "MOVE_DATE" | "KEEP_GOING" | "REPLAN" | "REACTIVATE")[];
+            actions?: ("KEEP" | "RAISE" | "RETIRE" | "MOVE_DATE" | "KEEP_GOING" | "REPLAN" | "REACTIVATE" | "PAUSE" | "RESUME")[];
             /** @enum {string} */
-            cadence?: "DAILY" | "WEEKLY" | "BY_DATE" | "ONGOING";
+            cadence?: "DAILY" | "WEEKLY" | "MONTHLY" | "BY_DATE" | "ONGOING";
             canBreakDown?: boolean;
             /** @enum {string} */
             comparator?: "AT_LEAST" | "AT_MOST" | "EQUAL" | "BETWEEN";
@@ -7108,6 +7248,8 @@ export interface components {
             history?: ("DONE" | "ON_TRACK" | "BEHIND" | "OFF_TRACK" | "TO_GO" | "TOO_EARLY" | "NO_DATA" | "PAUSED")[];
             /** Format: uuid */
             id?: string;
+            /** Format: date */
+            judgedTo?: string | null;
             /** @enum {string} */
             kind?: "MEASURED" | "HABIT";
             metric?: string | null;
@@ -7115,6 +7257,9 @@ export interface components {
             name?: string;
             /** Format: double */
             neededPerWeek?: number | null;
+            parts?: components["schemas"]["GoalPart"][];
+            /** Format: date */
+            pausedOn?: string | null;
             /** Format: date */
             periodFrom?: string;
             /** Format: date */
@@ -7891,6 +8036,36 @@ export interface components {
             /** Format: uuid */
             changesetId?: string | null;
         };
+        MoneyBudgetLimitView: {
+            /** Format: uuid */
+            categoryId?: string | null;
+            /** Format: int64 */
+            limitCents?: number;
+        };
+        MoneyBudgetLimitsRequest: {
+            limits: components["schemas"]["MoneyBudgetLimitView"][];
+        };
+        MoneyBudgetRequest: {
+            /** @enum {string|null} */
+            cadence?: "DAILY" | "WEEKLY" | "MONTHLY" | "BY_DATE" | "ONGOING" | null;
+            limits: components["schemas"]["MoneyBudgetLimitView"][];
+            name: string;
+            /** Format: uuid */
+            sectionId: string;
+        };
+        MoneyBudgetView: {
+            /** Format: uuid */
+            id?: string;
+            limits?: components["schemas"]["MoneyBudgetLimitView"][];
+            metric?: string;
+            /** Format: uuid */
+            targetId?: string;
+            /** Format: int64 */
+            totalCents?: number;
+        };
+        MoneyBudgetsResponse: {
+            budgets?: components["schemas"]["MoneyBudgetView"][];
+        };
         MoneyCategoriesResponse: {
             categories?: components["schemas"]["MoneyCategoryView"][];
         };
@@ -8114,6 +8289,21 @@ export interface components {
         MoneyTransactionsResponse: {
             transactions?: components["schemas"]["MoneyTransactionView"][];
         };
+        MovingFigure: {
+            helpsUp?: boolean;
+            label?: string;
+            metric?: string;
+            ownGoal?: boolean;
+            /** Format: double */
+            recent?: number;
+            /** Format: double */
+            size?: number;
+            unit?: string;
+            /** Format: double */
+            usual?: number;
+            /** @enum {string} */
+            verdict?: "HELPING" | "USUAL" | "WATCH";
+        };
         MuscleAssignment: {
             /** Format: uuid */
             muscleId: string;
@@ -8318,6 +8508,16 @@ export interface components {
             /** Format: double */
             percent?: number | null;
             today?: number;
+        };
+        PastGoal: {
+            goal?: components["schemas"]["GoalProgress"];
+            /** Format: date */
+            reachedOn?: string | null;
+            /** Format: date */
+            retiredOn?: string;
+        };
+        PastGoalsResponse: {
+            goals?: components["schemas"]["PastGoal"][];
         };
         PlaceGoalsRequest: {
             goals: components["schemas"]["GoalPlace"][];
@@ -8551,7 +8751,7 @@ export interface components {
             /** Format: double */
             aheadOfLine?: number | null;
             /** @enum {string} */
-            cadence?: "DAILY" | "WEEKLY" | "BY_DATE" | "ONGOING";
+            cadence?: "DAILY" | "WEEKLY" | "MONTHLY" | "BY_DATE" | "ONGOING";
             /** Format: double */
             change?: number | null;
             /** @enum {string} */
@@ -8564,7 +8764,7 @@ export interface components {
             /** Format: date */
             due?: string | null;
             /** @enum {string} */
-            figure?: "DAYS_MET" | "DAYS_TICKED" | "WEEK_TOTAL" | "CHANGE_BY_DATE" | "CHANGE_ONGOING" | "NO_DATA";
+            figure?: "DAYS_MET" | "DAYS_TICKED" | "WEEK_TOTAL" | "MONTH_SO_FAR" | "CHANGE_BY_DATE" | "CHANGE_ONGOING" | "NO_DATA";
             /** Format: uuid */
             id?: string;
             /** @enum {string} */
@@ -8583,7 +8783,7 @@ export interface components {
         };
         RecapMoment: {
             /** @enum {string} */
-            cadence?: "DAILY" | "WEEKLY" | "BY_DATE" | "ONGOING";
+            cadence?: "DAILY" | "WEEKLY" | "MONTHLY" | "BY_DATE" | "ONGOING";
             /** Format: int32 */
             count?: number | null;
             /** Format: uuid */
@@ -8605,7 +8805,7 @@ export interface components {
             /** Format: uuid */
             goalId?: string | null;
             /** @enum {string} */
-            kind?: "WEEK_TARGET" | "EACH_DAY" | "TICKS" | "BACK_TO_LINE" | "KEEP_MOVING" | "NEXT_MILESTONE" | "KEEP_GOING" | "SET_GOALS" | "NOTHING_JUDGED";
+            kind?: "WEEK_TARGET" | "MONTH_LEFT" | "EACH_DAY" | "TICKS" | "BACK_TO_LINE" | "KEEP_MOVING" | "NEXT_MILESTONE" | "KEEP_GOING" | "SET_GOALS" | "NOTHING_JUDGED";
             name?: string | null;
             unit?: string | null;
         };
@@ -9443,7 +9643,7 @@ export interface components {
         };
         Target: {
             /** @enum {string} */
-            cadence?: "DAILY" | "WEEKLY" | "BY_DATE" | "ONGOING";
+            cadence?: "DAILY" | "WEEKLY" | "MONTHLY" | "BY_DATE" | "ONGOING";
             /** @enum {string} */
             comparator?: "AT_LEAST" | "AT_MOST" | "EQUAL" | "BETWEEN";
             /** Format: uuid */
@@ -9475,7 +9675,7 @@ export interface components {
         };
         TargetVersion: {
             /** @enum {string} */
-            cadence?: "DAILY" | "WEEKLY" | "BY_DATE" | "ONGOING";
+            cadence?: "DAILY" | "WEEKLY" | "MONTHLY" | "BY_DATE" | "ONGOING";
             /** Format: date-time */
             changedAt?: string;
             /** @enum {string} */
@@ -9598,6 +9798,25 @@ export interface components {
             key: string;
             shown?: boolean;
         };
+        TodayCheck: {
+            actions?: ("KEEP" | "RAISE" | "RETIRE" | "MOVE_DATE" | "KEEP_GOING" | "REPLAN" | "REACTIVATE" | "PAUSE" | "RESUME")[];
+            /** Format: date */
+            day?: string | null;
+            /** Format: uuid */
+            draftId?: string | null;
+            goal?: components["schemas"]["GoalProgress"];
+            key?: string;
+            /** @enum {string} */
+            kind?: "GOAL_REACHED" | "GOAL_DATE_PASSED" | "MILESTONE_PASSED" | "DRAFT" | "COACH_QUESTION";
+            /** Format: date */
+            since?: string;
+            title?: string | null;
+        };
+        TodayChecks: {
+            /** Format: date */
+            date?: string;
+            items?: components["schemas"]["TodayCheck"][];
+        };
         TodayLayout: {
             cards: components["schemas"]["TodayCard"][];
             /** @description Whether food is part of how the person uses the app: food logged in the last today.foodRecentDays days, or an active goal on energy, a deficit or a macro (FR-TRD-12). Filled in a response; ignored in a save. */
@@ -9620,7 +9839,7 @@ export interface components {
             /** Format: date */
             due?: string | null;
             /** @enum {string} */
-            fix?: "SHORT_TODAY" | "OVER_TODAY" | "SHORT_THIS_WEEK" | "OVER_THIS_WEEK" | "UNDER_A_DAY_THIS_WEEK" | "OVER_A_DAY_THIS_WEEK" | "ABOVE_LINE" | "BELOW_LINE" | "ABOVE_TARGET" | "BELOW_TARGET" | "TICK_TODAY" | "STATUS" | "NO_DATA" | "TOO_EARLY";
+            fix?: "SHORT_TODAY" | "OVER_TODAY" | "SHORT_THIS_WEEK" | "OVER_THIS_WEEK" | "SHORT_THIS_MONTH" | "OVER_THIS_MONTH" | "UNDER_A_DAY_THIS_WEEK" | "OVER_A_DAY_THIS_WEEK" | "ABOVE_LINE" | "BELOW_LINE" | "ABOVE_TARGET" | "BELOW_TARGET" | "TICK_TODAY" | "STATUS" | "NO_DATA" | "TOO_EARLY";
             /** Format: uuid */
             goalId?: string;
             name?: string;
@@ -9830,7 +10049,7 @@ export interface components {
         };
         UpdateTargetRequest: {
             /** @enum {string} */
-            cadence?: "DAILY" | "WEEKLY" | "BY_DATE" | "ONGOING";
+            cadence?: "DAILY" | "WEEKLY" | "MONTHLY" | "BY_DATE" | "ONGOING";
             /** @enum {string} */
             comparator?: "AT_LEAST" | "AT_MOST" | "EQUAL" | "BETWEEN";
             /** Format: int32 */
@@ -13723,6 +13942,26 @@ export interface operations {
             };
         };
     };
+    getPastGoals: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PastGoalsResponse"];
+                };
+            };
+        };
+    };
     answerGoal: {
         parameters: {
             query?: never;
@@ -13792,6 +14031,30 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    getGoalPage: {
+        parameters: {
+            query: {
+                date: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GoalPage"];
+                };
             };
         };
     };
@@ -15034,6 +15297,118 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MoneyAccountView"];
+                };
+            };
+        };
+    };
+    getMoneyBudgets: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MoneyBudgetsResponse"];
+                };
+            };
+        };
+    };
+    createMoneyBudget: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MoneyBudgetRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MoneyBudgetView"];
+                };
+            };
+        };
+    };
+    getMoneyBudget: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MoneyBudgetView"];
+                };
+            };
+        };
+    };
+    deleteMoneyBudget: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    putMoneyBudgetLimits: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MoneyBudgetLimitsRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MoneyBudgetView"];
                 };
             };
         };
@@ -16801,6 +17176,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SyncStatus"];
+                };
+            };
+        };
+    };
+    getTodayChecks: {
+        parameters: {
+            query: {
+                date: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TodayChecks"];
                 };
             };
         };

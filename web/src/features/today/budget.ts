@@ -102,7 +102,7 @@ export function holdsWeight(goals: readonly GoalProgress[] | undefined): boolean
     if (goal.cadence === 'BY_DATE') {
       const start = goal.start ?? null;
       if (start != null && start >= low && start <= high) return true;
-    } else if (goal.cadence !== 'WEEKLY') {
+    } else if (goal.cadence !== 'WEEKLY' && goal.cadence !== 'MONTHLY') {
       return true;
     }
   }
