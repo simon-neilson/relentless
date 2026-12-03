@@ -15,11 +15,13 @@ import '../auth/session.dart';
 import '../health_connect/sync/health_sync_controller.dart';
 import '../lock/app_lock_settings.dart';
 import '../lock/device_auth.dart';
+import '../money/money_data.dart';
 import '../reminders/reminders_section.dart';
 import '../train/rest_buzz_section.dart';
 import 'advanced_tools.dart';
 import 'connection_health/connection_health.dart';
 import 'connection_health/connection_health_screen.dart';
+import 'money_settings_card.dart';
 import 'own_ai/own_ai.dart';
 
 /// Whether the phone can check a fingerprint, face or screen lock at all.
@@ -145,6 +147,12 @@ class SettingsScreen extends ConsumerWidget {
                 onTap: () => context.push(AppRoutes.sources),
               ),
             ),
+            if (ref.watch(moneyOfferedProvider)) ...[
+              const SizedBox(height: TokenSpace.s24),
+              SectionLabel(l10n.moneyTitle),
+              const SizedBox(height: TokenSpace.s8),
+              const MoneySettingsCard(),
+            ],
             if (ref.watch(ownAiOfferedProvider)) ...[
               const SizedBox(height: TokenSpace.s24),
               SectionLabel(l10n.settingsAi),

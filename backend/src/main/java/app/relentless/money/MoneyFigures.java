@@ -161,4 +161,14 @@ final class MoneyFigures {
         }
         return cents;
     }
+
+    /** The median of whole cents: for an even count, the mean of the middle two, rounded down. */
+    static long median(List<Long> values) {
+        if (values.isEmpty()) {
+            return 0;
+        }
+        List<Long> sorted = values.stream().sorted().toList();
+        int n = sorted.size();
+        return n % 2 == 1 ? sorted.get(n / 2) : (sorted.get(n / 2 - 1) + sorted.get(n / 2)) / 2;
+    }
 }

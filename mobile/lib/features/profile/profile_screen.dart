@@ -10,6 +10,7 @@ import '../../ui/bottom_insets.dart';
 import '../../ui/glass_card.dart';
 import '../../ui/screen_background.dart';
 import '../coach/coverage.dart';
+import '../money/money_data.dart';
 import '../settings/advanced_tools.dart';
 
 /// Profile, opened from the avatar (SPEC §7.3): your details, your coach,
@@ -44,6 +45,14 @@ class ProfileScreen extends ConsumerWidget {
             milestone: null,
             coverage: overall,
           ),
+          if (ref.watch(moneyOnProvider))
+            (
+              LucideIcons.wallet,
+              l10n.moneyTitle,
+              route: AppRoutes.money,
+              milestone: null,
+              coverage: null,
+            ),
           (
             LucideIcons.settings,
             l10n.profileSettingsTitle,

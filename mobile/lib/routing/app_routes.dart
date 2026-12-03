@@ -199,6 +199,9 @@ abstract final class AppRoutes {
   /// Connection health: the server, what's behind it, and sync (FR-SET-05).
   static const connectionHealth = '/settings/connection-health';
 
+  /// The Money screen (FR-MON-12), once Money is on.
+  static const money = '/money';
+
   /// Settings → AI → Your own AI (FR-OWN-11).
   static const ownAi = '/settings/own-ai';
 

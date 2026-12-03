@@ -2905,6 +2905,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/key/approvals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask to be approved from a device that's unlocked
+         * @description For a signed-in device that holds no copy of the key (FR-KEY-05). Gives a six-digit code that lasts 10 minutes. A new request replaces this device's old one.
+         */
+        post: operations["startKeyApproval"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/key/approvals/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Approve a new device by the code it shows
+         * @description The request must be unlocked (423 otherwise). 404 when no waiting device shows that code; five wrong codes void every waiting request.
+         */
+        post: operations["approveKeyApproval"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/key/approvals/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Collect this device's request
+         * @description Only the device that asked can collect it. Once approved, the sealed copy is given once.
+         */
+        get: operations["getKeyApproval"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/key/copies": {
         parameters: {
             query?: never;
@@ -5211,6 +5271,10 @@ export interface components {
             bodyMd: string;
             /** @enum {string} */
             mode: "APPEND" | "REPLACE";
+        };
+        /** @description The code a new device shows */
+        ApproveKeyRequest: {
+            code: string;
         };
         ApproveRequest: {
             activate?: boolean;
@@ -7527,6 +7591,25 @@ export interface components {
             interviews?: components["schemas"]["InterviewSummary"][];
         };
         JsonNode: unknown;
+        /** @description The code to type on a device that's unlocked */
+        KeyApprovalStarted: {
+            /** @description Six digits */
+            code?: string;
+            /** Format: date-time */
+            expiresAt?: string;
+            /** Format: uuid */
+            id?: string;
+        };
+        /** @description A new device's request, as it collects it */
+        KeyApprovalView: {
+            /** @description Once approved: this device's copy, as its X-Relentless-Key header carries it, sealed to its public key (base64url). Given once. */
+            sealedCopy?: string | null;
+            /**
+             * @description Where a request to approve a device stands
+             * @enum {string}
+             */
+            status?: "WAITING" | "APPROVED" | "EXPIRED";
+        };
         /** @description One copy of the account's key (FR-KEY-03) */
         KeyCopyView: {
             /** Format: date-time */
@@ -7955,6 +8038,8 @@ export interface components {
             name?: string;
             /** Format: int64 */
             spentCents?: number;
+            /** Format: int64 */
+            usualCents?: number | null;
         };
         MoneyCategoryRequest: {
             archived?: boolean | null;
@@ -9375,6 +9460,13 @@ export interface components {
         };
         StartInterviewRequest: {
             itemKey?: string;
+        };
+        /** @description A new device asking to be approved (FR-KEY-05) */
+        StartKeyApprovalRequest: {
+            /** @description What this device will be listed as */
+            label: string;
+            /** @description This device's X25519 public key, 32 bytes, base64url */
+            publicKey: string;
         };
         StartWorkoutRequest: {
             exerciseIds?: string[] | null;
@@ -14652,6 +14744,74 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["KeyStatusResponse"];
+                };
+            };
+        };
+    };
+    startKeyApproval: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StartKeyApprovalRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KeyApprovalStarted"];
+                };
+            };
+        };
+    };
+    approveKeyApproval: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApproveKeyRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getKeyApproval: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KeyApprovalView"];
                 };
             };
         };

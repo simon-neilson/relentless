@@ -557,10 +557,26 @@ public class MoneyService {
         for (MoneyCategory c : data.categories) {
             names.put(c.getId(), c.getName());
         }
-        List<MoneyCategoryFigure> byCategory = totals.byCategory().entrySet().stream()
-                .filter(e -> e.getValue() != 0)
-                .sorted(Map.Entry.<UUID, Long>comparingByValue().reversed())
-                .map(e -> new MoneyCategoryFigure(e.getKey(), names.getOrDefault(e.getKey(), ""), e.getValue()))
+        Map<UUID, Long> usual = usual(data, live, today, month, s.getMonthStartDay());
+        java.util.Set<UUID> shown = new java.util.LinkedHashSet<>();
+        totals.byCategory().forEach((c, v) -> {
+            if (v != 0) {
+                shown.add(c);
+            }
+        });
+        usual.forEach((c, v) -> {
+            if (v != 0) {
+                shown.add(c);
+            }
+        });
+        List<MoneyCategoryFigure> byCategory = shown.stream()
+                .map(c -> new MoneyCategoryFigure(
+                        c,
+                        names.getOrDefault(c, ""),
+                        totals.byCategory().getOrDefault(c, 0L),
+                        usual.isEmpty() ? null : usual.getOrDefault(c, 0L)))
+                .sorted(java.util.Comparator.comparingLong(MoneyCategoryFigure::spentCents)
+                        .reversed())
                 .toList();
         int toReview = (int) data.records.stream()
                 .filter(t -> month.contains(t.getOccurredOn()))
@@ -578,6 +594,45 @@ public class MoneyService {
                 byCategory,
                 data.accounts.stream().map(a -> accountView(a, data, today)).toList(),
                 toReview);
+    }
+
+    /** How many earlier months make a category's usual (FR-MON-12, FR-TRD-13). */
+    static final int USUAL_MONTHS = 6;
+
+    /**
+     * Each spending category's usual month: the median of the last {@value #USUAL_MONTHS} money
+     * months before this one that every account covers and that have records. Empty when there are
+     * none, so nothing is compared with a usual that isn't known.
+     */
+    private Map<UUID, Long> usual(Data data, List<Acct> live, LocalDate today, Period month, int startDay) {
+        LocalDate judged = MoneyFigures.judgedTo(live, today);
+        if (judged == null) {
+            return Map.of();
+        }
+        List<Totals> months = new ArrayList<>();
+        Period at = month;
+        for (int i = 0; i < USUAL_MONTHS; i++) {
+            at = MoneyPeriods.monthOf(at.from().minusDays(1), startDay);
+            Period p = at;
+            if (p.to().isAfter(judged) || data.txns.stream().noneMatch(t -> p.contains(t.on()))) {
+                continue;
+            }
+            months.add(MoneyFigures.totals(data.txns, data.cats, p.from(), p.to()));
+        }
+        if (months.isEmpty()) {
+            return Map.of();
+        }
+        java.util.Set<UUID> cats = new java.util.HashSet<>();
+        months.forEach(t -> cats.addAll(t.byCategory().keySet()));
+        Map<UUID, Long> out = new HashMap<>();
+        for (UUID c : cats) {
+            out.put(
+                    c,
+                    MoneyFigures.median(months.stream()
+                            .map(t -> t.byCategory().getOrDefault(c, 0L))
+                            .toList()));
+        }
+        return out;
     }
 
     // --- Export (FR-MON-15, FR-DATA-01) ---
