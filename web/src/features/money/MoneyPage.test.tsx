@@ -292,7 +292,7 @@ describe('Money files and accounts', () => {
     expect(canSave(ready)).toBe(true);
     expect(canSave({ ...ready, accountId: null })).toBe(false);
     expect(canSave({ ...ready, newRecords: 0 })).toBe(false);
-    expect(canSave({ ...ready, format: 'CSV', mapping: null })).toBe(false);
+    expect(canSave({ ...ready, format: 'CSV' })).toBe(false);
     expect(columnNames({ headers: [], sample: [['a', 'b']] })).toEqual(['Column 1', 'Column 2']);
   });
 });
