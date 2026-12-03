@@ -117,5 +117,7 @@ create policy money_balance_own_rows on money_balance
     using (user_id = current_app_user_id())
     with check (user_id = current_app_user_id());
 
-grant select, insert, update, delete on money_settings, money_account, money_category, money_transaction,
-    money_balance to ${app_role};
+-- Records are soft-deleted and accounts and categories archived, so Undo can put them back. A balance
+-- reading that's undone is removed, since it was never true.
+grant select, insert, update on money_settings, money_account, money_category, money_transaction to ${app_role};
+grant select, insert, update, delete on money_balance to ${app_role};
