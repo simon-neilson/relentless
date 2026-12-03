@@ -112,6 +112,8 @@
   "privacyDeleteWarning": "This deletes your account and all of its data for good. It can't be undone. Export your data first if you want a copy.",
   "privacyDeleteWithGoogle": "To confirm, pick your Google account again.",
   "privacyDeleteWithPassword": "Enter your password to confirm.",
+  "privacyDeleteWithMicrosoft": "To confirm, sign in with your Microsoft account again.",
+  "privacyDeleteWithApple": "To confirm, sign in with your Apple account again.",
   "privacyDeleteConfirm": "Delete account",
   "testingToolsHeading": "Testing tools",
   "dataSetSave": "Save my profile data set",
@@ -325,6 +327,12 @@
   "signInTitle": "Welcome back",
   "signInIntro": "Sign in with your Google account.",
   "signInGoogle": "Continue with Google",
+  "signInIntroAny": "Sign in with the account you joined with.",
+  "signInMicrosoft": "Continue with Microsoft",
+  "signInApple": "Continue with Apple",
+  "browserSignInNotConfigured": "That sign-in isn't set up on the server yet.",
+  "browserSignInTooMany": "Too many tries. Wait a few minutes, then try again.",
+  "browserSignInFailed": "That sign-in didn't work. Check your connection and try again.",
   "signInButton": "Sign in",
   "signInCreateAccount": "New here? Create an account",
   "signInTryDemo": "Try a demo, no sign-in needed",
@@ -346,6 +354,7 @@
   "registerTitle": "Create your account",
   "registerIntro": "Relentless is invite-only for now. Enter the code you were given, then continue with your Google account.",
   "registerButton": "Continue with Google",
+  "registerIntroAny": "Relentless is invite-only for now. Enter the code you were given, then choose how you'll sign in.",
   "registerHaveAccount": "Already have an account? Sign in",
   "registerTimezone": "Timezone: {timezone}",
   "@registerTimezone": {
@@ -7886,5 +7895,15 @@
   "moneyBudgetRemoved": "Budget removed",
   "@moneyBudgetRemoved": {
     "description": "Snack bar after removing a budget."
-  }
+  },
+  "addSpeak": "Speak to log",
+  "@addSpeak": {"description": "Add's mic in the Goals layout (FR-NLI-11)."},
+  "addPhoto": "Photo",
+  "addType": "Type",
+  "addMeasure": "Measure",
+  "goalCardsFolded": "{count, plural, =1{1 paused or reached} other{{count} paused or reached}}",
+  "@goalCardsFolded": {"description": "The Goals tab's fold for paused and reached goals (FR-GOAL-15).", "placeholders": {"count": {"type": "int"}}},
+  "goalCardsAdd": "Add a goal",
+  "metricNormalLegend": "Your normal, {low} to {high}",
+  "@metricNormalLegend": {"description": "The legend chip for your normal behind a chart's line (FR-TRD-13).", "placeholders": {"low": {"type": "String"}, "high": {"type": "String"}}}
 }

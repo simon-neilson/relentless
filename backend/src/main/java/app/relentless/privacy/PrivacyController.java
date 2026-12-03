@@ -62,6 +62,8 @@ class PrivacyController {
                         request.googleIdToken(),
                         request.appleIdentityToken(),
                         request.appleNonce(),
+                        request.browserTicket(),
+                        request.browserVerifier(),
                         request.password()),
                 http.getRemoteAddr());
     }
@@ -70,17 +72,22 @@ class PrivacyController {
      * @param googleIdToken a fresh Google ID token for the account's linked Google account
      * @param appleIdentityToken or a fresh Apple ID token for the account's linked Apple account
      * @param appleNonce the raw nonce the app made for that Apple sign-in
-     * @param password for an account that isn't linked to Google or Apple yet
+     * @param browserTicket or a ticket from a fresh browser sign-in to the account's linked Microsoft
+     *     or Apple account (D59)
+     * @param browserVerifier the verifier for that ticket
+     * @param password for an account that isn't linked to Google, Apple or Microsoft yet
      */
     record DeleteAccountRequest(
             @Size(max = 4096) String googleIdToken,
             @Size(max = 8192) String appleIdentityToken,
             @Size(max = 256) String appleNonce,
+            @Size(max = 8192) String browserTicket,
+            @Size(max = 128) String browserVerifier,
             @Size(max = 128) String password) {
 
         @Override
         public String toString() {
-            return "DeleteAccountRequest[googleIdToken=***, appleIdentityToken=***, appleNonce=***, password=***]";
+            return "DeleteAccountRequest[***]";
         }
     }
 }

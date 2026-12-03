@@ -12,6 +12,7 @@ import '../lock/app_lock_settings.dart';
 import '../profile/profile_setup.dart';
 import '../setup/setup_step.dart';
 import '../shell/goals_layout.dart';
+import 'browser_sign_in.dart';
 import 'demo_account.dart';
 import 'google_id_tokens.dart';
 import 'google_link.dart';
@@ -21,8 +22,9 @@ import '../coach/section_drafts.dart';
 enum SessionStatus { signedOut, signedIn }
 
 /// Whether someone is signed in on this phone, and the ways in and out
-/// (FR-ACC-01, FR-ACC-02): Google, or a password for an account made before
-/// Google sign-in until it's linked. The router follows this.
+/// (FR-ACC-01, FR-ACC-02): Google, Microsoft or Apple (D59), or a password for
+/// an account made before Google sign-in until it's linked. The router follows
+/// this.
 final sessionProvider = NotifierProvider<SessionController, SessionStatus>(
   SessionController.new,
 );
@@ -61,6 +63,31 @@ class SessionController extends Notifier<SessionStatus> {
       () => _api.auth.postAuthGoogle(
         body: GoogleSignInRequest(
           idToken: idToken,
+          inviteCode: inviteCode,
+          timezone: timezone,
+          preferredName: preferredName,
+        ),
+      ),
+    );
+    await _begin(response);
+  }
+
+  /// Signs in with Microsoft, or with Apple, through the browser (D59). As
+  /// with Google, [inviteCode] makes an account for an identity with none;
+  /// without it that is refused with status 403. Throws
+  /// [BrowserSignInFailure] or [ApiProblem].
+  Future<void> signInWithBrowser(
+    BrowserProvider provider, {
+    required String timezone,
+    String? inviteCode,
+    String? preferredName,
+  }) async {
+    final ticket = await ref.read(browserSignInProvider).ticket(provider);
+    final response = await _call(
+      () => _api.auth.postAuthBrowserSignIn(
+        body: BrowserSignInRequest(
+          ticket: ticket.ticket,
+          verifier: ticket.verifier,
           inviteCode: inviteCode,
           timezone: timezone,
           preferredName: preferredName,

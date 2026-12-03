@@ -25,7 +25,7 @@ import styles from './Today.module.css';
 
 // ---- Goals ---------------------------------------------------------------------------------
 
-const GOAL_STATUS: Record<string, string> = {
+export const GOAL_STATUS: Record<string, string> = {
   DONE: 'Done',
   ON_TRACK: 'On track',
   BEHIND: 'Behind',
@@ -36,7 +36,7 @@ const GOAL_STATUS: Record<string, string> = {
   PAUSED: 'Paused',
 };
 
-function goalTone(status: string | undefined): Tone {
+export function goalTone(status: string | undefined): Tone {
   if (status === 'DONE' || status === 'ON_TRACK') return 'good';
   if (status === 'BEHIND' || status === 'OFF_TRACK') return 'warn';
   return 'muted';

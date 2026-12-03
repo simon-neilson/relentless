@@ -3,6 +3,7 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fakeApi, json, signedInApi, testClient, type FakeApi } from '../test/fakeApi';
 import { AuthGate } from './AuthGate';
+import { readBrowserReturn } from './browser';
 import { session } from './session';
 import { useIdleLock } from './useIdleLock';
 
@@ -53,6 +54,60 @@ describe('the sign-in gate', () => {
 
     expect(client.getQueryData(['day', '2026-11-20'])).toBeUndefined();
     expect(server.to('POST /api/v1/auth/web/logout')).toHaveLength(1);
+  });
+});
+
+describe('coming back from Microsoft or Apple', () => {
+  function arrive(hash: string, pending?: object) {
+    if (pending) sessionStorage.setItem('relentless-browser-sign-in', JSON.stringify(pending));
+    window.history.replaceState(null, '', `/${hash}`);
+    readBrowserReturn();
+  }
+
+  it('hands in the ticket with the verifier, and lands where the person left', async () => {
+    server = fakeApi({
+      'POST /api/v1/auth/web/refresh': () => json(401),
+      'POST /api/v1/auth/web/browser': () => ({ accessToken: 't', tokenType: 'Bearer', expiresIn: 900 }),
+      'GET /api/v1/settings': () => ({ settings: [] }),
+    });
+    arrive('#signin-ticket=abc_DEF-123', {
+      verifier: 'v'.repeat(43),
+      sharedComputer: true,
+      returnTo: '/trends',
+    });
+
+    gate();
+
+    expect(await screen.findByText('The app')).toBeInTheDocument();
+    expect(server.to('POST /api/v1/auth/web/browser')[0]?.body).toMatchObject({
+      ticket: 'abc_DEF-123',
+      verifier: 'v'.repeat(43),
+      sharedComputer: true,
+    });
+    expect(window.location.pathname).toBe('/trends');
+    expect(window.location.hash).toBe('');
+    expect(sessionStorage.getItem('relentless-browser-sign-in')).toBeNull();
+  });
+
+  it('says why when the account has no Relentless account yet', async () => {
+    server = fakeApi({
+      'POST /api/v1/auth/web/refresh': () => json(401),
+      'POST /api/v1/auth/web/browser': () => json(403),
+    });
+    arrive('#signin-ticket=abc', { verifier: 'v'.repeat(43), sharedComputer: false, returnTo: '/' });
+
+    gate();
+
+    expect(await screen.findByText(/no Relentless account for that account yet/)).toBeInTheDocument();
+  });
+
+  it('says nothing when the person cancelled, and why otherwise', async () => {
+    server = fakeApi({ 'POST /api/v1/auth/web/refresh': () => json(401) });
+    arrive('#signin-error=too-many');
+
+    gate();
+
+    expect(await screen.findByText(/Too many tries/)).toBeInTheDocument();
   });
 });
 

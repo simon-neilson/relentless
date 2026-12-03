@@ -116,3 +116,20 @@ export function useApplyChange() {
     onSuccess: () => client.invalidateQueries(),
   });
 }
+
+export type MetricNormal = components['schemas']['MetricNormal'];
+
+/** Your normal for each metric on a day (FR-TRD-13); metrics without one are left out. */
+export function useNormals(metrics: string[], date: string, enabled: boolean) {
+  return useQuery({
+    queryKey: ['normals', date, metrics.join(',')],
+    queryFn: async () =>
+      data(
+        await api.GET('/api/v1/stats/normal', {
+          params: { query: { date, metrics } },
+          querySerializer: { array: { style: 'form', explode: false } },
+        }),
+      ),
+    enabled: enabled && metrics.length > 0,
+  });
+}

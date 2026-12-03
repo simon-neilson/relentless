@@ -10,12 +10,17 @@ import '../../theme/tokens.g.dart';
 import '../../ui/bottom_insets.dart';
 import '../../ui/error_message.dart';
 import '../../ui/glass_card.dart';
+import '../../core/clock.dart';
 import '../../ui/goal_chart.dart';
+import '../../ui/legend_chip.dart';
 import '../../ui/metric_tile.dart';
 import '../../ui/motion.dart';
 import '../../ui/screen_background.dart';
 import '../stats/show_working.dart';
 import '../stats/stats_format.dart';
+import '../shell/goals_layout.dart';
+import '../today/metric_tiles.dart';
+import '../today/today_data.dart';
 import '../train/session_kinds_providers.dart';
 import 'trends_data.dart';
 import 'trends_screen.dart';
@@ -192,7 +197,7 @@ class MetricScreen extends ConsumerWidget {
 
 /// The metric's chart with its headline: the latest trend, or the day
 /// being scrubbed while a finger is on the chart (FR-TRD-14).
-class _MetricChart extends StatefulWidget {
+class _MetricChart extends ConsumerStatefulWidget {
   const _MetricChart({
     super.key,
     required this.trend,
@@ -207,11 +212,14 @@ class _MetricChart extends StatefulWidget {
   final bool reveal;
 
   @override
-  State<_MetricChart> createState() => _MetricChartState();
+  ConsumerState<_MetricChart> createState() => _MetricChartState();
 }
 
-class _MetricChartState extends State<_MetricChart> {
+class _MetricChartState extends ConsumerState<_MetricChart> {
   ChartPoint? _scrubbed;
+
+  /// Your normal behind the line, from the legend (FR-TRD-13).
+  bool _showNormal = true;
 
   static final _day = DateFormat('d MMM', 'en_AU');
 
@@ -235,6 +243,27 @@ class _MetricChartState extends State<_MetricChart> {
             newHigh: p.newHigh ?? false,
           ),
     ];
+    // In the Goals layout, Everything else's charts have your normal
+    // (FR-GOAL-15, FR-TRD-13).
+    final normal = ref.watch(goalsLayoutProvider)
+        ? ref
+              .watch(
+                normalsProvider((
+                  date: apiDate(
+                    todayAt(
+                      ref.watch(clockProvider)(),
+                      ref.watch(cutoffHourProvider).value ?? 3,
+                    ),
+                  ),
+                  metrics: widget.metric,
+                )),
+              )
+              .value
+              ?.normals
+              ?.map(yourNormal)
+              .nonNulls
+              .firstOrNull
+        : null;
     final scrubbed = _scrubbed;
     final headline = scrubbed == null
         ? StatsFormat.inUnit(t.latest, unit)
@@ -270,11 +299,13 @@ class _MetricChartState extends State<_MetricChart> {
             ],
           ),
           const SizedBox(height: TokenSpace.s12),
-          // INTEGRATION(stats): last period as the comparison series and
-          // your normal behind the line (FR-TRD-13, FR-TRD-14) once the API
-          // returns them with the trend.
+          // INTEGRATION(stats): the last period as the comparison series
+          // (FR-TRD-14).
           GoalChart(
             points: points,
+            normal: _showNormal && normal != null
+                ? (low: normal.low, high: normal.high)
+                : null,
             bars: widget.bars,
             reveal: widget.reveal,
             format: _figure,
@@ -290,6 +321,22 @@ class _MetricChartState extends State<_MetricChart> {
             ),
             onScrub: (p) => setState(() => _scrubbed = p),
           ),
+          if (normal != null) ...[
+            const SizedBox(height: TokenSpace.s8),
+            LegendChip(
+              key: const ValueKey('metricNormalLegend'),
+              label: l10n.metricNormalLegend(
+                _figure(normal.low),
+                _figure(normal.high),
+              ),
+              style: LineStyle(
+                color: TokenColors.accentLight.withValues(alpha: 0.35),
+                width: 8,
+              ),
+              on: _showNormal,
+              onChanged: (on) => setState(() => _showNormal = on),
+            ),
+          ],
           const SizedBox(height: TokenSpace.s8),
           Text(
             l10n.metricCoverage(

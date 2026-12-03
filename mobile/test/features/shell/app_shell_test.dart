@@ -110,6 +110,21 @@ void main() {
       expect(find.byType(QuickLogSheet), findsOneWidget);
       expect(find.byType(TodayScreen), findsOneWidget);
     });
+
+    testWidgets('Add has Type and Measure across the top (FR-NLI-11)', (
+      tester,
+    ) async {
+      await pumpGoalsLayout(tester);
+      await tester.tap(find.bySemanticsLabel('Add, tab 3 of 5'));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const ValueKey('addHeader')), findsOneWidget);
+      expect(find.byKey(const ValueKey('addType')), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('addMeasure')));
+      await tester.pump();
+
+      expect(find.text('Measurements today: '), findsOneWidget);
+    });
   });
 
   testWidgets('Settings → Menu switches the Goals layout on for the account', (

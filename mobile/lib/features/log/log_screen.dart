@@ -114,6 +114,8 @@ class _LogScreenState extends ConsumerState<LogScreen> {
         case LogStart.measurement:
           _text.text = AppLocalizations.of(context).logMeasurementPrefill;
           _textFocus.requestFocus();
+        case LogStart.photo when LogFeatures.photos:
+          await _pickPhotos(camera: true);
         case LogStart.backfill:
           final List<DateTime> days;
           try {

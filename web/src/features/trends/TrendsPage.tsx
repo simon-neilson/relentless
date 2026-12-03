@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { ArrowDown, ArrowUp, Calculator, Info, PersonStanding, X } from 'lucide-react';
-import { addDays, parseIsoDate, today } from '../../lib/dates';
+import { addDays, isoDate, parseIsoDate, today } from '../../lib/dates';
 import { figureText } from '../../lib/figures';
 import { usePanel } from '../../shell/panel';
 import { GlassCard } from '../../ui/GlassCard';
@@ -11,7 +11,8 @@ import { TableActions } from '../../ui/TableActions';
 import { Brush } from './Brush';
 import { catalog, labelOf, MAX_METRICS, SLOTS, workingFigure } from './catalog';
 import { DayWorking } from './DayWorking';
-import { useHistory, useMeasurementTypes, useTrends } from './data';
+import { useHistory, useMeasurementTypes, useNormals, useTrends } from './data';
+import { useGoalsLayout } from '../goals/data';
 import { MetricPicker } from './MetricPicker';
 import { PERIODS, previousWindow, readRange, windowOf, writeRange, type Period } from './range';
 import { hasTrend, latestReading, pointsOf, readingsOf, type Series } from './series';
@@ -59,6 +60,14 @@ export default function TrendsPage() {
   const previous = useTrends(metrics, before);
   const shift = Math.round((to.getTime() - from.getTime()) / 86_400_000) + 1;
   const history = useHistory(metrics[0]);
+  // In the Goals layout this is Everything else, with your normal behind each line (FR-GOAL-15).
+  const goalsLayout = useGoalsLayout();
+  const showNormal = goalsLayout && params.get('normal') !== '0';
+  const normals = useNormals(metrics, isoDate(today()), goalsLayout).data?.normals ?? [];
+  const normalOf = (metric: string) => {
+    const n = normals.find((x) => x.metric === metric);
+    return showNormal && n?.low != null && n.high != null ? { low: n.low, high: n.high } : undefined;
+  };
 
   const series: Series[] = metrics.map((metric, slot) => ({
     metric,
@@ -67,6 +76,7 @@ export default function TrendsPage() {
     unit: trends[slot]?.data?.unit ?? null,
     points: pointsOf(trends[slot]?.data),
     previous: compare ? pointsOf(previous[slot]?.data, shift) : undefined,
+    normal: normalOf(metric),
   }));
 
   const pin = (iso: string, focus?: string) => {
@@ -106,7 +116,7 @@ export default function TrendsPage() {
 
   return (
     <Page
-      title="Trends"
+      title={goalsLayout ? 'Everything else' : 'Trends'}
       actions={
         <>
           <Link to="/trends/estimates" className={styles.photosLink}>
@@ -145,6 +155,18 @@ export default function TrendsPage() {
               />
               Compare with the {shift} days before
             </label>
+            {goalsLayout && normals.length > 0 && (
+              <label className={styles.toggle}>
+                <input
+                  type="checkbox"
+                  checked={showNormal}
+                  onChange={(event) =>
+                    update((next) => (event.target.checked ? next.delete('normal') : next.set('normal', '0')))
+                  }
+                />
+                Your normal
+              </label>
+            )}
           </div>
           <ul className={styles.legend} aria-label="Metrics on the chart">
             {series.map((s) => {

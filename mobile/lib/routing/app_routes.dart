@@ -238,6 +238,9 @@ abstract final class LogStart {
   static const measurement = 'measurement';
   static const backfill = 'backfill';
 
+  /// The camera, for a photo to log, from Add's Photo (FR-NLI-11).
+  static const photo = 'photo';
+
   /// A habit to tick, from a reminder of the user's own (FR-NOT-03).
   static const habit = 'habit';
 }

@@ -56,6 +56,7 @@ class DemoGuard implements WebMvcConfigurer {
             new Rule(WRITES, "/api/v1/training/history/import"),
             new Rule(WRITES, "/api/v1/auth/google/link"),
             new Rule(WRITES, "/api/v1/auth/apple/link"),
+            new Rule(WRITES, "/api/v1/auth/browser/link"),
             new Rule(WRITES, "/api/v1/money/imports"),
             new Rule(WRITES, "/api/v1/money/imports/**"),
             new Rule(WRITES, "/api/v1/exercises/import"),
