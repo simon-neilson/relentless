@@ -183,9 +183,15 @@ public class SyncStatusService {
             long recent;
             Instant newest;
             if (type.storedAs() == StoredAs.HEART_RATE) {
-                count = heartRateDays.countByUserIdAndSamplesCountGreaterThan(userId, 0);
-                recent = heartRateDays.countByUserIdAndSamplesCountGreaterThanAndDateGreaterThanEqual(
-                        userId, 0, LocalDate.ofInstant(now, zone).minusDays(6));
+                // The counts are encrypted (FR-KEY-01), so the days with samples are found here.
+                LocalDate weekAgo = LocalDate.ofInstant(now, zone).minusDays(6);
+                List<HrDaily> withSamples = heartRateDays.findByUserIdOrderByDateAsc(userId).stream()
+                        .filter(day -> day.getSamplesCount() > 0)
+                        .toList();
+                count = withSamples.size();
+                recent = withSamples.stream()
+                        .filter(day -> !day.getDate().isBefore(weekAgo))
+                        .count();
                 newest = heartRateDays.newestSample(userId).orElse(null);
             } else {
                 ExternalRefRepository.TypeCounts c = counts.get(type.key());

@@ -3,6 +3,7 @@ package app.relentless.privacy;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import app.relentless.support.IntegrationTest;
+import app.relentless.support.WaitingValues;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
@@ -137,7 +138,11 @@ class RetentionSweepIntegrationTest extends IntegrationTest {
     }
 
     private void sampleAged(UUID user, String age) {
-        owner.update("insert into app.hr_sample (user_id, at, bpm) values (?, now() - ?::interval, 60)", user, age);
+        owner.update(
+                "insert into app.hr_sample (user_id, at, bpm) values (?, now() - ?::interval, ?)",
+                user,
+                age,
+                WaitingValues.of(60));
     }
 
     private List<Integer> sampleAges(UUID user) {
