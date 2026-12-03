@@ -570,8 +570,8 @@ public class EntryTables implements DailyEntries {
             totals.add(new RecordedTotal(
                     date(row[0]),
                     row[1].toString(),
-                    row[2].toString(),
-                    number(row[3]),
+                    sealed.text(userId, "session_total.name", row[2]),
+                    sealed.decimal(userId, "session_total.value", row[3]).doubleValue(),
                     Provenance.valueOf(row[4].toString()),
                     instant(row[5])));
         }

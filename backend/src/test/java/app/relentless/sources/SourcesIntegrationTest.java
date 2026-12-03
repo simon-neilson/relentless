@@ -134,6 +134,7 @@ class SourcesIntegrationTest extends IntegrationTest {
         // Even mapped to a type that counts as exercise, the phone's time adds no burn and no active
         // minutes: it recorded an app open, not movement.
         UUID typeId = addType(user, "Shimmering", "Glint", true);
+        String glint = metricOf(user, typeId);
         connect(user, key, List.of(item("app.example.one", "Example one", typeId)));
 
         Map<String, Object> first = record("r1", "app.example.one", "2026-03-02T02:00:00Z", "2026-03-02T02:25:00Z");
@@ -150,8 +151,8 @@ class SourcesIntegrationTest extends IntegrationTest {
                 user, key, List.of(record("r2", "app.example.one", "2026-03-02T05:00:00Z", "2026-03-02T05:20:00Z")));
         assertThat(result.get("updated").intValue()).isEqualTo(1);
 
-        assertThat(stat(user, "sessions.shimmering.glint.count")).isEqualTo(2);
-        assertThat(stat(user, "sessions.shimmering.glint.minutes")).isEqualTo(45);
+        assertThat(stat(user, glint + ".count")).isEqualTo(2);
+        assertThat(stat(user, glint + ".minutes")).isEqualTo(45);
         assertThat(stat(user, "activity.activeMinutes")).isZero();
         assertThat(stat(user, "activity.activeKcal")).isZero();
         assertThat(ownerJdbc()
@@ -168,7 +169,7 @@ class SourcesIntegrationTest extends IntegrationTest {
         // Disconnecting with delete takes what it brought in with it.
         assertThat(api.delete(SOURCES + "/" + key + "/connection?deleteData=true", user.accessToken(), Map.of()))
                 .hasStatusOk();
-        assertThat(stat(user, "sessions.shimmering.glint.count")).isZero();
+        assertThat(stat(user, glint + ".count")).isZero();
         assertThat(api.post(SOURCES + "/" + key + "/records", user.accessToken(), Map.of("records", List.of(first))))
                 .hasStatus(HttpStatus.CONFLICT);
     }
@@ -205,6 +206,18 @@ class SourcesIntegrationTest extends IntegrationTest {
                 .findFirst()
                 .orElseThrow()
                 .key();
+    }
+
+    /** The start of a type's metrics' names: its category's key and its own, which are random. */
+    private String metricOf(TestUser user, UUID typeId) {
+        for (JsonNode c : api.body(api.get("/api/v1/session-categories", user.accessToken())).get("categories")) {
+            for (JsonNode t : c.get("types")) {
+                if (t.get("id").stringValue().equals(typeId.toString())) {
+                    return "sessions." + c.get("key").stringValue() + "." + t.get("key").stringValue();
+                }
+            }
+        }
+        throw new AssertionError("No type " + typeId);
     }
 
     private UUID addType(TestUser user, String category, String type) {

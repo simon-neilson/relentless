@@ -1,5 +1,6 @@
 package app.relentless.sessions;
 
+import app.relentless.common.crypto.SealedValues;
 import app.relentless.common.web.Problems;
 import app.relentless.sessions.SessionCatalog.Better;
 import app.relentless.sessions.SessionCatalog.Report;
@@ -13,8 +14,10 @@ import app.relentless.sessions.SessionCategoriesApi.UpdateSessionCategoryRequest
 import app.relentless.sessions.SessionCategoriesApi.UpdateSessionTypeRequest;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.Query;
+import java.security.SecureRandom;
 import java.text.Normalizer;
 import java.util.ArrayList;
+import java.util.HexFormat;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -43,47 +46,51 @@ import tools.jackson.databind.json.JsonMapper;
 @Service
 public class SessionRegistryWrites {
 
-    /** No type's id, for "every other type" when there's no type yet. */
-    private static final UUID NO_TYPE = new UUID(0, 0);
-
     private final EntityManager entityManager;
     private final SessionRegistryService registries;
     private final JsonMapper json;
     private final ObjectProvider<SessionMenu> menu;
+    private final SealedValues sealed;
+    private final SecureRandom random = new SecureRandom();
 
     SessionRegistryWrites(
             EntityManager entityManager,
             SessionRegistryService registries,
             JsonMapper json,
-            ObjectProvider<SessionMenu> menu) {
+            ObjectProvider<SessionMenu> menu,
+            SealedValues sealed) {
         this.entityManager = entityManager;
         this.registries = registries;
         this.json = json;
         this.menu = menu;
+        this.sealed = sealed;
     }
 
     /** Adds a category, and returns its id. */
     @Transactional(propagation = Propagation.MANDATORY)
     public UUID createCategory(UUID userId, SessionCategoryInput in) {
         registries.seed(userId);
+        checkCategory(in.name(), in.icon(), in.description(), in.coachBrief());
         UUID id = UUID.randomUUID();
         Query insert = entityManager.createNativeQuery("""
                 insert into {h-schema}session_category (id, user_id, key, name, icon, description, burns_energy,
                     exercise, coach_brief, clinician_plans, prompts)
                 values (:id, :user, :key, :name, :icon, :description, :burns, :exercise, :brief, :clinician,
-                    cast(:prompts as jsonb))
+                    :prompts)
                 """);
         insert.setParameter("id", id);
         insert.setParameter("user", userId);
-        insert.setParameter("key", freeKey("session_category", userId, in.name()));
-        insert.setParameter("name", in.name().strip());
-        insert.setParameter("icon", text(in.icon()));
-        insert.setParameter("description", text(in.description()));
+        insert.setParameter("key", freeKey("session_category", "c_", userId));
+        insert.setParameter("name", seal(userId, SessionColumns.CATEGORY_NAME, in.name().strip()));
+        insert.setParameter("icon", seal(userId, SessionColumns.CATEGORY_ICON, text(in.icon())));
+        insert.setParameter("description", seal(userId, SessionColumns.CATEGORY_DESCRIPTION, text(in.description())));
         insert.setParameter("burns", in.burnsEnergy());
         insert.setParameter("exercise", in.exercise());
-        insert.setParameter("brief", text(in.coachBrief()));
+        insert.setParameter("brief", seal(userId, SessionColumns.CATEGORY_COACH_BRIEF, text(in.coachBrief())));
         insert.setParameter("clinician", Boolean.TRUE.equals(in.clinicianPlans()));
-        insert.setParameter("prompts", prompts(in.prompts() == null ? List.of() : in.prompts()));
+        insert.setParameter(
+                "prompts",
+                seal(userId, SessionColumns.CATEGORY_PROMPTS, prompts(in.prompts() == null ? List.of() : in.prompts())));
         insert.executeUpdate();
         return id;
     }
@@ -95,16 +102,17 @@ public class SessionRegistryWrites {
         if (!exists("session_category", userId, id)) {
             throw Problems.notFound("Session category not found.");
         }
+        checkCategory(in.name() == null ? "-" : in.name(), in.icon(), in.description(), in.coachBrief());
         Map<String, Object> set = new LinkedHashMap<>();
-        put(set, "name", in.name() == null ? null : in.name().strip());
-        put(set, "icon", in.icon());
-        put(set, "description", in.description());
+        putSealed(set, userId, SessionColumns.CATEGORY_NAME, in.name());
+        putSealed(set, userId, SessionColumns.CATEGORY_ICON, in.icon());
+        putSealed(set, userId, SessionColumns.CATEGORY_DESCRIPTION, in.description());
         put(set, "burns_energy", in.burnsEnergy());
         put(set, "exercise", in.exercise());
-        put(set, "coach_brief", in.coachBrief() == null ? null : in.coachBrief().strip());
+        putSealed(set, userId, SessionColumns.CATEGORY_COACH_BRIEF, in.coachBrief());
         put(set, "clinician_plans", in.clinicianPlans());
         if (in.prompts() != null) {
-            set.put("prompts", new Jsonb(prompts(in.prompts())));
+            set.put("prompts", seal(userId, SessionColumns.CATEGORY_PROMPTS, prompts(in.prompts())));
         }
         update("session_category", userId, id, set, in.archived());
     }
@@ -114,6 +122,7 @@ public class SessionRegistryWrites {
     public UUID createType(UUID userId, UUID categoryId, SessionTypeInput in) {
         registries.seed(userId);
         liveCategory(userId, categoryId);
+        checkType(in.name(), in.icon());
         List<Total> totals = totals(in.totals());
         String headline = headline(in.headlineTotal(), totals);
         List<String> aliases = aliases(userId, null, in.aliases());
@@ -121,28 +130,30 @@ public class SessionRegistryWrites {
         Query insert = entityManager.createNativeQuery("""
                 insert into {h-schema}session_type (id, user_id, category_id, key, name, icon, aliases, set_records,
                     totals, headline_total, better, burns_energy, exercise, prompts)
-                values (:id, :user, :category, :key, :name, nullif(:icon, ''), string_to_array(:aliases, ','),
-                    string_to_array(:records, ','), cast(:totals as jsonb), nullif(:headline, ''), :better,
+                values (:id, :user, :category, :key, :name, nullif(:icon, ''::bytea), :aliases,
+                    string_to_array(:records, ','), :totals, nullif(:headline, ''::bytea), :better,
                     case :burns when 'true' then true when 'false' then false end,
                     case :exercise when 'true' then true when 'false' then false end,
-                    cast(nullif(:prompts, '') as jsonb))
+                    nullif(:prompts, ''::bytea))
                 """);
         insert.setParameter("id", id);
         insert.setParameter("user", userId);
         insert.setParameter("category", categoryId);
-        insert.setParameter("key", freeKey("session_type", userId, in.name()));
-        insert.setParameter("name", in.name().strip());
-        insert.setParameter("icon", text(in.icon()));
-        insert.setParameter("aliases", String.join(",", aliases));
+        insert.setParameter("key", freeKey("session_type", "t_", userId));
+        insert.setParameter("name", seal(userId, SessionColumns.TYPE_NAME, in.name().strip()));
+        insert.setParameter("icon", sealedOrNone(userId, SessionColumns.TYPE_ICON, text(in.icon())));
+        insert.setParameter("aliases", seal(userId, SessionColumns.TYPE_ALIASES, json.writeValueAsString(aliases)));
         insert.setParameter("records", String.join(",", records(in.setRecords())));
-        insert.setParameter("totals", json.writeValueAsString(totals));
-        insert.setParameter("headline", headline == null ? "" : headline);
+        insert.setParameter("totals", seal(userId, SessionColumns.TYPE_TOTALS, json.writeValueAsString(totals)));
+        insert.setParameter("headline", sealedOrNone(userId, SessionColumns.TYPE_HEADLINE_TOTAL, headline));
         insert.setParameter("better", better(in.better(), Better.NEITHER).name());
         insert.setParameter(
                 "burns", in.burnsEnergy() == null ? "" : in.burnsEnergy().toString());
         insert.setParameter(
                 "exercise", in.exercise() == null ? "" : in.exercise().toString());
-        insert.setParameter("prompts", in.prompts() == null ? "" : prompts(in.prompts()));
+        insert.setParameter(
+                "prompts",
+                sealedOrNone(userId, SessionColumns.TYPE_PROMPTS, in.prompts() == null ? null : prompts(in.prompts())));
         insert.executeUpdate();
         entityManager.flush();
         // A category you add a type to joins your menu (FR-TRN-46).
@@ -158,25 +169,31 @@ public class SessionRegistryWrites {
                 .filter(t -> id.equals(t.id()))
                 .findFirst()
                 .orElseThrow(() -> Problems.notFound("Session type not found."));
+        checkType(in.name() == null ? "-" : in.name(), in.icon());
         Map<String, Object> set = new LinkedHashMap<>();
-        put(set, "name", in.name() == null ? null : in.name().strip());
-        put(set, "icon", in.icon());
+        putSealed(set, userId, SessionColumns.TYPE_NAME, in.name());
+        putSealed(set, userId, SessionColumns.TYPE_ICON, in.icon());
         if (in.categoryId() != null) {
             liveCategory(userId, in.categoryId());
             put(set, "category_id", in.categoryId());
         }
         if (in.aliases() != null) {
-            put(set, "aliases", aliases(userId, id, in.aliases()).toArray(String[]::new));
+            set.put(
+                    "aliases",
+                    seal(userId, SessionColumns.TYPE_ALIASES, json.writeValueAsString(aliases(userId, id, in.aliases()))));
         }
         if (in.setRecords() != null) {
             put(set, "set_records", records(in.setRecords()).toArray(String[]::new));
         }
         List<Total> totals = in.totals() == null ? type.totals() : totals(in.totals());
         if (in.totals() != null) {
-            set.put("totals", new Jsonb(json.writeValueAsString(totals)));
+            set.put("totals", seal(userId, SessionColumns.TYPE_TOTALS, json.writeValueAsString(totals)));
         }
         if (in.headlineTotal() != null) {
-            set.put("headline_total", new Nullable(headline(in.headlineTotal(), totals)));
+            String headline = headline(in.headlineTotal(), totals);
+            set.put(
+                    "headline_total",
+                    new Nullable(headline == null ? null : seal(userId, SessionColumns.TYPE_HEADLINE_TOTAL, headline)));
         } else if (in.totals() != null
                 && type.headline() != null
                 && totals.stream().noneMatch(t -> t.key().equals(type.headline()))) {
@@ -194,7 +211,7 @@ public class SessionRegistryWrites {
             put(set, "burns_energy", in.burnsEnergy());
             put(set, "exercise", in.exercise());
             if (in.prompts() != null) {
-                set.put("prompts", new Jsonb(prompts(in.prompts())));
+                set.put("prompts", seal(userId, SessionColumns.TYPE_PROMPTS, prompts(in.prompts())));
             }
         }
         update("session_type", userId, id, set, in.archived());
@@ -217,7 +234,7 @@ public class SessionRegistryWrites {
             }
         }
         Map<String, Object> set = new LinkedHashMap<>();
-        set.put("totals", new Jsonb(json.writeValueAsString(totals)));
+        set.put("totals", seal(userId, SessionColumns.TYPE_TOTALS, json.writeValueAsString(totals)));
         update("session_type", userId, id, set, null);
     }
 
@@ -274,10 +291,6 @@ public class SessionRegistryWrites {
                     assignments.add(e.getKey() + " = :" + param);
                     params.put(param, nullable.value());
                 }
-                case Jsonb jsonb -> {
-                    assignments.add(e.getKey() + " = cast(:" + param + " as jsonb)");
-                    params.put(param, jsonb.value());
-                }
                 case String[] words -> {
                     assignments.add(e.getKey() + " = string_to_array(:" + param + ", ',')");
                     params.put(param, String.join(",", words));
@@ -300,6 +313,42 @@ public class SessionRegistryWrites {
         q.executeUpdate();
     }
 
+    /** Sets an encrypted text column ({@code table.column}) to {@code value}, stripped, when it's present. */
+    private void putSealed(Map<String, Object> set, UUID userId, String column, String value) {
+        if (value != null) {
+            set.put(column.substring(column.indexOf('.') + 1), seal(userId, column, value.strip()));
+        }
+    }
+
+    private byte[] seal(UUID userId, String column, String value) {
+        return sealed.seal(userId, column, value);
+    }
+
+    /** The bytes to store for a value that may be missing: none, which the insert stores as null. */
+    private byte[] sealedOrNone(UUID userId, String column, String value) {
+        return value == null || value.isEmpty() ? new byte[0] : sealed.seal(userId, column, value);
+    }
+
+    /** What the database checked before the columns were encrypted. */
+    private static void checkCategory(String name, String icon, String description, String coachBrief) {
+        if (name == null || name.isBlank() || name.strip().length() > 60) {
+            throw invalid("A session category needs a name of up to 60 characters.");
+        }
+        if (text(icon).length() > 40 || text(description).length() > 500 || text(coachBrief).length() > 1000) {
+            throw invalid("An icon is up to 40 characters, a description 500 and how the coach treats it 1,000.");
+        }
+    }
+
+    /** What the database checked before the columns were encrypted. */
+    private static void checkType(String name, String icon) {
+        if (name == null || name.isBlank() || name.strip().length() > 60) {
+            throw invalid("A session type needs a name of up to 60 characters.");
+        }
+        if (text(icon).length() > 40) {
+            throw invalid("An icon is up to 40 characters.");
+        }
+    }
+
     private static void put(Map<String, Object> set, String column, Object value) {
         if (value != null) {
             set.put(column, value instanceof String s ? s.strip() : value);
@@ -316,30 +365,18 @@ public class SessionRegistryWrites {
     /** A value to set that may be null. */
     private record Nullable(Object value) {}
 
-    /** A JSON value to set. */
-    private record Jsonb(String value) {}
-
     /**
-     * A key made from {@code name} that none of the person's rows in {@code table} has, archived ones
-     * included: the name's slug, then the slug with {@code _2}, {@code _3} and so on.
+     * A random key none of the person's rows in {@code table} has, archived ones included: {@code
+     * prefix} and eight hex digits. It names the figures, so it says nothing of the name.
      */
-    private String freeKey(String table, UUID userId, String name) {
-        String base = slug(name);
-        Query q = entityManager.createNativeQuery(
-                "select key from {h-schema}" + table + " where user_id = :user and key like :prefix");
-        q.setParameter("user", userId);
-        q.setParameter("prefix", base + "%");
-        Set<String> taken = new HashSet<>();
-        for (Object key : q.getResultList()) {
-            taken.add((String) key);
-        }
-        if (!taken.contains(base)) {
-            return base;
-        }
-        for (int i = 2; ; i++) {
-            String suffix = "_" + i;
-            String key = base.substring(0, Math.min(base.length(), 40 - suffix.length())) + suffix;
-            if (!taken.contains(key)) {
+    private String freeKey(String table, String prefix, UUID userId) {
+        while (true) {
+            String key = prefix + HexFormat.of().toHexDigits(random.nextInt());
+            Query q = entityManager.createNativeQuery(
+                    "select count(*) from {h-schema}" + table + " where user_id = :user and key = :key");
+            q.setParameter("user", userId);
+            q.setParameter("key", key);
+            if (((Number) q.getSingleResult()).intValue() == 0) {
                 return key;
             }
         }
@@ -375,18 +412,27 @@ public class SessionRegistryWrites {
         if (clean.isEmpty()) {
             return List.of();
         }
-        Query q = entityManager.createNativeQuery("""
-                select count(*) from {h-schema}session_type
-                where user_id = :user and archived_at is null and id <> :self
-                  and aliases && string_to_array(:words, ',')
-                """);
-        q.setParameter("user", userId);
-        q.setParameter("self", self == null ? NO_TYPE : self);
-        q.setParameter("words", String.join(",", clean));
-        if (((Number) q.getSingleResult()).intValue() > 0) {
+        boolean taken = otherLiveWords(userId, self).stream().anyMatch(clean::contains);
+        if (taken) {
             throw Problems.conflict("One of those words already means another of your session types.");
         }
         return List.copyOf(clean);
+    }
+
+    /** The words of the person's live types other than {@code self}, opened. */
+    private Set<String> otherLiveWords(UUID userId, UUID self) {
+        Query q = entityManager.createNativeQuery("""
+                select id, aliases from {h-schema}session_type where user_id = :user and archived_at is null
+                """);
+        q.setParameter("user", userId);
+        Set<String> words = new HashSet<>();
+        for (Object o : q.getResultList()) {
+            Object[] row = (Object[]) o;
+            if (!row[0].equals(self)) {
+                words.addAll(sealed.strings(userId, SessionColumns.TYPE_ALIASES, row[1]));
+            }
+        }
+        return words;
     }
 
     private static List<String> records(List<String> names) {

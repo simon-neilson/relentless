@@ -1,6 +1,7 @@
 package app.relentless.sessions;
 
 import app.relentless.common.crypto.FieldCipher;
+import app.relentless.common.crypto.SealedValues;
 import app.relentless.common.db.RowLevelSecurity;
 import app.relentless.common.web.Problems;
 import app.relentless.history.ChangeOrigin;
@@ -91,6 +92,7 @@ public class SessionProposals {
     private final EntryService entries;
     private final FieldCipher cipher;
     private final JsonMapper json;
+    private final SealedValues sealed;
 
     SessionProposals(
             EntityManager entityManager,
@@ -99,7 +101,8 @@ public class SessionProposals {
             SessionRegistryWrites writes,
             EntryService entries,
             FieldCipher cipher,
-            JsonMapper json) {
+            JsonMapper json,
+            SealedValues sealed) {
         this.entityManager = entityManager;
         this.rowLevelSecurity = rowLevelSecurity;
         this.registries = registries;
@@ -107,6 +110,7 @@ public class SessionProposals {
         this.entries = entries;
         this.cipher = cipher;
         this.json = json;
+        this.sealed = sealed;
     }
 
     /** Proposes a new category, for a type or a session that fits none the person has. */
@@ -439,24 +443,73 @@ public class SessionProposals {
             if (total.from() != SessionCatalog.Source.RECORDED) {
                 throw Problems.conflict("That total has changed since. Reject this one.");
             }
-            Query upsert = entityManager.createNativeQuery("""
-                    insert into {h-schema}session_total
-                        (id, user_id, session_type_id, occurred_on, name, value, unit, source, provenance)
-                    values (:id, :user, :type, :day, :name, :value, :unit, :source, 'ESTIMATED')
-                    on conflict (user_id, session_type_id, name, occurred_on) where activity_entry_id is null
-                    do update set value = excluded.value, unit = excluded.unit, source = excluded.source,
-                        provenance = excluded.provenance, updated_at = now()
-                    """);
-            upsert.setParameter("id", UUID.randomUUID());
-            upsert.setParameter("user", userId);
-            upsert.setParameter("type", type.id());
-            upsert.setParameter("day", t.date());
-            upsert.setParameter("name", total.key());
-            upsert.setParameter("value", t.value());
-            upsert.setParameter("unit", total.unit());
-            upsert.setParameter("source", PAGE_SOURCE);
-            upsert.executeUpdate();
+            if (t.value() == null || t.value().signum() < 0 || total.unit().isBlank() || total.unit().length() > 20) {
+                throw invalid("A total's value is zero or more, in a unit of up to 20 characters.");
+            }
+            saveTotal(userId, type.id(), t.date(), total, t.value());
         }
+    }
+
+    /**
+     * One reading of a total a day: a page read again the same day replaces what it read before. The
+     * total's name is encrypted, so the day's reading is found in code, holding the type's row so two
+     * at once can't both add one.
+     */
+    private void saveTotal(UUID userId, UUID typeId, LocalDate day, Total total, BigDecimal value) {
+        entityManager
+                .createNativeQuery("select id from {h-schema}session_type where id = :type and user_id = :user for update")
+                .setParameter("type", typeId)
+                .setParameter("user", userId)
+                .getResultList();
+        @SuppressWarnings("unchecked")
+        List<Object[]> rows = entityManager
+                .createNativeQuery("""
+                        select id, name from {h-schema}session_total
+                        where user_id = :user and session_type_id = :type and occurred_on = :day
+                          and activity_entry_id is null
+                        """)
+                .setParameter("user", userId)
+                .setParameter("type", typeId)
+                .setParameter("day", day)
+                .getResultList();
+        UUID existing = rows.stream()
+                .filter(r -> total.key().equals(sealed.text(userId, SessionColumns.TOTAL_NAME, r[1])))
+                .map(r -> (UUID) r[0])
+                .findFirst()
+                .orElse(null);
+        byte[] figure = sealed.seal(userId, SessionColumns.TOTAL_VALUE, value.toPlainString());
+        byte[] unit = sealed.seal(userId, SessionColumns.TOTAL_UNIT, total.unit());
+        if (existing != null) {
+            entityManager
+                    .createNativeQuery("""
+                            update {h-schema}session_total
+                            set value = :value, unit = :unit, source = :source, provenance = 'ESTIMATED',
+                                updated_at = now()
+                            where id = :id and user_id = :user
+                            """)
+                    .setParameter("value", figure)
+                    .setParameter("unit", unit)
+                    .setParameter("source", PAGE_SOURCE)
+                    .setParameter("id", existing)
+                    .setParameter("user", userId)
+                    .executeUpdate();
+            return;
+        }
+        entityManager
+                .createNativeQuery("""
+                        insert into {h-schema}session_total
+                            (id, user_id, session_type_id, occurred_on, name, value, unit, source, provenance)
+                        values (:id, :user, :type, :day, :name, :value, :unit, :source, 'ESTIMATED')
+                        """)
+                .setParameter("id", UUID.randomUUID())
+                .setParameter("user", userId)
+                .setParameter("type", typeId)
+                .setParameter("day", day)
+                .setParameter("name", sealed.seal(userId, SessionColumns.TOTAL_NAME, total.key()))
+                .setParameter("value", figure)
+                .setParameter("unit", unit)
+                .setParameter("source", PAGE_SOURCE)
+                .executeUpdate();
     }
 
     private void checkCategory(UUID userId, SessionCategoryInput category) {
