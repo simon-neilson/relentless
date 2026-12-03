@@ -40,8 +40,12 @@ final class Reconciler {
     private Reconciler() {}
 
     /** How far apart two readings can be and still count as the same, by type. */
-    private static final Map<String, BigDecimal> TOLERANCE =
-            Map.of("weight", new BigDecimal("0.3"), "waist", new BigDecimal("0.5"));
+    private static final Map<String, BigDecimal> TOLERANCE = Map.of(
+            "weight", new BigDecimal("0.3"),
+            "waist", new BigDecimal("0.5"),
+            "waist_midpoint", new BigDecimal("0.5"),
+            "thigh", new BigDecimal("0.5"),
+            "upper_thigh", new BigDecimal("0.5"));
 
     /** Mismatched readings named in a note, at most. */
     private static final int MAX_LISTED = 5;
