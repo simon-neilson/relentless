@@ -9,6 +9,7 @@ import app.relentless.bodyphoto.BodyPhotosApi.BodyPhotoComposition;
 import app.relentless.bodyphoto.BodyPhotosApi.BodyPhotoRegion;
 import app.relentless.bodyphoto.BodyPhotosApi.BodyPhotoView;
 import app.relentless.common.crypto.FieldCipher;
+import app.relentless.common.crypto.SealedValues;
 import app.relentless.common.db.RowLevelSecurity;
 import app.relentless.common.web.Problems;
 import app.relentless.logging.EntryService;
@@ -74,6 +75,7 @@ public class BodyPhotoAnalysisService {
     private final FieldCipher cipher;
     private final RowLevelSecurity rowLevelSecurity;
     private final AppUserRepository users;
+    private final SealedValues sealed;
     private final EntryService entries;
     private final JsonMapper json;
     private final TransactionTemplate transactions;
@@ -85,6 +87,7 @@ public class BodyPhotoAnalysisService {
             FieldCipher cipher,
             RowLevelSecurity rowLevelSecurity,
             AppUserRepository users,
+            SealedValues sealed,
             EntryService entries,
             JsonMapper json,
             PlatformTransactionManager transactionManager) {
@@ -94,6 +97,7 @@ public class BodyPhotoAnalysisService {
         this.cipher = cipher;
         this.rowLevelSecurity = rowLevelSecurity;
         this.users = users;
+        this.sealed = sealed;
         this.entries = entries;
         this.json = json;
         this.transactions = new TransactionTemplate(transactionManager);
@@ -290,9 +294,10 @@ public class BodyPhotoAnalysisService {
 
     private BodyPhotoAnalyst.Input input(UUID userId, Prepared p) {
         AppUser user = users.findById(userId).orElseThrow();
-        Integer age = user.getDob() == null
+        Integer age = user.getDob(sealed) == null
                 ? null
-                : Period.between(user.getDob(), entries.currentDay(userId)).getYears();
+                : Period.between(user.getDob(sealed), entries.currentDay(userId))
+                        .getYears();
         BodyPhotoAnalyst.Photo later = new BodyPhotoAnalyst.Photo(
                 p.later().occurredOn(),
                 photos.imageBound(userId, p.later().id(), AuditActor.SYSTEM),
@@ -314,14 +319,18 @@ public class BodyPhotoAnalysisService {
                 earlier,
                 later,
                 changes,
-                user.getSex() == null ? null : user.getSex().name(),
+                user.getSex(sealed) == null ? null : user.getSex(sealed).name(),
                 age,
-                user.getHeightCm() == null ? null : user.getHeightCm().doubleValue());
+                user.getHeightCm(sealed) == null
+                        ? null
+                        : user.getHeightCm(sealed).doubleValue());
     }
 
     private Double heightCm(UUID userId) {
         AppUser user = users.findById(userId).orElseThrow();
-        return user.getHeightCm() == null ? null : user.getHeightCm().doubleValue();
+        return user.getHeightCm(sealed) == null
+                ? null
+                : user.getHeightCm(sealed).doubleValue();
     }
 
     private BodyPhotoAnalysisResult ready(Prepared p, Stored stored, boolean reused) {

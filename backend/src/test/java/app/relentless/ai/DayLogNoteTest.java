@@ -18,7 +18,7 @@ import org.junit.jupiter.api.Test;
 class DayLogNoteTest {
 
     private static final LocalDate DAY = LocalDate.of(2026, 12, 1);
-    private final PromptAssembler prompts = new PromptAssembler(null, null, null);
+    private final PromptAssembler prompts = new PromptAssembler(null, null, null, null);
 
     @Test
     void listsFoodAndHandLoggedActivityWithIds() {

@@ -69,9 +69,9 @@ app_user.preferred_name READABLE
 app_user.timezone READABLE
 app_user.units READABLE
 app_user.week_start READABLE
-app_user.dob PENDING
-app_user.sex PENDING
-app_user.height_cm PENDING
+app_user.dob SEALED
+app_user.sex SEALED
+app_user.height_cm SEALED
 app_user.created_at READABLE
 app_user.updated_at READABLE
 app_user.google_subject READABLE

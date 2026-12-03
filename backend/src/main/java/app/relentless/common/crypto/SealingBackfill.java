@@ -51,17 +51,27 @@ public class SealingBackfill {
             SealedColumn.of("workout_session_removed.sets", "session_id"),
             SealedColumn.of("custom_reminder.name"),
             SealedColumn.of("today_layout.cards", "user_id"),
-            SealedColumn.of("today_layout.metrics", "user_id"));
+            SealedColumn.of("today_layout.metrics", "user_id"),
+            SealedColumn.ofAccount("app_user.dob"),
+            SealedColumn.ofAccount("app_user.sex"),
+            SealedColumn.ofAccount("app_user.height_cm"));
 
     /**
      * A sealed column, from its {@link Sealed} name.
      *
      * @param key the column that finds a row: its id, unless the table has none
+     * @param owner the column that holds whose row it is: {@code user_id}, or the account's own id
      */
-    public record SealedColumn(String table, String column, String key) {
+    public record SealedColumn(String table, String column, String key, String owner) {
 
         static SealedColumn of(String name) {
             return of(name, "id");
+        }
+
+        /** A column of the account itself, which is its own owner. */
+        static SealedColumn ofAccount(String name) {
+            SealedColumn column = of(name, "id");
+            return new SealedColumn(column.table(), column.column(), "id", "id");
         }
 
         static SealedColumn of(String name, String key) {
@@ -72,7 +82,7 @@ public class SealingBackfill {
                     || !NAME.matcher(key).matches()) {
                 throw new IllegalArgumentException("A sealed column is named table.column: " + name);
             }
-            return new SealedColumn(parts[0], parts[1], key);
+            return new SealedColumn(parts[0], parts[1], key, "user_id");
         }
 
         public String name() {
@@ -158,7 +168,7 @@ public class SealingBackfill {
         List<Object[]> rows = entityManager
                 .createNativeQuery(
                         "select " + column.key() + ", " + column.column() + " from {h-schema}" + column.table()
-                                + " where user_id = :user and substring(" + column.column()
+                                + " where " + column.owner() + " = :user and substring(" + column.column()
                                 + " from 1 for 1) = decode('00', 'hex') limit " + BATCH)
                 .setParameter("user", userId)
                 .getResultList();
@@ -169,7 +179,7 @@ public class SealingBackfill {
             // newer, and already encrypted, so it's left as it is.
             entityManager
                     .createNativeQuery("update {h-schema}" + column.table() + " set " + column.column()
-                            + " = :sealed where " + column.key() + " = :key and user_id = :user and "
+                            + " = :sealed where " + column.key() + " = :key and " + column.owner() + " = :user and "
                             + column.column() + " = :waiting")
                     .setParameter("sealed", values.sealNow(userId, column.name(), plain))
                     .setParameter("key", row[0])
