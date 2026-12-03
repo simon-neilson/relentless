@@ -1,5 +1,6 @@
 package app.relentless.ai;
 
+import app.relentless.ai.usage.RunSpendCap;
 import com.anthropic.client.AnthropicClient;
 import com.anthropic.core.RequestOptions;
 import com.anthropic.core.http.StreamResponse;
@@ -23,13 +24,16 @@ import org.springframework.stereotype.Component;
 class AnthropicClaudeGateway implements ClaudeGateway {
 
     private final ObjectProvider<AnthropicClient> client;
+    private final RunSpendCap cap;
 
-    AnthropicClaudeGateway(ObjectProvider<AnthropicClient> client) {
+    AnthropicClaudeGateway(ObjectProvider<AnthropicClient> client, RunSpendCap cap) {
         this.client = client;
+        this.cap = cap;
     }
 
     @Override
     public Message create(MessageCreateParams params, Duration timeout) {
+        cap.check();
         return client.getObject()
                 .messages()
                 .create(params, RequestOptions.builder().timeout(timeout).build());
@@ -37,6 +41,7 @@ class AnthropicClaudeGateway implements ClaudeGateway {
 
     @Override
     public Message stream(MessageCreateParams params, Duration timeout, Consumer<String> onText) {
+        cap.check();
         MessageAccumulator accumulator = MessageAccumulator.create();
         try (StreamResponse<RawMessageStreamEvent> events = client.getObject()
                 .messages()

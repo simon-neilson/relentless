@@ -1,4 +1,8 @@
 relentless:
+  test:
+    # Evals, the recorder and any test that calls the real Claude API stop once a run has spent this
+    # many A$ (TEST-STRATEGY §4.4). Raise it for one run with -Drelentless.test.max-spend=2.
+    max-spend: ${RELENTLESS_TEST_MAX_SPEND:1.00}
   encryption:
     # No Cloud KMS in tests: data keys are wrapped with a key derived from this phrase.
     local-secret: tests-only

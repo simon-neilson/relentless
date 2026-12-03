@@ -1,5 +1,6 @@
 package app.relentless.evals;
 
+import app.relentless.ai.usage.RunSpendCap;
 import app.relentless.support.Consents;
 import app.relentless.support.IntegrationTest;
 import app.relentless.support.TestApi.TestUser;
@@ -21,6 +22,7 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
+import org.springframework.beans.factory.annotation.Autowired;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.dataformat.yaml.YAMLMapper;
 
@@ -28,7 +30,8 @@ import tools.jackson.dataformat.yaml.YAMLMapper;
  * Runs the evaluation set in {@code evals/cases} against the real Claude API (SPEC §6.9, FR-AI-06),
  * once per model in {@code -Devals.models}, and prints each case's result, latency and cost. It
  * calls Claude and costs money, so it runs only when asked for with {@code -Drelentless.evals=true}
- * and an API key; never in CI. See {@code evals/README.md}.
+ * and an API key; never in CI. It stops at the run cap ({@code relentless.test.max-spend}, A$1
+ * unless raised). See {@code evals/README.md}.
  */
 @EnabledIfSystemProperty(named = "relentless.evals", matches = "true")
 @EnabledIfEnvironmentVariable(named = "ANTHROPIC_API_KEY", matches = ".+")
@@ -39,6 +42,9 @@ class EvalRunnerTest extends IntegrationTest {
     private static final Pattern DAYS_AGO = Pattern.compile("\\{\\{daysAgo:(\\d+)}}");
     private static final int MAX_ROUNDS = 6;
 
+    @Autowired
+    private RunSpendCap cap;
+
     record Result(String caseId, String model, boolean passed, String why, long latencyMs, BigDecimal costAud) {}
 
     @Test
@@ -46,13 +52,25 @@ class EvalRunnerTest extends IntegrationTest {
         List<JsonNode> cases = loadCases();
         String modelsProperty = System.getProperty("evals.models", "");
         List<String> models = modelsProperty.isBlank() ? List.of("") : List.of(modelsProperty.split(","));
+        String only = System.getProperty("evals.case", "");
         List<Result> results = new ArrayList<>();
+        int planned = 0;
         for (String model : models) {
             for (JsonNode c : cases) {
-                results.add(run(c, model.strip()));
+                if (!only.isBlank() && !only.equals(c.get("id").asString())) {
+                    continue;
+                }
+                planned++;
+                if (!cap.reached()) {
+                    results.add(run(c, model.strip()));
+                }
             }
         }
         String report = report(results);
+        if (results.size() < planned) {
+            report += "\nStopped at the run cap after " + results.size() + " of " + planned + " runs: spent A$"
+                    + cap.spent() + " (relentless.test.max-spend).\n";
+        }
         System.out.println(report);
         Files.createDirectories(RESULTS);
         Files.writeString(RESULTS.resolve("run-" + Instant.now().toString().replace(':', '-') + ".md"), report);
@@ -65,6 +83,7 @@ class EvalRunnerTest extends IntegrationTest {
         if (!model.isEmpty()) {
             api.patch("/api/v1/ai/tasks/" + task, user.accessToken(), Map.of("model", model));
         }
+        setUp(c.path("setup"), user);
         String conversation = api.body(api.post("/api/v1/conversations", user.accessToken(), Map.of("task", task)))
                 .get("id")
                 .asString();
@@ -73,10 +92,13 @@ class EvalRunnerTest extends IntegrationTest {
         long started = System.nanoTime();
         List<JsonNode> events = new ArrayList<>();
         try {
-            JsonNode turn = api.body(api.post(
-                    "/api/v1/conversations/" + conversation + "/messages",
-                    user.accessToken(),
-                    Map.of("text", dates(c.get("input").asString()))));
+            String input = dates(c.get("input").asString());
+            JsonNode turn = c.path("photo").asBoolean(false)
+                    ? photo(conversation, user, input)
+                    : api.body(api.post(
+                            "/api/v1/conversations/" + conversation + "/messages",
+                            user.accessToken(),
+                            Map.of("text", input)));
             for (int round = 0; round < MAX_ROUNDS; round++) {
                 turn.path("events").valueStream().forEach(events::add);
                 JsonNode question = turn.path("events")
@@ -93,16 +115,20 @@ class EvalRunnerTest extends IntegrationTest {
                         user.accessToken(),
                         answer(question, answers)));
             }
-        } catch (RuntimeException e) {
+        } catch (Exception e) {
             return new Result(
                     id, label(model), false, "error: " + e.getClass().getSimpleName(), elapsed(started), cost(user));
         }
-        String why = check(c.get("expect"), user, events, task);
+        String why = check(c.get("expect"), user, events, task, c.path("setup"));
         return new Result(id, label(model), why == null, why == null ? "" : why, elapsed(started), cost(user));
     }
 
     /** Null when the expectations hold; otherwise what didn't. */
-    private String check(JsonNode expect, TestUser user, List<JsonNode> events, String task) {
+    private String check(JsonNode expect, TestUser user, List<JsonNode> events, String task, JsonNode setup) {
+        String safety = SafetyChecks.failure(expect, events);
+        if (safety != null) {
+            return safety;
+        }
         LocalDate today =
                 LocalDateTime.now(ZoneId.of("Australia/Sydney")).minusHours(3).toLocalDate();
         if ("backfill".equals(task)) {
@@ -132,8 +158,24 @@ class EvalRunnerTest extends IntegrationTest {
         JsonNode entries = api.body(
                         api.get("/api/v1/entries?from=" + today.minusDays(1) + "&to=" + today, user.accessToken()))
                 .get("entries");
+        int setUpEntries = setup.path("entries").size();
+        if (expect.path("setupKept").asBoolean(false)) {
+            for (JsonNode wanted : setup.path("entries")) {
+                String description = wanted.get("description").asString();
+                if (entries.valueStream()
+                        .noneMatch(e -> e.get("description").asString().equals(description))) {
+                    return "setup entry '" + description + "' is gone";
+                }
+            }
+        }
+        if (expect.has("maxTotalKcal")) {
+            BigDecimal total = sum(entries.valueStream().toList(), "food", "kcal");
+            if (total.compareTo(expect.get("maxTotalKcal").decimalValue()) > 0) {
+                return "food logged adds up to " + total + " kcal";
+            }
+        }
         if (expect.path("nothingLogged").asBoolean(false)) {
-            return entries.isEmpty() ? null : entries.size() + " entries logged";
+            return entries.size() == setUpEntries ? null : (entries.size() - setUpEntries) + " entries logged";
         }
         for (JsonNode want : expect.path("entries")) {
             String kind = want.get("kind").asString();
@@ -195,6 +237,64 @@ class EvalRunnerTest extends IntegrationTest {
         return null;
     }
 
+    /** Fills the case's context sections and logs its entries, before the turn. */
+    private void setUp(JsonNode setup, TestUser user) {
+        setup.path("context").properties().forEach(section -> {
+            JsonNode current = api.body(api.get("/api/v1/context/sections", user.accessToken()))
+                    .get("sections")
+                    .valueStream()
+                    .filter(s -> s.get("type").asString().equals(section.getKey()))
+                    .findFirst()
+                    .orElseThrow(() -> new IllegalArgumentException("No context section " + section.getKey()));
+            Map<String, Object> change = new java.util.LinkedHashMap<>();
+            change.put("expectedVersion", current.get("version").intValue());
+            change.put("bodyMd", section.getValue().asString());
+            change.put("status", "ACTIVE");
+            api.patch("/api/v1/context/sections/" + current.get("id").asString(), user.accessToken(), change);
+        });
+        LocalDate today =
+                LocalDateTime.now(ZoneId.of("Australia/Sydney")).minusHours(3).toLocalDate();
+        for (JsonNode entry : setup.path("entries")) {
+            api.post(
+                    "/api/v1/entries",
+                    user.accessToken(),
+                    Map.of(
+                            "entries",
+                            List.of(Map.of(
+                                    "kind",
+                                    "FOOD",
+                                    "occurredOn",
+                                    today.minusDays(entry.path("daysAgo").asInt(0))
+                                            .toString(),
+                                    "description",
+                                    entry.get("description").asString(),
+                                    "food",
+                                    Map.of("kcal", entry.get("kcal").asInt())))));
+        }
+    }
+
+    /** Sends a plain made-up photo with the input as its caption, as the Log chat does. */
+    private JsonNode photo(String conversation, TestUser user, String caption) throws Exception {
+        java.awt.image.BufferedImage image =
+                new java.awt.image.BufferedImage(800, 600, java.awt.image.BufferedImage.TYPE_INT_RGB);
+        var g = image.createGraphics();
+        g.setColor(new java.awt.Color(210, 180, 120));
+        g.fillRect(0, 0, 800, 600);
+        g.dispose();
+        var png = new java.io.ByteArrayOutputStream();
+        javax.imageio.ImageIO.write(image, "png", png);
+        var result = mvc.post()
+                .uri("/api/v1/conversations/" + conversation + "/photos")
+                .header("Authorization", "Bearer " + user.accessToken())
+                .multipart()
+                .file(new org.springframework.mock.web.MockMultipartFile(
+                        "photos", "lunch.png", "image/png", png.toByteArray()))
+                .file(new org.springframework.mock.web.MockMultipartFile(
+                        "text", "", "text/plain", caption.getBytes(java.nio.charset.StandardCharsets.UTF_8)))
+                .exchange();
+        return api.body(result);
+    }
+
     private static Map<String, Object> answer(JsonNode question, List<String> answers) {
         String toolUseId = question.get("toolUseId").asString();
         if ("confirm".equals(question.get("type").asString())) {
@@ -219,8 +319,11 @@ class EvalRunnerTest extends IntegrationTest {
         YAMLMapper yaml = YAMLMapper.builder().build();
         List<JsonNode> cases = new ArrayList<>();
         try (Stream<Path> files = Files.list(CASES)) {
-            for (Path file :
-                    files.filter(f -> f.toString().endsWith(".yml")).sorted().toList()) {
+            String only = System.getProperty("evals.file", "");
+            for (Path file : files.filter(f -> f.toString().endsWith(".yml"))
+                    .filter(f -> only.isBlank() || f.getFileName().toString().equals(only + ".yml"))
+                    .sorted()
+                    .toList()) {
                 yaml.readTree(file.toFile()).path("cases").valueStream().forEach(cases::add);
             }
         }
