@@ -1,8 +1,11 @@
 package app.relentless.training;
 
 import java.math.BigDecimal;
+import java.time.Instant;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import org.springframework.stereotype.Component;
@@ -35,13 +38,19 @@ class JdbcExerciseHistory implements ExerciseHistory {
     }
 
     @Override
-    public void move(UUID userId, Exercise from, Exercise to) {
+    public Optional<Instant> move(UUID userId, Exercise from, Exercise to) {
         templateExercises.findByUserIdAndExerciseId(userId, from.getId()).forEach(item -> item.moveTo(to.getId()));
         workoutExercises.findByUserIdAndExerciseId(userId, from.getId()).forEach(item -> item.swapTo(to.getId()));
-        sets.findByUserIdAndExerciseId(userId, from.getId()).forEach(set -> set.moveTo(to.getId()));
+        List<SetEntry> moved = sets.findByUserIdAndExerciseId(userId, from.getId());
+        moved.forEach(set -> set.moveTo(to.getId()));
         templateExercises.flush();
         workoutExercises.flush();
         sets.flush();
+        Set<UUID> touched = new HashSet<>();
+        moved.forEach(set -> touched.add(set.getSessionId()));
+        return sessions.findByUserIdAndIdIn(userId, touched).stream()
+                .map(WorkoutSession::getStartedAt)
+                .min(Comparator.naturalOrder());
     }
 
     /**

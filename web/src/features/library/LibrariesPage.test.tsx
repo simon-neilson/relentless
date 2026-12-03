@@ -239,4 +239,57 @@ describe('the Libraries screen', () => {
     await waitFor(() => expect(server.to('PATCH /api/v1/exercises/e1')).toHaveLength(1));
     expect(server.to('PATCH /api/v1/exercises/e1')[0]!.body).toEqual({ defaultRestSeconds: 120 });
   });
+
+  it('offers exercises that look alike as a merge, keeping the one picked (FR-TRN-02)', async () => {
+    const exercises = [
+      { id: 'e1', name: 'Test slope press', equipment: 'MACHINE', records: ['WEIGHT', 'REPS'] },
+      { id: 'e2', name: 'Test press slope', equipment: 'MACHINE', records: ['WEIGHT', 'REPS'] },
+    ];
+    await open('/you/libraries?tab=exercises', {
+      'GET /api/v1/exercises': () => ({ exercises }),
+      'GET /api/v1/exercises/duplicates': () => ({ groups: [{ exercises }] }),
+      'POST /api/v1/exercises/:id/merge': () => exercises[0],
+    });
+    const user = userEvent.setup();
+
+    expect(await screen.findByText('Test slope press · Test press slope')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Keep Test slope press' }));
+    const dialog = screen.getByRole('dialog', { hidden: true });
+    expect(
+      within(dialog).getByText(
+        'Test press slope becomes an alias of Test slope press. Its sets, history and records move there, and it’s archived.',
+      ),
+    ).toBeInTheDocument();
+    await user.click(within(dialog).getByRole('button', { name: 'Merge', hidden: true }));
+
+    await waitFor(() => expect(server.to('POST /api/v1/exercises/e2/merge')).toHaveLength(1));
+    expect(server.to('POST /api/v1/exercises/e2/merge')[0]!.body).toEqual({ intoId: 'e1' });
+  });
+
+  it('merges any two exercises picked by hand (FR-TRN-02)', async () => {
+    const exercises = [
+      { id: 'e1', name: 'Test row', equipment: 'CABLE', records: ['WEIGHT', 'REPS'] },
+      { id: 'e2', name: 'Test pull', equipment: 'CABLE', records: ['WEIGHT', 'REPS'] },
+    ];
+    await open('/you/libraries?tab=exercises', {
+      'GET /api/v1/exercises': () => ({ exercises }),
+      'GET /api/v1/exercises/duplicates': () => ({ groups: [] }),
+      'POST /api/v1/exercises/:id/merge': () => exercises[0],
+    });
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole('button', { name: 'Merge two exercises…' }));
+    await user.selectOptions(screen.getByLabelText('Merge'), 'e2');
+    await user.selectOptions(screen.getByLabelText('into'), 'e1');
+    await user.click(screen.getByRole('button', { name: 'Merge…' }));
+    await user.click(
+      within(screen.getByRole('dialog', { hidden: true })).getByRole('button', {
+        name: 'Merge',
+        hidden: true,
+      }),
+    );
+
+    await waitFor(() => expect(server.to('POST /api/v1/exercises/e2/merge')).toHaveLength(1));
+    expect(server.to('POST /api/v1/exercises/e2/merge')[0]!.body).toEqual({ intoId: 'e1' });
+  });
 });

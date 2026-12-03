@@ -308,3 +308,19 @@ select.cellInput {
   display: flex;
   flex-direction: column;
 }
+
+/* Merging exercises: the ones that look alike, and a pick of any two (FR-TRN-02). */
+.mergeCard {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: var(--card-gap);
+}
+
+.mergeField {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}

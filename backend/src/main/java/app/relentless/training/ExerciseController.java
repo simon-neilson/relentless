@@ -60,6 +60,15 @@ class ExerciseController {
         return exercises.list(user.id(), q, muscle, equipment, includeArchived, logged);
     }
 
+    @GetMapping("/exercises/duplicates")
+    @Operation(
+            operationId = "listExerciseDuplicates",
+            summary = "Exercises that are likely the same one",
+            description = "Groups whose names or aliases have the same words in another order, to offer a merge.")
+    ExerciseApi.ExerciseDuplicatesResponse duplicates(CurrentUser user) {
+        return exercises.duplicates(user.id());
+    }
+
     @PostMapping("/exercises")
     @ResponseStatus(HttpStatus.CREATED)
     @Operation(operationId = "createExercise", summary = "Add an exercise to your library")

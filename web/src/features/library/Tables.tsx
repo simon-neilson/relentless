@@ -46,6 +46,7 @@ import {
   type MealInput,
 } from './data';
 import { LibraryTable, type Column, type EditorProps, type Start } from './LibraryTable';
+import { ExerciseMerge } from './ExerciseMerge';
 import styles from './Library.module.css';
 
 function Field({ invalid, ...rest }: InputHTMLAttributes<HTMLInputElement> & { invalid?: boolean }) {
@@ -694,7 +695,8 @@ function ExerciseEditor({ draft, set, problems, row }: EditorProps<ExerciseDraft
 }
 
 /**
- * Your exercises (FR-TRN-02): name, equipment, rest and the weight step edited in place. The
+ * Your exercises (FR-TRN-02): name, equipment, rest and the weight step edited in place, with
+ * duplicates merged above. The
  * muscles, the weight rule and what a set records stay as they are; new exercises are added
  * where their muscles are picked, in the app or the block builder.
  */
@@ -702,36 +704,41 @@ export function ExercisesTable({ search }: { search: string }) {
   const exercises = useExercises();
   const byId = new Map((exercises.data ?? []).map((e) => [e.id!, e]));
   return (
-    <LibraryTable<Exercise, ExerciseDraft & { id?: string }, ExerciseInput>
-      title="Exercises"
-      noun="exercise"
-      rows={exercises.data}
-      pending={exercises.isPending}
-      failed={exercises.isError}
-      empty="No exercises yet. They’re added as you build a block or log a session."
-      search={search}
-      matches={(e, s) =>
-        matches(s, e.name, [...(e.aliases ?? []), ...(e.muscles ?? []).map((m) => m.name ?? '')])
-      }
-      columns={EXERCISE_COLUMNS}
-      defaultSort={{ column: 'name', descending: false }}
-      id={(e) => e.id!}
-      name={(e) => e.name ?? 'this exercise'}
-      toDraft={(e) => ({ ...exerciseDraft(e), id: e?.id })}
-      check={(draft, e) => exerciseInput(draft, e)}
-      save={async (body, id) =>
-        data(await api.PATCH('/api/v1/exercises/{id}', { params: { path: { id: id! } }, body }))
-      }
-      archive={async (id) => {
-        const { error, response } = await api.DELETE('/api/v1/exercises/{id}', { params: { path: { id } } });
-        if (!response.ok) throw new ApiError(response.status, error);
-      }}
-      editor={(props) => (
-        <ExerciseEditor {...props} row={props.draft.id ? byId.get(props.draft.id) : undefined} />
-      )}
-      fileName="relentless-exercises"
-      note="rest in seconds"
-      noAdd
-    />
+    <>
+      {(exercises.data ?? []).length > 1 && <ExerciseMerge exercises={exercises.data!} />}
+      <LibraryTable<Exercise, ExerciseDraft & { id?: string }, ExerciseInput>
+        title="Exercises"
+        noun="exercise"
+        rows={exercises.data}
+        pending={exercises.isPending}
+        failed={exercises.isError}
+        empty="No exercises yet. They’re added as you build a block or log a session."
+        search={search}
+        matches={(e, s) =>
+          matches(s, e.name, [...(e.aliases ?? []), ...(e.muscles ?? []).map((m) => m.name ?? '')])
+        }
+        columns={EXERCISE_COLUMNS}
+        defaultSort={{ column: 'name', descending: false }}
+        id={(e) => e.id!}
+        name={(e) => e.name ?? 'this exercise'}
+        toDraft={(e) => ({ ...exerciseDraft(e), id: e?.id })}
+        check={(draft, e) => exerciseInput(draft, e)}
+        save={async (body, id) =>
+          data(await api.PATCH('/api/v1/exercises/{id}', { params: { path: { id: id! } }, body }))
+        }
+        archive={async (id) => {
+          const { error, response } = await api.DELETE('/api/v1/exercises/{id}', {
+            params: { path: { id } },
+          });
+          if (!response.ok) throw new ApiError(response.status, error);
+        }}
+        editor={(props) => (
+          <ExerciseEditor {...props} row={props.draft.id ? byId.get(props.draft.id) : undefined} />
+        )}
+        fileName="relentless-exercises"
+        note="rest in seconds"
+        noAdd
+      />
+    </>
   );
 }

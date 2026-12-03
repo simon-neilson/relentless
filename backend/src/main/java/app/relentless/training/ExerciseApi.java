@@ -128,6 +128,16 @@ public final class ExerciseApi {
             @Size(min = 1, max = 7) List<@NotNull SetRecord> records,
             @Size(max = 20) String unit) {}
 
+    /**
+     * Exercises in the library that are likely the same one, to offer a merge (FR-TRN-02).
+     *
+     * @param groups each group's exercises, two or more, whose names or aliases share their words
+     */
+    public record ExerciseDuplicatesResponse(List<ExerciseDuplicateGroup> groups) {}
+
+    /** Exercises that are likely the same one, in name order. */
+    public record ExerciseDuplicateGroup(List<ExerciseItem> exercises) {}
+
     /** Merges this exercise into another: its history moves there and its name becomes an alias. */
     public record MergeExerciseRequest(@NotNull UUID intoId) {}
 

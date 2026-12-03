@@ -309,6 +309,8 @@ extension FakeLibrary on FakeBackend {
         return FakeBackend.json(200, e);
       };
     }
+    handlers['GET /api/v1/exercises/duplicates'] = (_) =>
+        FakeBackend.json(200, {'groups': <Object?>[]});
     handlers['POST /api/v1/exercises'] = (request) => FakeBackend.json(201, {
       ...exercises.first,
       ...(request.body! as Map).cast<String, Object?>(),
