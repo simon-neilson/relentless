@@ -3044,6 +3044,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/library/foods/from-entry/{entryId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Save a logged food to your library, per 100 g, 100 ml, piece or serving, and link its entries */
+        post: operations["saveLibraryFoodFromEntry"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/library/foods/{id}": {
         parameters: {
             query?: never;
@@ -7589,9 +7606,16 @@ export interface components {
             /** Format: int32 */
             useCount?: number;
         };
+        FoodSavedFromEntry: {
+            created?: boolean;
+            food?: components["schemas"]["FoodItemView"];
+            /** Format: int32 */
+            linked?: number;
+        };
         FoodSuggestion: {
             description?: string;
             example?: components["schemas"]["EntryInput"];
+            food?: components["schemas"]["FoodItemInput"];
             /** Format: int32 */
             times?: number;
         };
@@ -15410,6 +15434,30 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FoodItemView"];
+                };
+            };
+        };
+    };
+    saveLibraryFoodFromEntry: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                entryId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FoodSavedFromEntry"];
                 };
             };
         };

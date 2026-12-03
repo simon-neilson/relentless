@@ -2,6 +2,7 @@ import type { LucideIcon } from 'lucide-react';
 import {
   BookUser,
   FileUp,
+  Gauge,
   History,
   Library,
   NotebookPen,
@@ -40,5 +41,6 @@ export const AREAS: Area[] = [
   { path: '/you/libraries', label: 'Libraries', icon: Library, personal: true },
   { path: '/you/imports', label: 'Imports', icon: FileUp, personal: true, notInDemo: true },
   { path: '/you/history', label: 'History', icon: History, personal: true },
+  { path: '/you/usage', label: 'AI usage', icon: Gauge, personal: true },
   { path: '/you/settings', label: 'Settings', icon: Settings, personal: true },
 ];

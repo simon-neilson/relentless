@@ -8,6 +8,8 @@ import java.text.Normalizer;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
+import java.util.regex.Pattern;
 
 /** Small helpers for the library: phrases, aliases and scaling portions in code (P2, P9). */
 final class Library {
@@ -86,6 +88,76 @@ final class Library {
             throw Problems.badRequest("This food is measured in " + what + ", not " + unit + ".");
         }
         return quantity.multiply(size);
+    }
+
+    /** Units that name a serving rather than a count of something. */
+    private static final Set<String> SERVINGS = Set.of("serving", "servings", "serve", "serves", "portion", "portions");
+
+    /**
+     * The basis a logged amount is saved under (FR-FOOD-05): per 100 g for a weight, per 100 ml
+     * for a volume, per one of a count unit (a slice, an egg, or no unit), and per serving for a
+     * serving or no amount at all.
+     */
+    static FoodBasis basisFor(BigDecimal quantity, String unit) {
+        if (quantity == null || quantity.signum() <= 0) {
+            return FoodBasis.PER_SERVING;
+        }
+        String u = unit == null ? "" : unit.strip().toLowerCase(Locale.ROOT);
+        if (GRAMS.containsKey(u)) {
+            return FoodBasis.PER_100G;
+        }
+        if (MILLILITRES.containsKey(u)) {
+            return FoodBasis.PER_100ML;
+        }
+        return SERVINGS.contains(u) ? FoodBasis.PER_SERVING : FoodBasis.PER_PIECE;
+    }
+
+    /**
+     * Whether an amount can be scaled against a food of this basis: grams against per 100 g,
+     * millilitres against per 100 ml, and anything against per piece or per serving.
+     */
+    static boolean fits(FoodBasis basis, BigDecimal quantity, String unit) {
+        return switch (basis) {
+            case PER_100G -> basisFor(quantity, unit) == FoodBasis.PER_100G;
+            case PER_100ML -> basisFor(quantity, unit) == FoodBasis.PER_100ML;
+            case PER_PIECE, PER_SERVING -> {
+                FoodBasis b = basisFor(quantity, unit);
+                yield b != FoodBasis.PER_100G && b != FoodBasis.PER_100ML;
+            }
+        };
+    }
+
+    /**
+     * A logged food's name without its own amount, so the same food groups whatever was eaten:
+     * "80 g potato chips", "potato chips, 100 g" and "2 × potato chips" are all "potato chips".
+     */
+    static String foodName(String description, BigDecimal quantity, String unit) {
+        if (description == null) {
+            return "";
+        }
+        String text = description;
+        if (quantity != null) {
+            String number = plain(quantity).toPlainString();
+            String u = unit == null ? "" : unit.strip();
+            String amount = u.isEmpty()
+                    ? Pattern.quote(number)
+                    : Pattern.quote(number) + "\\s*" + Pattern.quote(u) + "(?:s|es)?";
+            String without = Pattern.compile("(?<![\\d.])" + amount + "(?![a-z\\d])", Pattern.CASE_INSENSITIVE)
+                    .matcher(text)
+                    .replaceFirst(" ");
+            if (without.equals(text)) {
+                // "2 × Egg" says the count without its unit: a bare number at either end.
+                String bare = Pattern.quote(number);
+                without = text.replaceFirst("^\\s*" + bare + "(?![\\d.%])", " ")
+                        .replaceFirst("(?<![\\d.])" + bare + "\\s*$", " ");
+            }
+            text = without;
+        }
+        text = text.replaceAll("\\s+", " ")
+                .replaceAll("^(?:[\\s,\u00b7\u2013-]|\u00d7|x(?=\\s))*(?:of\\s+)?", "")
+                .replaceAll("[\\s,\u00b7\u2013\u00d7-]+$", "")
+                .strip();
+        return text.isEmpty() ? description.strip() : text;
     }
 
     static BigDecimal times(BigDecimal value, BigDecimal factor, int scale) {

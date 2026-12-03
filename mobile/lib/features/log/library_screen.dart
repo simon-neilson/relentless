@@ -829,16 +829,33 @@ class _Suggestions extends ConsumerWidget {
     WidgetRef ref,
     FoodSuggestion suggestion,
   ) async {
+    // Worked out per 100 g, 100 ml, piece or serving by the server where it
+    // could be, so any later amount scales; otherwise per serving as logged.
+    final perUnit = suggestion.food;
     final food = suggestion.example?.food;
-    final start = FoodItemInput(
-      name: suggestion.description ?? '',
-      basis: FoodItemInputBasis.perServing,
-      kcal: food?.kcal ?? 0,
-      proteinG: food?.proteinG,
-      carbsG: food?.carbsG,
-      fatG: food?.fatG,
-      provenance: FoodItemInputProvenance.estimated,
-    );
+    final start = perUnit != null
+        ? FoodItemInput(
+            name: perUnit.name,
+            basis: perUnit.basis,
+            servingNote: perUnit.servingNote,
+            kcal: perUnit.kcal,
+            proteinG: perUnit.proteinG,
+            carbsG: perUnit.carbsG,
+            fatG: perUnit.fatG,
+            sugarG: perUnit.sugarG,
+            fibreG: perUnit.fibreG,
+            alcoholStd: perUnit.alcoholStd,
+            provenance: perUnit.provenance ?? FoodItemInputProvenance.estimated,
+          )
+        : FoodItemInput(
+            name: suggestion.description ?? '',
+            basis: FoodItemInputBasis.perServing,
+            kcal: food?.kcal ?? 0,
+            proteinG: food?.proteinG,
+            carbsG: food?.carbsG,
+            fatG: food?.fatG,
+            provenance: FoodItemInputProvenance.estimated,
+          );
     final result = await showAppSheet<_FormResult<FoodItemInput>>(
       context: context,
       isScrollControlled: true,

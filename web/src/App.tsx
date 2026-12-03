@@ -16,6 +16,7 @@ const ContextPage = lazy(() => import('./features/context/ContextPage'));
 const HistoryPage = lazy(() => import('./features/history/HistoryPage'));
 const CoachPage = lazy(() => import('./features/coach/CoachPage'));
 const SettingsPage = lazy(() => import('./features/settings/SettingsPage'));
+const UsagePage = lazy(() => import('./features/usage/UsagePage'));
 const EstimatesPage = lazy(() => import('./features/trends/EstimatesPage'));
 const BodyPhotosPage = lazy(() => import('./features/photos/BodyPhotosPage'));
 const LibrariesPage = lazy(() => import('./features/library/LibrariesPage'));
@@ -82,6 +83,7 @@ const router = createBrowserRouter([
               { path: 'you/imports/:importId', element: <ImportPage /> },
               { path: 'you/history', element: <HistoryPage /> },
               { path: 'you/settings', element: <SettingsPage /> },
+              { path: 'you/usage', element: <UsagePage /> },
               { path: 'admin', element: <AdminPage /> },
               // The demo link (FR-ACC-12): signed out it shows the demo chooser, signed in it's Today.
               { path: 'demo', element: <Navigate to="/" replace /> },

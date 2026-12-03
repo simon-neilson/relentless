@@ -35,6 +35,7 @@ import java.util.Set;
 import java.util.TreeSet;
 import java.util.UUID;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -51,6 +52,8 @@ public class LibraryService {
     private static final int MAX_ITEMS = 1000;
     private static final int SUGGEST_AFTER = 3;
     private static final int SUGGEST_DAYS = 60;
+    /** How far back earlier entries of a food just saved are linked to it. */
+    private static final int LINK_DAYS = 365;
 
     private final FoodItemRepository foods;
     private final MealTemplateRepository meals;
@@ -99,6 +102,111 @@ public class LibraryService {
             throw Problems.conflict("The library holds at most " + MAX_ITEMS + " foods.");
         }
         return view(foods.saveAndFlush(new FoodItem(UUID.randomUUID(), userId, input)));
+    }
+
+    /**
+     * Saves a logged food to the library (FR-FOOD-05): its numbers worked out per 100 g, per 100
+     * ml, per piece or per serving from the amount logged, under its name without that amount. A
+     * food already saved under that name is used instead of a second one. Then this entry and the
+     * earlier entries of the same food, in an amount that scales against it, are linked to it, as
+     * one change that can be undone; their numbers stay as they are.
+     */
+    @Transactional
+    public LibraryApi.FoodSavedFromEntry saveFromEntry(UUID userId, UUID entryId, String idempotencyKey) {
+        rowLevelSecurity.bindUser(userId);
+        EntriesApi.Entry entry = entries.getBound(userId, entryId);
+        if (entry.kind() != EntryKind.FOOD || entry.food() == null) {
+            throw Problems.badRequest("Only food can be saved to your foods.");
+        }
+        if (entry.deleted()) {
+            throw Problems.conflict("That entry has been deleted. Restore it first.");
+        }
+        FoodItemInput input = perBasis(entry);
+        String key = Library.normalise(input.name());
+        Optional<FoodItem> known = foods.listed(userId).stream()
+                .filter(f -> key.equals(Library.normalise(f.getName()))
+                        || f.getAliases().stream().anyMatch(a -> key.equals(Library.normalise(a))))
+                .findFirst();
+        if (known.isEmpty() && entry.food().foodItemId() != null) {
+            known = foods.findByIdAndUserId(entry.food().foodItemId(), userId).filter(f -> f.getArchivedAt() == null);
+        }
+        FoodItemView food = known.map(this::view).orElseGet(() -> saveFoodBound(userId, input));
+        LocalDate today = entries.currentDay(userId);
+        Map<UUID, EntriesApi.EntryPatch> links = new LinkedHashMap<>();
+        Stream.concat(
+                        Stream.of(entry),
+                        entries
+                                .entriesBound(userId, today.minusDays(LINK_DAYS), today, Set.of(EntryKind.FOOD), false)
+                                .stream())
+                .filter(e -> e.food() != null && e.food().foodItemId() == null && !e.deleted())
+                .filter(e -> key.equals(Library.normalise(Library.foodName(
+                        e.description(), e.food().quantity(), e.food().unit()))))
+                .filter(e ->
+                        Library.fits(food.basis(), e.food().quantity(), e.food().unit()))
+                .forEach(e -> links.putIfAbsent(e.id(), linkTo(food.id())));
+        if (!links.isEmpty()) {
+            entries.updateBound(
+                    userId,
+                    links,
+                    ChangeMeta.of(ChangeOrigin.FORM, idempotencyKey)
+                            .withDescription("Linked " + links.size() + " " + (links.size() == 1 ? "entry" : "entries")
+                                    + " to " + food.name()));
+        }
+        return new LibraryApi.FoodSavedFromEntry(food, known.isEmpty(), links.size());
+    }
+
+    /** A patch that only points a food entry at a library food. */
+    private static EntriesApi.EntryPatch linkTo(UUID foodItemId) {
+        return new EntriesApi.EntryPatch(
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                new EntriesApi.FoodFields(null, null, null, null, null, null, null, null, null, null, foodItemId),
+                null,
+                null);
+    }
+
+    /**
+     * A logged food as a library food: its name without the amount, and its numbers per 100 g, per
+     * 100 ml, per one of its count unit or per serving, so any later amount scales in code (P2).
+     */
+    static FoodItemInput perBasis(EntriesApi.Entry entry) {
+        EntriesApi.FoodFields f = entry.food();
+        if (f.kcal() == null) {
+            throw Problems.badRequest("That entry has no calories to save.");
+        }
+        FoodBasis basis = Library.basisFor(f.quantity(), f.unit());
+        BigDecimal per = basis == FoodBasis.PER_SERVING
+                        && (f.quantity() == null || f.quantity().signum() <= 0)
+                ? BigDecimal.ONE
+                : Library.factor(basis, f.quantity(), f.unit());
+        String name = Library.foodName(entry.description(), f.quantity(), f.unit());
+        if (name.length() > 120) {
+            name = name.substring(0, 120).strip();
+        }
+        String unit = f.unit() == null ? "" : f.unit().strip();
+        String servingNote = basis == FoodBasis.PER_PIECE && !unit.isEmpty() ? "1 " + unit : null;
+        return new FoodItemInput(
+                name,
+                List.of(),
+                basis,
+                servingNote,
+                perUnit(f.kcal(), per, 1),
+                perUnit(f.proteinG(), per, 1),
+                perUnit(f.carbsG(), per, 1),
+                perUnit(f.fatG(), per, 1),
+                perUnit(f.sugarG(), per, 1),
+                perUnit(f.fibreG(), per, 1),
+                perUnit(f.alcoholStd(), per, 2),
+                entry.provenance() == Provenance.PRECISE ? Provenance.PRECISE : Provenance.ESTIMATED);
+    }
+
+    private static BigDecimal perUnit(BigDecimal value, BigDecimal per, int scale) {
+        return value == null ? null : value.divide(per, scale, RoundingMode.HALF_UP);
     }
 
     @Transactional
@@ -409,7 +517,12 @@ public class LibraryService {
         Map<String, List<EntriesApi.Entry>> byName = new LinkedHashMap<>();
         food.stream()
                 .filter(e -> e.food().foodItemId() == null)
-                .forEach(e -> byName.computeIfAbsent(Library.normalise(e.description()), k -> new ArrayList<>())
+                .forEach(e -> byName.computeIfAbsent(
+                                Library.normalise(Library.foodName(
+                                        e.description(),
+                                        e.food().quantity(),
+                                        e.food().unit())),
+                                k -> new ArrayList<>())
                         .add(e));
         List<LibraryApi.FoodSuggestion> foodSuggestions = byName.entrySet().stream()
                 .filter(e -> e.getValue().size() >= SUGGEST_AFTER && !known.contains(e.getKey()))
@@ -418,8 +531,17 @@ public class LibraryService {
                 .limit(10)
                 .map(e -> {
                     EntriesApi.Entry latest = e.getValue().getLast();
+                    FoodItemInput saved = latest.food().kcal() == null ? null : perBasis(latest);
                     return new LibraryApi.FoodSuggestion(
-                            latest.description(), e.getValue().size(), asInput(latest));
+                            saved == null
+                                    ? Library.foodName(
+                                            latest.description(),
+                                            latest.food().quantity(),
+                                            latest.food().unit())
+                                    : saved.name(),
+                            e.getValue().size(),
+                            asInput(latest),
+                            saved);
                 })
                 .toList();
 

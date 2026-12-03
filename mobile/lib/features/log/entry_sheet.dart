@@ -16,6 +16,8 @@ import '../../ui/error_message.dart';
 import '../../ui/gradient_button.dart';
 import '../../ui/section_label.dart';
 import 'entry_view.dart';
+import 'library_screen.dart'
+    show libraryFoodsProvider, librarySuggestionsProvider;
 import 'log_date.dart';
 
 /// What came of the entry sheet: the entry as saved, or deleted, with the
@@ -61,6 +63,9 @@ class _EntrySheetState extends ConsumerState<EntrySheet> {
   late EntryFoodMealSlot? _slot = widget.entry.food?.mealSlot;
   bool _busy = false;
   Object? _error;
+
+  /// The library food this entry was saved as, once it is (FR-FOOD-05).
+  FoodSavedFromEntry? _saved;
 
   Entry get _entry => widget.entry;
 
@@ -160,6 +165,52 @@ class _EntrySheetState extends ConsumerState<EntrySheet> {
           .patchEntriesById(id: _entry.id!, body: patch),
       deleted: false,
     );
+  }
+
+  /// Saves the food to the library, per 100 g, 100 ml, piece or serving, and
+  /// links earlier entries of it (FR-FOOD-05). The sheet stays open.
+  Future<void> _saveToFoods() async {
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final saved = await ref
+          .read(apiProvider)
+          .library2
+          .postLibraryFoodsFromEntryByEntryId(entryId: _entry.id!);
+      ref
+        ..invalidate(libraryFoodsProvider)
+        ..invalidate(librarySuggestionsProvider);
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _saved = saved;
+        });
+      }
+    } on Object catch (error) {
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _error = error;
+        });
+      }
+    }
+  }
+
+  String _savedLine(AppLocalizations l10n, FoodSavedFromEntry saved) {
+    final name = saved.food?.name ?? '';
+    final basis = switch (saved.food?.basis) {
+      FoodItemViewBasis.per100g => l10n.logFoodPer100g,
+      FoodItemViewBasis.per100ml => l10n.logFoodPer100ml,
+      FoodItemViewBasis.perPiece => l10n.logFoodPerPiece,
+      _ => l10n.logFoodPerServing,
+    };
+    final what = saved.created == true
+        ? l10n.logFoodSavedAs(name, basis)
+        : l10n.logFoodAlreadySaved(name);
+    final linked = saved.linked ?? 0;
+    return linked == 0 ? what : '$what ${l10n.logFoodLinked(linked)}';
   }
 
   Future<void> _delete() => _run(
@@ -313,6 +364,27 @@ class _EntrySheetState extends ConsumerState<EntrySheet> {
         ],
         const SizedBox(height: TokenSpace.s20),
         GradientButton(label: l10n.logSave, busy: _busy, onPressed: _save),
+        if (_entry.kind == EntryKind.food && _entry.food?.kcal != null) ...[
+          const SizedBox(height: TokenSpace.s8),
+          if (_saved != null)
+            Text(
+              _savedLine(l10n, _saved!),
+              textAlign: TextAlign.center,
+              style: TokenText.bodyS.copyWith(color: TokenColors.textMuted),
+            )
+          else if (_entry.food?.foodItemId != null)
+            Text(
+              l10n.logFoodInYourFoods,
+              textAlign: TextAlign.center,
+              style: TokenText.bodyS.copyWith(color: TokenColors.textMuted),
+            )
+          else
+            TextButton.icon(
+              onPressed: _busy ? null : _saveToFoods,
+              icon: const Icon(LucideIcons.bookmarkPlus),
+              label: Text(l10n.logSaveToMyFoods),
+            ),
+        ],
         const SizedBox(height: TokenSpace.s8),
         TextButton.icon(
           onPressed: _busy ? null : _delete,
