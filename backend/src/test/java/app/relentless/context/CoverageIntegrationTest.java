@@ -338,26 +338,30 @@ class CoverageIntegrationTest extends IntegrationTest {
 
         set(user, health, "medications", "COVERED", MEDICATION_NOTE);
 
-        String stored = ownerJdbc()
+        byte[] stored = ownerJdbc()
                 .queryForObject(
                         "select note from app.coverage_state where user_id = ? and item_key = 'medications'",
-                        String.class,
+                        byte[].class,
                         user.id());
-        assertThat(stored).isNotEmpty().doesNotContain("Metformin");
+        assertThat(stored[0]).isEqualTo((byte) 1);
+        assertThat(new String(stored, java.nio.charset.StandardCharsets.ISO_8859_1))
+                .doesNotContain("Metformin");
         assertThat(item(sectionCoverage(user, "Health & medical"), "medications")
                         .get("note")
                         .stringValue())
                 .isEqualTo(MEDICATION_NOTE);
         assertThat(auditActions(user.id())).contains("SENSITIVE_CONTEXT_READ");
 
-        // Notes on other sections are stored as written.
+        // Notes on other sections are encrypted with the person's key too (SPEC FR-KEY-01).
         set(user, section(user, "nutrition"), "allergies", "COVERED", "No shellfish.");
-        assertThat(ownerJdbc()
-                        .queryForObject(
-                                "select note from app.coverage_state where user_id = ? and item_key = 'allergies'",
-                                String.class,
-                                user.id()))
-                .isEqualTo("No shellfish.");
+        byte[] other = ownerJdbc()
+                .queryForObject(
+                        "select note from app.coverage_state where user_id = ? and item_key = 'allergies'",
+                        byte[].class,
+                        user.id());
+        assertThat(other[0]).isEqualTo((byte) 1);
+        assertThat(new String(other, java.nio.charset.StandardCharsets.ISO_8859_1))
+                .doesNotContain("shellfish");
     }
 
     @Test

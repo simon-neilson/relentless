@@ -586,7 +586,9 @@ public class EntryTables implements DailyEntries {
         query.setParameter("user", userId);
         query.setParameter("key", typeKey);
         List<?> units = query.getResultList();
-        return units.isEmpty() ? Optional.empty() : Optional.of(units.getFirst().toString());
+        return units.isEmpty()
+                ? Optional.empty()
+                : Optional.ofNullable(sealed.text(userId, "measurement_type.unit", units.getFirst()));
     }
 
     @Override

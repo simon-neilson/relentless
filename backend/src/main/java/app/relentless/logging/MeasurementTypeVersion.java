@@ -1,5 +1,6 @@
 package app.relentless.logging;
 
+import app.relentless.common.crypto.Sealed;
 import app.relentless.common.persistence.AbstractEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -21,16 +22,22 @@ class MeasurementTypeVersion extends AbstractEntity {
     @Column(nullable = false)
     private int version;
 
-    @Column(nullable = false)
+    // Encrypted with the person's key (SPEC FR-KEY-01).
+
+    @Sealed("measurement_type_version.def_what")
+    @Column(nullable = false, updatable = false)
     private String defWhat;
 
-    @Column(nullable = false)
+    @Sealed("measurement_type_version.def_how")
+    @Column(nullable = false, updatable = false)
     private String defHow;
 
-    @Column(nullable = false)
+    @Sealed("measurement_type_version.def_timing")
+    @Column(nullable = false, updatable = false)
     private String defTiming;
 
-    @Column(nullable = false)
+    @Sealed("measurement_type_version.def_equipment")
+    @Column(nullable = false, updatable = false)
     private String defEquipment;
 
     @Column(nullable = false)
