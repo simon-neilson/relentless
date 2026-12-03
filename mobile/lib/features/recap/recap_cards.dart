@@ -143,11 +143,15 @@ class RecapCardView extends StatelessWidget {
     required this.card,
     required this.recap,
     this.play = true,
+    this.forImage = false,
   });
 
   final RecapCard card;
   final WeekRecap recap;
   final bool play;
+
+  /// For a shared image (FR-COACH-12): no buttons.
+  final bool forImage;
 
   @override
   Widget build(BuildContext context) {
@@ -304,7 +308,7 @@ class RecapCardView extends StatelessWidget {
             colour: TokenColors.accentLight,
           ),
       ],
-      action: goal.id == null
+      action: goal.id == null || forImage
           ? null
           : TextButton(
               onPressed: () => context.push(AppRoutes.todayGoal(goal.id!)),

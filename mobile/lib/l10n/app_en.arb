@@ -7245,5 +7245,83 @@
   "milestoneMomentGoalBy": "the goal, by {date}",
   "@milestoneMomentGoalBy": {"description": "Label under the goal's own figure when every milestone is reached.", "placeholders": {"date": {"type": "String"}}},
   "milestoneMomentClose": "Onwards",
-  "@milestoneMomentClose": {"description": "Closes a milestone's moment on Today."}
+  "@milestoneMomentClose": {"description": "Closes a milestone's moment on Today."},
+  "recapShare": "Share this card",
+  "@recapShare": {
+    "description": "Your week: the button that opens Share for the card showing (FR-COACH-12)."
+  },
+  "recapShareTitle": "Share this card",
+  "@recapShareTitle": {
+    "description": "The share sheet's title."
+  },
+  "recapShareHideNames": "Hide names",
+  "@recapShareHideNames": {
+    "description": "Switch, on by default: goals and session kinds show as what they are."
+  },
+  "recapShareHideNamesNote": "Goals and session kinds show as what they are, such as Weekly goal",
+  "@recapShareHideNamesNote": {
+    "description": "Under the Hide names switch."
+  },
+  "recapShareButton": "Share image",
+  "@recapShareButton": {
+    "description": "Makes the image and opens the phone's share sheet."
+  },
+  "recapShareLocal": "The image is made on your phone. Nothing is sent to Relentless, and nothing is shared unless you choose to.",
+  "@recapShareLocal": {
+    "description": "Under the share button."
+  },
+  "recapShareFailed": "The image couldn't be made just now.",
+  "@recapShareFailed": {
+    "description": "The image failed to render."
+  },
+  "recapKindHabit": "Habit",
+  "@recapKindHabit": {
+    "description": "A goal's kind, in place of its name on a shared image."
+  },
+  "recapKindDaily": "Daily goal",
+  "@recapKindDaily": {
+    "description": "A goal's kind, in place of its name on a shared image."
+  },
+  "recapKindWeekly": "Weekly goal",
+  "@recapKindWeekly": {
+    "description": "A goal's kind, in place of its name on a shared image."
+  },
+  "recapKindByDate": "Goal by a date",
+  "@recapKindByDate": {
+    "description": "A goal's kind, in place of its name on a shared image."
+  },
+  "recapKindOngoing": "Ongoing goal",
+  "@recapKindOngoing": {
+    "description": "A goal's kind, in place of its name on a shared image."
+  },
+  "recapKindNumbered": "{kind} {number}",
+  "@recapKindNumbered": {
+    "description": "A goal's kind with a number, when two goals share a kind.",
+    "placeholders": {
+      "kind": {
+        "type": "String"
+      },
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "recapShareSessionKind": "Session kind {number}",
+  "@recapShareSessionKind": {
+    "description": "A session category, in place of its name on a shared image.",
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "recapShareSessionType": "Type {number}",
+  "@recapShareSessionType": {
+    "description": "A session type, in place of its name on a shared image.",
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  }
 }
