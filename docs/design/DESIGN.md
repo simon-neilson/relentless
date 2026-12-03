@@ -7,8 +7,11 @@
 | Reference screens | Design canvas, row A: Splash, Today, Log by voice, Trends |
 | Spec | [SPEC.md §7](../SPEC.md) |
 | Web | [WEB.md](WEB.md): the web client's layouts, navigation and components, on top of this system (proposed 2 Dec 2026) |
+| Visual lift | Approved 3 Dec 2026: bolder type, the goal hero, moments, motion by mood, charts that draw in and scrub. [Mock-up](https://claude.ai/artifact/ARadof4o1tv5xC1oTTKufE). Built on the Goals at the centre layout (SPEC D51) |
 
 **The idea:** deep midnight blue, frosted glass, and one signature blue-to-white gradient that carries the brand and the data. Everything else stays calm and dark, so the gradient and the numbers stand out.
+
+**The voice: bold, clear, confident.** One big number per screen, in Display Hero, says the thing that matters most. Goals read at arm's length. Motion happens only when something real happened (a figure changed, a goal closed, a chart arrived), quick and bright for a win and slow and soft for a slip. Nothing moves for decoration, and nothing on a chart moves in a way that changes what it says.
 
 ---
 
@@ -102,6 +105,11 @@ The lines differ in lightness and dash pattern, not just hue:
 | Estimated BMR | `text.muted`, dotted 1/4, 2 px |
 | Reference lines (Start BMR, targets) | `rgba(163,175,204,0.5)`, dashed 3/5, 1 px, labelled |
 | Grid | `rgba(255,255,255,0.06)` |
+| Last period (FR-TRD-14) | The series' own style at 45% opacity, dashed 2/3, 1.4 px, labelled "last period" or "last year"; off from the legend |
+| Pace corridor (FR-GOAL-16) | `accent.light` at 16%, from today to the goal's date, ±the pace's tolerance; drawn from the first frame |
+| Your normal (FR-TRD-13) | A band of `accent.light` at 35% on a track, or behind a line at 12% |
+| Scrub cursor | A 1 px `accent.light` line, a 5 px `accent.light` dot edged 2 px in `bg.base`, and a `bg.glow` label with the day and figure |
+| New low or high (FR-TRD-04) | A `gradient.brand` pill beside the point, its words in `text.onGradient` 700 |
 
 ---
 
@@ -110,7 +118,8 @@ The lines differ in lightness and dash pattern, not just hue:
 | Role | Font | Size / weight | Notes |
 |---|---|---|---|
 | Wordmark | Space Grotesk | 30 / 700, tracking 0.22em, capitals | RELENTLESS, with gradient text |
-| Display XL | Space Grotesk | 34 / 700 | Hero numbers |
+| Display Hero | Space Grotesk | 52 / 700, tracking −0.03em | The one big number on a screen: the goal hero's count, a goal page's figure, a reached goal |
+| Display XL | Space Grotesk | 34 / 700 | Hero numbers inside cards, screen dates |
 | Display L | Space Grotesk | 28 / 600 | Screen titles, the date on Today |
 | Display M | Space Grotesk | 20 / 600 | Stat values |
 | Title | Space Grotesk | 17 / 600 | Card titles |
@@ -122,6 +131,7 @@ The lines differ in lightness and dash pattern, not just hue:
 - All numbers use tabular figures.
 - An energy balance in words is a number without a sign and the word that says which way it goes: "780 kcal deficit", "120 kcal surplus", "kcal deficit so far" under the ring. Never "−780". Only a chart's axis is signed, and its line is called Balance.
 - Text scales with Android's font-size setting. Layouts must hold up at 130%.
+- **One hero per screen.** Display Hero appears once on a screen, or not at all. Everything else steps down from it.
 
 ---
 
@@ -140,6 +150,8 @@ The lines differ in lightness and dash pattern, not just hue:
 | `glow.action` | `0 0 24px rgba(80,140,255,0.55)`, the mic and main action only |
 
 Depth comes from glass layers and glow, not hard drop shadows. Touch targets are at least 44 × 44.
+
+**Blur only where it shows.** A card on the plain screen background has nothing behind it to blur, and a live blur costs a GPU pass every frame on a mid-range phone, which is the budget motion needs. So `GlassCard` draws `surface.glass` without a blur by default; it looks the same. A surface that floats over content (a sheet, the side panel, a bar pinned over a scrolling list) keeps the 18 px blur (`GlassCard(blur: true)` on the phone).
 
 ### Bottom insets
 
@@ -161,19 +173,37 @@ Inside the tabs the app's own bottom bar already sits above the phone's, so the 
 | Token | Value |
 |---|---|
 | `motion.fast` | 150 ms: presses, toggles |
-| `motion.base` | 250 ms: cards appearing, sheet changes |
+| `motion.base` | 250 ms: cards appearing, sheet changes, a win |
 | `motion.slow` | 400 ms: screen transitions, chart redraws |
+| `motion.soft` | 600 ms: a slip or a missed day |
+| `motion.reveal` | 700 ms: a chart drawing in, a hero figure counting to its value |
+| `motion.stagger` | 40 ms: between cards rising in |
 | `ease.standard` | cubic-bezier(.2,.7,.2,1) |
+| `ease.emphasized` | cubic-bezier(.16,1,.3,1): fast out, long settle, never past the end |
 
-- **Rings and bars** animate from their previous value, never from zero after the first load.
+The helpers live in `mobile/lib/ui/motion.dart` (`AnimatedFigure`, `RiseIn`, `Reveal`, `trimPath`, `MotionMood`, `Entrances`, `Haptics`), and the web's in its CSS variables and `useReducedMotion`.
+
+- **Only when something happened.** A figure animates when it changed, a card rises in on the first open of the day, a chart draws in the first time it's opened in a run of the app, and a moment plays once. Pulling to refresh, changing range or coming back to a screen cross-fades (`motion.base`) instead.
+- **Figures** move from the value they last showed (`AnimatedFigure`), with tabular figures so they don't jitter. The hero figure may count the last tenth of its value on the first open of the day. Screen readers hear only the final figure.
+- **Rings and bars** animate from their previous value, never from zero after the first load, with `ease.emphasized`.
+- **Cards** on Today rise 14 px and fade in over 375 ms, `motion.stagger` apart, on the first open of the day only. After the sixth they arrive together.
+- **Motion by mood** (`MotionMood`). A win (Done, back on track, a new low, a ring closing) is `motion.base` with `ease.emphasized`: quick and bright. A slip (Behind, Off track, a missed day) is `motion.soft` with `ease.standard`, with no glow or sweep. Red is only for a real warning.
+- **No overshoot, ever.** Nothing that shows data bounces, springs past its value or wobbles.
 - **Coach text** streams in. Confirmation cards slide up 8 px and fade in.
-- **Reduced motion** (the Android setting): everything becomes a simple fade.
-- **Haptics:**
-  - a light tick when something is saved, undone or the mic starts
+- **Charts** (§6 `GoalChart`): the axes, grid, target line, pace corridor and your normal are there from the first frame, so nothing rescales or moves under the line. Then the line draws from its start over `motion.reveal`, the readings fade in behind it, and the latest point pulses twice. Scrubbing is instant: no easing between days.
+- **Reduced motion** (the Android setting, or `prefers-reduced-motion` on the web): every animation becomes a fade of at most `motion.base`, or nothing. Figures, rings and bars show their final value at once, charts appear drawn, and moments show their end state.
+- **Haptics** (`Haptics`):
+  - a light tick when something is saved, undone or the mic starts, when a goal's ring closes, and as a scrub reaches each day with data
   - a strong buzz when the rest timer ends, in the pattern chosen in Settings (or none)
-  - a success pattern for a new low or when a target is hit
+  - a success pattern (a firm tap, then a light one) when a goal is done for its period, for a new low, or when a goal is reached
 
----
+### Moments
+
+Two sizes, both wins, both played once.
+
+- **Done in the row.** A goal done for its day or week: its bar fills to the end, a light sweep (white at 16%, 105°) crosses the row over 1.2 s, the row glows `status.good` at 35% for 1.1 s, the status chip turns to Done with its tick drawn in, the streak goes up by one, and the success haptic plays.
+- **Reached.** A goal reached for good, or a by-date goal reached early: the first time it's seen, a card at the top of Today plays the splash's bloom and sweep (§5) with the goal ring drawing round a trophy, "Goal reached" in `type.label` `accent.light`, the figure in Display Hero with gradient text, one line on how ("6 weeks early") and three facts. Then it settles into To check (SPEC FR-TRD-16) with Raise, Keep and Retire. No confetti, no sound.
+- A goal past its target laps its ring: the arc carries on past the start with a darker end cap (`status.good` at 60%), and the light tick plays as it closes.
 
 ## 5. Splash screen
 
@@ -206,7 +236,15 @@ Each component is shown on the canvas. Names match the Flutter widgets to be bui
 | `StatLine` | Muted label, then a Display M value with a muted unit. A dotted underline and an info icon mean you can tap for Show the working. |
 | `BudgetCard` | Today's calories left (FR-TRD-07), a `GlassCard` under the energy ring. A `type.label` heading "Calories left" with a chevron, and a status pill on the right: icon and words in the status colour over a 14% tint with a 50% border. The kcal left (or over) in Display L in the status colour, with a muted "kcal left" or "kcal over budget". A 12 px bar of eaten against the budget, filled in the status colour over an outlined `surface.track`, with a 22 px `text.primary` marker at the budget once eating has passed it. Under it, "Budget … · eaten …" in Body S and a muted caption with the target deficit and the deficit you're on course for. The colour is `status.good` on track; over the budget it runs from `status.behind` to `status.error` as the overshoot reaches the target deficit. Tap: the sum in place (burn, less the target deficit, the budget, less eaten, left). With no target, a muted line and a "Set a target" button to Your coach. **Holding steady** (NFR-UX-12: a target deficit of zero, or a weight goal of about a figure or between two that's ongoing, or due by a date and started inside it, with no other target deficit): the caption reads "Holding steady · on course to finish 120 kcal under level" (or "over level", or "level" to the nearest kcal), the over-budget-but-short-of-the-burn pill reads "A little over", and the sum drops the zero deficit row for a note that the budget is the whole burn. With a calorie limit, its row reads "Your limit under your burn". No margin either side: the sums and statuses are the same as any target's, and the orange-to-red scale runs over a tenth of the burn as it does for any zero target. The energy ring's caption and its 14-day line say over or under level in the same way. |
 | `MacroBar` | A 12 px bar: a solid `accent.light` fill over a `surface.track` track outlined in `border.glass`, so both the value and the bar's extent read at a glance. The target is a 22 px `text.primary` marker edged in `bg.deep`, so it shows on the light fill and on the dark track. The scale runs to 125% of the target (or 110% of the value, once it's past that), so the track's end always shows; past the target the fill is `accent.blue`, so going over reads as an overshoot. Not a gradient: a gradient's white end reads as empty and hides the marker. On Today, tapping the protein bar opens its figures in place: so far, the day's target, to go (or over by) and the share of the target. |
-| `MetricTile` | `radius.tile`. Label, value and a muted note: trend, source or sync time. |
+| `MetricTile` | `radius.tile`. Label, value and a muted note: trend, source or sync time. With a normal (SPEC FR-TRD-13), a `NormalBand` under the value in place of the note. |
+| `GoalHero` | The top of Today (SPEC FR-GOAL-05, FR-GOAL-13), a hero `GlassCard` tinted from `accent.blue` at 20% down to glass, with `glow.card`. A 116 px `GoalRing` beside the count in Display Hero ("4 of 5") over a muted "goals on track today". Under a `border.glass` hairline, Today's line in Body 16 with its figures in 700 and the goal to watch named in its status colour with its icon. The count is an `AnimatedFigure`; the ring's segments fill one after another, 80 ms apart. Screen readers hear "4 of 5 goals on track" then the line. |
+| `GoalRing` | One segment per goal shown on Today, in priority order, 6° apart, each filled by how far along its goal is and coloured by its status (FR-GOAL-04), over `surface.track`. The count sits in its centre in Display M. A goal past its target laps its segment (§4 Moments). Used on the Goals tab's 7-day strip at 32 px with a single arc for the share of goals on track that day. |
+| `GoalBar` | A goal's 10 px bar: its status colour over `surface.track`, the leading 22 px fading to white at 75% so the end reads as charged. A by-date goal has an 18 px `text.primary` tick where the pace line is today, edged in `bg.deep`. Fills from its previous value (§4). |
+| `GoalRow` | Name in 16 / 600 with its target muted under it; the figure on the right in Title with "/ target" muted; the `GoalBar`; then the status chip, a muted note on what puts it right ("1,580 to go today"), and a `StreakChip` on the right. A goal with something new (SPEC FR-TRD-15) carries a `type.label` line in `accent.light` above its name: New low, Slipped to behind, Back on track, Reached. A habit has a 32 px gradient tick button in place of the figure and bar. |
+| `StreakChip` | From 3 periods in a row: a flame icon and "12 days" or "6 weeks" in Caption 700 `accent.light` on `accent.light` at 12% with a 35% edge. It counts the goal's own periods, so a weekly goal isn't broken by a rest day, and Events days (illness, travel) never break it. |
+| `NormalBand` | Your normal (SPEC FR-TRD-13): an 8 px track with the middle half of your last 8 weeks shaded `accent.light` at 35%, and a 12 px `text.primary` dot for the shown day, edged 3 px in `bg.base`. The dot takes `status.behind` only when the metric has a goal and the day is on the goal's wrong side of the band. Screen readers hear "56 bpm, inside your normal of 52 to 60". |
+| `GoalChart` | The line chart for a goal's page and Everything else (SPEC FR-GOAL-16, FR-TRD-14): readings as 2.2 px `text.muted` dots, the trend in the series' style with a soft area fill, the target line, and optionally a pace corridor and a comparison series (last period, or the same weeks a year earlier). It draws in per §4. Drag or hover scrubs: the cursor snaps to the nearest day with data, the chart's headline shows that day's figure and date until the finger lifts, and a tick plays per day. Bars, where a chart has them, start at zero. |
+| `ToCheckCard` | SPEC FR-TRD-16: a card edged `accent.light` at 35% over `accent.blue` at 10%, "To check · 2" in `type.label` `accent.light`, then one item per thing waiting: a 32 px icon tile, a sentence with its figures in 600, and its answers as 32 px pills, the likeliest in the gradient. |
 | `CoachCard` | A gradient badge with a spark icon, the COACH label and body text. On Today (`CoachLineCard`) it's a `GlassCard`: a 36 px badge, YOUR COACH over "Today's briefing" in Title, and the time it was written in a muted Caption on the right. Then the briefing's one thing to act on, in the `CoachMarkdown` callout style with its bold figures, up to four lines: its `>` callout, or else its first paragraph or bullet, never a table or a heading. Under it, the briefing's `##` headings as `surface.pill` chips in Caption 600 muted, emoji dropped, at most four. A `border.glass` hairline, then "Read today's briefing" in `accent.light` 600 with an arrow, a 44 px row. A health alert swaps the badge for a `status.warning` disc with a warning icon and colours the label and link to match. Before the briefing is written, a muted line says so in place of the callout. |
 | `TypeOrTalkBar` | A 54 px pill input with a 44 px gradient mic button that has `glow.action` |
 | `ListeningPanel` | A glass card with the LISTENING label, a gradient waveform, the live transcript and a 56 px stop button |
