@@ -910,7 +910,8 @@ Not every session is lifting. People also run, play sport, study, and do exercis
 - **FR-DATA-01** (Must) Export all data as a downloadable archive: JSON and CSV for each entity, plus context as Markdown.
 - **FR-DATA-02** (Must) Any entry or context section can be corrected. History is kept as in FR-CTX-04.
 - **FR-DATA-03** (Must) Account deletion, after confirmation.
-  - All personal data is removed from the live database and storage immediately.
+  - Every copy of the account's data key is erased first, so its data can't be read anywhere from that moment, backups included (FR-KEY-08).
+  - All personal data is then removed from the live database and storage immediately.
   - Backups expire within the backup retention period (§9.5).
 - **FR-DATA-04** (Must) If the user withdraws consent to AI processing, AI features stop. Manual logging and charts keep working.
 
@@ -1222,7 +1223,7 @@ Body photos are the reality check. Scales, tape measurements and logs can drift 
   - **Where it shows.** On the compare screen, for any two photos of the same pose, above the measured changes. On each photo, against the photo of the same pose before it. To the coach, through `get_body_photos` (each photo's analysis against the one before it, once it exists) and `analyse_body_photos(ids)` (FR-PHOTO-08).
   - **Run once, then kept.** It runs when a comparison is first opened, not when a photo is added, so adding 20 photos from the gallery costs nothing until they're compared. The result is kept, encrypted like the figures, and reused while the two photos, their poses and dates, and the nearby weight and waist stay the same. One comparison is one call (about A$0.10 at the defaults). Erasing either photo, or withdrawing the consent, erases its analyses.
   - **Same limits as the check.** Only the processed images go to Claude, never the originals. It needs the AI-processing consent, and is skipped when that's withdrawn, the task is off, or AI is paused; the screen says which. It says nothing about attractiveness, and nothing about the face, skin or anything the processed image doesn't show.
-- **FR-PHOTO-10** (Later) Zero-knowledge (§15 Q1). Body photos are the natural first candidate: the engine does no arithmetic on the image itself, so the image could be encrypted with a key only you hold, with the app opening it for you and attaching it to the coach's request when you allow it. The figures would still need the server, or would move to the phone.
+- **FR-PHOTO-10** (Later) Moved to FR-KEY-13: body photos processed on the phone and kept in a vault the server never holds the key to (D52).
 
 ---
 
@@ -1492,6 +1493,61 @@ The owner runs Relentless for other people as well, and pays for everyone's AI (
 - **FR-ADM-11** (Must) **Audited.** Every time the console is opened or a view or period changes, an audit event records who looked at which view (actor `admin`, §9.3). The audit records the view, never the figures shown.
 - **FR-ADM-12** (Must) **Covered by the isolation tests.** The cross-user isolation sweep (§5.7, TEST-STRATEGY.md) includes every admin route: refused to anonymous callers and to signed-in people without the role, and allowed for an admin. A contract test checks that every admin answer holds only the fields the console is allowed (FR-ADM-02), so a new field has to be added to that list on purpose.
 - **FR-ADM-13** (Later) Changes from the console, such as raising a person's budget, pausing their AI or minting an invite, each audited, and a weekly email of the overview to the owner.
+
+### 4.23 Your key
+
+Every account's health data is locked with a key of its own, and the person chooses who else can unlock it (D52, ADR 0011). In **Standard**, Relentless keeps a copy of the key under Cloud KMS, so it can restore access if every device is lost. In **Private**, only the person's own devices, passkey and recovery code can unlock it, and Relentless can read their data only while they're using the app. Either way, a copy of the database or a backup on its own reads as nothing.
+
+This isn't zero-knowledge, and is never called that: the engine and the coach run on the server, so the server reads your data while it works for you, and the AI provider reads what the coach sends it (§6.7). A design where the server never reads anything would move the engine onto every device and still couldn't keep the paid coach's requests from the operator (ADR 0011).
+
+- **FR-KEY-01** (Must) **Every health value is encrypted with the account's data key.**
+  - That covers everything a person enters, a device or source brings, or the app works out from them: entries, measurements, device readings, sleep, heart rate, training (exercises, blocks, sessions, sets, totals, records), session categories and types, goals and habit ticks, context sections and their versions, conversations, coach outputs, drafts, imports and their mappings, the libraries and estimate caches, overrides, calculation profiles, the history's before and after, body photos and their figures, and settings that describe the person's health.
+  - The profile's date of birth, sex and height are health data too. Email, sign-in subjects and the preferred name stay as they are, because sign-in has to find the account before any key is unlocked.
+  - Only what the database needs to find and order rows stays readable: ids, the owner, dates and times, which kind of record a row is (a type's id, never its name), statuses, and when a row was made, changed or deleted. So a copy of the database shows when someone recorded things and what kind, never what or how much.
+  - Counts for Usage and the admin console (FR-ADM-05, §6.8) aren't health data and stay readable, so the console works unchanged (FR-ADM-02).
+  - A guard test lists every column of every table that holds a person's data as either readable or encrypted, and fails for a column that is neither, or for a readable column that holds a health value. A new column can't ship until it's classified.
+  - The engine reads values only after they're decrypted, so totals, averages and every other sum are worked out in the server's code, not in database queries. Non-AI calls keep to NFR-PERF-01, and the load test proves it (TEST-STRATEGY §5.5).
+- **FR-KEY-02** (Must) **Standard and Private.**
+  - New accounts start in **Standard**. The data key is stored wrapped by Cloud KMS, as the sensitive class is today (§9.3), so nothing changes for the person and nothing extra is asked of them.
+  - **Private** is offered in setup, after goals and devices, as one optional step, and in **Settings → Privacy → Your key**. It's never pushed or nagged.
+  - Choosing Private adds the person's own copies of the key (FR-KEY-03), shows the recovery code, and then erases the KMS copy. From then on Relentless has no way to unlock the data without one of the person's copies.
+  - Going back to Standard adds a KMS copy again, from a device that's unlocked. Each change is audited (§9.3) and asks for the device's biometric or screen lock first.
+- **FR-KEY-03** (Must) **The person's copies of the key.** The data key is only ever stored wrapped, and any one copy unlocks it. Copies are added and removed without re-encrypting any data.
+  - **This device.** Each signed-in phone keeps a secret of its own in secure storage, as it keeps its sign-in tokens (the Android Keystore, or the iPhone Keychain for this device only, FR-IOS-09), so background sync can use it.
+  - **Passkey.** A passkey made for Relentless, through the phone's or browser's passkey manager, using its PRF extension. A passkey synced by Google Password Manager or iCloud Keychain unlocks every phone and browser signed in to that account. The passkey only unlocks the key: signing in stays with Google and Apple (FR-ACC-01, D33). A passkey manager without PRF can't hold a copy; the app says so and offers the other ways.
+  - **Recovery code.** 128 random bits, shown once as groups of letters and digits to save or print. Setup asks for four of its characters back before Private is turned on. A new one can be made from an unlocked device, which voids the old one.
+  - **Settings → Privacy → Your key** lists every copy (each device by its label, FR-WEB-04, each passkey and the recovery code), when it was last used, and lets any one be removed, as long as one copy is left. Signing a device out (FR-WEB-04) removes its copy.
+- **FR-KEY-04** (Must) **How a request is unlocked.**
+  - In Private, each request from the app or the web carries the copy it's using and that copy's secret, over TLS, in one header (§8.5). The server unwraps the data key for that request, uses it in memory, and drops it when the request ends. Nothing about it is stored, cached between requests or logged.
+  - A request for a Private account that carries no working copy is answered `423 Locked`, and the app or the web asks the person to unlock (FR-KEY-05, FR-KEY-06). Data the phone is waiting to send stays queued (NFR-UX-06).
+  - In Standard, the server unwraps the data key through KMS when a request needs it, as it does now for the sensitive class.
+- **FR-KEY-05** (Must) **Unlocking a new phone.** After signing in on a phone that holds no copy, the app offers, in this order:
+  - **Use your passkey**, when the phone's passkey manager has one with PRF.
+  - **Approve from another device.** The new phone shows a six-digit code. On a phone or browser that's already unlocked, **Settings → Privacy → Your key → Approve a device** asks for the same code. The new phone makes a key pair, and the approving device's request has the server wrap the data key to its public key. Only the new phone can open it. A request that isn't approved within 10 minutes expires.
+  - **Enter your recovery code.**
+  - Once unlocked, the phone adds its own device copy, so it never asks again.
+- **FR-KEY-06** (Must) **Unlocking on the web.**
+  - Each visit unlocks with the passkey, or with **Approve from another device** as above. The secret lives in the page's memory only and is gone when the tab closes. Nothing goes into browser storage (FR-WEB-11).
+  - The 30-minute lock (FR-WEB-03) drops it too, so unlocking the page asks for the passkey again.
+  - On a shared computer, the recovery code is never offered: approve from your phone instead.
+- **FR-KEY-07** (Must) **Work that needs a Private account's data runs only while it's unlocked.**
+  - Nothing in Relentless needs a person's data while they're away (§8.6): briefings run on the first open of the day, and the nightly jobs work on dates and copies of encrypted data only.
+  - What falls due while the account is locked, such as summarising conversations older than the retention period (§9.5), runs on the next unlocked request.
+  - Data that arrives without the person, such as a connected source synced on the server (FR-SRC-03), goes into an inbox sealed to the account's public key. The server can add to the inbox but can't read it, and folds it in on the next unlocked request, with the same rules as if it had arrived then (FR-SRC-04). A Standard account's data is folded in at once.
+- **FR-KEY-08** (Must) **Deleting the account erases the key first** (FR-DATA-03). Every copy of the data key is erased before anything else, so the account's data can't be read anywhere, backups included, from that moment. The rows are then removed as now.
+- **FR-KEY-09** (Must) **What Private costs, said plainly.** Turning on Private says, before anything changes:
+  - "If you lose every device, your passkey and your recovery code, your data can't be recovered, by you or by us."
+  - "Relentless can read your data only while you're using it. The coach still sends what it needs to the AI provider, as it does now."
+  - Support can't look at a Private account's data. To get help with a figure, the person sends an export (FR-DATA-01).
+- **FR-KEY-10** (Must) **Wording.** Relentless never describes either custody as "zero-knowledge", "end-to-end encrypted" or "we can never see your data", in the apps, the web, the privacy notice or marketing.
+  - Private: "Only you hold the key. Relentless can read your data only while you're using it, and a copy of our database or backups shows nothing."
+  - Standard: "Your data is encrypted with a key of your own. If you lose access, we can restore it."
+- **FR-KEY-11** (Must) **No one at Relentless reads health values in the database.** Not the operator's database reads, not support, not the admin console. Debugging a person's data uses an export they send.
+- **FR-KEY-12** (Later) **Connectors that call without a device.** A connector the person turns on that reads their data from another service, with no device of theirs present (such as the Connect tier's connector), gets a split copy of the key: half held by the server, half inside the connector's own token. The server can unlock the data only while that connector calls, turning it off destroys the copy, and the connector's consent screen says so.
+- **FR-KEY-13** (Later) **Body photos in a vault** (was FR-PHOTO-10). The phone processes body photos itself and stores them encrypted under a key the server never holds, even in Standard. The coach sees one only when the person taps **Show the coach** on it, for that request only.
+- **FR-KEY-14** (Must) **Built behind a switch.** The operator's setting `privacy.userKeys` turns on encrypting everything (FR-KEY-01) for Standard accounts first. Private is offered only once unlocking works on the phone and the web, and has been tried on the new users' phones, since passkey PRF support varies between passkey managers.
+
+---
 
 ## 5. Calculation engine
 
@@ -2086,11 +2142,14 @@ On the web (§4.19), the same are a sidebar on wide windows and a rail on medium
 
 ### 8.4 Data model (core tables)
 
-Every user-owned table has `user_id`, `created_at` and `updated_at`. Tables with `deleted_at` use soft delete.
+Every user-owned table has `user_id`, `created_at` and `updated_at`. Tables with `deleted_at` use soft delete. Every health value in the columns below is stored encrypted with the account's data key (FR-KEY-01); only ids, owners, dates and times, record kinds, statuses and timestamps are readable.
 
 | Table | Key columns |
 |---|---|
-| `app_user` | id, member_no (the admin console's label, FR-ADM-03), email, google_subject, apple_subject, apple_refresh_token (encrypted, only to revoke it at deletion), password_hash (only until linked), status, timezone, units, week_start, dob, sex, height_cm, preferred_name |
+| `app_user` | id, member_no (the admin console's label, FR-ADM-03), custody (standard / private, FR-KEY-02), public_key (for the inbox, FR-KEY-07), email, google_subject, apple_subject, apple_refresh_token (encrypted, only to revoke it at deletion), password_hash (only until linked), status, timezone, units, week_start, dob, sex, height_cm, preferred_name |
+| `data_key_copy` | id, user_id, kind (kms / device / passkey / recovery / connector), label (the device's or passkey's name), wrapped_key (the data key, wrapped by that copy's secret and bound to the account and the copy's id), credential_id (a passkey's), refresh_token_family (a device's, so signing out removes it), last_used_at, created_at. Replaces `user_data_key`; Private accounts have no `kms` row (FR-KEY-02, FR-KEY-03) |
+| `key_inbox` | id, user_id, sealed (data sealed to the account's public key), arrived_at: what arrives for a locked Private account, folded in on its next unlocked request (FR-KEY-07) |
+| `key_approval` | id, user_id, code_hash, public_key (the new device's), sealed_key (set once approved), expires_at (10 minutes) (FR-KEY-05) |
 | `invite` | code_hash, created_by, expires_at, used_by |
 | `refresh_token` | user_id, token_hash, family_id, expires_at, revoked_at, client (android / ios / web), client_label (e.g. "Chrome on macOS"), last_used_at (FR-WEB-04) |
 | `consent` | user_id, kind (terms / privacy / health_data / ai_processing / body_photos), version, granted_at, withdrawn_at |
@@ -2179,10 +2238,12 @@ REST under `/api/v1`, documented with OpenAPI.
 | Coach | `GET /briefings/today`, `GET /reviews` |
 | Goals layout (D51) | `GET /today/checks` (To check, FR-TRD-16), `GET /goals/{id}/page?range` (a goal's page with its chart, pace corridor, last-year line and what's moving with it, FR-GOAL-16, FR-GOAL-17), `GET /stats/normal?metrics&date` (your normal for each metric, FR-TRD-13) |
 | Body photos | `GET` / `PUT` / `DELETE /body-photos/consent` (the `body_photos` consent; withdrawing erases every photo), `POST /body-photos/process` (multipart: the photo and pose; processed in memory, returns a preview and a token held 15 minutes), `POST /body-photos` (saves a preview by its token, with date, time and note), `POST /body-photos/add` (multipart: a photo and its date; finds the pose, processes and saves it in one call, FR-PHOTO-11), `GET /body-photos?from&to`, `GET /body-photos/{id}`, `GET /body-photos/{id}/image`, `PATCH` / `DELETE /body-photos/{id}`, `POST /body-photos/{id}/restore`, `DELETE /body-photos/{id}/erase` (for good), `GET /body-photos/compare?a&b`, `POST /body-photos/analysis` (a photo and, optionally, an earlier one of the same pose: the fat and muscle analysis, kept or run now, FR-PHOTO-12) |
+| Your key (§4.23) | `GET /me/key` (custody and copies), `POST /me/key/private` (adds the person's copies, then erases the KMS copy), `POST /me/key/standard`, `POST /me/key/copies` (a device or passkey copy), `DELETE /me/key/copies/{id}`, `POST /me/key/recovery-code` (a new one, voiding the old), `POST /me/key/approvals` (a new device asks), `GET /me/key/approvals/{id}` (it collects the sealed key), `POST /me/key/approvals/approve` {code} (an unlocked device approves) |
 | Settings and usage | `GET` / `PATCH /settings`, `GET /usage`, `GET /health` (connection health, FR-SET-05) |
 | Admin (§4.22, admins only, 404 to anyone else) | `GET /admin/overview?from&to`, `GET /admin/people?from&to`, `GET /admin/engagement?from&to&by=function\|person\|week\|client`, `GET /admin/retention`, `GET /admin/ai?from&to&by=function\|agent\|model\|person\|day&then=…`. `GET /me/access` says whether the account is an admin, only so the web can show the link. |
 
 - **Which client.** Every request from an app or the web carries `X-Relentless-Client: android/<version>`, `ios/<version>` or `web/<version>`. Usage and Connection health show it, and signed-in devices are labelled by it (FR-WEB-04). It's informational: the server never trusts it for access.
+- **Unlocking (FR-KEY-04).** In Private, every request carries `X-Relentless-Key: <copy id>.<secret>`. A Private account's request without a working one gets `423 Locked`. The header is never logged.
 - **No caching of answers.** Every `/api/v1` answer says `Cache-Control: no-store`, so no browser or proxy keeps health data (FR-WEB-11).
 
 ### 8.6 Scheduled work
@@ -2191,7 +2252,7 @@ The budget setup has no always-on scheduler.
 
 - Briefings are generated on the first open of the day.
 - Day auto-close and gap detection run when a request needs them.
-- Nightly jobs (backups, retention sweeps) run as scheduled GitHub Actions workflows.
+- Nightly jobs (backups, retention sweeps) run as scheduled GitHub Actions workflows. They work on dates and copies of encrypted data, never on a person's data key, so they never need anyone to unlock (FR-KEY-07).
 - Cloud Scheduler can be added later.
 
 ### 8.7 Non-functional targets
@@ -2250,8 +2311,8 @@ The budget setup has no always-on scheduler.
 | Class | Examples | Handling |
 |---|---|---|
 | Account | Email, password hash | Encrypted at rest; never sent to Claude |
-| Health: sensitive | Health & medical context, medications, conditions, blood pressure | Field-level encryption, using envelope encryption with a key in Cloud KMS. Smallest possible scope in prompts. Reads are audited. |
-| Health: general | Food, activity, measurements, training, and device data such as steps, heart rate and sleep | Encrypted at rest by the platform. Sent to Claude only when a task needs it; device data only as daily summaries. |
+| Health: sensitive | Health & medical context, medications, conditions, blood pressure | Encrypted with the account's data key (FR-KEY-01), held in Standard or Private custody (FR-KEY-02). Smallest possible scope in prompts. Reads are audited. |
+| Health: general | Food, activity, measurements, training, and device data such as steps, heart rate and sleep | Encrypted with the account's data key, like the sensitive class (FR-KEY-01); only ids, dates and record kinds stay readable. Sent to Claude only when a task needs it; device data only as daily summaries. |
 | Media | Photos | Processed in memory and discarded. Never stored (D25). |
 | Health: body photos | Processed body photos and their figures (§4.17) | The original is processed in memory and discarded. The processed image and its figures are stored with field-level encryption, like the sensitive class. Every view is audited. Sent to Claude only as processed images, at most two at a time, and only while `bodyPhotos.coachCanSee` is on (D28). |
 | Voice | Speech | Recognised on the phone. Audio is never stored or uploaded; transcripts are kept like any other message. |
@@ -2261,7 +2322,11 @@ The budget setup has no always-on scheduler.
 ### 9.3 Controls
 
 - **Transport:** TLS everywhere, with HSTS.
-- **Encryption at rest:** platform encryption (Neon, Cloud Storage), plus field-level encryption for the sensitive health class.
+- **Encryption at rest:** platform encryption (Neon, Cloud Storage), plus every health value encrypted with the account's own data key (§4.23, FR-KEY-01):
+  - AES-256-GCM, each value bound to its account and field, so a value moved to another row or column doesn't decrypt
+  - the data key stored only wrapped: by Cloud KMS in Standard; by the person's device secrets, passkey and recovery code in Private (FR-KEY-03)
+  - in Private, the request carries the copy's secret, and the data key lives only in memory for that request (FR-KEY-04); the header is stripped from every log and error report
+  - a guard test fails for any column of a person's data that isn't classified as readable or encrypted
 - **Isolation:**
   - every query is scoped by `user_id` in the service layer
   - Postgres row-level security adds a second layer
@@ -2316,7 +2381,7 @@ The budget setup has no always-on scheduler.
 | Exports | Download link valid for 24 hours; file deleted after 7 days |
 | Usage ledger, usage counts, audit log | 24 months |
 | Backups | 30 days, rolling |
-| Deleted account | Live data removed immediately; gone from backups within 30 days |
+| Deleted account | Keys erased first, so nothing is readable anywhere, backups included (FR-KEY-08); live data removed immediately; gone from backups within 30 days |
 
 ### 9.6 Rights
 
@@ -2342,7 +2407,9 @@ A documented plan in `docs/security/`:
 | Stolen phone | Biometric lock; tokens can be revoked |
 | Left signed in on a computer | Web lock after 30 minutes idle; 30-day web sessions, or browser-session only on a shared computer; sign out any device from Settings (FR-WEB-03, FR-WEB-04) |
 | Script injection in the web client | React escapes text; coach Markdown is rendered without raw HTML; strict Content Security Policy; refresh token unreadable by scripts (§9.3) |
-| Stolen token | Short lifetime; refresh-token rotation |
+| Stolen token | Short lifetime; refresh-token rotation; for a Private account, a token alone can't unlock its data (FR-KEY-04) |
+| Copy of the database or a backup | Every health value encrypted with the account's key (FR-KEY-01); in Private, no key Relentless holds can open it |
+| A compromised server | It could read the data of people using the app while it's compromised, in memory; in Private it can't reach anyone else's, and nothing at rest (ADR 0011) |
 | Cross-user access | Row-level security plus tests |
 | Prompt injection via uploads | Uploads marked as data; tools limited to the user's own data |
 | Runaway cost | Budgets and rate limits |
@@ -2498,6 +2565,7 @@ Work is delivered in vertical slices, each usable on your phone. Each milestone 
 | M12 | Session categories, types and connected sources (§4.8, §4.21) | In slices: the backfilled estimate's everyday movement (FR-BACK-08); categories and types as data, with every existing session becoming Strength in Workout and no figure changing; energy and counting by category and type; sets that record a time, a distance, a count or a number in the live session; adding a category or a type in the app and through the coach; goals, Trends and Today tiles on any category or type; the timer, intervals and prompts; a clinician's plan; the source registry, sync and status; sources with no official API | A session in each of three categories, one of them added in the app that day, is logged in Train with the right figures and no calories that weren't burned. A missed session shows as missed and counts for nothing. A session a source recorded appears without typing |
 | M13 | Admin console (§4.22) | In slices: the admin role, its guard, audit and isolation tests; the function registry and counting use by day; the function on every AI call; the admin API; the web's Overview and People; Engagement and retention; AI usage | Sat at the web, the owner sees each member's week-4 retention and AI cost per person per month, and no health figure appears anywhere in the console or its API |
 | M14 | Goals at the centre (D51) | In slices, behind the Goals layout switch: your normal on Today's tiles and scrubbing on charts (FR-TRD-13, FR-TRD-14) and What's driving it first on Show the working (FR-TRD-06); the Goals tab and Everything else; a goal's page and what's moving with it; To check and what changed first on Today; the ＋ button and Add; the web's sidebar and goal page; then the switch becomes the default | Someone who never logs opens Goals, sees how each goal is going and what's moving with it, and answers To check in a tap, while the earlier layout is still one switch away |
+| M15 | Your key (§4.23, D52) | In slices, behind `privacy.userKeys`: totals and averages worked out in code, not database queries (FR-KEY-01); key copies, the per-request key and encrypting every health value for Standard accounts, with the guard test, existing accounts moved over and keys erased first on deletion; Private on the phone (device copy, passkey, recovery code, approving a device); Private on the web; the inbox. Later: body photos in a vault (FR-KEY-13) and connector keys (FR-KEY-12) | A copy of the database shows no health value; a Private account opens on a new phone and the web without Relentless holding its key; NFR-PERF-01 still holds under load |
 
 ---
 
@@ -2556,12 +2624,15 @@ Work is delivered in vertical slices, each usable on your phone. Each milestone 
 | D49 | The lean model mix: Haiku 5.5 for input, the daily briefing and post-log reactions; Sonnet 5.5 for coaching, the nutritionist and session burns, as well as photos, back-fill, imports and the interview, each escalating to Opus 5.5; Opus 5.5 kept for context extraction, body photo analysis and drafting a block. Each task moves once its evals show it within 10% of Opus 5.5 (FR-AI-07). All are settings | Coaching on Opus 5.5 costs about A$10 a month for someone who only reads the briefing, and about A$15 for a heavy logger; the lean mix brings that to about A$2–5 while the evals guard quality. Simon, 3 December 2026, replacing D5's model choices |
 | D50 | Food is optional depth. The app must be worth using with no typing: Today leads with goals and a line written by code, goals start from the person's own data, food figures and food coaching appear only for people who log food, and nothing nags them to log (FR-TRD-12, FR-GOAL-13, FR-GOAL-14, FR-COACH-10, FR-NOT-01) | Most people with a watch, phone or scale won't log food, and an app that reads them as a food diary shows empty cards and false deficits. Non-logger review, Simon, 3 December 2026 |
 | D51 | Goals at the centre. The bottom bar becomes **Today · Goals · ＋ · your categories · Coach**. Trends moves into Goals: each goal has a page with its chart, its pace and what's moving with it, and every other chart is under Everything else. Log stops being a tab and opens from ＋ on any screen. Today gets To check and puts what changed first, and figures get your normal and scrubbing. Built behind a switch and made the default once tried (§7.3, FR-GOAL-15 to FR-GOAL-17, FR-NLI-11, FR-TRD-13 to FR-TRD-16, FR-WEB-14) | Goals are how the app relates someone's data to what they want, so they should be the way in rather than a section of Trends, and someone who doesn't log shouldn't see logging as a main tab. Chosen from three directions built on a review of best-in-class app design. Simon, 3 December 2026 |
+| D52 | Your key, our engine. Every health value is encrypted with the account's own data key, and the person chooses its custody: **Standard** (the default; Relentless keeps a copy under Cloud KMS and can restore access) or **Private** (only their devices, passkey and recovery code hold copies; each request carries one, and the server reads the data only while the person is using the app). The engine and the coach stay on the server. Deleting an account erases its keys first. Never described as zero-knowledge (§4.23, ADR 0011) | A copy of the database or a backup shows nothing, and in Private no one at Relentless can read a person's data, without rewriting the engine for every device. True zero-knowledge would move about 40,000 lines onto the phone and the web and still couldn't keep the paid coach's requests from the operator. Your call, 3 December 2026 |
 
 ---
 
 ## 15. Open questions
 
-1. A zero-knowledge model: your data stored encrypted, decrypted only by you, and opaque to Relentless. Not needed now; to be worked through together. It has to be weighed against features that need the server to read your data: the calculation engine, Claude's coaching and the nightly jobs. Body photos are a natural first candidate (FR-PHOTO-10).
+None open.
+
+Answered on 3 December 2026: the zero-knowledge model, as your key, our engine (D52, §4.23, ADR 0011).
 
 Answered on 30 November 2026: the day's end (D24), photos (D25), conversation retention (D26), barcode scanning (D27), the measurement definitions (kept as seeded, with an icon for each), the welcome tour (kept, with step 5 covering any device), and branch protection (D8: `main` is protected now the repo is public). Earlier: the app icon (DESIGN §9), the design direction (D18) and the device data types (§4.14).
 
