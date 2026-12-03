@@ -2,13 +2,22 @@ package app.relentless.library;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import app.relentless.history.ChangeOrigin;
+import app.relentless.logging.ChangeMeta;
+import app.relentless.logging.EntriesApi;
+import app.relentless.logging.EntryKind;
+import app.relentless.logging.EntryService;
+import app.relentless.logging.MealSlot;
 import app.relentless.support.Consents;
 import app.relentless.support.IntegrationTest;
 import app.relentless.support.TestApi.TestUser;
+import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import tools.jackson.databind.JsonNode;
 
@@ -16,6 +25,50 @@ import tools.jackson.databind.JsonNode;
 class LibraryIntegrationTest extends IntegrationTest {
 
     private static final String DAY = "2026-11-19";
+
+    @Autowired
+    private EntryService entryService;
+
+    @Test
+    void systemMadeEntriesAreNeverSuggested() {
+        TestUser user = Consents.consentedUser(api);
+        LocalDate today = java.time.LocalDateTime.now(java.time.ZoneId.of("Australia/Sydney"))
+                .minusHours(3)
+                .toLocalDate();
+        for (ChangeOrigin origin : List.of(ChangeOrigin.IMPORT, ChangeOrigin.ESTIMATE)) {
+            for (int i = 0; i < 3; i++) {
+                entryService.log(
+                        user.id(),
+                        new EntriesApi.LogRequest(
+                                List.of(new EntriesApi.EntryInput(
+                                        EntryKind.FOOD,
+                                        today.minusDays(i),
+                                        null,
+                                        "Made by " + origin,
+                                        null,
+                                        null,
+                                        null,
+                                        new EntriesApi.FoodFields(
+                                                MealSlot.SNACK,
+                                                null,
+                                                null,
+                                                BigDecimal.valueOf(1800),
+                                                null,
+                                                null,
+                                                null,
+                                                null,
+                                                null,
+                                                null,
+                                                null),
+                                        null,
+                                        null)),
+                                null),
+                        ChangeMeta.of(origin));
+            }
+        }
+        JsonNode suggestions = api.body(api.get("/api/v1/library/suggestions", user.accessToken()));
+        assertThat(suggestions.get("foods")).isEmpty();
+    }
 
     @Test
     void aFoodScalesToAnyQuantity() {
