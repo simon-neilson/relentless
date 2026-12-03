@@ -153,6 +153,33 @@ settings:
       Food logged within this many days shows Today's food cards, Calories left, the energy ring
       and Macros, unless you've set them yourself (FR-TRD-12)
 
+  # Goals and milestones (SPEC §4.18).
+
+  - key: goals.milestoneMinWeeks
+    type: integer
+    default: 8
+    min: 4
+    max: 52
+    description: >-
+      A goal on a level, such as weight, at least this many weeks away can be broken into
+      milestones (FR-GOAL-18)
+
+  - key: goals.milestoneWeeks
+    type: integer
+    default: 4
+    min: 2
+    max: 6
+    description: >-
+      Weeks between milestones in a plan, until the person picks 2, 4 or 6 (FR-GOAL-18)
+
+  - key: goals.maxMilestones
+    type: integer
+    default: 12
+    min: 2
+    max: 12
+    description: >-
+      Most milestones a goal can have, counting the goal itself (FR-GOAL-18)
+
   # The web client (SPEC §4.19).
 
   - key: web.lockAfterMinutes

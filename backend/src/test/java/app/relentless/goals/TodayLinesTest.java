@@ -251,7 +251,9 @@ class TodayLinesTest {
                     ticked,
                     0,
                     List.of(),
-                    name);
+                    name,
+                    null,
+                    false);
         }
     }
 }

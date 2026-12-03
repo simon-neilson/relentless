@@ -10,6 +10,8 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.UUID;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 /** A derived target as it stood at one version (FR-CTX-06). Never changed once written. */
 @Entity
@@ -71,6 +73,11 @@ public class DerivedTargetVersion extends AbstractEntity {
     @Column(nullable = false, updatable = false)
     private Instant changedAt;
 
+    /** The goal's plan and milestones at this version, as JSON (FR-GOAL-18); null for none. */
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(updatable = false)
+    private String milestones;
+
     protected DerivedTargetVersion() {}
 
     private DerivedTargetVersion(UUID id) {
@@ -98,6 +105,17 @@ public class DerivedTargetVersion extends AbstractEntity {
         copy.changedBy = changedBy;
         copy.changedAt = changedAt;
         return copy;
+    }
+
+    /** As {@link #of}, with the goal's plan and milestones as they now stand. */
+    static DerivedTargetVersion of(DerivedTarget target, TargetOrigin changedBy, Instant changedAt, String milestones) {
+        DerivedTargetVersion copy = of(target, changedBy, changedAt);
+        copy.milestones = milestones;
+        return copy;
+    }
+
+    public String getMilestones() {
+        return milestones;
     }
 
     public UUID getTargetId() {

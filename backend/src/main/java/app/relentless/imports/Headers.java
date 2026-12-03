@@ -17,7 +17,7 @@ import java.util.regex.Pattern;
 /**
  * Recognises columns by their headers, and the reference case: the owner's old Diet sheet, with a
  * row per day of date, calories, protein, carbs, fat, notes, and Workout and Alcohol marks, and
- * sometimes weight and waist (FR-BACK-06). Detection tolerates case, units in brackets and the
+ * sometimes weight, waist and thigh (FR-BACK-06). Detection tolerates case, units in brackets and the
  * usual variations ("Kcal" or "Calories", "Prot"). The old layout maps onto ordinary entries; it
  * doesn't shape the data model.
  */
@@ -37,7 +37,10 @@ final class Headers {
         WORKOUT,
         ALCOHOL,
         WEIGHT,
-        WAIST
+        WAIST,
+        THIGH,
+        UPPER_THIGH,
+        MID_THIGH
     }
 
     private static final Map<String, Role> NAMES = Map.ofEntries(
@@ -96,7 +99,16 @@ final class Headers {
             Map.entry("wt", Role.WEIGHT),
             Map.entry("bodyweight", Role.WEIGHT),
             Map.entry("weighin", Role.WEIGHT),
-            Map.entry("waist", Role.WAIST));
+            Map.entry("waist", Role.WAIST),
+            // A plain thigh header: which site it is depends on the sheet (thighType).
+            Map.entry("thigh", Role.THIGH),
+            Map.entry("thighs", Role.THIGH),
+            Map.entry("thighcircumference", Role.THIGH),
+            Map.entry("thighgirth", Role.THIGH),
+            Map.entry("upperthigh", Role.UPPER_THIGH),
+            Map.entry("upperthighcircumference", Role.UPPER_THIGH),
+            Map.entry("midthigh", Role.MID_THIGH),
+            Map.entry("midthighcircumference", Role.MID_THIGH));
 
     private static final Pattern BRACKETS = Pattern.compile("[(\\[]([^)\\]]*)[)\\]]");
     static final Pattern WEEK = Pattern.compile("(?i)^(week|wk|w)\\s*\\d{1,2}$");
@@ -170,6 +182,11 @@ final class Headers {
         if (found.containsKey(Role.WAIST)) {
             measurements.add(new MeasurementColumn(found.get(Role.WAIST), "waist", unit(found.get(Role.WAIST))));
         }
+        thigh(found.get(Role.UPPER_THIGH), "upper_thigh").ifPresent(measurements::add);
+        thigh(found.get(Role.MID_THIGH), "thigh").ifPresent(measurements::add);
+        if (!found.containsKey(Role.UPPER_THIGH) && !found.containsKey(Role.MID_THIGH)) {
+            thigh(found.get(Role.THIGH), thighType(headers)).ifPresent(measurements::add);
+        }
         List<ActivityColumn> activities = found.containsKey(Role.WORKOUT)
                 ? List.of(new ActivityColumn(found.get(Role.WORKOUT), "workout"))
                 : List.of();
@@ -195,6 +212,21 @@ final class Headers {
                 // The old Diet sheet's macros come from the nutritionist step, which gives sugar apart
                 // from the other carbs.
                 found.containsKey(Role.SUGAR) ? Boolean.TRUE : null));
+    }
+
+    private static Optional<MeasurementColumn> thigh(String header, String typeKey) {
+        return Optional.ofNullable(header).map(h -> new MeasurementColumn(h, typeKey, unit(h)));
+    }
+
+    /**
+     * The measurement type a plain thigh column comes in as (FR-BACK-06). A sheet that works out
+     * visceral fat takes the thigh just below the buttock crease, the site that equation uses, so
+     * it's upper thigh; otherwise it's mid-thigh, as "thigh" means elsewhere. Either way the mapping
+     * shows it, and the person can choose the other.
+     */
+    static String thighType(List<String> headers) {
+        boolean visceral = headers.stream().anyMatch(h -> key(h).contains("visceral"));
+        return visceral ? "upper_thigh" : "thigh";
     }
 
     /**

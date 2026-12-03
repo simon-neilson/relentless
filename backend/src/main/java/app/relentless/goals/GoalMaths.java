@@ -259,37 +259,52 @@ final class GoalMaths {
         if (startEntry == null || nowEntry == null || nowEntry.getKey().isBefore(startEntry.getKey())) {
             return none(startDay, due);
         }
+        return line(spec, days, date, startDay, startEntry.getValue());
+    }
+
+    /**
+     * A by-date goal judged against a straight line from {@code lineStart} on {@code lineFrom} to
+     * the target on the due date. A goal's own line starts from its starting point; a stretch
+     * between milestones starts from the milestone before (FR-GOAL-19). It isn't judged behind
+     * until a week after the goal itself started.
+     */
+    static Judgement line(Spec spec, Days days, LocalDate date, LocalDate lineFrom, double lineStart) {
+        LocalDate due = spec.due();
+        Map.Entry<LocalDate, Double> nowEntry = days.values().floorEntry(date);
+        if (nowEntry == null) {
+            return none(lineFrom, due);
+        }
         if (level(spec) && !days.readIn(date.minusDays(6), date)) {
             // No weigh-in in the last 7 days: the trend is only a guess, so it isn't judged.
-            return none(startDay, due);
+            return none(lineFrom, due);
         }
-        double start = startEntry.getValue();
+        double start = lineStart;
         double now = nowEntry.getValue();
         double t = spec.target();
         boolean down = t < start;
         double journey = Math.abs(start - t);
         double progress = journey == 0 ? 1 : clamp((down ? start - now : now - start) / journey);
-        long total = Math.max(1, ChronoUnit.DAYS.between(startDay, due));
-        long gone = ChronoUnit.DAYS.between(startDay, date);
+        long total = Math.max(1, ChronoUnit.DAYS.between(lineFrom, due));
+        long gone = Math.max(0, ChronoUnit.DAYS.between(lineFrom, date));
         double expected = start + (t - start) * Math.min(1, (double) gone / total);
         long left = ChronoUnit.DAYS.between(date, due);
         Double needed = left > 0 ? (t - now) / (left / 7.0) : null;
         boolean reached = down ? now <= t : now >= t;
         if (reached) {
-            return new Judgement(now, GoalStatus.DONE, 0, 1, startDay, due, expected, start, needed);
+            return new Judgement(now, GoalStatus.DONE, 0, 1, lineFrom, due, expected, start, needed);
         }
         if (date.isAfter(due)) {
-            return new Judgement(now, GoalStatus.OFF_TRACK, 1, progress, startDay, due, t, start, null);
+            return new Judgement(now, GoalStatus.OFF_TRACK, 1, progress, lineFrom, due, t, start, null);
         }
         boolean ahead = down ? now <= expected + 1e-9 : now >= expected - 1e-9;
         if (ahead) {
-            return new Judgement(now, GoalStatus.ON_TRACK, 0, progress, startDay, due, expected, start, needed);
+            return new Judgement(now, GoalStatus.ON_TRACK, 0, progress, lineFrom, due, expected, start, needed);
         }
-        if (gone < SETTLING_DAYS) {
-            return new Judgement(now, GoalStatus.TOO_EARLY, 0, progress, startDay, due, expected, start, needed);
+        if (ChronoUnit.DAYS.between(spec.startedOn(), date) < SETTLING_DAYS) {
+            return new Judgement(now, GoalStatus.TOO_EARLY, 0, progress, lineFrom, due, expected, start, needed);
         }
         double severity = journey == 0 ? 1 : clamp(Math.abs(now - expected) / journey * 4);
-        return new Judgement(now, offOrBehind(severity), severity, progress, startDay, due, expected, start, needed);
+        return new Judgement(now, offOrBehind(severity), severity, progress, lineFrom, due, expected, start, needed);
     }
 
     private static Judgement ongoing(Spec spec, Days days, LocalDate date) {
@@ -354,7 +369,7 @@ final class GoalMaths {
     }
 
     /** A level, such as weight or resting heart rate, rather than a figure that adds up or a tick. */
-    private static boolean level(Spec spec) {
+    static boolean level(Spec spec) {
         return !spec.additive() && !spec.counted();
     }
 

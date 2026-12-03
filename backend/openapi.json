@@ -320,6 +320,44 @@
         ],
         "type": "object"
       },
+      "AddKeyCopyRequest": {
+        "description": "A device's or a passkey's copy to add",
+        "properties": {
+          "credentialId": {
+            "description": "A passkey's credential id",
+            "maxLength": 1024,
+            "minLength": 0,
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "kind": {
+            "enum": [
+              "DEVICE",
+              "PASSKEY"
+            ],
+            "type": "string"
+          },
+          "label": {
+            "maxLength": 100,
+            "minLength": 0,
+            "type": "string"
+          },
+          "secret": {
+            "description": "The copy's secret, base64url: a device's random 32 bytes or the passkey's PRF output",
+            "maxLength": 200,
+            "minLength": 0,
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "label",
+          "secret"
+        ],
+        "type": "object"
+      },
       "AddMuscleRequest": {
         "properties": {
           "groupId": {
@@ -7354,6 +7392,101 @@
         },
         "type": "object"
       },
+      "GoalMilestone": {
+        "properties": {
+          "daysEarly": {
+            "format": "int32",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "due": {
+            "format": "date",
+            "type": "string"
+          },
+          "last": {
+            "type": "boolean"
+          },
+          "number": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "reachedOn": {
+            "format": "date",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "state": {
+            "enum": [
+              "REACHED",
+              "PASSED",
+              "NEXT",
+              "AHEAD"
+            ],
+            "type": "string"
+          },
+          "value": {
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "type": "object"
+      },
+      "GoalMilestones": {
+        "properties": {
+          "count": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/GoalMilestone"
+            },
+            "type": "array"
+          },
+          "next": {
+            "format": "int32",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "nextNeededPerWeek": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "nextProgress": {
+            "format": "double",
+            "type": "number"
+          },
+          "plannedFrom": {
+            "format": "double",
+            "type": "number"
+          },
+          "plannedOn": {
+            "format": "date",
+            "type": "string"
+          },
+          "reached": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "toGo": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
       "GoalPlace": {
         "properties": {
           "id": {
@@ -7379,6 +7512,9 @@
               "ONGOING"
             ],
             "type": "string"
+          },
+          "canBreakDown": {
+            "type": "boolean"
           },
           "comparator": {
             "enum": [
@@ -7441,6 +7577,10 @@
               "string",
               "null"
             ]
+          },
+          "milestones": {
+            "$ref": "#/components/schemas/GoalMilestones",
+            "type": "null"
           },
           "name": {
             "type": "string"
@@ -9008,6 +9148,67 @@
         "type": "object"
       },
       "JsonNode": {},
+      "KeyCopyView": {
+        "description": "One copy of the account's key (FR-KEY-03)",
+        "properties": {
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "KMS",
+              "DEVICE",
+              "PASSKEY",
+              "RECOVERY"
+            ],
+            "type": "string"
+          },
+          "label": {
+            "description": "The device's or passkey's name",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "lastUsedAt": {
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "KeyStatusResponse": {
+        "description": "The account's key: its custody and copies",
+        "properties": {
+          "copies": {
+            "items": {
+              "$ref": "#/components/schemas/KeyCopyView"
+            },
+            "type": "array"
+          },
+          "custody": {
+            "description": "Who can unlock the account's data (FR-KEY-02)",
+            "enum": [
+              "STANDARD",
+              "PRIVATE"
+            ],
+            "type": "string"
+          },
+          "privateOffered": {
+            "description": "Whether Private can be chosen yet (FR-KEY-14)",
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
       "LastSet": {
         "properties": {
           "count": {
@@ -9973,6 +10174,138 @@
           },
           "window": {
             "$ref": "#/components/schemas/WindowView"
+          }
+        },
+        "type": "object"
+      },
+      "MilestoneInput": {
+        "properties": {
+          "due": {
+            "format": "date",
+            "type": "string"
+          },
+          "value": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "due",
+          "value"
+        ],
+        "type": "object"
+      },
+      "MilestonePace": {
+        "properties": {
+          "due": {
+            "format": "date",
+            "type": "string"
+          },
+          "own": {
+            "type": "boolean"
+          },
+          "perWeek": {
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "type": "object"
+      },
+      "MilestonePlan": {
+        "properties": {
+          "due": {
+            "format": "date",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "everyWeeks": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "milestones": {
+            "items": {
+              "$ref": "#/components/schemas/MilestoneInput"
+            },
+            "type": "array"
+          },
+          "paces": {
+            "items": {
+              "$ref": "#/components/schemas/MilestonePace"
+            },
+            "type": "array"
+          },
+          "problem": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "start": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "startedOn": {
+            "format": "date",
+            "type": "string"
+          },
+          "unit": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "MilestonePlanRequest": {
+        "properties": {
+          "comparator": {
+            "enum": [
+              "AT_LEAST",
+              "AT_MOST",
+              "EQUAL",
+              "BETWEEN",
+              null
+            ],
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "due": {
+            "format": "date",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "everyWeeks": {
+            "format": "int32",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "goalId": {
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "metric": {
+            "pattern": "^[a-z][a-z0-9_.]{0,59}$",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "target": {
+            "type": [
+              "number",
+              "null"
+            ]
           }
         },
         "type": "object"
@@ -11375,6 +11708,16 @@
         },
         "type": "object"
       },
+      "RecoveryCodeResponse": {
+        "description": "A new recovery code, shown once",
+        "properties": {
+          "code": {
+            "description": "32 letters and digits in groups of 4. Its secret is the letters and digits alone, upper case",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "RefineBlockRequest": {
         "properties": {
           "text": {
@@ -11605,6 +11948,29 @@
           "name",
           "sessions",
           "weeks"
+        ],
+        "type": "object"
+      },
+      "SaveMilestonesRequest": {
+        "properties": {
+          "due": {
+            "format": "date",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "milestones": {
+            "items": {
+              "$ref": "#/components/schemas/MilestoneInput"
+            },
+            "maxItems": 11,
+            "minItems": 0,
+            "type": "array"
+          }
+        },
+        "required": [
+          "milestones"
         ],
         "type": "object"
       },
@@ -20943,6 +21309,38 @@
         ]
       }
     },
+    "/api/v1/goals/milestones/plan": {
+      "post": {
+        "description": "For a saved goal or a draft: one milestone about every few weeks on the straight line from today's figure to the target, worked out by code. An ongoing goal without a date gets paces to pick a date from instead (FR-GOAL-18).",
+        "operationId": "planMilestones",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MilestonePlanRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MilestonePlan"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "A plan of milestones for a long goal, not saved",
+        "tags": [
+          "Goals"
+        ]
+      }
+    },
     "/api/v1/goals/order": {
       "put": {
         "description": "The first listed comes first. Goals left out go after them (FR-GOAL-06).",
@@ -20963,6 +21361,73 @@
           }
         },
         "summary": "Set your goals' order, and which show on Today",
+        "tags": [
+          "Goals"
+        ]
+      }
+    },
+    "/api/v1/goals/{id}/milestones": {
+      "delete": {
+        "description": "The goal is judged on its whole line again (FR-GOAL-23).",
+        "operationId": "clearMilestones",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "summary": "Remove a goal's milestones",
+        "tags": [
+          "Goals"
+        ]
+      },
+      "put": {
+        "description": "Replaces the goal's milestones, as a new version of the goal. The goal's own target is always the last, so leave it out. Giving an ongoing goal a date makes it a goal by that date. Returns your goals as they now stand (FR-GOAL-18, FR-GOAL-23).",
+        "operationId": "saveMilestones",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveMilestonesRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GoalsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Save a goal's milestones",
         "tags": [
           "Goals"
         ]
@@ -22199,6 +22664,151 @@
         "summary": "Export all of your data as JSON",
         "tags": [
           "Privacy"
+        ]
+      }
+    },
+    "/api/v1/me/key": {
+      "get": {
+        "operationId": "getKey",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KeyStatusResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Your key's custody and copies",
+        "tags": [
+          "Your key"
+        ]
+      }
+    },
+    "/api/v1/me/key/copies": {
+      "post": {
+        "description": "A device's copy opens only for this session, and replaces any copy it had. In Private, the request must be unlocked (423 otherwise).",
+        "operationId": "addKeyCopy",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddKeyCopyRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KeyCopyView"
+                }
+              }
+            },
+            "description": "Created"
+          }
+        },
+        "summary": "Add this device's or a passkey's copy of your key",
+        "tags": [
+          "Your key"
+        ]
+      }
+    },
+    "/api/v1/me/key/copies/{id}": {
+      "delete": {
+        "description": "404 when there's no such copy; 409 for Relentless's own copy, or a Private account's last.",
+        "operationId": "removeKeyCopy",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "summary": "Remove a copy of your key",
+        "tags": [
+          "Your key"
+        ]
+      }
+    },
+    "/api/v1/me/key/private": {
+      "post": {
+        "description": "Erases Relentless's copy of your key. 409 without a recovery code and a device or passkey copy; 404 while Private isn't offered.",
+        "operationId": "goPrivate",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KeyStatusResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Go Private: only your devices, passkey and recovery code can unlock your data",
+        "tags": [
+          "Your key"
+        ]
+      }
+    },
+    "/api/v1/me/key/recovery-code": {
+      "post": {
+        "description": "Shown once. The old code stops working.",
+        "operationId": "newRecoveryCode",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecoveryCodeResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Make a new recovery code",
+        "tags": [
+          "Your key"
+        ]
+      }
+    },
+    "/api/v1/me/key/standard": {
+      "post": {
+        "description": "The request must be unlocked (423 otherwise).",
+        "operationId": "goStandard",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KeyStatusResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Go back to Standard: Relentless keeps a copy and can restore access",
+        "tags": [
+          "Your key"
         ]
       }
     },
@@ -25313,6 +25923,10 @@
     {
       "description": "AI spend by task, and the monthly budget (FR-SET-04, FR-AI-05)",
       "name": "Usage"
+    },
+    {
+      "description": "Who can unlock your data, and the copies of your key (FR-KEY-01 to FR-KEY-14)",
+      "name": "Your key"
     }
   ]
 }

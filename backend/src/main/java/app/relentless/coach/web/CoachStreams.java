@@ -5,6 +5,7 @@ import app.relentless.coach.CoachService;
 import app.relentless.coach.agent.AgentListener;
 import app.relentless.coach.agent.CoachAiException;
 import app.relentless.coach.output.CoachApi;
+import app.relentless.common.crypto.KeyUnlock;
 import java.io.IOException;
 import java.time.Duration;
 import java.util.Locale;
@@ -56,7 +57,7 @@ public class CoachStreams implements DisposableBean {
         UUID outputId = coach.start(userId, job);
         SseEmitter emitter = new SseEmitter(
                 tasks.get(job.task()).timeout().plus(STREAM_GRACE).toMillis());
-        runs.execute(() -> run(userId, outputId, job, emitter));
+        runs.execute(KeyUnlock.carry(() -> run(userId, outputId, job, emitter)));
         return emitter;
     }
 
