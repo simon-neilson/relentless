@@ -108,6 +108,20 @@ relentless:
     google:
       client-ids: ${GOOGLE_OAUTH_CLIENT_ID:}
       jwk-set-uri: https://www.googleapis.com/oauth2/v3/certs
+    # Sign in with Apple (FR-IOS-02). client-ids are what Apple ID tokens may be issued for: the
+    # iPhone app's bundle ID. APPLE_TEAM_ID and APPLE_SIWA_KEY_ID aren't secret; APPLE_SIWA_KEY is
+    # the Sign in with Apple private key (PEM), from Secret Manager. Without all three, Apple
+    # sign-in answers 503, because the server couldn't revoke Apple's tokens when an account is
+    # deleted, as Apple requires.
+    apple:
+      client-ids: ${APPLE_CLIENT_IDS:app.relentless}
+      issuer: https://appleid.apple.com
+      jwk-set-uri: https://appleid.apple.com/auth/keys
+      token-uri: https://appleid.apple.com/auth/token
+      revoke-uri: https://appleid.apple.com/auth/revoke
+      team-id: ${APPLE_TEAM_ID:}
+      key-id: ${APPLE_SIWA_KEY_ID:}
+      private-key: ${APPLE_SIWA_KEY:}
 
   # Temporary testing tool (feedback item O3): save your profile data set to a file and load it
   # into another account, at /api/v1/me/dataset. Set false, or DATASET_TOOL_ENABLED=false, to turn

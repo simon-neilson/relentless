@@ -26,6 +26,15 @@ public class AppUser extends AbstractEntity {
     /** The Google account's stable id (the ID token's {@code sub}), once linked. */
     private String googleSubject;
 
+    /** The Apple account's stable id (the ID token's {@code sub}), once linked (FR-IOS-02). */
+    private String appleSubject;
+
+    /**
+     * Apple's refresh token, sealed by the server's key ({@code ServerSealer}), kept only to revoke
+     * it when the account is deleted.
+     */
+    private byte[] appleRefreshToken;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private UserStatus status;
@@ -81,6 +90,32 @@ public class AppUser extends AbstractEntity {
 
     public String getGoogleSubject() {
         return googleSubject;
+    }
+
+    /** A new account that signs in with Apple (FR-IOS-02). */
+    public static AppUser withApple(
+            UUID id, String email, String appleSubject, String timezone, Units units, DayOfWeek weekStart) {
+        AppUser user = new AppUser(id, email, null, timezone, units, weekStart);
+        user.appleSubject = appleSubject;
+        return user;
+    }
+
+    public String getAppleSubject() {
+        return appleSubject;
+    }
+
+    /** Binds the account to an Apple account. Like Google, it ends the password. */
+    public void linkApple(String appleSubject) {
+        this.appleSubject = appleSubject;
+        this.passwordHash = null;
+    }
+
+    public byte[] getAppleRefreshToken() {
+        return appleRefreshToken == null ? null : appleRefreshToken.clone();
+    }
+
+    public void setAppleRefreshToken(byte[] sealed) {
+        this.appleRefreshToken = sealed == null ? null : sealed.clone();
     }
 
     /** Binds the account to a Google account, which from then on is the only way in. */

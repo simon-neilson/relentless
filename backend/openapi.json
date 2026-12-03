@@ -1153,6 +1153,77 @@
         ],
         "type": "object"
       },
+      "AppleLinkRequest": {
+        "properties": {
+          "authorizationCode": {
+            "maxLength": 1024,
+            "minLength": 0,
+            "type": "string"
+          },
+          "identityToken": {
+            "maxLength": 8192,
+            "minLength": 0,
+            "type": "string"
+          },
+          "nonce": {
+            "maxLength": 256,
+            "minLength": 0,
+            "type": "string"
+          }
+        },
+        "required": [
+          "identityToken",
+          "nonce"
+        ],
+        "type": "object"
+      },
+      "AppleLinkStatus": {
+        "properties": {
+          "linked": {
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "AppleSignInRequest": {
+        "properties": {
+          "authorizationCode": {
+            "maxLength": 1024,
+            "minLength": 0,
+            "type": "string"
+          },
+          "identityToken": {
+            "maxLength": 8192,
+            "minLength": 0,
+            "type": "string"
+          },
+          "inviteCode": {
+            "maxLength": 64,
+            "minLength": 0,
+            "type": "string"
+          },
+          "nonce": {
+            "maxLength": 256,
+            "minLength": 0,
+            "type": "string"
+          },
+          "preferredName": {
+            "maxLength": 50,
+            "minLength": 1,
+            "type": "string"
+          },
+          "timezone": {
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "identityToken",
+          "nonce",
+          "timezone"
+        ],
+        "type": "object"
+      },
       "ApplyRequest": {
         "properties": {
           "activate": {
@@ -4999,6 +5070,16 @@
       },
       "DeleteAccountRequest": {
         "properties": {
+          "appleIdentityToken": {
+            "maxLength": 8192,
+            "minLength": 0,
+            "type": "string"
+          },
+          "appleNonce": {
+            "maxLength": 256,
+            "minLength": 0,
+            "type": "string"
+          },
           "googleIdToken": {
             "maxLength": 4096,
             "minLength": 0,
@@ -16854,6 +16935,83 @@
         ]
       }
     },
+    "/api/v1/auth/apple": {
+      "post": {
+        "description": "Signs in the account linked to the Apple account (FR-IOS-02). An account with the same email that Apple has verified is linked on the way, unless the email is one of Apple's private relay addresses: that account links from Settings while signed in. An Apple account with no Relentless account needs an invite code to make one: without it the answer is 403. 503 when Sign in with Apple isn't set up, and the app hides the button.",
+        "operationId": "apple",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AppleSignInRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TokenResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [],
+        "summary": "Sign in with Apple",
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/api/v1/auth/apple/link": {
+      "get": {
+        "operationId": "appleLinkStatus",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppleLinkStatus"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Whether your account is linked to an Apple account",
+        "tags": [
+          "Auth"
+        ]
+      },
+      "post": {
+        "description": "Signs in with Apple from then on, beside Google. An Apple account linked to another Relentless account can't be linked (409). Ends the password of an account made before Google sign-in, as linking Google does. 503 when Sign in with Apple isn't set up.",
+        "operationId": "linkApple",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AppleLinkRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "summary": "Link your account to an Apple account",
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
     "/api/v1/auth/google": {
       "post": {
         "description": "Signs in the account linked to the Google account. An account made before Google sign-in, with the same email that Google has verified, is linked on the way. A Google account with no Relentless account needs an invite code to make one: without it the answer is 403, and the app asks for the code.",
@@ -22539,7 +22697,7 @@
     },
     "/api/v1/me": {
       "delete": {
-        "description": "Asks the user to sign in with Google again, and sends that fresh ID token. An account made before Google sign-in that isn't linked yet sends its password instead.",
+        "description": "Asks the user to sign in again with Google or Apple, whichever the account has, and sends that fresh ID token (with the nonce, for Apple). An account made before Google sign-in that isn't linked yet sends its password instead. An account with Apple linked has its Apple tokens revoked with Apple (FR-IOS-02).",
         "operationId": "delete",
         "requestBody": {
           "content": {
@@ -25892,7 +26050,7 @@
       "name": "Admin"
     },
     {
-      "description": "Sign in with Google, registration and sessions (FR-ACC-01, FR-ACC-02)",
+      "description": "Sign in with Google or Apple, registration and sessions (FR-ACC-01, FR-ACC-02, FR-IOS-02)",
       "name": "Auth"
     },
     {

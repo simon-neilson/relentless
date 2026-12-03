@@ -4,6 +4,9 @@ import 'dart:convert' as convert;
 
 import 'package:dio/dio.dart' show Dio, Options, ResponseType, CancelToken;
 
+import 'models/apple_link_request.dart' as models show AppleLinkRequest;
+import 'models/apple_link_status.dart' as models show AppleLinkStatus;
+import 'models/apple_sign_in_request.dart' as models show AppleSignInRequest;
 import 'models/google_link_request.dart' as models show GoogleLinkRequest;
 import 'models/google_link_status.dart' as models show GoogleLinkStatus;
 import 'models/google_sign_in_request.dart' as models show GoogleSignInRequest;
@@ -18,6 +21,116 @@ class AuthClient {
   AuthClient(this._transport);
 
   final Dio _transport;
+
+  /// Sign in with Apple
+  ///
+  /// Signs in the account linked to the Apple account (FR-IOS-02). An account with the same email that Apple has verified is linked on the way, unless the email is one of Apple's private relay addresses: that account links from Settings while signed in. An Apple account with no Relentless account needs an invite code to make one: without it the answer is 403. 503 when Sign in with Apple isn't set up, and the app hides the button.
+  Future<models.TokenResponse> postAuthApple({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "http://localhost", "description": "Generated server url"},
+      ],
+      "openapi.security": [],
+      "openapi.securitySchemes": {},
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required models.AppleSignInRequest body,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "POST",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "application/json",
+      headers: {
+        for (final entry
+            in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+      },
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/auth/apple",
+      options: _options,
+      data: convert.jsonEncode(body),
+      cancelToken: cancelToken,
+    );
+    return models.TokenResponse.fromJson(response.data as Map<String, Object?>);
+  }
+
+  /// Whether your account is linked to an Apple account
+  Future<models.AppleLinkStatus> getAuthAppleLink({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "http://localhost", "description": "Generated server url"},
+      ],
+      "openapi.security": [
+        {"bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "bearer": {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/auth/apple/link",
+      options: _options,
+      cancelToken: cancelToken,
+    );
+    return models.AppleLinkStatus.fromJson(
+      response.data as Map<String, Object?>,
+    );
+  }
+
+  /// Link your account to an Apple account
+  ///
+  /// Signs in with Apple from then on, beside Google. An Apple account linked to another Relentless account can't be linked (409). Ends the password of an account made before Google sign-in, as linking Google does. 503 when Sign in with Apple isn't set up.
+  Future<void> postAuthAppleLink({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "http://localhost", "description": "Generated server url"},
+      ],
+      "openapi.security": [
+        {"bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "bearer": {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required models.AppleLinkRequest body,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "POST",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "application/json",
+      headers: {
+        for (final entry
+            in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+      },
+      validateStatus: (status) => status != null && (status == 204),
+    );
+    await _transport.request<dynamic>(
+      "/api/v1/auth/apple/link",
+      options: _options,
+      data: convert.jsonEncode(body),
+      cancelToken: cancelToken,
+    );
+  }
 
   /// Sign in with Google
   ///

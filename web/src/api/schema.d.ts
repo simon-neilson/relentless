@@ -240,6 +240,47 @@ export interface paths {
         patch: operations["updateAiTask"];
         trace?: never;
     };
+    "/api/v1/auth/apple": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sign in with Apple
+         * @description Signs in the account linked to the Apple account (FR-IOS-02). An account with the same email that Apple has verified is linked on the way, unless the email is one of Apple's private relay addresses: that account links from Settings while signed in. An Apple account with no Relentless account needs an invite code to make one: without it the answer is 403. 503 when Sign in with Apple isn't set up, and the app hides the button.
+         */
+        post: operations["apple"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/apple/link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Whether your account is linked to an Apple account */
+        get: operations["appleLinkStatus"];
+        put?: never;
+        /**
+         * Link your account to an Apple account
+         * @description Signs in with Apple from then on, beside Google. An Apple account linked to another Relentless account can't be linked (409). Ends the password of an account made before Google sign-in, as linking Google does. 503 when Sign in with Apple isn't set up.
+         */
+        post: operations["linkApple"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/google": {
         parameters: {
             query?: never;
@@ -2700,7 +2741,7 @@ export interface paths {
         post?: never;
         /**
          * Delete your account and all its data
-         * @description Asks the user to sign in with Google again, and sends that fresh ID token. An account made before Google sign-in that isn't linked yet sends its password instead.
+         * @description Asks the user to sign in again with Google or Apple, whichever the account has, and sends that fresh ID token (with the nonce, for Apple). An account made before Google sign-in that isn't linked yet sends its password instead. An account with Apple linked has its Apple tokens revoked with Apple (FR-IOS-02).
          */
         delete: operations["delete"];
         options?: never;
@@ -4611,6 +4652,22 @@ export interface components {
             text?: string;
             yes?: boolean;
         };
+        AppleLinkRequest: {
+            authorizationCode?: string;
+            identityToken: string;
+            nonce: string;
+        };
+        AppleLinkStatus: {
+            linked?: boolean;
+        };
+        AppleSignInRequest: {
+            authorizationCode?: string;
+            identityToken: string;
+            inviteCode?: string;
+            nonce: string;
+            preferredName?: string;
+            timezone: string;
+        };
         ApplyRequest: {
             activate?: boolean;
             bodyMd: string;
@@ -5769,6 +5826,8 @@ export interface components {
             days?: components["schemas"]["DaySummary"][];
         };
         DeleteAccountRequest: {
+            appleIdentityToken?: string;
+            appleNonce?: string;
             googleIdToken?: string;
             password?: string;
         };
@@ -9283,6 +9342,72 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["AiTaskSettings"];
                 };
+            };
+        };
+    };
+    apple: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AppleSignInRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TokenResponse"];
+                };
+            };
+        };
+    };
+    appleLinkStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AppleLinkStatus"];
+                };
+            };
+        };
+    };
+    linkApple: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AppleLinkRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

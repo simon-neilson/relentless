@@ -12,6 +12,8 @@ public enum AuditAction {
     AUTH_REFRESH_TOKEN_REUSED,
     /** An account was linked to a Google account, which from then on is its only sign-in. */
     AUTH_GOOGLE_LINKED,
+    /** An account was linked to an Apple account (FR-IOS-02). */
+    AUTH_APPLE_LINKED,
     /** An admin command gave an account a new password, such as the after-deploy check account. */
     AUTH_PASSWORD_CHANGED,
     INVITE_CREATED,
