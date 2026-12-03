@@ -3616,7 +3616,8 @@
               "PRIVACY",
               "HEALTH_DATA",
               "AI_PROCESSING",
-              "BODY_PHOTOS"
+              "BODY_PHOTOS",
+              "OWN_AI"
             ],
             "type": "string"
           },
@@ -3661,7 +3662,8 @@
               "PRIVACY",
               "HEALTH_DATA",
               "AI_PROCESSING",
-              "BODY_PHOTOS"
+              "BODY_PHOTOS",
+              "OWN_AI"
             ],
             "type": "string"
           },
@@ -10392,6 +10394,283 @@
         },
         "type": "object"
       },
+      "OwnAiChecks": {
+        "properties": {
+          "everyday": {
+            "$ref": "#/components/schemas/OwnAiModelAbilities"
+          },
+          "quick": {
+            "$ref": "#/components/schemas/OwnAiModelAbilities"
+          },
+          "strongest": {
+            "$ref": "#/components/schemas/OwnAiModelAbilities"
+          }
+        },
+        "type": "object"
+      },
+      "OwnAiConnectRequest": {
+        "properties": {
+          "apiKey": {
+            "maxLength": 1000,
+            "minLength": 0,
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "baseUrl": {
+            "maxLength": 500,
+            "minLength": 0,
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "consentVersion": {
+            "exclusiveMinimum": 0,
+            "format": "int32",
+            "type": "integer"
+          },
+          "models": {
+            "$ref": "#/components/schemas/OwnAiModels"
+          },
+          "provider": {
+            "maxLength": 40,
+            "minLength": 0,
+            "type": "string"
+          },
+          "whenUnable": {
+            "enum": [
+              "RELENTLESS",
+              "OFF"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "consentVersion",
+          "models",
+          "provider",
+          "whenUnable"
+        ],
+        "type": "object"
+      },
+      "OwnAiConnection": {
+        "properties": {
+          "baseUrl": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "checkedAt": {
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "checks": {
+            "$ref": "#/components/schemas/OwnAiChecks",
+            "type": "null"
+          },
+          "keyLast4": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "lastFailure": {
+            "enum": [
+              "BAD_ADDRESS",
+              "KEY_REFUSED",
+              "NOT_ALLOWED",
+              "UNKNOWN_MODEL",
+              "RATE_LIMITED",
+              "TIMEOUT",
+              "UNAVAILABLE",
+              "REJECTED",
+              "BAD_ANSWER",
+              "CANT_DO",
+              null
+            ],
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "lastFailureAt": {
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "lastOkAt": {
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "models": {
+            "$ref": "#/components/schemas/OwnAiModels"
+          },
+          "provider": {
+            "type": "string"
+          },
+          "providerLabel": {
+            "type": "string"
+          },
+          "whenUnable": {
+            "enum": [
+              "RELENTLESS",
+              "OFF"
+            ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "OwnAiModelAbilities": {
+        "properties": {
+          "answers": {
+            "type": "boolean"
+          },
+          "images": {
+            "type": "boolean"
+          },
+          "model": {
+            "type": "string"
+          },
+          "structured": {
+            "type": "boolean"
+          },
+          "tools": {
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "OwnAiModelList": {
+        "properties": {
+          "models": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "OwnAiModels": {
+        "properties": {
+          "everyday": {
+            "maxLength": 200,
+            "minLength": 0,
+            "type": "string"
+          },
+          "quick": {
+            "maxLength": 200,
+            "minLength": 0,
+            "type": "string"
+          },
+          "strongest": {
+            "maxLength": 200,
+            "minLength": 0,
+            "type": "string"
+          }
+        },
+        "required": [
+          "everyday",
+          "quick",
+          "strongest"
+        ],
+        "type": "object"
+      },
+      "OwnAiModelsRequest": {
+        "properties": {
+          "apiKey": {
+            "maxLength": 1000,
+            "minLength": 0,
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "baseUrl": {
+            "maxLength": 500,
+            "minLength": 0,
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "provider": {
+            "maxLength": 40,
+            "minLength": 0,
+            "type": "string"
+          }
+        },
+        "required": [
+          "provider"
+        ],
+        "type": "object"
+      },
+      "OwnAiProvider": {
+        "properties": {
+          "documents": {
+            "type": "boolean"
+          },
+          "family": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "keyRequired": {
+            "type": "boolean"
+          },
+          "keyUrl": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "label": {
+            "type": "string"
+          },
+          "needsAddress": {
+            "type": "boolean"
+          },
+          "suggested": {
+            "$ref": "#/components/schemas/OwnAiModels"
+          }
+        },
+        "type": "object"
+      },
+      "OwnAiStatus": {
+        "properties": {
+          "connection": {
+            "$ref": "#/components/schemas/OwnAiConnection",
+            "type": "null"
+          },
+          "consentVersion": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "providers": {
+            "items": {
+              "$ref": "#/components/schemas/OwnAiProvider"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
       "Pace": {
         "properties": {
           "last": {
@@ -11580,9 +11859,24 @@
               "NUTRITIONIST",
               "LOG_ASSISTANT",
               "AI_BUDGET",
-              "DEVICE_SYNC"
+              "DEVICE_SYNC",
+              "OWN_AI"
             ],
             "type": "string"
+          },
+          "lastFailureAt": {
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "lastOkAt": {
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "lastSyncedAt": {
             "format": "date-time",
@@ -15938,6 +16232,124 @@
         "summary": "The models tasks can use, with their prices",
         "tags": [
           "AI settings"
+        ]
+      }
+    },
+    "/api/v1/ai/own": {
+      "delete": {
+        "description": "Erases the key at once and withdraws the OWN_AI consent. 404 while the feature is off.",
+        "operationId": "disconnectOwnAi",
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "summary": "Disconnect your own AI",
+        "tags": [
+          "Own AI"
+        ]
+      },
+      "get": {
+        "operationId": "getOwnAi",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnAiStatus"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Whether your own AI can be connected here, the providers, and your connection",
+        "tags": [
+          "Own AI"
+        ]
+      },
+      "put": {
+        "description": "Checks each model first (FR-OWN-03), then grants the OWN_AI consent for the provider named and saves. The key is stored encrypted and never returned; leave it out to keep the saved one. 422 with a reason when the provider refuses the key or a model; 404 while the feature is off.",
+        "operationId": "connectOwnAi",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OwnAiConnectRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnAiConnection"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Connect your own AI, or change it",
+        "tags": [
+          "Own AI"
+        ]
+      }
+    },
+    "/api/v1/ai/own/check": {
+      "post": {
+        "description": "422 with a reason when the provider refuses the key or can't be reached.",
+        "operationId": "recheckOwnAi",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnAiConnection"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Check again what your own AI's models can do",
+        "tags": [
+          "Own AI"
+        ]
+      }
+    },
+    "/api/v1/ai/own/models": {
+      "post": {
+        "description": "Leave the key out to use the saved one. 422 with a reason when the provider refuses it.",
+        "operationId": "listOwnAiModels",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OwnAiModelsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnAiModelList"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "The models a provider lists for a key",
+        "tags": [
+          "Own AI"
         ]
       }
     },
@@ -24849,6 +25261,10 @@
     {
       "description": "Replace, top up or exclude device values (FR-HIST-04)",
       "name": "Overrides"
+    },
+    {
+      "description": "A person's own AI provider and key (SPEC §4.24)",
+      "name": "Own AI"
     },
     {
       "description": "Data export and account deletion (FR-DATA-01, FR-DATA-03)",

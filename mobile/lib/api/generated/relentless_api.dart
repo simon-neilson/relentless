@@ -27,6 +27,7 @@ import 'exports.dart'
         MeClient,
         MeasurementTypesClient,
         OverridesClient,
+        OwnAiClient,
         PrivacyClient,
         ProfileDataSetClient,
         ProgressClient,
@@ -94,6 +95,7 @@ final class RelentlessApi {
   late final clients.OverridesClient overrides = clients.OverridesClient(
     _client,
   );
+  late final clients.OwnAiClient ownAi = clients.OwnAiClient(_client);
   late final clients.PrivacyClient privacy = clients.PrivacyClient(_client);
   late final clients.ProfileDataSetClient profileDataSet =
       clients.ProfileDataSetClient(_client);

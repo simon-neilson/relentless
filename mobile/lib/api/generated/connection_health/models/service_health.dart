@@ -7,6 +7,8 @@ import 'service_health_state.dart';
 class ServiceHealth {
   const ServiceHealth({
     this.key,
+    this.lastFailureAt,
+    this.lastOkAt,
     this.lastSyncedAt,
     this.latencyMs,
     this.model,
@@ -20,6 +22,16 @@ class ServiceHealth {
   factory ServiceHealth.fromJson(Map<String, Object?> json) => ServiceHealth(
     key: json.containsKey("key")
         ? ServiceHealthKey.fromJson(json["key"])
+        : null,
+    lastFailureAt: json.containsKey("lastFailureAt")
+        ? json["lastFailureAt"] == null
+              ? null
+              : DateTime.parse(json["lastFailureAt"] as String).toUtc()
+        : null,
+    lastOkAt: json.containsKey("lastOkAt")
+        ? json["lastOkAt"] == null
+              ? null
+              : DateTime.parse(json["lastOkAt"] as String).toUtc()
         : null,
     lastSyncedAt: json.containsKey("lastSyncedAt")
         ? json["lastSyncedAt"] == null
@@ -48,6 +60,10 @@ class ServiceHealth {
 
   final ServiceHealthKey? key;
 
+  final DateTime? lastFailureAt;
+
+  final DateTime? lastOkAt;
+
   final DateTime? lastSyncedAt;
 
   final int? latencyMs;
@@ -64,6 +80,8 @@ class ServiceHealth {
 
   static const _knownKeys = <String>{
     "key",
+    "lastFailureAt",
+    "lastOkAt",
     "lastSyncedAt",
     "latencyMs",
     "model",
@@ -79,6 +97,10 @@ class ServiceHealth {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     if (this.key != null) "key": this.key?.toJson(),
+    if (this.lastFailureAt != null)
+      "lastFailureAt": this.lastFailureAt?.toUtc().toIso8601String(),
+    if (this.lastOkAt != null)
+      "lastOkAt": this.lastOkAt?.toUtc().toIso8601String(),
     if (this.lastSyncedAt != null)
       "lastSyncedAt": this.lastSyncedAt?.toUtc().toIso8601String(),
     if (this.latencyMs != null) "latencyMs": this.latencyMs,
