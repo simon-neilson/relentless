@@ -70,7 +70,12 @@ class UserIsolationIntegrationTest extends IntegrationTest {
             Map.entry("POST /api/v1/auth/logout", "takes a refresh token in its body"),
             Map.entry("POST /api/v1/auth/web/google", "signs in on the web"),
             Map.entry("POST /api/v1/auth/web/refresh", "takes the refresh cookie"),
-            Map.entry("POST /api/v1/auth/web/logout", "takes the refresh cookie"));
+            Map.entry("POST /api/v1/auth/web/logout", "takes the refresh cookie"),
+            Map.entry("GET /api/v1/auth/providers", "says which sign-in buttons to show"),
+            Map.entry("GET /api/v1/auth/browser/{provider}/start", "sends the browser to sign in"),
+            Map.entry("POST /api/v1/auth/browser/{provider}/callback", "the provider posts back"),
+            Map.entry("POST /api/v1/auth/browser/sign-in", "signs in with a browser ticket"),
+            Map.entry("POST /api/v1/auth/web/browser", "signs in on the web with a browser ticket"));
 
     /**
      * Operations the other user doesn't call: signing in and out is per account, not per record, and
@@ -85,6 +90,11 @@ class UserIsolationIntegrationTest extends IntegrationTest {
             "POST /api/v1/auth/web/google",
             "POST /api/v1/auth/web/refresh",
             "POST /api/v1/auth/web/logout",
+            "GET /api/v1/auth/providers",
+            "GET /api/v1/auth/browser/{provider}/start",
+            "POST /api/v1/auth/browser/{provider}/callback",
+            "POST /api/v1/auth/browser/sign-in",
+            "POST /api/v1/auth/web/browser",
             "GET /api/v1/auth/google/link",
             "POST /api/v1/auth/google/link",
             "GET /api/v1/auth/apple/link",
