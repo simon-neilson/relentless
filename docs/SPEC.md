@@ -1445,6 +1445,52 @@ The owner runs Relentless for other people as well, and pays for everyone's AI (
 - **FR-ADM-12** (Must) **Covered by the isolation tests.** The cross-user isolation sweep (§5.7, TEST-STRATEGY.md) includes every admin route: refused to anonymous callers and to signed-in people without the role, and allowed for an admin. A contract test checks that every admin answer holds only the fields the console is allowed (FR-ADM-02), so a new field has to be added to that list on purpose.
 - **FR-ADM-13** (Later) Changes from the console, such as raising a person's budget, pausing their AI or minting an invite, each audited, and a weekly email of the overview to the owner.
 
+### 4.23 Your own AI
+
+Relentless's AI runs on Claude, paid for by the operator under each person's monthly budget (§6.8, FR-SET-04). Some people would rather use an AI account of their own: one they already pay for, a provider they prefer, or a model they run themselves so their data goes nowhere else. **Your own AI** lets a person connect their own provider and key, and Relentless then runs their AI tasks on it instead (D51, ADR 0010). Pricing for this (the "Connect" tier) is parked: nothing here charges or checks a plan.
+
+- **FR-OWN-01** (Must) **Providers.** A person can connect one of:
+  - **Anthropic** (Claude), **OpenAI** (GPT), **xAI** (Grok) and **Google** (Gemini), each with an API key from their own account with that provider
+  - **Self-hosted or other**: any server that speaks the OpenAI Chat Completions API, such as Ollama, vLLM, LM Studio or a hosted open-weight service, given by its address and an optional key.
+  Providers are data, in a versioned config file like the model catalogue (FR-AI-04): each names its label, its wire format (Anthropic Messages, OpenAI Responses or OpenAI Chat Completions), its address, how it takes effort, which schema keywords its tools accept, where to get a key, and the models it suggests. A new provider that speaks one of the three formats is a config change, not a code change.
+- **FR-OWN-02** (Must) **Three models, not nineteen.** A connection names three models from the provider, one for each tier the app's tasks use (§6.2): **Quick** for the tasks set to Haiku 5.5, **Everyday** for Sonnet 5.5, and **Strongest** for Opus 5.5, including escalation. Each task runs on its tier's model, with its own effort, output length and timeout (FR-AI-01). The provider's suggestions fill all three, and the person can pick others from the provider's model list where it has one, or type a model's name. One model may fill all three, as a self-hosted server often does.
+- **FR-OWN-03** (Must) **Checked before it's used.** **Test and connect** sends each of the three models a few tiny requests on the person's key: a short answer, a call to a harmless test tool, an answer held to a JSON schema, and a small image. It shows, in words, what each model can do:
+  - **Answers** (it replied), **Uses your data** (it called the tool correctly), **Reads photos** (it described the image) and **Structured answers** (the JSON held).
+  - A model that can't answer, or a key that's refused, can't be saved, and the reason is given in plain words ("OpenAI refused this key", "The server didn't answer in 20 seconds").
+  - The check is saved with the connection, run again whenever a model changes, and can be run again from the screen. It costs the person a fraction of a cent on their own account.
+- **FR-OWN-04** (Must) **What runs where.** Each request is checked for what it needs before it's sent: tools need **Uses your data** (the coach, the assistant, Ask, the interviews and the block draft all use tools), images need **Reads photos** (the photo and body photo tasks), and a PDF needs a provider that reads documents (Anthropic, OpenAI and Google). A request its tier model can handle runs on the person's AI. A model without **Structured answers** still gets the schema, in the instructions, and the answer is validated as it always is. For the rest, the person chooses, on the connection, between:
+  - **Use Relentless's AI for these** (the default): those tasks run on Claude as before, under the person's monthly budget (FR-SET-04), and the screen lists them.
+  - **Turn them off**: those features say plainly that the connected AI can't do them, with a link to this screen, and nothing goes to Anthropic.
+  The screen always lists which features run where. Nothing moves between the two silently.
+- **FR-OWN-05** (Must) **Failures are the person's provider's, said plainly.** When the person's AI fails (a refused key, no credit, a rate limit, a timeout, a server that's down), the request fails with the provider named and what to do ("Your xAI key was refused. Check it in Your own AI."). It is never retried on Relentless's AI, so a failure never sends data elsewhere or costs the operator. Rate-limit and server errors are retried with backoff first, as for Claude (§6.6). Connection health (FR-SET-05) shows the connection as its own row: its provider, its last successful call and its last failure.
+- **FR-OWN-06** (Must) **Keys are secrets.**
+  - A key is encrypted with the person's own data key (envelope encryption under Cloud KMS, §9.3), the same way as the sensitive health class, so the database or a backup can't read it alone. No new secret is added to Secret Manager.
+  - A key is write-only. Once saved, no screen or API returns it: they show the provider and the key's last four characters. Replacing a key means pasting a new one.
+  - A key never appears in a log, an error message, an audit record, a usage record, the data export (which says only that a key ending in those four characters was connected) or anything sent to an AI.
+  - **Disconnect** erases the key at once, not after a delay. Deleting the account erases it with everything else.
+  - Keys are decrypted only on the server, in memory, for the call that needs them.
+- **FR-OWN-07** (Must) **Self-hosted addresses are safe to call.** Relentless calls the address from its own server, so the address can't be used to reach anything private:
+  - only `https`, with a valid certificate
+  - the host must resolve to public addresses only: never loopback, private, link-local (including the cloud metadata address), carrier-grade NAT, multicast or unique-local IPv6. It's checked at every call, and the call goes to the address that was checked, so a name can't be re-pointed in between.
+  - no redirects are followed, answers are capped in size (4 MB) and time (the task's timeout), and only the path the format needs is called under the given address.
+  - A model on the person's own computer is reached through an HTTPS tunnel they set up (for example Cloudflare Tunnel or Tailscale Funnel); the screen says so.
+- **FR-OWN-08** (Must) **Consent.** Connecting asks for the `own_ai` consent, naming the provider: the person's context, logs and what tools return will be sent to that provider under the person's own account and terms, Relentless doesn't control what the provider keeps, and anything it can't do may still go to Anthropic if they chose that (FR-OWN-04). Changing provider asks again; disconnecting withdraws it. Relentless asks providers not to keep requests where the format allows it (OpenAI and xAI's Responses `store: false`).
+- **FR-OWN-09** (Must) **Usage and budget.**
+  - Calls on the person's AI go in the usage ledger like any other (§6.8), with their tokens and latency, marked **own AI** with the provider and model, at A$0 to Relentless: they never count toward the monthly budget and never pause AI (FR-SET-04).
+  - The usage screen (FR-AI-05) shows them apart, by provider and model, in tokens. It doesn't guess their cost, since prices are the provider's.
+  - The admin console (§4.22) counts own-AI calls and tokens by provider, apart from Relentless's cost, and shows which people have a connection. Never the key, the address or a model's name for self-hosted connections.
+- **FR-OWN-10** (Must) **The same coach.** The prompts, tools, context scopes, citation checks, red flags and safety rules (§6.3–§6.7) are the same whatever runs them. Each request is translated from the app's own form (§6.3) to the provider's format and its answer back, so the agent loop, the conversation store and every caller stay as they are:
+  - tool schemas are adapted to what each provider accepts, and a tool call the model gets wrong is answered with the validation error, as for Claude
+  - a conversation carries on when the person connects, switches or disconnects, but what one AI kept to itself (its thinking, signed or encrypted reasoning) goes back only to the provider that wrote it, and is dropped for any other
+  - effort is passed where the provider takes it (low, medium, high), and dropped where it doesn't
+  - Anthropic-only features (prompt caching breakpoints, the server-side refusal fallback) are used only on Anthropic; the others' own caching applies by itself
+  - a refusal or an answer that fails validation escalates to the Strongest model, as FR-AI-03 does.
+- **FR-OWN-11** (Must) **Where it lives.** Settings → **AI** → **Your own AI**, on the phone and the web. It shows which AI runs the coach now (Relentless's or the person's, with the provider), and leads through: choose a provider, paste the key (or the address and optional key), check the three models, see what runs where, consent, done. **Disconnect** is one tap with a confirm. The server switch `ownAi.enabled` (configuration) hides it everywhere until it's ready (§11).
+- **FR-OWN-12** (Should) Answers from the person's AI stream as they're written, as Claude's do (§6.6).
+- **FR-OWN-13** (Later) A model per task rather than per tier, prices entered for the person's models so the usage screen can show cost, a native Gemini format if the OpenAI compatibility layer falls short, and the eval runner (§6.9) run against a connection so a person can compare their AI with Relentless's.
+
+---
+
 ## 5. Calculation engine
 
 All engine code is deterministic Java with unit tests. Parameters come from settings (Appendix B). Every result also reports:
@@ -1634,7 +1680,7 @@ The UI and Claude's tools share one API that takes parameters, so context, not c
 
 ### 6.1 Approach
 
-- All AI is Claude via the Anthropic API. It's called only from the backend, using the official Anthropic Java SDK.
+- AI is Claude via the Anthropic API, unless a person connects their own AI (§4.23, D51). It's called only from the backend, using the official Anthropic Java SDK; a person's own AI is reached by translating the same requests to its provider's format, also only from the backend.
 - **The agent loop runs in Spring** (the Messages API with tool use), not in Anthropic's Managed Agents service (D4), for three reasons:
   - every tool lives inside the app
   - health data stays in our database
@@ -1783,6 +1829,7 @@ Every tool has a strict JSON schema. Opus 5.5 can't be forced to call a particul
 ### 6.8 Cost controls
 
 - Every call's usage is written to a usage ledger with an estimated A$ cost: input, output, cache reads and writes, and model.
+- Calls on a person's own AI (§4.23) are recorded but cost the operator nothing, and never count toward the budget (FR-OWN-09).
 - Each user has a monthly budget (FR-SET-04). The operator's ceiling caps it, whatever the user sets, because the operator pays for everyone's AI (A$150 by default, in configuration).
 - Prompts are cached as described in §6.3.
 - The library and estimate cache (FR-FOOD-09, FR-ACT-04) let Claude reuse known numbers for repeat foods and activities, which keeps calls short. Taps on library items skip AI entirely. Because eating and training are habitual, this covers a large share of everyday logs.
@@ -2040,7 +2087,8 @@ Every user-owned table has `user_id`, `created_at` and `updated_at`. Tables with
 | `app_user` | id, member_no (the admin console's label, FR-ADM-03), email, google_subject, apple_subject, apple_refresh_token (encrypted, only to revoke it at deletion), password_hash (only until linked), status, timezone, units, week_start, dob, sex, height_cm, preferred_name |
 | `invite` | code_hash, created_by, expires_at, used_by |
 | `refresh_token` | user_id, token_hash, family_id, expires_at, revoked_at, client (android / ios / web), client_label (e.g. "Chrome on macOS"), last_used_at (FR-WEB-04) |
-| `consent` | user_id, kind (terms / privacy / health_data / ai_processing / body_photos), version, granted_at, withdrawn_at |
+| `consent` | user_id, kind (terms / privacy / health_data / ai_processing / body_photos / own_ai), version, granted_at, withdrawn_at |
+| `own_ai_connection` | user_id (one per user), provider, base_url (self-hosted only), api_key (encrypted, write-only), key_last4, quick_model, everyday_model, strongest_model, when_unable (relentless / off), checks (jsonb: each model's abilities and when checked), last_ok_at, last_failure (code and time only) (§4.23) |
 | `context_section` | id, user_id, type, title, body_md (encrypted for sensitive types), valid_from, valid_to, task_scope[], status, version |
 | `context_section_version` | section_id, version, body_md, changed_by (user / coach-approved), changed_at |
 | `coverage_template` | id, owner (system / user), section_type, items (jsonb) |
@@ -2233,7 +2281,8 @@ The budget setup has no always-on scheduler.
   - tokens in secure storage (Android Keystore; on iPhone the Keychain, this device only, FR-IOS-09)
   - optional screenshot blocking on sensitive screens
   - nothing sensitive on the lock screen
-- **Minimal data to Claude:** only in-scope context and what tools return. No email or IDs.
+- **Minimal data to Claude:** only in-scope context and what tools return. No email or IDs. The same holds for a person's own AI (§4.23).
+- **A person's own AI key** (FR-OWN-06): encrypted with their data key, write-only, never logged, exported or sent anywhere but its provider, and erased at once on disconnect. **Self-hosted addresses** (FR-OWN-07): `https` only, public addresses only, checked and pinned at every call, no redirects.
 - **In the browser (§4.19):**
   - the refresh token in an `HttpOnly`, `Secure`, `SameSite=Strict` cookie scoped to `/api/v1/auth/web`; the access token in memory only
   - the web auth endpoints need the `X-Relentless-Client` header, so a cross-site form can't use the cookie
@@ -2248,6 +2297,7 @@ The budget setup has no always-on scheduler.
 - The Terms and the Privacy notice are versioned.
 - There are separate consents for storing health data and for AI processing by Anthropic, including the cross-border transfer.
 - Body photos have their own consent, `body_photos`, asked before the first one (FR-PHOTO-01). Withdrawing it erases every stored body photo.
+- Connecting your own AI has its own consent, `own_ai`, naming the provider, asked again when the provider changes (FR-OWN-08). Disconnecting withdraws it.
 - Every consent change is recorded with a timestamp and version. Material changes require consent again.
 
 ### 9.5 Retention
@@ -2293,7 +2343,10 @@ A documented plan in `docs/security/`:
 | Prompt injection via uploads | Uploads marked as data; tools limited to the user's own data |
 | Runaway cost | Budgets and rate limits |
 | Leaked secrets | Secret scanning; Workload Identity Federation instead of keys |
-| Vendor exposure | Data minimisation; Anthropic's commercial terms |
+| Vendor exposure | Data minimisation; Anthropic's commercial terms; a person's own AI only with their `own_ai` consent naming the provider (FR-OWN-08) |
+| A person's own AI key leaked | Encrypted with their data key, write-only, never logged or exported, erased on disconnect (FR-OWN-06) |
+| A self-hosted address aimed inside our network (server-side request forgery) | `https` only, public addresses only, checked and pinned at every call, no redirects, capped answers (FR-OWN-07) |
+| Someone else's AI bills or fails | Calls on a person's own AI cost the operator nothing; a failure is never retried on Relentless's AI (FR-OWN-05, FR-OWN-09) |
 
 ---
 
@@ -2443,6 +2496,7 @@ Work is delivered in vertical slices, each usable on your phone. Each milestone 
 | M11 | Web client | §4.19, in slices: the web app's foundation and web sign-in; serving it from Cloud Run; Today with the coach panel; then the block builder, grid and reports; the Trends workbench; imports, drafts, week view and history; Your coach and the libraries; body photos. Design: [design/WEB.md](design/WEB.md) | Sat at a computer, a block is built, a month of trends read side by side and a draft reviewed, without picking up the phone |
 | M12 | Session categories, types and connected sources (§4.8, §4.21) | In slices: the backfilled estimate's everyday movement (FR-BACK-08); categories and types as data, with every existing session becoming Strength in Workout and no figure changing; energy and counting by category and type; sets that record a time, a distance, a count or a number in the live session; adding a category or a type in the app and through the coach; goals, Trends and Today tiles on any category or type; the timer, intervals and prompts; a clinician's plan; the source registry, sync and status; sources with no official API | A session in each of three categories, one of them added in the app that day, is logged in Train with the right figures and no calories that weren't burned. A missed session shows as missed and counts for nothing. A session a source recorded appears without typing |
 | M13 | Admin console (§4.22) | In slices: the admin role, its guard, audit and isolation tests; the function registry and counting use by day; the function on every AI call; the admin API; the web's Overview and People; Engagement and retention; AI usage | Sat at the web, the owner sees each member's week-4 retention and AI cost per person per month, and no health figure appears anywhere in the console or its API |
+| M14 | Your own AI (§4.23) | In slices: the spec; connections with encrypted keys, the provider catalogue, the safe HTTP client and the ability check behind `ownAi.enabled`; translation for the three wire formats and routing by ability; the phone's and the web's screens, consent, connection health and usage; then streaming | A person runs their coach on their own provider's key or their own model |
 
 ---
 
@@ -2500,6 +2554,7 @@ Work is delivered in vertical slices, each usable on your phone. Each milestone 
 | D48 | No session type is assumed. New users choose the types they do, and their main one, during setup, with nothing ticked for them. The bottom bar has no Train button: each category in your menu has its own, at most six buttons in all, with **More** for the rest once there are three or more categories. Music practice joins the starters, with Piano, Guitar, Drums and Singing (FR-TRN-39, FR-TRN-46) | People do different things, and a preset or a fixed Train button would assume one of them. Six is the most a phone's bar holds readably, and More keeps every category one tap away. Your call, 3 December 2026 |
 | D49 | The lean model mix: Haiku 5.5 for input, the daily briefing and post-log reactions; Sonnet 5.5 for coaching, the nutritionist and session burns, as well as photos, back-fill, imports and the interview, each escalating to Opus 5.5; Opus 5.5 kept for context extraction, body photo analysis and drafting a block. Each task moves once its evals show it within 10% of Opus 5.5 (FR-AI-07). All are settings | Coaching on Opus 5.5 costs about A$10 a month for someone who only reads the briefing, and about A$15 for a heavy logger; the lean mix brings that to about A$2–5 while the evals guard quality. Simon, 3 December 2026, replacing D5's model choices |
 | D50 | Food is optional depth. The app must be worth using with no typing: Today leads with goals and a line written by code, goals start from the person's own data, food figures and food coaching appear only for people who log food, and nothing nags them to log (FR-TRD-12, FR-GOAL-13, FR-GOAL-14, FR-COACH-10, FR-NOT-01) | Most people with a watch, phone or scale won't log food, and an app that reads them as a food diary shows empty cards and false deficits. Non-logger review, Simon, 3 December 2026 |
+| D51 | People can bring their own AI: Anthropic, OpenAI, xAI (Grok), Google (Gemini), or a self-hosted or other server that speaks the OpenAI Chat Completions API. A connection names three models, one per tier (Quick, Everyday, Strongest), checked for tools, images and structured answers before it's saved; requests are translated from the app's own form, so prompts, tools and safety rules stay the same. Keys are encrypted with the person's data key and write-only; self-hosted addresses are https and public only. What their model can't do runs on Relentless's AI under their budget, or is off, as they choose; their own AI's failures are never retried on Relentless's. Pricing (the Connect tier) is parked (§4.23, ADR 0010) | Some people already pay for an AI, prefer another provider, or want their data to go only to a model they run. Three tiers keep the choice small, translation keeps one coach, and checking abilities first means a weaker model degrades plainly instead of failing midway. Your call, 3 December 2026 |
 
 ---
 
