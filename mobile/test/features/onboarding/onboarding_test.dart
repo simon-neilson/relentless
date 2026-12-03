@@ -28,16 +28,15 @@ void main() {
       expect(find.text('Welcome to Relentless'), findsOneWidget);
       expect(find.bySemanticsLabel('Step 1 of 8'), findsOneWidget);
 
-      // The daily jobs first: logging, never a blank day, training and the
-      // watch.
+      // Devices and goals first, then the depth (D50).
       for (final (i, title) in [
-        'Log it in seconds',
-        'Never a blank day',
-        'Train to beat last time',
-        'Your watch does the rest',
+        'Your devices do the rest',
+        'Goals from your own numbers',
+        'Are you getting there?',
         'Numbers you can trust',
+        'Add more when you want',
         // Relentless interviews you to gather what it needs.
-        'Your coach interviews you',
+        'A coach built around you',
         'Your data stays yours',
       ].indexed) {
         await tester.tap(find.text('Next'));
@@ -48,7 +47,7 @@ void main() {
 
       await tester.tap(find.text('Back'));
       await tester.settle();
-      expect(find.text('Your coach interviews you'), findsOneWidget);
+      expect(find.text('A coach built around you'), findsOneWidget);
     });
 
     testWidgets('ends with Get started and a sign-in link', (tester) async {

@@ -99,7 +99,9 @@ void main() {
 
       // Then one thing to start with.
       expect(find.byType(SetupCoachScreen), findsOneWidget);
-      expect(find.text('Start with your goals'), findsOneWidget);
+      // Goals, and only goals (FR-ACC-10).
+      expect(find.text('Set my goals'), findsOneWidget);
+      expect(find.text('How you like to be coached'), findsNothing);
       await tester.tapText("I'll do it later");
 
       expect(find.byType(AppShell), findsOneWidget);
@@ -111,15 +113,13 @@ void main() {
       expect(find.byType(GettingStartedCard), findsNothing);
     });
 
-    testWidgets('Start with your goals opens the goals interview', (
-      tester,
-    ) async {
+    testWidgets('Set my goals opens the goals interview', (tester) async {
       await pastQuickProfile(tester);
       await pastKinds(tester);
       await tester.tap(find.byKey(const ValueKey('setupDevicesNext')));
       await tester.settle();
 
-      await tester.tapText('Start with your goals');
+      await tester.tapText('Set my goals');
 
       expect(find.byType(InterviewScreen), findsOneWidget);
     });

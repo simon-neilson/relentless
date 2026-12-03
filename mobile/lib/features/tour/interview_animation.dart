@@ -7,10 +7,10 @@ import '../../ui/glass_card.dart';
 import '../../ui/section_label.dart';
 import '../coach/coverage.dart';
 
-/// The "Your coach interviews you" step: one interview question in the app's
-/// own card, its choices and the Skip button. A choice is picked and the
-/// coverage bar fills, then it starts again (FR-ACC-08). Sample copy only,
-/// never anyone's answers.
+/// The "A coach built around you" step: one interview question, on how you
+/// like to be coached, in the app's own card, with its choices and the Skip
+/// button. A choice is picked and the coverage bar fills, then it starts
+/// again (FR-ACC-08). Sample copy only, never anyone's answers.
 ///
 /// With reduced motion on, it's the finished picture.
 class InterviewAnimation extends StatefulWidget {
@@ -26,8 +26,6 @@ class _InterviewAnimationState extends State<InterviewAnimation>
     vsync: this,
     duration: const Duration(milliseconds: 3600),
   );
-
-  static const _choices = ['2', '3', '4', '5+'];
 
   @override
   void didChangeDependencies() {
@@ -49,6 +47,12 @@ class _InterviewAnimationState extends State<InterviewAnimation>
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final choices = [
+      l10n.tourCoachSampleGentle,
+      l10n.tourCoachSampleBalanced,
+      l10n.tourCoachSampleBlunt,
+    ];
+    final pick = choices.last;
     return ExcludeSemantics(
       child: SizedBox(
         width: 320,
@@ -56,7 +60,7 @@ class _InterviewAnimationState extends State<InterviewAnimation>
           animation: _controller,
           builder: (context, _) {
             final t = _controller.value;
-            // Pick "4" at 35%, fill coverage 40–70%, hold, fade 92–100%.
+            // Pick one at 35%, fill coverage 40–70%, hold, fade 92–100%.
             final picked = t >= 0.35;
             final fill = TokenMotion.ease.transform(
               ((t - 0.4) / 0.3).clamp(0.0, 1.0),
@@ -86,10 +90,10 @@ class _InterviewAnimationState extends State<InterviewAnimation>
                     Wrap(
                       spacing: TokenSpace.s8,
                       children: [
-                        for (final choice in _choices)
+                        for (final choice in choices)
                           ChoiceChip(
                             label: Text(choice),
-                            selected: picked && choice == '4',
+                            selected: picked && choice == pick,
                             onSelected: (_) {},
                           ),
                       ],
