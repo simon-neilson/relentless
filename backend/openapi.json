@@ -7485,6 +7485,24 @@
         },
         "type": "object"
       },
+      "GoalPage": {
+        "properties": {
+          "date": {
+            "format": "date",
+            "type": "string"
+          },
+          "goal": {
+            "$ref": "#/components/schemas/GoalProgress"
+          },
+          "moving": {
+            "items": {
+              "$ref": "#/components/schemas/MovingFigure"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
       "GoalPlace": {
         "properties": {
           "id": {
@@ -10321,6 +10339,46 @@
           "reconstructed": {
             "format": "double",
             "type": "number"
+          }
+        },
+        "type": "object"
+      },
+      "MovingFigure": {
+        "properties": {
+          "helpsUp": {
+            "type": "boolean"
+          },
+          "label": {
+            "type": "string"
+          },
+          "metric": {
+            "type": "string"
+          },
+          "ownGoal": {
+            "type": "boolean"
+          },
+          "recent": {
+            "format": "double",
+            "type": "number"
+          },
+          "size": {
+            "format": "double",
+            "type": "number"
+          },
+          "unit": {
+            "type": "string"
+          },
+          "usual": {
+            "format": "double",
+            "type": "number"
+          },
+          "verdict": {
+            "enum": [
+              "HELPING",
+              "USUAL",
+              "WATCH"
+            ],
+            "type": "string"
           }
         },
         "type": "object"
@@ -21016,6 +21074,48 @@
           }
         },
         "summary": "Save a goal's milestones",
+        "tags": [
+          "Goals"
+        ]
+      }
+    },
+    "/api/v1/goals/{id}/page": {
+      "get": {
+        "description": "The goal as GET /goals gives it, and the figures that tend to move a goal of its kind, each judged against your own last 8 weeks, worked out by code (FR-GOAL-16, FR-GOAL-17). Its chart is GET /trends on the goal's metric.",
+        "operationId": "getGoalPage",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "date",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GoalPage"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "A goal's page: how it stands on a day, and what's moving with it",
         "tags": [
           "Goals"
         ]

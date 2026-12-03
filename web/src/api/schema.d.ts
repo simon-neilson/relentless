@@ -2193,6 +2193,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/goals/{id}/page": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A goal's page: how it stands on a day, and what's moving with it
+         * @description The goal as GET /goals gives it, and the figures that tend to move a goal of its kind, each judged against your own last 8 weeks, worked out by code (FR-GOAL-16, FR-GOAL-17). Its chart is GET /trends on the goal's metric.
+         */
+        get: operations["getGoalPage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/goals/{id}/ticks/{date}": {
         parameters: {
             query?: never;
@@ -6374,6 +6394,12 @@ export interface components {
             /** Format: double */
             toGo?: number | null;
         };
+        GoalPage: {
+            /** Format: date */
+            date?: string;
+            goal?: components["schemas"]["GoalProgress"];
+            moving?: components["schemas"]["MovingFigure"][];
+        };
         GoalPlace: {
             /** Format: uuid */
             id: string;
@@ -7117,6 +7143,21 @@ export interface components {
             precise?: number;
             /** Format: double */
             reconstructed?: number;
+        };
+        MovingFigure: {
+            helpsUp?: boolean;
+            label?: string;
+            metric?: string;
+            ownGoal?: boolean;
+            /** Format: double */
+            recent?: number;
+            /** Format: double */
+            size?: number;
+            unit?: string;
+            /** Format: double */
+            usual?: number;
+            /** @enum {string} */
+            verdict?: "HELPING" | "USUAL" | "WATCH";
         };
         MuscleAssignment: {
             /** Format: uuid */
@@ -12151,6 +12192,30 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    getGoalPage: {
+        parameters: {
+            query: {
+                date: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GoalPage"];
+                };
             };
         };
     };

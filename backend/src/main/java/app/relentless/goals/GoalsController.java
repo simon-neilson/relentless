@@ -45,6 +45,20 @@ class GoalsController {
         return goals.progress(user.id(), date);
     }
 
+    @GetMapping("/goals/{id}/page")
+    @Operation(
+            operationId = "getGoalPage",
+            summary = "A goal's page: how it stands on a day, and what's moving with it",
+            description = "The goal as GET /goals gives it, and the figures that tend to move a goal of its kind, each"
+                    + " judged against your own last 8 weeks, worked out by code (FR-GOAL-16, FR-GOAL-17). Its chart"
+                    + " is GET /trends on the goal's metric.")
+    GoalsApi.GoalPage page(
+            CurrentUser user,
+            @PathVariable UUID id,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
+        return goals.page(user.id(), id, date);
+    }
+
     @PutMapping("/goals/order")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @Operation(

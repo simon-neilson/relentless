@@ -26,6 +26,7 @@ import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
 import java.util.UUID;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -49,6 +50,8 @@ public class GoalsService {
     private final MilestoneStore milestoneStore;
     private final SettingsService settings;
     private final RowLevelSecurity rowLevelSecurity;
+    private final MovingWith movingWith;
+    private final ObjectProvider<TodayLayouts> layouts;
 
     GoalsService(
             TargetService targets,
@@ -57,7 +60,9 @@ public class GoalsService {
             HabitTicks ticks,
             MilestoneStore milestoneStore,
             SettingsService settings,
-            RowLevelSecurity rowLevelSecurity) {
+            RowLevelSecurity rowLevelSecurity,
+            MovingWith movingWith,
+            ObjectProvider<TodayLayouts> layouts) {
         this.targets = targets;
         this.loader = loader;
         this.metrics = metrics;
@@ -65,6 +70,8 @@ public class GoalsService {
         this.milestoneStore = milestoneStore;
         this.settings = settings;
         this.rowLevelSecurity = rowLevelSecurity;
+        this.movingWith = movingWith;
+        this.layouts = layouts;
     }
 
     /** Every goal that applies on the date, in the user's order, with how it's going that day. */
@@ -89,6 +96,20 @@ public class GoalsService {
                     judge(userId, goal, snapshot, date, plans.get(goal.target().id()), minWeeks));
         }
         return new GoalsResponse(date, found, TodayLines.of(found));
+    }
+
+    /** A goal's page (FR-GOAL-16, FR-GOAL-17): how it stands on the day, and what's moving with it. */
+    @Transactional(readOnly = true)
+    public GoalsApi.GoalPage page(UUID userId, UUID goalId, LocalDate date) {
+        rowLevelSecurity.bindUser(userId);
+        List<GoalProgress> all = progressBound(userId, date).goals();
+        GoalProgress goal = all.stream()
+                .filter(g -> goalId.equals(g.id()))
+                .findFirst()
+                .orElseThrow(() -> Problems.notFound("No such goal on that day."));
+        List<GoalsApi.MovingFigure> moving =
+                movingWith.of(loader.load(userId), goal, all, layouts.getObject().foodInUse(userId));
+        return new GoalsApi.GoalPage(date, goal, moving);
     }
 
     /** Sets the goals' order and whether each shows on Today (FR-GOAL-06). */

@@ -181,6 +181,25 @@ class GoalsIntegrationTest extends IntegrationTest {
     }
 
     @Test
+    void aGoalsPageHasTheGoalAndWhatsMovingWithItAndOnlyForItsOwner() {
+        TestUser user = consentedUser(api);
+        write(api, user, "goals_phases", "Get down to 95 kg.");
+        String weight = create(
+                user, sectionId(api, user, "goals_phases"), "Weight", "weight_kg", "AT_MOST", 95, "kg", "ONGOING");
+        String today = today(user);
+
+        JsonNode page = api.body(api.get("/api/v1/goals/" + weight + "/page?date=" + today, user.accessToken()));
+        assertThat(page.get("goal").get("name").stringValue()).isEqualTo("Weight");
+        // A new account has no history, so nothing has enough days to judge (FR-GOAL-17).
+        assertThat(page.get("moving").isArray()).isTrue();
+        assertThat(page.get("moving")).isEmpty();
+
+        TestUser other = consentedUser(api);
+        assertThat(api.get("/api/v1/goals/" + weight + "/page?date=" + today(other), other.accessToken()))
+                .hasStatus(HttpStatus.NOT_FOUND);
+    }
+
+    @Test
     void anotherUsersGoalCantBeTicked() {
         TestUser owner = consentedUser(api);
         write(api, owner, "goals_phases", "Stretch every day.");

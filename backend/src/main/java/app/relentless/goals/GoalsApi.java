@@ -231,6 +231,43 @@ public final class GoalsApi {
      */
     public record GoalsResponse(LocalDate date, List<GoalProgress> goals, TodayLine line) {}
 
+    /** Which way a figure moving with a goal is going for it (FR-GOAL-17). */
+    public enum MovingVerdict {
+        /** Moved the way that helps the goal by more than its usual week-to-week spread. */
+        HELPING,
+        /** Within its usual spread. */
+        USUAL,
+        /** Moved the other way by more than its usual spread. */
+        WATCH
+    }
+
+    /**
+     * A figure that tends to move a goal of its kind, against the person's own usual (FR-GOAL-17).
+     * It moves with the goal; it isn't proof of what caused it.
+     *
+     * @param helpsUp the figure helps the goal by going up; false, by going down
+     * @param recent its average a day over the last 4 weeks
+     * @param usual its average a day over the 8 weeks before
+     * @param size how far it moved against its usual spread, the helpful way positive, from -1 to 1
+     * @param ownGoal it has a goal of its own, whose status set the verdict
+     */
+    public record MovingFigure(
+            String metric,
+            String label,
+            String unit,
+            boolean helpsUp,
+            double recent,
+            double usual,
+            MovingVerdict verdict,
+            double size,
+            boolean ownGoal) {}
+
+    /**
+     * A goal's page (FR-GOAL-16): how it stands on the day, and what's moving with it. Its chart
+     * comes from {@code GET /trends} on the goal's metric.
+     */
+    public record GoalPage(LocalDate date, GoalProgress goal, List<MovingFigure> moving) {}
+
     /** What Today's line says (FR-GOAL-13). */
     public enum TodayLineKind {
         /** No goals on Today: it offers to set them. */
