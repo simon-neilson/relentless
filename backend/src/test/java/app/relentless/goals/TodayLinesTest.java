@@ -256,7 +256,8 @@ class TodayLinesTest {
                     false,
                     List.of(),
                     null,
-                    List.of());
+                    List.of(),
+                    null);
         }
     }
 }

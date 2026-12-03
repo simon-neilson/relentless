@@ -2480,7 +2480,7 @@ REST under `/api/v1`, documented with OpenAPI.
 | Coach | `GET /briefings/today`, `GET /reviews` |
 | Milestones (D54) | `POST /goals/milestones/plan` (a plan for a goal or a draft, with no write, FR-GOAL-18), `PUT` / `DELETE /goals/{id}/milestones`, `POST /goals/{id}/lifecycle` (keep, raise, retire, re-plan, move the date, pause, resume, FR-GOAL-22); `GET /goals` carries each goal's milestones |
 | Your week (D56) | `GET /recap/week?start` (a week's story, FR-COACH-11; `start` defaults to the last week that has ended), `GET /recap/weeks` (the weeks with a story, newest first) |
-| Goals layout (D51) | `GET /today/checks` (To check, FR-TRD-16), `GET /goals/{id}/page?range` (a goal's page with its chart, pace corridor, last-year line and what's moving with it, FR-GOAL-16, FR-GOAL-17), `GET /stats/normal?metrics&date` (your normal for each metric, FR-TRD-13) |
+| Goals layout (D51) | `GET /today/checks` (To check, FR-TRD-16), `GET /goals/{id}/page?date` (a goal on the day and what's moving with it, FR-GOAL-16, FR-GOAL-17; its chart is `GET /trends` on its metric), `GET /stats/normal?metrics&date` (your normal for each metric, FR-TRD-13) |
 | Body photos | `GET` / `PUT` / `DELETE /body-photos/consent` (the `body_photos` consent; withdrawing erases every photo), `POST /body-photos/process` (multipart: the photo and pose; processed in memory, returns a preview and a token held 15 minutes), `POST /body-photos` (saves a preview by its token, with date, time and note), `POST /body-photos/add` (multipart: a photo and its date; finds the pose, processes and saves it in one call, FR-PHOTO-11), `GET /body-photos?from&to`, `GET /body-photos/{id}`, `GET /body-photos/{id}/image`, `PATCH` / `DELETE /body-photos/{id}`, `POST /body-photos/{id}/restore`, `DELETE /body-photos/{id}/erase` (for good), `GET /body-photos/compare?a&b`, `POST /body-photos/analysis` (a photo and, optionally, an earlier one of the same pose: the fat and muscle analysis, kept or run now, FR-PHOTO-12) |
 | Your key (§4.23) | `GET /me/key` (custody and copies), `POST /me/key/private` (adds the person's copies, then erases the KMS copy), `POST /me/key/standard`, `POST /me/key/copies` (a device or passkey copy), `DELETE /me/key/copies/{id}`, `POST /me/key/recovery-code` (a new one, voiding the old), `POST /me/key/approvals` (a new device asks), `GET /me/key/approvals/{id}` (it collects the sealed key), `POST /me/key/approvals/approve` {code} (an unlocked device approves) |
 | Settings and usage | `GET` / `PATCH /settings`, `GET /usage`, `GET /health` (connection health, FR-SET-05) |
@@ -3048,6 +3048,7 @@ These are starter templates and are editable configuration. ● marks core items
 | `goals.milestoneWeeks` | 4 | Weeks between milestones in a plan, until the person picks 2 or 6 (FR-GOAL-18) |
 | `goals.maxMilestones` | 12 | Most milestones a goal can have (FR-GOAL-18) |
 | `today.foodRecentDays` | 14 | Food logged within this many days shows Today's food cards (FR-TRD-12) |
+| `ui.goalsLayout` | false | The Goals layout, while it's behind a switch (§7.3, D51) |
 | `today.checkDays` | 7 | Days an unanswered item stays on To check (FR-TRD-16) |
 | `money.enabled` | off | The operator's switch for Money while it's built (M20); the person's own switch is FR-MON-01 |
 | `money.monthStartDay` | 1 | Day the money month starts (FR-MON-10) |

@@ -7,7 +7,9 @@ enum GoalLifecycleRequestAction {
   moveDate("MOVE_DATE"),
   keepGoing("KEEP_GOING"),
   replan("REPLAN"),
-  reactivate("REACTIVATE");
+  reactivate("REACTIVATE"),
+  pause("PAUSE"),
+  resume("RESUME");
 
   const GoalLifecycleRequestAction(this.value);
 

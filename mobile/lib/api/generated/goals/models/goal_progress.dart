@@ -27,6 +27,7 @@ class GoalProgress {
     this.name,
     this.neededPerWeek,
     this.parts,
+    this.pausedOn,
     this.periodFrom,
     this.periodTo,
     this.progress,
@@ -94,6 +95,7 @@ class GoalProgress {
               .map((item) => GoalPart.fromJson(item as Map<String, Object?>))
               .toList()
         : null,
+    pausedOn: json.containsKey("pausedOn") ? json["pausedOn"] as String? : null,
     periodFrom: json.containsKey("periodFrom")
         ? json["periodFrom"] as String
         : null,
@@ -163,6 +165,8 @@ class GoalProgress {
 
   final List<GoalPart>? parts;
 
+  final String? pausedOn;
+
   final String? periodFrom;
 
   final String? periodTo;
@@ -214,6 +218,7 @@ class GoalProgress {
     "name",
     "neededPerWeek",
     "parts",
+    "pausedOn",
     "periodFrom",
     "periodTo",
     "progress",
@@ -257,6 +262,7 @@ class GoalProgress {
     if (this.neededPerWeek != null) "neededPerWeek": this.neededPerWeek,
     if (this.parts != null)
       "parts": this.parts?.map((item) => item.toJson()).toList(),
+    if (this.pausedOn != null) "pausedOn": this.pausedOn,
     if (this.periodFrom != null) "periodFrom": this.periodFrom,
     if (this.periodTo != null) "periodTo": this.periodTo,
     if (this.progress != null) "progress": this.progress,

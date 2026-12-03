@@ -36,6 +36,7 @@ public class GoalLifecycle {
     private final MilestoneStore store;
     private final SnapshotLoader loader;
     private final RowLevelSecurity rowLevelSecurity;
+    private final GoalPauses pauses;
 
     GoalLifecycle(
             TargetService targets,
@@ -43,13 +44,15 @@ public class GoalLifecycle {
             MilestoneService milestones,
             MilestoneStore store,
             SnapshotLoader loader,
-            RowLevelSecurity rowLevelSecurity) {
+            RowLevelSecurity rowLevelSecurity,
+            GoalPauses pauses) {
         this.targets = targets;
         this.goals = goals;
         this.milestones = milestones;
         this.store = store;
         this.loader = loader;
         this.rowLevelSecurity = rowLevelSecurity;
+        this.pauses = pauses;
     }
 
     /** Does what the person picked, and returns the goals as they now stand. */
@@ -70,6 +73,11 @@ public class GoalLifecycle {
             case RAISE -> raise(userId, goal, request, today);
             case MOVE_DATE -> moveDate(userId, goal, request.due(), today);
             case REPLAN -> replan(userId, goal, today);
+            case PAUSE -> {
+                active(goal);
+                pauses.pause(userId, goal.id(), today);
+            }
+            case RESUME -> resume(userId, goal, Boolean.TRUE.equals(request.shift()), today);
         }
         return goals.progressBound(userId, today);
     }
@@ -200,6 +208,45 @@ public class GoalLifecycle {
             all.add(new MilestoneInput(BigDecimal.valueOf(value), m.due()));
         }
         milestones.save(userId, goal.id(), new GoalsApi.SaveMilestonesRequest(all, null));
+    }
+
+    /**
+     * Judges a paused goal again. With {@code shift}, its date and the milestones still open when it
+     * was paused move back by the days it was paused (FR-GOAL-22).
+     */
+    private void resume(UUID userId, TargetsApi.Target goal, boolean shift, LocalDate today) {
+        LocalDate pausedOn =
+                pauses.resume(userId, goal.id()).orElseThrow(() -> Problems.badRequest("That goal isn't paused."));
+        long days = ChronoUnit.DAYS.between(pausedOn, today);
+        if (!shift || days <= 0 || goal.cadence() != TargetCadence.BY_DATE || goal.validTo() == null) {
+            return;
+        }
+        MilestoneStore.Stored stored = store.get(userId, goal.id());
+        if (stored != null) {
+            store.put(
+                    userId,
+                    goal.id(),
+                    stored.start(),
+                    stored.milestones().stream()
+                            .map(m -> m.due().isBefore(pausedOn)
+                                    ? m
+                                    : new Milestones.Saved(m.value(), m.due().plusDays(days), m.plannedOn()))
+                            .toList());
+        }
+        targets.update(
+                userId,
+                goal.id(),
+                new TargetsApi.UpdateTargetRequest(
+                        goal.version(),
+                        null,
+                        null,
+                        null,
+                        null,
+                        null,
+                        null,
+                        null,
+                        new ContextApi.Validity(goal.validFrom(), goal.validTo().plusDays(days)),
+                        null));
     }
 
     /** Milestones whose dates have passed, as they were. */

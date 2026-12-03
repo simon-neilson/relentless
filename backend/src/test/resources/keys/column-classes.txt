@@ -578,6 +578,13 @@ goal_milestone.value SEALED
 goal_milestone.created_at READABLE
 goal_milestone.updated_at READABLE
 
+# goal_pause
+goal_pause.target_id READABLE
+goal_pause.user_id READABLE
+goal_pause.paused_on READABLE
+goal_pause.created_at READABLE
+goal_pause.updated_at READABLE
+
 # goal_plan
 goal_plan.user_id READABLE
 goal_plan.target_id READABLE

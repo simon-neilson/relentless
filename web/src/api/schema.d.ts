@@ -2275,6 +2275,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/goals/past": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Past goals: every retired goal
+         * @description Most recently retired first, each as it stood on the day it was retired, with its milestones (FR-GOAL-22). Make one active again with its lifecycle's REACTIVATE.
+         */
+        get: operations["getPastGoals"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/goals/{id}/lifecycle": {
         parameters: {
             query?: never;
@@ -2314,6 +2334,26 @@ export interface paths {
          * @description The goal is judged on its whole line again (FR-GOAL-23).
          */
         delete: operations["clearMilestones"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/goals/{id}/page": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A goal's page: how it stands on a day, and what's moving with it
+         * @description The goal as GET /goals gives it, and the figures that tend to move a goal of its kind, each judged against your own last 8 weeks, worked out by code (FR-GOAL-16, FR-GOAL-17). Its chart is GET /trends on the goal's metric.
+         */
+        get: operations["getGoalPage"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -4277,6 +4317,26 @@ export interface paths {
         head?: never;
         /** Switch a data type on or off */
         patch: operations["updateSyncType"];
+        trace?: never;
+    };
+    "/api/v1/today/checks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * To check: what's waiting on your answer
+         * @description Things already recorded or already asked that wait on the person's answer, newest first: a goal reached or whose date passed, a milestone passed by, a draft to review, a question the coach asked in Log (FR-TRD-16). Each waiting fewer than today.checkDays days.
+         */
+        get: operations["getTodayChecks"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/today/layout": {
@@ -6944,9 +7004,10 @@ export interface components {
         };
         GoalLifecycleRequest: {
             /** @enum {string} */
-            action: "KEEP" | "RAISE" | "RETIRE" | "MOVE_DATE" | "KEEP_GOING" | "REPLAN" | "REACTIVATE";
+            action: "KEEP" | "RAISE" | "RETIRE" | "MOVE_DATE" | "KEEP_GOING" | "REPLAN" | "REACTIVATE" | "PAUSE" | "RESUME";
             /** Format: date */
             due?: string | null;
+            shift?: boolean | null;
             target?: number | null;
         };
         GoalMilestone: {
@@ -6983,6 +7044,12 @@ export interface components {
             /** Format: double */
             toGo?: number | null;
         };
+        GoalPage: {
+            /** Format: date */
+            date?: string;
+            goal?: components["schemas"]["GoalProgress"];
+            moving?: components["schemas"]["MovingFigure"][];
+        };
         GoalPart: {
             /** Format: double */
             expected?: number | null;
@@ -7003,7 +7070,7 @@ export interface components {
             showOnToday?: boolean;
         };
         GoalProgress: {
-            actions?: ("KEEP" | "RAISE" | "RETIRE" | "MOVE_DATE" | "KEEP_GOING" | "REPLAN" | "REACTIVATE")[];
+            actions?: ("KEEP" | "RAISE" | "RETIRE" | "MOVE_DATE" | "KEEP_GOING" | "REPLAN" | "REACTIVATE" | "PAUSE" | "RESUME")[];
             /** @enum {string} */
             cadence?: "DAILY" | "WEEKLY" | "MONTHLY" | "BY_DATE" | "ONGOING";
             canBreakDown?: boolean;
@@ -7027,6 +7094,8 @@ export interface components {
             /** Format: double */
             neededPerWeek?: number | null;
             parts?: components["schemas"]["GoalPart"][];
+            /** Format: date */
+            pausedOn?: string | null;
             /** Format: date */
             periodFrom?: string;
             /** Format: date */
@@ -8056,6 +8125,21 @@ export interface components {
         MoneyTransactionsResponse: {
             transactions?: components["schemas"]["MoneyTransactionView"][];
         };
+        MovingFigure: {
+            helpsUp?: boolean;
+            label?: string;
+            metric?: string;
+            ownGoal?: boolean;
+            /** Format: double */
+            recent?: number;
+            /** Format: double */
+            size?: number;
+            unit?: string;
+            /** Format: double */
+            usual?: number;
+            /** @enum {string} */
+            verdict?: "HELPING" | "USUAL" | "WATCH";
+        };
         MuscleAssignment: {
             /** Format: uuid */
             muscleId: string;
@@ -8260,6 +8344,16 @@ export interface components {
             /** Format: double */
             percent?: number | null;
             today?: number;
+        };
+        PastGoal: {
+            goal?: components["schemas"]["GoalProgress"];
+            /** Format: date */
+            reachedOn?: string | null;
+            /** Format: date */
+            retiredOn?: string;
+        };
+        PastGoalsResponse: {
+            goals?: components["schemas"]["PastGoal"][];
         };
         PlaceGoalsRequest: {
             goals: components["schemas"]["GoalPlace"][];
@@ -9537,6 +9631,25 @@ export interface components {
             auto?: boolean | null;
             key: string;
             shown?: boolean;
+        };
+        TodayCheck: {
+            actions?: ("KEEP" | "RAISE" | "RETIRE" | "MOVE_DATE" | "KEEP_GOING" | "REPLAN" | "REACTIVATE" | "PAUSE" | "RESUME")[];
+            /** Format: date */
+            day?: string | null;
+            /** Format: uuid */
+            draftId?: string | null;
+            goal?: components["schemas"]["GoalProgress"];
+            key?: string;
+            /** @enum {string} */
+            kind?: "GOAL_REACHED" | "GOAL_DATE_PASSED" | "MILESTONE_PASSED" | "DRAFT" | "COACH_QUESTION";
+            /** Format: date */
+            since?: string;
+            title?: string | null;
+        };
+        TodayChecks: {
+            /** Format: date */
+            date?: string;
+            items?: components["schemas"]["TodayCheck"][];
         };
         TodayLayout: {
             cards: components["schemas"]["TodayCard"][];
@@ -13472,6 +13585,26 @@ export interface operations {
             };
         };
     };
+    getPastGoals: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PastGoalsResponse"];
+                };
+            };
+        };
+    };
     answerGoal: {
         parameters: {
             query?: never;
@@ -13541,6 +13674,30 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    getGoalPage: {
+        parameters: {
+            query: {
+                date: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GoalPage"];
+                };
             };
         };
     };
@@ -16662,6 +16819,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SyncStatus"];
+                };
+            };
+        };
+    };
+    getTodayChecks: {
+        parameters: {
+            query: {
+                date: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TodayChecks"];
                 };
             };
         };

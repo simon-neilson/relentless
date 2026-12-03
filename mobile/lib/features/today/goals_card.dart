@@ -16,6 +16,8 @@ import '../../ui/goal_bar.dart';
 import '../../ui/motion.dart';
 import '../../ui/section_label.dart';
 import '../../ui/streak_chip.dart';
+import '../goals/goal_changes.dart';
+import '../shell/goals_layout.dart';
 import '../stats/stats_format.dart';
 import 'goal_hero.dart';
 import 'goals_data.dart';
@@ -37,9 +39,14 @@ class GoalsCard extends StatelessWidget {
     this.line,
     this.isToday = true,
     this.reveal = false,
+    this.changedFirst = false,
   });
 
   final List<GoalProgress> goals;
+
+  /// Moves a goal with something new on the day to the top, marked with
+  /// what happened (FR-TRD-15), in the Goals layout.
+  final bool changedFirst;
 
   /// Today's line, in the hero (FR-GOAL-13); null for none.
   final TodayLine? line;
@@ -98,13 +105,30 @@ class GoalsCard extends StatelessWidget {
               child: Text(l10n.goalsSetUp),
             ),
           ],
-          for (final (i, goal) in goals.indexed) ...[
+          for (final (i, goal)
+              in (changedFirst ? changedFirstOf(goals, date) : goals)
+                  .indexed) ...[
             if (i > 0)
               Container(
                 height: 1,
                 margin: const EdgeInsets.symmetric(vertical: TokenSpace.s4),
                 color: TokenColors.borderGlass.withValues(alpha: 0.4),
               ),
+            if (changedFirst)
+              if (goalChange(goal, date) case final change?)
+                Padding(
+                  padding: const EdgeInsets.only(top: TokenSpace.s4),
+                  child: Text(
+                    goalChangeLabel(l10n, change).toUpperCase(),
+                    key: ValueKey('goalChange-${goal.id}'),
+                    style: TokenText.caption.copyWith(
+                      color: switch (change) {
+                        GoalChange.slipped => TokenColors.statusBehind,
+                        _ => TokenColors.statusGood,
+                      },
+                    ),
+                  ),
+                ),
             GoalRow(
               key: ValueKey('goal-${goal.id}'),
               goal: goal,
@@ -421,7 +445,10 @@ class _GoalRowState extends ConsumerState<GoalRow> {
                   figure,
                 ].join(', '),
                 child: InkWell(
-                  onTap: () => setState(() => _open = !_open),
+                  // In the Goals layout a goal opens its page (FR-GOAL-16).
+                  onTap: ref.watch(goalsLayoutProvider) && goal.id != null
+                      ? () => context.push(AppRoutes.goal(goal.id!))
+                      : () => setState(() => _open = !_open),
                   borderRadius: BorderRadius.circular(TokenRadius.chip),
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(

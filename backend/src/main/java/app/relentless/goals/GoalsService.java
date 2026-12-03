@@ -28,6 +28,7 @@ import java.util.TreeMap;
 import java.util.TreeSet;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -51,6 +52,9 @@ public class GoalsService {
     private final MilestoneStore milestoneStore;
     private final SettingsService settings;
     private final RowLevelSecurity rowLevelSecurity;
+    private final MovingWith movingWith;
+    private final ObjectProvider<TodayLayouts> layouts;
+    private final GoalPauses pauses;
     private final MoneyService money;
     private final List<GoalParts> partSources;
 
@@ -62,6 +66,9 @@ public class GoalsService {
             MilestoneStore milestoneStore,
             SettingsService settings,
             RowLevelSecurity rowLevelSecurity,
+            MovingWith movingWith,
+            ObjectProvider<TodayLayouts> layouts,
+            GoalPauses pauses,
             MoneyService money,
             List<GoalParts> partSources) {
         this.targets = targets;
@@ -71,6 +78,9 @@ public class GoalsService {
         this.milestoneStore = milestoneStore;
         this.settings = settings;
         this.rowLevelSecurity = rowLevelSecurity;
+        this.movingWith = movingWith;
+        this.layouts = layouts;
+        this.pauses = pauses;
         this.money = money;
         this.partSources = List.copyOf(partSources);
     }
@@ -91,10 +101,11 @@ public class GoalsService {
         Snapshot snapshot = loader.load(userId);
         Map<UUID, MilestoneStore.Stored> plans = milestoneStore.all(userId);
         int minWeeks = settings.value(userId, "goals.milestoneMinWeeks").asInt();
+        Map<UUID, LocalDate> paused = pauses.all(userId);
         List<GoalProgress> found = new ArrayList<>();
         for (Goal goal : goals) {
-            found.add(
-                    judge(userId, goal, snapshot, date, plans.get(goal.target().id()), minWeeks));
+            UUID id = goal.target().id();
+            found.add(judge(userId, goal, snapshot, date, plans.get(id), minWeeks, paused.get(id)));
         }
         return new GoalsResponse(date, found, TodayLines.of(found));
     }
@@ -118,6 +129,59 @@ public class GoalsService {
             found.add(GoalWeeks.of(p, judge(p, weekEnd, plan, minWeeks), weekStart));
         }
         return found;
+    }
+
+    /**
+     * Past goals (FR-GOAL-22): every retired goal, most recently retired first, as it stood on the
+     * day it was retired, with its milestones.
+     */
+    @Transactional(readOnly = true)
+    public GoalsApi.PastGoalsResponse past(UUID userId) {
+        rowLevelSecurity.bindUser(userId);
+        List<Goal> retired = targets.retiredGoalsBound(userId);
+        if (retired.isEmpty()) {
+            return new GoalsApi.PastGoalsResponse(List.of());
+        }
+        Snapshot snapshot = loader.load(userId);
+        Map<UUID, MilestoneStore.Stored> plans = milestoneStore.all(userId);
+        int minWeeks = settings.value(userId, "goals.milestoneMinWeeks").asInt();
+        List<GoalsApi.PastGoal> found = new ArrayList<>();
+        for (Goal goal : retired) {
+            LocalDate retiredOn = goal.target().updatedAt() == null
+                    ? snapshot.today()
+                    : goal.target().updatedAt().atZone(snapshot.zone()).toLocalDate();
+            GoalProgress judged = judge(
+                    userId, goal, snapshot, retiredOn, plans.get(goal.target().id()), minWeeks, null);
+            found.add(new GoalsApi.PastGoal(judged, retiredOn, reachedOn(judged)));
+        }
+        return new GoalsApi.PastGoalsResponse(found);
+    }
+
+    /** The day a goal was reached, when its last milestone says so. */
+    private static LocalDate reachedOn(GoalProgress goal) {
+        if (goal.milestones() == null) {
+            return null;
+        }
+        return goal.milestones().items().stream()
+                .filter(GoalsApi.GoalMilestone::last)
+                .map(GoalsApi.GoalMilestone::reachedOn)
+                .filter(java.util.Objects::nonNull)
+                .findFirst()
+                .orElse(null);
+    }
+
+    /** A goal's page (FR-GOAL-16, FR-GOAL-17): how it stands on the day, and what's moving with it. */
+    @Transactional(readOnly = true)
+    public GoalsApi.GoalPage page(UUID userId, UUID goalId, LocalDate date) {
+        rowLevelSecurity.bindUser(userId);
+        List<GoalProgress> all = progressBound(userId, date).goals();
+        GoalProgress goal = all.stream()
+                .filter(g -> goalId.equals(g.id()))
+                .findFirst()
+                .orElseThrow(() -> Problems.notFound("No such goal on that day."));
+        List<GoalsApi.MovingFigure> moving = movingWith.of(
+                loader.load(userId), goal, all, layouts.getObject().foodInUse(userId));
+        return new GoalsApi.GoalPage(date, goal, moving);
     }
 
     /** Sets the goals' order and whether each shows on Today (FR-GOAL-06). */
@@ -239,6 +303,7 @@ public class GoalsService {
      *
      * @param metric the stats metric it reads; null for a habit or a goal the app can't measure
      * @param measurable false when there's nothing to judge it on, or it's paused
+     * @param pausedOn the day the person paused it, while it's paused (FR-GOAL-22); null otherwise
      */
     record Prepared(
             Goal goal,
@@ -250,7 +315,8 @@ public class GoalsService {
             LocalDate startedOn,
             GoalMaths.Spec spec,
             GoalMaths.Days days,
-            List<PreparedPart> parts) {
+            List<PreparedPart> parts,
+            LocalDate pausedOn) {
 
         Prepared(
                 Goal goal,
@@ -262,7 +328,7 @@ public class GoalsService {
                 LocalDate startedOn,
                 GoalMaths.Spec spec,
                 GoalMaths.Days days) {
-            this(goal, target, habit, metric, measurable, paused, startedOn, spec, days, List.of());
+            this(goal, target, habit, metric, measurable, paused, startedOn, spec, days, List.of(), null);
         }
     }
 
@@ -340,12 +406,35 @@ public class GoalsService {
                 startedOn,
                 spec,
                 days,
-                List.copyOf(parts));
+                List.copyOf(parts),
+                null);
     }
 
     private GoalProgress judge(
-            UUID userId, Goal goal, Snapshot snapshot, LocalDate date, MilestoneStore.Stored plan, int minWeeks) {
-        return judge(prepare(userId, goal, snapshot, date, plan), date, plan, minWeeks);
+            UUID userId,
+            Goal goal,
+            Snapshot snapshot,
+            LocalDate date,
+            MilestoneStore.Stored plan,
+            int minWeeks,
+            LocalDate pausedOn) {
+        Prepared p = prepare(userId, goal, snapshot, date, plan);
+        if (pausedOn != null) {
+            // A paused goal isn't judged while paused (FR-GOAL-22).
+            p = new Prepared(
+                    p.goal(),
+                    p.target(),
+                    p.habit(),
+                    p.metric(),
+                    false,
+                    true,
+                    p.startedOn(),
+                    p.spec(),
+                    p.days(),
+                    p.parts(),
+                    pausedOn);
+        }
+        return judge(p, date, plan, minWeeks);
     }
 
     /** The goal on {@code date}, from figures already read. */
@@ -431,7 +520,8 @@ public class GoalsService {
                                     round2(pj.progress()),
                                     round(pj.expected()));
                         })
-                        .toList());
+                        .toList(),
+                p.pausedOn());
     }
 
     /**
