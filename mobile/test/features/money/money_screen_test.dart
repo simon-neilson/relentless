@@ -251,4 +251,76 @@ void main() {
     expect(moneyCents('abc'), isNull);
     expect(moneyExact(-1840), '\u2212\$18.40');
   });
+
+  testWidgets('connecting a bank finishes the consent and brings records '
+      '(FR-MON-17)', (tester) async {
+    final backend = await openSettings(tester);
+    var connected = false;
+    const feedId = '6c1f0a52-0000-4000-8000-000000000050';
+    Map<String, Object?> feeds() => {
+      'available': true,
+      'feeds': [
+        if (connected)
+          {
+            'id': feedId,
+            'status': 'ACTIVE',
+            'consentEndsOn': null,
+            'lastSyncedAt': '2026-12-14T22:30:00Z',
+            'accounts': [
+              {'accountId': wallet, 'name': 'Sandbox everyday'},
+            ],
+          },
+      ],
+    };
+    final handlers = backend.handlers;
+    handlers['POST /api/v1/money/feeds/sync'] = (_) =>
+        FakeBackend.json(200, feeds());
+    handlers['POST /api/v1/money/feeds/connect'] = (_) =>
+        FakeBackend.json(200, {
+          'id': feedId,
+          'url': 'relentless://money/feeds/done?state=made-up-state&code=ok',
+        });
+    handlers['POST /api/v1/money/feeds/complete'] = (_) {
+      connected = true;
+      return FakeBackend.json(200, feeds());
+    };
+    handlers['DELETE /api/v1/money/feeds/$feedId'] = (_) {
+      connected = false;
+      return FakeBackend.json(200, feeds());
+    };
+    await tester.tapText('Track money');
+    await scrollTo(tester, 'Open Money');
+    await tester.tapText('Open Money');
+    expect(
+      backend
+          .sentTo('POST /api/v1/money/feeds/sync')
+          .first
+          .options
+          .queryParameters,
+      containsPair('ifDue', true),
+    );
+
+    await scrollTo(tester, 'Connect your bank');
+    await tester.tapText('Connect your bank');
+    expect(backend.sentTo('POST /api/v1/money/feeds/complete').single.body, {
+      'state': 'made-up-state',
+      'code': 'ok',
+    });
+    expect(find.text('Bank connected. Records are on their way.'), findsOne);
+    await scrollTo(tester, 'Sandbox everyday');
+    expect(find.text('Sandbox everyday'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Disconnect'));
+    await tester.settle();
+    await tester.tapText('Keep records');
+    expect(
+      backend
+          .sentTo('DELETE /api/v1/money/feeds/$feedId')
+          .single
+          .options
+          .queryParameters,
+      containsPair('keepRecords', true),
+    );
+    expect(find.text('Sandbox everyday'), findsNothing);
+  });
 }

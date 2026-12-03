@@ -3600,6 +3600,103 @@ export interface paths {
         patch: operations["updateMoneyCategory"];
         trace?: never;
     };
+    "/api/v1/money/feeds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Your bank feeds, and whether connecting a bank is offered to you */
+        get: operations["listBankFeeds"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/money/feeds/complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Finish connecting a bank
+         * @description Each shared account becomes a money account, or joins yours with the same last four digits, and the first fetch runs.
+         */
+        post: operations["completeBankFeed"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/money/feeds/connect": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start connecting a bank
+         * @description Returns the provider's consent page. The provider sends the person back to the app with a state and a code, which go to complete. Relentless never sees the bank password.
+         */
+        post: operations["connectBankFeed"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/money/feeds/sync": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Fetch your bank feeds now
+         * @description With ifDue, only feeds not fetched in the last few minutes, for opening Money; pulling to refresh fetches regardless.
+         */
+        post: operations["syncBankFeeds"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/money/feeds/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Disconnect a bank feed
+         * @description Withdraws the consent with the provider. What arrived is kept unless keepRecords is false.
+         */
+        delete: operations["disconnectBankFeed"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/money/imports": {
         parameters: {
             query?: never;
@@ -5672,6 +5769,50 @@ export interface components {
             from: string;
             /** Format: date */
             to: string;
+        };
+        /** @description A money account a feed fills */
+        BankFeedAccountView: {
+            /** Format: uuid */
+            accountId?: string;
+            name?: string;
+        };
+        /** @description What the provider sent back after consent */
+        BankFeedCompleteRequest: {
+            code: string;
+            state: string;
+        };
+        /** @description Where to send the person to consent at the provider */
+        BankFeedConnectView: {
+            /** Format: uuid */
+            id?: string;
+            url?: string;
+        };
+        /** @description A connection to a bank feed */
+        BankFeedView: {
+            accounts?: components["schemas"]["BankFeedAccountView"][];
+            /**
+             * Format: date
+             * @description The last day the consent lasts to
+             */
+            consentEndsOn?: string | null;
+            /** Format: uuid */
+            id?: string;
+            /**
+             * Format: date-time
+             * @description When records were last fetched
+             */
+            lastSyncedAt?: string | null;
+            /**
+             * @description ACTIVE, EXPIRING (consent ends within 14 days), ENDED or FAILED
+             * @enum {string}
+             */
+            status?: "ACTIVE" | "EXPIRING" | "ENDED" | "FAILED";
+        };
+        /** @description Bank feeds: whether this person can connect one, and the ones they have */
+        BankFeedsResponse: {
+            /** @description Whether connecting a bank is offered to this person now */
+            available?: boolean;
+            feeds?: components["schemas"]["BankFeedView"][];
         };
         BestSet: {
             e1rm?: number | null;
@@ -16072,6 +16213,118 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MoneyCategoryView"];
+                };
+            };
+        };
+    };
+    listBankFeeds: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BankFeedsResponse"];
+                };
+            };
+        };
+    };
+    completeBankFeed: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BankFeedCompleteRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BankFeedsResponse"];
+                };
+            };
+        };
+    };
+    connectBankFeed: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BankFeedConnectView"];
+                };
+            };
+        };
+    };
+    syncBankFeeds: {
+        parameters: {
+            query?: {
+                /** @description Only feeds not fetched in the last few minutes */
+                ifDue?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BankFeedsResponse"];
+                };
+            };
+        };
+    };
+    disconnectBankFeed: {
+        parameters: {
+            query?: {
+                /** @description Keep the records that arrived */
+                keepRecords?: boolean;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BankFeedsResponse"];
                 };
             };
         };

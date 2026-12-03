@@ -5,6 +5,11 @@ import 'dart:convert' as convert;
 import 'package:dio/dio.dart'
     show Dio, Options, ResponseType, CancelToken, FormData;
 
+import 'models/bank_feed_complete_request.dart'
+    as models
+    show BankFeedCompleteRequest;
+import 'models/bank_feed_connect_view.dart' as models show BankFeedConnectView;
+import 'models/bank_feeds_response.dart' as models show BankFeedsResponse;
 import 'models/money_account_request.dart' as models show MoneyAccountRequest;
 import 'models/money_account_view.dart' as models show MoneyAccountView;
 import 'models/money_accounts_response.dart'
@@ -526,6 +531,201 @@ class MoneyClient {
       cancelToken: cancelToken,
     );
     return models.MoneyCategoryView.fromJson(
+      response.data as Map<String, Object?>,
+    );
+  }
+
+  /// Your bank feeds, and whether connecting a bank is offered to you
+  Future<models.BankFeedsResponse> getMoneyFeeds({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "http://localhost", "description": "Generated server url"},
+      ],
+      "openapi.security": [
+        {"bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "bearer": {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/money/feeds",
+      options: _options,
+      cancelToken: cancelToken,
+    );
+    return models.BankFeedsResponse.fromJson(
+      response.data as Map<String, Object?>,
+    );
+  }
+
+  /// Finish connecting a bank
+  ///
+  /// Each shared account becomes a money account, or joins yours with the same last four digits, and the first fetch runs.
+  Future<models.BankFeedsResponse> postMoneyFeedsComplete({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "http://localhost", "description": "Generated server url"},
+      ],
+      "openapi.security": [
+        {"bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "bearer": {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required models.BankFeedCompleteRequest body,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "POST",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "application/json",
+      headers: {
+        for (final entry
+            in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+      },
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/money/feeds/complete",
+      options: _options,
+      data: convert.jsonEncode(body),
+      cancelToken: cancelToken,
+    );
+    return models.BankFeedsResponse.fromJson(
+      response.data as Map<String, Object?>,
+    );
+  }
+
+  /// Start connecting a bank
+  ///
+  /// Returns the provider's consent page. The provider sends the person back to the app with a state and a code, which go to complete. Relentless never sees the bank password.
+  Future<models.BankFeedConnectView> postMoneyFeedsConnect({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "http://localhost", "description": "Generated server url"},
+      ],
+      "openapi.security": [
+        {"bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "bearer": {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "POST",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/money/feeds/connect",
+      options: _options,
+      cancelToken: cancelToken,
+    );
+    return models.BankFeedConnectView.fromJson(
+      response.data as Map<String, Object?>,
+    );
+  }
+
+  /// Fetch your bank feeds now
+  ///
+  /// With ifDue, only feeds not fetched in the last few minutes, for opening Money; pulling to refresh fetches regardless.
+  Future<models.BankFeedsResponse> postMoneyFeedsSync({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "http://localhost", "description": "Generated server url"},
+      ],
+      "openapi.security": [
+        {"bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "bearer": {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+
+    /// Only feeds not fetched in the last few minutes
+    bool? ifDue,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "POST",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/money/feeds/sync",
+      options: _options,
+      queryParameters: <String, Object?>{if (ifDue != null) "ifDue": ifDue},
+      cancelToken: cancelToken,
+    );
+    return models.BankFeedsResponse.fromJson(
+      response.data as Map<String, Object?>,
+    );
+  }
+
+  /// Disconnect a bank feed
+  ///
+  /// Withdraws the consent with the provider. What arrived is kept unless keepRecords is false.
+  Future<models.BankFeedsResponse> deleteMoneyFeedsById({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "http://localhost", "description": "Generated server url"},
+      ],
+      "openapi.security": [
+        {"bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "bearer": {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String id,
+
+    /// Keep the records that arrived
+    bool? keepRecords,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(id))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "DELETE",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/money/feeds/" + Uri.encodeComponent(id),
+      options: _options,
+      queryParameters: <String, Object?>{
+        if (keepRecords != null) "keepRecords": keepRecords,
+      },
+      cancelToken: cancelToken,
+    );
+    return models.BankFeedsResponse.fromJson(
       response.data as Map<String, Object?>,
     );
   }

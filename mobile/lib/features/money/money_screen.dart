@@ -24,6 +24,7 @@ import '../today/goals_data.dart';
 import 'money_budget_sheet.dart';
 import 'money_check_in.dart';
 import 'money_data.dart';
+import 'money_feeds.dart';
 import 'money_record_sheet.dart';
 
 final _day = DateFormat('d MMM');
@@ -105,6 +106,8 @@ class MoneyScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final summary = ref.watch(moneySummaryProvider);
+    // Opening Money fetches any bank feed that's due (FR-MON-17).
+    ref.watch(bankFeedsProvider);
     final today = isoDate(todayBy(ref.watch(clockProvider)));
     final goals = moneyGoalsOf(ref, today);
     final budget = moneyBudgetOf(goals);
@@ -121,6 +124,7 @@ class MoneyScreen extends ConsumerWidget {
         ),
         body: RefreshIndicator(
           onRefresh: () async {
+            await refreshBankFeeds(ref);
             ref
               ..invalidate(moneySummaryProvider)
               ..invalidate(moneyRecordsProvider)
@@ -275,6 +279,8 @@ class _Body extends ConsumerWidget {
         SectionLabel(l10n.moneyAccounts),
         const SizedBox(height: TokenSpace.s8),
         _Accounts(accounts: summary.accounts ?? const []),
+        const SizedBox(height: TokenSpace.s8),
+        const MoneyFeedsCard(),
         gap,
         SectionLabel(l10n.moneyRecords(moneyRecordDays)),
         const SizedBox(height: TokenSpace.s8),
