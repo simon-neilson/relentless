@@ -290,7 +290,11 @@ class UsageIntegrationTest extends IntegrationTest {
         ledger.record(
                 user.id(),
                 UsageRecord.ok(
-                        "ask", "own:made-up/made-up-large", new TokenUsage(4_000, 500, 0, 0), Duration.ZERO, Instant.now()));
+                        "ask",
+                        "own:made-up/made-up-large",
+                        new TokenUsage(4_000, 500, 0, 0),
+                        Duration.ZERO,
+                        Instant.now()));
         ledger.record(
                 user.id(),
                 UsageRecord.ok(
