@@ -2678,6 +2678,123 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/key": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Your key's custody and copies */
+        get: operations["getKey"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/key/copies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add this device's or a passkey's copy of your key
+         * @description A device's copy opens only for this session, and replaces any copy it had. In Private, the request must be unlocked (423 otherwise).
+         */
+        post: operations["addKeyCopy"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/key/copies/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Remove a copy of your key
+         * @description 404 when there's no such copy; 409 for Relentless's own copy, or a Private account's last.
+         */
+        delete: operations["removeKeyCopy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/key/private": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Go Private: only your devices, passkey and recovery code can unlock your data
+         * @description Erases Relentless's copy of your key. 409 without a recovery code and a device or passkey copy; 404 while Private isn't offered.
+         */
+        post: operations["goPrivate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/key/recovery-code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Make a new recovery code
+         * @description Shown once. The old code stops working.
+         */
+        post: operations["newRecoveryCode"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/key/standard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Go back to Standard: Relentless keeps a copy and can restore access
+         * @description The request must be unlocked (423 otherwise).
+         */
+        post: operations["goStandard"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/sessions": {
         parameters: {
             query?: never;
@@ -4085,6 +4202,16 @@ export interface components {
             label: string;
             /** Format: int32 */
             reviewIntervalDays?: number;
+        };
+        /** @description A device's or a passkey's copy to add */
+        AddKeyCopyRequest: {
+            /** @description A passkey's credential id */
+            credentialId?: string | null;
+            /** @enum {string} */
+            kind: "DEVICE" | "PASSKEY";
+            label: string;
+            /** @description The copy's secret, base64url: a device's random 32 bytes or the passkey's PRF output */
+            secret: string;
         };
         AddMuscleRequest: {
             /** Format: uuid */
@@ -6604,6 +6731,30 @@ export interface components {
             interviews?: components["schemas"]["InterviewSummary"][];
         };
         JsonNode: unknown;
+        /** @description One copy of the account's key (FR-KEY-03) */
+        KeyCopyView: {
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: uuid */
+            id?: string;
+            /** @enum {string} */
+            kind?: "KMS" | "DEVICE" | "PASSKEY" | "RECOVERY";
+            /** @description The device's or passkey's name */
+            label?: string | null;
+            /** Format: date-time */
+            lastUsedAt?: string | null;
+        };
+        /** @description The account's key: its custody and copies */
+        KeyStatusResponse: {
+            copies?: components["schemas"]["KeyCopyView"][];
+            /**
+             * @description Who can unlock the account's data (FR-KEY-02)
+             * @enum {string}
+             */
+            custody?: "STANDARD" | "PRIVATE";
+            /** @description Whether Private can be chosen yet (FR-KEY-14) */
+            privateOffered?: boolean;
+        };
         LastSet: {
             /** Format: int32 */
             count?: number | null;
@@ -7168,6 +7319,11 @@ export interface components {
             /** Format: uuid */
             setId?: string | null;
             value?: number;
+        };
+        /** @description A new recovery code, shown once */
+        RecoveryCodeResponse: {
+            /** @description 32 letters and digits in groups of 4. Its secret is the letters and digits alone, upper case */
+            code?: string;
         };
         RefineBlockRequest: {
             text: string;
@@ -12692,6 +12848,130 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ExportBundle"];
+                };
+            };
+        };
+    };
+    getKey: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KeyStatusResponse"];
+                };
+            };
+        };
+    };
+    addKeyCopy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddKeyCopyRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KeyCopyView"];
+                };
+            };
+        };
+    };
+    removeKeyCopy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    goPrivate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KeyStatusResponse"];
+                };
+            };
+        };
+    };
+    newRecoveryCode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecoveryCodeResponse"];
+                };
+            };
+        };
+    };
+    goStandard: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KeyStatusResponse"];
                 };
             };
         };

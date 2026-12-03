@@ -24,12 +24,11 @@
         <Bug pattern="URF_UNREAD_FIELD"/>
     </Match>
     <!--
-      A data key row is inserted with SQL ("insert ... on conflict do nothing", so two first uses
-      can't collide) and loaded by Hibernate, which sets fields by reflection. No Java code ever
-      writes these fields.
+      When a copy of a data key was last used is written with SQL (the app role may update only
+      that column) and loaded by Hibernate, which sets fields by reflection.
     -->
     <Match>
-        <Class name="app.relentless.common.crypto.UserDataKey"/>
+        <Class name="app.relentless.common.crypto.DataKeyCopy"/>
         <Bug pattern="UWF_UNWRITTEN_FIELD"/>
     </Match>
     <!--

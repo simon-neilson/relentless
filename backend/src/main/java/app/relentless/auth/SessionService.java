@@ -15,6 +15,7 @@ import java.util.Optional;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -39,6 +40,7 @@ public class SessionService {
     private final AuditService audit;
     private final AuthProperties properties;
     private final Clock clock;
+    private final ApplicationEventPublisher events;
 
     SessionService(
             RefreshTokenRepository refreshTokens,
@@ -47,7 +49,8 @@ public class SessionService {
             RowLevelSecurity rowLevelSecurity,
             AuditService audit,
             AuthProperties properties,
-            Clock clock) {
+            Clock clock,
+            ApplicationEventPublisher events) {
         this.refreshTokens = refreshTokens;
         this.lookup = lookup;
         this.accessTokens = accessTokens;
@@ -55,6 +58,7 @@ public class SessionService {
         this.audit = audit;
         this.properties = properties;
         this.clock = clock;
+        this.events = events;
     }
 
     /** Starts a new phone app session for a user who has just proved who they are. */
@@ -103,6 +107,7 @@ public class SessionService {
         }
         if (current.isRevoked()) {
             refreshTokens.revokeFamily(userId, current.getFamilyId(), now);
+            events.publishEvent(new SessionEnded(userId, current.getFamilyId()));
             audit.record(
                     userId, AuditActor.SYSTEM, AuditAction.AUTH_REFRESH_TOKEN_REUSED, "session", current.getFamilyId());
             log.warn("Refresh token reused; revoked session {} of user {}", current.getFamilyId(), userId);
@@ -131,6 +136,7 @@ public class SessionService {
         rowLevelSecurity.bindUser(userId.get());
         refreshTokens.findByUserIdAndTokenHash(userId.get(), hash).ifPresent(token -> {
             refreshTokens.revokeFamily(userId.get(), token.getFamilyId(), clock.instant());
+            events.publishEvent(new SessionEnded(userId.get(), token.getFamilyId()));
             audit.record(userId.get(), AuditActor.USER, AuditAction.AUTH_LOGGED_OUT, "session", token.getFamilyId());
         });
     }
@@ -167,6 +173,7 @@ public class SessionService {
         rowLevelSecurity.bindUser(userId);
         boolean ended = refreshTokens.revokeFamily(userId, sessionId, clock.instant()) > 0;
         if (ended) {
+            events.publishEvent(new SessionEnded(userId, sessionId));
             audit.record(userId, AuditActor.USER, AuditAction.AUTH_LOGGED_OUT, "session", sessionId);
         }
         return ended;

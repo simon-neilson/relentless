@@ -50,5 +50,15 @@ public enum AuditAction {
     /** The operator took the admin role away (FR-ADM-01). Written by the database command. */
     ADMIN_REVOKED,
     /** An admin opened a view of the admin console; the view's name, never its figures (FR-ADM-11). */
-    ADMIN_VIEWED
+    ADMIN_VIEWED,
+    /** A device's or passkey's copy of the account's key was added (FR-KEY-03). */
+    KEY_COPY_ADDED,
+    /** A copy of the account's key was removed (FR-KEY-03). */
+    KEY_COPY_REMOVED,
+    /** A new recovery code was made, voiding the old one (FR-KEY-03). */
+    KEY_RECOVERY_CODE_MADE,
+    /** The account went to Private custody: Relentless's copy of its key was erased (FR-KEY-02). */
+    KEY_CUSTODY_PRIVATE,
+    /** The account went back to Standard custody (FR-KEY-02). */
+    KEY_CUSTODY_STANDARD
 }

@@ -320,6 +320,44 @@
         ],
         "type": "object"
       },
+      "AddKeyCopyRequest": {
+        "description": "A device's or a passkey's copy to add",
+        "properties": {
+          "credentialId": {
+            "description": "A passkey's credential id",
+            "maxLength": 1024,
+            "minLength": 0,
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "kind": {
+            "enum": [
+              "DEVICE",
+              "PASSKEY"
+            ],
+            "type": "string"
+          },
+          "label": {
+            "maxLength": 100,
+            "minLength": 0,
+            "type": "string"
+          },
+          "secret": {
+            "description": "The copy's secret, base64url: a device's random 32 bytes or the passkey's PRF output",
+            "maxLength": 200,
+            "minLength": 0,
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "label",
+          "secret"
+        ],
+        "type": "object"
+      },
       "AddMuscleRequest": {
         "properties": {
           "groupId": {
@@ -9006,6 +9044,67 @@
         "type": "object"
       },
       "JsonNode": {},
+      "KeyCopyView": {
+        "description": "One copy of the account's key (FR-KEY-03)",
+        "properties": {
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "KMS",
+              "DEVICE",
+              "PASSKEY",
+              "RECOVERY"
+            ],
+            "type": "string"
+          },
+          "label": {
+            "description": "The device's or passkey's name",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "lastUsedAt": {
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "KeyStatusResponse": {
+        "description": "The account's key: its custody and copies",
+        "properties": {
+          "copies": {
+            "items": {
+              "$ref": "#/components/schemas/KeyCopyView"
+            },
+            "type": "array"
+          },
+          "custody": {
+            "description": "Who can unlock the account's data (FR-KEY-02)",
+            "enum": [
+              "STANDARD",
+              "PRIVATE"
+            ],
+            "type": "string"
+          },
+          "privateOffered": {
+            "description": "Whether Private can be chosen yet (FR-KEY-14)",
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
       "LastSet": {
         "properties": {
           "count": {
@@ -11092,6 +11191,16 @@
           },
           "value": {
             "type": "number"
+          }
+        },
+        "type": "object"
+      },
+      "RecoveryCodeResponse": {
+        "description": "A new recovery code, shown once",
+        "properties": {
+          "code": {
+            "description": "32 letters and digits in groups of 4. Its secret is the letters and digits alone, upper case",
+            "type": "string"
           }
         },
         "type": "object"
@@ -21790,6 +21899,151 @@
         ]
       }
     },
+    "/api/v1/me/key": {
+      "get": {
+        "operationId": "getKey",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KeyStatusResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Your key's custody and copies",
+        "tags": [
+          "Your key"
+        ]
+      }
+    },
+    "/api/v1/me/key/copies": {
+      "post": {
+        "description": "A device's copy opens only for this session, and replaces any copy it had. In Private, the request must be unlocked (423 otherwise).",
+        "operationId": "addKeyCopy",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddKeyCopyRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KeyCopyView"
+                }
+              }
+            },
+            "description": "Created"
+          }
+        },
+        "summary": "Add this device's or a passkey's copy of your key",
+        "tags": [
+          "Your key"
+        ]
+      }
+    },
+    "/api/v1/me/key/copies/{id}": {
+      "delete": {
+        "description": "404 when there's no such copy; 409 for Relentless's own copy, or a Private account's last.",
+        "operationId": "removeKeyCopy",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "summary": "Remove a copy of your key",
+        "tags": [
+          "Your key"
+        ]
+      }
+    },
+    "/api/v1/me/key/private": {
+      "post": {
+        "description": "Erases Relentless's copy of your key. 409 without a recovery code and a device or passkey copy; 404 while Private isn't offered.",
+        "operationId": "goPrivate",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KeyStatusResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Go Private: only your devices, passkey and recovery code can unlock your data",
+        "tags": [
+          "Your key"
+        ]
+      }
+    },
+    "/api/v1/me/key/recovery-code": {
+      "post": {
+        "description": "Shown once. The old code stops working.",
+        "operationId": "newRecoveryCode",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecoveryCodeResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Make a new recovery code",
+        "tags": [
+          "Your key"
+        ]
+      }
+    },
+    "/api/v1/me/key/standard": {
+      "post": {
+        "description": "The request must be unlocked (423 otherwise).",
+        "operationId": "goStandard",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KeyStatusResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Go back to Standard: Relentless keeps a copy and can restore access",
+        "tags": [
+          "Your key"
+        ]
+      }
+    },
     "/api/v1/me/sessions": {
       "get": {
         "description": "The one asking first, then the most recently used.",
@@ -24897,6 +25151,10 @@
     {
       "description": "AI spend by task, and the monthly budget (FR-SET-04, FR-AI-05)",
       "name": "Usage"
+    },
+    {
+      "description": "Who can unlock your data, and the copies of your key (FR-KEY-01 to FR-KEY-14)",
+      "name": "Your key"
     }
   ]
 }
