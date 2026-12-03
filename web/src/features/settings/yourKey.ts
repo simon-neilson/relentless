@@ -5,6 +5,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError, data } from '../../api/client';
 import type { components } from '../../api/schema';
+import { makePasskey, NoPrfError } from '../../auth/passkey';
 
 export type KeyStatus = components['schemas']['KeyStatusResponse'];
 export type KeyCopy = components['schemas']['KeyCopyView'];
@@ -45,6 +46,25 @@ export function useRemoveCopy() {
   });
 }
 
+/**
+ * Makes a passkey and adds its copy of the key (FR-KEY-03). Throws NoPrfError when the passkey's
+ * manager can't make the secret, and PasskeyCancelledError when the person closes the prompt.
+ */
+export function useAddPasskey() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: async (account: { id: string; name: string }) => {
+      const made = await makePasskey(account);
+      data(
+        await api.POST('/api/v1/me/key/copies', {
+          body: { kind: 'PASSKEY', label: 'Passkey', secret: made.secret, credentialId: made.credentialId },
+        }),
+      );
+    },
+    onSettled: () => client.invalidateQueries({ queryKey: keyKey }),
+  });
+}
+
 /** A new recovery code, shown once. The old one stops working. */
 export function useNewRecoveryCode() {
   const client = useQueryClient();
@@ -78,6 +98,9 @@ export function copyName(copy: KeyCopy): string {
 
 /** What a problem with the key means, in words. */
 export function keyProblem(error: unknown): string {
+  if (error instanceof NoPrfError) {
+    return 'That passkey can’t hold a copy of your key. Try one saved in Google Password Manager, iCloud Keychain or a security key.';
+  }
   if (error instanceof ApiError && error.status === 409) {
     return 'That would leave no way to unlock your data. Keep at least one other copy.';
   }

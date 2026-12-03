@@ -250,7 +250,8 @@ class KeysService {
     }
 
     private static KeyCopyView view(UserKeys.CopyView copy) {
-        return new KeyCopyView(copy.id(), copy.kind(), copy.label(), copy.createdAt(), copy.lastUsedAt());
+        return new KeyCopyView(
+                copy.id(), copy.kind(), copy.label(), copy.credentialId(), copy.createdAt(), copy.lastUsedAt());
     }
 
     private static ErrorResponseException badRequest(String detail) {

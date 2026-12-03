@@ -6,9 +6,10 @@ import { describe, expect, it } from 'vitest';
 import type { BlockGrid, BlockItem, WorkoutItem } from '../../api/types';
 import { PanelProvider } from '../../shell/panel';
 import { BlockGridTable } from './BlockGridTable';
-import { arrowPercent, load, percent, set, volume } from './format';
+import { arrowPercent, clock, isWeightAndReps, load, percent, set, setFigures, volume } from './format';
 import { gridRows, gridToDelimited, initiallyOpen, shadeOf } from './grid';
 import { changeOf, sortWorkouts } from './SessionsTable';
+import { recordsWeight, type SessionCategoriesResponse } from './sessionMenu';
 import { sortedBlocks } from './TrainPage';
 
 // Made-up figures.
@@ -169,6 +170,39 @@ describe('sessions and blocks', () => {
     expect(sortWorkouts(workouts, 'date', true).map((w) => w.id)).toEqual(['c', 'b', 'a']);
     expect(sortWorkouts(workouts, 'change', true).map((w) => w.id)).toEqual(['a', 'c', 'b']);
     expect(sortWorkouts(workouts, 'change', false).map((w) => w.id)).toEqual(['c', 'a', 'b']);
+  });
+
+  // A made-up catalog: one type that records weight, one that records time.
+  const catalog = {
+    categories: [
+      { id: 'c1', types: [{ id: 'lift', setRecords: ['weight', 'reps'] }] },
+      { id: 'c2', types: [{ id: 'timed', setRecords: ['time'] }] },
+    ],
+  } as SessionCategoriesResponse;
+
+  it('counts kg only for sessions whose type records weight', () => {
+    expect(recordsWeight(catalog, 'lift')).toBe(true);
+    expect(recordsWeight(catalog, 'timed')).toBe(false);
+    // Unknown, or before types load: as every session was.
+    expect(recordsWeight(catalog, 'other')).toBe(true);
+    expect(recordsWeight(undefined, 'timed')).toBe(true);
+    const timed = { ...workouts[0]!, sessionTypeId: 'timed', volume: 0, previousVolume: 0 } as WorkoutItem;
+    expect(changeOf(timed, catalog)).toBeNull();
+  });
+
+  it('shows a set as its exercise records it', () => {
+    expect(setFigures(['WEIGHT', 'REPS'], { loadEntered: 60, reps: 8 })).toBe('60 × 8');
+    expect(setFigures([], { loadEntered: 60, reps: 8 })).toBe('60 × 8');
+    expect(setFigures(['TIME'], { durationSeconds: 45 })).toBe('0:45');
+    expect(setFigures(['DISTANCE', 'TIME'], { distanceMeters: 400, durationSeconds: 95 })).toBe(
+      '400 m · 1:35',
+    );
+    expect(setFigures(['COUNT', 'TIME'], { count: 12, durationSeconds: 3725 })).toBe('1:02:05 · 12');
+    expect(setFigures(['NUMBER'], { value: 7 }, 'points')).toBe('7 points');
+    expect(setFigures(['DONE'], {})).toBe('Done');
+    expect(clock(null)).toBe('–');
+    expect(isWeightAndReps(['TIME'])).toBe(false);
+    expect(isWeightAndReps(undefined)).toBe(true);
   });
 
   it('puts the running block first, then planned, then finished', () => {

@@ -153,9 +153,8 @@ class _SessionsScreenState extends ConsumerState<SessionsScreen> {
     );
     final sessions = ref.watch(sessionsProvider(key));
     final includesToday = days == null || !days.end.isBefore(today);
-    final categories =
-        ref.watch(sessionCategoriesProvider).value ??
-        const <SessionCategoryView>[];
+    final catalog = ref.watch(sessionCategoriesProvider);
+    final categories = catalog.value ?? const <SessionCategoryView>[];
     final shown = liveCategories(categories);
     bool inCategory(WorkoutItem s) =>
         _category == null ||
@@ -236,12 +235,21 @@ class _SessionsScreenState extends ConsumerState<SessionsScreen> {
             ],
             const SizedBox(height: TokenSpace.s12),
             ...switch (sessions) {
-              AsyncData(:final value) => _list(context, [
-                for (final s in value)
-                  if ((s.status?.value != 'ACTIVE' || includesToday) &&
-                      inCategory(s))
-                    s,
-              ], weekStart),
+              AsyncData(:final value) => _list(
+                context,
+                [
+                  for (final s in value)
+                    if ((s.status?.value != 'ACTIVE' || includesToday) &&
+                        inCategory(s))
+                      s,
+                ],
+                weekStart,
+                // Volume in kg is for sessions that record weight, or have
+                // some (FR-TRN-40); until your types load, every one shows it.
+                (s) =>
+                    (s.volume ?? 0) > 0 ||
+                    (sessionRecordsWeight(catalog, s.sessionTypeId) ?? true),
+              ),
               AsyncError(:final error) => [
                 ErrorMessage(ApiProblem.from(error).message(l10n)),
                 TextButton(
@@ -266,6 +274,7 @@ class _SessionsScreenState extends ConsumerState<SessionsScreen> {
     BuildContext context,
     List<WorkoutItem> sessions,
     int weekStart,
+    bool Function(WorkoutItem) weights,
   ) {
     final l10n = AppLocalizations.of(context);
     final muted = TokenText.bodyS.copyWith(color: TokenColors.textMuted);
@@ -282,6 +291,7 @@ class _SessionsScreenState extends ConsumerState<SessionsScreen> {
         if (s.status?.value != 'ACTIVE') s,
     ];
     final volume = finished.fold<num>(0, (sum, s) => sum + (s.volume ?? 0));
+    final anyWeights = sessions.any(weights);
     final kcal = finished.fold<int>(0, (sum, s) => sum + (s.activeKcal ?? 0));
     final minutes = finished.fold<int>(0, (sum, s) => sum + _minutes(s));
 
@@ -306,13 +316,14 @@ class _SessionsScreenState extends ConsumerState<SessionsScreen> {
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Expanded(
-                  child: StatLine(
-                    label: l10n.trainVolume,
-                    value: TrainFormat.volume(volume),
-                    unit: l10n.trainKg,
+                if (anyWeights)
+                  Expanded(
+                    child: StatLine(
+                      label: l10n.trainVolume,
+                      value: TrainFormat.volume(volume),
+                      unit: l10n.trainKg,
+                    ),
                   ),
-                ),
                 Expanded(
                   child: minutes < 60
                       ? StatLine(
@@ -357,19 +368,33 @@ class _SessionsScreenState extends ConsumerState<SessionsScreen> {
                       ),
                     ),
                     Text(
-                      l10n.trainWeekTotals(
-                        l10n.trainSessionsCount(
-                          inWeek
-                              .where((s) => s.status?.value != 'ACTIVE')
-                              .length,
-                        ),
-                        TrainFormat.volume(
-                          inWeek.fold<num>(
-                            0,
-                            (sum, s) => sum + (s.volume ?? 0),
-                          ),
-                        ),
-                      ),
+                      inWeek.any(weights)
+                          ? l10n.trainWeekTotals(
+                              l10n.trainSessionsCount(
+                                inWeek
+                                    .where((s) => s.status?.value != 'ACTIVE')
+                                    .length,
+                              ),
+                              TrainFormat.volume(
+                                inWeek.fold<num>(
+                                  0,
+                                  (sum, s) => sum + (s.volume ?? 0),
+                                ),
+                              ),
+                            )
+                          : l10n.trainWeekTotalsTime(
+                              l10n.trainSessionsCount(
+                                inWeek
+                                    .where((s) => s.status?.value != 'ACTIVE')
+                                    .length,
+                              ),
+                              l10n.trainMinutes(
+                                inWeek.fold<int>(
+                                  0,
+                                  (sum, s) => sum + _minutes(s),
+                                ),
+                              ),
+                            ),
                       style: TokenText.caption.copyWith(
                         color: TokenColors.textMuted,
                       ),
@@ -384,7 +409,11 @@ class _SessionsScreenState extends ConsumerState<SessionsScreen> {
                     thickness: TokenColors.borderGlassWidth,
                     color: TokenColors.borderGlass,
                   ),
-                SessionRow(session: s, onTap: () => _open(s)),
+                SessionRow(
+                  session: s,
+                  weights: weights(s),
+                  onTap: () => _open(s),
+                ),
               ],
               const SizedBox(height: 6),
             ],
@@ -404,12 +433,19 @@ int _minutes(WorkoutItem s) {
 }
 
 /// One session in the list (DESIGN.md §6 `SessionRow`): the day, the name and
-/// week, the time, length and burn, and the volume against last time.
+/// week, the time, length and burn, and the volume against last time. A
+/// session that records no weight shows its minutes there instead.
 class SessionRow extends StatelessWidget {
-  const SessionRow({super.key, required this.session, required this.onTap});
+  const SessionRow({
+    super.key,
+    required this.session,
+    required this.onTap,
+    this.weights = true,
+  });
 
   final WorkoutItem session;
   final VoidCallback onTap;
+  final bool weights;
 
   @override
   Widget build(BuildContext context) {
@@ -423,13 +459,20 @@ class SessionRow extends StatelessWidget {
         : l10n.trainSessionTitle(s.name ?? '', s.weekNo!);
     final detail = [
       if (started != null) DateFormat('h:mm a').format(started).toLowerCase(),
-      if (!active) l10n.trainMinutes(_minutes(s)),
+      if (!active && weights) l10n.trainMinutes(_minutes(s)),
       if (s.activeKcal != null) l10n.trainKcal(s.activeKcal!),
     ].join(' · ');
     final previous = s.previousVolume;
-    final change = previous == null || previous == 0 || s.volume == null
+    final change =
+        !weights || previous == null || previous == 0 || s.volume == null
         ? null
         : (s.volume! - previous) / previous * 100;
+    // The figure on the right: the volume, or the minutes.
+    final figure = weights
+        ? '${TrainFormat.volume(s.volume)} ${l10n.trainKg}'
+        : active
+        ? ''
+        : l10n.trainMinutes(_minutes(s));
     final changeText = active
         ? l10n.trainUnderWayShort
         : change == null
@@ -440,12 +483,19 @@ class SessionRow extends StatelessWidget {
     return Semantics(
       button: true,
       excludeSemantics: true,
-      label: l10n.trainSessionRowSemantics(
-        title,
-        DateFormat('EEEE d MMMM').format(day),
-        TrainFormat.volume(s.volume),
-        changeText ?? '',
-      ),
+      label: weights
+          ? l10n.trainSessionRowSemantics(
+              title,
+              DateFormat('EEEE d MMMM').format(day),
+              TrainFormat.volume(s.volume),
+              changeText ?? '',
+            )
+          : l10n.trainSessionRowTimedSemantics(
+              title,
+              DateFormat('EEEE d MMMM').format(day),
+              figure,
+              changeText ?? '',
+            ),
       child: InkWell(
         onTap: onTap,
         child: ConstrainedBox(
@@ -490,7 +540,7 @@ class SessionRow extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
                     Text(
-                      '${TrainFormat.volume(s.volume)} ${l10n.trainKg}',
+                      figure,
                       style: TokenText.bodyS.copyWith(
                         fontFeatures: const [FontFeature.tabularFigures()],
                       ),

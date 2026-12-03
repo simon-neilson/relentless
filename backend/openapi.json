@@ -9669,6 +9669,13 @@
             "format": "date-time",
             "type": "string"
           },
+          "credentialId": {
+            "description": "A passkey's credential id, so a device can tell which copy its passkey opens",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "id": {
             "format": "uuid",
             "type": "string"

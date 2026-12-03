@@ -87,3 +87,53 @@ const oneDecimalFormat = new Intl.NumberFormat('en-AU', { maximumFractionDigits:
 export function oneDecimal(value: Num): string {
   return value == null ? MISSING : oneDecimalFormat.format(value);
 }
+
+type SetFigures = {
+  loadEntered?: number | null;
+  reps?: number | null;
+  durationSeconds?: number | null;
+  distanceMeters?: number | null;
+  count?: number | null;
+  value?: number | null;
+};
+
+/** A time as the phone's timer shows it: 0:45, 12:05, 1:04:07. */
+export function clock(seconds: number | null | undefined): string {
+  if (seconds == null) return MISSING;
+  const s = Math.max(0, Math.round(seconds));
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const rest = String(s % 60).padStart(2, '0');
+  return h > 0 ? `${h}:${String(m).padStart(2, '0')}:${rest}` : `${m}:${rest}`;
+}
+
+/**
+ * A set's figures for what its exercise records (FR-TRN-40), as the phone gives them: "60 × 8",
+ * "0:45", "400 m · 1:35", "12", "7 points", or "Done". Weight and reps when it says nothing.
+ */
+export function setFigures(
+  records: readonly string[] | null | undefined,
+  s: SetFigures,
+  unit?: string | null,
+): string {
+  const q = new Set(records && records.length > 0 ? records : ['WEIGHT', 'REPS']);
+  const parts: string[] = [];
+  if (q.has('WEIGHT') || q.has('REPS')) parts.push(set(s.loadEntered, s.reps));
+  if (q.has('DISTANCE')) {
+    const m = s.distanceMeters;
+    parts.push(
+      m == null ? MISSING : m >= 1000 ? `${loadFormat.format(m / 1000)} km` : `${volumeFormat.format(m)} m`,
+    );
+  }
+  if (q.has('TIME')) parts.push(clock(s.durationSeconds));
+  if (q.has('COUNT')) parts.push(s.count == null ? MISSING : String(s.count));
+  if (q.has('NUMBER'))
+    parts.push(s.value == null ? MISSING : [load(s.value), unit].filter(Boolean).join(' '));
+  return parts.length === 0 ? 'Done' : parts.join(' · ');
+}
+
+/** Whether an exercise's sets are weight and reps: what it says, or weight and reps when it says nothing. */
+export function isWeightAndReps(records: readonly string[] | null | undefined): boolean {
+  if (!records || records.length === 0) return true;
+  return records.includes('WEIGHT') && records.includes('REPS');
+}

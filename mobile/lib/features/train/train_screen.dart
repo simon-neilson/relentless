@@ -189,7 +189,7 @@ class TrainScreen extends ConsumerWidget {
         title: item?.name ?? l10n.tabTrain,
         children: [
           // A category can show a screen above its sessions (FR-MON-13).
-          if (category.panel == moneyPanel) const MoneyPanel(),
+          if (category?.panel == moneyPanel) const MoneyPanel(),
           if (under != null)
             GlassCard(
               hero: true,
@@ -427,6 +427,29 @@ class TrainScreen extends ConsumerWidget {
                   ),
                   icon: const Icon(LucideIcons.play, size: 16),
                   label: Text(l10n.trainQuickWorkoutStart),
+                ),
+                // Any other type, such as a run or a sport, without a plan
+                // (FR-TRN-46): it gets the screen its type records.
+                TextButton(
+                  key: const ValueKey('trainQuickPickType'),
+                  onPressed: () async {
+                    final picked = await pickSessionType(
+                      context,
+                      selected: item?.mainTypeId,
+                    );
+                    if (picked == null || !context.mounted) return;
+                    final kind = kindOf(
+                      ref.read(sessionCategoriesProvider).value ?? const [],
+                      picked,
+                    );
+                    await _startFree(
+                      context,
+                      ref,
+                      name: kind?.type.name,
+                      typeId: picked,
+                    );
+                  },
+                  child: Text(l10n.menuPickType),
                 ),
                 const SizedBox(height: TokenSpace.s12),
                 Row(
