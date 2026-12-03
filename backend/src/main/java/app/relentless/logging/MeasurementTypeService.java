@@ -1,10 +1,13 @@
 package app.relentless.logging;
 
+import app.relentless.common.crypto.SealedValues;
 import app.relentless.common.db.RowLevelSecurity;
 import app.relentless.common.web.Problems;
 import app.relentless.logging.MeasurementTypesApi.Definition;
 import app.relentless.logging.MeasurementTypesApi.MeasurementTypeView;
+import java.security.SecureRandom;
 import java.time.Clock;
+import java.util.HexFormat;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
@@ -12,6 +15,7 @@ import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import tools.jackson.databind.json.JsonMapper;
 
 /**
  * A user's measurement types and their definitions (FR-MEAS-01, FR-MEAS-04, FR-MEAS-05). Each user
@@ -26,18 +30,25 @@ public class MeasurementTypeService {
     private final MeasurementTypeVersionRepository versions;
     private final MeasurementTypeCatalog catalog;
     private final RowLevelSecurity rowLevelSecurity;
+    private final SealedValues sealed;
+    private final JsonMapper json;
     private final Clock clock;
+    private final SecureRandom random = new SecureRandom();
 
     MeasurementTypeService(
             MeasurementTypeRepository types,
             MeasurementTypeVersionRepository versions,
             MeasurementTypeCatalog catalog,
             RowLevelSecurity rowLevelSecurity,
+            SealedValues sealed,
+            JsonMapper json,
             Clock clock) {
         this.types = types;
         this.versions = versions;
         this.catalog = catalog;
         this.rowLevelSecurity = rowLevelSecurity;
+        this.sealed = sealed;
+        this.json = json;
         this.clock = clock;
     }
 
@@ -52,17 +63,22 @@ public class MeasurementTypeService {
     public MeasurementTypeView create(UUID userId, MeasurementTypesApi.CreateTypeRequest request) {
         rowLevelSecurity.bindUser(userId);
         seed(userId);
-        if (types.findByUserIdAndKey(userId, request.key()).isPresent()) {
-            throw Problems.conflict("You already have a measurement type with that key.");
+        // A type of the person's own gets a random key, so its id doesn't show its name (SPEC
+        // FR-KEY-01). The key the app suggests is ignored; it reads the type's key back.
+        String label = request.label().strip();
+        if (types.findByUserIdOrderByCreatedAtAsc(userId).stream()
+                .anyMatch(t -> t.getLabel().equalsIgnoreCase(label))) {
+            throw Problems.conflict("You already have a measurement type with that name.");
         }
+        String key = freeKey(userId);
         if (types.countByUserId(userId) >= MAX_TYPES) {
             throw Problems.conflict("You can have at most " + MAX_TYPES + " measurement types.");
         }
         MeasurementType type = new MeasurementType(
                 UUID.randomUUID(),
                 userId,
-                request.key(),
-                request.label().strip(),
+                key,
+                label,
                 request.unit().strip(),
                 request.valueKind(),
                 cleanAliases(request.aliases()),
@@ -215,15 +231,25 @@ public class MeasurementTypeService {
                     UUID.randomUUID(),
                     userId,
                     seed.key(),
-                    seed.label(),
-                    seed.unit(),
+                    sealed.seal(userId, "measurement_type.label", seed.label()),
+                    sealed.seal(userId, "measurement_type.unit", seed.unit()),
                     seed.kind().name(),
-                    String.join("|", seed.aliases()),
+                    sealed.seal(userId, "measurement_type.aliases", json.writeValueAsString(seed.aliases())),
                     seed.sensitive(),
-                    nonNull(d.what()),
-                    nonNull(d.how()),
-                    nonNull(d.timing()),
-                    nonNull(d.equipment()));
+                    sealed.seal(userId, "measurement_type.def_what", nonNull(d.what())),
+                    sealed.seal(userId, "measurement_type.def_how", nonNull(d.how())),
+                    sealed.seal(userId, "measurement_type.def_timing", nonNull(d.timing())),
+                    sealed.seal(userId, "measurement_type.def_equipment", nonNull(d.equipment())));
+        }
+    }
+
+    /** A random key no type of the person's has yet: {@code m_} and eight hex digits. */
+    private String freeKey(UUID userId) {
+        while (true) {
+            String key = "m_" + HexFormat.of().toHexDigits(random.nextInt());
+            if (types.findByUserIdAndKey(userId, key).isEmpty()) {
+                return key;
+            }
         }
     }
 
