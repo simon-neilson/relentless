@@ -51,7 +51,6 @@ export function useAccess() {
     queryKey: adminKeys.access,
     queryFn: async () => data(await api.GET('/api/v1/me/access')),
     staleTime: 5 * 60_000,
-    retry: false,
   });
 }
 

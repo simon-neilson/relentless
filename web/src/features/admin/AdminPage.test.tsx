@@ -4,7 +4,7 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, describe, expect, it } from 'vitest';
 import { PanelProvider } from '../../shell/panel';
-import { signedInApi, testClient, type FakeApi, type Handler } from '../../test/fakeApi';
+import { json, signedInApi, testClient, type FakeApi, type Handler } from '../../test/fakeApi';
 import AdminPage from './AdminPage';
 import { sinceText } from './AdminViews';
 import { aud, latency, periodOf, share, tableText, tokens } from './data';
@@ -161,6 +161,18 @@ async function open(path = '/admin', admin = true, routes: Record<string, Handle
 }
 
 describe('AdminPage', () => {
+  it('offers to try again when the check fails, rather than saying it is not there', async () => {
+    let fail = true;
+    await open('/admin', true, {
+      'GET /api/v1/me/access': () => (fail ? json(503, { title: 'Starting' }) : { admin: true }),
+    });
+    const again = await screen.findByRole('button', { name: 'Try again' });
+    expect(screen.queryByText(/nothing at this address/)).not.toBeInTheDocument();
+    fail = false;
+    await userEvent.click(again);
+    expect(await screen.findByRole('radio', { name: 'Overview' })).toBeInTheDocument();
+  });
+
   it('is not there for someone without the role, and asks for nothing else', async () => {
     await open('/admin', false);
     expect(await screen.findByText(/nothing at this address/)).toBeInTheDocument();
