@@ -1,15 +1,17 @@
 package app.relentless.imports;
 
+import app.relentless.common.crypto.Sealed;
+import app.relentless.common.crypto.ValueChecks;
 import app.relentless.common.persistence.AbstractEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
+import jakarta.persistence.PrePersist;
+import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
 import java.math.BigDecimal;
 import java.util.UUID;
-import org.hibernate.annotations.JdbcTypeCode;
-import org.hibernate.type.SqlTypes;
 
 /** An uploaded file's parsed rows, its mapping and where the import is up to (FR-BACK-06). */
 @Entity
@@ -19,6 +21,10 @@ class ImportJob extends AbstractEntity {
     @Column(nullable = false)
     private UUID userId;
 
+    // The file and what was read from it are encrypted with the person's key (SPEC FR-KEY-01).
+    // What a run would cost and how far it got are usage, not health data, and stay readable.
+
+    @Sealed("import_job.file_name")
     @Column(nullable = false)
     private String fileName;
 
@@ -34,19 +40,20 @@ class ImportJob extends AbstractEntity {
     private ImportStatus status;
 
     /** {@code List<SheetInfo>} as JSON. */
-    @JdbcTypeCode(SqlTypes.JSON)
+    @Sealed("import_job.sheets")
     @Column(nullable = false)
     private String sheets;
 
+    @Sealed("import_job.sheet")
     private String sheet;
 
     /** {@code Map<String, List<List<String>>>}: each table sheet's rows, as JSON. */
-    @JdbcTypeCode(SqlTypes.JSON)
+    @Sealed("import_job.rows")
     @Column(nullable = false)
     private String rows;
 
     /** {@code ImportsApi.ImportMapping} as JSON. */
-    @JdbcTypeCode(SqlTypes.JSON)
+    @Sealed("import_job.mapping")
     private String mapping;
 
     @Enumerated(EnumType.STRING)
@@ -69,18 +76,26 @@ class ImportJob extends AbstractEntity {
     private int daysDone;
 
     /** {@code Staged} as JSON, while Claude itemises. */
-    @JdbcTypeCode(SqlTypes.JSON)
+    @Sealed("import_job.staged")
     @Column(nullable = false)
     private String staged;
 
     /** {@code Notes} as JSON. */
-    @JdbcTypeCode(SqlTypes.JSON)
+    @Sealed("import_job.notes")
     @Column(nullable = false)
     private String notes;
 
+    @Sealed("import_job.error")
     private String error;
 
     protected ImportJob() {}
+
+    @PrePersist
+    @PreUpdate
+    void checkValues() {
+        ValueChecks.text("file name", fileName, 1, 255);
+        ValueChecks.text("error", error, 0, 500);
+    }
 
     ImportJob(
             UUID id,

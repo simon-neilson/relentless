@@ -75,6 +75,14 @@ class GymSessionInTheLogIntegrationTest extends IntegrationTest {
 
         JsonNode deleted = api.body(api.delete("/api/v1/entries/" + entry, f.user.accessToken(), null));
         assertThat(api.get("/api/v1/workouts/" + id, f.user.accessToken())).hasStatus(HttpStatus.NOT_FOUND);
+        // The copy kept aside is encrypted with the person's key (SPEC FR-KEY-01).
+        for (Object stored : ownerJdbc()
+                .queryForMap(
+                        "select session, exercises, sets from app.workout_session_removed where session_id = ?::uuid",
+                        id)
+                .values()) {
+            assertThat(((byte[]) stored)[0]).isEqualTo((byte) 1);
+        }
 
         assertThat(api.post("/api/v1/entries/" + entry + "/restore", f.user.accessToken(), null))
                 .hasStatus(HttpStatus.OK);
@@ -131,12 +139,29 @@ class GymSessionInTheLogIntegrationTest extends IntegrationTest {
         Map<String, Object> set = ownerJdbc()
                 .queryForList("select reps, load_counted from app.set_entry where session_id = ?::uuid", id)
                 .getFirst();
-        for (Object stored : List.of(
+        // And so is the program it followed, the exercises and the records it set.
+        Map<String, Object> program = ownerJdbc().queryForList("""
+                        select b.name as block, b.weeks, t.name as template, x.sets, x.rep_max
+                        from app.block b join app.session_template t on t.block_id = b.id
+                        join app.template_exercise x on x.session_template_id = t.id
+                        where t.id = ?::uuid
+                        """, push).getFirst();
+        Map<String, Object> library = ownerJdbc()
+                .queryForList(
+                        "select name, weight_step, default_rest_s from app.exercise where user_id = ?", f.user.id())
+                .getFirst();
+        List<Object> records = ownerJdbc()
+                .queryForList("select value from app.personal_record where session_id = ?::uuid", Object.class, id);
+        List<Object> all = new java.util.ArrayList<>(List.of(
                 session.get("name"),
                 session.get("volume"),
                 exercise.get("rep_min"),
                 set.get("reps"),
-                set.get("load_counted"))) {
+                set.get("load_counted")));
+        all.addAll(program.values());
+        all.addAll(library.values());
+        all.addAll(records);
+        for (Object stored : all) {
             assertThat(((byte[]) stored)[0]).isEqualTo((byte) 1);
         }
         assertThat(workout(f, id).get("name").stringValue())
