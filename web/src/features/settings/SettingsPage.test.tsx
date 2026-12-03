@@ -267,7 +267,12 @@ describe('Your own AI', () => {
   it('cancels while the check runs, and nothing is saved', async () => {
     let finish: (answer: Response) => void = () => {};
     const user = await open({
-      'GET /api/v1/ai/own': () => ({ enabled: true, consentVersion: 1, providers: [provider], connection: null }),
+      'GET /api/v1/ai/own': () => ({
+        enabled: true,
+        consentVersion: 1,
+        providers: [provider],
+        connection: null,
+      }),
       'PUT /api/v1/ai/own': () => new Promise<Response>((resolve) => (finish = resolve)),
       'POST /api/v1/ai/own/attempts/:id/cancel': () => json(204),
     });

@@ -83,7 +83,9 @@ export function OwnAiCard() {
           }}
           onCancelTooLate={() => {
             setChanging(false);
-            setNotice('It had already connected before you cancelled. Disconnect it below if you don’t want it.');
+            setNotice(
+              'It had already connected before you cancelled. Disconnect it below if you don’t want it.',
+            );
           }}
         />
       )}

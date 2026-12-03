@@ -21,8 +21,7 @@ interface OwnAiConnectionRepository extends JpaRepository<OwnAiConnection, UUID>
             nativeQuery = true,
             value = "insert into own_ai_attempt (user_id, attempt, outcome) values (:userId, :attempt, :outcome)"
                     + " on conflict (user_id, attempt) do nothing")
-    int endAttempt(
-            @Param("userId") UUID userId, @Param("attempt") String attempt, @Param("outcome") String outcome);
+    int endAttempt(@Param("userId") UUID userId, @Param("attempt") String attempt, @Param("outcome") String outcome);
 
     @Query(
             nativeQuery = true,
