@@ -1029,6 +1029,7 @@ session_category.updated_at READABLE
 session_category.menu_position READABLE
 session_category.menu_hidden READABLE
 session_category.main_type_id READABLE
+session_category.panel READABLE
 
 # session_proposal
 session_proposal.id READABLE

@@ -9354,6 +9354,7 @@ export interface components {
             key?: string;
             metrics?: components["schemas"]["SessionMetricView"][];
             name?: string;
+            panel?: string | null;
             prompts?: components["schemas"]["SessionCategoryPrompt"][];
             types?: components["schemas"]["SessionTypeView"][];
         };

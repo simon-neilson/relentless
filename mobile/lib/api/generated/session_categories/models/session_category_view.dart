@@ -17,6 +17,7 @@ class SessionCategoryView {
     this.key,
     this.metrics,
     this.name,
+    this.panel,
     this.prompts,
     this.types,
     this.additionalProperties = const {},
@@ -51,6 +52,7 @@ class SessionCategoryView {
               .toList()
         : null,
     name: json.containsKey("name") ? json["name"] as String : null,
+    panel: json.containsKey("panel") ? json["panel"] as String? : null,
     prompts: json.containsKey("prompts")
         ? (json["prompts"] as List<Object?>)
               .map(
@@ -96,6 +98,8 @@ class SessionCategoryView {
 
   final String? name;
 
+  final String? panel;
+
   final List<SessionCategoryPrompt>? prompts;
 
   final List<SessionTypeView>? types;
@@ -112,6 +116,7 @@ class SessionCategoryView {
     "key",
     "metrics",
     "name",
+    "panel",
     "prompts",
     "types",
   };
@@ -133,6 +138,7 @@ class SessionCategoryView {
     if (this.metrics != null)
       "metrics": this.metrics?.map((item) => item.toJson()).toList(),
     if (this.name != null) "name": this.name,
+    if (this.panel != null) "panel": this.panel,
     if (this.prompts != null)
       "prompts": this.prompts?.map((item) => item.toJson()).toList(),
     if (this.types != null)

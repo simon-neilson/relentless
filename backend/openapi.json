@@ -14673,6 +14673,12 @@
           "name": {
             "type": "string"
           },
+          "panel": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "prompts": {
             "items": {
               "$ref": "#/components/schemas/SessionCategoryPrompt"

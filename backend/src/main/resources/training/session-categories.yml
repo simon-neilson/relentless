@@ -10,8 +10,11 @@
 #   prompts        lines shown while a session runs, each every so many minutes (FR-NOT-05)
 #   clinicianPlans whether a new plan in it is taken to be a clinician's (FR-TRN-43)
 #   icon           a key from the app's curated icon set; an unknown one shows a neutral icon
+#   panel          a screen its page shows above its sessions: money, the Money screen (FR-MON-13)
+#   needs          a part of the app the person turns on first: money. The category is copied when
+#                  they turn it on (FR-MON-01), and not before
 
-version: 2
+version: 3
 
 categories:
   - key: workout
@@ -60,3 +63,18 @@ categories:
     coachBrief: Help keep practice regular and focused. Give no training advice.
     prompts: []
     clinicianPlans: false
+
+  # Added in version 3 (D57, FR-MON-13), for people who turn Money on.
+  - key: finance
+    name: Money
+    icon: wallet
+    description: Looking after your money.
+    burnsEnergy: false
+    exercise: false
+    coachBrief: >-
+      Help keep money check-ins short and regular, using the person's own figures. Give no financial,
+      investment or tax advice.
+    prompts: []
+    clinicianPlans: false
+    panel: money
+    needs: money

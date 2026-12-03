@@ -7803,6 +7803,99 @@
   "@moneyOpen": {
     "description": "Settings → Money: open the Money screen."
   },
+  "moneyBudgetSet": "Set a budget",
+  "@moneyBudgetSet": {
+    "description": "The Money screen: make a budget (FR-MON-11)."
+  },
+  "moneyBudgetChange": "Change budget",
+  "@moneyBudgetChange": {
+    "description": "The Money screen: change the budget's limits."
+  },
+  "moneyBudgetTitleNew": "Set a budget",
+  "@moneyBudgetTitleNew": {
+    "description": "The budget sheet's title, for a new budget."
+  },
+  "moneyBudgetTitleEdit": "Your budget",
+  "@moneyBudgetTitleEdit": {
+    "description": "The budget sheet's title, for an existing budget."
+  },
+  "moneyBudgetName": "Name",
+  "@moneyBudgetName": {
+    "description": "The budget sheet: the budget's name."
+  },
+  "moneyBudgetDefaultName": "Monthly budget",
+  "@moneyBudgetDefaultName": {
+    "description": "The budget sheet: the name a new budget starts with."
+  },
+  "moneyBudgetAbout": "One goal: each money month, spend at most the total of these limits. A limit on a category counts its subcategories too.",
+  "@moneyBudgetAbout": {
+    "description": "The budget sheet: what a budget is."
+  },
+  "moneyBudgetCategory": "Category",
+  "@moneyBudgetCategory": {
+    "description": "The budget sheet: a limit's category."
+  },
+  "moneyBudgetEverythingElse": "Everything else",
+  "@moneyBudgetEverythingElse": {
+    "description": "The budget sheet: one limit for the spending no other limit counts."
+  },
+  "moneyBudgetLimit": "Limit",
+  "@moneyBudgetLimit": {
+    "description": "The budget sheet: a limit's amount."
+  },
+  "moneyBudgetAddLimit": "Add a limit",
+  "@moneyBudgetAddLimit": {
+    "description": "The budget sheet: add another limit."
+  },
+  "moneyBudgetRemoveLimit": "Remove this limit",
+  "@moneyBudgetRemoveLimit": {
+    "description": "The budget sheet: remove a limit (tooltip)."
+  },
+  "moneyBudgetTotal": "Total {total} a month",
+  "@moneyBudgetTotal": {
+    "description": "The budget sheet: the sum of the limits.",
+    "placeholders": {
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "moneyBudgetNeeds": "Give each limit a category and an amount.",
+  "@moneyBudgetNeeds": {
+    "description": "The budget sheet: something is missing."
+  },
+  "moneyBudgetNoGoals": "Your goals section isn't ready yet. Open Your coach once, then try again.",
+  "@moneyBudgetNoGoals": {
+    "description": "The budget sheet: no goals section to put the budget in."
+  },
+  "moneyBudgetSave": "Save budget",
+  "@moneyBudgetSave": {
+    "description": "The budget sheet: save."
+  },
+  "moneyBudgetDelete": "Remove budget",
+  "@moneyBudgetDelete": {
+    "description": "The budget sheet: remove the budget."
+  },
+  "moneyBudgetDeleteTitle": "Remove this budget?",
+  "@moneyBudgetDeleteTitle": {
+    "description": "Confirming removing a budget."
+  },
+  "moneyBudgetDeleteBody": "Its goal goes too. Your records stay as they are.",
+  "@moneyBudgetDeleteBody": {
+    "description": "Confirming removing a budget."
+  },
+  "moneyBudgetDeleteCancel": "Keep it",
+  "@moneyBudgetDeleteCancel": {
+    "description": "Confirming removing a budget: don't."
+  },
+  "moneyBudgetSaved": "Budget saved",
+  "@moneyBudgetSaved": {
+    "description": "Snack bar after saving a budget."
+  },
+  "moneyBudgetRemoved": "Budget removed",
+  "@moneyBudgetRemoved": {
+    "description": "Snack bar after removing a budget."
+  },
   "addSpeak": "Speak to log",
   "@addSpeak": {"description": "Add's mic in the Goals layout (FR-NLI-11)."},
   "addPhoto": "Photo",

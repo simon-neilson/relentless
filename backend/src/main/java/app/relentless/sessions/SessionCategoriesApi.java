@@ -13,6 +13,7 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.List;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 
 /** Your session categories and types, and the figures each has (FR-TRN-39, SPEC §5.5). */
 public final class SessionCategoriesApi {
@@ -36,6 +37,8 @@ public final class SessionCategoriesApi {
      * @param exercise whether their minutes are active minutes and their burn a workout's
      * @param coachBrief how the coach treats its sessions
      * @param clinicianPlans whether a new plan in it is taken to be a clinician's (FR-TRN-43)
+     * @param panel a screen its page shows above its sessions, such as money (FR-MON-13); none if
+     *     null
      * @param metrics its count, minutes and days
      */
     public record SessionCategoryView(
@@ -49,6 +52,7 @@ public final class SessionCategoriesApi {
             String coachBrief,
             List<SessionCategoryPrompt> prompts,
             boolean clinicianPlans,
+            @Schema(nullable = true) @Nullable String panel,
             boolean archived,
             List<SessionMetricView> metrics,
             List<SessionTypeView> types) {}

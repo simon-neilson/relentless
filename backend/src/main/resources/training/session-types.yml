@@ -11,7 +11,7 @@
 #   headline     the total that targets and "beat last time" use, and whether more or less is better
 #   burnsEnergy, exercise, prompts: left out to follow the category
 
-version: 2
+version: 3
 
 # Every session, template and exercise recorded before categories existed becomes this type.
 existing: strength
@@ -154,6 +154,26 @@ types:
     icon: mic-vocal
     aliases: [singing, vocals, voice_practice, singing_practice]
     setRecords: [time]
+    better: NEITHER
+
+  # Added in version 3 (FR-MON-13). Its totals are recorded by the check-in as it goes.
+  - key: money_checkin
+    category: finance
+    name: Money check-in
+    icon: wallet
+    aliases: [money_checkin, money_check_in, budget_check, spending_check]
+    setRecords: []
+    totals:
+      - key: records_reviewed
+        name: Records reviewed
+        unit: records
+        from: recorded
+        report: SUM
+      - key: records_categorised
+        name: Records categorised
+        unit: records
+        from: recorded
+        report: SUM
     better: NEITHER
 
 # What hubs (Health Connect, Apple Health) send. A session a hub sends is matched to a type by its

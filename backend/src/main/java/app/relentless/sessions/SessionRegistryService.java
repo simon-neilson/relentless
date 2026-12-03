@@ -19,9 +19,11 @@ import jakarta.persistence.Query;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
@@ -91,7 +93,7 @@ public class SessionRegistryService {
         List<Category> ordered = new ArrayList<>();
         for (Object[] row : rows("""
                 select id, key, name, icon, description, burns_energy, exercise, coach_brief, prompts,
-                       clinician_plans, archived_at is not null
+                       clinician_plans, archived_at is not null, panel
                 from {h-schema}session_category
                 where user_id = :user
                 order by created_at, key
@@ -107,6 +109,7 @@ public class SessionRegistryService {
                     sealed.text(userId, SessionColumns.CATEGORY_COACH_BRIEF, row[7]),
                     prompts(sealed.text(userId, SessionColumns.CATEGORY_PROMPTS, row[8])),
                     (Boolean) row[9],
+                    (String) row[11],
                     (Boolean) row[10]);
             categories.put(c.id(), c);
             ordered.add(c);
@@ -159,78 +162,14 @@ public class SessionRegistryService {
             return;
         }
         for (SessionCatalog.CategorySeed c : catalog.categories()) {
-            Query insert = entityManager.createNativeQuery("""
-                    insert into {h-schema}session_category (id, user_id, key, name, icon, description, burns_energy,
-                        exercise, coach_brief, prompts, clinician_plans, starter_version)
-                    values (:id, :user, :key, :name, :icon, :description, :burns, :exercise, :brief, :prompts,
-                        :clinician, :version)
-                    on conflict (user_id, key) do nothing
-                    """);
-            insert.setParameter("id", UUID.randomUUID());
-            insert.setParameter("user", userId);
-            insert.setParameter("key", c.key());
-            insert.setParameter("name", sealed.seal(userId, SessionColumns.CATEGORY_NAME, c.name()));
-            insert.setParameter("icon", sealed.seal(userId, SessionColumns.CATEGORY_ICON, c.icon()));
-            insert.setParameter(
-                    "description", sealed.seal(userId, SessionColumns.CATEGORY_DESCRIPTION, c.description()));
-            insert.setParameter("burns", c.burnsEnergy());
-            insert.setParameter("exercise", c.exercise());
-            insert.setParameter("brief", sealed.seal(userId, SessionColumns.CATEGORY_COACH_BRIEF, c.coachBrief()));
-            insert.setParameter(
-                    "prompts",
-                    sealed.seal(userId, SessionColumns.CATEGORY_PROMPTS, json.writeValueAsString(c.prompts())));
-            insert.setParameter("clinician", c.clinicianPlans());
-            insert.setParameter("version", catalog.version());
-            insert.executeUpdate();
+            if (c.needs() == null) {
+                insertCategory(userId, c);
+            }
         }
         // Each live type's other words, by its key: a starter is skipped when another already uses one.
         Map<String, List<String>> words = liveWords(userId);
         for (SessionCatalog.TypeSeed t : catalog.types()) {
-            boolean taken = words.entrySet().stream()
-                    .anyMatch(o ->
-                            !o.getKey().equals(t.key()) && o.getValue().stream().anyMatch(t.aliases()::contains));
-            if (taken) {
-                continue;
-            }
-            Query insert = entityManager.createNativeQuery("""
-                    insert into {h-schema}session_type (id, user_id, category_id, key, name, icon, aliases, set_records,
-                        totals, headline_total, better, burns_energy, exercise, prompts, starter_version)
-                    select :id, :user, c.id, :key, :name, nullif(:icon, ''::bytea), :aliases,
-                        string_to_array(:records, ','), :totals, nullif(:headline, ''::bytea), :better,
-                        case :burns when 'true' then true when 'false' then false end,
-                        case :exercise when 'true' then true when 'false' then false end,
-                        nullif(:prompts, ''::bytea), :version
-                    from {h-schema}session_category c
-                    where c.user_id = :user and c.key = :category
-                    on conflict (user_id, key) do nothing
-                    """);
-            insert.setParameter("id", UUID.randomUUID());
-            insert.setParameter("user", userId);
-            insert.setParameter("category", t.category());
-            insert.setParameter("key", t.key());
-            insert.setParameter("name", sealed.seal(userId, SessionColumns.TYPE_NAME, t.name()));
-            insert.setParameter("icon", sealedOrNone(userId, SessionColumns.TYPE_ICON, t.icon()));
-            insert.setParameter(
-                    "aliases", sealed.seal(userId, SessionColumns.TYPE_ALIASES, json.writeValueAsString(t.aliases())));
-            insert.setParameter("records", String.join(",", t.setRecords()));
-            insert.setParameter(
-                    "totals", sealed.seal(userId, SessionColumns.TYPE_TOTALS, json.writeValueAsString(t.totals())));
-            insert.setParameter("headline", sealedOrNone(userId, SessionColumns.TYPE_HEADLINE_TOTAL, t.headline()));
-            insert.setParameter("better", t.better().name());
-            insert.setParameter(
-                    "burns", t.burnsEnergy() == null ? "" : t.burnsEnergy().toString());
-            insert.setParameter(
-                    "exercise", t.exercise() == null ? "" : t.exercise().toString());
-            insert.setParameter(
-                    "prompts",
-                    sealedOrNone(
-                            userId,
-                            SessionColumns.TYPE_PROMPTS,
-                            t.prompts() == null ? null : json.writeValueAsString(t.prompts())));
-            insert.setParameter("version", catalog.version());
-            if (insert.executeUpdate() > 0) {
-                words.put(t.key(), t.aliases());
-            }
+            insertType(userId, t, words);
         }
         if (catalog.existing() != null) {
             for (String table : List.of("exercise", "session_template", "workout_session")) {
@@ -243,6 +182,106 @@ public class SessionRegistryService {
                 stamp.setParameter("existing", catalog.existing());
                 stamp.executeUpdate();
             }
+        }
+    }
+
+    /**
+     * Copies the starters that wait for a part of the app, such as Money, once the person turns it
+     * on (FR-MON-01, FR-MON-13). Safe to run again: what they already have, changed or archived,
+     * stays as it is.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void seedNeeding(UUID userId, String need) {
+        seed(userId);
+        Set<String> keys = new HashSet<>();
+        for (SessionCatalog.CategorySeed c : catalog.categories()) {
+            if (need.equals(c.needs())) {
+                insertCategory(userId, c);
+                keys.add(c.key());
+            }
+        }
+        Map<String, List<String>> words = liveWords(userId);
+        for (SessionCatalog.TypeSeed t : catalog.types()) {
+            if (keys.contains(t.category())) {
+                insertType(userId, t, words);
+            }
+        }
+    }
+
+    /** One starter category, unless the person has it. */
+    private void insertCategory(UUID userId, SessionCatalog.CategorySeed c) {
+        Query insert = entityManager.createNativeQuery("""
+                insert into {h-schema}session_category (id, user_id, key, name, icon, description, burns_energy,
+                    exercise, coach_brief, prompts, clinician_plans, panel, starter_version)
+                values (:id, :user, :key, :name, :icon, :description, :burns, :exercise, :brief, :prompts,
+                    :clinician, cast(:panel as text), :version)
+                on conflict (user_id, key) do nothing
+                """);
+        insert.setParameter("id", UUID.randomUUID());
+        insert.setParameter("user", userId);
+        insert.setParameter("key", c.key());
+        insert.setParameter("name", sealed.seal(userId, SessionColumns.CATEGORY_NAME, c.name()));
+        insert.setParameter("icon", sealed.seal(userId, SessionColumns.CATEGORY_ICON, c.icon()));
+        insert.setParameter("description", sealed.seal(userId, SessionColumns.CATEGORY_DESCRIPTION, c.description()));
+        insert.setParameter("burns", c.burnsEnergy());
+        insert.setParameter("exercise", c.exercise());
+        insert.setParameter("brief", sealed.seal(userId, SessionColumns.CATEGORY_COACH_BRIEF, c.coachBrief()));
+        insert.setParameter(
+                "prompts", sealed.seal(userId, SessionColumns.CATEGORY_PROMPTS, json.writeValueAsString(c.prompts())));
+        insert.setParameter("clinician", c.clinicianPlans());
+        insert.setParameter("panel", c.panel());
+        insert.setParameter("version", catalog.version());
+        insert.executeUpdate();
+    }
+
+    /**
+     * One starter type, unless the person has it or another live type already uses one of its
+     * words. Its category must be there already.
+     */
+    private void insertType(UUID userId, SessionCatalog.TypeSeed t, Map<String, List<String>> words) {
+        boolean taken = words.entrySet().stream()
+                .anyMatch(o ->
+                        !o.getKey().equals(t.key()) && o.getValue().stream().anyMatch(t.aliases()::contains));
+        if (taken) {
+            return;
+        }
+        Query insert = entityManager.createNativeQuery("""
+                insert into {h-schema}session_type (id, user_id, category_id, key, name, icon, aliases, set_records,
+                    totals, headline_total, better, burns_energy, exercise, prompts, starter_version)
+                select :id, :user, c.id, :key, :name, nullif(:icon, ''::bytea), :aliases,
+                    string_to_array(:records, ','), :totals, nullif(:headline, ''::bytea), :better,
+                    case :burns when 'true' then true when 'false' then false end,
+                    case :exercise when 'true' then true when 'false' then false end,
+                    nullif(:prompts, ''::bytea), :version
+                from {h-schema}session_category c
+                where c.user_id = :user and c.key = :category
+                on conflict (user_id, key) do nothing
+                """);
+        insert.setParameter("id", UUID.randomUUID());
+        insert.setParameter("user", userId);
+        insert.setParameter("category", t.category());
+        insert.setParameter("key", t.key());
+        insert.setParameter("name", sealed.seal(userId, SessionColumns.TYPE_NAME, t.name()));
+        insert.setParameter("icon", sealedOrNone(userId, SessionColumns.TYPE_ICON, t.icon()));
+        insert.setParameter(
+                "aliases", sealed.seal(userId, SessionColumns.TYPE_ALIASES, json.writeValueAsString(t.aliases())));
+        insert.setParameter("records", String.join(",", t.setRecords()));
+        insert.setParameter(
+                "totals", sealed.seal(userId, SessionColumns.TYPE_TOTALS, json.writeValueAsString(t.totals())));
+        insert.setParameter("headline", sealedOrNone(userId, SessionColumns.TYPE_HEADLINE_TOTAL, t.headline()));
+        insert.setParameter("better", t.better().name());
+        insert.setParameter(
+                "burns", t.burnsEnergy() == null ? "" : t.burnsEnergy().toString());
+        insert.setParameter("exercise", t.exercise() == null ? "" : t.exercise().toString());
+        insert.setParameter(
+                "prompts",
+                sealedOrNone(
+                        userId,
+                        SessionColumns.TYPE_PROMPTS,
+                        t.prompts() == null ? null : json.writeValueAsString(t.prompts())));
+        insert.setParameter("version", catalog.version());
+        if (insert.executeUpdate() > 0) {
+            words.put(t.key(), t.aliases());
         }
     }
 
@@ -297,6 +336,7 @@ public class SessionRegistryService {
                     c.coachBrief(),
                     prompts(c.prompts()),
                     c.clinicianPlans(),
+                    c.panel(),
                     c.archived(),
                     byOwner.getOrDefault("c:" + c.key(), List.of()),
                     types));
