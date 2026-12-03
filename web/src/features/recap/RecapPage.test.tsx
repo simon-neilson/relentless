@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, describe, expect, it } from 'vitest';
+import type { WeekRecap } from '../../api/types';
 import { PanelProvider } from '../../shell/panel';
 import { signedInApi, testClient, type FakeApi } from '../../test/fakeApi';
 import RecapPage from './RecapPage';
@@ -161,7 +162,7 @@ describe('sharing a card (FR-COACH-12)', () => {
     expect(shareContent(recap as never, { goal: 'g1' }, false).label).toBe('Walk more');
 
     const anonymous = withoutNames({
-      ...(recap as never),
+      ...(recap as unknown as WeekRecap),
       sessions: {
         count: 2,
         minutes: 90,
