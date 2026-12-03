@@ -21,12 +21,14 @@ class MoneyImportView {
     this.newRecords,
     this.notes,
     this.outCents,
+    this.placedByRules,
     this.records,
     this.rows,
     this.sample,
     this.statementBalanceCents,
     this.statementBalanceOn,
     this.status,
+    this.suggested,
     this.to,
     this.unreadable,
     this.additionalProperties = const {},
@@ -81,6 +83,9 @@ class MoneyImportView {
               .toList()
         : null,
     outCents: json.containsKey("outCents") ? json["outCents"] as int : null,
+    placedByRules: json.containsKey("placedByRules")
+        ? json["placedByRules"] as int
+        : null,
     records: json.containsKey("records") ? json["records"] as int : null,
     rows: json.containsKey("rows")
         ? (json["rows"] as List<Object?>)
@@ -106,6 +111,7 @@ class MoneyImportView {
         ? json["statementBalanceOn"] as String?
         : null,
     status: json.containsKey("status") ? json["status"] as String : null,
+    suggested: json.containsKey("suggested") ? json["suggested"] as int : null,
     to: json.containsKey("to") ? json["to"] as String? : null,
     unreadable: json.containsKey("unreadable")
         ? json["unreadable"] as int
@@ -148,6 +154,8 @@ class MoneyImportView {
 
   final int? outCents;
 
+  final int? placedByRules;
+
   final int? records;
 
   final List<MoneyImportRowView>? rows;
@@ -159,6 +167,8 @@ class MoneyImportView {
   final String? statementBalanceOn;
 
   final String? status;
+
+  final int? suggested;
 
   final String? to;
 
@@ -181,12 +191,14 @@ class MoneyImportView {
     "newRecords",
     "notes",
     "outCents",
+    "placedByRules",
     "records",
     "rows",
     "sample",
     "statementBalanceCents",
     "statementBalanceOn",
     "status",
+    "suggested",
     "to",
     "unreadable",
   };
@@ -215,6 +227,7 @@ class MoneyImportView {
     if (this.newRecords != null) "newRecords": this.newRecords,
     if (this.notes != null) "notes": this.notes?.map((item) => item).toList(),
     if (this.outCents != null) "outCents": this.outCents,
+    if (this.placedByRules != null) "placedByRules": this.placedByRules,
     if (this.records != null) "records": this.records,
     if (this.rows != null)
       "rows": this.rows?.map((item) => item.toJson()).toList(),
@@ -227,6 +240,7 @@ class MoneyImportView {
     if (this.statementBalanceOn != null)
       "statementBalanceOn": this.statementBalanceOn,
     if (this.status != null) "status": this.status,
+    if (this.suggested != null) "suggested": this.suggested,
     if (this.to != null) "to": this.to,
     if (this.unreadable != null) "unreadable": this.unreadable,
   };

@@ -71,6 +71,7 @@ public class MoneyService {
     private final RowLevelSecurity rowLevelSecurity;
     private final AppUserRepository users;
     private final Clock clock;
+    private final MoneyCategoriserFactory categoriser;
 
     MoneyService(
             MoneyProperties properties,
@@ -84,7 +85,8 @@ public class MoneyService {
             ChangesetService changesets,
             RowLevelSecurity rowLevelSecurity,
             AppUserRepository users,
-            Clock clock) {
+            Clock clock,
+            MoneyCategoriserFactory categoriser) {
         this.properties = properties;
         this.starters = starters;
         this.settings = settings;
@@ -97,6 +99,7 @@ public class MoneyService {
         this.rowLevelSecurity = rowLevelSecurity;
         this.users = users;
         this.clock = clock;
+        this.categoriser = categoriser;
     }
 
     // --- Settings (FR-MON-01, FR-MON-10, FR-MON-15) ---
@@ -454,6 +457,12 @@ public class MoneyService {
         if (rCategoryId != null) {
             category(userId, rCategoryId);
             t.categorise(rCategoryId, true);
+        } else {
+            // Your rules, then the starter words (FR-MON-05).
+            MoneyCategoriser.Placed placed = categoriser.forUser(userId).place(rAccountId, rAmountCents, clean);
+            if (placed != null) {
+                t.categorise(placed.categoryId(), placed.confirmed());
+            }
         }
         transactions.save(t);
         Changeset changeset = changesets.open(

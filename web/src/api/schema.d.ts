@@ -3219,6 +3219,65 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/money/rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Your categorising rules, in the order they're tried */
+        get: operations["getMoneyRules"];
+        put?: never;
+        /**
+         * Add a rule, tried before the others
+         * @description Records whose cleaned description holds the text, within the amount range and in the account when given, go to the category, confirmed. With applyToPast, the matching records already here that you haven't placed yourself move too, as one change you can undo.
+         */
+        post: operations["createMoneyRule"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/money/rules/order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Put your rules in the order to try them */
+        put: operations["putMoneyRuleOrder"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/money/rules/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Change a rule */
+        put: operations["putMoneyRule"];
+        post?: never;
+        /**
+         * Remove a rule
+         * @description Records it placed stay where they are.
+         */
+        delete: operations["deleteMoneyRule"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/money/settings": {
         parameters: {
             query?: never;
@@ -3281,6 +3340,26 @@ export interface paths {
          * @description Something that happened, never in the future. Negative for money out. Undo is in the history.
          */
         post: operations["createMoneyTransaction"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/money/transactions/batch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Place many records in one category, or delete them
+         * @description One change, so Undo takes it back whole. Placing a record confirms its category.
+         */
+        post: operations["batchMoneyTransactions"];
         delete?: never;
         options?: never;
         head?: never;
@@ -7612,6 +7691,18 @@ export interface components {
             /** Format: date */
             onDate: string;
         };
+        MoneyBatchRequest: {
+            /** Format: uuid */
+            categoryId?: string | null;
+            delete?: boolean | null;
+            ids: string[];
+        };
+        MoneyBatchResponse: {
+            /** Format: int32 */
+            changed?: number;
+            /** Format: uuid */
+            changesetId?: string | null;
+        };
         MoneyCategoriesResponse: {
             categories?: components["schemas"]["MoneyCategoryView"][];
         };
@@ -7668,6 +7759,9 @@ export interface components {
         MoneyImportRowView: {
             /** Format: int64 */
             amountCents?: number;
+            categoryConfirmed?: boolean;
+            /** Format: uuid */
+            categoryId?: string | null;
             description?: string | null;
             duplicate?: boolean;
             /** Format: date */
@@ -7699,6 +7793,8 @@ export interface components {
             /** Format: int64 */
             outCents?: number;
             /** Format: int32 */
+            placedByRules?: number;
+            /** Format: int32 */
             records?: number;
             rows?: components["schemas"]["MoneyImportRowView"][];
             sample?: string[][];
@@ -7707,6 +7803,8 @@ export interface components {
             /** Format: date */
             statementBalanceOn?: string | null;
             status?: string;
+            /** Format: int32 */
+            suggested?: number;
             /** Format: date */
             to?: string | null;
             /** Format: int32 */
@@ -7714,6 +7812,46 @@ export interface components {
         };
         MoneyImportsResponse: {
             imports?: components["schemas"]["MoneyImportView"][];
+        };
+        MoneyRuleOrderRequest: {
+            ids: string[];
+        };
+        MoneyRuleRequest: {
+            /** Format: uuid */
+            accountId?: string | null;
+            applyToPast?: boolean | null;
+            /** Format: uuid */
+            categoryId: string;
+            matchText: string;
+            /** Format: int64 */
+            maxCents?: number | null;
+            /** Format: int64 */
+            minCents?: number | null;
+        };
+        MoneyRuleResult: {
+            /** Format: int32 */
+            applied?: number;
+            /** Format: uuid */
+            changesetId?: string | null;
+            rule?: components["schemas"]["MoneyRuleView"];
+        };
+        MoneyRuleView: {
+            /** Format: uuid */
+            accountId?: string | null;
+            /** Format: uuid */
+            categoryId?: string;
+            /** Format: uuid */
+            id?: string;
+            matchText?: string;
+            /** Format: int64 */
+            maxCents?: number | null;
+            /** Format: int64 */
+            minCents?: number | null;
+            /** Format: int32 */
+            position?: number;
+        };
+        MoneyRulesResponse: {
+            rules?: components["schemas"]["MoneyRuleView"][];
         };
         MoneySettingsRequest: {
             coachCanSee?: boolean | null;
@@ -14723,6 +14861,120 @@ export interface operations {
             };
         };
     };
+    getMoneyRules: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MoneyRulesResponse"];
+                };
+            };
+        };
+    };
+    createMoneyRule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MoneyRuleRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MoneyRuleResult"];
+                };
+            };
+        };
+    };
+    putMoneyRuleOrder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MoneyRuleOrderRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MoneyRulesResponse"];
+                };
+            };
+        };
+    };
+    putMoneyRule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MoneyRuleRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MoneyRuleResult"];
+                };
+            };
+        };
+    };
+    deleteMoneyRule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     getMoneySettings: {
         parameters: {
             query?: never;
@@ -14834,6 +15086,30 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MoneyTransactionView"];
+                };
+            };
+        };
+    };
+    batchMoneyTransactions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MoneyBatchRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MoneyBatchResponse"];
                 };
             };
         };

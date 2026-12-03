@@ -799,6 +799,18 @@ money_import.saved_at READABLE
 money_import.created_at READABLE
 money_import.updated_at READABLE
 
+# money_rule
+money_rule.id READABLE
+money_rule.user_id READABLE
+money_rule.position READABLE
+money_rule.match_text SEALED
+money_rule.min_cents SEALED
+money_rule.max_cents SEALED
+money_rule.account_id READABLE
+money_rule.category_id READABLE
+money_rule.created_at READABLE
+money_rule.updated_at READABLE
+
 # money_settings
 money_settings.user_id READABLE
 money_settings.enabled READABLE
