@@ -4308,6 +4308,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/stats/normal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Your normal for each metric on a day (FR-TRD-13)
+         * @description The middle half (25th to 75th percentile) of the person's own daily figures over the stats.normalDays days before the date, for each metric with data on at least stats.normalMinDays of them. Others are left out. At most 20.
+         */
+        get: operations["getNormals"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/stats/working/questions": {
         parameters: {
             query?: never;
@@ -8010,6 +8030,30 @@ export interface components {
             /** Format: int32 */
             days?: number;
             metric?: string;
+        };
+        MetricNormal: {
+            /** Format: int32 */
+            days?: number;
+            /** Format: double */
+            high?: number;
+            /** Format: double */
+            highest?: number;
+            label?: string;
+            /** Format: double */
+            low?: number;
+            /** Format: double */
+            lowest?: number;
+            /** Format: double */
+            median?: number;
+            metric?: string;
+            unit?: string | null;
+            /** Format: double */
+            value?: number | null;
+        };
+        MetricNormals: {
+            /** Format: date */
+            date?: string;
+            normals?: components["schemas"]["MetricNormal"][];
         };
         MetricsWithData: {
             metrics?: components["schemas"]["MetricDays"][];
@@ -17052,6 +17096,30 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Explanation"];
+                };
+            };
+        };
+    };
+    getNormals: {
+        parameters: {
+            query: {
+                date: string;
+                /** @description Such as activity.steps, sleep.duration or heart.resting */
+                metrics: string[];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MetricNormals"];
                 };
             };
         };

@@ -7570,6 +7570,16 @@
       }
     }
   },
+  "normalInside": "{value}, inside your normal of {low} to {high}",
+  "@normalInside": {"description": "Screen reader text for your normal on a tile (FR-TRD-13).", "placeholders": {"value": {"type": "String"}, "low": {"type": "String"}, "high": {"type": "String"}}},
+  "normalAbove": "{value}, above your normal of {low} to {high}",
+  "@normalAbove": {"placeholders": {"value": {"type": "String"}, "low": {"type": "String"}, "high": {"type": "String"}}},
+  "normalBelow": "{value}, below your normal of {low} to {high}",
+  "@normalBelow": {"placeholders": {"value": {"type": "String"}, "low": {"type": "String"}, "high": {"type": "String"}}},
+  "goalWeekDay": "{day}: {good} of {count} goals on track",
+  "@goalWeekDay": {"description": "Screen reader text for a day on the Goals tab's 7-day strip (FR-GOAL-15).", "placeholders": {"day": {"type": "String"}, "good": {"type": "int"}, "count": {"type": "int"}}},
+  "goalWeekDayNone": "{day}: no goals judged",
+  "@goalWeekDayNone": {"placeholders": {"day": {"type": "String"}}},
   "moneyTitle": "Money",
   "@moneyTitle": {
     "description": "The Money screen and its settings (SPEC §4.25)."

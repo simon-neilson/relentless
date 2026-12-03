@@ -629,6 +629,8 @@ export 'stats/models/estimate_term.dart';
 export 'stats/models/estimates_response.dart';
 export 'stats/models/measure_view.dart';
 export 'stats/models/metric_days.dart';
+export 'stats/models/metric_normal.dart';
+export 'stats/models/metric_normals.dart';
 export 'stats/models/metrics_with_data.dart';
 export 'stats/models/nutrition.dart';
 export 'stats/models/point.dart';
