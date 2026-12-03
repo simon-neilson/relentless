@@ -59,6 +59,23 @@ final class RestingBurnSum {
     }
 
     /**
+     * Whether the figure is following what the days say: they're neither far from it nor in line with
+     * it, some of them are new, and they aren't too rough to say much. The sheet then says which way
+     * it's heading.
+     */
+    static boolean moving(BmrPoint b) {
+        return b.observed() != null
+                && b.previous() != null
+                && b.estimate() != null
+                && !b.held()
+                && !far(b)
+                && !lightDays(b)
+                && b.freshDays() > 0
+                && !loose(b)
+                && !inLine(b);
+    }
+
+    /**
      * How far the sum would have moved the figure on its give or take alone, before any cut for
      * being far from it: K = P ÷ (P + R), with R the sum's give or take squared times the days it
      * covers over the days of them that are new, since a sum counts by the days it adds (§5.3).

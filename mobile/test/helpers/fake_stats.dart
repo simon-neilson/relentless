@@ -275,9 +275,9 @@ class FakeStats {
 
   Map<String, Object?> _explanation(String figure) => {
     'figure': figure,
-    'label': 'Estimated BMR',
+    'label': figure == 'energy.active' ? 'Active burn' : 'Estimated BMR',
     'date': '2026-08-08',
-    'value': 1802,
+    'value': figure == 'energy.active' ? 720 : 1802,
     'unit': 'kcal',
     'formula': 'B_raw = λ × B_obs + (1 − λ) × prior\nB = B(yesterday) + β × (B_raw − B(yesterday))',
     'worked': 'B_raw = 0.34 × 1,030 + 0.66 × 2,200 = 1,802\nB = 1,770 + 0.15 × (1,802 − 1,770) = 1,775',
@@ -341,7 +341,8 @@ class FakeStats {
     ],
     'summary': "Estimated BMR is the energy you use in a day apart from logged activity. There wasn't enough logged to trust that fully, so it's blended with your starting estimate of 2,200 kcal.",
     'notes': [
-      'Leaning on your starting estimate: only 24% of the window has logged days, under the 70% needed to trust the observed value fully.',
+      if (figure != 'energy.active')
+        'Open days are shown but not counted, because they may still change.',
     ],
     'paramsHash': '5f1c0e9a7d2b4c61',
     // Active burn as pictures (FR-TRD-06): its sum and last four weeks.

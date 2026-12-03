@@ -317,6 +317,9 @@ public final class ExplainApi {
      * @param historyTitle what the history covers, such as "Your resting burn, 3 to 30 June"; null
      *     with under two days of it, and for a flagged figure, whose last four weeks aren't worth
      *     a picture
+     * @param historyNote a line for under the history when it shows the figure leaving what it
+     *     started from: that the line is the estimate settling, not the body changing; null
+     *     otherwise
      * @param periodFrom the first day the weight change is read from: the first weigh-in on the
      *     line
      * @param periodTo the last: the last weigh-in on the line
@@ -375,6 +378,7 @@ public final class ExplainApi {
             List<BmrScaleRow> scale,
             @Schema(nullable = true) String movedNote,
             @Schema(nullable = true) String historyTitle,
+            @Schema(nullable = true) String historyNote,
             @Schema(nullable = true) LocalDate periodFrom,
             @Schema(nullable = true) LocalDate periodTo,
             @Schema(nullable = true) Integer periodDays,

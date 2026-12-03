@@ -217,39 +217,24 @@ class WorkingPanel extends ConsumerWidget {
           ),
       ],
       const SizedBox(height: TokenSpace.s12),
-      Theme(
-        data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
-        child: ExpansionTile(
-          key: const ValueKey('workingHow'),
-          tilePadding: EdgeInsets.zero,
-          childrenPadding: EdgeInsets.zero,
-          expandedCrossAxisAlignment: CrossAxisAlignment.start,
-          title: Text(
-            pictures ? l10n.workingFull : l10n.workingHow,
-            style: TokenText.bodyS,
-          ),
-          trailing: const Icon(
-            LucideIcons.chevronDown,
-            size: 18,
-            color: TokenColors.textMuted,
-          ),
-          children: [
-            if (bmr != null) ...[
-              // What's already said, under the figure or with the picture of
-              // the days, isn't said again.
-              for (final note in e.notes ?? const <String>[])
-                if (!(bmr.notes ?? const <String>[]).contains(note) &&
-                    !(bmr.dayNotes ?? const <String>[]).contains(note)) ...[
-                  const SizedBox(height: TokenSpace.s10),
-                  WorkingNote(note),
-                ],
-            ] else if (e.picture != null) ...[
-              const SizedBox(height: TokenSpace.s14),
-              Text(e.summary ?? '', style: TokenText.bodyS),
-            ],
-            ..._details(l10n, e),
+      _WorkingTile(
+        title: pictures ? l10n.workingFull : l10n.workingHow,
+        children: [
+          if (bmr != null) ...[
+            // What's already said, under the figure or with the picture of
+            // the days, isn't said again.
+            for (final note in e.notes ?? const <String>[])
+              if (!(bmr.notes ?? const <String>[]).contains(note) &&
+                  !(bmr.dayNotes ?? const <String>[]).contains(note)) ...[
+                const SizedBox(height: TokenSpace.s10),
+                WorkingNote(note),
+              ],
+          ] else if (e.picture != null) ...[
+            const SizedBox(height: TokenSpace.s14),
+            Text(e.summary ?? '', style: TokenText.bodyS),
           ],
-        ),
+          ..._details(l10n, e),
+        ],
       ),
       // Suggestions are about a figure's settings, so only once there's one.
       if (pictures && e.value != null) ...[
@@ -382,6 +367,49 @@ class WorkingPanel extends ConsumerWidget {
         style: TokenText.caption.copyWith(color: TokenColors.textMuted),
       ),
     ];
+  }
+}
+
+/// The row that opens the working behind a figure. Its chevron turns over
+/// while it's open, so it never points down at what's already showing.
+class _WorkingTile extends StatefulWidget {
+  const _WorkingTile({required this.title, required this.children});
+
+  final String title;
+  final List<Widget> children;
+
+  @override
+  State<_WorkingTile> createState() => _WorkingTileState();
+}
+
+class _WorkingTileState extends State<_WorkingTile> {
+  bool _open = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return Theme(
+      data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+      child: ExpansionTile(
+        key: const ValueKey('workingHow'),
+        tilePadding: EdgeInsets.zero,
+        childrenPadding: EdgeInsets.zero,
+        expandedCrossAxisAlignment: CrossAxisAlignment.start,
+        onExpansionChanged: (open) => setState(() => _open = open),
+        title: Text(widget.title, style: TokenText.bodyS),
+        trailing: AnimatedRotation(
+          turns: _open ? 0.5 : 0,
+          duration: MediaQuery.of(context).disableAnimations
+              ? Duration.zero
+              : TokenMotion.fast,
+          child: const Icon(
+            LucideIcons.chevronDown,
+            size: 18,
+            color: TokenColors.textMuted,
+          ),
+        ),
+        children: widget.children,
+      ),
+    );
   }
 }
 

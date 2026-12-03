@@ -2778,6 +2778,12 @@
             },
             "type": "array"
           },
+          "historyNote": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "historyTitle": {
             "type": [
               "string",

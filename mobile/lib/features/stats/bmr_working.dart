@@ -409,9 +409,6 @@ class BmrEquationRow extends StatelessWidget {
           ? null
           : l10n.workingTermKg(StatsFormat.change(b.weightChange, places: 2)),
     );
-    final burned = e.resting != null && e.active != null
-        ? e.resting! + e.active!
-        : null;
     return Semantics(
       label: l10n.workingBmrEquationLabel(
         eaten.value,
@@ -436,10 +433,11 @@ class BmrEquationRow extends StatelessWidget {
                 ),
                 child: Column(
                   children: [
+                    // The bracket is named, and given no total: what these days
+                    // put resting at isn't the figure the app goes by, so
+                    // their sum would be a number of nothing.
                     Text(
-                      burned == null
-                          ? l10n.workingTermBurned
-                          : l10n.workingTermBurnedTotal(_kcal(burned)),
+                      l10n.workingTermBurned,
                       style: TokenText.caption.copyWith(
                         color: TokenColors.textMuted,
                       ),
@@ -1515,6 +1513,12 @@ class _HistoryCard extends StatelessWidget {
                     : l10n.workingKeyHeld,
               ),
           ]),
+          // What the line is, where it shows the figure leaving what it started
+          // from: the estimate settling, not a body that changed in a fortnight.
+          if (b.historyNote case final note?) ...[
+            const SizedBox(height: TokenSpace.s8),
+            Text(note, style: _muted),
+          ],
         ],
       ),
     );

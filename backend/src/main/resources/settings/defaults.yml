@@ -330,9 +330,9 @@ settings:
     default: evidence
     choices: [evidence, windowed]
     description: >-
-      How resting burn (BMR) is worked out. evidence reads your weight change from your weigh-ins
-      themselves and moves the figure by how much there is to go on; windowed is the earlier method,
-      which reads it from your weight trend
+      How resting burn (BMR) is worked out. "evidence", the usual method, reads your weight change
+      from your weigh-ins themselves and moves the figure by how much there is to go on. "windowed"
+      is the earlier method, which reads it from your weight trend
 
   - key: bmr.windowDays
     type: integer
@@ -366,7 +366,7 @@ settings:
     max: 1
     description: >-
       How much food logged from a description or a photo counts, against food weighed or read from a
-      label. At 1 it counts the same
+      label. At 1 (100%) it counts the same
 
   - key: bmr.weightReconstructed
     type: decimal
@@ -448,8 +448,9 @@ settings:
     min: 0
     max: 300
     description: >-
-      How far your resting burn itself may change in a week, in kcal. Higher lets new weigh-ins and
-      logged days move it sooner; lower keeps it steadier
+      About how much your resting burn itself changes from one week to the next, in kcal: a typical
+      amount, not a limit. Higher lets new weigh-ins and logged days move it sooner; lower keeps it
+      steadier
 
   - key: bmr.startSpreadPct
     type: decimal
@@ -708,7 +709,7 @@ settings:
     type: choice
     default: added
     choices: [added, highest, device, logged, deviceWhenAvailable]
-    description: How active burn is worked out; added counts all your steps, plus gym sessions and other activity, plus workouts your devices recorded, each at its whole burn, and never shows less than your devices' all-day figure; highest takes only the largest of the device, your steps and logged sessions; with any choice, your steps are a floor
+    description: How active burn is worked out; "added" counts all your steps, plus gym sessions and other activity, plus workouts your devices recorded, each at its whole burn, and never shows less than your devices' all-day figure; "highest" takes only the largest of the device, your steps and logged sessions; with any choice, your steps are a floor
 
   - key: activity.kcalPerStepPerKg
     type: decimal

@@ -36,8 +36,10 @@ final class RestingBurnWhy {
      *     have made it theirs since it started
      * @param upTo for earlier days well before these ones, the day they ran to: the figure has stood
      *     since then; null otherwise
+     * @param before the first of the days this sum reads, which the earlier days come before; null
+     *     with no sum
      */
-    record Rests(Kind kind, LocalDate upTo) {
+    record Rests(Kind kind, LocalDate upTo, LocalDate before) {
 
         enum Kind {
             STARTING,
@@ -47,15 +49,27 @@ final class RestingBurnWhy {
 
         static Rests of(Snapshot snapshot, BmrPoint b) {
             if (!b.established()) {
-                return new Rests(Kind.STARTING, null);
+                return new Rests(Kind.STARTING, null, b.periodFrom());
             }
             DayResult then = b.periodFrom() == null ? null : snapshot.timeline().on(b.periodFrom());
             BmrPoint before = then == null ? null : then.bmr();
             if (before == null || !before.established() || before.checked() == null) {
-                return new Rests(b.periodFrom() == null ? Kind.EARLIER : Kind.THESE, null);
+                return new Rests(b.periodFrom() == null ? Kind.EARLIER : Kind.THESE, null, b.periodFrom());
             }
             boolean gap = before.checked().isBefore(b.periodFrom().minusDays(EvidenceBmr.STAND_IN_DAYS));
-            return new Rests(Kind.EARLIER, gap ? before.checked() : null);
+            return new Rests(Kind.EARLIER, gap ? before.checked() : null, b.periodFrom());
+        }
+
+        /**
+         * The earlier days by their dates, so they're days a person can place: the ones before these
+         * days start, or with a long break since, the ones up to the day they ran to. After "your
+         * weigh-ins and logged days" or "your days".
+         */
+        String earlier() {
+            if (upTo != null) {
+                return "up to " + Fmt.dayLong(upTo);
+            }
+            return before == null ? "before these" : "before " + Fmt.dayLong(before);
         }
 
         /**
@@ -68,10 +82,7 @@ final class RestingBurnWhy {
             return switch (kind) {
                 case STARTING -> "it" + far + " from " + startingFigure;
                 case THESE -> "it" + far;
-                case EARLIER ->
-                    "it" + far + " from where your "
-                            + (upTo == null ? "earlier days" : "weigh-ins and logged days up to " + Fmt.dayLong(upTo))
-                            + " put it";
+                case EARLIER -> "it" + far + " from where your weigh-ins and logged days " + earlier() + " put it";
             };
         }
     }
@@ -88,14 +99,19 @@ final class RestingBurnWhy {
         if (b.observed() == null) {
             return List.of(noSumLine(b, days), standsLine(b, days));
         }
-        // A sum that can't be taken at its word has no give or take worth saying.
+        // An answer below zero is said to be impossible in the sentence that gives it, so it never
+        // stands as a finding. That one, and a sum that can't be taken at its word, have no give or
+        // take worth saying.
+        boolean belowZero = RestingBurnSum.belowZero(terms);
         String first = says(b, terms, days)
-                + (b.held() ? "." : ", give or take " + RestingBurnWords.give(b.observedSd()) + ".");
+                + (belowZero
+                        ? ", " + RestingBurnWords.CANT_BE_RIGHT + "."
+                        : b.held() ? "." : ", give or take " + RestingBurnWords.give(b.observedSd()) + ".");
         if (b.estimate() == null) {
             return List.of(
                     first,
-                    rough(b) + " to stand as your resting burn, and your profile has nothing to estimate one"
-                            + " from.");
+                    (belowZero ? "So there's no figure yet" : rough(b) + " to stand as your resting burn")
+                            + ", and your profile has nothing to estimate one from.");
         }
         if (b.previous() == null) {
             return List.of(first, "There's no usual figure to set it against, so that's your resting burn for now.");
@@ -106,8 +122,9 @@ final class RestingBurnWhy {
                 ? told.day() + " it stays at " + Fmt.kcal(b.estimate())
                 : told.day() + " it went from " + Fmt.kcal(b.previous()) + " to " + Fmt.kcal(b.estimate());
         int notLogged = b.periodDays() - b.daysUsed();
-        String light = "That's well below your resting burn, and " + notLogged + " of those " + b.periodDays()
-                + " days aren't logged";
+        // The line above has already said a number below zero can't be right, which is reason enough.
+        String light = (belowZero ? "And " : "That's well below your resting burn, and ") + notLogged + " of those "
+                + b.periodDays() + " days aren't logged";
         // Days that can't be taken at their word are said to be so first, new or not: it's what the
         // number in the line above needs said of it.
         if (b.held() || RestingBurnSum.far(b)) {
@@ -115,13 +132,11 @@ final class RestingBurnWhy {
             if (b.observed() < b.previous() && notLogged * RestingBurnSum.UNLOGGED_SHARE >= b.periodDays()) {
                 return List.of(first, light + counts + move + ".");
             }
-            // Below zero is said to be impossible rather than far: it's the plainer reason.
-            if (RestingBurnSum.belowZero(terms)) {
+            // One reason for one step: the line above gave it.
+            if (belowZero) {
                 return List.of(
                         first,
-                        RestingBurnWords.CANT_BE_BELOW_ZERO
-                                + (b.held() ? ", so those days hardly count: " : ", so those days count for less: ")
-                                + move + ".");
+                        (b.held() ? "So those days hardly count: " : "So those days count for less: ") + move + ".");
             }
             return List.of(
                     first,
@@ -148,11 +163,15 @@ final class RestingBurnWhy {
         if (RestingBurnSum.inLine(b)) {
             return List.of(first, "That agrees with your resting burn, within its give or take: " + move + ".");
         }
+        // Which way it's heading, so the two numbers aren't left for the reader to line up.
         boolean rougher = b.estimateSd() != null && b.observedSd() > b.estimateSd();
+        String towards = b.observed() > b.previous()
+                ? " resting burn moves up towards it"
+                : " resting burn moves down towards it";
         return List.of(
                 first,
-                (rougher ? "That's still rough, so your" : "Your")
-                        + " resting burn moves towards it a step a day, not all at once: " + move + ".");
+                (rougher ? "That's still rough, so your" : "Your") + towards + " a step a day, not all at once: " + move
+                        + ".");
     }
 
     /**
@@ -227,10 +246,12 @@ final class RestingBurnWhy {
             // Further out, or on its way back in.
             boolean furtherOut = below == b.observed() < b.estimate();
             String heading = furtherOut
-                    ? ", so your resting burn keeps moving " + (below ? "down" : "up") + ", a step a day, until "
+                    ? " your resting burn keeps moving " + (below ? "down" : "up") + ", a step a day, until "
                             + (below ? "the whole day is logged." : "that's put right.")
-                    : ", so your resting burn is moving back " + (below ? "up" : "down") + ", a step a day.";
-            notes.add(says(b, terms, days) + heading);
+                    : " your resting burn is moving back " + (below ? "up" : "down") + ", a step a day.";
+            // A number below zero is never given without saying it can't be right.
+            String so = RestingBurnSum.belowZero(terms) ? ", " + RestingBurnWords.CANT_BE_RIGHT + ", and" : ", so";
+            notes.add(says(b, terms, days) + so + heading);
         }
         notes.add((below
                         ? "Your daily balance still comes out about right: the food missing from your log is"

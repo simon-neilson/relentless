@@ -253,6 +253,7 @@ public final class RestingBurnForCoach {
             return out;
         }
         out.put("title", b.historyTitle());
+        put(out, "note", b.historyNote());
         List<Map<String, Object>> days = new ArrayList<>();
         b.history().forEach(day -> {
             Map<String, Object> row = new LinkedHashMap<>();

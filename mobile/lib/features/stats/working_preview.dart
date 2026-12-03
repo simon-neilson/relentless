@@ -106,6 +106,16 @@ String settingValueText(AppLocalizations l10n, String key, Object? value) {
     final text = value is int || value == value.roundToDouble()
         ? StatsFormat.whole(value)
         : value.toString();
+    // Settings held in kcal say so: a bare 40 beside "changes in a typical
+    // week" is a number of nothing.
+    if (const {
+      'bmr.kcalPerKg',
+      'bmr.startKcal',
+      'bmr.driftPerWeek',
+      'backfill.maxDailyBalance',
+    }.contains(key)) {
+      return l10n.workingSettingKcal(text);
+    }
     // Settings held as a percentage already, such as how far a weigh-in swings.
     return key.endsWith('Pct') ? '$text%' : text;
   }

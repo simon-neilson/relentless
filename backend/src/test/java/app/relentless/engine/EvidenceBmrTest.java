@@ -1040,6 +1040,22 @@ class EvidenceBmrTest {
     }
 
     @Test
+    void withNoStartingFigureASumBelowZeroNeverStands() {
+        // Two months logged at 300 kcal eaten and 1,200 active, on a steady weight: the days come to
+        // −900, pinned to within a quarter of that. No resting burn is below zero, so it never
+        // becomes the figure.
+        NavigableMap<LocalDate, BmrPoint> points =
+                run(1, 61, logged(1, 61, 300, 1200), daily(1, 61, 100, 0), new TreeMap<>(), TestParams.defaults());
+        BmrPoint point = points.get(day(61));
+
+        assertThat(point.observed()).isCloseTo(-900, within(1e-9));
+        assertThat(point.observedSd()).isLessThan(Math.abs(point.observed()) * EvidenceBmr.FIRST_SUM_SHARE);
+        assertThat(points.values()).allSatisfy(p -> assertThat(p.estimate()).isNull());
+        assertThat(point.lambda()).isZero();
+        assertThat(point.plausibility()).isEqualTo(Plausibility.NO_ESTIMATE);
+    }
+
+    @Test
     void withNoStartingFigureLaterSumsRefineTheFirstThatStood() {
         NavigableMap<LocalDate, BmrPoint> points =
                 run(1, 60, logged(1, 60, 2300, 700), daily(1, 60, 100, 0), new TreeMap<>(), TestParams.defaults());

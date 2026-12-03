@@ -18,8 +18,12 @@ final class RestingBurnWords {
 
     static final String ACTUALS_FORMULA = "eaten − (resting + active) = weight change";
 
-    /** Said of days whose own answer comes out below zero ({@link RestingBurnSum#belowZero}). */
-    static final String CANT_BE_BELOW_ZERO = "A resting burn can't be below zero";
+    /**
+     * Said straight after a days' own answer that comes out below zero ({@link
+     * RestingBurnSum#belowZero}), in the same sentence, so an impossible number never stands as a
+     * finding.
+     */
+    static final String CANT_BE_RIGHT = "which can't be right: a resting burn is never below zero";
 
     private RestingBurnWords() {}
 

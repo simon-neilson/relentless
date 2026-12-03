@@ -9,6 +9,7 @@ import app.relentless.stats.ExplainApi.BmrScaleRow;
 import app.relentless.stats.ExplainApi.BmrWeighIn;
 import app.relentless.stats.ExplainApi.BmrWorking;
 import app.relentless.stats.ExplainApi.Explanation;
+import app.relentless.stats.ExplainApi.SettingUsed;
 import app.relentless.stats.StatsApi.BmrConfidence;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -18,6 +19,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.regex.Pattern;
+import org.assertj.core.api.InstanceOfAssertFactories;
 import org.assertj.core.api.SoftAssertions;
 import org.assertj.core.data.Offset;
 import org.junit.jupiter.api.Assumptions;
@@ -187,8 +189,9 @@ class RestingBurnExplainerTest {
         lines.add(b.next());
         lines.addAll(e.notes());
         lines.add(b.equation().caption());
-        for (String line :
-                new String[] {b.equation().weightLine(), b.weighInsNote(), b.movedNote(), b.giveOrTakeNote()}) {
+        for (String line : new String[] {
+            b.equation().weightLine(), b.weighInsNote(), b.movedNote(), b.giveOrTakeNote(), b.historyNote()
+        }) {
             if (line != null) {
                 lines.add(line);
             }
@@ -352,7 +355,11 @@ class RestingBurnExplainerTest {
             }
             if ("Rough estimate".equals(b.confidenceLabel())) {
                 soft.assertThat(b.confidence()).as(id).isEqualTo(BmrConfidence.STARTING);
-                soft.assertThat(second).as(id).doesNotContain("left it").doesNotContain("earlier days");
+                soft.assertThat(second)
+                        .as(id)
+                        .doesNotContain("left it")
+                        .doesNotContain("logged days before")
+                        .doesNotContain("logged days up to");
             }
             // A clock stands in for the bars only where the label says when it was last checked.
             soft.assertThat(b.lastChecked() != null)
@@ -464,10 +471,11 @@ class RestingBurnExplainerTest {
                 .isEqualTo(
                         "Your weigh-in of 88.0 kg on 10 June isn't used: the days after it were filled in later, which"
                                 + " is an estimate, so the weight change is read from 24 June.");
+        // Which side it's on, and not by how much: an average gap never matches the one the picture shows.
         assertThat(b.notes().get(1))
-                .startsWith(
-                        "Your weight trend, now 88.6 kg, is below every one of these weigh-ins, by 1.4 kg on average.")
-                .contains("It's the trend that's behind, not the weigh-ins");
+                .isEqualTo("Your weight trend, now 88.6 kg, is below every one of these weigh-ins. It's the trend"
+                        + " that's behind, not the weigh-ins: it's an average that still leans on older ones, so it"
+                        + " isn't used here.");
         assertThat(b.trendOff()).isTrue();
         // The picture says which of the two numbers the app goes by, and what else that one counts.
         assertThat(b.equation().heading()).isEqualTo("An average day, 24 to 29 June");
@@ -477,8 +485,8 @@ class RestingBurnExplainerTest {
         assertThat(b.movedNote())
                 .isEqualTo(
                         "Today it moved 3.6% of the way from yesterday's figure to what these days say. A weight change"
-                                + " over 6 days is still rough, since one weigh-in can sit 0.4 kg off on water alone, and only"
-                                + " 2 of these 6 days are new since yesterday.");
+                                + " over 6 days is still rough, since one weigh-in can sit 0.4 kg off on water alone, and 4 of"
+                                + " these 6 days have been counted already.");
 
         // Looking back only a week reads the same weigh-ins, so it says the same.
         Explanation aWeek = RestingBurnPeople.named("an old weigh-in, then this week's, looking back a week")
@@ -573,12 +581,16 @@ class RestingBurnExplainerTest {
                 .hasSize(18);
         assertThat(b.dayNotes())
                 .containsExactly(
-                        "The 18 days from 9 to 26 June aren't logged. That's too long a run to take as being like"
-                                + " the days around it, so it's left out, with the weigh-ins in it.");
+                        "The 18 days between your weigh-ins on 9 and 27 June aren't logged. That's too many to take"
+                                + " as being like the days around them, so they're left out.");
+        // The kilos are the two stretches' added up, which no two weigh-ins on the picture show.
+        assertThat(b.equation().weightLine())
+                .isEqualTo("A kilo of body weight is about 7,700 kcal, so 0.26 kg lost over 9 days, the two stretches"
+                        + " together, is −222 kcal a day.");
         // The one thing to do follows from the note above it: it never says "nothing you need to do".
         assertThat(b.next())
-                .isEqualTo("Keep logging what you eat on the days you weigh in. A weigh-in only counts when the days"
-                        + " around it are logged, and 17 of your last 28 couldn't be used.");
+                .isEqualTo("Log what you eat on more of your days: a weigh-in only counts when the days around it are"
+                        + " logged, and 17 of your last 28 weigh-ins couldn't be used.");
     }
 
     // ---- Weigh-ins that are out ----
@@ -657,18 +669,24 @@ class RestingBurnExplainerTest {
                                 + " 650.",
                         "With your weight changing this fast, that's too rough to move it far: today it went from 2,035"
                                 + " to 2,046.");
-        // One note, with the most that fat alone could be: the trend lagging a fast change isn't news, and
-        // said beside this it would pull the other way.
+        // One note: the trend lagging a fast change isn't news, and said beside this it would pull the
+        // other way. The change is the one the equation shows, to the hundredth, so the sheet has one
+        // size for it. The fastest fat goes is a rate, which can't be read as how much of it was fat.
+        // And it says which number the water affects: what these days put it at, not the figure.
         assertThat(b.notes())
-                .containsExactly(
-                        "Your weigh-ins fell 2.9 kg in 14 days. Body fat changes by about 1.9 kg at most in that"
-                                + " time, so the rest is likely water, which reads as a higher resting burn. These days count"
-                                + " for less because of it.");
+                .containsExactly("Your weight fell 2.87 kg in 14 days, along the line through your weigh-ins. Body fat"
+                        + " rarely changes faster than about 0.9 kg a week, so some of that is likely water, which"
+                        + " makes these days put it too high.");
+        assertThat(b.equation().weightLine()).contains("2.87 kg lost over 14 days");
         assertThat(b.trendOff()).isFalse();
-        // What "settles" means, in their own numbers, and which way the figure may be out meanwhile.
+        // Nothing to slow down or put right, and the sheet says so: it's what the figure does, not advice.
         assertThat(b.next())
-                .isEqualTo("Keep weighing in and logging. These days count in full once your weight is falling by less"
-                        + " than about 0.9 kg a week. Until then your resting burn may read a little high.");
+                .isEqualTo("Nothing to change: keep weighing in and logging. A change this fast is partly water, which"
+                        + " your resting burn already allows for. Once it slows, your days count in full.");
+        // A line that climbs for a fortnight is the estimate leaving the usual figure, and it's said to be.
+        assertThat(b.historyNote())
+                .isEqualTo("It began at the usual figure for your height, weight, age and sex and moves towards what"
+                        + " your own days say. The line is the estimate settling, not your body changing.");
         assertThat(e.worked())
                 .contains("give or take from a fast change = 7,700 × (2.87 − 1.89) kg ÷ 14 days = 541")
                 .contains("give or take, these 14 days = √(368² + 541²) = 654, shown as 650");
@@ -680,42 +698,91 @@ class RestingBurnExplainerTest {
                 RestingBurnPeople.named("a first week with the scale climbing").explanation();
         BmrWorking b = e.bmr();
 
-        // The scale climbed 1.7 kg in a week, more than everything eaten could account for, so the
+        // The scale climbed 1.65 kg in six days, more than everything eaten could account for, so the
         // days' own answer comes out below zero. The weigh-ins are still what's read, and the number
         // is still shown, as the term that makes the equation add up. But it's never left to stand
-        // as if it were a reading: the line after it says it can't be, and that's why it counts for
-        // less.
+        // as if it were a reading: wherever it's given, the same sentence says it can't be right, and
+        // it has no give or take, as a number that can't be right has none worth saying.
         assertThat(b.equation().resting()).isNegative();
         assertThat(b.why())
                 .containsExactly(
-                        "The 6 days between your weigh-ins on 24 and 30 June put it at −318 on their own, give or take"
-                                + " 1,390.",
-                        "A resting burn can't be below zero, so those days count for less: today it went from 1,791 to"
-                                + " 1,782.");
+                        "The 6 days between your weigh-ins on 24 and 30 June put it at −318 on their own, which can't be"
+                                + " right: a resting burn is never below zero.",
+                        "So those days count for less: today it went from 1,791 to 1,782.");
         assertThat(b.equation().caption())
-                .contains("On these 6 days alone that's −318, give or take 1,390. A resting burn can't be below zero,"
-                        + " so these days don't add up on their own.");
+                .contains("On these 6 days alone that's −318, which can't be right: a resting burn is never below"
+                        + " zero. The app goes by your resting burn, 1,782,");
+        assertThat(row(b, BmrScaleRole.DAYS).plusMinus()).isNull();
+        assertThat(e.worked())
+                .contains("= −318, which can't be right: a resting burn is never below zero")
+                // A give or take the sheet doesn't show isn't said to be shown as anything.
+                .contains("give or take, these 6 days = √(829² + 1,113²) = 1,388\n")
+                // And the working gives one answer for how far it moves: the first is how far it would.
+                .contains("how far it would move = ")
+                .contains("so how far it moves is cut by (1,746 ÷ 2,109)² to 0.4%");
+        // The small step has the one reason the why gave it, and why days this far out count at all.
+        assertThat(b.movedNote())
+                .isEqualTo("Today it moved 0.4% of the way from yesterday's figure to what these days say. The step is"
+                        + " small because what they say can't be right. One odd stretch of days can't drag your resting"
+                        + " burn away, but something that lasts still moves it, slowly.");
         // The figure itself stays a believable one, near the usual figure for someone like them.
         assertThat(e.value()).isBetween(1700.0, 1900.0);
         assertThat(b.confidenceLabel()).isEqualTo("Rough estimate");
         // Why it happens, and that there's nothing to put right if the weigh-ins are.
         assertThat(b.notes())
-                .containsExactly(
-                        "Your weigh-ins rose 1.7 kg in 6 days. Body fat changes by about 0.8 kg at most in that"
-                                + " time, so the rest is likely water, which reads as a lower resting burn. These days count for"
-                                + " less because of it.");
+                .containsExactly("Your weight rose 1.65 kg in 6 days, along the line through your weigh-ins. Body fat"
+                        + " rarely changes faster than about 0.9 kg a week, so some of that is likely water, which"
+                        + " makes these days put it too low.");
+        assertThat(b.equation().weightLine()).contains("1.65 kg gained over 6 days");
+        // Water is named in the step itself, since the note that explains it comes after it.
         assertThat(b.next())
                 .isEqualTo("Check that your weigh-ins from 24 to 30 June are right and from one scale. If they are,"
-                        + " carry on as you are: water passes, and a real change will show in time.");
-        // Everyone else's days come out above zero, and nobody else is told this.
+                        + " carry on as you are: a rise this fast is partly water, which passes.");
+        // Everyone whose days come out above zero is told nothing of the kind.
         for (RestingBurnPeople person : RestingBurnPeople.all()) {
             BmrWorking other = person.explanation().bmr();
             Double resting = other.equation() == null ? null : other.equation().resting();
             boolean below = resting != null && other.equation().known() && resting < 0;
-            assertThat(String.join(" ", other.why()).contains("can't be below zero"))
+            assertThat(String.join(" ", other.why()).contains("can't be right"))
                     .as(person.id())
                     .isEqualTo(below && !"windowed".equals(other.method()) && other.flag() == null);
         }
+    }
+
+    @Test
+    void daysBelowZeroNeverStandAsAFirstFigure() {
+        // With no profile there's no usual figure, so the first answer pinned tightly enough stands as
+        // the figure. Someone who logs a part of what they eat and whose watch counts a lot can have
+        // days pinned tightly below zero, and that never stands (§5.3): there's no figure, the sheet
+        // says why, and the thing to do is what would give one.
+        Explanation e =
+                RestingBurnPeople.named("no profile, logs only breakfast").explanation();
+        BmrWorking b = e.bmr();
+
+        assertThat(e.value()).isNull();
+        assertThat(b.equation().resting()).isNegative();
+        assertThat(RestingBurnSheet.header(e, b)).isEqualTo("Resting burn: no figure yet");
+        assertThat(b.why())
+                .containsExactly(
+                        "The 27 days between your weigh-ins on 3 and 30 June put it at −689 on their own, which can't"
+                                + " be right: a resting burn is never below zero.",
+                        "So there's no figure yet, and your profile has nothing to estimate one from.");
+        assertThat(b.next())
+                .isEqualTo("Add your height, date of birth and sex to your profile for a first estimate now. For one"
+                        + " from your own days, log the whole day, snacks and drinks too.");
+        // The number is in the equation, as the term that makes it add up, and called impossible there too.
+        assertThat(b.equation().caption())
+                .isEqualTo("Resting isn't measured: it's the number that makes the rest add up. On these 27 days alone"
+                        + " that's −689, which can't be right: a resting burn is never below zero.");
+        assertThat(b.scale()).singleElement().satisfies(only -> {
+            assertThat(only.role()).isEqualTo(BmrScaleRole.DAYS);
+            assertThat(only.plusMinus()).isNull();
+        });
+        assertThat(e.worked())
+                .contains("resting burn: none yet (what these 27 days say can't be right, and there's no usual figure"
+                        + " to go by instead)");
+        // Not one day of it was ever a figure.
+        assertThat(b.history()).isEmpty();
     }
 
     @Test
@@ -771,7 +838,7 @@ class RestingBurnExplainerTest {
         assertThat(b.giveOrTakeNote())
                 .isEqualTo("Give or take 260: your true resting burn is probably between 1,494 and 2,014, about two"
                         + " chances in three. That's how far the usual figure for someone's height, weight, age and sex"
-                        + " tends to be from their own.");
+                        + " tends to be from their true resting burn.");
     }
 
     @Test
@@ -782,11 +849,11 @@ class RestingBurnExplainerTest {
         assertThat(three.why().get(1))
                 .startsWith("Over only 3 days that's too rough to move it far from the usual figure for your height,"
                         + " weight, age and sex: ");
-        // How far along they are comes with how long it takes, so "about a week" isn't a week from now.
+        // How far along they are comes with how long it takes, so "about a week" isn't a week from now,
+        // and the next label up is named with the one they have, so neither is met for the first time.
         assertThat(three.next())
-                .isEqualTo(
-                        "Keep weighing in and logging what you eat. You have 3 days so far: at about a week it becomes"
-                                + " an early read of your own, and at about four weeks it's firm.");
+                .isEqualTo("Keep weighing in and logging what you eat. You have 3 days so far: at about a week it goes"
+                        + " from a rough estimate to an early read, and at about four weeks it's firm.");
 
         BmrWorking ten = working("ten days in");
         assertThat(ten.confidenceLabel()).isEqualTo("Early read");
@@ -795,19 +862,24 @@ class RestingBurnExplainerTest {
                         + " take 450.");
         // The verdict a reader is owed when the two numbers are far apart: why it hasn't gone all the way.
         assertThat(ten.why().get(1))
-                .isEqualTo(
-                        "That's still rough, so your resting burn moves towards it a step a day, not all at once: today"
-                                + " it went from 1,799 to 1,814.");
+                .isEqualTo("That's still rough, so your resting burn moves up towards it a step a day, not all at once:"
+                        + " today it went from 1,799 to 1,814.");
+        // Their days put it outside the range the figure gives itself, so the range says where it's heading.
+        assertThat(ten.giveOrTakeNote())
+                .endsWith(" On their own, these 10 days put it above that range, and it's moving up towards them.");
         assertThat(ten.next())
                 .isEqualTo("Keep weighing in and logging what you eat. You have 10 days so far, and at about four weeks"
                         + " it's firm.");
 
+        // With a week nearly up it's "a few more", not "at about a week" beside "6 days so far".
+        assertThat(working("an old weigh-in, then this week's").next())
+                .isEqualTo("Keep weighing in and logging what you eat. You have 6 days so far: a few more should take"
+                        + " it from a rough estimate to an early read, and about four weeks makes it firm.");
         // Looking back only a week, weigh-ins never get far enough apart for firm, so it isn't promised.
         assertThat(working("an old weigh-in, then this week's, looking back a week")
                         .next())
-                .isEqualTo(
-                        "Keep weighing in and logging what you eat. You have 6 days so far: at about a week it becomes"
-                                + " an early read of your own.");
+                .isEqualTo("Keep weighing in and logging what you eat. You have 6 days so far: a few more should take"
+                        + " it from a rough estimate to an early read.");
     }
 
     @Test
@@ -1000,6 +1072,110 @@ class RestingBurnExplainerTest {
         assertThat(b.weighInsNote())
                 .isEqualTo("This method reads the weight change from your weight trend, not from the weigh-ins"
                         + " themselves.");
+    }
+
+    /**
+     * A range that leaves out what the days themselves say reads as a contradiction unless it's said
+     * where the figure is heading. It's said only then, and the same way round as the why says it.
+     */
+    @Test
+    void theRangeSaysWhereTheFigureIsHeadingWhenTheDaysPutItOutside() {
+        SoftAssertions soft = new SoftAssertions();
+        int said = 0;
+        for (RestingBurnPeople person : RestingBurnPeople.all()) {
+            Explanation e = person.explanation();
+            BmrWorking b = e.bmr();
+            String id = person.id();
+            if (!b.fromWeighIns() || b.giveOrTakeNote() == null) {
+                continue;
+            }
+            String verdict = b.why().get(1);
+            Double days = b.equation().resting();
+            boolean outside = days != null && Math.abs(days - Math.round(e.value())) > b.plusMinus();
+            boolean following = verdict.contains(" towards it a step a day");
+            boolean heading = b.giveOrTakeNote().contains(" put it ");
+            soft.assertThat(heading).as(id).isEqualTo(following && outside);
+            if (heading) {
+                said++;
+                boolean up = verdict.contains("moves up towards it");
+                soft.assertThat(b.giveOrTakeNote())
+                        .as(id)
+                        .endsWith(
+                                up
+                                        ? " put it above that range, and it's moving up towards them."
+                                        : " put it below that range, and it's moving down towards them.");
+                soft.assertThat(days > e.value()).as(id).isEqualTo(up);
+            }
+            if (following) {
+                // The verdict always gives the direction, and it's the one the two numbers show.
+                soft.assertThat(verdict)
+                        .as(id)
+                        .contains(days > e.value() ? "moves up towards it" : "moves down towards it");
+            }
+        }
+        soft.assertThat(said).as("people told where it's heading").isPositive();
+        soft.assertAll();
+    }
+
+    /**
+     * The picture of the last weeks draws the figure leaving the starting figure as a person's own
+     * days come in. Read cold, a line that climbs for a fortnight is a body that changed in a
+     * fortnight, so the picture says what the line is. Only where that's what it shows.
+     */
+    @Test
+    void theLastWeeksSayTheLineIsTheEstimateSettling() {
+        SoftAssertions soft = new SoftAssertions();
+        for (RestingBurnPeople person : RestingBurnPeople.all()) {
+            BmrWorking b = person.explanation().bmr();
+            if (b.historyNote() == null) {
+                continue;
+            }
+            String id = person.id();
+            soft.assertThat(b.historyTitle()).as(id).isNotNull();
+            soft.assertThat(b.flag()).as(id).isNull();
+            soft.assertThat(b.prior()).as(id).isNotNull();
+            soft.assertThat(b.fromWeighIns()).as(id).isTrue();
+            soft.assertThat(b.historyNote())
+                    .as(id)
+                    .isEqualTo("It began at "
+                            + (b.priorFromProfile()
+                                    ? "the usual figure for your height, weight, age and sex"
+                                    : "the starting figure you set")
+                            + " and moves towards what your own days say. The line is the estimate settling, not your"
+                            + " body changing.");
+        }
+        soft.assertAll();
+        // A month in, the picture shows it leaving the usual figure. Two months in, it shows a settled line.
+        assertThat(working("a month in").historyNote()).isNotNull();
+        assertThat(working("ten days in").historyNote()).isNotNull();
+        assertThat(working("steady").historyNote()).isNull();
+        // Nothing of their own has moved it, so there's nothing to explain.
+        assertThat(working("first weigh-in").historyNote()).isNull();
+        // Nor where their own days have hardly moved it: a level line needs no explaining.
+        assertThat(working("an old weigh-in, then this week's").historyNote()).isNull();
+        // No starting figure to have begun at.
+        assertThat(working("no profile, ten days in").historyNote()).isNull();
+        // A flagged figure has no picture of its last weeks at all.
+        assertThat(working("logs only part of each day").historyNote()).isNull();
+        // The coach is handed the same line under the same picture.
+        assertThat(RestingBurnForCoach.sheet(
+                                RestingBurnPeople.named("a month in").explanation())
+                        .get("last4Weeks"))
+                .asInstanceOf(InstanceOfAssertFactories.map(String.class, Object.class))
+                .containsEntry("note", working("a month in").historyNote());
+    }
+
+    /** A sheet that says the weight trend isn't used doesn't list how the trend is worked out among its settings. */
+    @Test
+    void theSettingsListedAreTheOnesTheFigureRead() {
+        assertThat(RestingBurnPeople.named("steady").explanation().settings())
+                .extracting(SettingUsed::key)
+                .contains("bmr.windowDays", "bmr.kcalPerKg")
+                .doesNotContain("trend.method");
+        // The earlier method reads its weight change from the trend, so there it's listed.
+        assertThat(RestingBurnPeople.named("the earlier method").explanation().settings())
+                .extracting(SettingUsed::key)
+                .contains("trend.method");
     }
 
     private static BmrWorking working(String id) {

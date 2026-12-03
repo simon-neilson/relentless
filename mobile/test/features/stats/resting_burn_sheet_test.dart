@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart'
-    show Scrollable, Size, Text, ValueKey;
+    show AnimatedRotation, Scrollable, Size, Text, ValueKey;
 import 'package:relentless/app.dart';
 import 'package:relentless/core/clock.dart';
 import 'package:relentless/features/stats/bmr_working.dart';
@@ -186,12 +186,13 @@ void main() {
           final resting = equation['resting'] as num?;
           final active = equation['active'] as num?;
           final change = equation['weightChange'] as num?;
+          // The bracket is named and given no total: what these days put
+          // resting at isn't the figure the app goes by, so their sum would be
+          // a number of nothing.
+          expect(find.text('burned'), findsOneWidget);
+          expect(find.textContaining(RegExp(r'^burned \S')), findsNothing);
           if (resting != null) {
-            expect(
-              find.text('burned ${StatsFormat.whole(resting + active!)}'),
-              findsOneWidget,
-            );
-            expect(eaten! - (resting + active), change);
+            expect(eaten! - (resting + active!), change);
             // Named for the days it's worked out over, so it isn't taken for
             // the figure at the top of the sheet.
             expect(find.text('${equation['restingLabel']}'), findsOneWidget);
@@ -268,6 +269,11 @@ void main() {
         final history = maps(b['history']);
         if (b['historyTitle'] case final String title when history.length > 1) {
           expect(find.text(title.toUpperCase()), findsOneWidget);
+          // What the line is, where it shows the figure leaving what it
+          // started from.
+          if (b['historyNote'] case final String note) {
+            expect(find.text(note), findsOneWidget);
+          }
         }
         // Suggestions are about a figure's settings: none without a figure.
         // The card comes after the full working, which lists those settings.
@@ -531,6 +537,49 @@ void main() {
     expect(find.text('Calories in a kg of weight'), findsOneWidget);
     expect(find.textContaining('bmr.'), findsNothing);
     expect(find.textContaining('Parameter set'), findsNothing);
+    // One held in kcal says so: a bare 40 beside its name is a number of
+    // nothing.
+    expect(
+      find.text('How much resting burn itself changes in a typical week'),
+      findsOneWidget,
+    );
+    expect(find.text('40 kcal'), findsOneWidget);
+    // The sheet says the weight trend isn't used, so how the trend is worked
+    // out isn't among the settings it lists.
+    expect(find.text('How the weight trend is worked out'), findsNothing);
+  });
+
+  testWidgets('the chevron beside the full working turns over when it opens', (
+    tester,
+  ) async {
+    await openSheet(tester, 'steady', screen: tall);
+    AnimatedRotation chevron() => tester.widget<AnimatedRotation>(
+      find.descendant(
+        of: find.byKey(const ValueKey('workingHow')),
+        matching: find.byType(AnimatedRotation),
+      ),
+    );
+
+    expect(chevron().turns, 0);
+    await openFullWorking(tester);
+    // Open, it points up: never down at what's already showing.
+    expect(chevron().turns, 0.5);
+  });
+
+  testWidgets('a line that leaves the usual figure is said to be the estimate '
+      'settling', (tester) async {
+    await openSheet(tester, 'two weeks into a diet', screen: tall);
+
+    expect(
+      find.text(
+        'It began at the usual figure for your height, weight, age and sex '
+        'and moves towards what your own days say. The line is the estimate '
+        'settling, not your body changing.',
+      ),
+      findsOneWidget,
+    );
+    // And the bracket around resting and active has its name and no total.
+    expect(find.text('burned'), findsOneWidget);
   });
 
   group('images', () {

@@ -6272,6 +6272,7 @@ export interface components {
             giveOrTakeNote?: string | null;
             held?: boolean;
             history?: components["schemas"]["BmrHistoryDay"][];
+            historyNote?: string | null;
             historyTitle?: string | null;
             /** Format: int32 */
             kcalPerKg?: number;

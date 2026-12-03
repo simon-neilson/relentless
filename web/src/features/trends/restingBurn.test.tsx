@@ -121,8 +121,11 @@ describe('resting burn, for every made-up person', () => {
       upFront.get('kcal a day');
       const row = within(tiles!);
       const { eaten, resting, active, weightChange } = equation;
+      // The bracket is named and given no total: what these days put resting at isn't the figure the
+      // app goes by, so their sum would be a number of nothing.
+      expect(row.getByText('burned')).toBeInTheDocument();
+      expect(row.queryByText(/^burned \S/)).toBeNull();
       if (resting != null) {
-        expect(row.getByText(`burned ${whole(resting + active!)}`)).toBeInTheDocument();
         expect(eaten! - (resting + active!)).toBe(weightChange);
         // Named for the days it's worked out over, so it isn't taken for the figure above it.
         expect(row.getByText(equation.restingLabel!)).toBeInTheDocument();
@@ -170,6 +173,8 @@ describe('resting burn, for every made-up person', () => {
     if (b.historyTitle && (b.history?.length ?? 0) > 1) {
       upFront.get(said(b.historyTitle));
       expect(chart(`Chart: ${b.historyTitle}`)).not.toBeNull();
+      // What the line is, where it shows the figure leaving what it started from.
+      if (b.historyNote) upFront.get(said(b.historyNote));
     } else {
       upFront.none(/^Your resting burn, /);
     }
@@ -372,6 +377,18 @@ describe('resting burn, case by case', () => {
     upFront.none('your weight trend');
   });
 
+  it('says a line that leaves the usual figure is the estimate settling, not the body changing', () => {
+    const diet = render(<ExplanationView explanation={of('two weeks into a diet')} />);
+
+    upFront.get(
+      'It began at the usual figure for your height, weight, age and sex and moves towards what your own days say. The line is the estimate settling, not your body changing.',
+    );
+    // Someone two months in sees a settled line, and nothing to explain.
+    diet.unmount();
+    render(<ExplanationView explanation={of('steady')} />);
+    upFront.none(/^It began at /);
+  });
+
   it('keeps the arithmetic to the full working, a line at a time, with a share as the lines give it', () => {
     render(<ExplanationView explanation={of("an old weigh-in, then this week's")} />);
 
@@ -387,7 +404,7 @@ describe('resting burn, case by case', () => {
     // The coach is about changing how it's worked out, so it follows the working, and says what it
     // can do in words that need nothing explained first.
     expect(before(line, upFront.get('Coach suggests'))).toBe(true);
-    upFront.get(/This figure is worked out with a few settings\./);
+    upFront.get(/^Your coach can check whether this figure’s settings suit your data/);
   });
 });
 

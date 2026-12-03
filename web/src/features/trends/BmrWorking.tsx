@@ -202,7 +202,6 @@ export function BmrEquationRow({ b }: { b: Bmr }) {
     // to wonder what the number is of.
     sub: b.weightChange == null ? undefined : `${change(b.weightChange, 2)} kg`,
   };
-  const burned = e.resting != null && e.active != null ? e.resting + e.active : null;
   return (
     <div
       className={styles.bmrEquation}
@@ -212,7 +211,9 @@ export function BmrEquationRow({ b }: { b: Bmr }) {
       <TermTile term={eaten} />
       <span className={styles.operator}>−</span>
       <div className={styles.burned}>
-        <span className="muted caption">{burned == null ? 'burned' : `burned ${kcal(burned)}`}</span>
+        {/* The bracket is named and given no total: what these days put resting at isn't the figure
+            the app goes by, so their sum would be a number of nothing. */}
+        <span className="muted caption">burned</span>
         <div className={styles.burnedTerms}>
           <TermTile term={resting} filled={e.resting != null} />
           <span className={styles.operator}>+</span>
@@ -866,6 +867,9 @@ function HistoryCard({ b }: { b: Bmr }) {
           },
         ]}
       />
+      {/* What the line is, where it shows the figure leaving what it started from: the estimate
+          settling, not a body that changed in a fortnight. */}
+      {b.historyNote && <p className="muted caption">{b.historyNote}</p>}
     </section>
   );
 }

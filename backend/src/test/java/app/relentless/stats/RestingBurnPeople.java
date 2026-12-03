@@ -236,6 +236,12 @@ record RestingBurnPeople(String id, String who, RestingBurnCases data, int daysA
                                 .weighIn(3, 82.4)
                                 .weighIn(0, 82.1)),
                 today(
+                        "no profile, logs only breakfast",
+                        "I never filled in my height, date of birth or sex. I ride for a living and my watch records"
+                                + " it. I weigh in every day but only log breakfast, and my weight has been steady for two"
+                                + " months.",
+                        someone().logged(60, 1, 400, 1100).openToday(400, 100).weighIns(60, 0, 78.0, 78.0)),
+                today(
                         "no profile, only food",
                         "I never filled in my profile. I've logged my food for five days and haven't weighed in.",
                         someone().logged(5, 1, 2000, 0).openToday(500, 0)),

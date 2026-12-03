@@ -17,7 +17,7 @@ Next: Nothing you need to do: it keeps itself up to date as you weigh in and log
 
 [equation] An average day, 3 to 29 June, kcal a day
   eaten 2,500 − (resting, these 27 days alone 2,181 + active 450) = weight change −131
-  Resting isn't measured: it's the number that makes the rest add up. On these 27 days alone that's 2,181, give or take 180. The app goes by your resting burn, 2,104, which counts your earlier days too.
+  Resting isn't measured: it's the number that makes the rest add up. On these 27 days alone that's 2,181, give or take 180. The app goes by your resting burn, 2,104, which counts your days before 3 June too.
   A kilo of body weight is about 7,700 kcal, so 0.46 kg lost over 27 days is −131 kcal a day.
 
 [weigh-ins] 28 read
@@ -26,7 +26,7 @@ Next: Nothing you need to do: it keeps itself up to date as you weigh in and log
 [scale] Yesterday: 2,102 give or take 140
 [scale] These 27 days on their own: 2,181 give or take 180
 [scale] Today: 2,104 give or take 140
-  Today it moved 2.2% of the way from yesterday's figure to what these days say. The step is small because only 1 of these 27 days is new since yesterday.
+  Today it moved 2.2% of the way from yesterday's figure to what these days say. The step is small because 26 of these 27 days have been counted already.
   Give or take 140: your true resting burn is probably between 1,964 and 2,244, about two chances in three. That allows for your weight's day-to-day swings and for days not logged, not for food or activity logged wrong.
 
 [history] Your resting burn, 3 to 30 June
@@ -38,7 +38,7 @@ these 27 days on their own = 2,500 − 450 − (−131) = 2,181
 give or take from the weigh-ins = 7,700 × √2 × 0.449 kg ÷ 27 days = 181
 give or take, these 27 days = 181, shown as 180
 yesterday: resting burn 2,102, give or take 141, shown as 140
-how far it moves = 141² ÷ (141² + 181² × 27 days ÷ 1 new day) = 2.2%
+how far it moves = 141² ÷ (141² + 181² × 27 days ÷ 1 day not counted before) = 2.2%
 resting burn = 2,102 + 2.2% × (2,181 − 2,102) = 2,104
 give or take = 141 × √(1 − 2.2%) = 139, shown as 140
   Days it looks back: 28 days
@@ -58,7 +58,7 @@ give or take = 141 × √(1 − 2.2%) = 139, shown as 140
   The usual figure for your height, weight, age and sex: 1,826 kcal
   Resting burn yesterday: 2,102 kcal
   Its give or take, before today: 141 kcal
-  Of these days, new since yesterday: 1 day
+  Of these days, not counted before: 1 day
   How far it moved towards these days: 2.2 %
   Resting burn: 2,104 kcal
   Its give or take, before rounding to the nearest 10: 139 kcal
@@ -74,7 +74,7 @@ Next: Nothing you need to do: it keeps itself up to date as you weigh in and log
 
 [equation] An average day, 29 May to 24 June, kcal a day
   eaten 2,500 − (resting, these 27 days alone 2,178 + active 450) = weight change −128
-  Resting isn't measured: it's the number that makes the rest add up. On these 27 days alone that's 2,178, give or take 180. The app goes by your resting burn, 2,096, which counts your earlier days too.
+  Resting isn't measured: it's the number that makes the rest add up. On these 27 days alone that's 2,178, give or take 180. The app goes by your resting burn, 2,096, which counts your days before 29 May too.
   A kilo of body weight is about 7,700 kcal, so 0.45 kg lost over 27 days is −128 kcal a day.
 
 [weigh-ins] 28 read
@@ -83,7 +83,7 @@ Next: Nothing you need to do: it keeps itself up to date as you weigh in and log
 [scale] The day before: 2,094 give or take 150
 [scale] These 27 days on their own: 2,178 give or take 180
 [scale] That day: 2,096 give or take 140
-  That day it moved 2.3% of the way from the figure the day before to what these days say. The step is small because only 1 of these 27 days is new since the day before.
+  That day it moved 2.3% of the way from the figure the day before to what these days say. The step is small because 26 of these 27 days have been counted already.
   Give or take 140: your true resting burn is probably between 1,956 and 2,236, about two chances in three. That allows for your weight's day-to-day swings and for days not logged, not for food or activity logged wrong.
 
 [history] Your resting burn, 29 May to 25 June
@@ -95,7 +95,7 @@ these 27 days on their own = 2,500 − 450 − (−128) = 2,178
 give or take from the weigh-ins = 7,700 × √2 × 0.449 kg ÷ 27 days = 181
 give or take, these 27 days = 181, shown as 180
 the day before: resting burn 2,094, give or take 145, shown as 150
-how far it moves = 145² ÷ (145² + 181² × 27 days ÷ 1 new day) = 2.3%
+how far it moves = 145² ÷ (145² + 181² × 27 days ÷ 1 day not counted before) = 2.3%
 resting burn = 2,094 + 2.3% × (2,178 − 2,094) = 2,096
 give or take = 145 × √(1 − 2.3%) = 143, shown as 140
   Days it looks back: 28 days
@@ -115,7 +115,7 @@ give or take = 145 × √(1 − 2.3%) = 143, shown as 140
   The usual figure for your height, weight, age and sex: 1,832 kcal
   Resting burn the day before: 2,094 kcal
   Its give or take, before that day: 145 kcal
-  Of these days, new since the day before: 1 day
+  Of these days, not counted before: 1 day
   How far it moved towards these days: 2.3 %
   Resting burn: 2,096 kcal
   Its give or take, before rounding to the nearest 10: 143 kcal
@@ -127,9 +127,9 @@ Resting burn: 1,828 kcal a day · Rough estimate · give or take 270
 The energy your body uses in a day, before any activity.
 The 6 days between your weigh-ins on 24 and 30 June put it at 1,946 on their own, give or take 810.
 Over only 6 days that's too rough to move it far from the usual figure for your height, weight, age and sex: today it went from 1,824 to 1,828.
-Next: Keep weighing in and logging what you eat. You have 6 days so far: at about a week it becomes an early read of your own, and at about four weeks it's firm.
+Next: Keep weighing in and logging what you eat. You have 6 days so far: a few more should take it from a rough estimate to an early read, and about four weeks makes it firm.
 • Your weigh-in of 88.0 kg on 10 June isn't used: the days after it were filled in later, which is an estimate, so the weight change is read from 24 June.
-• Your weight trend, now 88.6 kg, is below every one of these weigh-ins, by 1.4 kg on average. It's the trend that's behind, not the weigh-ins: it's an average that still leans on older ones, so it isn't used here.
+• Your weight trend, now 88.6 kg, is below every one of these weigh-ins. It's the trend that's behind, not the weigh-ins: it's an average that still leans on older ones, so it isn't used here.
 
 [equation] An average day, 24 to 29 June, kcal a day
   eaten 2,600 − (resting, these 6 days alone 1,946 + active 500) = weight change +154
@@ -142,8 +142,8 @@ Next: Keep weighing in and logging what you eat. You have 6 days so far: at abou
 [scale] Yesterday: 1,824 give or take 270
 [scale] These 6 days on their own: 1,946 give or take 810
 [scale] Today: 1,828 give or take 270
-  Today it moved 3.6% of the way from yesterday's figure to what these days say. A weight change over 6 days is still rough, since one weigh-in can sit 0.4 kg off on water alone, and only 2 of these 6 days are new since yesterday.
-  Give or take 270: your true resting burn is probably between 1,558 and 2,098, about two chances in three. That's how far the usual figure for someone's height, weight, age and sex tends to be from their own.
+  Today it moved 3.6% of the way from yesterday's figure to what these days say. A weight change over 6 days is still rough, since one weigh-in can sit 0.4 kg off on water alone, and 4 of these 6 days have been counted already.
+  Give or take 270: your true resting burn is probably between 1,558 and 2,098, about two chances in three. That's how far the usual figure for someone's height, weight, age and sex tends to be from their true resting burn.
 
 [history] Your resting burn, 10 to 30 June
 
@@ -154,7 +154,7 @@ these 6 days on their own = 2,600 − 500 − 154 = 1,946
 give or take from the weigh-ins = 7,700 × √2 × 0.449 kg ÷ 6 days = 814
 give or take, these 6 days = 814, shown as 810
 yesterday: resting burn 1,824, give or take 271, shown as 270
-how far it moves = 271² ÷ (271² + 814² × 6 days ÷ 2 new days) = 3.6%
+how far it moves = 271² ÷ (271² + 814² × 6 days ÷ 2 days not counted before) = 3.6%
 resting burn = 1,824 + 3.6% × (1,946 − 1,824) = 1,828
 give or take = 271 × √(1 − 3.6%) = 267, shown as 270
   Days it looks back: 28 days
@@ -174,7 +174,7 @@ give or take = 271 × √(1 − 3.6%) = 267, shown as 270
   The usual figure for your height, weight, age and sex: 1,828 kcal
   Resting burn yesterday: 1,824 kcal
   Its give or take, before today: 271 kcal
-  Of these days, new since yesterday: 2 days
+  Of these days, not counted before: 2 days
   How far it moved towards these days: 3.6 %
   Resting burn: 1,828 kcal
   Its give or take, before rounding to the nearest 10: 267 kcal
@@ -186,8 +186,8 @@ Resting burn: 1,828 kcal a day · Rough estimate · give or take 270
 The energy your body uses in a day, before any activity.
 The 6 days between your weigh-ins on 24 and 30 June put it at 1,946 on their own, give or take 810.
 Over only 6 days that's too rough to move it far from the usual figure for your height, weight, age and sex: today it went from 1,824 to 1,828.
-Next: Keep weighing in and logging what you eat. You have 6 days so far: at about a week it becomes an early read of your own.
-• Your weight trend, now 88.6 kg, is below every one of these weigh-ins, by 1.4 kg on average. It's the trend that's behind, not the weigh-ins: it's an average that still leans on older ones, so it isn't used here.
+Next: Keep weighing in and logging what you eat. You have 6 days so far: a few more should take it from a rough estimate to an early read.
+• Your weight trend, now 88.6 kg, is below every one of these weigh-ins. It's the trend that's behind, not the weigh-ins: it's an average that still leans on older ones, so it isn't used here.
 
 [equation] An average day, 24 to 29 June, kcal a day
   eaten 2,600 − (resting, these 6 days alone 1,946 + active 500) = weight change +154
@@ -200,8 +200,8 @@ Next: Keep weighing in and logging what you eat. You have 6 days so far: at abou
 [scale] Yesterday: 1,824 give or take 270
 [scale] These 6 days on their own: 1,946 give or take 810
 [scale] Today: 1,828 give or take 270
-  Today it moved 3.6% of the way from yesterday's figure to what these days say. A weight change over 6 days is still rough, since one weigh-in can sit 0.4 kg off on water alone, and only 2 of these 6 days are new since yesterday.
-  Give or take 270: your true resting burn is probably between 1,558 and 2,098, about two chances in three. That's how far the usual figure for someone's height, weight, age and sex tends to be from their own.
+  Today it moved 3.6% of the way from yesterday's figure to what these days say. A weight change over 6 days is still rough, since one weigh-in can sit 0.4 kg off on water alone, and 4 of these 6 days have been counted already.
+  Give or take 270: your true resting burn is probably between 1,558 and 2,098, about two chances in three. That's how far the usual figure for someone's height, weight, age and sex tends to be from their true resting burn.
 
 [history] Your resting burn, 10 to 30 June
 
@@ -212,7 +212,7 @@ these 6 days on their own = 2,600 − 500 − 154 = 1,946
 give or take from the weigh-ins = 7,700 × √2 × 0.449 kg ÷ 6 days = 814
 give or take, these 6 days = 814, shown as 810
 yesterday: resting burn 1,824, give or take 271, shown as 270
-how far it moves = 271² ÷ (271² + 814² × 6 days ÷ 2 new days) = 3.6%
+how far it moves = 271² ÷ (271² + 814² × 6 days ÷ 2 days not counted before) = 3.6%
 resting burn = 1,824 + 3.6% × (1,946 − 1,824) = 1,828
 give or take = 271 × √(1 − 3.6%) = 267, shown as 270
   Days it looks back: 7 days
@@ -232,7 +232,7 @@ give or take = 271 × √(1 − 3.6%) = 267, shown as 270
   The usual figure for your height, weight, age and sex: 1,828 kcal
   Resting burn yesterday: 1,824 kcal
   Its give or take, before today: 271 kcal
-  Of these days, new since yesterday: 2 days
+  Of these days, not counted before: 2 days
   How far it moved towards these days: 3.6 %
   Resting burn: 1,828 kcal
   Its give or take, before rounding to the nearest 10: 267 kcal
@@ -266,7 +266,7 @@ Next: Weigh in again over the next few days and log what you eat. After about a 
 [weigh-ins] 1 read
 
 [scale] Your resting burn: 1,754 give or take 260
-  Give or take 260: your true resting burn is probably between 1,494 and 2,014, about two chances in three. That's how far the usual figure for someone's height, weight, age and sex tends to be from their own.
+  Give or take 260: your true resting burn is probably between 1,494 and 2,014, about two chances in three. That's how far the usual figure for someone's height, weight, age and sex tends to be from their true resting burn.
 
 See the full working:
 eaten − (resting + active) = weight change
@@ -287,7 +287,7 @@ Resting burn: 1,780 kcal a day · Rough estimate · give or take 260
 The energy your body uses in a day, before any activity.
 The 3 days between your weigh-ins on 27 and 30 June put it at 2,670 on their own, give or take 1,490.
 Over only 3 days that's too rough to move it far from the usual figure for your height, weight, age and sex: today it went from 1,753 to 1,780.
-Next: Keep weighing in and logging what you eat. You have 3 days so far: at about a week it becomes an early read of your own, and at about four weeks it's firm.
+Next: Keep weighing in and logging what you eat. You have 3 days so far: at about a week it goes from a rough estimate to an early read, and at about four weeks it's firm.
 
 [equation] An average day, 27 to 29 June, kcal a day
   eaten 2,300 − (resting, these 3 days alone 2,670 + active 400) = weight change −770
@@ -301,7 +301,7 @@ Next: Keep weighing in and logging what you eat. You have 3 days so far: at abou
 [scale] These 3 days on their own: 2,670 give or take 1,490
 [scale] Today: 1,780 give or take 260
   Today it moved 3% of the way from yesterday's figure to what these days say. A weight change over 3 days is still rough, since one weigh-in can sit 0.4 kg off on water alone.
-  Give or take 260: your true resting burn is probably between 1,520 and 2,040, about two chances in three. That's how far the usual figure for someone's height, weight, age and sex tends to be from their own.
+  Give or take 260: your true resting burn is probably between 1,520 and 2,040, about two chances in three. That's how far the usual figure for someone's height, weight, age and sex tends to be from their true resting burn.
 
 [history] Your resting burn, 27 to 30 June
 
@@ -312,7 +312,7 @@ these 3 days on their own = 2,300 − 400 − (−770) = 2,670
 give or take from the weigh-ins = 7,700 × √2 × 0.411 kg ÷ 3 days = 1,493
 give or take, these 3 days = 1,493, shown as 1,490
 yesterday: resting burn 1,753, give or take 263, shown as 260
-how far it moves = 263² ÷ (263² + 1,493² × 3 days ÷ 3 new days) = 3%
+how far it moves = 263² ÷ (263² + 1,493² × 3 days ÷ 3 days not counted before) = 3%
 resting burn = 1,753 + 3% × (2,670 − 1,753) = 1,780
 give or take = 263 × √(1 − 3%) = 259, shown as 260
   Days it looks back: 28 days
@@ -332,7 +332,7 @@ give or take = 263 × √(1 − 3%) = 259, shown as 260
   The usual figure for your height, weight, age and sex: 1,753 kcal
   Resting burn yesterday: 1,753 kcal
   Its give or take, before today: 263 kcal
-  Of these days, new since yesterday: 3 days
+  Of these days, not counted before: 3 days
   How far it moved towards these days: 3 %
   Resting burn: 1,780 kcal
   Its give or take, before rounding to the nearest 10: 259 kcal
@@ -343,7 +343,7 @@ Who: I joined ten days ago. I've logged everything and weighed in every day.
 Resting burn: 1,814 kcal a day · Early read · give or take 250
 The energy your body uses in a day, before any activity.
 The 10 days between your weigh-ins on 20 and 30 June put it at 2,285 on their own, give or take 450.
-That's still rough, so your resting burn moves towards it a step a day, not all at once: today it went from 1,799 to 1,814.
+That's still rough, so your resting burn moves up towards it a step a day, not all at once: today it went from 1,799 to 1,814.
 Next: Keep weighing in and logging what you eat. You have 10 days so far, and at about four weeks it's firm.
 
 [equation] An average day, 20 to 29 June, kcal a day
@@ -357,10 +357,11 @@ Next: Keep weighing in and logging what you eat. You have 10 days so far, and at
 [scale] Yesterday: 1,799 give or take 250
 [scale] These 10 days on their own: 2,285 give or take 450
 [scale] Today: 1,814 give or take 250
-  Today it moved 3% of the way from yesterday's figure to what these days say. A weight change over 10 days is still rough, since one weigh-in can sit 0.4 kg off on water alone, and only 1 of these 10 days is new since yesterday.
-  Give or take 250: your true resting burn is probably between 1,564 and 2,064, about two chances in three. That allows for your weight's day-to-day swings and for days not logged, not for food or activity logged wrong.
+  Today it moved 3% of the way from yesterday's figure to what these days say. A weight change over 10 days is still rough, since one weigh-in can sit 0.4 kg off on water alone, and 9 of these 10 days have been counted already.
+  Give or take 250: your true resting burn is probably between 1,564 and 2,064, about two chances in three. That allows for your weight's day-to-day swings and for days not logged, not for food or activity logged wrong. On their own, these 10 days put it above that range, and it's moving up towards them.
 
 [history] Your resting burn, 20 to 30 June
+  It began at the usual figure for your height, weight, age and sex and moves towards what your own days say. The line is the estimate settling, not your body changing.
 
 See the full working:
 eaten − (resting + active) = weight change
@@ -369,7 +370,7 @@ these 10 days on their own = 2,300 − 400 − (−385) = 2,285
 give or take from the weigh-ins = 7,700 × √2 × 0.411 kg ÷ 10 days = 447
 give or take, these 10 days = 447, shown as 450
 yesterday: resting burn 1,799, give or take 249, shown as 250
-how far it moves = 249² ÷ (249² + 447² × 10 days ÷ 1 new day) = 3%
+how far it moves = 249² ÷ (249² + 447² × 10 days ÷ 1 day not counted before) = 3%
 resting burn = 1,799 + 3% × (2,285 − 1,799) = 1,814
 give or take = 249 × √(1 − 3%) = 245, shown as 250
   Days it looks back: 28 days
@@ -389,7 +390,7 @@ give or take = 249 × √(1 − 3%) = 245, shown as 250
   The usual figure for your height, weight, age and sex: 1,750 kcal
   Resting burn yesterday: 1,799 kcal
   Its give or take, before today: 249 kcal
-  Of these days, new since yesterday: 1 day
+  Of these days, not counted before: 1 day
   How far it moved towards these days: 3 %
   Resting burn: 1,814 kcal
   Its give or take, before rounding to the nearest 10: 245 kcal
@@ -447,7 +448,7 @@ Next: Nothing you need to do: it keeps itself up to date as you weigh in and log
 
 [equation] An average day, 24 to 29 June, kcal a day
   eaten 2,700 − (resting, these 6 days alone 2,259 + active 300) = weight change +141
-  Resting isn't measured: it's the number that makes the rest add up. On these 6 days alone that's 2,259, give or take 830. The app goes by your resting burn, 2,125, which counts your earlier days too.
+  Resting isn't measured: it's the number that makes the rest add up. On these 6 days alone that's 2,259, give or take 830. The app goes by your resting burn, 2,125, which counts your days up to 21 April too.
   A kilo of body weight is about 7,700 kcal, so 0.11 kg gained over 6 days is 141 kcal a day.
 
 [weigh-ins] 7 read
@@ -456,7 +457,7 @@ Next: Nothing you need to do: it keeps itself up to date as you weigh in and log
 [scale] Yesterday: 2,124 give or take 180
 [scale] These 6 days on their own: 2,259 give or take 830
 [scale] Today: 2,125 give or take 170
-  Today it moved 0.7% of the way from yesterday's figure to what these days say. A weight change over 6 days is still rough, since one weigh-in can sit 0.5 kg off on water alone, and only 1 of these 6 days is new since yesterday.
+  Today it moved 0.7% of the way from yesterday's figure to what these days say. A weight change over 6 days is still rough, since one weigh-in can sit 0.5 kg off on water alone, and 5 of these 6 days have been counted already.
   Give or take 170: your true resting burn is probably between 1,955 and 2,295, about two chances in three. That allows for your weight's day-to-day swings and for days not logged, not for food or activity logged wrong.
 
 [history] Your resting burn, 3 to 30 June
@@ -468,7 +469,7 @@ these 6 days on their own = 2,700 − 300 − 141 = 2,259
 give or take from the weigh-ins = 7,700 × √2 × 0.458 kg ÷ 6 days = 831
 give or take, these 6 days = 831, shown as 830
 yesterday: resting burn 2,124, give or take 175, shown as 180
-how far it moves = 175² ÷ (175² + 831² × 6 days ÷ 1 new day) = 0.7%
+how far it moves = 175² ÷ (175² + 831² × 6 days ÷ 1 day not counted before) = 0.7%
 resting burn = 2,124 + 0.7% × (2,259 − 2,124) = 2,125
 give or take = 175 × √(1 − 0.7%) = 174, shown as 170
   Days it looks back: 28 days
@@ -488,7 +489,7 @@ give or take = 175 × √(1 − 0.7%) = 174, shown as 170
   The usual figure for your height, weight, age and sex: 1,846 kcal
   Resting burn yesterday: 2,124 kcal
   Its give or take, before today: 175 kcal
-  Of these days, new since yesterday: 1 day
+  Of these days, not counted before: 1 day
   How far it moved towards these days: 0.7 %
   Resting burn: 2,125 kcal
   Its give or take, before rounding to the nearest 10: 174 kcal
@@ -505,7 +506,7 @@ Next: Correct or delete the weigh-in of 8.95 kg on 26 June.
 
 [equation] An average day, 3 to 29 June, kcal a day
   eaten 2,500 − (resting, these 27 days alone 2,175 + active 450) = weight change −125
-  Resting isn't measured: it's the number that makes the rest add up. On these 27 days alone that's 2,175, give or take 180. The app goes by your resting burn, 2,104, which counts your earlier days too.
+  Resting isn't measured: it's the number that makes the rest add up. On these 27 days alone that's 2,175, give or take 180. The app goes by your resting burn, 2,104, which counts your days before 3 June too.
   A kilo of body weight is about 7,700 kcal, so 0.44 kg lost over 27 days is −125 kcal a day.
 
 [weigh-ins] 27 read, 1 left out
@@ -514,7 +515,7 @@ Next: Correct or delete the weigh-in of 8.95 kg on 26 June.
 [scale] Yesterday: 2,102 give or take 140
 [scale] These 27 days on their own: 2,175 give or take 180
 [scale] Today: 2,104 give or take 140
-  Today it moved 2.2% of the way from yesterday's figure to what these days say. The step is small because only 1 of these 27 days is new since yesterday.
+  Today it moved 2.2% of the way from yesterday's figure to what these days say. The step is small because 26 of these 27 days have been counted already.
   Give or take 140: your true resting burn is probably between 1,964 and 2,244, about two chances in three. That allows for your weight's day-to-day swings and for days not logged, not for food or activity logged wrong.
 
 [history] Your resting burn, 3 to 30 June
@@ -526,7 +527,7 @@ these 27 days on their own = 2,500 − 450 − (−125) = 2,175
 give or take from the weigh-ins = 7,700 × √2 × 0.449 kg ÷ 27 days = 181
 give or take, these 27 days = 181, shown as 180
 yesterday: resting burn 2,102, give or take 141, shown as 140
-how far it moves = 141² ÷ (141² + 181² × 27 days ÷ 1 new day) = 2.2%
+how far it moves = 141² ÷ (141² + 181² × 27 days ÷ 1 day not counted before) = 2.2%
 resting burn = 2,102 + 2.2% × (2,175 − 2,102) = 2,104
 give or take = 141 × √(1 − 2.2%) = 139, shown as 140
   Days it looks back: 28 days
@@ -546,7 +547,7 @@ give or take = 141 × √(1 − 2.2%) = 139, shown as 140
   The usual figure for your height, weight, age and sex: 1,826 kcal
   Resting burn yesterday: 2,102 kcal
   Its give or take, before today: 141 kcal
-  Of these days, new since yesterday: 1 day
+  Of these days, not counted before: 1 day
   How far it moved towards these days: 2.2 %
   Resting burn: 2,104 kcal
   Its give or take, before rounding to the nearest 10: 139 kcal
@@ -563,7 +564,7 @@ Next: Check the weigh-in of 98.7 kg on 20 June, and correct or delete it if it's
 
 [equation] An average day, 3 to 29 June, kcal a day
   eaten 2,500 − (resting, these 27 days alone 2,167 + active 450) = weight change −117
-  Resting isn't measured: it's the number that makes the rest add up. On these 27 days alone that's 2,167, give or take 180. The app goes by your resting burn, 2,099, which counts your earlier days too.
+  Resting isn't measured: it's the number that makes the rest add up. On these 27 days alone that's 2,167, give or take 180. The app goes by your resting burn, 2,099, which counts your days before 3 June too.
   A kilo of body weight is about 7,700 kcal, so 0.41 kg lost over 27 days is −117 kcal a day.
 
 [weigh-ins] 27 read, 1 left out
@@ -572,7 +573,7 @@ Next: Check the weigh-in of 98.7 kg on 20 June, and correct or delete it if it's
 [scale] Yesterday: 2,097 give or take 140
 [scale] These 27 days on their own: 2,167 give or take 180
 [scale] Today: 2,099 give or take 140
-  Today it moved 2.2% of the way from yesterday's figure to what these days say. The step is small because only 1 of these 27 days is new since yesterday.
+  Today it moved 2.2% of the way from yesterday's figure to what these days say. The step is small because 26 of these 27 days have been counted already.
   Give or take 140: your true resting burn is probably between 1,959 and 2,239, about two chances in three. That allows for your weight's day-to-day swings and for days not logged, not for food or activity logged wrong.
 
 [history] Your resting burn, 3 to 30 June
@@ -584,7 +585,7 @@ these 27 days on their own = 2,500 − 450 − (−117) = 2,167
 give or take from the weigh-ins = 7,700 × √2 × 0.449 kg ÷ 27 days = 181
 give or take, these 27 days = 181, shown as 180
 yesterday: resting burn 2,097, give or take 141, shown as 140
-how far it moves = 141² ÷ (141² + 181² × 27 days ÷ 1 new day) = 2.2%
+how far it moves = 141² ÷ (141² + 181² × 27 days ÷ 1 day not counted before) = 2.2%
 resting burn = 2,097 + 2.2% × (2,167 − 2,097) = 2,099
 give or take = 141 × √(1 − 2.2%) = 139, shown as 140
   Days it looks back: 28 days
@@ -604,7 +605,7 @@ give or take = 141 × √(1 − 2.2%) = 139, shown as 140
   The usual figure for your height, weight, age and sex: 1,826 kcal
   Resting burn yesterday: 2,097 kcal
   Its give or take, before today: 141 kcal
-  Of these days, new since yesterday: 1 day
+  Of these days, not counted before: 1 day
   How far it moved towards these days: 2.2 %
   Resting burn: 2,099 kcal
   Its give or take, before rounding to the nearest 10: 139 kcal
@@ -621,7 +622,7 @@ Next: Weigh in again tomorrow: one more weigh-in shows whether 95.6 kg is a new 
 
 [equation] An average day, 3 to 26 June, kcal a day
   eaten 2,500 − (resting, these 24 days alone 2,191 + active 450) = weight change −141
-  Resting isn't measured: it's the number that makes the rest add up. On these 24 days alone that's 2,191, give or take 200. The app goes by your resting burn, 2,105, which counts your earlier days too.
+  Resting isn't measured: it's the number that makes the rest add up. On these 24 days alone that's 2,191, give or take 200. The app goes by your resting burn, 2,105, which counts your days before 3 June too.
   A kilo of body weight is about 7,700 kcal, so 0.44 kg lost over 24 days is −141 kcal a day.
 
 [weigh-ins] 25 read, 1 not on the line
@@ -641,7 +642,7 @@ these 24 days on their own = 2,500 − 450 − (−141) = 2,191
 give or take from the weigh-ins = 7,700 × √2 × 0.449 kg ÷ 24 days = 204
 give or take, these 24 days = 204, shown as 200
 yesterday: resting burn 2,105, give or take 144, shown as 140
-how far it moves = 0: none of these 24 days is new since yesterday
+how far it moves = 0: these 24 days have all been counted already
 resting burn = 2,105, unchanged
 give or take = 144, shown as 140
   Days it looks back: 28 days
@@ -661,7 +662,7 @@ give or take = 144, shown as 140
   The usual figure for your height, weight, age and sex: 1,826 kcal
   Resting burn yesterday: 2,105 kcal
   Its give or take, before today: 144 kcal
-  Of these days, new since yesterday: 0 days
+  Of these days, not counted before: 0 days
   How far it moved towards these days: 0 %
   Resting burn: 2,105 kcal
   Its give or take, before rounding to the nearest 10: 144 kcal
@@ -678,8 +679,8 @@ Next: If one of those weigh-ins is a wrong entry, correct or delete it. Otherwis
 
 [equation] An average day, 3 to 24 June and 26 to 29 June, kcal a day
   eaten 2,500 − (resting, these 26 days alone 2,186 + active 450) = weight change −136
-  Resting isn't measured: it's the number that makes the rest add up. On these 26 days alone that's 2,186, give or take 220. The app goes by your resting burn, 2,102, which counts your earlier days too.
-  A kilo of body weight is about 7,700 kcal, so 0.46 kg lost over 26 days is −136 kcal a day.
+  Resting isn't measured: it's the number that makes the rest add up. On these 26 days alone that's 2,186, give or take 220. The app goes by your resting burn, 2,102, which counts your days before 3 June too.
+  A kilo of body weight is about 7,700 kcal, so 0.46 kg lost over 26 days, the two stretches together, is −136 kcal a day.
 
 [days] 26 of the 27 days count ■■■■■■■■■■■■■■■■■■■■■■·■■■■
   The day across the step is left out: there's no weight change to read over it.
@@ -690,7 +691,7 @@ Next: If one of those weigh-ins is a wrong entry, correct or delete it. Otherwis
 [scale] Yesterday: 2,100 give or take 140
 [scale] These 26 days on their own: 2,186 give or take 220
 [scale] Today: 2,102 give or take 140
-  Today it moved 1.6% of the way from yesterday's figure to what these days say. The step is small because only 1 of these 26 days is new since yesterday.
+  Today it moved 1.6% of the way from yesterday's figure to what these days say. The step is small because 25 of these 26 days have been counted already.
   Give or take 140: your true resting burn is probably between 1,962 and 2,242, about two chances in three. That allows for your weight's day-to-day swings and for days not logged, not for food or activity logged wrong.
 
 [history] Your resting burn, 3 to 30 June
@@ -702,7 +703,7 @@ these 26 days on their own = 2,500 − 450 − (−136) = 2,186
 give or take from the weigh-ins = 7,700 × √2 × 0.452 kg ÷ √(22² + 4²) days = 220
 give or take, these 26 days = 220
 yesterday: resting burn 2,100, give or take 143, shown as 140
-how far it moves = 143² ÷ (143² + 220² × 26 days ÷ 1 new day) = 1.6%
+how far it moves = 143² ÷ (143² + 220² × 26 days ÷ 1 day not counted before) = 1.6%
 resting burn = 2,100 + 1.6% × (2,186 − 2,100) = 2,102
 give or take = 143 × √(1 − 1.6%) = 142, shown as 140
   Days it looks back: 28 days
@@ -722,7 +723,7 @@ give or take = 143 × √(1 − 1.6%) = 142, shown as 140
   The usual figure for your height, weight, age and sex: 1,856 kcal
   Resting burn yesterday: 2,100 kcal
   Its give or take, before today: 143 kcal
-  Of these days, new since yesterday: 1 day
+  Of these days, not counted before: 1 day
   How far it moved towards these days: 1.6 %
   Resting burn: 2,102 kcal
   Its give or take, before rounding to the nearest 10: 142 kcal
@@ -739,8 +740,8 @@ Next: If one of those weigh-ins is a wrong entry, correct or delete it. Otherwis
 
 [equation] An average day, 3 to 11 June and 24 to 29 June, kcal a day
   eaten 2,600 − (resting, these 15 days alone 2,049 + active 500) = weight change +51
-  Resting isn't measured: it's the number that makes the rest add up. On these 15 days alone that's 2,049, give or take 440. The app goes by your resting burn, 1,985, which counts your earlier days too.
-  A kilo of body weight is about 7,700 kcal, so 0.10 kg gained over 15 days is 51 kcal a day.
+  Resting isn't measured: it's the number that makes the rest add up. On these 15 days alone that's 2,049, give or take 440. The app goes by your resting burn, 1,985, which counts your days before 3 June too.
+  A kilo of body weight is about 7,700 kcal, so 0.10 kg gained over 15 days, the two stretches together, is 51 kcal a day.
 
 [days] 15 of the 27 days count ■■■■■■■■■············■■■■■■
   The 12 days across the step are left out: there's no weight change to read over them.
@@ -751,7 +752,7 @@ Next: If one of those weigh-ins is a wrong entry, correct or delete it. Otherwis
 [scale] Yesterday: 1,984 give or take 200
 [scale] These 15 days on their own: 2,049 give or take 440
 [scale] Today: 1,985 give or take 200
-  Today it moved 1.3% of the way from yesterday's figure to what these days say. The step is small because only 1 of these 15 days is new since yesterday.
+  Today it moved 1.3% of the way from yesterday's figure to what these days say. The step is small because 14 of these 15 days have been counted already.
   Give or take 200: your true resting burn is probably between 1,785 and 2,185, about two chances in three. That allows for your weight's day-to-day swings and for days not logged, not for food or activity logged wrong.
 
 [history] Your resting burn, 3 to 30 June
@@ -763,7 +764,7 @@ these 15 days on their own = 2,600 − 500 − 51 = 2,049
 give or take from the weigh-ins = 7,700 × √2 × 0.440 kg ÷ √(9² + 6²) days = 443
 give or take, these 15 days = 443, shown as 440
 yesterday: resting burn 1,984, give or take 199, shown as 200
-how far it moves = 199² ÷ (199² + 443² × 15 days ÷ 1 new day) = 1.3%
+how far it moves = 199² ÷ (199² + 443² × 15 days ÷ 1 day not counted before) = 1.3%
 resting burn = 1,984 + 1.3% × (2,049 − 1,984) = 1,985
 give or take = 199 × √(1 − 1.3%) = 198, shown as 200
   Days it looks back: 28 days
@@ -783,7 +784,7 @@ give or take = 199 × √(1 − 1.3%) = 198, shown as 200
   The usual figure for your height, weight, age and sex: 1,826 kcal
   Resting burn yesterday: 1,984 kcal
   Its give or take, before today: 199 kcal
-  Of these days, new since yesterday: 1 day
+  Of these days, not counted before: 1 day
   How far it moved towards these days: 1.3 %
   Resting burn: 1,985 kcal
   Its give or take, before rounding to the nearest 10: 198 kcal
@@ -809,7 +810,7 @@ Next: Log what you eat as you go, from here on: days filled in later are estimat
   The weight change is read along the straight line through your weigh-ins, not from your weight trend.
 
 [scale] Your resting burn: 1,828 give or take 270
-  Give or take 270: your true resting burn is probably between 1,558 and 2,098, about two chances in three. That's how far the usual figure for someone's height, weight, age and sex tends to be from their own.
+  Give or take 270: your true resting burn is probably between 1,558 and 2,098, about two chances in three. That's how far the usual figure for someone's height, weight, age and sex tends to be from their true resting burn.
 
 [history] Your resting burn, 18 to 30 June
 
@@ -837,17 +838,17 @@ Who: I weigh in every day. I logged my food carefully until three weeks ago, the
 Resting burn: 2,062 kcal a day · Firm · give or take 180
 The energy your body uses in a day, before any activity.
 The 9 days you logged between your weigh-ins on 3 and 30 June put it at 2,272 on their own, give or take 730.
-Over only 9 days that's too rough to move it far from where your earlier days put it: today it went from 2,061 to 2,062.
-Next: Keep logging what you eat on the days you weigh in. A weigh-in only counts when the days around it are logged, and 17 of your last 28 couldn't be used.
+Over only 9 days that's too rough to move it far from where your weigh-ins and logged days before 3 June put it: today it went from 2,061 to 2,062.
+Next: Log what you eat on more of your days: a weigh-in only counts when the days around it are logged, and 17 of your last 28 weigh-ins couldn't be used.
 • Your 17 weigh-ins from 10 to 26 June aren't used: the days around them aren't logged.
 
 [equation] An average day, 3 to 8 June and 27 to 29 June, kcal a day
   eaten 2,500 − (resting, these 9 days alone 2,272 + active 450) = weight change −222
-  Resting isn't measured: it's the number that makes the rest add up. On these 9 days alone that's 2,272, give or take 730. The app goes by your resting burn, 2,062, which counts your earlier days too.
-  A kilo of body weight is about 7,700 kcal, so 0.26 kg lost over 9 days is −222 kcal a day.
+  Resting isn't measured: it's the number that makes the rest add up. On these 9 days alone that's 2,272, give or take 730. The app goes by your resting burn, 2,062, which counts your days before 3 June too.
+  A kilo of body weight is about 7,700 kcal, so 0.26 kg lost over 9 days, the two stretches together, is −222 kcal a day.
 
 [days] 9 of the 27 days count ■■■■■■··················■■■
-  The 18 days from 9 to 26 June aren't logged. That's too long a run to take as being like the days around it, so it's left out, with the weigh-ins in it.
+  The 18 days between your weigh-ins on 9 and 27 June aren't logged. That's too many to take as being like the days around them, so they're left out.
 
 [weigh-ins] 11 read, 17 not on the line, 2 stretches
   The weight change is read along the straight lines through your weigh-ins, one for each stretch, not from your weight trend.
@@ -855,7 +856,7 @@ Next: Keep logging what you eat on the days you weigh in. A weigh-in only counts
 [scale] Yesterday: 2,061 give or take 180
 [scale] These 9 days on their own: 2,272 give or take 730
 [scale] Today: 2,062 give or take 180
-  Today it moved 0.6% of the way from yesterday's figure to what these days say. A weight change over 9 days is still rough, since one weigh-in can sit 0.4 kg off on water alone, and only 1 of these 9 days is new since yesterday.
+  Today it moved 0.6% of the way from yesterday's figure to what these days say. A weight change over 9 days is still rough, since one weigh-in can sit 0.4 kg off on water alone, and 8 of these 9 days have been counted already.
   Give or take 180: your true resting burn is probably between 1,882 and 2,242, about two chances in three. That allows for your weight's day-to-day swings and for days not logged, not for food or activity logged wrong.
 
 [history] Your resting burn, 3 to 30 June
@@ -867,7 +868,7 @@ these 9 days on their own = 2,500 − 450 − (−222) = 2,272
 give or take from the weigh-ins = 7,700 × √2 × 0.449 kg ÷ √(6² + 3²) days = 729
 give or take, these 9 days = 729, shown as 730
 yesterday: resting burn 2,061, give or take 176, shown as 180
-how far it moves = 176² ÷ (176² + 729² × 9 days ÷ 1 new day) = 0.6%
+how far it moves = 176² ÷ (176² + 729² × 9 days ÷ 1 day not counted before) = 0.6%
 resting burn = 2,061 + 0.6% × (2,272 − 2,061) = 2,062
 give or take = 176 × √(1 − 0.6%) = 175, shown as 180
   Days it looks back: 28 days
@@ -887,7 +888,7 @@ give or take = 176 × √(1 − 0.6%) = 175, shown as 180
   The usual figure for your height, weight, age and sex: 1,826 kcal
   Resting burn yesterday: 2,061 kcal
   Its give or take, before today: 176 kcal
-  Of these days, new since yesterday: 1 day
+  Of these days, not counted before: 1 day
   How far it moved towards these days: 0.6 %
   Resting burn: 2,062 kcal
   Its give or take, before rounding to the nearest 10: 175 kcal
@@ -904,7 +905,7 @@ Next: Nothing you need to do: it keeps itself up to date as you weigh in and log
 
 [equation] An average day, 3 to 27 June, kcal a day
   eaten 2,050 − (resting, these 25 days alone 1,852 + active 300) = weight change −102
-  Resting isn't measured: it's the number that makes the rest add up. On these 25 days alone that's 1,852, give or take 200. The app goes by your resting burn, 1,811, which counts your earlier days too.
+  Resting isn't measured: it's the number that makes the rest add up. On these 25 days alone that's 1,852, give or take 200. The app goes by your resting burn, 1,811, which counts your days before 3 June too.
   A kilo of body weight is about 7,700 kcal, so 0.33 kg lost over 25 days is −102 kcal a day.
 
 [days] 9 of the 25 days count ■□□■□□■□□■□□■□□■□□■□□■□□■
@@ -928,7 +929,7 @@ give or take from the weigh-ins = 7,700 × √2 × 0.372 kg ÷ 25 days = 162
 give or take from days not logged = 453 × √(1 ÷ 9 − 1 ÷ 25) = 121
 give or take, these 25 days = √(162² + 121²) = 202, shown as 200
 yesterday: resting burn 1,811, give or take 143, shown as 140
-how far it moves = 0: none of these 25 days is new since yesterday
+how far it moves = 0: these 25 days have all been counted already
 resting burn = 1,811, unchanged
 give or take = 143, shown as 140
   Days it looks back: 28 days
@@ -951,7 +952,7 @@ give or take = 143, shown as 140
   The usual figure for your height, weight, age and sex: 1,672 kcal
   Resting burn yesterday: 1,811 kcal
   Its give or take, before today: 143 kcal
-  Of these days, new since yesterday: 0 days
+  Of these days, not counted before: 0 days
   How far it moved towards these days: 0 %
   Resting burn: 1,811 kcal
   Its give or take, before rounding to the nearest 10: 143 kcal
@@ -968,7 +969,7 @@ Next: Log some of the days you'd usually skip too. The days you logged are light
 
 [equation] An average day, 3 to 27 June, kcal a day
   eaten 1,962 − (resting, these 25 days alone 1,592 + active 450) = weight change −80
-  Resting isn't measured: it's the number that makes the rest add up. On these 25 days alone that's 1,592, give or take 220. The app goes by your resting burn, 2,016, which counts your earlier days too.
+  Resting isn't measured: it's the number that makes the rest add up. On these 25 days alone that's 1,592, give or take 220. The app goes by your resting burn, 2,016, which counts your days before 3 June too.
   A kilo of body weight is about 7,700 kcal, so 0.26 kg lost over 25 days is −80 kcal a day.
 
 [days] 13 of the 25 days count ■■■■■■■□□■□□■□□■□□■□□■□□■
@@ -992,7 +993,7 @@ give or take from the weigh-ins = 7,700 × √2 × 0.449 kg ÷ 25 days = 195
 give or take from days not logged = 504 × √(1 ÷ 13 − 1 ÷ 25) = 97
 give or take, these 25 days = √(195² + 97²) = 218, shown as 220
 yesterday: resting burn 2,016, give or take 133, shown as 130
-how far it moves = 0: none of these 25 days is new since yesterday
+how far it moves = 0: these 25 days have all been counted already
 resting burn = 2,016, unchanged
 give or take = 133, shown as 130
   Days it looks back: 28 days
@@ -1015,7 +1016,7 @@ give or take = 133, shown as 130
   The usual figure for your height, weight, age and sex: 1,826 kcal
   Resting burn yesterday: 2,016 kcal
   Its give or take, before today: 133 kcal
-  Of these days, new since yesterday: 0 days
+  Of these days, not counted before: 0 days
   How far it moved towards these days: 0 %
   Resting burn: 2,016 kcal
   Its give or take, before rounding to the nearest 10: 133 kcal
@@ -1068,7 +1069,7 @@ Next: Nothing you need to do: this is a fair estimate to go on. To make it your 
   The weight change is read along the straight line through your weigh-ins, not from your weight trend.
 
 [scale] Your resting burn: 1,702 give or take 260
-  Give or take 260: your true resting burn is probably between 1,442 and 1,962, about two chances in three. That's how far the usual figure for someone's height, weight, age and sex tends to be from their own.
+  Give or take 260: your true resting burn is probably between 1,442 and 1,962, about two chances in three. That's how far the usual figure for someone's height, weight, age and sex tends to be from their true resting burn.
 
 [history] Your resting burn, 3 to 30 June
 
@@ -1145,11 +1146,11 @@ The energy your body uses in a day, before any activity.
 The 21 days between your weigh-ins on 9 and 30 June put it at 1,960 on their own, give or take 180.
 That agrees with your resting burn, within its give or take: today it went from 1,970 to 1,968.
 Next: Nothing you need to do: it keeps itself up to date as you weigh in and log.
-• Your weight trend, now 69.8 kg, is above every one of these weigh-ins, by 0.8 kg on average. It's the trend that's behind, not the weigh-ins: it's an average that still leans on older ones, so it isn't used here.
+• Your weight trend, now 69.8 kg, is above every one of these weigh-ins. It's the trend that's behind, not the weigh-ins: it's an average that still leans on older ones, so it isn't used here.
 
 [equation] An average day, 9 to 29 June, kcal a day
   eaten 2,200 − (resting, these 21 days alone 1,960 + active 350) = weight change −110
-  Resting isn't measured: it's the number that makes the rest add up. On these 21 days alone that's 1,960, give or take 180. The app goes by your resting burn, 1,968, which counts your earlier days too.
+  Resting isn't measured: it's the number that makes the rest add up. On these 21 days alone that's 1,960, give or take 180. The app goes by your resting burn, 1,968, which counts your days before 9 June too.
   A kilo of body weight is about 7,700 kcal, so 0.30 kg lost over 21 days is −110 kcal a day.
 
 [weigh-ins] 4 read
@@ -1158,7 +1159,7 @@ Next: Nothing you need to do: it keeps itself up to date as you weigh in and log
 [scale] Yesterday: 1,970 give or take 130
 [scale] These 21 days on their own: 1,960 give or take 180
 [scale] Today: 1,968 give or take 120
-  Today it moved 14% of the way from yesterday's figure to what these days say. The step is small because only 7 of these 21 days are new since yesterday.
+  Today it moved 14% of the way from yesterday's figure to what these days say. The step is small because 14 of these 21 days have been counted already.
   Give or take 120: your true resting burn is probably between 1,848 and 2,088, about two chances in three. That allows for your weight's day-to-day swings and for days not logged, not for food or activity logged wrong.
 
 [history] Your resting burn, 3 to 30 June
@@ -1170,7 +1171,7 @@ these 21 days on their own = 2,200 − 350 − (−110) = 1,960
 give or take from the weigh-ins = 7,700 × √2 × 0.346 kg ÷ 21 days = 179
 give or take, these 21 days = 179, shown as 180
 yesterday: resting burn 1,970, give or take 125, shown as 130
-how far it moves = 125² ÷ (125² + 179² × 21 days ÷ 7 new days) = 14%
+how far it moves = 125² ÷ (125² + 179² × 21 days ÷ 7 days not counted before) = 14%
 resting burn = 1,970 + 14% × (1,960 − 1,970) = 1,968
 give or take = 125 × √(1 − 14%) = 116, shown as 120
   Days it looks back: 28 days
@@ -1190,7 +1191,7 @@ give or take = 125 × √(1 − 14%) = 116, shown as 120
   The usual figure for your height, weight, age and sex: 1,620 kcal
   Resting burn yesterday: 1,970 kcal
   Its give or take, before today: 125 kcal
-  Of these days, new since yesterday: 7 days
+  Of these days, not counted before: 7 days
   How far it moved towards these days: 14 %
   Resting burn: 1,968 kcal
   Its give or take, before rounding to the nearest 10: 116 kcal
@@ -1202,8 +1203,8 @@ Resting burn: 2,046 kcal a day · Early read · give or take 270
 The energy your body uses in a day, before any activity.
 The 14 days between your weigh-ins on 16 and 30 June put it at 2,929 on their own, give or take 650.
 With your weight changing this fast, that's too rough to move it far: today it went from 2,035 to 2,046.
-Next: Keep weighing in and logging. These days count in full once your weight is falling by less than about 0.9 kg a week. Until then your resting burn may read a little high.
-• Your weigh-ins fell 2.9 kg in 14 days. Body fat changes by about 1.9 kg at most in that time, so the rest is likely water, which reads as a higher resting burn. These days count for less because of it.
+Next: Nothing to change: keep weighing in and logging. A change this fast is partly water, which your resting burn already allows for. Once it slows, your days count in full.
+• Your weight fell 2.87 kg in 14 days, along the line through your weigh-ins. Body fat rarely changes faster than about 0.9 kg a week, so some of that is likely water, which makes these days put it too high.
 
 [equation] An average day, 16 to 29 June, kcal a day
   eaten 1,700 − (resting, these 14 days alone 2,929 + active 350) = weight change −1,579
@@ -1220,6 +1221,7 @@ Next: Keep weighing in and logging. These days count in full once your weight is
   Give or take 270: your true resting burn is probably between 1,776 and 2,316, about two chances in three. That allows for your weight's day-to-day swings and for days not logged, not for food or activity logged wrong.
 
 [history] Your resting burn, 16 to 30 June
+  It began at the usual figure for your height, weight, age and sex and moves towards what your own days say. The line is the estimate settling, not your body changing.
 
 See the full working:
 eaten − (resting + active) = weight change
@@ -1229,7 +1231,7 @@ give or take from the weigh-ins = 7,700 × √2 × 0.473 kg ÷ 14 days = 368
 give or take from a fast change = 7,700 × (2.87 − 1.89) kg ÷ 14 days = 541
 give or take, these 14 days = √(368² + 541²) = 654, shown as 650
 yesterday: resting burn 2,035, give or take 270
-how far it moves = 270² ÷ (270² + 654² × 14 days ÷ 1 new day) = 1.2%
+how far it moves = 270² ÷ (270² + 654² × 14 days ÷ 1 day not counted before) = 1.2%
 resting burn = 2,035 + 1.2% × (2,929 − 2,035) = 2,046
 give or take = 270 × √(1 − 1.2%) = 268, shown as 270
   Days it looks back: 28 days
@@ -1253,7 +1255,7 @@ give or take = 270 × √(1 − 1.2%) = 268, shown as 270
   The usual figure for your height, weight, age and sex: 1,868 kcal
   Resting burn yesterday: 2,035 kcal
   Its give or take, before today: 270 kcal
-  Of these days, new since yesterday: 1 day
+  Of these days, not counted before: 1 day
   How far it moved towards these days: 1.2 %
   Resting burn: 2,046 kcal
   Its give or take, before rounding to the nearest 10: 268 kcal
@@ -1263,37 +1265,38 @@ Who: I started a week ago. I log everything and weigh in every morning, and the 
 
 Resting burn: 1,782 kcal a day · Rough estimate · give or take 280
 The energy your body uses in a day, before any activity.
-The 6 days between your weigh-ins on 24 and 30 June put it at −318 on their own, give or take 1,390.
-A resting burn can't be below zero, so those days count for less: today it went from 1,791 to 1,782.
-Next: Check that your weigh-ins from 24 to 30 June are right and from one scale. If they are, carry on as you are: water passes, and a real change will show in time.
-• Your weigh-ins rose 1.7 kg in 6 days. Body fat changes by about 0.8 kg at most in that time, so the rest is likely water, which reads as a lower resting burn. These days count for less because of it.
+The 6 days between your weigh-ins on 24 and 30 June put it at −318 on their own, which can't be right: a resting burn is never below zero.
+So those days count for less: today it went from 1,791 to 1,782.
+Next: Check that your weigh-ins from 24 to 30 June are right and from one scale. If they are, carry on as you are: a rise this fast is partly water, which passes.
+• Your weight rose 1.65 kg in 6 days, along the line through your weigh-ins. Body fat rarely changes faster than about 0.9 kg a week, so some of that is likely water, which makes these days put it too low.
 
 [equation] An average day, 24 to 29 June, kcal a day
   eaten 2,400 − (resting, these 6 days alone −318 + active 600) = weight change +2,118
-  Resting isn't measured: it's the number that makes the rest add up. On these 6 days alone that's −318, give or take 1,390. A resting burn can't be below zero, so these days don't add up on their own. The app goes by your resting burn, 1,782, which counts the usual figure for your height, weight, age and sex too.
+  Resting isn't measured: it's the number that makes the rest add up. On these 6 days alone that's −318, which can't be right: a resting burn is never below zero. The app goes by your resting burn, 1,782, which counts the usual figure for your height, weight, age and sex too.
   A kilo of body weight is about 7,700 kcal, so 1.65 kg gained over 6 days is 2,118 kcal a day.
 
 [weigh-ins] 7 read
   The weight change is read along the straight line through your weigh-ins, not from your weight trend.
 
 [scale] Yesterday: 1,791 give or take 280
-[scale] These 6 days on their own: −318 give or take 1,390
+[scale] These 6 days on their own: −318
 [scale] Today: 1,782 give or take 280
-  Today it moved 0.4% of the way from yesterday's figure to what these days say. The step is small because that's a long way from it, and one far-off stretch shouldn't carry it.
-  Give or take 280: your true resting burn is probably between 1,502 and 2,062, about two chances in three. That's how far the usual figure for someone's height, weight, age and sex tends to be from their own.
+  Today it moved 0.4% of the way from yesterday's figure to what these days say. The step is small because what they say can't be right. One odd stretch of days can't drag your resting burn away, but something that lasts still moves it, slowly.
+  Give or take 280: your true resting burn is probably between 1,502 and 2,062, about two chances in three. That's how far the usual figure for someone's height, weight, age and sex tends to be from their true resting burn.
 
 [history] Your resting burn, 24 to 30 June
+  It began at the usual figure for your height, weight, age and sex and moves towards what your own days say. The line is the estimate settling, not your body changing.
 
 See the full working:
 eaten − (resting + active) = weight change
 weight change = 7,700 × 1.65 kg ÷ 6 days = 2,118 kcal a day
-these 6 days on their own = 2,400 − 600 − 2,118 = −318
+these 6 days on their own = 2,400 − 600 − 2,118 = −318, which can't be right: a resting burn is never below zero
 give or take from the weigh-ins = 7,700 × √2 × 0.457 kg ÷ 6 days = 829
 give or take from a fast change = 7,700 × (1.65 − 0.78) kg ÷ 6 days = 1,113
-give or take, these 6 days = √(829² + 1,113²) = 1,388, shown as 1,390
+give or take, these 6 days = √(829² + 1,113²) = 1,388
 yesterday: resting burn 1,791, give or take 275, shown as 280
-how far it moves = 275² ÷ (275² + 1,388² × 6 days ÷ 1 new day) = 0.7%
-a long way off: 2,109 from 1,791, past 2 × √(275² + 829²) = 1,746, so that's cut by (1,746 ÷ 2,109)² to 0.4%
+how far it would move = 275² ÷ (275² + 1,388² × 6 days ÷ 1 day not counted before) = 0.7%
+a long way off: 2,109 from 1,791, past 2 × √(275² + 829²) = 1,746, so how far it moves is cut by (1,746 ÷ 2,109)² to 0.4%
 resting burn = 1,791 + 0.4% × (−318 − 1,791) = 1,782
 give or take = 275 × √(1 − 0.4%) = 275, shown as 280
   Days it looks back: 28 days
@@ -1317,7 +1320,7 @@ give or take = 275 × √(1 − 0.4%) = 275, shown as 280
   The usual figure for your height, weight, age and sex: 1,843 kcal
   Resting burn yesterday: 1,791 kcal
   Its give or take, before today: 275 kcal
-  Of these days, new since yesterday: 1 day
+  Of these days, not counted before: 1 day
   How far it moved towards these days: 0.4 %
   Resting burn: 1,782 kcal
   Its give or take, before rounding to the nearest 10: 275 kcal
@@ -1342,10 +1345,11 @@ Next: Nothing you need to do: it keeps itself up to date as you weigh in and log
 [scale] Yesterday: 1,991 give or take 180
 [scale] These 27 days on their own: 2,165 give or take 170
 [scale] Today: 1,998 give or take 170
-  Today it moved 3.9% of the way from yesterday's figure to what these days say. The step is small because only 1 of these 27 days is new since yesterday.
+  Today it moved 3.9% of the way from yesterday's figure to what these days say. The step is small because 26 of these 27 days have been counted already.
   Give or take 170: your true resting burn is probably between 1,828 and 2,168, about two chances in three. That allows for your weight's day-to-day swings and for days not logged, not for food or activity logged wrong.
 
 [history] Your resting burn, 3 to 30 June
+  It began at the usual figure for your height, weight, age and sex and moves towards what your own days say. The line is the estimate settling, not your body changing.
 
 See the full working:
 eaten − (resting + active) = weight change
@@ -1354,7 +1358,7 @@ these 27 days on their own = 2,400 − 400 − (−165) = 2,165
 give or take from the weigh-ins = 7,700 × √2 × 0.418 kg ÷ 27 days = 169
 give or take, these 27 days = 169, shown as 170
 yesterday: resting burn 1,991, give or take 177, shown as 180
-how far it moves = 177² ÷ (177² + 169² × 27 days ÷ 1 new day) = 3.9%
+how far it moves = 177² ÷ (177² + 169² × 27 days ÷ 1 day not counted before) = 3.9%
 resting burn = 1,991 + 3.9% × (2,165 − 1,991) = 1,998
 give or take = 177 × √(1 − 3.9%) = 174, shown as 170
   Days it looks back: 28 days
@@ -1374,7 +1378,7 @@ give or take = 177 × √(1 − 3.9%) = 174, shown as 170
   The usual figure for your height, weight, age and sex: 1,764 kcal
   Resting burn yesterday: 1,991 kcal
   Its give or take, before today: 177 kcal
-  Of these days, new since yesterday: 1 day
+  Of these days, not counted before: 1 day
   How far it moved towards these days: 3.9 %
   Resting burn: 1,998 kcal
   Its give or take, before rounding to the nearest 10: 174 kcal
@@ -1385,12 +1389,12 @@ Who: I've logged and weighed in daily for a month. I've set resting burn to look
 Resting burn: 1,902 kcal a day · Early read · give or take 220
 The energy your body uses in a day, before any activity.
 The 6 days between your weigh-ins on 24 and 30 June put it at 2,193 on their own, give or take 760.
-Over only 6 days that's too rough to move it far from where your earlier days put it: today it went from 1,898 to 1,902.
+Over only 6 days that's too rough to move it far from where your weigh-ins and logged days before 24 June put it: today it went from 1,898 to 1,902.
 Next: Set resting burn to look back 28 days, the usual, in Calculations: over 7 days your weigh-ins can't pin a weight change, so it learns slowly.
 
 [equation] An average day, 24 to 29 June, kcal a day
   eaten 2,400 − (resting, these 6 days alone 2,193 + active 400) = weight change −193
-  Resting isn't measured: it's the number that makes the rest add up. On these 6 days alone that's 2,193, give or take 760. The app goes by your resting burn, 1,902, which counts your earlier days too.
+  Resting isn't measured: it's the number that makes the rest add up. On these 6 days alone that's 2,193, give or take 760. The app goes by your resting burn, 1,902, which counts your days before 24 June too.
   A kilo of body weight is about 7,700 kcal, so 0.15 kg lost over 6 days is −193 kcal a day.
 
 [weigh-ins] 7 read
@@ -1399,10 +1403,11 @@ Next: Set resting burn to look back 28 days, the usual, in Calculations: over 7 
 [scale] Yesterday: 1,898 give or take 220
 [scale] These 6 days on their own: 2,193 give or take 760
 [scale] Today: 1,902 give or take 220
-  Today it moved 1.4% of the way from yesterday's figure to what these days say. A weight change over 6 days is still rough, since one weigh-in can sit 0.4 kg off on water alone, and only 1 of these 6 days is new since yesterday.
+  Today it moved 1.4% of the way from yesterday's figure to what these days say. A weight change over 6 days is still rough, since one weigh-in can sit 0.4 kg off on water alone, and 5 of these 6 days have been counted already.
   Give or take 220: your true resting burn is probably between 1,682 and 2,122, about two chances in three. That allows for your weight's day-to-day swings and for days not logged, not for food or activity logged wrong.
 
 [history] Your resting burn, 3 to 30 June
+  It began at the usual figure for your height, weight, age and sex and moves towards what your own days say. The line is the estimate settling, not your body changing.
 
 See the full working:
 eaten − (resting + active) = weight change
@@ -1411,7 +1416,7 @@ these 6 days on their own = 2,400 − 400 − (−193) = 2,193
 give or take from the weigh-ins = 7,700 × √2 × 0.417 kg ÷ 6 days = 757
 give or take, these 6 days = 757, shown as 760
 yesterday: resting burn 1,898, give or take 224, shown as 220
-how far it moves = 224² ÷ (224² + 757² × 6 days ÷ 1 new day) = 1.4%
+how far it moves = 224² ÷ (224² + 757² × 6 days ÷ 1 day not counted before) = 1.4%
 resting burn = 1,898 + 1.4% × (2,193 − 1,898) = 1,902
 give or take = 224 × √(1 − 1.4%) = 223, shown as 220
   Days it looks back: 7 days
@@ -1431,7 +1436,7 @@ give or take = 224 × √(1 − 1.4%) = 223, shown as 220
   The usual figure for your height, weight, age and sex: 1,764 kcal
   Resting burn yesterday: 1,898 kcal
   Its give or take, before today: 224 kcal
-  Of these days, new since yesterday: 1 day
+  Of these days, not counted before: 1 day
   How far it moved towards these days: 1.4 %
   Resting burn: 1,902 kcal
   Its give or take, before rounding to the nearest 10: 223 kcal
@@ -1458,16 +1463,16 @@ Next: Log the whole day from here on, snacks and drinks too. If you already do, 
 [scale] Yesterday: 721
 [scale] These 27 days on their own: 611
 [scale] Today: 719
-  Today it moved 1.8% of the way from yesterday's figure to what these days say. The step is small because only 1 of these 27 days is new since yesterday.
+  Today it moved 1.8% of the way from yesterday's figure to what these days say. The step is small because 26 of these 27 days have been counted already.
 
 See the full working:
 eaten − (resting + active) = weight change
 weight change = 7,700 × (−0.04) kg ÷ 27 days = −11 kcal a day
 these 27 days on their own = 1,200 − 600 − (−11) = 611
 give or take from the weigh-ins = 7,700 × √2 × 0.450 kg ÷ 27 days = 181
-give or take, these 27 days = 181, shown as 180
+give or take, these 27 days = 181
 yesterday: resting burn 721, give or take 128
-how far it moves = 128² ÷ (128² + 181² × 27 days ÷ 1 new day) = 1.8%
+how far it moves = 128² ÷ (128² + 181² × 27 days ÷ 1 day not counted before) = 1.8%
 resting burn = 721 + 1.8% × (611 − 721) = 719
   Days it looks back: 28 days
   Weigh-ins in those days: 28
@@ -1486,7 +1491,7 @@ resting burn = 721 + 1.8% × (611 − 721) = 719
   The usual figure for your height, weight, age and sex: 1,830 kcal
   Resting burn yesterday: 721 kcal
   Its give or take, before today: 128 kcal
-  Of these days, new since yesterday: 1 day
+  Of these days, not counted before: 1 day
   How far it moved towards these days: 1.8 %
   Resting burn: 719 kcal
 
@@ -1512,16 +1517,16 @@ Next: Log any exercise that isn't being recorded, and check for food logged twic
 [scale] Yesterday: 3,210
 [scale] These 27 days on their own: 3,611
 [scale] Today: 3,223
-  Today it moved 3.1% of the way from yesterday's figure to what these days say. The step is small because only 1 of these 27 days is new since yesterday.
+  Today it moved 3.1% of the way from yesterday's figure to what these days say. The step is small because 26 of these 27 days have been counted already.
 
 See the full working:
 eaten − (resting + active) = weight change
 weight change = 7,700 × (−0.04) kg ÷ 27 days = −11 kcal a day
 these 27 days on their own = 3,900 − 300 − (−11) = 3,611
 give or take from the weigh-ins = 7,700 × √2 × 0.400 kg ÷ 27 days = 161
-give or take, these 27 days = 161, shown as 160
+give or take, these 27 days = 161
 yesterday: resting burn 3,210, give or take 150
-how far it moves = 150² ÷ (150² + 161² × 27 days ÷ 1 new day) = 3.1%
+how far it moves = 150² ÷ (150² + 161² × 27 days ÷ 1 day not counted before) = 3.1%
 resting burn = 3,210 + 3.1% × (3,611 − 3,210) = 3,223
   Days it looks back: 28 days
   Weigh-ins in those days: 28
@@ -1540,7 +1545,7 @@ resting burn = 3,210 + 3.1% × (3,611 − 3,210) = 3,223
   The usual figure for your height, weight, age and sex: 1,730 kcal
   Resting burn yesterday: 3,210 kcal
   Its give or take, before today: 150 kcal
-  Of these days, new since yesterday: 1 day
+  Of these days, not counted before: 1 day
   How far it moved towards these days: 3.1 %
   Resting burn: 3,223 kcal
 
@@ -1565,7 +1570,7 @@ Next: Keep weighing in and logging what you eat. You have 10 days so far, and at
 [scale] Yesterday: 2,180 give or take 500
 [scale] These 10 days on their own: 2,285 give or take 450
 [scale] Today: 2,192 give or take 470
-  Today it moved 11% of the way from yesterday's figure to what these days say. The step is small because only 1 of these 10 days is new since yesterday.
+  Today it moved 11% of the way from yesterday's figure to what these days say. The step is small because 9 of these 10 days have been counted already.
   Give or take 470: your true resting burn is probably between 1,722 and 2,662, about two chances in three. That allows for your weight's day-to-day swings and for days not logged, not for food or activity logged wrong.
 
 [history] Your resting burn, 29 to 30 June
@@ -1577,7 +1582,7 @@ these 10 days on their own = 2,300 − 400 − (−385) = 2,285
 give or take from the weigh-ins = 7,700 × √2 × 0.411 kg ÷ 10 days = 447
 give or take, these 10 days = 447, shown as 450
 yesterday: resting burn 2,180, give or take 498, shown as 500
-how far it moves = 498² ÷ (498² + 447² × 10 days ÷ 1 new day) = 11%
+how far it moves = 498² ÷ (498² + 447² × 10 days ÷ 1 day not counted before) = 11%
 resting burn = 2,180 + 11% × (2,285 − 2,180) = 2,192
 give or take = 498 × √(1 − 11%) = 469, shown as 470
   Days it looks back: 28 days
@@ -1595,7 +1600,7 @@ give or take = 498 × √(1 − 11%) = 469, shown as 470
   Give or take, these days on their own: 447 kcal
   Resting burn yesterday: 2,180 kcal
   Its give or take, before today: 498 kcal
-  Of these days, new since yesterday: 1 day
+  Of these days, not counted before: 1 day
   How far it moved towards these days: 11 %
   Resting burn: 2,192 kcal
   Its give or take, before rounding to the nearest 10: 469 kcal
@@ -1639,6 +1644,46 @@ resting burn: none yet (that give or take is over 25% of 2,670, and there's no u
   These days on their own: 2,670 kcal
   A weigh-in's usual swing (0.5% of your weight): 0.411 kg
   Give or take, these days on their own: 1,493 kcal
+
+=== no profile, logs only breakfast ===
+Who: I never filled in my height, date of birth or sex. I ride for a living and my watch records it. I weigh in every day but only log breakfast, and my weight has been steady for two months.
+
+Resting burn: no figure yet
+The energy your body uses in a day, before any activity.
+The 27 days between your weigh-ins on 3 and 30 June put it at −689 on their own, which can't be right: a resting burn is never below zero.
+So there's no figure yet, and your profile has nothing to estimate one from.
+Next: Add your height, date of birth and sex to your profile for a first estimate now. For one from your own days, log the whole day, snacks and drinks too.
+
+[equation] An average day, 3 to 29 June, kcal a day
+  eaten 400 − (resting, these 27 days alone −689 + active 1,100) = weight change −11
+  Resting isn't measured: it's the number that makes the rest add up. On these 27 days alone that's −689, which can't be right: a resting burn is never below zero.
+  A kilo of body weight is about 7,700 kcal, so 0.04 kg lost over 27 days is −11 kcal a day.
+
+[weigh-ins] 28 read
+  The weight change is read along the straight line through your weigh-ins, not from your weight trend.
+
+[scale] These 27 days on their own: −689
+
+See the full working:
+eaten − (resting + active) = weight change
+weight change = 7,700 × (−0.04) kg ÷ 27 days = −11 kcal a day
+these 27 days on their own = 400 − 1,100 − (−11) = −689, which can't be right: a resting burn is never below zero
+give or take from the weigh-ins = 7,700 × √2 × 0.390 kg ÷ 27 days = 157
+give or take, these 27 days = 157
+resting burn: none yet (what these 27 days say can't be right, and there's no usual figure to go by instead)
+  Days it looks back: 28 days
+  Weigh-ins in those days: 28
+  Weigh-ins the weight change is read from: 28
+  Days the weight change is read over: 27 days
+  Of those, logged: 27 days
+  Eaten, a day: 400 kcal
+  Active, a day: 1,100 kcal
+  Weight change along the line through the weigh-ins: −0.04 kg
+  Energy in a kilo: 7,700 kcal
+  Weight change, a day: −11 kcal
+  These days on their own: −689 kcal
+  A weigh-in's usual swing (0.5% of your weight): 0.390 kg
+  Give or take, these days on their own: 157 kcal
 
 === no profile, only food ===
 Who: I never filled in my profile. I've logged my food for five days and haven't weighed in.

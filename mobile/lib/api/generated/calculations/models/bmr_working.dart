@@ -28,6 +28,7 @@ class BmrWorking {
     this.giveOrTakeNote,
     this.held,
     this.history,
+    this.historyNote,
     this.historyTitle,
     this.kcalPerKg,
     this.lastChecked,
@@ -103,6 +104,9 @@ class BmrWorking {
                 (item) => BmrHistoryDay.fromJson(item as Map<String, Object?>),
               )
               .toList()
+        : null,
+    historyNote: json.containsKey("historyNote")
+        ? json["historyNote"] as String?
         : null,
     historyTitle: json.containsKey("historyTitle")
         ? json["historyTitle"] as String?
@@ -224,6 +228,8 @@ class BmrWorking {
 
   final List<BmrHistoryDay>? history;
 
+  final String? historyNote;
+
   final String? historyTitle;
 
   final int? kcalPerKg;
@@ -293,6 +299,7 @@ class BmrWorking {
     "giveOrTakeNote",
     "held",
     "history",
+    "historyNote",
     "historyTitle",
     "kcalPerKg",
     "lastChecked",
@@ -345,6 +352,7 @@ class BmrWorking {
     if (this.held != null) "held": this.held,
     if (this.history != null)
       "history": this.history?.map((item) => item.toJson()).toList(),
+    if (this.historyNote != null) "historyNote": this.historyNote,
     if (this.historyTitle != null) "historyTitle": this.historyTitle,
     if (this.kcalPerKg != null) "kcalPerKg": this.kcalPerKg,
     if (this.lastChecked != null) "lastChecked": this.lastChecked,

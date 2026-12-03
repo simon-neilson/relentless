@@ -77,6 +77,9 @@ final class RestingBurnSheet {
         if (b.historyTitle() != null) {
             lines.add("");
             lines.add("[history] " + b.historyTitle());
+            if (b.historyNote() != null) {
+                lines.add("  " + b.historyNote());
+            }
         }
         return lines;
     }

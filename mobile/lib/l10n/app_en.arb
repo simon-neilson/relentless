@@ -3427,7 +3427,7 @@
   "@workingNotSet": {
     "description": "A setting with no value, such as bmr.startKcal."
   },
-  "workingParams": "Worked out with the settings in effect now (set {hash}).",
+  "workingParams": "Worked out with your settings as they are now (reference {hash}).",
   "@workingParams": {
     "description": "The engine parameter set the figure used (FR-ENG-04).",
     "placeholders": {
@@ -6228,8 +6228,6 @@
   "workingTermKg": "{kg} kg",
   "@workingTermKg": {"placeholders": {"kg": {"type": "String"}}},
   "workingTermBurned": "burned",
-  "workingTermBurnedTotal": "burned {kcal}",
-  "@workingTermBurnedTotal": {"placeholders": {"kcal": {"type": "String"}}},
   "workingWeighInsHeading": "Your weigh-ins",
   "workingKeyWeighIns": "your weigh-ins",
   "workingKeyWeighInsUsed": "weigh-ins used",
@@ -6273,6 +6271,8 @@
   "workingSettingOn": "On",
   "workingSettingOff": "Off",
   "workingSettingUnset": "Not set",
+  "workingSettingKcal": "{value} kcal",
+  "@workingSettingKcal": {"description": "A setting held in kcal, such as how much resting burn changes in a typical week.", "placeholders": {"value": {"type": "String"}}},
   "workingPreviewTitle": "PREVIEW",
   "workingPreviewFromCoach": "suggested by your coach",
   "workingPreviewToday": "TODAY",
@@ -6300,7 +6300,7 @@
   "workingPreviewApply": "Apply",
   "workingPreviewSwitchBack": "You can switch back to an earlier set in Calculations. Coach reports already written keep their figures.",
   "workingSuggestTitle": "COACH SUGGESTS",
-  "workingSuggestLead": "This figure is worked out with a few settings. Your coach can check whether they suit your data, and suggest a change if one would help. You preview it first, and nothing changes unless you apply it.",
+  "workingSuggestLead": "Your coach can check whether this figure's settings suit your data, and suggest a change if one would help. You preview it first, and nothing changes unless you apply it.",
   "workingSuggestOpen": "See what your coach suggests",
   "workingSuggestLooking": "Your coach is looking at this figure",
   "workingSuggestOff": "Suggestions need AI processing turned on, in Data & privacy and AI settings.",

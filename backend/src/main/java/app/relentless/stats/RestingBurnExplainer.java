@@ -80,6 +80,8 @@ class RestingBurnExplainer {
     /** Days of history the working draws. */
     private static final int HISTORY_DAYS = 28;
 
+    private static final String TREND_METHOD = "trend.method";
+
     private static final List<String> SETTINGS = List.of(
             "bmr.method",
             "bmr.windowDays",
@@ -98,7 +100,7 @@ class RestingBurnExplainer {
             "bmr.bandLow",
             "bmr.bandHigh",
             "bmr.holdToBand",
-            "trend.method",
+            TREND_METHOD,
             "activity.activeKcalSource",
             "activity.kcalPerStepPerKg",
             "activity.kcalPerKmPerKg");
@@ -120,10 +122,25 @@ class RestingBurnExplainer {
         this.clock = clock;
     }
 
-    /** The settings the sheet lists: those the method in use reads. */
-    List<String> settings(String method) {
+    /**
+     * The settings the sheet lists: those the method in use reads.
+     *
+     * @param readsTrend whether the figure read the weight trend at all. The usual method reads it
+     *     only to take a weight for the starting figure when there's no weigh-in to take it from, and
+     *     a sheet that says the trend isn't used doesn't then list how the trend is worked out
+     */
+    List<String> settings(String method, boolean readsTrend) {
         Set<String> unused = model.bmrSettingsUnusedBy(method);
-        return SETTINGS.stream().filter(key -> !unused.contains(key)).toList();
+        return SETTINGS.stream()
+                .filter(key -> !unused.contains(key) && (readsTrend || !key.equals(TREND_METHOD)))
+                .toList();
+    }
+
+    /** Whether a day's figure read the weight trend: for its weight change, or for its starting figure's weight. */
+    private static boolean readsTrend(BmrPoint b) {
+        Prior prior = b.prior();
+        return b.weightSource() == WeightSource.TREND
+                || (prior != null && prior.weight() != null && !prior.weight().fromWeighIns());
     }
 
     /**
@@ -134,11 +151,11 @@ class RestingBurnExplainer {
             UUID userId, Snapshot snapshot, LocalDate day, Map<String, String> descriptions, boolean withLookBack) {
         DayResult result = snapshot.timeline().on(day);
         EngineParams p = snapshot.params();
-        List<String> settings = settings(p.bmrMethod());
         if (result == null) {
-            return nothingYet(snapshot, day, descriptions, settings);
+            return nothingYet(snapshot, day, descriptions, settings(p.bmrMethod(), false));
         }
         BmrPoint b = result.bmr();
+        List<String> settings = settings(p.bmrMethod(), readsTrend(b));
         boolean actuals = b.weightSource() == WeightSource.WEIGH_INS;
         Told told = new Told(day.equals(snapshot.today()));
         Days days = Days.of(snapshot, b, p, day);
@@ -222,6 +239,7 @@ class RestingBurnExplainer {
                 null,
                 null,
                 null,
+                null,
                 0,
                 List.of(),
                 null,
@@ -277,12 +295,14 @@ class RestingBurnExplainer {
             Sheet sheet,
             List<BmrLookBack> lookBack) {
         List<BmrHistoryDay> history = new ArrayList<>();
+        BmrPoint firstDrawn = null;
         for (LocalDate d = day.minusDays(HISTORY_DAYS - 1L); !d.isAfter(day); d = d.plusDays(1)) {
             DayResult result = snapshot.timeline().on(d);
             if (result == null || result.bmr() == null || result.bmr().estimate() == null) {
                 continue;
             }
             BmrPoint point = result.bmr();
+            firstDrawn = firstDrawn == null ? point : firstDrawn;
             // A flagged figure has no give or take, on the day it's shown or in the weeks behind it.
             history.add(new BmrHistoryDay(
                     d,
@@ -293,6 +313,7 @@ class RestingBurnExplainer {
         boolean actuals = b.weightSource() == WeightSource.WEIGH_INS;
         Prior prior = b.prior();
         boolean flagged = RestingBurnWords.flag(b) != null;
+        boolean drawn = history.size() >= 2 && !flagged;
         return new BmrWorking(
                 p.bmrMethod(),
                 ABOUT,
@@ -305,21 +326,22 @@ class RestingBurnExplainer {
                 sheet.next(),
                 sheet.upFront(),
                 sheet.dayNotes(),
-                RestingBurnPictures.giveOrTakeNote(b),
+                RestingBurnPictures.giveOrTakeNote(b, terms),
                 actuals
                         ? RestingBurnPictures.equation(snapshot, b, p, terms, days)
                         : RestingBurnWindowed.windowedEquation(b, p, terms),
                 RestingBurnPictures.weighInsNote(b, actuals),
                 RestingBurnPictures.scale(b, terms, told, actuals),
-                RestingBurnPictures.movedNote(b, p, told, actuals),
+                RestingBurnPictures.movedNote(b, p, terms, told, actuals),
                 // A figure that's flagged isn't the person's resting burn, so its last four weeks
                 // aren't a picture of anything they'd want to read.
-                history.size() < 2 || flagged
-                        ? null
-                        : "Your resting burn, "
+                drawn
+                        ? "Your resting burn, "
                                 + Fmt.range(
                                         history.getFirst().date(),
-                                        history.getLast().date()),
+                                        history.getLast().date())
+                        : null,
+                drawn && actuals ? RestingBurnPictures.historyNote(b, firstDrawn) : null,
                 b.periodFrom(),
                 b.periodTo(),
                 b.periodDays(),

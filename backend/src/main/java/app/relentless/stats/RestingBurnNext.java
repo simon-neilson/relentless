@@ -10,6 +10,7 @@ import app.relentless.engine.EvidenceBmr.Place;
 import app.relentless.stats.ExplainApi.BmrWeighIn;
 import app.relentless.stats.RestingBurnFacts.Days;
 import app.relentless.stats.RestingBurnFacts.Told;
+import app.relentless.stats.RestingBurnNotes.FastSaid;
 import app.relentless.stats.RestingBurnNotes.WeighInNotes;
 import app.relentless.stats.StatsApi.BmrConfidence;
 import java.time.temporal.ChronoUnit;
@@ -42,7 +43,15 @@ final class RestingBurnNext {
     /** Under this many days to go on, "about a week" is still ahead, and the sheet says how many there are. */
     private static final int EARLY_DAYS = 7;
 
+    /** Within this many days of it, "about a week" is nearly here, and the sheet says "a few more". */
+    private static final int NEARLY_DAYS = 2;
+
     private static final String ADD_PROFILE = "Add your height, date of birth and sex to your profile";
+
+    /** What to do when what's logged as eaten is too little for what the weight did. */
+    private static final String LOG_THE_WHOLE_DAY =
+            "Log the whole day from here on, snacks and drinks too. If you already do, check for activity counted"
+                    + " twice.";
 
     /**
      * With this many weigh-ins unused for want of logged days around them, and one in {@link
@@ -92,8 +101,7 @@ final class RestingBurnNext {
                     + (suspect.get().off() > 0 ? "above" : "below") + " your other weigh-ins around then.";
         }
         if (b.plausibility() == Plausibility.BELOW_BAND) {
-            return "Log the whole day from here on, snacks and drinks too. If you already do, check for activity"
-                    + " counted twice.";
+            return LOG_THE_WHOLE_DAY;
         }
         if (b.plausibility() == Plausibility.ABOVE_BAND) {
             return "Log any exercise that isn't being recorded, and check for food logged twice.";
@@ -102,6 +110,17 @@ final class RestingBurnNext {
             return noSumNext(snapshot, b, p, days);
         }
         if (b.estimate() == null) {
+            // Days that come to less than nothing aren't a figure in the making, however many more of
+            // them there are. Unless the weight rose too fast to be fat, which passes, what's logged as
+            // eaten doesn't cover the rest, and the log is what's short.
+            if (b.previous() == null
+                    && b.observed() <= 0
+                    && RestingBurnNotes.fastSaid(b).isEmpty()) {
+                return days.profileComplete()
+                        ? LOG_THE_WHOLE_DAY
+                        : ADD_PROFILE + " for a first estimate now. For one from your own days, log the whole day,"
+                                + " snacks and drinks too.";
+            }
             return (days.profileComplete() ? "Keep" : ADD_PROFILE + " for a first estimate now, or keep")
                     + " weighing in and logging: about a week and a half of both gives a first figure.";
         }
@@ -120,11 +139,9 @@ final class RestingBurnNext {
         }
         FastChange fast = b.fastChange();
         if (RestingBurnSum.fastLeads(b) && fast != null && fast.days() > 0) {
-            boolean falling = fast.change() < 0;
-            return "Keep weighing in and logging. These days count in full once your weight is "
-                    + (falling ? "falling" : "rising") + " by less than about "
-                    + Fmt.number(fast.fastest() / fast.days() * 7, 1) + " kg a week. Until then your resting burn may"
-                    + " read a little " + (falling ? "high" : "low") + ".";
+            // Nothing to slow down or put right: it's said as what the figure does, not as advice.
+            return "Nothing to change: keep weighing in and logging. A change this fast is partly water, which your"
+                    + " resting burn already allows for. Once it slows, your days count in full.";
         }
         if (shortLookBack(snapshot, b, p)) {
             return "Set resting burn to look back " + USUAL_LOOK_BACK + " days, the usual, in Calculations: over "
@@ -136,9 +153,8 @@ final class RestingBurnNext {
                 .count();
         if (unused >= UNUSED_WEIGH_INS
                 && unused * RestingBurnSum.UNLOGGED_SHARE >= days.used().size()) {
-            return "Keep logging what you eat on the days you weigh in. A weigh-in only counts when the days around it"
-                    + " are logged, and " + unused + " of your last "
-                    + days.used().size() + " couldn't be used.";
+            return "Log what you eat on more of your days: a weigh-in only counts when the days around it are logged,"
+                    + " and " + unused + " of your last " + days.used().size() + " weigh-ins couldn't be used.";
         }
         return BmrConfidence.of(b) == BmrConfidence.FIRM
                 ? "Nothing you need to do: it keeps itself up to date as you weigh in and log."
@@ -147,20 +163,29 @@ final class RestingBurnNext {
 
     /**
      * For a figure on its way to being the person's own: keep going, and how long it takes. It says
-     * how many days there are so far, so "about a week" isn't read as a week from now. How long firm takes is said only when it looks back the usual number of days or more: a
-     * shorter look-back never has weigh-ins far enough apart for that, and says so itself once it's
-     * what holds the figure back ({@link #shortLookBack}).
+     * how many days there are so far, so "about a week" isn't read as a week from now, and with a
+     * week nearly up it says a few more. The next label up is named with the one it has now, so "an
+     * early read" isn't met for the first time here. How long firm takes is said only when it looks
+     * back the usual number of days or more: a shorter look-back never has weigh-ins far enough apart
+     * for that, and says so itself once it's what holds the figure back ({@link #shortLookBack}).
      */
     private static String keepGoing(BmrPoint b) {
         String keep = "Keep weighing in and logging what you eat";
         String soFar = "You have " + Fmt.count(b.periodDays(), "day") + " so far";
         boolean usual = b.windowDays() >= USUAL_LOOK_BACK;
-        if (BmrConfidence.of(b) == BmrConfidence.STARTING) {
-            String firm = usual ? ", and at " + FIRM_AFTER + " it's firm." : ".";
-            return b.periodDays() < EARLY_DAYS
-                    ? keep + ". " + soFar + ": at " + EARLY_AFTER + " it becomes an early read of your own" + firm
-                    : keep + ". After " + EARLY_AFTER + " of both it becomes an early read of your own"
-                            + (usual ? ", and after " + FIRM_AFTER + " it's firm." : ".");
+        // A figure nothing has checked lately has "Last checked" for its label, not "Rough estimate".
+        boolean lately = b.checked() == null || !b.checked().isBefore(b.windowFrom());
+        if (BmrConfidence.of(b) == BmrConfidence.STARTING && lately) {
+            String rung = "from a rough estimate to an early read";
+            if (b.periodDays() >= EARLY_DAYS) {
+                return keep + ". About a week of both takes it " + rung
+                        + (usual ? ", and " + FIRM_AFTER + " makes it firm." : ".");
+            }
+            return b.periodDays() < EARLY_DAYS - NEARLY_DAYS
+                    ? keep + ". " + soFar + ": at " + EARLY_AFTER + " it goes " + rung
+                            + (usual ? ", and at " + FIRM_AFTER + " it's firm." : ".")
+                    : keep + ". " + soFar + ": a few more should take it " + rung
+                            + (usual ? ", and " + FIRM_AFTER + " makes it firm." : ".");
         }
         // Still short of the days it looks back over, so there's more to come just by carrying on.
         return usual && b.periodDays() < b.windowDays() - 1
@@ -176,9 +201,12 @@ final class RestingBurnNext {
      */
     private static String farOutNext(BmrPoint b) {
         String dates = "from " + Fmt.range(b.periodFrom(), b.periodTo());
-        if (RestingBurnNotes.fastChangeNote(b).isPresent()) {
+        Optional<FastSaid> fast = RestingBurnNotes.fastSaid(b);
+        if (fast.isPresent()) {
+            // Water is named here, since the note that explains it comes after this on the sheet.
             return "Check that your weigh-ins " + dates + " are right and from one scale. If they are, carry on as you"
-                    + " are: water passes, and a real change will show in time.";
+                    + " are: a " + (fast.get().rising() ? "rise" : "fall")
+                    + " this fast is partly water, which passes.";
         }
         boolean below = b.observed() < b.previous();
         int notLogged = b.periodDays() - b.daysUsed();

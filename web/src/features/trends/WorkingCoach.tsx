@@ -58,8 +58,8 @@ function Suggestions({
         Coach suggests
       </p>
       <p className="muted caption">
-        This figure is worked out with a few settings. Your coach can check whether they suit your data, and
-        suggest a change if one would help. You preview it first, and nothing changes unless you apply it.
+        Your coach can check whether this figure’s settings suit your data, and suggest a change if one would
+        help. You preview it first, and nothing changes unless you apply it.
       </p>
       {!opened ? (
         <Button icon={<Sparkles aria-hidden />} onClick={() => setOpened(true)}>

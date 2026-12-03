@@ -30,9 +30,19 @@ final class RestingBurnLines {
 
     /** A give or take in whole kcal, with what the sheet shows it as when that's a different number. */
     private static String shown(Double sd) {
+        return shown(sd, true);
+    }
+
+    /**
+     * A give or take in whole kcal.
+     *
+     * @param onTheSheet whether the sheet shows it, to the nearest 10; one it leaves out isn't said
+     *     to be "shown as" anything
+     */
+    private static String shown(Double sd, boolean onTheSheet) {
         String exact = Fmt.kcal(sd);
         String rounded = RestingBurnWords.give(sd);
-        return exact.equals(rounded) ? exact : exact + ", shown as " + rounded;
+        return !onTheSheet || exact.equals(rounded) ? exact : exact + ", shown as " + rounded;
     }
 
     static List<String> actualsWorked(BmrPoint b, EngineParams p, Terms terms, Told told) {
@@ -56,8 +66,12 @@ final class RestingBurnLines {
             }
             return worked;
         }
+        // An answer below zero is said to be impossible on the line that gives it, as the sheet says it.
+        boolean belowZero = RestingBurnSum.belowZero(terms);
+        boolean flagged = RestingBurnWords.flag(b) != null;
         worked.add(RestingBurnWords.these(b) + " on their own = " + Fmt.kcal(terms.eaten()) + " − "
-                + Fmt.kcal(terms.active()) + " − " + Fmt.signed(terms.change(), 0) + " = " + Fmt.kcal(terms.resting()));
+                + Fmt.kcal(terms.active()) + " − " + Fmt.signed(terms.change(), 0) + " = " + Fmt.kcal(terms.resting())
+                + (belowZero ? ", " + RestingBurnWords.CANT_BE_RIGHT : ""));
         List<Segment> segments = b.segments();
         String reach = segments.size() == 1
                 ? days
@@ -97,10 +111,16 @@ final class RestingBurnLines {
                                                 .map(sd -> Fmt.kcal(sd) + "²")
                                                 .toList())
                                 + ") = ")
-                + shown(b.observedSd()));
+                // The sheet gives the days' own answer a give or take only where it stands as a reading.
+                + shown(b.observedSd(), !b.held() && !flagged && !belowZero));
         if (b.estimate() == null) {
-            worked.add("resting burn: none yet (that give or take is over " + Fmt.percent(EvidenceBmr.FIRST_SUM_SHARE)
-                    + " of " + Fmt.kcal(terms.resting()) + ", and there's no usual figure to set it against)");
+            worked.add(
+                    b.observed() <= 0
+                            ? "resting burn: none yet (what " + RestingBurnWords.these(b) + " say can't be right, and"
+                                    + " there's no usual figure to go by instead)"
+                            : "resting burn: none yet (that give or take is over "
+                                    + Fmt.percent(EvidenceBmr.FIRST_SUM_SHARE) + " of " + Fmt.kcal(terms.resting())
+                                    + ", and there's no usual figure to set it against)");
             return worked;
         }
         Double before = RestingBurnSum.previousSd(b);
@@ -111,27 +131,31 @@ final class RestingBurnLines {
             worked.add("give or take = " + shown(b.estimateSd()));
             return worked;
         }
-        boolean flagged = RestingBurnWords.flag(b) != null;
         worked.add(told.before() + ": resting burn " + Fmt.kcal(b.previous()) + ", give or take "
                 + (flagged ? Fmt.kcal(before) : shown(before)));
         if (b.freshDays() <= 0) {
-            worked.add("how far it moves = 0: none of " + RestingBurnWords.these(b) + " is new since " + told.before());
+            worked.add("how far it moves = 0: " + RestingBurnWords.these(b)
+                    + (b.periodDays() == 1 ? " has" : " have all") + " been counted already");
             worked.add("resting burn = " + Fmt.kcal(b.estimate()) + ", unchanged");
             if (!flagged) {
                 worked.add("give or take = " + shown(b.estimateSd()));
             }
             return worked;
         } else {
-            worked.add("how far it moves = " + Fmt.kcal(before) + "² ÷ (" + Fmt.kcal(before) + "² + "
-                    + Fmt.kcal(b.observedSd()) + "² × " + days + " ÷ " + Fmt.count(b.freshDays(), "new day") + ") = "
-                    + RestingBurnWords.share(uncut));
-            if (RestingBurnSum.far(b)) {
+            // Far from the figure, this is only how far it would move: the next line cuts it, and the
+            // working never gives two answers under one name.
+            boolean far = RestingBurnSum.far(b);
+            worked.add((far ? "how far it would move = " : "how far it moves = ") + Fmt.kcal(before) + "² ÷ ("
+                    + Fmt.kcal(before) + "² + " + Fmt.kcal(b.observedSd()) + "² × " + days + " ÷ "
+                    + Fmt.count(b.freshDays(), "day") + " not counted before) = " + RestingBurnWords.share(uncut));
+            if (far) {
                 double usual = Math.hypot(before, b.observedSdWeighIns());
                 double reachKcal = EvidenceBmr.FADE_SDS * usual;
                 double away = Math.abs(b.observed() - b.previous());
                 worked.add("a long way off: " + Fmt.kcal(away) + " from " + Fmt.kcal(b.previous()) + ", past "
                         + Fmt.number(EvidenceBmr.FADE_SDS, 0) + " × √(" + Fmt.kcal(before) + "² + "
-                        + Fmt.kcal(b.observedSdWeighIns()) + "²) = " + Fmt.kcal(reachKcal) + ", so that's cut by ("
+                        + Fmt.kcal(b.observedSdWeighIns()) + "²) = " + Fmt.kcal(reachKcal)
+                        + ", so how far it moves is cut by ("
                         + Fmt.kcal(reachKcal) + " ÷ " + Fmt.kcal(away) + ")² to " + RestingBurnWords.share(b.lambda()));
                 if (b.held()) {
                     worked.add("too far to take at its word: it's past " + Fmt.number(EvidenceBmr.HOLD_SDS, 0)
@@ -224,7 +248,7 @@ final class RestingBurnLines {
                     "Its give or take, before " + told.day(),
                     RestingBurnWords.r(RestingBurnSum.previousSd(b)),
                     "kcal"));
-            steps.add(step("Of these days, new since " + told.before(), (double) b.freshDays(), "days"));
+            steps.add(step("Of these days, not counted before", (double) b.freshDays(), "days"));
             steps.add(step(
                     "How far it moved towards these days",
                     StatsApi.round(b.lambda() * 100, b.lambda() < 0.001 ? 3 : 1),

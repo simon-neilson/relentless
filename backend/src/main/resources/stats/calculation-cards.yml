@@ -18,7 +18,7 @@ settingNames:
   bmr.weighInSwingPct: How much a weigh-in swings from day to day
   bmr.daySwingPct: How much one day's eating differs from your usual
   bmr.fastestChangePct: The fastest body fat changes your weight in a week
-  bmr.driftPerWeek: How far resting burn may drift in a week
+  bmr.driftPerWeek: How much resting burn itself changes in a typical week
   bmr.startSpreadPct: How far off the figure it starts from may be
   bmr.minCoverage: Days that must be logged for them to count in full
   bmr.smoothingBeta: How fast it moves each day

@@ -156,14 +156,25 @@ final class RestingBurnNotes {
     }
 
     /**
-     * Said when weigh-ins moved faster than fat alone goes ({@code bmr.fastestChangePct} of body
-     * weight a week), by more than their own swing could show: over these days, or over a look-back
-     * just before them that the water is still settling from (§5.3). The kilos beyond that rate are
-     * water, which the sum can't tell from fat: it reads as a resting burn that's too high (weight
-     * falling) or too low (rising), so the method counts these days for less, and this says so, with
-     * the most that fat alone could have been, so "faster than fat" is a number a person can check.
+     * A weight change faster than fat alone goes, as the sheet names it.
+     *
+     * @param change the change itself
+     * @param own whether it's these days' own, not one from just before them
      */
-    static Optional<String> fastChangeNote(BmrPoint b) {
+    record FastSaid(FastChange change, boolean own) {
+
+        boolean rising() {
+            return change.change() > 0;
+        }
+    }
+
+    /**
+     * The fast change to name, when weigh-ins moved faster than fat alone goes ({@code
+     * bmr.fastestChangePct} of body weight a week), by more than their own swing could show: over
+     * these days, or over a look-back just before them that the water is still settling from (§5.3).
+     * Only when it's what stands between the days and the figure: falling weight reads high.
+     */
+    static Optional<FastSaid> fastSaid(BmrPoint b) {
         FastChange fast = b.fastChange();
         if (b.observed() == null || fast == null || fast.beyond() <= 0 || b.weighInSwing() == null) {
             return Optional.empty();
@@ -175,26 +186,42 @@ final class RestingBurnNotes {
         boolean ownIsFast = own.beyond() > 0 && Math.abs(own.change()) > clear;
         FastChange said = ownIsFast ? own : fast;
         double change = said.change();
-        if (Math.abs(change) <= clear) {
+        if (Math.abs(change) <= clear || said.days() <= 0) {
             return Optional.empty();
         }
         if (b.previous() != null) {
-            // Only when it's what stands between the days and the figure: falling weight reads high.
             boolean waterSide = (change < 0) == (b.observed() > b.previous());
             if (!waterSide || RestingBurnSum.inLine(b)) {
                 return Optional.empty();
             }
         }
-        String fat = ". Body fat changes by about " + Fmt.number(said.fastest(), 1)
-                + " kg at most in that time, so the rest ";
-        String reads = (change < 0 ? "higher" : "lower") + " resting burn. These days count for less because of it.";
-        return Optional.of("Your weigh-ins " + (change < 0 ? "fell " : "rose ") + Fmt.number(Math.abs(change), 1)
-                + " kg in "
-                + (ownIsFast
-                        ? Fmt.count(said.days(), "day") + fat + "is likely water, which reads as a "
-                        : "the " + Fmt.count(said.days(), "day") + " to " + Fmt.dayLong(said.to()) + fat
-                                + "was likely water, which still reads as a ")
-                + reads);
+        return Optional.of(new FastSaid(said, ownIsFast));
+    }
+
+    /**
+     * The note on a weight change faster than fat alone goes. The kilos beyond that rate are water,
+     * which the sum can't tell from fat: it puts resting burn too high (weight falling) or too low
+     * (rising), so the method counts these days for less. The note gives the cause and leaves what
+     * follows to the why and the next step, so one step has one reason. The change is the one read
+     * along the line, to the hundredth the equation shows it, so the sheet has one size for it; and
+     * the fastest fat goes is given as a rate, which can't be taken for how much of the change was
+     * fat.
+     */
+    static Optional<String> fastChangeNote(BmrPoint b) {
+        return fastSaid(b).map(said -> {
+            FastChange change = said.change();
+            boolean fell = change.change() < 0;
+            String moved = "Your weight " + (fell ? "fell " : "rose ") + Fmt.kg(Math.abs(Explainer.r2(change.change())))
+                    + " kg in ";
+            String fat = " Body fat rarely changes faster than about "
+                    + Fmt.number(change.fastest() / change.days() * 7, 1) + " kg a week, so some of that ";
+            String puts = "makes these days put it too " + (fell ? "high" : "low") + ".";
+            return said.own()
+                    ? moved + Fmt.count(change.days(), "day") + ", along the line through your weigh-ins." + fat
+                            + "is likely water, which " + puts
+                    : moved + "the " + Fmt.count(change.days(), "day") + " to " + Fmt.dayLong(change.to()) + "." + fat
+                            + "was likely water, which still " + puts;
+        });
     }
 
     /**
@@ -217,10 +244,11 @@ final class RestingBurnNotes {
                 && trend.gap() != null
                 && b.weighInSwing() != null
                 && Math.abs(trend.gap()) >= TREND_OFF_SWINGS * b.weighInSwing()) {
+            // How far isn't said: the picture of the weigh-ins draws the trend beside them, and an
+            // average gap over the days never matches the gap a reader sees today.
             String now = trend.now() == null ? "" : ", now " + Fmt.number(trend.now(), 1) + " kg,";
             return Optional.of("Your weight trend" + now + " is " + (trend.gap() > 0 ? "below" : "above")
-                    + " every one of these weigh-ins, by " + Fmt.number(Math.abs(trend.gap()), 1) + " kg on average."
-                    + behind);
+                    + " every one of these weigh-ins." + behind);
         }
         // Across a step in the weigh-ins the trend's change takes the step in, which is no lag.
         if (trend.change() == null
@@ -295,10 +323,11 @@ final class RestingBurnNotes {
                 unlogged += input == null || input.evidenceWeight(p) <= 0 ? 1 : 0;
             }
             if (unlogged > EvidenceBmr.STAND_IN_DAYS) {
-                notes.add((unlogged == run ? "The " + run + " days from " : "Most of the " + run + " days from ")
-                        + Fmt.range(from, to.minusDays(1)) + " " + days.notCounted(from, to)
-                        + ". That's too long a run to take as being like the days around it, so it's left out"
-                        + (weighInsInside(days, from, to) ? ", with the weigh-ins in it." : "."));
+                // Named by the weigh-ins at each end, as every stretch on the sheet is, so the count
+                // and the dates can be checked against each other and against the weigh-ins not used.
+                notes.add((unlogged == run ? "The " + run + " days" : "Most of the " + run + " days")
+                        + " between your weigh-ins on " + Fmt.between(from, to) + " " + days.notCounted(from, to)
+                        + ". That's too many to take as being like the days around them, so they're left out.");
             } else if (run > 0) {
                 notes.add(
                         run == 1
@@ -308,13 +337,6 @@ final class RestingBurnNotes {
             }
         }
         return notes;
-    }
-
-    /** Whether any weigh-in the day reads falls strictly between two dates. */
-    private static boolean weighInsInside(Days days, LocalDate from, LocalDate to) {
-        return days.used().stream()
-                .anyMatch(reading ->
-                        reading.date().isAfter(from) && reading.date().isBefore(to));
     }
 
     /** Why there's no starting figure, and the quickest way to one. */

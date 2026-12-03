@@ -117,7 +117,8 @@ import java.util.TreeMap;
  *   <li><b>With no starting figure</b> there's nothing to weigh a sum against, so the first sum
  *       pinned to within {@value #FIRST_SUM_SHARE} of itself becomes the figure: a week and a half
  *       or so between the first and last weigh-in, with every day logged. Until then there's none:
- *       a first few days' sum can be thousands of kcal out.
+ *       a first few days' sum can be thousands of kcal out. A sum at or below zero never stands,
+ *       however tightly it's pinned: no resting burn is.
  *   <li><b>A sum counts by the days it adds.</b> Each day's sum shares all but a day of its period
  *       with the day before's, so it counts as one part in L (the L ÷ fresh in R). A first weigh-in
  *       after a week brings seven days at once, and a period that hasn't moved since the last sum
@@ -471,8 +472,9 @@ public final class EvidenceBmr implements BmrMethod {
         int fresh = line == null ? 0 : freshDays(line.fit().segments(), before.period());
         if (observed != null && previous == null) {
             // Nothing to weigh it against: the first sum pinned tightly enough stands as the figure.
-            // A looser one waits, since it could be thousands of kcal out.
-            if (observedSd <= Math.abs(observed) * FIRST_SUM_SHARE) {
+            // A looser one waits, since it could be thousands of kcal out, and one at or below zero
+            // never stands: no resting burn is, so the days aren't logged as they were.
+            if (observed > 0 && observedSd <= observed * FIRST_SUM_SHARE) {
                 gain = 1;
                 estimate = observed;
                 variance = square(observedSd);

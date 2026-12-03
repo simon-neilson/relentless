@@ -20,7 +20,10 @@ const PERCENT_KEYS = new Set([
   'trend.weightAlpha',
 ]);
 
-/** A setting's value in plain words: days, a percentage, on or off. */
+/** Settings held in kcal say so: a bare 40 beside "changes in a typical week" is a number of nothing. */
+const KCAL_KEYS = new Set(['bmr.kcalPerKg', 'bmr.startKcal', 'bmr.driftPerWeek', 'backfill.maxDailyBalance']);
+
+/** A setting's value in plain words: days, a percentage, kcal, on or off. */
 export function settingValueText(key: string, value: unknown): string {
   if (value == null) return 'Not set';
   if (typeof value === 'boolean') return value ? 'On' : 'Off';
@@ -29,7 +32,8 @@ export function settingValueText(key: string, value: unknown): string {
     if (PERCENT_KEYS.has(key)) return `${Math.round(value * 100)}%`;
     // Settings held as a percentage already, such as how far a weigh-in swings.
     if (key.endsWith('Pct')) return `${Number.isInteger(value) ? whole(value) : String(value)}%`;
-    return Number.isInteger(value) ? whole(value) : String(value);
+    const text = Number.isInteger(value) ? whole(value) : String(value);
+    return KCAL_KEYS.has(key) ? `${text} kcal` : text;
   }
   return String(value);
 }
