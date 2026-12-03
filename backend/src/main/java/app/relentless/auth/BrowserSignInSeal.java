@@ -26,7 +26,7 @@ import tools.jackson.databind.json.JsonMapper;
  * ticket.
  */
 @Component
-class BrowserSignInSeal {
+final class BrowserSignInSeal {
 
     private static final String CIPHER = "AES/GCM/NoPadding";
     private static final int IV_BYTES = 12;
