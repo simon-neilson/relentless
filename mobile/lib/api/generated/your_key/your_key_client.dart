@@ -5,9 +5,15 @@ import 'dart:convert' as convert;
 import 'package:dio/dio.dart' show Dio, Options, ResponseType, CancelToken;
 
 import 'models/add_key_copy_request.dart' as models show AddKeyCopyRequest;
+import 'models/approve_key_request.dart' as models show ApproveKeyRequest;
+import 'models/key_approval_started.dart' as models show KeyApprovalStarted;
+import 'models/key_approval_view.dart' as models show KeyApprovalView;
 import 'models/key_copy_view.dart' as models show KeyCopyView;
 import 'models/key_status_response.dart' as models show KeyStatusResponse;
 import 'models/recovery_code_response.dart' as models show RecoveryCodeResponse;
+import 'models/start_key_approval_request.dart'
+    as models
+    show StartKeyApprovalRequest;
 
 class YourKeyClient {
   YourKeyClient(this._transport);
@@ -43,6 +49,128 @@ class YourKeyClient {
       cancelToken: cancelToken,
     );
     return models.KeyStatusResponse.fromJson(
+      response.data as Map<String, Object?>,
+    );
+  }
+
+  /// Ask to be approved from a device that's unlocked
+  ///
+  /// For a signed-in device that holds no copy of the key (FR-KEY-05). Gives a six-digit code that lasts 10 minutes. A new request replaces this device's old one.
+  Future<models.KeyApprovalStarted> postMeKeyApprovals({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "http://localhost", "description": "Generated server url"},
+      ],
+      "openapi.security": [
+        {"bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "bearer": {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required models.StartKeyApprovalRequest body,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "POST",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "application/json",
+      headers: {
+        for (final entry
+            in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+      },
+      validateStatus: (status) => status != null && (status == 201),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/me/key/approvals",
+      options: _options,
+      data: convert.jsonEncode(body),
+      cancelToken: cancelToken,
+    );
+    return models.KeyApprovalStarted.fromJson(
+      response.data as Map<String, Object?>,
+    );
+  }
+
+  /// Approve a new device by the code it shows
+  ///
+  /// The request must be unlocked (423 otherwise). 404 when no waiting device shows that code; five wrong codes void every waiting request.
+  Future<void> postMeKeyApprovalsApprove({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "http://localhost", "description": "Generated server url"},
+      ],
+      "openapi.security": [
+        {"bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "bearer": {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required models.ApproveKeyRequest body,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "POST",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "application/json",
+      headers: {
+        for (final entry
+            in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+      },
+      validateStatus: (status) => status != null && (status == 204),
+    );
+    await _transport.request<dynamic>(
+      "/api/v1/me/key/approvals/approve",
+      options: _options,
+      data: convert.jsonEncode(body),
+      cancelToken: cancelToken,
+    );
+  }
+
+  /// Collect this device's request
+  ///
+  /// Only the device that asked can collect it. Once approved, the sealed copy is given once.
+  Future<models.KeyApprovalView> getMeKeyApprovalsById({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "http://localhost", "description": "Generated server url"},
+      ],
+      "openapi.security": [
+        {"bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "bearer": {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String id,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(id))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/me/key/approvals/" + Uri.encodeComponent(id),
+      options: _options,
+      cancelToken: cancelToken,
+    );
+    return models.KeyApprovalView.fromJson(
       response.data as Map<String, Object?>,
     );
   }
