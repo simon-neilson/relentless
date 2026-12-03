@@ -16,6 +16,8 @@ export interface Series {
   points: Point[];
   /** The range before, shifted onto this one's dates, for Compare. */
   previous?: Point[];
+  /** Your normal, as a band behind the line (FR-TRD-13). */
+  normal?: { low: number; high: number };
 }
 
 /**
@@ -89,6 +91,7 @@ export function extentOf(series: Series): [number, number] {
     if (p.trend != null && (!trend || p.value != null)) values.push(p.trend);
   }
   if (values.length === 0) return [0, 1];
+  if (series.normal) values.push(series.normal.low, series.normal.high);
   const low = Math.min(...values);
   const high = Math.max(...values);
   if (low === high) return [low - 1, high + 1];

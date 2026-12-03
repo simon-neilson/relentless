@@ -79,7 +79,12 @@ void main() {
     await tester.skipSplash();
     await tester.tap(find.bySemanticsLabel('Goals, tab 2 of 5'));
     await tester.settle();
-    await tester.tap(find.byKey(const ValueKey('trendsGoal-goal-weight')));
+    // A paused goal is folded under the others (FR-GOAL-15).
+    if (find.byKey(const ValueKey('goalCard-goal-weight')).evaluate().isEmpty) {
+      await tester.tap(find.byKey(const ValueKey('goalCardsFolded')));
+      await tester.settle();
+    }
+    await tester.tap(find.byKey(const ValueKey('goalCard-goal-weight')));
     await tester.settle();
     return backend;
   }
