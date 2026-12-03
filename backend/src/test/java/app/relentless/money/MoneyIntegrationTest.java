@@ -4,8 +4,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import app.relentless.support.Consents;
 import app.relentless.support.IntegrationTest;
+import app.relentless.support.TestApi;
 import app.relentless.support.TestApi.TestUser;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.util.HashMap;
 import java.util.Map;
@@ -120,6 +122,30 @@ class MoneyIntegrationTest extends IntegrationTest {
                         user.accessToken(),
                         record(theirs, tomorrow.minusDays(3), -100, "x", null)))
                 .hasStatus(HttpStatus.NOT_FOUND);
+    }
+
+    @Test
+    void eachCategoryIsComparedWithItsUsualMonth() {
+        TestUser user = Consents.consentedUser(api);
+        turnOn(user);
+        UUID cash = account(user, "Wallet", "cash");
+        UUID spending = category(user, "SPENDING");
+        LocalDate today = LocalDate.now(ZoneId.of(TestApi.TIMEZONE));
+        LocalDate lastMonth = today.withDayOfMonth(1).minusDays(1);
+        api.post(MONEY + "/transactions", user.accessToken(), record(cash, lastMonth, -10_000, "made up", spending));
+        api.post(
+                MONEY + "/transactions",
+                user.accessToken(),
+                record(cash, lastMonth.minusMonths(1), -30_000, "made up", spending));
+        api.post(MONEY + "/transactions", user.accessToken(), record(cash, today, -5_000, "made up", spending));
+
+        JsonNode figure = api.body(api.get(MONEY + "/summary?day=" + today, user.accessToken()))
+                .get("byCategory")
+                .get(0);
+        assertThat(figure.get("categoryId").stringValue()).isEqualTo(spending.toString());
+        assertThat(figure.get("spentCents").longValue()).isEqualTo(5_000);
+        // The median of the two months before: $100 and $300.
+        assertThat(figure.get("usualCents").longValue()).isEqualTo(20_000);
     }
 
     private void turnOn(TestUser user) {

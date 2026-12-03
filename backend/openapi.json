@@ -10903,6 +10903,13 @@
           "spentCents": {
             "format": "int64",
             "type": "integer"
+          },
+          "usualCents": {
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
           }
         },
         "type": "object"

@@ -116,4 +116,11 @@ class MoneyFiguresTest {
         assertThat(MoneyFigures.balance(acct, List.of(), List.of(txn(FROM, -100, food)), TO))
                 .isNull();
     }
+
+    @Test
+    void aUsualMonthIsTheMedian() {
+        assertThat(MoneyFigures.median(List.of(300L, 100L, 200L))).isEqualTo(200);
+        assertThat(MoneyFigures.median(List.of(100L, 300L))).isEqualTo(200);
+        assertThat(MoneyFigures.median(List.of())).isZero();
+    }
 }

@@ -5,6 +5,7 @@ class MoneyCategoryFigure {
     this.categoryId,
     this.name,
     this.spentCents,
+    this.usualCents,
     this.additionalProperties = const {},
   });
 
@@ -16,6 +17,9 @@ class MoneyCategoryFigure {
         name: json.containsKey("name") ? json["name"] as String : null,
         spentCents: json.containsKey("spentCents")
             ? json["spentCents"] as int
+            : null,
+        usualCents: json.containsKey("usualCents")
+            ? json["usualCents"] as int?
             : null,
         additionalProperties: {
           for (final entry in json.entries)
@@ -29,7 +33,14 @@ class MoneyCategoryFigure {
 
   final int? spentCents;
 
-  static const _knownKeys = <String>{"categoryId", "name", "spentCents"};
+  final int? usualCents;
+
+  static const _knownKeys = <String>{
+    "categoryId",
+    "name",
+    "spentCents",
+    "usualCents",
+  };
 
   final Map<String, Object?> additionalProperties;
 
@@ -39,5 +50,6 @@ class MoneyCategoryFigure {
     if (this.categoryId != null) "categoryId": this.categoryId,
     if (this.name != null) "name": this.name,
     if (this.spentCents != null) "spentCents": this.spentCents,
+    if (this.usualCents != null) "usualCents": this.usualCents,
   };
 }
