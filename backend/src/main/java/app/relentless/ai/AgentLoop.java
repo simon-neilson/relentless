@@ -842,8 +842,9 @@ public class AgentLoop {
 
     /**
      * Appends the mid-conversation note. With {@code withLog}, it also lists the log day's entries
-     * so far, so the assistant can tell a new entry from more of one already there (FR-FOOD-10)
-     * without a call to read the day first. With a {@code warning}, it says a prompt to seek care
+     * as they stand, and those removed, so the assistant can tell a new entry from more of one
+     * already there (FR-FOOD-10) without a call to read the day first, and doesn't go by what the
+     * conversation says about entries since changed or removed in the app. With a {@code warning}, it says a prompt to seek care
      * is showing (FR-COACH-09).
      */
     private void appendNow(
@@ -872,7 +873,7 @@ public class AgentLoop {
                                     turn.day(),
                                     turn.day(),
                                     EnumSet.of(EntryKind.FOOD, EntryKind.ACTIVITY),
-                                    false)));
+                                    true)));
         }
         store.append(
                 userId, conversationId, ConversationMessage.Role.SYSTEM, MessageParam.ofSystem(now), null, null, null);
