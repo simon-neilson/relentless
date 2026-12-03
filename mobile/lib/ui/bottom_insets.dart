@@ -118,3 +118,62 @@ class BottomActionBar extends StatelessWidget {
     return Padding(padding: padding.clearSystemBar(context), child: child);
   }
 }
+
+/// Keeps room for the keyboard only while a text field has focus.
+///
+/// Android can leave the keyboard's inset behind after the keyboard has gone,
+/// until the app restarts: every screen then stops where the keyboard's top
+/// was, with nothing below it. The keyboard only opens for a focused text
+/// field, so with none focused this reads the keyboard as gone, and gives
+/// the phone's navigation bar its room back. The app wraps everything in it.
+class KeyboardInsetGuard extends StatefulWidget {
+  const KeyboardInsetGuard({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  State<KeyboardInsetGuard> createState() => _KeyboardInsetGuardState();
+}
+
+class _KeyboardInsetGuardState extends State<KeyboardInsetGuard> {
+  bool _typing = typingNow();
+
+  /// Whether the focused widget is a text field, or inside one.
+  static bool typingNow() {
+    final focused = FocusManager.instance.primaryFocus?.context;
+    if (focused == null || !focused.mounted) return false;
+    return focused.widget is EditableText ||
+        focused.findAncestorWidgetOfExactType<EditableText>() != null;
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    FocusManager.instance.addListener(_focusChanged);
+  }
+
+  @override
+  void dispose() {
+    FocusManager.instance.removeListener(_focusChanged);
+    super.dispose();
+  }
+
+  void _focusChanged() {
+    final typing = typingNow();
+    if (typing != _typing && mounted) setState(() => _typing = typing);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final media = MediaQuery.of(context);
+    if (_typing || media.viewInsets.bottom == 0) return widget.child;
+    return MediaQuery(
+      data: media.copyWith(
+        viewInsets: media.viewInsets.copyWith(bottom: 0),
+        // The keyboard took the navigation bar's share of the padding.
+        padding: media.padding.copyWith(bottom: media.viewPadding.bottom),
+      ),
+      child: widget.child,
+    );
+  }
+}

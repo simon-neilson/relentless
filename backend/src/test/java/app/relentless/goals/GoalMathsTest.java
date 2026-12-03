@@ -90,6 +90,18 @@ class GoalMathsTest {
     }
 
     @Test
+    void aWeeklyExactCountStillCarriesItsPace() {
+        // An exact count, such as 4 sessions a week, is a total, so Today's line says what's left
+        // this week rather than a daily average.
+        var values = new TreeMap<LocalDate, Double>();
+        values.put(MONDAY, 1.0);
+        values.put(MONDAY.plusDays(1), 2.0);
+        Judgement j = GoalMaths.judge(spec(TargetComparator.EQUAL, 4, TargetCadence.WEEKLY, true), days(values), TODAY);
+        assertThat(j.value()).isEqualTo(3.0);
+        assertThat(j.expected()).isNotNull();
+    }
+
+    @Test
     void aWeeklyLimitAheadOfPaceIsBehindAndOverItIsOff() {
         var values = new TreeMap<LocalDate, Double>();
         values.put(MONDAY, 7.0);

@@ -206,6 +206,21 @@ String goalAmount(num? value, String unit) =>
     ? StatsFormat.whole(value)
     : StatsFormat.oneDp(value);
 
+/// A goal's unit for [amount]: a counted unit is singular for exactly one,
+/// "1 session", and every other unit stays as the goal has it.
+String goalUnit(num? amount, String unit) {
+  const singular = {
+    'sessions': 'session',
+    'times': 'time',
+    'days': 'day',
+    'steps': 'step',
+    'workouts': 'workout',
+  };
+  // These units are shown in whole numbers, so one is whatever rounds to 1.
+  final one = amount != null && amount.round() == 1;
+  return one ? singular[unit] ?? unit : unit;
+}
+
 /// The line under a goal's name: its figure for the period, in words.
 String goalFigure(AppLocalizations l10n, GoalProgress goal) {
   final unit = goal.unit ?? '';
