@@ -6,8 +6,11 @@ import app.relentless.context.targets.TargetCadence;
 import app.relentless.context.targets.TargetComparator;
 import app.relentless.goals.GoalWeek;
 import app.relentless.goals.GoalsApi.GoalKind;
+import app.relentless.goals.GoalsApi.GoalMilestone;
+import app.relentless.goals.GoalsApi.GoalMilestones;
 import app.relentless.goals.GoalsApi.GoalProgress;
 import app.relentless.goals.GoalsApi.GoalStatus;
+import app.relentless.goals.GoalsApi.MilestoneState;
 import app.relentless.recap.RecapApi.RecapGoal;
 import app.relentless.recap.RecapApi.RecapGoalFigure;
 import app.relentless.recap.RecapApi.RecapMomentKind;
@@ -28,6 +31,16 @@ class RecapServiceTest {
 
     private static GoalProgress progress(
             String name, TargetCadence cadence, GoalKind kind, double target, double severity) {
+        return progress(name, cadence, kind, target, severity, null);
+    }
+
+    private static GoalProgress progress(
+            String name,
+            TargetCadence cadence,
+            GoalKind kind,
+            double target,
+            double severity,
+            GoalMilestones milestones) {
         LocalDate end = MONDAY.plusDays(6);
         return new GoalProgress(
                 UUID.randomUUID(),
@@ -58,7 +71,7 @@ class RecapServiceTest {
                 0,
                 List.of(),
                 name,
-                null,
+                milestones,
                 false);
     }
 
@@ -130,10 +143,56 @@ class RecapServiceTest {
                 week(progress("Stretch", TargetCadence.DAILY, GoalKind.HABIT, 1, 0), GoalStatus.DONE, 7.0, 10);
         GoalWeek plain =
                 week(progress("Steps", TargetCadence.DAILY, GoalKind.MEASURED, 8000, 0), GoalStatus.DONE, 9000.0, 0);
-        var moments = RecapService.moments(List.of(plain, streak));
+        var moments = RecapService.moments(List.of(plain, streak), MONDAY);
         assertThat(moments).hasSize(1);
         assertThat(moments.getFirst().kind()).isEqualTo(RecapMomentKind.STREAK);
         assertThat(moments.getFirst().count()).isEqualTo(10);
+    }
+
+    private static GoalMilestones plan(LocalDate firstReached) {
+        LocalDate start = MONDAY.minusWeeks(4);
+        return new GoalMilestones(
+                3,
+                1,
+                2,
+                0.3,
+                -0.5,
+                1.2,
+                100.0,
+                start,
+                List.of(
+                        new GoalMilestone(1, 98.0, MONDAY.plusDays(6), MilestoneState.REACHED, firstReached, 2, false),
+                        new GoalMilestone(2, 96.0, MONDAY.plusWeeks(4), MilestoneState.NEXT, null, null, false),
+                        new GoalMilestone(3, 94.0, MONDAY.plusWeeks(8), MilestoneState.AHEAD, null, null, true)));
+    }
+
+    @Test
+    void aMilestoneReachedThisWeekIsAMomentAndTheNextOneIsWhatComesNext() {
+        GoalWeek level = week(
+                progress("Weight", TargetCadence.BY_DATE, GoalKind.MEASURED, 94, 0, plan(MONDAY.plusDays(4))),
+                GoalStatus.ON_TRACK,
+                97.8,
+                0);
+        var moments = RecapService.moments(List.of(level), MONDAY);
+        assertThat(moments).hasSize(1);
+        assertThat(moments.getFirst().kind()).isEqualTo(RecapMomentKind.MILESTONE_REACHED);
+        assertThat(moments.getFirst().count()).isEqualTo(1);
+        assertThat(moments.getFirst().value()).isEqualTo(98.0);
+
+        RecapNext next = RecapService.next(List.of(level));
+        assertThat(next.kind()).isEqualTo(RecapNextKind.NEXT_MILESTONE);
+        assertThat(next.amount()).isEqualTo(96.0);
+        assertThat(next.due()).isEqualTo(MONDAY.plusWeeks(4));
+    }
+
+    @Test
+    void aMilestoneReachedInAnEarlierWeekIsNotThisWeeksMoment() {
+        GoalWeek level = week(
+                progress("Weight", TargetCadence.BY_DATE, GoalKind.MEASURED, 94, 0, plan(MONDAY.minusDays(3))),
+                GoalStatus.ON_TRACK,
+                97.8,
+                0);
+        assertThat(RecapService.moments(List.of(level), MONDAY)).isEmpty();
     }
 
     @Test

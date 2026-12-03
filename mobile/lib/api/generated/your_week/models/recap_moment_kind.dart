@@ -2,6 +2,7 @@
 
 enum RecapMomentKind {
   goalReached("GOAL_REACHED"),
+  milestoneReached("MILESTONE_REACHED"),
   newLow("NEW_LOW"),
   newHigh("NEW_HIGH"),
   bestWeek("BEST_WEEK"),

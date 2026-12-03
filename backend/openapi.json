@@ -11659,6 +11659,7 @@
           "kind": {
             "enum": [
               "GOAL_REACHED",
+              "MILESTONE_REACHED",
               "NEW_LOW",
               "NEW_HIGH",
               "BEST_WEEK",
@@ -11725,6 +11726,7 @@
               "TICKS",
               "BACK_TO_LINE",
               "KEEP_MOVING",
+              "NEXT_MILESTONE",
               "KEEP_GOING",
               "SET_GOALS",
               "NOTHING_JUDGED"

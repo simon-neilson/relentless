@@ -117,6 +117,8 @@ public final class RecapApi {
     /** Something worth a moment (FR-COACH-11), biggest first. */
     public enum RecapMomentKind {
         GOAL_REACHED,
+        /** A milestone on the way to a goal (FR-GOAL-19): {@code count} is its number, {@code value} its figure. */
+        MILESTONE_REACHED,
         NEW_LOW,
         NEW_HIGH,
         BEST_WEEK,
@@ -127,7 +129,7 @@ public final class RecapApi {
      * A moment.
      *
      * @param value the figure it's about, in {@code unit}: the new low, the best week's figure
-     * @param count a streak's length, in the goal's own periods
+     * @param count a streak's length, in the goal's own periods; a milestone's number
      * @param cadence the goal's, so a streak says days or weeks
      */
     public record RecapMoment(
@@ -214,6 +216,8 @@ public final class RecapApi {
         BACK_TO_LINE,
         /** An ongoing level that isn't moving toward its target. */
         KEEP_MOVING,
+        /** Every goal judged went well, and one has a milestone next: {@code amount} by {@code due} (FR-GOAL-20). */
+        NEXT_MILESTONE,
         /** Every goal judged went well. */
         KEEP_GOING,
         /** No goals: offer to set them. */
@@ -226,7 +230,7 @@ public final class RecapApi {
      * The Next week line.
      *
      * @param amount in {@code unit}, always positive; null where the kind has none
-     * @param due a goal by a date's due date
+     * @param due a goal by a date's due date, or the next milestone's
      */
     public record RecapNext(
             RecapNextKind kind,

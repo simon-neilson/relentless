@@ -5,6 +5,8 @@ import app.relentless.common.web.Problems;
 import app.relentless.context.targets.TargetCadence;
 import app.relentless.goals.GoalWeek;
 import app.relentless.goals.GoalsApi.GoalKind;
+import app.relentless.goals.GoalsApi.GoalMilestone;
+import app.relentless.goals.GoalsApi.GoalMilestones;
 import app.relentless.goals.GoalsApi.GoalProgress;
 import app.relentless.goals.GoalsApi.GoalStatus;
 import app.relentless.goals.GoalsService;
@@ -203,7 +205,7 @@ public class RecapService {
                 cards,
                 more,
                 data.size(),
-                moments(weeks),
+                moments(weeks, start),
                 sessions,
                 figures,
                 food,
@@ -259,16 +261,28 @@ public class RecapService {
     }
 
     /**
-     * The week's moments, biggest first: goals reached, new lows and highs, best weeks, then
-     * streaks reaching 3, 5, 10 or a multiple of 10.
+     * The week's moments, biggest first: goals reached, milestones reached (FR-GOAL-19), new lows
+     * and highs, best weeks, then streaks reaching 3, 5, 10 or a multiple of 10.
      */
-    // INTEGRATION(milestones): add a milestone reached (FR-GOAL-19) once milestones are built (M17).
-    static List<RecapMoment> moments(List<GoalWeek> weeks) {
+    static List<RecapMoment> moments(List<GoalWeek> weeks, LocalDate weekStart) {
+        LocalDate weekEnd = weekStart.plusDays(6);
         List<RecapMoment> found = new ArrayList<>();
         for (GoalWeek w : weeks) {
             GoalProgress g = w.progress();
             if (w.reached()) {
                 found.add(moment(RecapMomentKind.GOAL_REACHED, g, w.weekFigure(), null));
+            }
+        }
+        for (GoalWeek w : weeks) {
+            GoalProgress g = w.progress();
+            if (g.milestones() == null) {
+                continue;
+            }
+            for (GoalMilestone m : g.milestones().items()) {
+                LocalDate on = m.reachedOn();
+                if (!m.last() && on != null && !on.isBefore(weekStart) && !on.isAfter(weekEnd)) {
+                    found.add(moment(RecapMomentKind.MILESTONE_REACHED, g, m.value(), m.number()));
+                }
             }
         }
         for (GoalWeek w : weeks) {
@@ -296,8 +310,10 @@ public class RecapService {
         return new RecapMoment(kind, g.id(), g.name(), value, g.unit(), count, g.cadence());
     }
 
-    /** What next week needs: the goal furthest behind, else keep going (FR-COACH-11). */
-    // INTEGRATION(milestones): name the next milestone and its date when every goal is on track (FR-GOAL-20).
+    /**
+     * What next week needs: the goal furthest behind, else the next milestone and its date
+     * (FR-GOAL-20), else keep going (FR-COACH-11).
+     */
     static RecapNext next(List<GoalWeek> weeks) {
         List<GoalWeek> active = weeks.stream()
                 .filter(w -> w.progress().status() != GoalStatus.PAUSED)
@@ -312,8 +328,29 @@ public class RecapService {
                 .orElse(null);
         if (worst == null) {
             boolean any = active.stream().anyMatch(GoalWeek::judged);
-            return new RecapNext(
-                    any ? RecapNextKind.KEEP_GOING : RecapNextKind.NOTHING_JUDGED, null, null, null, null, null, null);
+            if (!any) {
+                return new RecapNext(RecapNextKind.NOTHING_JUDGED, null, null, null, null, null, null);
+            }
+            for (GoalWeek w : active) {
+                GoalProgress g = w.progress();
+                GoalMilestones ms = g.milestones();
+                if (ms == null || ms.next() == null) {
+                    continue;
+                }
+                for (GoalMilestone m : ms.items()) {
+                    if (m.number() == ms.next() && !m.last()) {
+                        return new RecapNext(
+                                RecapNextKind.NEXT_MILESTONE,
+                                g.id(),
+                                g.name(),
+                                m.value(),
+                                g.unit(),
+                                g.comparator(),
+                                m.due());
+                    }
+                }
+            }
+            return new RecapNext(RecapNextKind.KEEP_GOING, null, null, null, null, null, null);
         }
         GoalProgress g = worst.progress();
         double target = g.target().doubleValue();

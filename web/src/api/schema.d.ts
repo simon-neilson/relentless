@@ -7547,7 +7547,7 @@ export interface components {
             /** Format: uuid */
             goalId?: string;
             /** @enum {string} */
-            kind?: "GOAL_REACHED" | "NEW_LOW" | "NEW_HIGH" | "BEST_WEEK" | "STREAK";
+            kind?: "GOAL_REACHED" | "MILESTONE_REACHED" | "NEW_LOW" | "NEW_HIGH" | "BEST_WEEK" | "STREAK";
             name?: string;
             unit?: string;
             /** Format: double */
@@ -7563,7 +7563,7 @@ export interface components {
             /** Format: uuid */
             goalId?: string | null;
             /** @enum {string} */
-            kind?: "WEEK_TARGET" | "EACH_DAY" | "TICKS" | "BACK_TO_LINE" | "KEEP_MOVING" | "KEEP_GOING" | "SET_GOALS" | "NOTHING_JUDGED";
+            kind?: "WEEK_TARGET" | "EACH_DAY" | "TICKS" | "BACK_TO_LINE" | "KEEP_MOVING" | "NEXT_MILESTONE" | "KEEP_GOING" | "SET_GOALS" | "NOTHING_JUDGED";
             name?: string | null;
             unit?: string | null;
         };

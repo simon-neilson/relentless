@@ -6,6 +6,7 @@ enum RecapNextKind {
   ticks("TICKS"),
   backToLine("BACK_TO_LINE"),
   keepMoving("KEEP_MOVING"),
+  nextMilestone("NEXT_MILESTONE"),
   keepGoing("KEEP_GOING"),
   setGoals("SET_GOALS"),
   nothingJudged("NOTHING_JUDGED");
