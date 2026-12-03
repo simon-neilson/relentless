@@ -98,6 +98,8 @@ class AdminIntegrationTest extends IntegrationTest {
             "aiMonthAud",
             "budgetAud",
             "aiPaused",
+            // Their own AI: the provider's label and call counts, never a key, address or model (FR-OWN-09).
+            "ownAi",
             // Engagement and retention (FR-ADM-08).
             "functions",
             "requests",

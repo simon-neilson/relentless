@@ -6556,5 +6556,12 @@
   "goalAnswered": "Goal updated",
   "@goalAnswered": {"description": "Snack bar after an answer."},
   "goalRetired": "Goal retired",
-  "@goalRetired": {"description": "Snack bar after retiring."}
+  "@goalRetired": {"description": "Snack bar after retiring."},
+  "usageOwnAiTitleIn": "Your own AI, {period}",
+  "@usageOwnAiTitleIn": {"placeholders": {"period": {"type": "String"}}},
+  "usageOwnAiCalls": "{count, plural, =1{1 call} other{{count} calls}}",
+  "@usageOwnAiCalls": {"placeholders": {"count": {"type": "int"}}},
+  "usageOwnAiTokens": "{input} tokens in, {output} out",
+  "@usageOwnAiTokens": {"placeholders": {"input": {"type": "String"}, "output": {"type": "String"}}},
+  "usageOwnAiNote": "These ran on your own account with your provider, so they cost Relentless nothing and don't count toward your budget. Your provider bills you for them."
 }
