@@ -26,11 +26,15 @@ public class UserKeys {
 
     private final DataKeyCopyRepository copies;
     private final DataKeys dataKeys;
+    private final SealedValues values;
+    private final SealingBackfill sealing;
     private final SecureRandom random = new SecureRandom();
 
-    UserKeys(DataKeyCopyRepository copies, DataKeys dataKeys) {
+    UserKeys(DataKeyCopyRepository copies, DataKeys dataKeys, SealedValues values, SealingBackfill sealing) {
         this.copies = copies;
         this.dataKeys = dataKeys;
+        this.values = values;
+        this.sealing = sealing;
     }
 
     /** One copy, as Settings lists it. */
@@ -155,6 +159,12 @@ public class UserKeys {
         if (!recovery || !held) {
             throw new IllegalStateException("Add a recovery code and a device or passkey before going Private");
         }
+        if (!values.sealing()) {
+            // Private means nothing is readable without the person's key, so every value must be encrypted.
+            throw new IllegalStateException("Private needs every value encrypted, and that is switched off");
+        }
+        // Encrypted while the KMS copy can still open the key, then the copy goes (FR-KEY-02).
+        sealing.sealAll(userId);
         all.stream().filter(c -> c.getKind() == KeyCopyKind.KMS).forEach(copies::delete);
         copies.flush();
         dataKeys.forget(userId);

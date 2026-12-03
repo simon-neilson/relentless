@@ -5,15 +5,19 @@ import com.github.benmanes.caffeine.cache.Cache;
 import com.github.benmanes.caffeine.cache.Caffeine;
 import java.nio.charset.StandardCharsets;
 import java.security.SecureRandom;
+import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Arrays;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import javax.crypto.SecretKey;
 import javax.crypto.spec.SecretKeySpec;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionDefinition;
@@ -47,14 +51,23 @@ class DataKeys {
     private final Clock clock;
     private final SecureRandom random = new SecureRandom();
 
+    /**
+     * Reads and the first insert go through plain JDBC on the transaction's own connection, not
+     * JPA: a sealed value asks for its key while Hibernate is flushing (FR-KEY-01), and a JPA query
+     * then would start another flush of the same changes.
+     */
+    private final JdbcTemplate jdbc;
+
     DataKeys(
             DataKeyCopyRepository copies,
             ObjectProvider<KeyWrapper> wrapper,
             EncryptionProperties properties,
             RowLevelSecurity rowLevelSecurity,
             PlatformTransactionManager transactions,
-            Clock clock) {
+            Clock clock,
+            JdbcTemplate jdbc) {
         this.copies = copies;
+        this.jdbc = jdbc;
         this.wrapper = wrapper;
         this.rowLevelSecurity = rowLevelSecurity;
         this.clock = clock;
@@ -78,18 +91,23 @@ class DataKeys {
         if (already != null) {
             return already;
         }
-        Optional<DataKeyCopy> kms = copies.findByUserIdAndKind(userId, KeyCopyKind.KMS);
+        Optional<CopyRow> kms = kmsRow(userId);
         if (kms.isPresent()) {
-            return unwrapKms(userId, kms.get());
+            return unwrapKms(userId, kms.get().wrappedKey());
         }
         KeyUnlock.Presented presented = KeyUnlock.presented();
         if (presented != null) {
-            Optional<DataKeyCopy> copy = copies.findByIdAndUserId(presented.copyId(), userId);
+            Optional<CopyRow> copy = first(jdbc.query(
+                    "select id, kind, wrapped_key, session_id from app.data_key_copy where id = ? and user_id = ?",
+                    DataKeys::copyRow,
+                    presented.copyId(),
+                    userId));
             if (copy.isPresent()) {
                 return unlockWith(userId, copy.get(), presented);
             }
         }
-        if (copies.existsByUserId(userId)) {
+        if (Boolean.TRUE.equals(jdbc.queryForObject(
+                "select exists (select 1 from app.data_key_copy where user_id = ?)", Boolean.class, userId))) {
             throw new KeyLockedException();
         }
         return makeFirst(userId);
@@ -114,8 +132,7 @@ class DataKeys {
         unwrapped.invalidate(userId);
     }
 
-    private SecretKey unwrapKms(UUID userId, DataKeyCopy copy) {
-        byte[] wrapped = copy.getWrappedKey();
+    private SecretKey unwrapKms(UUID userId, byte[] wrapped) {
         Unwrapped cached = unwrapped.getIfPresent(userId);
         if (cached != null && Arrays.equals(cached.wrappedKey(), wrapped)) {
             return cached.key();
@@ -125,17 +142,17 @@ class DataKeys {
         return key;
     }
 
-    private SecretKey unlockWith(UUID userId, DataKeyCopy copy, KeyUnlock.Presented presented) {
-        if (copy.getKind() == KeyCopyKind.KMS
-                || (copy.getKind() == KeyCopyKind.DEVICE
-                        && !java.util.Objects.equals(copy.getSessionId(), presented.sessionId()))) {
+    private SecretKey unlockWith(UUID userId, CopyRow copy, KeyUnlock.Presented presented) {
+        if (copy.kind() == KeyCopyKind.KMS
+                || (copy.kind() == KeyCopyKind.DEVICE
+                        && !java.util.Objects.equals(copy.sessionId(), presented.sessionId()))) {
             throw new KeyLockedException();
         }
-        byte[] raw = CopySecrets.unwrap(copy.getWrappedKey(), presented.secret(), userId, copy.getId());
+        byte[] raw = CopySecrets.unwrap(copy.wrappedKey(), presented.secret(), userId, copy.id());
         SecretKey key = new SecretKeySpec(raw, "AES");
         Arrays.fill(raw, (byte) 0);
         KeyUnlock.remember(userId, key);
-        markUsed(userId, copy.getId());
+        markUsed(userId, copy.id());
         return key;
     }
 
@@ -152,19 +169,45 @@ class DataKeys {
         KeyWrapper keyWrapper = wrapper.getObject();
         byte[] fresh = new byte[KEY_BYTES];
         random.nextBytes(fresh);
-        copies.insertFirstIfMissing(
-                UUID.randomUUID(), userId, keyWrapper.wrap(fresh, context(userId)), keyWrapper.id());
+        jdbc.update("""
+                        insert into app.data_key_copy (id, user_id, kind, wrapped_key, wrapped_by)
+                        select ?, ?, 'KMS', ?, ?
+                        where not exists (select 1 from app.data_key_copy where user_id = ?)
+                        on conflict do nothing
+                        """, UUID.randomUUID(), userId, keyWrapper.wrap(fresh, context(userId)), keyWrapper.id(), userId);
         Arrays.fill(fresh, (byte) 0);
         // Ours, or the one another request stored a moment earlier.
-        DataKeyCopy stored = copies.findByUserIdAndKind(userId, KeyCopyKind.KMS)
-                .orElseThrow(() -> new IllegalStateException("No data key could be stored for the user"));
-        return unwrapKms(userId, stored);
+        CopyRow stored =
+                kmsRow(userId).orElseThrow(() -> new IllegalStateException("No data key could be stored for the user"));
+        return unwrapKms(userId, stored.wrappedKey());
+    }
+
+    private Optional<CopyRow> kmsRow(UUID userId) {
+        return first(jdbc.query(
+                "select id, kind, wrapped_key, session_id from app.data_key_copy where user_id = ? and kind = 'KMS'",
+                DataKeys::copyRow,
+                userId));
+    }
+
+    private static CopyRow copyRow(ResultSet rs, int row) throws SQLException {
+        return new CopyRow(
+                rs.getObject(1, UUID.class),
+                KeyCopyKind.valueOf(rs.getString(2)),
+                rs.getBytes(3),
+                rs.getObject(4, UUID.class));
+    }
+
+    private static Optional<CopyRow> first(List<CopyRow> rows) {
+        return rows.stream().findFirst();
     }
 
     /** Bound into a KMS copy, so it only unwraps for this user. */
     private static byte[] context(UUID userId) {
         return userId.toString().getBytes(StandardCharsets.UTF_8);
     }
+
+    /** A stored copy, as much of it as unlocking needs. */
+    private record CopyRow(UUID id, KeyCopyKind kind, byte[] wrappedKey, UUID sessionId) {}
 
     /** An unwrapped key, with the wrapped form it came from so a replaced key is never served. */
     private record Unwrapped(byte[] wrappedKey, SecretKey key) {}

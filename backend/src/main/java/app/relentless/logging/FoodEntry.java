@@ -1,5 +1,6 @@
 package app.relentless.logging;
 
+import app.relentless.common.crypto.Sealed;
 import app.relentless.common.persistence.AbstractEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -12,8 +13,6 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
-import org.hibernate.annotations.JdbcTypeCode;
-import org.hibernate.type.SqlTypes;
 
 /** A food or drink item eaten on a day (FR-FOOD-01 to FR-FOOD-07). */
 @Entity
@@ -54,6 +53,17 @@ class FoodEntry extends AbstractEntity {
             alcoholStd = Numbers.scale(alcoholStd, 2);
             confidence = Numbers.scale(confidence, 2);
             assumptions = assumptions == null ? List.of() : List.copyOf(assumptions);
+            Checks.text("description", description, 1, EntriesApi.MAX_DESCRIPTION);
+            Checks.text("unit", unit, 0, 30);
+            Checks.atLeast("kcal", Checks.required("kcal", kcal), 0);
+            Checks.above("quantity", quantity, 0);
+            Checks.atLeast("protein", proteinG, 0);
+            Checks.atLeast("carbs", carbsG, 0);
+            Checks.atLeast("fat", fatG, 0);
+            Checks.atLeast("sugar", sugarG, 0);
+            Checks.atLeast("fibre", fibreG, 0);
+            Checks.atLeast("alcohol", alcoholStd, 0);
+            Checks.between("confidence", Checks.required("confidence", confidence), 0, 1);
         }
     }
 
@@ -69,31 +79,46 @@ class FoodEntry extends AbstractEntity {
     @Column(nullable = false)
     private MealSlot mealSlot;
 
+    // What and how much are health values, encrypted with the person's key (FR-KEY-01). The
+    // database can't check them any more, so State does.
+
+    @Sealed("food_entry.description")
     @Column(nullable = false)
     private String description;
 
+    @Sealed("food_entry.quantity")
     private BigDecimal quantity;
+
+    @Sealed("food_entry.unit")
     private String unit;
 
+    @Sealed("food_entry.kcal")
     @Column(nullable = false)
     private BigDecimal kcal;
 
+    @Sealed("food_entry.protein_g")
     @Column(name = "protein_g")
     private BigDecimal proteinG;
 
+    @Sealed("food_entry.carbs_g")
     @Column(name = "carbs_g")
     private BigDecimal carbsG;
 
+    @Sealed("food_entry.fat_g")
     @Column(name = "fat_g")
     private BigDecimal fatG;
 
+    @Sealed("food_entry.sugar_g")
     @Column(name = "sugar_g")
     private BigDecimal sugarG;
 
+    @Sealed("food_entry.fibre_g")
     @Column(name = "fibre_g")
     private BigDecimal fibreG;
 
+    @Sealed("food_entry.alcohol_std")
     private BigDecimal alcoholStd;
+
     private UUID foodItemId;
 
     @Enumerated(EnumType.STRING)
@@ -104,11 +129,12 @@ class FoodEntry extends AbstractEntity {
     @Column(nullable = false)
     private Provenance provenance;
 
+    @Sealed("food_entry.confidence")
     @Column(nullable = false)
     private BigDecimal confidence;
 
-    @JdbcTypeCode(SqlTypes.ARRAY)
-    @Column(nullable = false, columnDefinition = "text[]")
+    @Sealed("food_entry.assumptions")
+    @Column(nullable = false)
     private List<String> assumptions;
 
     private UUID conversationId;

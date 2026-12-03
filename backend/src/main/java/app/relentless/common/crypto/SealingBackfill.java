@@ -1,0 +1,171 @@
+package app.relentless.common.crypto;
+
+import app.relentless.common.db.RowLevelSecurity;
+import jakarta.annotation.PreDestroy;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.EntityManagerFactory;
+import jakarta.persistence.PersistenceContext;
+import jakarta.persistence.metamodel.EntityType;
+import java.lang.reflect.Field;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.regex.Pattern;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Component;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
+
+/**
+ * Encrypts the health values still stored as plain text (SPEC FR-KEY-01, FR-KEY-14).
+ *
+ * <p>Columns move to {@code bytea} holding their values marked as not yet encrypted ({@link
+ * SealedValues}). Once the operator's switch is on, this encrypts a person's values the first time
+ * they use the app after a restart, in the background, and all of them at once before they go
+ * Private. It works in Java, a batch at a time, so the database never sees a key.
+ */
+@Component
+public class SealingBackfill {
+
+    private static final Logger log = LoggerFactory.getLogger(SealingBackfill.class);
+    private static final int BATCH = 200;
+    private static final Pattern NAME = Pattern.compile("[a-z][a-z0-9_]*");
+
+    /** A sealed column, from its {@link Sealed} name. */
+    public record SealedColumn(String table, String column) {
+
+        static SealedColumn of(String name) {
+            String[] parts = name.split("\\.");
+            if (parts.length != 2
+                    || !NAME.matcher(parts[0]).matches()
+                    || !NAME.matcher(parts[1]).matches()) {
+                throw new IllegalArgumentException("A sealed column is named table.column: " + name);
+            }
+            return new SealedColumn(parts[0], parts[1]);
+        }
+
+        public String name() {
+            return table + "." + column;
+        }
+    }
+
+    @PersistenceContext
+    private EntityManager entityManager;
+
+    private final SealedValues values;
+    private final RowLevelSecurity rowLevelSecurity;
+    private final TransactionTemplate transactions;
+    private final List<SealedColumn> columns;
+    private final Set<UUID> sealed = ConcurrentHashMap.newKeySet();
+    private final ExecutorService background = Executors.newSingleThreadExecutor(
+            Thread.ofVirtual().name("sealing-backfill").factory());
+
+    SealingBackfill(
+            SealedValues values,
+            RowLevelSecurity rowLevelSecurity,
+            PlatformTransactionManager transactionManager,
+            EntityManagerFactory factory) {
+        this.values = values;
+        this.rowLevelSecurity = rowLevelSecurity;
+        this.transactions = new TransactionTemplate(transactionManager);
+        this.columns = columns(factory);
+    }
+
+    @PreDestroy
+    void stop() {
+        background.shutdownNow();
+    }
+
+    /** Every column an entity marks {@link Sealed}, in name order. */
+    public List<SealedColumn> columns() {
+        return columns;
+    }
+
+    /**
+     * Starts encrypting a person's waiting values in the background, once per person while the
+     * server runs. Does nothing while the switch is off.
+     */
+    public void sealSoon(UUID userId) {
+        if (!values.sealing() || !sealed.add(userId)) {
+            return;
+        }
+        background.execute(() -> {
+            try {
+                for (SealedColumn column : columns) {
+                    int done;
+                    do {
+                        done = transactions.execute(tx -> {
+                            rowLevelSecurity.bindUser(userId);
+                            return sealBatch(userId, column);
+                        });
+                    } while (done == BATCH);
+                }
+            } catch (RuntimeException e) {
+                // Tried again the next time they use the app. Never logs a value.
+                sealed.remove(userId);
+                log.warn(
+                        "Couldn't encrypt the waiting values of user {}: {}",
+                        userId,
+                        e.getClass().getSimpleName());
+            }
+        });
+    }
+
+    /** Encrypts every waiting value of the user the transaction is bound to, before going Private. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void sealAll(UUID userId) {
+        for (SealedColumn column : columns) {
+            while (sealBatch(userId, column) == BATCH) {
+                // Next batch.
+            }
+        }
+        sealed.add(userId);
+    }
+
+    private int sealBatch(UUID userId, SealedColumn column) {
+        @SuppressWarnings("unchecked")
+        List<Object[]> rows = entityManager
+                .createNativeQuery("select id, " + column.column() + " from {h-schema}" + column.table()
+                        + " where user_id = :user and substring(" + column.column()
+                        + " from 1 for 1) = decode('00', 'hex') limit " + BATCH)
+                .setParameter("user", userId)
+                .getResultList();
+        for (Object[] row : rows) {
+            String plain = values.open(userId, column.name(), (byte[]) row[1]);
+            entityManager
+                    .createNativeQuery("update {h-schema}" + column.table() + " set " + column.column()
+                            + " = :sealed where id = :id and user_id = :user")
+                    .setParameter("sealed", values.sealNow(userId, column.name(), plain))
+                    .setParameter("id", row[0])
+                    .setParameter("user", userId)
+                    .executeUpdate();
+        }
+        return rows.size();
+    }
+
+    private static List<SealedColumn> columns(EntityManagerFactory factory) {
+        List<SealedColumn> found = new ArrayList<>();
+        for (EntityType<?> entity : factory.getMetamodel().getEntities()) {
+            for (Class<?> type = entity.getJavaType();
+                    type != null && type != Object.class;
+                    type = type.getSuperclass()) {
+                for (Field field : type.getDeclaredFields()) {
+                    Sealed mark = field.getAnnotation(Sealed.class);
+                    if (mark != null) {
+                        found.add(SealedColumn.of(mark.value()));
+                    }
+                }
+            }
+        }
+        found.sort(Comparator.comparing(SealedColumn::name));
+        return List.copyOf(found);
+    }
+}
