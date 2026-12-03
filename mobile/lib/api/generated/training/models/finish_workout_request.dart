@@ -3,6 +3,7 @@
 class FinishWorkoutRequest {
   const FinishWorkoutRequest({
     this.endedAt,
+    this.totals,
     this.additionalProperties = const {},
   });
 
@@ -10,6 +11,13 @@ class FinishWorkoutRequest {
       FinishWorkoutRequest(
         endedAt: json.containsKey("endedAt")
             ? DateTime.parse(json["endedAt"] as String).toUtc()
+            : null,
+        totals: json.containsKey("totals")
+            ? json["totals"] == null
+                  ? null
+                  : (json["totals"] as Map<String, Object?>).map(
+                      (key, item) => MapEntry(key, item as num),
+                    )
             : null,
         additionalProperties: {
           for (final entry in json.entries)
@@ -19,7 +27,9 @@ class FinishWorkoutRequest {
 
   final DateTime? endedAt;
 
-  static const _knownKeys = <String>{"endedAt"};
+  final Map<String, num>? totals;
+
+  static const _knownKeys = <String>{"endedAt", "totals"};
 
   final Map<String, Object?> additionalProperties;
 
@@ -28,5 +38,7 @@ class FinishWorkoutRequest {
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     if (this.endedAt != null)
       "endedAt": this.endedAt?.toUtc().toIso8601String(),
+    if (this.totals != null)
+      "totals": this.totals?.map((key, item) => MapEntry(key, item)),
   };
 }

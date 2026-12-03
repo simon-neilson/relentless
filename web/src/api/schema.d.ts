@@ -7338,6 +7338,9 @@ export interface components {
         FinishWorkoutRequest: {
             /** Format: date-time */
             endedAt?: string;
+            totals?: {
+                [key: string]: number;
+            } | null;
         };
         FoodFields: {
             alcoholStd?: number | null;

@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:relentless/core/clock.dart';
+import 'package:relentless/features/money/money_check_in.dart';
 import 'package:relentless/features/money/money_screen.dart';
 import 'package:relentless/features/setup/setup_kinds_screen.dart';
 
@@ -31,6 +32,22 @@ void main() {
         'setRecords': <Object?>[],
         'archived': false,
         'metrics': <Object?>[],
+        'totals': [
+          {
+            'key': 'records_reviewed',
+            'name': 'Records reviewed',
+            'unit': 'records',
+            'from': 'RECORDED',
+            'report': 'SUM',
+          },
+          {
+            'key': 'records_categorised',
+            'name': 'Records categorised',
+            'unit': 'records',
+            'from': 'RECORDED',
+            'report': 'SUM',
+          },
+        ],
       },
     ],
   };
@@ -133,5 +150,95 @@ void main() {
     expect(find.text('4 records to review this month'), findsOneWidget);
     await tester.tapText('Open Money');
     expect(find.byType(MoneyScreen), findsOneWidget);
+  });
+
+  testWidgets('a check-in steps through the records to review, and records '
+      'what it reviewed with the session', (tester) async {
+    tester.usePhoneScreen();
+    final backend = moneyBackend(on: true);
+    backend.menu = FakeBackend.arrangedMenu(
+      [
+        {'categoryId': 'cat-finance'},
+      ],
+      {
+        'categories': [moneyCategory],
+      },
+    );
+    const groceries = 'c0ffee00-0000-4000-8000-000000000002';
+    const record = 'c0ffee00-0000-4000-8000-000000000010';
+    final handlers = backend.handlers;
+    handlers['GET /api/v1/money/categories'] = (_) => FakeBackend.json(200, {
+      'categories': [
+        {'id': groceries, 'name': 'Groceries', 'kind': 'SPENDING'},
+      ],
+    });
+    handlers['GET /api/v1/money/transactions'] = (_) => FakeBackend.json(200, {
+      'transactions': [
+        {
+          'id': record,
+          'accountId': 'c0ffee00-0000-4000-8000-000000000001',
+          'occurredOn': '2026-12-14',
+          'amountCents': -2350,
+          'description': 'Corner shop',
+          'categoryId': groceries,
+          'categoryConfirmed': false,
+          'transfer': false,
+        },
+      ],
+    });
+    handlers['PATCH /api/v1/money/transactions/$record'] = (request) =>
+        FakeBackend.json(200, {'id': record, 'categoryConfirmed': true});
+    String? workoutId;
+    handlers['POST /api/v1/workouts'] = (request) {
+      final body = request.body! as Map;
+      workoutId = body['id'] as String;
+      handlers['POST /api/v1/workouts/$workoutId/finish'] = (_) =>
+          FakeBackend.json(200, {
+            'id': workoutId,
+            'name': body['name'],
+            'status': 'FINISHED',
+            'exercises': <Object?>[],
+          });
+      return FakeBackend.json(201, {
+        'id': workoutId,
+        'name': body['name'],
+        'sessionTypeId': body['sessionTypeId'],
+        'status': 'ACTIVE',
+        'startedAt': '2026-12-15T09:00:00Z',
+        'exercises': <Object?>[],
+      });
+    };
+    await tester.pumpApp(backend: backend, overrides: [today]);
+    await tester.skipSplash();
+    await tester.tap(find.bySemanticsLabel(RegExp('^Money, tab')));
+    await tester.settle();
+
+    await tester.tapText('Open Money');
+    await tester.tapText('Start a check-in');
+    expect(find.byType(MoneyCheckIn), findsOneWidget);
+    expect(find.text('Corner shop'), findsOneWidget);
+
+    await tester.tapText('Confirm');
+    expect(
+      backend.sentTo('PATCH /api/v1/money/transactions/$record').single.body,
+      {'categoryId': groceries},
+    );
+    expect(find.text('1 record reviewed, 0 categorised'), findsOneWidget);
+
+    await tester.tap(find.text('Finish').first);
+    await tester.settle();
+    expect(
+      find.text('Finish this check-in? 1 record reviewed.'),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('Finish').last);
+    await tester.settle();
+
+    expect(
+      backend.sentTo('POST /api/v1/workouts/$workoutId/finish').single.body,
+      {
+        'totals': {'records_reviewed': 1, 'records_categorised': 0},
+      },
+    );
   });
 }
