@@ -370,3 +370,31 @@
   font-weight: 600;
   margin: var(--space-4) 0;
 }
+
+/* Share (FR-COACH-12). */
+.panelHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-8);
+}
+
+.panelHead p {
+  margin: 0;
+}
+
+.shareCanvas {
+  display: block;
+  width: min(360px, 100%);
+  aspect-ratio: 4 / 5;
+  height: auto;
+  border-radius: var(--radius-tile);
+  margin: 0 auto var(--space-12);
+}
+
+.shareToggle {
+  display: flex;
+  gap: var(--space-10);
+  align-items: flex-start;
+  margin-bottom: var(--space-12);
+}

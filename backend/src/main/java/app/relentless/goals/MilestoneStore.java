@@ -1,5 +1,7 @@
 package app.relentless.goals;
 
+import app.relentless.common.crypto.SealedValues;
+import app.relentless.common.crypto.ValueChecks;
 import java.math.BigDecimal;
 import java.sql.Date;
 import java.util.ArrayList;
@@ -13,15 +15,20 @@ import org.springframework.stereotype.Component;
 
 /**
  * Goals' plans and milestones as saved (FR-GOAL-18). Callers bind the user for row-level security
- * first, inside a transaction.
+ * first, inside a transaction. The figures are sealed with the person's key (FR-KEY-01).
  */
 @Component
 class MilestoneStore {
 
-    private final JdbcTemplate jdbc;
+    static final String START_VALUE = "goal_plan.start_value";
+    static final String VALUE = "goal_milestone.value";
 
-    MilestoneStore(JdbcTemplate jdbc) {
+    private final JdbcTemplate jdbc;
+    private final SealedValues sealed;
+
+    MilestoneStore(JdbcTemplate jdbc, SealedValues sealed) {
         this.jdbc = jdbc;
+        this.sealed = sealed;
     }
 
     /**
@@ -39,7 +46,8 @@ class MilestoneStore {
                     starts.put(
                             rs.getObject(1, UUID.class),
                             new Milestones.Point(
-                                    rs.getBigDecimal(2).doubleValue(),
+                                    sealed.decimal(userId, START_VALUE, rs.getBytes(2))
+                                            .doubleValue(),
                                     rs.getDate(3).toLocalDate()));
                 },
                 userId);
@@ -52,7 +60,8 @@ class MilestoneStore {
                 rs -> {
                     found.computeIfAbsent(rs.getObject(1, UUID.class), k -> new ArrayList<>())
                             .add(new Milestones.Saved(
-                                    rs.getBigDecimal(2).doubleValue(),
+                                    sealed.decimal(userId, VALUE, rs.getBytes(2))
+                                            .doubleValue(),
                                     rs.getDate(3).toLocalDate(),
                                     rs.getDate(4).toLocalDate()));
                 },
@@ -73,7 +82,7 @@ class MilestoneStore {
                 insert into goal_plan (target_id, user_id, start_value, start_on) values (?, ?, ?, ?)
                 on conflict (target_id) do update
                 set start_value = excluded.start_value, start_on = excluded.start_on, updated_at = now()
-                """, goalId, userId, BigDecimal.valueOf(start.value()), Date.valueOf(start.due()));
+                """, goalId, userId, figure(userId, START_VALUE, start.value()), Date.valueOf(start.due()));
         jdbc.update("delete from goal_milestone where user_id = ? and target_id = ?", userId, goalId);
         int position = 1;
         for (Milestones.Saved m : milestones) {
@@ -86,10 +95,16 @@ class MilestoneStore {
                     userId,
                     goalId,
                     position++,
-                    BigDecimal.valueOf(m.value()),
+                    figure(userId, VALUE, m.value()),
                     Date.valueOf(m.due()),
                     Date.valueOf(m.plannedOn()));
         }
+    }
+
+    /** A figure as its sealed column stores it, at the scale its numeric column had. */
+    private byte[] figure(UUID userId, String field, double value) {
+        return sealed.seal(
+                userId, field, ValueChecks.scaled(BigDecimal.valueOf(value), 4).toPlainString());
     }
 
     /** Removes a goal's plan and milestones. */

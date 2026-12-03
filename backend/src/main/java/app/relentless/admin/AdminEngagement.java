@@ -99,7 +99,8 @@ class AdminEngagement {
             boolean isCaller,
             LocalDate joinedOn,
             @Nullable BigDecimal budgetSetting,
-            BigDecimal aiMonthAud) {
+            BigDecimal aiMonthAud,
+            @Nullable String ownAiProvider) {
 
         String key() {
             return isCaller ? "you" : "member-" + memberNo;
@@ -305,7 +306,8 @@ class AdminEngagement {
                     List.copyOf(clients),
                     money(person.aiMonthAud()),
                     money(budget),
-                    person.aiMonthAud().compareTo(budget) >= 0));
+                    person.aiMonthAud().compareTo(budget) >= 0,
+                    person.ownAiProvider() == null ? null : ai.providerLabel(person.ownAiProvider())));
         }
         return new AdminPeopleResponse(out);
     }
@@ -421,7 +423,12 @@ class AdminEngagement {
         List<Person> people = new ArrayList<>(rows.size());
         for (Object[] r : rows) {
             people.add(new Person(
-                    ((Number) r[0]).longValue(), (Boolean) r[1], toDate(r[2]), (BigDecimal) r[3], (BigDecimal) r[4]));
+                    ((Number) r[0]).longValue(),
+                    (Boolean) r[1],
+                    toDate(r[2]),
+                    (BigDecimal) r[3],
+                    (BigDecimal) r[4],
+                    (String) r[5]));
         }
         people.sort(Comparator.comparingLong(Person::memberNo));
         return people;

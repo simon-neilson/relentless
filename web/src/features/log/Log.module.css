@@ -471,3 +471,9 @@
   height: 28px;
   color: var(--color-accent-light);
 }
+
+.waiting {
+  margin: 0;
+  font-size: var(--type-caption-size);
+  color: var(--color-text-muted);
+}

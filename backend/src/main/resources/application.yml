@@ -154,9 +154,10 @@ relentless:
     name: ${OPERATOR_NAME:}
     privacy-email: ${PRIVACY_CONTACT_EMAIL:}
 
-  # A person's own AI (SPEC §4.24). Off until the screens are built (FR-OWN-11).
+  # A person's own AI (SPEC §4.24). On: nothing changes for a person until they connect one and
+  # agree to the consent naming the provider (FR-OWN-08). OWN_AI_ENABLED=false turns it off.
   own-ai:
-    enabled: false
+    enabled: ${OWN_AI_ENABLED:true}
     # The longest a provider's answer may be (FR-OWN-07).
     max-response: 4MB
     # How long each request of the ability check may take (FR-OWN-03).

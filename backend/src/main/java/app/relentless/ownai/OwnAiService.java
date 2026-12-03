@@ -100,6 +100,11 @@ public class OwnAiService {
             OwnAiException.@Nullable Reason lastFailure,
             @Nullable Instant lastFailureAt) {}
 
+    /** A provider's name for people, such as "OpenAI"; the id when it isn't in the catalogue. */
+    public String providerLabel(String providerId) {
+        return providers.find(providerId).map(ProviderCatalogue.Provider::label).orElse(providerId);
+    }
+
     /**
      * The person's connection's last calls. Runs in the caller's transaction, with the person
      * already bound for row-level security. Empty when none is connected or the feature is off.

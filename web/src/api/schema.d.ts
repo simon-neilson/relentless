@@ -4487,6 +4487,7 @@ export interface components {
             /** Format: date */
             from?: string;
             groups?: components["schemas"]["AdminAiGroup"][];
+            ownAi?: components["schemas"]["AdminOwnAiProvider"][];
             /** Format: int32 */
             people?: number;
             then?: string | null;
@@ -4549,6 +4550,18 @@ export interface components {
             /** Format: date */
             to?: string;
         };
+        AdminOwnAiProvider: {
+            /** Format: int64 */
+            calls?: number;
+            /** Format: int64 */
+            inputTokens?: number;
+            key?: string;
+            label?: string;
+            /** Format: int64 */
+            outputTokens?: number;
+            /** Format: int32 */
+            people?: number;
+        };
         AdminPeopleResponse: {
             people?: components["schemas"]["AdminPerson"][];
         };
@@ -4569,6 +4582,7 @@ export interface components {
             label?: string;
             /** Format: date */
             lastActiveDay?: string | null;
+            ownAi?: string | null;
             /** Format: int32 */
             weeksActive?: number;
         };
@@ -7488,6 +7502,17 @@ export interface components {
             needsAddress?: boolean;
             suggested?: components["schemas"]["OwnAiModels"];
         };
+        OwnAiSpend: {
+            /** Format: int64 */
+            calls?: number;
+            /** Format: int64 */
+            inputTokens?: number;
+            model?: string;
+            /** Format: int64 */
+            outputTokens?: number;
+            provider?: string;
+            providerLabel?: string;
+        };
         OwnAiStatus: {
             connection?: components["schemas"]["OwnAiConnection"];
             /** Format: int32 */
@@ -9074,6 +9099,7 @@ export interface components {
             cache?: components["schemas"]["CacheSaving"][];
             month?: string | null;
             months?: components["schemas"]["UsageMonth"][];
+            ownAi?: components["schemas"]["OwnAiSpend"][];
             tasks?: components["schemas"]["TaskSpend"][];
             totalCostAud?: number;
         };

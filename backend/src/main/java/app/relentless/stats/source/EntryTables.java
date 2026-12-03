@@ -415,7 +415,7 @@ public class EntryTables implements DailyEntries {
     @Transactional(propagation = Propagation.MANDATORY, readOnly = true)
     public List<HourlySteps> hourlySteps(UUID userId, LocalDate from, LocalDate to, ZoneId zone) {
         List<Object[]> hours = rows("""
-                select date, hours::text
+                select date, hours
                 from {h-schema}steps_by_hour
                 where user_id = :user and date between :from and :to
                 order by date
@@ -455,7 +455,8 @@ public class EntryTables implements DailyEntries {
                     bed = 24;
                 }
             }
-            days.add(new HourlySteps(date, hourValues(row[1].toString()), wake, bed));
+            String json = sealed.text(userId, "steps_by_hour.hours", row[1]);
+            days.add(new HourlySteps(date, hourValues(json), wake, bed));
         }
         return days;
     }

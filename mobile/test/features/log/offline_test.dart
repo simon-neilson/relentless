@@ -1,6 +1,9 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:relentless/features/log/composer.dart';
 
 import '../../helpers/app_harness.dart';
 import '../../helpers/fake_backend.dart';
@@ -71,6 +74,59 @@ void main() {
       expect(find.text('2 logs synced'), findsOneWidget);
     },
   );
+
+  testWidgets('a message said while the coach works is taken at once and '
+      'goes next', (tester) async {
+    final log = await openLog(tester);
+    log.onMessage = (text, screen) => [
+      log.logged([log.food(text, kcal: 100)], summary: 'Logged $text'),
+      FakeLogBackend.text('Logged $text.'),
+    ];
+    final reply = Completer<void>();
+    final served = log.backend.handlers[_messages]!;
+    log.backend.slowHandlers[_messages] = (request) async {
+      await reply.future;
+      return served(request);
+    };
+
+    await tester.enterText(find.byType(TextField).last, '1 latte');
+    await tester.pump();
+    await tester.tap(find.byTooltip('Send').last);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+
+    // The coach is still on the latte, and the next one can be sent.
+    await tester.enterText(find.byType(TextField).last, 'a banana');
+    await tester.pump();
+    expect(
+      tester
+          .widget<RoundGradientButton>(
+            find.byWidgetPredicate(
+              (w) => w is RoundGradientButton && w.tooltip == 'Send',
+            ),
+          )
+          .onPressed,
+      isNotNull,
+    );
+    await tester.tap(find.byTooltip('Send').last);
+    await tester.pump();
+    expect(find.text('a banana'), findsOneWidget);
+    expect(find.text('Goes next'), findsOneWidget);
+    expect(find.textContaining('Saved on phone'), findsNothing);
+    expect(log.backend.sentTo(_messages), hasLength(1));
+
+    log.backend.slowHandlers.remove(_messages);
+    reply.complete();
+    await tester.settle();
+
+    expect(
+      [for (final r in log.backend.sentTo(_messages)) (r.body! as Map)['text']],
+      ['1 latte', 'a banana'],
+    );
+    expect(find.text('Goes next'), findsNothing);
+    // It never waited on the phone, so no "synced" toast.
+    expect(find.textContaining('synced'), findsNothing);
+  });
 
   testWidgets('a message waiting on the phone can be removed', (tester) async {
     final log = await openLog(tester);
