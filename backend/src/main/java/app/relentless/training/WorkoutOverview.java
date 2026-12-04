@@ -356,7 +356,7 @@ class WorkoutOverview {
             if (s == null) {
                 return new WorkoutApi.SetView(
                         n, null, false, planned, null, null, null, null, null, "", null, rest, last, change, suggested,
-                        null, null, null, null, null, null);
+                        null, null, null, null, null, null, null, null);
             }
             return new WorkoutApi.SetView(
                     n,
@@ -379,7 +379,9 @@ class WorkoutOverview {
                     s.getCount(),
                     s.getValue(),
                     s.enteredAmountOrNull(),
-                    s.loadEnteredOrNull() == null ? null : s.getEnteredUnit());
+                    s.loadEnteredOrNull() == null ? null : s.getEnteredUnit(),
+                    s.getHeartRateAvg(),
+                    s.getHeartRateMax());
         }
 
         /**
@@ -479,7 +481,9 @@ class WorkoutOverview {
                 completesBlock(userId, session),
                 new WorkoutApi.SetTotals(
                         quantities.seconds(), TrainingMaths.kg(quantities.meters()), quantities.count()),
-                headline(userId, session, type, logged, minutes, comparable));
+                headline(userId, session, type, logged, minutes, comparable),
+                session.getHeartRateAvg(),
+                session.getHeartRateMax());
     }
 
     /** Each exercise's volume beside last time's, an exercise done twice counted once. */

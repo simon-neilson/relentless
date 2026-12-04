@@ -14,6 +14,8 @@ class WorkoutViewSummary {
     this.byExercise,
     this.durationMinutes,
     this.headline,
+    this.heartRateAvg,
+    this.heartRateMax,
     this.kcalSource,
     this.percentChange,
     this.quantities,
@@ -50,6 +52,12 @@ class WorkoutViewSummary {
                   : WorkoutViewSummaryHeadline.fromJson(
                       json["headline"] as Map<String, Object?>,
                     )
+            : null,
+        heartRateAvg: json.containsKey("heartRateAvg")
+            ? json["heartRateAvg"] as int?
+            : null,
+        heartRateMax: json.containsKey("heartRateMax")
+            ? json["heartRateMax"] as int?
             : null,
         kcalSource: json.containsKey("kcalSource")
             ? json["kcalSource"] == null
@@ -88,6 +96,10 @@ class WorkoutViewSummary {
 
   final WorkoutViewSummaryHeadline? headline;
 
+  final int? heartRateAvg;
+
+  final int? heartRateMax;
+
   final WorkoutViewSummaryKcalSource? kcalSource;
 
   final num? percentChange;
@@ -105,6 +117,8 @@ class WorkoutViewSummary {
     "byExercise",
     "durationMinutes",
     "headline",
+    "heartRateAvg",
+    "heartRateMax",
     "kcalSource",
     "percentChange",
     "quantities",
@@ -124,6 +138,8 @@ class WorkoutViewSummary {
       "byExercise": this.byExercise?.map((item) => item.toJson()).toList(),
     if (this.durationMinutes != null) "durationMinutes": this.durationMinutes,
     if (this.headline != null) "headline": this.headline?.toJson(),
+    if (this.heartRateAvg != null) "heartRateAvg": this.heartRateAvg,
+    if (this.heartRateMax != null) "heartRateMax": this.heartRateMax,
     if (this.kcalSource != null) "kcalSource": this.kcalSource?.toJson(),
     if (this.percentChange != null) "percentChange": this.percentChange,
     if (this.quantities != null) "quantities": this.quantities?.toJson(),

@@ -8493,12 +8493,39 @@
             "format": "date-time",
             "type": "string"
           },
+          "heartRateAvg": {
+            "format": "int32",
+            "maximum": 250,
+            "minimum": 20,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "heartRateMax": {
+            "format": "int32",
+            "maximum": 250,
+            "minimum": 20,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
           "totals": {
             "additionalProperties": {
               "type": "number"
             },
             "type": [
               "object",
+              "null"
+            ]
+          },
+          "wearKcal": {
+            "format": "int32",
+            "maximum": 10000,
+            "minimum": 0,
+            "type": [
+              "integer",
               "null"
             ]
           }
@@ -11242,6 +11269,24 @@
             "maximum": 86400,
             "minimum": 0,
             "type": "integer"
+          },
+          "heartRateAvg": {
+            "format": "int32",
+            "maximum": 250,
+            "minimum": 20,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "heartRateMax": {
+            "format": "int32",
+            "maximum": 250,
+            "minimum": 20,
+            "type": [
+              "integer",
+              "null"
+            ]
           },
           "id": {
             "format": "uuid",
@@ -18332,6 +18377,20 @@
               "null"
             ]
           },
+          "heartRateAvg": {
+            "format": "int32",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "heartRateMax": {
+            "format": "int32",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
           "id": {
             "format": "uuid",
             "type": [
@@ -19642,6 +19701,20 @@
           "headline": {
             "$ref": "#/components/schemas/SessionHeadline",
             "type": "null"
+          },
+          "heartRateAvg": {
+            "format": "int32",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "heartRateMax": {
+            "format": "int32",
+            "type": [
+              "integer",
+              "null"
+            ]
           },
           "kcalSource": {
             "enum": [

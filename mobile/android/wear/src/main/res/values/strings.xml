@@ -32,4 +32,12 @@
     <string name="finished_body">%1$d sets. The review is on your phone.</string>
 
     <string name="phone_away">Phone away · %1$d on watch</string>
+
+    <string name="heart_rate">♥ %1$d</string>
+    <string name="finished_heart">Average heart rate %1$d</string>
+    <string name="keep_other_title">Keep your other workout?</string>
+    <string name="keep_other_body">Another app is recording a workout. Keep it, and sets here are logged without heart rate.</string>
+    <string name="recording_channel">Sessions</string>
+    <string name="recording_title">Session running</string>
+    <string name="recording_body">Recording heart rate for your sets</string>
 </resources>

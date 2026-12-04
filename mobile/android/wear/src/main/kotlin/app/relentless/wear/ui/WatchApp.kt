@@ -18,6 +18,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.wear.compose.material3.AlertDialog
+import androidx.wear.compose.material3.AlertDialogDefaults
 import androidx.wear.compose.material3.AppScaffold
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.ScreenScaffold
@@ -38,22 +40,41 @@ interface WatchActions {
     fun open(exercise: Int)
     fun addSet(exercise: Int, again: Boolean)
     fun finish()
+
+    /** The answer to "Keep your other workout?" (FR-WATCH-08): true keeps it, and sets go without heart rate. */
+    fun keepOtherWorkout(keep: Boolean) {}
 }
+
+/**
+ * The heart rate the screens show (FR-WATCH-08): the live reading while a session is recorded, the
+ * session's average once it's finished, and whether to ask about another app's workout.
+ */
+data class HeartShown(val live: Int? = null, val sessionAvg: Int? = null, val askKeepOther: Boolean = false)
 
 /**
  * The watch app (SPEC §4.27): nothing running says to start on the phone; a set or its rest, with
  * the session's exercises a swipe to the left; and a finished session's line.
  */
 @Composable
-fun WatchApp(state: WatchState, phoneNear: Boolean, actions: WatchActions, clock: () -> Long = System::currentTimeMillis) {
+fun WatchApp(
+    state: WatchState,
+    phoneNear: Boolean,
+    actions: WatchActions,
+    clock: () -> Long = System::currentTimeMillis,
+    heart: HeartShown = HeartShown(),
+) {
     RelentlessTheme {
         AppScaffold {
             val view = state.view
             val session = view.session
+            KeepOtherWorkout(heart.askKeepOther, actions::keepOtherWorkout)
             when {
                 view.finished -> Message(
                     stringResource(R.string.finished),
-                    stringResource(R.string.finished_body, session?.exercises?.sumOf { e -> e.sets.count { it.done } } ?: 0),
+                    listOfNotNull(
+                        stringResource(R.string.finished_body, session?.exercises?.sumOf { e -> e.sets.count { it.done } } ?: 0),
+                        heart.sessionAvg?.let { stringResource(R.string.finished_heart, it) },
+                    ).joinToString("\n"),
                 )
                 session == null -> Message(stringResource(R.string.waiting_title), stringResource(R.string.waiting_body))
                 else -> {
@@ -100,6 +121,7 @@ fun WatchApp(state: WatchState, phoneNear: Boolean, actions: WatchActions, clock
                                 chip = chip,
                                 onChange = actions::changeRest,
                                 onSkip = actions::skipRest,
+                                heartRate = heart.live,
                             )
                         } else {
                             val at = view.at
@@ -114,6 +136,7 @@ fun WatchApp(state: WatchState, phoneNear: Boolean, actions: WatchActions, clock
                                     target = Targets.of(exercise, set, view.plans),
                                     chip = chip,
                                     onDone = { figures -> actions.done(at.exercise, set.setNo, figures) },
+                                    heartRate = heart.live,
                                 )
                             }
                         }
@@ -143,4 +166,31 @@ private fun Message(title: String, body: String) {
             }
         }
     }
+}
+
+/** The live heart rate, quietly, above a set or a rest (FR-WATCH-08); nothing without a reading. */
+@Composable
+fun HeartRateLine(heartRate: Int?) {
+    heartRate ?: return
+    Text(
+        stringResource(R.string.heart_rate, heartRate),
+        style = MaterialTheme.typography.labelSmall,
+        color = MaterialTheme.colorScheme.tertiary,
+    )
+}
+
+/**
+ * Another app is recording a workout (FR-WATCH-08). Keeping it is the default: the tick, or
+ * swiping the question away, keeps it; the cross records the session here instead, which ends it.
+ */
+@Composable
+private fun KeepOtherWorkout(visible: Boolean, answer: (Boolean) -> Unit) {
+    AlertDialog(
+        visible = visible,
+        onDismissRequest = { answer(true) },
+        title = { Text(stringResource(R.string.keep_other_title), textAlign = TextAlign.Center) },
+        text = { Text(stringResource(R.string.keep_other_body), textAlign = TextAlign.Center) },
+        confirmButton = { AlertDialogDefaults.ConfirmButton(onClick = { answer(true) }) },
+        dismissButton = { AlertDialogDefaults.DismissButton(onClick = { answer(false) }) },
+    )
 }

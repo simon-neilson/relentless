@@ -81,6 +81,11 @@ dependencies {
     implementation("androidx.wear.compose:compose-material3:1.7.2")
     implementation("androidx.wear.compose:compose-foundation:1.7.2")
     implementation("com.google.android.gms:play-services-wearable:20.0.1")
+    implementation("androidx.health:health-services-client:1.1.0")
+    implementation("androidx.core:core-ktx:1.19.0")
+    // Play services brings Fragment 1.1, which asks for permissions the old way; the activity's
+    // permission request needs 1.3 or later.
+    implementation("androidx.fragment:fragment:1.8.9")
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.13.0")
 
     testImplementation("junit:junit:4.13.2")

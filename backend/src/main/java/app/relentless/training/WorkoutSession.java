@@ -72,6 +72,21 @@ public class WorkoutSession extends AbstractEntity {
     private Integer watchKcal;
 
     /**
+     * The Relentless watch app's own measure of the session's burn (FR-WATCH-08): one more device
+     * measure, counted in {@link #watchKcal} with the others, never added to them. Kept apart so a
+     * device session taken off leaves it.
+     */
+    @Sealed("workout_session.wear_kcal")
+    private Integer wearKcal;
+
+    /** The session's average and highest heart rate, from the watch app (FR-WATCH-08); null without. */
+    @Sealed("workout_session.heart_rate_avg")
+    private Integer heartRateAvg;
+
+    @Sealed("workout_session.heart_rate_max")
+    private Integer heartRateMax;
+
+    /**
      * The coach's estimate of the session's burn that counts (the {@code session_burn} task): its
      * whole burn, resting included, since 1 Dec 2026. Null until made.
      */
@@ -118,6 +133,9 @@ public class WorkoutSession extends AbstractEntity {
         ValueChecks.text("name", name, 1, 40);
         ValueChecks.atLeast("active kcal", activeKcal, 0);
         ValueChecks.atLeast("watch kcal", watchKcal, 0);
+        ValueChecks.atLeast("wear kcal", wearKcal, 0);
+        ValueChecks.between("heart rate avg", heartRateAvg, 20, 250);
+        ValueChecks.between("heart rate max", heartRateMax, 20, 250);
         ValueChecks.atLeast("coach kcal", coachKcal, 0);
         ValueChecks.atLeast("coach total kcal", coachTotalKcal, 0);
         ValueChecks.text("coach kcal basis", coachKcalBasis, 0, 500);
@@ -199,6 +217,18 @@ public class WorkoutSession extends AbstractEntity {
 
     public Integer getWatchKcal() {
         return watchKcal;
+    }
+
+    public Integer getWearKcal() {
+        return wearKcal;
+    }
+
+    public Integer getHeartRateAvg() {
+        return heartRateAvg;
+    }
+
+    public Integer getHeartRateMax() {
+        return heartRateMax;
     }
 
     public Integer getCoachKcal() {
@@ -288,6 +318,13 @@ public class WorkoutSession extends AbstractEntity {
 
     void setWatchKcal(Integer watchKcal) {
         this.watchKcal = watchKcal;
+    }
+
+    /** What the watch app measured for the session (FR-WATCH-08); each null when it measured none. */
+    void setWorn(Integer wearKcal, Integer heartRateAvg, Integer heartRateMax) {
+        this.wearKcal = wearKcal;
+        this.heartRateAvg = heartRateAvg;
+        this.heartRateMax = heartRateMax;
     }
 
     /**

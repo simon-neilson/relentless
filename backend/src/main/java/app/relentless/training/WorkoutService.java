@@ -679,6 +679,10 @@ public class WorkoutService {
                 request.completedAt() == null ? clock.instant() : request.completedAt(),
                 request.restSecondsActual(),
                 request.notes() == null ? "" : request.notes().strip());
+        // The watch app's heart rate stays when the set is logged again without it (FR-WATCH-08).
+        if (request.heartRateAvg() != null || request.heartRateMax() != null) {
+            set.heartRate(request.heartRateAvg(), request.heartRateMax());
+        }
         if (request.setNo() > we.getPlannedSets()) {
             we.setPlannedSets(Math.min(12, request.setNo()));
             workoutExercises.save(we);
@@ -943,6 +947,9 @@ public class WorkoutService {
             throw problem(HttpStatus.UNPROCESSABLE_CONTENT, "A session ends after it starts.");
         }
         session.finish(end);
+        if (request != null) {
+            session.setWorn(request.wearKcal(), request.heartRateAvg(), request.heartRateMax());
+        }
         sessions.saveAndFlush(session);
         refresh(userId, session);
         recordCalories(userId, session);
@@ -1053,17 +1060,28 @@ public class WorkoutService {
 
     /**
      * The session's active kcal (FR-TRN-14), as its activity entry for the day: the larger of the
-     * overlapping watch session's and the coach's estimate from the sets. With neither yet, a
-     * stand-in from its length until the coach's estimate arrives ({@link SessionBurns}).
+     * largest burn a device measured for it and the coach's estimate from the sets. With neither
+     * yet, a stand-in from its length until the coach's estimate arrives ({@link SessionBurns}).
      *
-     * @param fromWatch false to leave the watch out, when its session was taken off
+     * @param fromWatch false to leave the watch session out, when it was taken off
      */
     private void recordCalories(UUID userId, WorkoutSession session, boolean fromWatch) {
         Optional<Integer> watched = fromWatch
                 ? watch.claim(userId, session.getId(), session.getStartedAt(), session.getEndedAt())
                 : Optional.empty();
-        session.setWatchKcal(watched.orElse(null));
+        session.setWatchKcal(largerDevice(watched.orElse(null), session.getWearKcal()));
         applyCalories(userId, session);
+    }
+
+    /**
+     * The larger of two devices' measures of one session, never their sum: the watch app's own is
+     * one more device, compared with the others (FR-WATCH-08, FR-TRN-14). Null when neither measured.
+     */
+    static Integer largerDevice(Integer measured, Integer worn) {
+        if (measured == null) {
+            return worn;
+        }
+        return worn == null ? measured : Math.max(measured, worn);
     }
 
     /**
@@ -1157,7 +1175,7 @@ public class WorkoutService {
         if (!session.isFinished() || kcal == null) {
             return;
         }
-        session.setWatchKcal((int) Math.round(kcal));
+        session.setWatchKcal(largerDevice((int) Math.round(kcal), session.getWearKcal()));
         applyCalories(userId, session);
     }
 

@@ -75,6 +75,51 @@ void main() {
     expect(session().currentSetNo, 4);
   });
 
+  test('the heart rate the watch measured over a set goes with it', () async {
+    await ops().apply({
+      ...log('op-hr'),
+      'heartRateAvg': 118,
+      'heartRateMax': 131,
+    });
+    await container.read(liveSessionProvider.notifier).sync();
+
+    final body = logged().single;
+    expect(body['heartRateAvg'], 118);
+    expect(body['heartRateMax'], 131);
+  });
+
+  test('finishing on the watch sends its burn and heart rate, to be compared '
+      'with the other devices', () async {
+    backend.handlers['POST /api/v1/workouts/$workoutId/finish'] = (_) =>
+        FakeBackend.json(200, {
+          ...session().view!,
+          'status': 'FINISHED',
+          'endedAt': '2026-11-29T08:00:00Z',
+        });
+    final ack = await ops().apply({
+      'v': 1,
+      'op': 'finish',
+      'id': 'op-end',
+      'workoutId': workoutId,
+      'at': '2026-11-29T08:00:00Z',
+      'kcal': 412.4,
+      'heartRateAvg': 112,
+      'heartRateMax': 158,
+    });
+    expect(ack['ok'], true);
+    final body =
+        backend.requests
+                .where(
+                  (r) => r.key == 'POST /api/v1/workouts/$workoutId/finish',
+                )
+                .single
+                .body!
+            as Map<Object?, Object?>;
+    expect(body['wearKcal'], 412);
+    expect(body['heartRateAvg'], 112);
+    expect(body['heartRateMax'], 158);
+  });
+
   test('an operation sent twice is answered the same and done once', () async {
     final first = await ops().apply(log('op-1'));
     final again = await ops().apply(log('op-1'));
@@ -141,6 +186,8 @@ void main() {
     final s = item['session']! as Map<String, Object?>;
     expect(s['id'], workoutId);
     expect(s['effortScale'], 'rir');
+    // A session that burns energy is recorded on the watch (FR-WATCH-08).
+    expect(s['burns'], true);
     expect(s['at'], {'exercise': 0, 'setNo': 3});
     final bench = (s['exercises']! as List).first as Map<String, Object?>;
     expect(bench['id'], 'entry-0');

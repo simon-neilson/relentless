@@ -11,6 +11,7 @@ import '../../core/device_store.dart';
 import 'effort.dart';
 import 'live_session.dart';
 import 'rest_buzz.dart';
+import 'session_kinds_providers.dart';
 
 /// The version of the watch protocol this phone speaks (SPEC §8.9). The
 /// watch's copy is `Protocol.VERSION` in mobile/android/wear.
@@ -59,6 +60,7 @@ Map<String, Object?> watchSessionItem(
   required EffortScale effortScale,
   required RestBuzzSettings buzz,
   List<String> applied = const [],
+  bool burns = true,
 }) {
   final workout = state.workout;
   final running = workout != null && state.view?['status'] != 'FINISHED';
@@ -78,6 +80,9 @@ Map<String, Object?> watchSessionItem(
                 'setNo': setNo,
               },
             'effortScale': effortScale.name,
+            // Only a session that burns energy is recorded as a workout on
+            // the watch, for its heart rate and burn (FR-WATCH-08).
+            'burns': burns,
           }
         : null,
     // INTEGRATION(watch): the watch's own settings from Settings → Watch
@@ -186,7 +191,13 @@ class WatchOps {
     if (workout == null) return _ack(id, problem: 'no-session');
     if (op['op'] == 'finish') {
       if (op['workoutId'] != workout.id) return _ack(id, problem: 'no-session');
-      await _session.finish();
+      await _session.finish(
+        worn: (
+          kcal: _int(op['kcal']),
+          heartRateAvg: _int(op['heartRateAvg']),
+          heartRateMax: _int(op['heartRateMax']),
+        ),
+      );
       return _ack(id);
     }
     final exercises = workout.exercises ?? const <ExerciseView>[];
@@ -221,6 +232,8 @@ class WatchOps {
         final logged = _session.completeSet(
           setId: op['setId'] as String?,
           at: DateTime.tryParse(op['at'] as String? ?? ''),
+          heartRateAvg: _int(op['heartRateAvg']),
+          heartRateMax: _int(op['heartRateMax']),
         );
         return logged == null ? _ack(id, problem: 'not-ready') : _ack(id);
       case 'save':
@@ -263,6 +276,9 @@ class WatchOps {
     if (op['value'] case final num value) s.setValue(value);
     if (op['restSeconds'] case final int rest) s.setRest(rest);
   }
+
+  /// A whole number the watch sent, if it sent one.
+  static int? _int(Object? value) => value is num ? value.round() : null;
 
   static Map<String, Object?> _ack(String id, {String? problem}) => {
     'v': watchProtocolVersion,
@@ -366,6 +382,7 @@ class WatchLink {
         effortScale: _ref.read(effortScaleProvider),
         buzz: _ref.read(restBuzzProvider),
         applied: _ops.answered,
+        burns: _burns(),
       ),
     );
     if (item == _sent) return;
@@ -377,6 +394,14 @@ class WatchLink {
     } on PlatformException {
       // Sent again with the next change.
     }
+  }
+
+  /// Whether the running session's type burns energy (FR-TRN-41): a type
+  /// not known yet counts as one that does, as on the server.
+  bool _burns() {
+    final typeId = _ref.read(liveSessionProvider).workout?.sessionTypeId;
+    final categories = _ref.read(sessionCategoriesProvider).value ?? const [];
+    return kindOf(categories, typeId)?.type.burnsEnergy != false;
   }
 
   void dispose() {
