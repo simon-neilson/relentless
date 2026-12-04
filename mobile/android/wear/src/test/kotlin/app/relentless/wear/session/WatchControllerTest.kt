@@ -103,6 +103,27 @@ class WatchControllerTest {
     }
 
     @Test
+    fun howHardASetWasIsKeptWithItOnceLogged() {
+        val c = controller()
+        // Not logged yet: nothing to rate.
+        c.act(Op.Effort(id = "op-0", entryId = "entry-a", setNo = 1, rpe = 8.0))
+        assertEquals(null, c.state.value.view.session!!.exercises[0].sets[0].rpe)
+        c.act(log("op-1"))
+        c.act(Op.Effort(id = "op-2", entryId = "entry-a", setNo = 1, rpe = 8.5))
+        assertEquals(8.5, c.state.value.view.session!!.exercises[0].sets[0].rpe)
+        // The rest it started runs on.
+        assertEquals(120, c.state.value.view.rest!!.seconds)
+    }
+
+    @Test
+    fun aTimedSetAimsForItsExercisesTargetUntilItHasALastTime() {
+        val plank = Exercise(id = "entry-p", records = listOf("TIME"), targetSeconds = 45, sets = listOf(SetRow(setNo = 1)))
+        assertEquals(45, Targets.of(plank, plank.sets[0], app.relentless.wear.flow.SetPlans()).seconds)
+        val again = SetRow(setNo = 1, last = LastSet(durationSeconds = 50))
+        assertEquals(50, Targets.of(plank, again, app.relentless.wear.flow.SetPlans()).seconds)
+    }
+
+    @Test
     fun aSetLoggedOnThePhoneFirstStands() {
         val c = controller()
         val phoneFirst = session.copy(

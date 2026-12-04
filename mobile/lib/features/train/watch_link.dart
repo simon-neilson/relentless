@@ -102,6 +102,7 @@ Map<String, Object?> _exercise(ExerciseView e) => {
   'records': [for (final r in e.records ?? const []) r.value],
   'supersetWithNext': e.supersetWithNext ?? false,
   'restSeconds': e.restSeconds,
+  'targetSeconds': e.targetSeconds,
   'previousVolume': e.previousVolume,
   'volume': e.volume,
   'sets': [
@@ -250,6 +251,14 @@ class WatchOps {
           setId,
           (op['restSeconds'] ?? op['takenSeconds'])! as int,
         );
+        return _ack(id);
+      case 'effort':
+        final setId = row?.id;
+        final rpe = op['rpe'];
+        if (setId == null || row!.done != true || rpe is! num) {
+          return _ack(id, problem: 'unknown-set');
+        }
+        _session.recordEffort(setId, rpe.clamp(1, 10));
         return _ack(id);
       case 'addSet':
         final sets = exercise.sets ?? const <SetView>[];

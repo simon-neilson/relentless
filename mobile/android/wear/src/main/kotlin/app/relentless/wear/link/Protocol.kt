@@ -81,6 +81,8 @@ data class Exercise(
     val records: List<String> = emptyList(),
     val supersetWithNext: Boolean = false,
     val restSeconds: Int? = null,
+    /** How long a timed set aims for (FR-TRN-40): its timer counts down to it, then buzzes. */
+    val targetSeconds: Int? = null,
     val previousVolume: Double? = null,
     val volume: Double? = null,
     val sets: List<SetRow> = emptyList(),
@@ -235,6 +237,17 @@ sealed interface Op {
         val entryId: String,
         val setNo: Int,
         val takenSeconds: Int,
+        override val v: Int = Protocol.VERSION,
+    ) : Op
+
+    /** How hard a logged set was, as RPE (FR-WATCH-06): RIR is sent as 10 minus the reps left. */
+    @Serializable
+    @SerialName("effort")
+    data class Effort(
+        override val id: String,
+        val entryId: String,
+        val setNo: Int,
+        val rpe: Double,
         override val v: Int = Protocol.VERSION,
     ) : Op
 

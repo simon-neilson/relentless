@@ -47,6 +47,7 @@ object SessionEngine {
             is Op.Skip -> op.entryId
             is Op.GoTo -> op.entryId
             is Op.AddSet -> op.entryId
+            is Op.Effort -> op.entryId
             else -> return view
         }
         val index = session.exercises.indexOfFirst { it.id == entryId }
@@ -62,6 +63,9 @@ object SessionEngine {
                 ),
             )
             is Op.Log -> log(view, session, index, exercise, op)
+            is Op.Effort -> view.copy(
+                session = session.withExercise(index, withSet(exercise, op.setNo) { if (it.done) it.copy(rpe = op.rpe) else it }),
+            )
             is Op.Rest -> {
                 val updated = withSet(exercise, op.setNo) { it.copy(restSeconds = op.restSeconds) }
                 val rest = view.rest?.takeIf { it.entryId == entryId && it.setNo == op.setNo }

@@ -597,6 +597,26 @@ class LiveSessionController extends Notifier<LiveSessionState> {
   static const restStep = 15;
   static const maxRest = 900;
 
+  /// How hard a logged set was, as RPE (FR-TRN-12), given after it: the
+  /// watch asks over the rest that follows it (FR-WATCH-06).
+  void recordEffort(String setId, num rpe) {
+    final view = state.view;
+    if (view == null) return;
+    final copy = jsonDecode(jsonEncode(view)) as Map<String, Object?>;
+    Map<String, Object?>? row;
+    for (final e in (copy['exercises']! as List).cast<Map<String, Object?>>()) {
+      for (final s in (e['sets']! as List).cast<Map<String, Object?>>()) {
+        if (s['id'] == setId) row = s;
+      }
+    }
+    if (row == null || row['done'] != true) return;
+    row['rpe'] = rpe;
+    _enqueue(TrainingOp('PATCH', '/api/v1/sets/$setId', {'rpe': rpe}));
+    state = state.copyWith(view: copy);
+    _cache();
+    unawaited(sync());
+  }
+
   /// The rest timer after a set was changed (−15 s, +15 s): that set's rest
   /// becomes the new length, so next time starts from it (FR-TRN-27).
   void recordRest(String setId, int seconds) {

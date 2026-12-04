@@ -38,7 +38,7 @@ object Targets {
         return Figures(
             load = plan?.load ?: suggestion?.amount ?: last?.enteredAmount,
             reps = plan?.reps ?: suggestion?.reps ?: last?.reps,
-            seconds = last?.durationSeconds,
+            seconds = last?.durationSeconds ?: exercise.targetSeconds,
             meters = plan?.meters ?: last?.distanceMeters,
             count = plan?.count ?: last?.count,
             value = plan?.value ?: last?.value,
