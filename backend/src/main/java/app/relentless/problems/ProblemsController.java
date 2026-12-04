@@ -80,6 +80,10 @@ class ProblemsController {
         if (words != null && words.length() > ProblemsApi.WORDS_MAX) {
             throw Problems.badRequest("Say it in at most " + ProblemsApi.WORDS_MAX + " characters.");
         }
+        // As the JSON request's limits (SomethingOffRequest).
+        if ((build != null && build.length() > 200) || (screen != null && screen.length() > 500)) {
+            throw Problems.badRequest("The build or screen is too long.");
+        }
         reports.note(user.id(), Client.of(client).id(), build, screen, words, screenshot.getBytes());
     }
 }

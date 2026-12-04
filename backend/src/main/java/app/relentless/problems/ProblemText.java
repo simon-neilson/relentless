@@ -17,6 +17,9 @@ public final class ProblemText {
     static final int STACK_MAX = 4000;
     static final int BUILD_MAX = 64;
 
+    /** The most of a screen or route that is read: the API takes at most 500 characters. */
+    static final int ROUTE_INPUT_MAX = 500;
+
     private static final Pattern EMAIL = Pattern.compile("[\\w.+-]+@[\\w-]+\\.[\\w.-]+");
     private static final Pattern UUID_TEXT =
             Pattern.compile("[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}");
@@ -63,7 +66,9 @@ public final class ProblemText {
         if (text == null) {
             return "";
         }
-        String path = text.strip();
+        // Bounded before any pattern runs, so no input can make one slow.
+        String path = text.length() > ROUTE_INPUT_MAX ? text.substring(0, ROUTE_INPUT_MAX) : text;
+        path = path.strip();
         int cut = indexOfAny(path, '?', '#');
         if (cut >= 0) {
             path = path.substring(0, cut);
