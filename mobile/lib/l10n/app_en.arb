@@ -8946,5 +8946,10 @@
         "type": "int"
       }
     }
-  }
+  },
+  "sharingScan": "Scan their QR code",
+  "sharingScanTitle": "Scan their code",
+  "sharingScanHint": "Point the camera at the QR code on their phone.",
+  "sharingScanNoCamera": "The camera isn’t available. Allow Relentless to use it in your phone’s settings, or type the code instead.",
+  "peopleQr": "QR code of your code’s link, to be scanned"
 }

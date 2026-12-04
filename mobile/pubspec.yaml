@@ -33,9 +33,11 @@ dependencies:
   lucide_icons_flutter: ^4.0.5
   markdown: ^7.3.1
   material_ui: ^1.11.1
+  mobile_scanner: ^7.5.0
   passkeys: ^2.24.2
   passkeys_platform_interface: ^2.11.0
   path_provider: ^2.1.5
+  qr_flutter: ^4.1.0
   share_plus: ^13.3.1
   shared_preferences: ^2.5.6
   speech_to_text: ^7.5.0
