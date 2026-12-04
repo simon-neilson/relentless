@@ -29,7 +29,7 @@ To see what the rules would delete without deleting anything: `GCP_PROJECT_ID=re
 | Data | Period | How it's enforced |
 |---|---|---|
 | Audit log | 24 months | `010_audit_event.sql` |
-| Backups | 30 days | Bucket lifecycle rule (`infra/gcp-bootstrap.sh`) |
+| Backups | 7 daily and 4 weekly, none past 30 days | Bucket lifecycle rules by folder (`infra/gcp-bootstrap.sh`) |
 | Export files | 7 days | Bucket lifecycle rule |
 | Deleted account | Gone from backups within 30 days | Follows from the 30-day backup rule |
 | Raw heart-rate samples | 30 days (a setting) | `020_hr_sample.sql`, so samples go even when a user stops syncing |
@@ -37,6 +37,7 @@ To see what the rules would delete without deleting anything: `GCP_PROJECT_ID=re
 | Block interviews | As conversations: 12 months untouched (a setting) | `050_block_interview.sql`. The blocks built from them stay |
 | Usage ledger | 24 months | `030_usage_ledger.sql` |
 | Usage counts | 24 months | `060_usage_day.sql` |
+| Sign-in tokens | 90 days once replaced, 30 days once expired | `070_refresh_token.sql` |
 | Photos | Not stored; optional 30 days or forever | Nothing to delete: photos are read and discarded. Keeping them is deferred (`ai/PhotoStore`). If it lands, store 30-day photos under their own prefix (for example `photos/30d/`) so a bucket lifecycle rule removes the files, since SQL can't delete from Cloud Storage |
 | Body photos | A deleted photo's image is erased 30 days after deletion (a setting), or at once with Delete for good | `040_body_photo.sql`, then `041_body_photo_analysis.sql` drops the fat and muscle analyses of erased photos; Delete for good and withdrawing the `body_photos` consent erase both in the app. The original photo is never stored |
 | Drafts | Not in §9.5 | The spec sets no period for unreviewed drafts. If one is agreed, add a `draft` rule |
