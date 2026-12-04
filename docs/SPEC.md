@@ -2994,9 +2994,10 @@ The budget setup has no always-on scheduler.
 | Exports | Download link valid for 24 hours; file deleted after 7 days |
 | Something's off screenshots | 30 days after the note was sent; the note and its words stay until the account goes (FR-ADM-16) |
 | Usage ledger, usage counts, audit log | 24 months |
+| Sign-in tokens | A replaced token 90 days, so a stolen copy used again still ends the session; an expired one 30 days |
 | A manager's views of a person (`share_view`) | 24 months; the person sees the last 90 days (FR-SHR-04) |
 | A Private person's shared copy | Until it's refreshed, or sharing stops (FR-SHR-08) |
-| Backups | 30 days, rolling |
+| Backups | The last 7 nightly backups and 4 weekly ones (Sunday's), none kept past 30 days |
 | Deleted account | Keys erased first, so the live data is unreadable at once (FR-KEY-08); live data removed immediately; gone from backups within 30 days, and in Private a backup is unreadable to Relentless from the start |
 
 ### 9.6 Rights
@@ -3049,7 +3050,7 @@ A documented plan in `docs/security/`:
 | Container images | Artifact Registry | Cleanup policy keeps the last 5 images |
 | CI/CD | GitHub Actions | Workload Identity Federation to GCP; free minutes are enough |
 | Monitoring | Cloud Logging, Error Reporting, Monitoring alerts by email | Replaces the n8n Error Handler workflow |
-| Backups | Nightly GitHub Actions job: `pg_dump`, encrypted, to Cloud Storage | 30-day lifecycle |
+| Backups | Nightly GitHub Actions job: `pg_dump`, encrypted, to Cloud Storage | 7 nightly and 4 weekly (Sunday's), lifecycle rules by folder, none past 30 days |
 
 - **Environments:**
   - `local`: Postgres in Docker Compose, with Claude either mocked or called with a development key
@@ -3264,6 +3265,7 @@ Work is delivered in vertical slices, each usable on your phone. Each milestone 
 | D65 | Faster set logging and a watch app (§4.27). On the phone: a tick on every set row, the exercise's note pinned in a session, one notification for the whole session with its buttons, a plate calculator and warm-up sets. On the watch: a native Wear OS app, designed for Galaxy Watch, with the phone as the hub; one tap logs a set, the bezel changes figures, the rest buzzes on the wrist, sets are kept on the watch until the phone has them, and heart rate is recorded only for sessions that burn energy and never added to a device's workout. Sideloaded from the release for now, Google Play later | Logging a set has to be as quick as the fastest gym loggers, and the phone is often in a bag or a locker. A watch app that loses sets or needs the phone nearby is worse than none. Native because Flutter doesn't support Wear OS and the tile, the watch face and heart rate need native code anyway. Simon, 3 December 2026 |
 | D66 | The routed model mix. A task moves to a cheaper model only after its evals hold against Opus 5.5 (FR-AI-07), and never if it misses an urgent or safety case even once. On 4 December 2026 the nutritionist moved to Haiku 5.5, escalating to Sonnet 5.5, and the briefing and the reaction after a log to Sonnet 5.5; the weekly and session reviews and Ask were tried on Sonnet 5.5 and stayed on Opus 5.5 (§6.2). The operator's `AI_TASK_MODELS` puts any task on another model without a release. A second cache breakpoint after the shared instructions lets every user read one cached copy (§6.3). Briefings and reviews are not pre-written overnight through the Batch API: nothing reads a person's data while they're away (§8.6, FR-KEY-07) | Brings the average AI user's cost from about A$31.50 a month to about A$16, with each further move gated on evals. Health safety comes before cost. Each task can go back on its own if quality drops. Simon, 4 December 2026 |
 | D67 | A **Something's off** note can carry a screenshot of the screen the person was on, and the form can be opened from every screen: on the phone a slim tab on the screen's edge (draggable, and can be turned off), on the web the sidebar and the `!` key. The person sees the picture before sending and can take it out. It's cleaned and sealed on the server, shown only on the console's Problems page when asked for, audited, and erased after 30 days (FR-ADM-16, §9.5). Not a session replay: one picture, taken when they ask, that they chose to send | A note alone often can't say what the screen looked like, and a screenshot shows it at once. It may show health data, so the person sees it first, it's kept no longer than it takes to fix the fault, and only the owner can open it. Simon, 4 December 2026 |
+| D68 | Storing less. Large values are compressed before they're sealed; raw heart rate is packed into one row a day; background sync keeps one revision per entity a day; replaced sign-in tokens go after 90 days; backups keep 7 nightly and 4 weekly copies. Once a large value is old (a coach transcript, a chat message or a body photo after 90 days, a revision, analysis or night's sleep stages after a year), it moves, still sealed, to a cold-storage bucket in Sydney, and its row stays in the database pointing at it. Coach transcripts are kept, never deleted. Nothing changes or removes what a person logged | Storage was heading for about 4 TB and US$3,800 a month at 10,000 people after five years, mostly AI transcripts and raw heart rate, with the health records themselves under a tenth of it. This brings it to about a sixth. Your call, 4 December 2026 |
 
 ---
 

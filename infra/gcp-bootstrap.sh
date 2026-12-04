@@ -10,7 +10,7 @@
 #     the simon-neilson/relentless repo and its main branch
 #   - a Cloud KMS key for field-level encryption of sensitive health data (rotates every 90 days);
 #     the backup account may encrypt with it, to wrap each nightly backup's own key
-#   - storage buckets for exports (files deleted after 7 days) and backups (deleted after 30 days)
+#   - storage buckets for exports (files deleted after 7 days) and backups (7 nightly and 4 weekly kept)
 #   - empty secrets: anthropic-api-key, db-url-app, db-url-migrator; and jwt-signing-key,
 #     which is generated here and never printed
 #   - GitHub repository variables (no secrets) used by the deploy workflow
@@ -142,11 +142,15 @@ retry gcloud kms keys add-iam-policy-binding "$KEY" --keyring="$KEYRING" --locat
   --member="serviceAccount:$(sa $BACKUP_SA)" --role=roles/cloudkms.cryptoKeyEncrypter
 
 step "Storage buckets"
-for entry in "exports|7" "backups|30"; do
-  bucket="gs://$PROJECT_ID-${entry%%|*}"; days="${entry#*|}"
+# Backups: nightly/ kept 7 days, Sunday's weekly/ 29 (so 4 of them), anything else 30 (SPEC §9.5).
+BACKUP_RULES='{"action":{"type":"Delete"},"condition":{"age":7,"matchesPrefix":["nightly/"]}},'\
+'{"action":{"type":"Delete"},"condition":{"age":29,"matchesPrefix":["weekly/"]}},'\
+'{"action":{"type":"Delete"},"condition":{"age":30}}'
+for entry in "exports|{\"action\":{\"type\":\"Delete\"},\"condition\":{\"age\":7}}" "backups|$BACKUP_RULES"; do
+  bucket="gs://$PROJECT_ID-${entry%%|*}"; rules="${entry#*|}"
   exists gcloud storage buckets describe "$bucket" || \
     gcloud storage buckets create "$bucket" --location="$REGION" --uniform-bucket-level-access --public-access-prevention
-  printf '{"rule":[{"action":{"type":"Delete"},"condition":{"age":%s}}]}' "$days" > "$TMP/lifecycle.json"
+  printf '{"rule":[%s]}' "$rules" > "$TMP/lifecycle.json"
   gcloud storage buckets update "$bucket" --lifecycle-file="$TMP/lifecycle.json" >/dev/null
 done
 retry gcloud storage buckets add-iam-policy-binding "gs://$PROJECT_ID-exports" \

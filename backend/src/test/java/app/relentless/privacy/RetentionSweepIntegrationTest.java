@@ -82,6 +82,22 @@ class RetentionSweepIntegrationTest extends IntegrationTest {
     }
 
     @Test
+    void replacedSignInTokensGoAfterNinetyDaysAndExpiredOnesAfterThirty() throws IOException {
+        UUID user = user();
+        UUID live = tokenRow(user, null, "300 days");
+        UUID replacedLongAgo = tokenRow(user, "91 days", "200 days");
+        UUID replacedRecently = tokenRow(user, "89 days", "200 days");
+        UUID expiredLongAgo = tokenRow(user, null, "-31 days");
+        UUID expiredRecently = tokenRow(user, null, "-29 days");
+
+        sweep();
+
+        assertThat(owner.queryForList("select id from app.refresh_token where user_id = ?", UUID.class, user))
+                .containsExactlyInAnyOrder(live, replacedRecently, expiredRecently)
+                .doesNotContain(replacedLongAgo, expiredLongAgo);
+    }
+
+    @Test
     void somethingOffScreenshotsAreErasedAfterThirtyDaysAndTheNoteStays() throws IOException {
         UUID user = user();
         UUID old = noteWithScreenshotAged(user, "31 days");
@@ -191,6 +207,21 @@ class RetentionSweepIntegrationTest extends IntegrationTest {
                 id,
                 user,
                 age);
+        return id;
+    }
+
+    /** A refresh token revoked {@code revokedAgo} (null: still live) and expiring in {@code expiresIn}. */
+    private UUID tokenRow(UUID user, String revokedAgo, String expiresIn) {
+        UUID id = UUID.randomUUID();
+        owner.update(
+                "insert into app.refresh_token (id, user_id, token_hash, family_id, expires_at, revoked_at)"
+                        + " values (?, ?, ?, ?, now() + ?::interval, now() - ?::interval)",
+                id,
+                user,
+                id.toString().getBytes(StandardCharsets.UTF_8),
+                UUID.randomUUID(),
+                expiresIn,
+                revokedAgo);
         return id;
     }
 }

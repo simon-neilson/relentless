@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path_provider/path_provider.dart';
 
@@ -50,14 +51,64 @@ Stream<T> cachedThenFresh<T>(
 /// One file per key in the app's own folder, with what's been read or
 /// written this run held in memory. Failures are ignored: a cache is a
 /// nicety.
+///
+/// Many keys carry a date or an id (a day's entries, a goal's page on a
+/// day, a coach output), so the folder would grow for as long as someone
+/// stays signed in. The first use in a run prunes it: copies not written for
+/// [keepFor] go, then the oldest until the folder is under [maxBytes]. A
+/// screen in use is written each time it refreshes, so it stays.
 class FileViewCache implements ViewCache {
+  FileViewCache({
+    Future<Directory> Function()? base,
+    DateTime Function()? now,
+    this.keepFor = const Duration(days: 14),
+    this.maxBytes = 10 * 1024 * 1024,
+  }) : _base = base ?? getApplicationSupportDirectory,
+       _now = now ?? DateTime.now;
+
+  final Future<Directory> Function() _base;
+  final DateTime Function() _now;
+  final Duration keepFor;
+  final int maxBytes;
   final _memory = <String, String>{};
   Future<Directory>? _folder;
 
   Future<Directory> _dir() => _folder ??= () async {
-    final base = await getApplicationSupportDirectory();
-    return Directory('${base.path}/view-cache').create(recursive: true);
+    final base = await _base();
+    final dir = await Directory('${base.path}/view-cache')
+        .create(recursive: true);
+    await prune(dir);
+    return dir;
   }();
+
+  /// Drops stale copies, then the oldest while the folder is over
+  /// [maxBytes]. Errors leave what's there.
+  @visibleForTesting
+  Future<void> prune(Directory dir) async {
+    try {
+      final cutoff = _now().subtract(keepFor);
+      final kept = <(File, DateTime, int)>[];
+      for (final entity in dir.listSync()) {
+        if (entity is! File) continue;
+        final stat = entity.statSync();
+        if (stat.modified.isBefore(cutoff)) {
+          entity.deleteSync();
+        } else {
+          kept.add((entity, stat.modified, stat.size));
+        }
+      }
+      var total = kept.fold<int>(0, (sum, f) => sum + f.$3);
+      if (total <= maxBytes) return;
+      kept.sort((a, b) => a.$2.compareTo(b.$2));
+      for (final (file, _, size) in kept) {
+        if (total <= maxBytes) break;
+        file.deleteSync();
+        total -= size;
+      }
+    } on Object {
+      // A cache is a nicety: leave it.
+    }
+  }
 
   Future<File> _file(String key) async {
     final name = key.replaceAll(RegExp('[^A-Za-z0-9._-]'), '_');
