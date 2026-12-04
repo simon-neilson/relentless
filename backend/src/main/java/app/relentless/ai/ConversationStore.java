@@ -132,26 +132,40 @@ class ConversationStore implements TurnWords {
      */
     String summary(UUID userId, UUID conversationId) {
         return bound(userId, () -> {
-            List<ConversationMessage> all = messages.findByUserIdAndConversationIdOrderBySeqAsc(userId, conversationId);
-            boolean noReply = !all.isEmpty() && all.getLast().getRole() == ConversationMessage.Role.SYSTEM;
-            int lastAssistant = -1;
-            for (int i = 0; i < all.size(); i++) {
-                if (all.get(i).getRole() == ConversationMessage.Role.ASSISTANT) {
-                    lastAssistant = i;
-                }
-            }
-            List<String> lines = new ArrayList<>();
-            for (int i = 0; i < all.size(); i++) {
-                ConversationMessage m = all.get(i);
-                boolean person = m.getRole() == ConversationMessage.Role.USER;
-                boolean unanswered = noReply && i > lastAssistant;
-                if (m.getDisplayText() != null && !(person && unanswered)) {
-                    lines.add((person ? "Person: " : "Coach: ") + m.getDisplayText());
-                }
-                lines.addAll(saved(m.getEvents()));
-            }
+            List<String> lines = lines(userId, conversationId);
             return String.join("\n", lines.subList(Math.max(0, lines.size() - 40), lines.size()));
         });
+    }
+
+    /**
+     * A conversation as the person read it, every line of it, without the working behind it (the
+     * tool calls, thinking and instructions): what's kept once it's past the retention period (D68).
+     * Runs in the caller's transaction, bound to the person.
+     */
+    String transcript(UUID userId, UUID conversationId) {
+        return String.join("\n", lines(userId, conversationId));
+    }
+
+    private List<String> lines(UUID userId, UUID conversationId) {
+        List<ConversationMessage> all = messages.findByUserIdAndConversationIdOrderBySeqAsc(userId, conversationId);
+        boolean noReply = !all.isEmpty() && all.getLast().getRole() == ConversationMessage.Role.SYSTEM;
+        int lastAssistant = -1;
+        for (int i = 0; i < all.size(); i++) {
+            if (all.get(i).getRole() == ConversationMessage.Role.ASSISTANT) {
+                lastAssistant = i;
+            }
+        }
+        List<String> lines = new ArrayList<>();
+        for (int i = 0; i < all.size(); i++) {
+            ConversationMessage m = all.get(i);
+            boolean person = m.getRole() == ConversationMessage.Role.USER;
+            boolean unanswered = noReply && i > lastAssistant;
+            if (m.getDisplayText() != null && !(person && unanswered)) {
+                lines.add((person ? "Person: " : "Coach: ") + m.getDisplayText());
+            }
+            lines.addAll(saved(m.getEvents()));
+        }
+        return lines;
     }
 
     @Override

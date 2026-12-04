@@ -300,6 +300,8 @@ conversation.continues READABLE
 conversation.created_at READABLE
 conversation.updated_at READABLE
 conversation.failure_dismissed_at READABLE
+conversation.archive SEALED
+conversation.archived_at READABLE
 
 # conversation_message
 conversation_message.id READABLE

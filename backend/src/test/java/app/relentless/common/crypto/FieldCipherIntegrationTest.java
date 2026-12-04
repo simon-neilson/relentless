@@ -55,7 +55,7 @@ class FieldCipherIntegrationTest extends IntegrationTest {
         assertThat(as(user, () -> cipher.decryptText(user.id(), FIELD, binary))).isEqualTo(longNote);
     }
 
-    /** V202612041000 moves coach outputs from v1 text to bytes this way, without decrypting them. */
+    /** V202612051600 moves coach outputs from v1 text to bytes this way, without decrypting them. */
     @Test
     void aV1TextValueMovedToBytesInSqlStillOpens() {
         TestUser user = api.registerUser();

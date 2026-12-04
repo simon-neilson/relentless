@@ -713,6 +713,15 @@ settings:
     default: false
     description: Log an exact repeat of a confirmed phrase without calling Claude
 
+  - key: conversations.retentionMonths
+    type: integer
+    default: 12
+    min: 1
+    max: 120
+    description: >-
+      How long conversations are kept in full; after that only what you and the coach said and
+      what was saved is kept (SPEC §9.5, D68)
+
   - key: sync.backgroundIntervalMinutes
     type: integer
     default: 60
