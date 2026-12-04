@@ -10,7 +10,7 @@ import org.springframework.stereotype.Component;
 /**
  * Puts tasks on another model without a release (FR-AI-07): the operator's setting {@code
  * relentless.ai.task-models} ({@code AI_TASK_MODELS}), such as {@code
- * briefing=claude-opus-5-5,ask=claude-opus-5-5}. A task named here runs on that model instead of
+ * nutritionist=claude-opus-5-5,briefing=claude-sonnet-5-5}. A task named here runs on that model instead of
  * its default in {@code ai/tasks.yml} or {@code coach/tasks.yml}, for everyone. It's how a task goes
  * back to its old model if its quality drops on the cheaper one, and how the evals compare models.
  * A person's own change to a task's model (FR-AI-01) still wins over it.

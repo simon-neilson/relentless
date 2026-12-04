@@ -155,7 +155,10 @@ class CoachAgentTest {
         claude.answer(message("refusal", "[]"));
         claude.answer(message("end_turn", "[{\"type\":\"text\",\"text\":\"Today, briefly.\"}]"));
 
-        AgentResult result = agent().run(request(List.of(), null), AgentListener.NONE);
+        // A task put on Haiku, as the operator can (FR-AI-07), with Sonnet to escalate to.
+        CoachTaskSettings onHaiku = tasks.get(CoachTask.BRIEFING).onModel("claude-haiku-5-5", "claude-sonnet-5-5");
+
+        AgentResult result = agent().run(request(List.of(), null, onHaiku), AgentListener.NONE);
 
         assertThat(result.text()).isEqualTo("Today, briefly.");
         assertThat(claude.sent).hasSize(2);

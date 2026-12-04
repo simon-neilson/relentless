@@ -25,7 +25,7 @@ on:
         description: "For 'record': test classes to record, comma-separated (e.g. AgentLoopIntegrationTest)"
         default: ""
       task_models:
-        description: "Put tasks on other models for the run, task=model pairs (e.g. briefing=claude-opus-5-5,nutritionist=claude-opus-5-5)"
+        description: "Put tasks on other models for the run, task=model pairs (e.g. briefing=claude-sonnet-5-5,nutritionist=claude-opus-5-5)"
         default: ""
       repeats:
         description: "For 'reports': times to run each case (a model's output varies from run to run)"

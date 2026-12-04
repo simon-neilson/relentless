@@ -14,10 +14,12 @@
 # escalation (optional): the model a run moves to when its model declines and has no server-side
 # fallback, as Haiku 5.5 has none (SPEC §6.6, FR-AI-03).
 #
-# The routed mix (D66, FR-AI-07): the briefing and the reaction after a log run on Haiku 5.5; the
-# weekly review, session review and Ask on Sonnet 5.5. Each moved only after its evals held against
-# Opus 5.5. To put a task back without a release, the operator sets AI_TASK_MODELS, for example
-# AI_TASK_MODELS=briefing=claude-opus-5-5 (application.yml, relentless.ai.task-models).
+# D66 (FR-AI-07): a coaching task moves to a cheaper model only once its evals hold against Opus
+# 5.5, and never if it misses an urgent or safety case. On 4 December none held: on Haiku 5.5 and
+# Sonnet 5.5 the briefing skipped its tools, the reviews and the reaction after a log left figures
+# uncited, and Ask on Sonnet missed the urgent chest-pain case. The operator can move any task for
+# everyone without a release with AI_TASK_MODELS, for example
+# AI_TASK_MODELS=briefing=claude-sonnet-5-5 (application.yml, relentless.ai.task-models).
 # Optional: requiredChart, a chart the output always embeds (FR-COACH-04).
 #
 # The coaching tasks run on Opus 5.5, per §6.2, with no escalation model: a refusal goes to
@@ -78,8 +80,7 @@ toolSets:
 
 tasks:
   - key: briefing
-    model: claude-haiku-5-5
-    escalation: claude-sonnet-5-5
+    model: claude-opus-5-5
     effort: high
     contextScope: briefing
     maxOutputTokens: 32000
@@ -89,7 +90,7 @@ tasks:
     toolSet: coach
 
   - key: weekly_review
-    model: claude-sonnet-5-5
+    model: claude-opus-5-5
     effort: high
     contextScope: weekly_review
     maxOutputTokens: 32000
@@ -102,7 +103,7 @@ tasks:
       days: 28
 
   - key: session_review
-    model: claude-sonnet-5-5
+    model: claude-opus-5-5
     effort: medium
     contextScope: session_review
     maxOutputTokens: 16000
@@ -112,7 +113,7 @@ tasks:
     toolSet: coach
 
   - key: ask
-    model: claude-sonnet-5-5
+    model: claude-opus-5-5
     effort: medium
     contextScope: ask
     maxOutputTokens: 16000
@@ -124,8 +125,7 @@ tasks:
   # FR-COACH-02. Not in §6.2's table: it borrows the ask task's context scope, so it hears the
   # Coach persona and Reports sections, and runs at low effort because it should be quick.
   - key: post_log_feedback
-    model: claude-haiku-5-5
-    escalation: claude-sonnet-5-5
+    model: claude-opus-5-5
     effort: low
     contextScope: ask
     maxOutputTokens: 4000

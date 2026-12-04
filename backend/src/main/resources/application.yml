@@ -213,8 +213,8 @@ relentless:
     max-profiles: 20
 
   # Puts AI tasks on another model without a release (FR-AI-07, D66): task=model pairs separated by
-  # commas, such as AI_TASK_MODELS=briefing=claude-opus-5-5,ask=claude-opus-5-5. It's how a task goes
-  # back to its old model if its quality drops on the routed mix. Empty: every task on its default in
+  # commas, such as AI_TASK_MODELS=nutritionist=claude-opus-5-5. It's how a task goes
+  # back to its old model if its quality drops on a cheaper one. Empty: every task on its default in
   # ai/tasks.yml and coach/tasks.yml. Unknown tasks or models stop the app at start-up.
   ai:
     task-models: ${AI_TASK_MODELS:}
