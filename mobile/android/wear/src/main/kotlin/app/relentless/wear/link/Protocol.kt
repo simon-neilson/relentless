@@ -55,8 +55,8 @@ data class Session(
     val at: Place? = null,
     /** When the rest running on the phone ends, if one is. */
     val restEndsAt: String? = null,
-    /** "RPE" or "RIR" (FR-TRN-12). */
-    val effortScale: String = "RPE",
+    /** How effort is given, `training.effortScale` (FR-TRN-12): "rpe" or "rir". */
+    val effortScale: String = "rpe",
 )
 
 /** A set in the session: an exercise by its index, and its set number. */
