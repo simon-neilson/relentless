@@ -17,6 +17,7 @@ class ExerciseView {
     this.lastTime,
     this.muscles,
     this.name,
+    this.notes,
     this.ord,
     this.pace,
     this.plannedSets,
@@ -62,6 +63,7 @@ class ExerciseView {
               .toList()
         : null,
     name: json.containsKey("name") ? json["name"] as String : null,
+    notes: json.containsKey("notes") ? json["notes"] as String : null,
     ord: json.containsKey("ord") ? json["ord"] as int : null,
     pace: json.containsKey("pace")
         ? Pace.fromJson(json["pace"] as Map<String, Object?>)
@@ -136,6 +138,8 @@ class ExerciseView {
 
   final String? name;
 
+  final String? notes;
+
   final int? ord;
 
   final Pace? pace;
@@ -188,6 +192,7 @@ class ExerciseView {
     "lastTime",
     "muscles",
     "name",
+    "notes",
     "ord",
     "pace",
     "plannedSets",
@@ -226,6 +231,7 @@ class ExerciseView {
     if (this.muscles != null)
       "muscles": this.muscles?.map((item) => item).toList(),
     if (this.name != null) "name": this.name,
+    if (this.notes != null) "notes": this.notes,
     if (this.ord != null) "ord": this.ord,
     if (this.pace != null) "pace": this.pace?.toJson(),
     if (this.plannedSets != null) "plannedSets": this.plannedSets,

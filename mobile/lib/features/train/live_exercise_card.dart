@@ -9,6 +9,7 @@ import '../../routing/app_routes.dart';
 import '../../theme/tokens.g.dart';
 import 'beat_last_time.dart';
 import 'effort.dart';
+import 'exercise_note.dart';
 import 'live_session.dart';
 import 'quantity_controls.dart';
 import 'set_flow.dart';
@@ -25,11 +26,16 @@ class LiveExerciseCard extends ConsumerWidget {
     required this.state,
     required this.exercise,
     required this.onTimerFinish,
+    this.onTick,
   });
 
   final LiveSessionState state;
   final ExerciseView exercise;
   final VoidCallback onTimerFinish;
+
+  /// Logs a set from its row's tick (FR-TRN-08); the screen says how it
+  /// went and starts its rest.
+  final void Function(int setNo)? onTick;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -83,7 +89,15 @@ class LiveExerciseCard extends ConsumerWidget {
                         style: TokenText.title.copyWith(fontSize: 16),
                       ),
                       const SizedBox(height: 2),
-                      if (subtitle.isNotEmpty) Text(subtitle, style: muted),
+                      // The pin that adds a note sits at the end of this
+                      // line, so the name keeps its width (FR-TRN-08).
+                      Row(
+                        children: [
+                          if (subtitle.isNotEmpty)
+                            Flexible(child: Text(subtitle, style: muted)),
+                          AddExerciseNoteButton(exercise: exercise),
+                        ],
+                      ),
                     ],
                   ),
                 ),
@@ -127,6 +141,10 @@ class LiveExerciseCard extends ConsumerWidget {
                 ),
             ],
           ),
+          if ((exercise.notes?.trim() ?? '').isNotEmpty) ...[
+            const SizedBox(height: 8),
+            ExerciseNote(exercise: exercise),
+          ],
           const SizedBox(height: 6),
           ExcludeSemantics(
             child: Padding(
@@ -161,6 +179,7 @@ class LiveExerciseCard extends ConsumerWidget {
                       style: _columnStyle,
                     ),
                   ),
+                  const SizedBox(width: _tickWidth),
                 ],
               ),
             ),
@@ -180,6 +199,9 @@ class LiveExerciseCard extends ConsumerWidget {
                 exercise: exercise,
                 set: s,
                 onTap: () => controller.selectSet(s.setNo!),
+                onTick: onTick == null || !controller.canTick(exercise, s)
+                    ? null
+                    : () => onTick!(s.setNo!),
               ),
             const SizedBox(height: 6),
           ],
@@ -219,6 +241,8 @@ class LiveExerciseCard extends ConsumerWidget {
       ? l10n.trainSetN(to.setNo)
       : other;
 
+  static const _tickWidth = 44.0;
+
   static final _columnStyle = TokenText.label.copyWith(
     fontSize: 10.5,
     color: TokenColors.textMuted,
@@ -230,11 +254,15 @@ class _SetRow extends ConsumerWidget {
     required this.exercise,
     required this.set,
     required this.onTap,
+    this.onTick,
   });
 
   final ExerciseView exercise;
   final SetView set;
   final VoidCallback onTap;
+
+  /// Logs this set as its row shows it; null when it can't be (FR-TRN-08).
+  final VoidCallback? onTick;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -263,7 +291,8 @@ class _SetRow extends ConsumerWidget {
               last == null ? '' : figuresOf(l10n, exercise, last.toJson()),
             )
           : l10n.trainSetToDoSemantics(set.setNo ?? 0, today),
-      excludeSemantics: true,
+      // The tick is a button of its own, so only the figures are left out.
+      container: true,
       child: InkWell(
         borderRadius: BorderRadius.circular(10),
         onTap: onTap,
@@ -286,38 +315,56 @@ class _SetRow extends ConsumerWidget {
           ),
           child: Row(
             children: [
-              SizedBox(
-                width: 26,
-                child: Text(
-                  done ? '✓${set.setNo}' : '${set.setNo}',
-                  style: TokenText.bodyS.copyWith(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                    color: done
-                        ? TokenColors.accentLight
-                        : TokenColors.textMuted,
-                  ),
-                ),
-              ),
-              SizedBox(
-                width: 92,
-                child: Text(
-                  last == null ? '–' : figuresOf(l10n, exercise, last.toJson()),
-                  style: TokenText.bodyS.copyWith(
-                    fontSize: 13,
-                    color: TokenColors.textMuted,
-                  ),
-                ),
-              ),
               Expanded(
-                child: _Today(
-                  today,
-                  done: done,
-                  warm: warm,
-                  target: suggestion?.load != null,
+                child: ExcludeSemantics(
+                  child: Row(
+                    children: [
+                      SizedBox(
+                        width: 26,
+                        child: Text(
+                          '${set.setNo}',
+                          style: TokenText.bodyS.copyWith(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                            color: done
+                                ? TokenColors.accentLight
+                                : TokenColors.textMuted,
+                          ),
+                        ),
+                      ),
+                      SizedBox(
+                        width: 92,
+                        child: Text(
+                          last == null
+                              ? '–'
+                              : figuresOf(l10n, exercise, last.toJson()),
+                          style: TokenText.bodyS.copyWith(
+                            fontSize: 13,
+                            color: TokenColors.textMuted,
+                          ),
+                        ),
+                      ),
+                      Expanded(
+                        child: _Today(
+                          today,
+                          done: done,
+                          warm: warm,
+                          target: suggestion?.load != null,
+                        ),
+                      ),
+                      SizedBox(
+                        width: 50,
+                        child: _VolumeChange(set.volumeChange),
+                      ),
+                    ],
+                  ),
                 ),
               ),
-              SizedBox(width: 50, child: _VolumeChange(set.volumeChange)),
+              _Tick(
+                done: done,
+                label: l10n.trainTickSet(set.setNo ?? 0, today),
+                onTap: onTick,
+              ),
             ],
           ),
         ),
@@ -834,6 +881,67 @@ class _PillButton extends StatelessWidget {
               children: trailing ? children.reversed.toList() : children,
             ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The tick at the end of a set row (FR-TRN-08): filled once the set is
+/// logged; on a set still to do, one tap logs it as shown. Rows that can't
+/// be logged that way keep the space, so the columns line up.
+class _Tick extends StatelessWidget {
+  const _Tick({required this.done, required this.label, required this.onTap});
+
+  final bool done;
+  final String label;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    const size = 30.0;
+    if (!done && onTap == null) {
+      return const SizedBox(width: LiveExerciseCard._tickWidth);
+    }
+    final circle = Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: done ? TokenColors.accentLight : null,
+        border: done
+            ? null
+            : Border.all(
+                color: TokenColors.accentLight.withValues(alpha: 0.55),
+                width: 2,
+              ),
+      ),
+      child: Icon(
+        LucideIcons.check,
+        size: 16,
+        color: done ? TokenColors.textOnGradient : TokenColors.accentLight,
+      ),
+    );
+    if (done) {
+      return ExcludeSemantics(
+        child: SizedBox(
+          width: LiveExerciseCard._tickWidth,
+          child: Center(child: circle),
+        ),
+      );
+    }
+    return Semantics(
+      button: true,
+      label: label,
+      excludeSemantics: true,
+      child: InkResponse(
+        key: const ValueKey('trainTickSet'),
+        onTap: onTap,
+        radius: LiveExerciseCard._tickWidth / 2,
+        child: SizedBox(
+          width: LiveExerciseCard._tickWidth,
+          height: TokenLayout.minTouchTarget,
+          child: Center(child: circle),
         ),
       ),
     );
