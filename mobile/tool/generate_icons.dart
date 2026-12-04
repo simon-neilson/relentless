@@ -8,6 +8,7 @@
 //   ../docs/design/icon/*.svg                    the sources, one per asset
 //   ../web/public/favicon.svg                    the web's favicon, the same as icon.svg
 //   android/app/src/main/res/drawable/ic_*.xml   the same shapes as vector drawables
+//   android/wear/src/main/res/drawable/ic_launcher_*.xml   the watch app's icon, the same
 //
 // SVG has no sweep gradient, so the ring's gradient is a fan of thin wedges
 // behind a mask in the shape of the arc. Android has one, so the drawables use it.
@@ -21,6 +22,7 @@ const _tokensPath = '../docs/design/tokens.json';
 const _svgDir = '../docs/design/icon';
 const _favicon = '../web/public/favicon.svg';
 const _drawableDir = 'android/app/src/main/res/drawable';
+const _wearDrawableDir = 'android/wear/src/main/res/drawable';
 
 /// The adaptive icon's canvas, in dp. Launchers show the middle [_visible] dp
 /// and may mask it down to a circle [_safeZone] dp across.
@@ -124,6 +126,10 @@ void main() {
   File(_favicon).writeAsStringSync(svgs['icon.svg']!);
   for (final MapEntry(key: name, value: content) in drawables.entries) {
     File('$_drawableDir/$name').writeAsStringSync(content);
+    // The watch app has the phone's launcher icon (SPEC §8.9).
+    if (name.startsWith('ic_launcher_')) {
+      File('$_wearDrawableDir/$name').writeAsStringSync(content);
+    }
   }
   stdout.writeln(
     'Wrote ${svgs.length} SVGs to $_svgDir, the favicon to $_favicon and '

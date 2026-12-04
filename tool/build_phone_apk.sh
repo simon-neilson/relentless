@@ -1,12 +1,14 @@
 #!/usr/bin/env bash
 #
-# Builds the release APK for the owner's phone from the current checkout, and with --publish
-# uploads it to the rolling GitHub pre-release the phone downloads from (docs/SETUP.md §4).
+# Builds the release APK for the owner's phone from the current checkout, and the watch app's beside
+# it (SPEC §8.9), and with --publish uploads both to the rolling GitHub pre-release the phone
+# downloads from (docs/SETUP.md §4).
 # GitHub Actions runs it on every merge to main that changes the app
 # (.github/workflows/android-apk.yml); it works the same on a Mac.
 #
 #   tool/build_phone_apk.sh              build, then print the APK's path and size
-#   tool/build_phone_apk.sh --publish    build, then replace relentless.apk on `latest-android`
+#   tool/build_phone_apk.sh --publish    build, then replace relentless.apk and relentless-watch.apk
+#                                        on `latest-android`
 #   tool/build_phone_apk.sh --no-minify  build without R8, to rule it out if a release build
 #                                        misbehaves and a debug build doesn't
 #
@@ -19,6 +21,8 @@
 #   - gets a new versionCode every time: minutes since 1970 (UTC), so a later build always
 #     installs over an earlier one. Set BUILD_NUMBER to choose it yourself.
 #   - is for 64-bit ARM, which every current Galaxy phone is. That keeps the APK small.
+#   - builds the watch app (mobile/android/wear) with the same versionCode and key: the watch only
+#     talks to a phone app signed with the same key.
 #   - is signed with the release key when RELENTLESS_KEYSTORE_PATH and
 #     RELENTLESS_KEYSTORE_PASSWORD are set (the Android APK workflow sets them from GitHub
 #     secrets), and otherwise with the debug key of the machine that builds it. Android only
@@ -30,6 +34,7 @@ set -euo pipefail
 
 readonly RELEASE_TAG="latest-android"
 readonly ASSET_NAME="relentless.apk"
+readonly WATCH_ASSET_NAME="relentless-watch.apk"
 readonly DEFAULT_API_BASE_URL="https://relentless-api-t6hxkpnk5a-ts.a.run.app"
 readonly NOTES_COMMITS=15
 
@@ -40,7 +45,7 @@ for arg in "$@"; do
     --publish) publish=true ;;
     --no-minify) minify=false ;;
     -h | --help)
-      sed -n '3,23p' "$0" | sed 's/^# \{0,1\}//'
+      sed -n '3,27p' "$0" | sed 's/^# \{0,1\}//'
       exit 0
       ;;
     *)
@@ -134,11 +139,26 @@ mkdir -p "$out_dir"
 apk="$out_dir/$ASSET_NAME"
 cp "$built" "$apk"
 
+# The watch app, with the phone's versionCode and key (SPEC §8.9).
+echo
+echo "Building the watch app"
+(
+  cd android/wear
+  ./gradlew --no-daemon assembleRelease \
+    -PversionCode="$build_number" -PversionName="$version_name"
+)
+watch_built="android/wear/build/outputs/apk/release/relentless-watch-release.apk"
+[[ -f "$watch_built" ]] || { echo "The watch build finished but $watch_built isn't there." >&2; exit 1; }
+watch_apk="$out_dir/$WATCH_ASSET_NAME"
+cp "$watch_built" "$watch_apk"
+
 bytes="$(wc -c <"$apk" | tr -d ' ')"
 size="$(awk -v b="$bytes" 'BEGIN { printf "%.1f MB", b / 1048576 }')"
+watch_size="$(awk -v b="$(wc -c <"$watch_apk" | tr -d ' ')" 'BEGIN { printf "%.1f MB", b / 1048576 }')"
 echo
-echo "APK:  $apk"
-echo "Size: $size ($bytes bytes)"
+echo "APK:   $apk"
+echo "Size:  $size ($bytes bytes)"
+echo "Watch: $watch_apk ($watch_size)"
 
 if ! $publish; then
   exit 0
@@ -156,6 +176,7 @@ trap 'rm -f "$notes"' EXIT
   echo
   echo "To install: download **$ASSET_NAME** below on the phone and open it (docs/SETUP.md §4)."
   echo "It's signed with the release key, so it installs over the previous build."
+  echo "**$WATCH_ASSET_NAME** ($watch_size) is the watch app, installed on the watch itself."
   echo
   # The key's fingerprint, to check against the one in your password manager.
   fingerprint="$(keytool -list -v -keystore "$RELENTLESS_KEYSTORE_PATH" \
@@ -173,11 +194,11 @@ trap 'rm -f "$notes"' EXIT
 echo
 if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
   echo "Replacing $ASSET_NAME on the $RELEASE_TAG pre-release"
-  gh release upload "$RELEASE_TAG" "$apk" --clobber
+  gh release upload "$RELEASE_TAG" "$apk" "$watch_apk" --clobber
   gh release edit "$RELEASE_TAG" --title "$title" --notes-file "$notes" --prerelease
 else
   echo "Creating the $RELEASE_TAG pre-release"
-  gh release create "$RELEASE_TAG" "$apk" --title "$title" --notes-file "$notes" --prerelease
+  gh release create "$RELEASE_TAG" "$apk" "$watch_apk" --title "$title" --notes-file "$notes" --prerelease
 fi
 
 echo "Published: $(gh release view "$RELEASE_TAG" --json url --jq .url)"

@@ -14,6 +14,7 @@ import '../profile/profile_setup.dart';
 import '../setup/setup_step.dart';
 import '../shell/goals_layout.dart';
 import '../train/effort.dart';
+import '../train/watch_link.dart';
 import 'browser_sign_in.dart';
 import 'demo_account.dart';
 import 'google_id_tokens.dart';
@@ -201,6 +202,7 @@ class SessionController extends Notifier<SessionStatus> {
       ref.read(appLockSettingsProvider.notifier).sync().catchError((_) {}),
       ref.read(goalsLayoutProvider.notifier).sync().catchError((_) {}),
       ref.read(effortScaleProvider.notifier).sync().catchError((_) {}),
+      ref.read(watchEnabledProvider.notifier).sync().catchError((_) {}),
       ref.read(googleLinkNeededProvider.notifier).refresh().catchError((_) {}),
     ]);
     state = SessionStatus.signedIn;

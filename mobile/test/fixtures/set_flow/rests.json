@@ -1,0 +1,135 @@
+{
+  "about": "Each set's rest (FR-TRN-27): the rest logged with a done set, else the rest after the set before it; set 1 takes the exercise's planned rest (90 s when it has none). expect is each set's rest in seconds, in order.",
+  "cases": [
+    {
+      "name": "set 1 takes the planned rest, and each set the one before",
+      "exercise": {
+        "sets": [
+          {
+            "setNo": 1,
+            "done": false
+          },
+          {
+            "setNo": 2,
+            "done": false
+          }
+        ],
+        "restSeconds": 120
+      },
+      "expect": [
+        120,
+        120
+      ]
+    },
+    {
+      "name": "no planned rest is 90 s",
+      "exercise": {
+        "sets": [
+          {
+            "setNo": 1,
+            "done": false
+          }
+        ]
+      },
+      "expect": [
+        90
+      ]
+    },
+    {
+      "name": "a done set keeps the rest logged with it and passes it on",
+      "exercise": {
+        "sets": [
+          {
+            "setNo": 1,
+            "done": true,
+            "restSeconds": 150
+          },
+          {
+            "setNo": 2,
+            "done": false,
+            "restSeconds": 120
+          },
+          {
+            "setNo": 3,
+            "done": false
+          }
+        ],
+        "restSeconds": 120
+      },
+      "expect": [
+        150,
+        150,
+        150
+      ]
+    },
+    {
+      "name": "a set still to do takes the rest before it, not its own",
+      "exercise": {
+        "sets": [
+          {
+            "setNo": 1,
+            "done": true,
+            "restSeconds": 60
+          },
+          {
+            "setNo": 2,
+            "done": false,
+            "restSeconds": 180
+          }
+        ],
+        "restSeconds": 90
+      },
+      "expect": [
+        60,
+        60
+      ]
+    },
+    {
+      "name": "a later done set starts a new rest",
+      "exercise": {
+        "sets": [
+          {
+            "setNo": 1,
+            "done": true,
+            "restSeconds": 60
+          },
+          {
+            "setNo": 2,
+            "done": true,
+            "restSeconds": 120
+          },
+          {
+            "setNo": 3,
+            "done": false
+          }
+        ],
+        "restSeconds": 90
+      },
+      "expect": [
+        60,
+        120,
+        120
+      ]
+    },
+    {
+      "name": "a done set without a rest takes the one before",
+      "exercise": {
+        "sets": [
+          {
+            "setNo": 1,
+            "done": true
+          },
+          {
+            "setNo": 2,
+            "done": false
+          }
+        ],
+        "restSeconds": 100
+      },
+      "expect": [
+        100,
+        100
+      ]
+    }
+  ]
+}

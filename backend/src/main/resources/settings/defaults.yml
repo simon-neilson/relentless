@@ -598,6 +598,12 @@ settings:
     max: 95
     description: Warm-up sets before an exercise's first working set, each a share of its weight and reps; 0% is the empty bar
 
+  - key: watch.enabled
+    type: boolean
+    default: false
+    description: >-
+      The phone's link to the watch app (FR-WATCH-12). Off until the watch app's slices are done
+
   - key: training.timerSound
     type: boolean
     default: true

@@ -36,6 +36,15 @@ abstract final class DeviceKeys {
   /// works offline (FR-TRN-20).
   static const trainingPlates = 'training.plates';
 
+  /// The phone's link to the watch is on (`watch.enabled`, FR-WATCH-12),
+  /// kept so it's right before the server answers.
+  static const watchEnabled = 'watch.enabled';
+
+  /// The watch's last operations, by id, with the phone's answer to each, so
+  /// one sent again is answered the same and done once (SPEC §8.9). No
+  /// figures.
+  static const watchAnswered = 'watch.answered';
+
   /// The next session as last seen, and a preview of it with its suggested
   /// weights, so a session can start with no connection (FR-TRN-15).
   static const trainingNext = 'training.next';
@@ -165,6 +174,8 @@ abstract final class DeviceKeys {
     trainingPlans,
     trainingNoticeDone,
     trainingPlates,
+    watchEnabled,
+    watchAnswered,
     trainingNext,
     trainingPreview,
     reminderSettings,

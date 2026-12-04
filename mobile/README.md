@@ -95,6 +95,20 @@ Settings → **Health Connect**. **Connect** lists each data type that's on and 
 
 `HealthSync` (`sync/health_sync.dart`) does the work: the first sync of a type reads its history back to `sync.historyDays` (30 days without Health Connect's history permission), and later ones read only what changed since its changes token, which the server keeps. Steps, calories, distance and floors are sent as Health Connect's daily totals, never added up from records. Heart rate is summarised per day on the phone; raw samples go only for `sync.hrRawRetentionDays`. Each record carries a hash of its content as its version, so the server skips what hasn't changed. Tests run it against `FakeHealthSyncSource` (`test/helpers/fake_health_sync.dart`).
 
+### The watch app
+
+`android/wear` is the watch app (SPEC §4.27, §8.9): Kotlin and Compose for Wear OS, a Gradle build of its own beside the phone's. It has the phone's application id and is signed with the same key, which the Data Layer needs to join them. `tool/build_phone_apk.sh` builds it beside the phone's APK, and the Android APK workflow publishes it as `relentless-watch.apk`.
+
+Its copy of the set-flow rules (moving on, rests, changes carried forward, reps to beat last time) and the phone's are tested against the same cases in `test/fixtures/set_flow/`: `set_flow_cases_test.dart` here, `SetFlowCasesTest` there. Change a rule on one side and its case, and the other side's test fails until it follows.
+
+```sh
+cd android/wear
+ANDROID_HOME=<your Android SDK> ./gradlew testDebugUnitTest   # JVM tests, no emulator
+ANDROID_HOME=<your Android SDK> ./gradlew assembleDebug       # build/outputs/apk/debug
+```
+
+The phone's link to it stays off behind the `watch.enabled` setting until its slices are done (FR-WATCH-12).
+
 ## How it fits together
 
 - **Reminders.** Alarms set on the phone with flutter_local_notifications; nothing is pushed. Their settings live on the server (`reminders.*`), with a copy on the phone. `ReminderScheduler` keeps what it scheduled, and the timezone it used, in shared preferences, so `TimezoneChangedReceiver.kt` can move them to a new timezone from a headless engine (`remindersBackground` in `main.dart`) without the app open. The plugin's boot receiver puts them back after a restart. From Android 14, exact alarms need "Alarms & reminders" allowed; without it reminders are inexact and Settings says so. Notifications are `private` on the lock screen unless the user opts in to details. The measurement and unlogged-day reminders are worked out from the API (`ReminderFacts`) when the reminders are scheduled, and again when the app comes back after 30 minutes or on a new day; offline, the last ones scheduled are kept. Your own reminders and quiet hours come from `/api/v1/reminders` at the same times, and after any log or tick, with a copy on the phone. `planReminders` turns them into notifications: one daily if a reminder comes every day and none of it is quiet, otherwise one weekly for each day; what quiet hours hold comes when they end, as itself if it's the only one, else as one notification naming them all. Ids keep to 9100–9999: the built-ins keep 9101–9104 when daily, and every reminder has a block of 8 (`plannedId`).
