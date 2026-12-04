@@ -161,6 +161,10 @@ class AppRoleGrantsIntegrationTest extends IntegrationTest {
             entry("share_view", READ_APPEND),
             // Who joined with a code: written only by the database's own function (FR-SHR-10).
             entry("referral", Set.of("SELECT")),
+            // The cold tier (D68): packs are written, marked and removed by the app; the days the
+            // move ran are only added.
+            entry("cold_pack", FULL),
+            entry("cold_sweep_day", READ_APPEND),
             // Flyway's own history: the app has no business with it.
             entry("flyway_schema_history", Set.of()));
 

@@ -1467,3 +1467,16 @@ referral.user_id READABLE
 referral.code_id READABLE
 referral.manager_id READABLE
 referral.joined_at READABLE
+
+# cold_pack
+cold_pack.id READABLE
+cold_pack.user_id READABLE
+cold_pack.source READABLE
+cold_pack.bytes READABLE
+cold_pack.value_count READABLE
+cold_pack.created_at READABLE
+cold_pack.unreferenced_at READABLE
+
+# cold_sweep_day
+cold_sweep_day.day READABLE
+cold_sweep_day.started_at READABLE

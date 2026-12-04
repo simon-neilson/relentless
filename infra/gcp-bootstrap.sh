@@ -10,7 +10,8 @@
 #     the simon-neilson/relentless repo and its main branch
 #   - a Cloud KMS key for field-level encryption of sensitive health data (rotates every 90 days);
 #     the backup account may encrypt with it, to wrap each nightly backup's own key
-#   - storage buckets for exports (files deleted after 7 days) and backups (7 nightly and 4 weekly kept)
+#   - storage buckets for exports (files deleted after 7 days), backups (7 nightly and 4 weekly kept)
+#     and cold storage of old sealed values (D68), which the Cloud Run service may read and write
 #   - empty secrets: anthropic-api-key, db-url-app, db-url-migrator; and jwt-signing-key,
 #     which is generated here and never printed
 #   - GitHub repository variables (no secrets) used by the deploy workflow
@@ -157,6 +158,16 @@ retry gcloud storage buckets add-iam-policy-binding "gs://$PROJECT_ID-exports" \
   --member="serviceAccount:$(sa $RUNTIME_SA)" --role=roles/storage.objectAdmin
 retry gcloud storage buckets add-iam-policy-binding "gs://$PROJECT_ID-backups" \
   --member="serviceAccount:$(sa $BACKUP_SA)" --role=roles/storage.objectCreator
+# Cold storage (SPEC §9.5, D68): old sealed values in packs, still encrypted with each person's
+# own key. Nothing expires by age: the app removes a pack some weeks after nothing points to it.
+# Autoclass moves packs nobody reads to cheaper classes, with no fee to read them back; soft delete
+# keeps a removed pack 7 days.
+exists gcloud storage buckets describe "gs://$PROJECT_ID-cold" || \
+  gcloud storage buckets create "gs://$PROJECT_ID-cold" --location="$REGION" --uniform-bucket-level-access \
+    --public-access-prevention --enable-autoclass --soft-delete-duration=7d
+gcloud storage buckets update "gs://$PROJECT_ID-cold" --enable-autoclass --soft-delete-duration=7d >/dev/null
+retry gcloud storage buckets add-iam-policy-binding "gs://$PROJECT_ID-cold" \
+  --member="serviceAccount:$(sa $RUNTIME_SA)" --role=roles/storage.objectAdmin
 
 step "Secrets"
 for s in anthropic-api-key db-url-app db-url-migrator jwt-signing-key; do

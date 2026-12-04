@@ -19,6 +19,7 @@ These scripts set up the budget hosting described in [SPEC §10](../docs/SPEC.md
 | Cloud Run service | `relentless-api`, created and updated by [the deploy workflow](../.github/workflows/deploy.yml) on every merge to `main` |
 | Error alerts | Email channel `Relentless alerts (email)`, policies `relentless-api: error logged` and `relentless-api: 5xx responses` |
 | Backups | Nightly, encrypted, in `gs://relentless-prod-4f56-backups/nightly/` (kept 7 days), and Sunday's in `weekly/` (kept 4 weeks) ([the nightly workflow](../.github/workflows/backup.yml)) |
+| Cold storage | `gs://relentless-prod-4f56-cold` (Autoclass, 7-day soft delete): old sealed values in packs under `v1/<user id>/`, still encrypted with each person's own key, written and read by the Cloud Run service (`COLD_BUCKET`, D68). The app moves values once a day and removes a pack 35 days after nothing points to it, so a restored backup still finds its packs |
 
 ## Adding the Claude API key
 
