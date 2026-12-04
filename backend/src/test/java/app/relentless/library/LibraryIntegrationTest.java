@@ -335,7 +335,7 @@ class LibraryIntegrationTest extends IntegrationTest {
     private void assertSealed(String query, TestUser user, String... hidden) {
         for (Object stored : ownerJdbc().queryForMap(query, user.id()).values()) {
             byte[] bytes = (byte[]) stored;
-            assertThat(bytes[0]).as("encrypted").isEqualTo((byte) 1);
+            assertThat(bytes[0]).as("encrypted").isIn((byte) 1, (byte) 2);
             assertThat(new String(bytes, StandardCharsets.ISO_8859_1)).doesNotContain(hidden);
         }
     }

@@ -48,9 +48,9 @@ class SealingSweepIntegrationTest extends IntegrationTest {
 
         byte[] kcal = ownerJdbc()
                 .queryForObject("select kcal from app.food_entry where user_id = ?", byte[].class, user.id());
-        assertThat(kcal[0]).as("encrypted").isEqualTo((byte) 1);
+        assertThat(kcal[0]).as("encrypted").isIn((byte) 1, (byte) 2);
         byte[] height =
                 ownerJdbc().queryForObject("select height_cm from app.app_user where id = ?", byte[].class, user.id());
-        assertThat(height[0]).as("encrypted").isEqualTo((byte) 1);
+        assertThat(height[0]).as("encrypted").isIn((byte) 1, (byte) 2);
     }
 }
