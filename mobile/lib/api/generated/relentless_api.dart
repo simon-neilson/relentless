@@ -32,6 +32,7 @@ import 'exports.dart'
         OwnAiClient,
         PeopleClient,
         PrivacyClient,
+        ProblemsClient,
         ProfileDataSetClient,
         ProgressClient,
         ProposalsClient,
@@ -107,6 +108,7 @@ final class RelentlessApi {
   late final clients.OwnAiClient ownAi = clients.OwnAiClient(_client);
   late final clients.PeopleClient people = clients.PeopleClient(_client);
   late final clients.PrivacyClient privacy = clients.PrivacyClient(_client);
+  late final clients.ProblemsClient problems = clients.ProblemsClient(_client);
   late final clients.ProfileDataSetClient profileDataSet =
       clients.ProfileDataSetClient(_client);
   late final clients.ProgressClient progress = clients.ProgressClient(_client);

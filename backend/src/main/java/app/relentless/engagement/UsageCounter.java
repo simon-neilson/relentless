@@ -1,5 +1,6 @@
 package app.relentless.engagement;
 
+import app.relentless.problems.ProblemReports;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.util.Optional;
@@ -16,9 +17,9 @@ import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
 /**
- * Counts each signed-in request that succeeded against its function (FR-ADM-05). Counting never
- * changes or fails a request: a problem is logged, without anything about the person, and the
- * request goes on.
+ * Counts each signed-in request that succeeded against its function (FR-ADM-05), and records each
+ * one the server failed as a problem (FR-ADM-15). Counting never changes or fails a request: a
+ * problem is logged, without anything about the person, and the request goes on.
  */
 @Configuration
 class UsageCounter implements WebMvcConfigurer {
@@ -27,10 +28,12 @@ class UsageCounter implements WebMvcConfigurer {
 
     private final FunctionRegistry registry;
     private final UsageDays days;
+    private final ProblemReports problems;
 
-    UsageCounter(FunctionRegistry registry, UsageDays days) {
+    UsageCounter(FunctionRegistry registry, UsageDays days, ProblemReports problems) {
         this.registry = registry;
         this.days = days;
+        this.problems = problems;
     }
 
     @Override
@@ -64,7 +67,11 @@ class UsageCounter implements WebMvcConfigurer {
     }
 
     void count(HttpServletRequest request, HttpServletResponse response, @Nullable Exception ex) {
-        if (ex != null || response.getStatus() >= 400) {
+        if (ex != null || response.getStatus() >= 500) {
+            serverFailed(request, ex != null && response.getStatus() < 500 ? 500 : response.getStatus());
+            return;
+        }
+        if (response.getStatus() >= 400) {
             return;
         }
         UUID userId = signedIn();
@@ -89,6 +96,31 @@ class UsageCounter implements WebMvcConfigurer {
             log.warn(
                     "Couldn't count a request to {}: {}",
                     match.get().function().id(),
+                    e.getClass().getSimpleName());
+        }
+    }
+
+    /** A request the server failed: recorded as a problem against its function (FR-ADM-15). */
+    private void serverFailed(HttpServletRequest request, int status) {
+        UUID userId = signedIn();
+        if (userId == null) {
+            return;
+        }
+        String function = registry.match(request.getMethod(), request.getRequestURI())
+                .map(m -> m.function().id())
+                .orElse("unknown");
+        Object pattern = request.getAttribute(HandlerMapping.BEST_MATCHING_PATTERN_ATTRIBUTE);
+        try {
+            problems.recordServer(
+                    userId,
+                    function,
+                    request.getMethod(),
+                    pattern != null ? pattern.toString() : request.getRequestURI(),
+                    status);
+        } catch (RuntimeException e) {
+            log.warn(
+                    "Couldn't record a failed request to {}: {}",
+                    function,
                     e.getClass().getSimpleName());
         }
     }

@@ -1,13 +1,32 @@
+import 'dart:ui' show PlatformDispatcher;
+
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'app.dart';
 import 'core/device_store.dart';
+import 'core/problems/problem_reporter.dart';
 import 'features/reminders/reminders_background.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  // Every error the app meets is reported, stripped of health data, so the
+  // owner sees a failure without being told (FR-ADM-15).
+  final presentError = FlutterError.onError;
+  FlutterError.onError = (details) {
+    presentError?.call(details);
+    ProblemReporter.report(
+      ProblemKind.crash,
+      error: details.exception,
+      stack: details.stack,
+    );
+  };
+  PlatformDispatcher.instance.onError = (error, stack) {
+    ProblemReporter.report(ProblemKind.crash, error: error, stack: stack);
+    return false;
+  };
 
   // Draw behind the status and navigation bars, with light icons on the dark theme.
   await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
