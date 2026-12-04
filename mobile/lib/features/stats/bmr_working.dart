@@ -1,5 +1,7 @@
 import 'dart:math' as math;
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import 'package:intl/intl.dart' show DateFormat;
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
@@ -9,6 +11,7 @@ import '../../l10n/app_localizations.dart';
 import '../../theme/tokens.g.dart';
 import '../../ui/glass_card.dart';
 import '../../ui/section_label.dart';
+import 'body_units.dart';
 import 'stats_format.dart';
 
 /// Resting burn's answer, under the figure (SPEC FR-TRD-06, DESIGN.md "Show the
@@ -362,14 +365,16 @@ class BmrEquationHeading extends StatelessWidget {
 /// the tile that stands out, named for the days it's worked out over so it
 /// isn't taken for the day's resting burn. Shown on the sheet and at the top
 /// of Ask about this figure (FR-TRD-11).
-class BmrEquationRow extends StatelessWidget {
+class BmrEquationRow extends ConsumerWidget {
   const BmrEquationRow({super.key, required this.b});
 
   final ExplanationBmr b;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
+    // The server gives the weights in the body-weight unit (FR-MEAS-02).
+    final weightUnit = ref.watch(bodyWeightUnitProvider).symbol(l10n);
     final e = b.equation!;
     EquationTerm term(
       String? value,
@@ -407,7 +412,10 @@ class BmrEquationRow extends StatelessWidget {
       // under it, so nobody has to wonder what the number is of.
       sub: b.weightChange == null
           ? null
-          : l10n.workingTermKg(StatsFormat.change(b.weightChange, places: 2)),
+          : l10n.workingTermKg(
+              StatsFormat.change(b.weightChange, places: 2),
+              weightUnit,
+            ),
     );
     return Semantics(
       label: l10n.workingBmrEquationLabel(
@@ -927,13 +935,13 @@ class _WeighIns {
 /// The weigh-ins as dots and the line the change is read along; and, where the
 /// weight trend disagrees with them, the trend dashed, so it shows how far
 /// behind it is. Every mark is in the key.
-class _WeighInsCard extends StatelessWidget {
+class _WeighInsCard extends ConsumerWidget {
   const _WeighInsCard({required this.explanation});
 
   final Explanation explanation;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final b = explanation.bmr!;
     final data = _WeighIns.of(explanation);
@@ -951,7 +959,10 @@ class _WeighInsCard extends StatelessWidget {
               height: 150,
               child: CustomPaint(
                 size: Size.infinite,
-                painter: _WeighInsPainter(data),
+                painter: _WeighInsPainter(
+                  data,
+                  ref.watch(bodyWeightUnitProvider).symbol(l10n),
+                ),
               ),
             ),
           ),
@@ -1009,7 +1020,10 @@ class _WeighInsCard extends StatelessWidget {
 }
 
 class _WeighInsPainter extends CustomPainter {
-  _WeighInsPainter(this.data);
+  _WeighInsPainter(this.data, this.unit);
+
+  /// The unit the weights are in: the body-weight unit (FR-MEAS-02).
+  final String unit;
 
   final _WeighIns data;
 
@@ -1081,7 +1095,7 @@ class _WeighInsPainter extends CustomPainter {
       canvas.drawLine(Offset(left, y(v)), Offset(left + w, y(v)), grid);
       paintWorkingText(
         canvas,
-        '${step < 1 ? StatsFormat.oneDp(v) : StatsFormat.whole(v)} kg',
+        '${step < 1 ? StatsFormat.oneDp(v) : StatsFormat.whole(v)} $unit',
         Offset(0, y(v) - 7),
         TokenColors.textMuted,
         alignRight: true,
@@ -1154,7 +1168,7 @@ class _WeighInsPainter extends CustomPainter {
       );
       if (pinned) {
         // Off the scale: say what it was beside the mark.
-        final label = '${StatsFormat.weighIn(v)} kg ${v > hi ? '↑' : '↓'}';
+        final label = '${StatsFormat.weighIn(v)} $unit ${v > hi ? '↑' : '↓'}';
         final onRight = at.dx < left + w * 0.6;
         paintWorkingText(
           canvas,
@@ -1184,7 +1198,8 @@ class _WeighInsPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_WeighInsPainter old) => old.data != data;
+  bool shouldRepaint(_WeighInsPainter old) =>
+      old.data != data || old.unit != unit;
 }
 
 // ---------------------------------------------------------------------------

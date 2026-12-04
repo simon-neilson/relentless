@@ -77,27 +77,27 @@ final class RestingBurnNext {
             Told told) {
         if (!days.slips().isEmpty()) {
             BmrWeighIn slip = days.slips().getFirst();
-            return "Correct or delete the weigh-in of " + Fmt.weighIn(slip.kg()) + " kg on " + Fmt.dayLong(slip.date())
-                    + ".";
+            return "Correct or delete the weigh-in of " + BodyUnit.weighIn(slip.kg()) + " on "
+                    + Fmt.dayLong(slip.date()) + ".";
         }
         if (!days.strays().isEmpty()) {
             BmrWeighIn stray = days.strays().getFirst().weighIn();
-            return "Check the weigh-in of " + Fmt.weighIn(stray.kg()) + " kg on " + Fmt.dayLong(stray.date())
+            return "Check the weigh-in of " + BodyUnit.weighIn(stray.kg()) + " on " + Fmt.dayLong(stray.date())
                     + ", and correct or delete it if it's wrong.";
         }
         if (about.waiting() != null) {
             boolean onTheDay = told.isToday() && about.waiting().date().equals(b.date());
             return "Weigh in again" + (onTheDay ? " tomorrow" : "") + ": one more weigh-in shows whether "
-                    + Fmt.weighIn(about.waiting().kg())
-                    + " kg is a new level, such as a different scale, or a one-off to correct or delete.";
+                    + BodyUnit.weighIn(about.waiting().kg())
+                    + " is a new level, such as a different scale, or a one-off to correct or delete.";
         }
         if (about.step()) {
             return "If one of those weigh-ins is a wrong entry, correct or delete it. Otherwise there's nothing to do.";
         }
         if (suspect.isPresent()) {
             BmrWeighIn odd = suspect.get().weighIn();
-            return "Check the weigh-in of " + Fmt.weighIn(odd.kg()) + " kg on " + Fmt.dayLong(odd.date()) + ": it's "
-                    + Fmt.number(Math.abs(suspect.get().off()), 1) + " kg "
+            return "Check the weigh-in of " + BodyUnit.weighIn(odd.kg()) + " on " + Fmt.dayLong(odd.date()) + ": it's "
+                    + BodyUnit.weight(Math.abs(suspect.get().off()), 1) + " "
                     + (suspect.get().off() > 0 ? "above" : "below") + " your other weigh-ins around then.";
         }
         if (b.plausibility() == Plausibility.BELOW_BAND) {

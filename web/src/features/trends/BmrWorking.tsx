@@ -3,6 +3,8 @@ import { Clock, Info, TriangleAlert } from 'lucide-react';
 import type { components } from '../../api/schema';
 import { parseIsoDate } from '../../lib/dates';
 import { change, oneDp, weighIn as weighInText, whole } from '../../lib/format';
+import { useBodyUnit } from '../settings/bodyUnits';
+import { symbol } from '../train/units';
 import type { Explanation } from './data';
 import { useWidth } from './useWidth';
 import styles from './Working.module.css';
@@ -180,6 +182,8 @@ const UNKNOWN = 'color-mix(in srgb, var(--color-text-muted) 70%, transparent)';
  */
 export function BmrEquationRow({ b }: { b: Bmr }) {
   const e = b.equation!;
+  // The server gives the weights in the body-weight unit (FR-MEAS-02).
+  const unit = symbol(useBodyUnit());
   const term = (value: string | null, label: string, colour: string): Term => ({
     value: value ?? '?',
     label,
@@ -200,7 +204,7 @@ export function BmrEquationRow({ b }: { b: Bmr }) {
     ),
     // The tile is in kcal a day like the rest; the kilos it stands for sit under it, so nobody has
     // to wonder what the number is of.
-    sub: b.weightChange == null ? undefined : `${change(b.weightChange, 2)} kg`,
+    sub: b.weightChange == null ? undefined : `${change(b.weightChange, 2)} ${unit}`,
   };
   return (
     <div
@@ -549,6 +553,8 @@ const CHART_HEIGHT = 150;
 
 function WeighInsChart({ data, label }: { data: WeighIns; label: string }) {
   const { ref, width } = useWidth<HTMLDivElement>(320);
+  // The weigh-ins come in the body-weight unit (FR-MEAS-02).
+  const unit = symbol(useBodyUnit());
   const clip = useId();
   const shown = daysShown(data);
   if (!shown) return null;
@@ -608,7 +614,7 @@ function WeighInsChart({ data, label }: { data: WeighIns; label: string }) {
           <g key={v}>
             <line x1={left} x2={left + w} y1={y(v)} y2={y(v)} className={styles.grid} />
             <text x={left - 8} y={y(v) + 4} textAnchor="end" className={styles.tick}>
-              {step < 1 ? oneDp(v) : whole(v)} kg
+              {step < 1 ? oneDp(v) : whole(v)} {unit}
             </text>
           </g>
         ))}
@@ -660,7 +666,7 @@ function WeighInsChart({ data, label }: { data: WeighIns; label: string }) {
                   textAnchor={onRight ? 'start' : 'end'}
                   className={styles.leftOutText}
                 >
-                  {weighInText(p.kg)} kg {p.kg > hi ? '↑' : '↓'}
+                  {weighInText(p.kg)} {unit} {p.kg > hi ? '↑' : '↓'}
                 </text>
               )}
             </g>

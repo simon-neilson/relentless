@@ -3770,11 +3770,14 @@
       }
     }
   },
-  "workingDayWeighIn": "{kg} kg",
+  "workingDayWeighIn": "{kg} {unit}",
   "@workingDayWeighIn": {
     "description": "A day's weigh-in.",
     "placeholders": {
       "kg": {
+        "type": "String"
+      },
+      "unit": {
         "type": "String"
       }
     }
@@ -6590,8 +6593,8 @@
   "workingTermResting": "resting",
   "workingTermActive": "active",
   "workingTermWeightChange": "weight change",
-  "workingTermKg": "{kg} kg",
-  "@workingTermKg": {"placeholders": {"kg": {"type": "String"}}},
+  "workingTermKg": "{kg} {unit}",
+  "@workingTermKg": {"placeholders": {"kg": {"type": "String"}, "unit": {"type": "String"}}},
   "workingTermBurned": "burned",
   "workingWeighInsHeading": "Your weigh-ins",
   "workingKeyWeighIns": "your weigh-ins",

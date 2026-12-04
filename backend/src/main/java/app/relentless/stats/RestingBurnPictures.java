@@ -214,8 +214,9 @@ final class RestingBurnPictures {
         if (kg == 0) {
             return "Your weight held level" + over + (stretches < 2 ? "," : "") + " so the weight change is 0.";
         }
-        return "A kilo of body weight is about " + Fmt.number((double) p.bmrKcalPerKg(), 0) + " kcal, so "
-                + Fmt.kg(Math.abs(kg)) + " kg " + (kg > 0 ? "gained" : "lost") + over + " is "
+        return "A " + BodyUnit.word() + " of body weight is about " + Fmt.number(BodyUnit.per(p.bmrKcalPerKg()), 0)
+                + " kcal, so "
+                + BodyUnit.weight(Math.abs(kg), 2) + " " + (kg > 0 ? "gained" : "lost") + over + " is "
                 + Fmt.kcal(terms.change()) + " kcal a day.";
     }
 
@@ -348,7 +349,7 @@ final class RestingBurnPictures {
         }
         return moved + " A weight change over " + Fmt.count(b.periodDays(), "day")
                 + " is still rough, since one weigh-in"
-                + " can sit " + Fmt.number(b.weighInSwing(), 1) + " kg off on water alone"
+                + " can sit " + BodyUnit.weight(b.weighInSwing(), 1) + " off on water alone"
                 + (already > 0 ? ", and " + countedBefore : ".");
     }
 

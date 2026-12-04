@@ -12,6 +12,7 @@ import '../../ui/bottom_insets.dart';
 import '../../ui/error_message.dart';
 import '../../ui/section_label.dart';
 import 'bmr_working.dart';
+import 'body_units.dart';
 import 'figure_working.dart';
 import 'stats_format.dart';
 import 'working_ask.dart';
@@ -112,7 +113,12 @@ class WorkingPanel extends ConsumerWidget {
         SectionLabel(l10n.workingTitle),
         const SizedBox(height: TokenSpace.s8),
         ...switch (explanation) {
-          AsyncData(:final value) => _content(context, l10n, value),
+          AsyncData(:final value) => _content(
+            context,
+            l10n,
+            value,
+            ref.watch(bodyWeightUnitProvider).symbol(l10n),
+          ),
           AsyncError(:final error) => [
             ErrorMessage(ApiProblem.from(error).message(l10n)),
             TextButton(
@@ -135,6 +141,7 @@ class WorkingPanel extends ConsumerWidget {
     BuildContext context,
     AppLocalizations l10n,
     Explanation e,
+    String weightUnit,
   ) {
     final bmr = e.bmr;
     final pictures = bmr != null;
@@ -233,7 +240,7 @@ class WorkingPanel extends ConsumerWidget {
             const SizedBox(height: TokenSpace.s14),
             Text(e.summary ?? '', style: TokenText.bodyS),
           ],
-          ..._details(l10n, e),
+          ..._details(l10n, e, weightUnit),
         ],
       ),
       // Suggestions are about a figure's settings, so only once there's one.
@@ -260,7 +267,11 @@ class WorkingPanel extends ConsumerWidget {
 
   /// The days behind the figure, one row each. A run of days with nothing on
   /// them is one row, so weeks away don't fill the list.
-  static List<Widget> _dayRows(AppLocalizations l10n, List<InputDay> days) {
+  static List<Widget> _dayRows(
+    AppLocalizations l10n,
+    List<InputDay> days,
+    String unit,
+  ) {
     const foldFrom = 3;
     final rows = <Widget>[];
     for (var i = 0; i < days.length; i++) {
@@ -272,7 +283,7 @@ class WorkingPanel extends ConsumerWidget {
         rows.add(_DayRunRow(from: days[i], to: days[end - 1], l10n: l10n));
         i = end - 1;
       } else {
-        rows.add(_DayRow(day: days[i], l10n: l10n));
+        rows.add(_DayRow(day: days[i], l10n: l10n, unit: unit));
       }
     }
     return rows;
@@ -280,7 +291,13 @@ class WorkingPanel extends ConsumerWidget {
 
   /// How the figure is worked out: the formula with the user's numbers, the
   /// window, the data behind it, and the settings applied (FR-TRD-06).
-  List<Widget> _details(AppLocalizations l10n, Explanation e) {
+  /// [weightUnit] is what the server writes weights in: the body-weight unit
+  /// (FR-MEAS-02).
+  List<Widget> _details(
+    AppLocalizations l10n,
+    Explanation e,
+    String weightUnit,
+  ) {
     final dates = DateFormat('d MMM yyyy', 'en_AU');
     final window = e.window;
     return [
@@ -345,7 +362,12 @@ class WorkingPanel extends ConsumerWidget {
           e.bmr == null ? l10n.workingDays : l10n.workingDaysOneByOne,
         ),
         const SizedBox(height: TokenSpace.s4),
-        ..._dayRows(l10n, e.inputs!),
+        // A trend's readings are in its own unit; elsewhere they're weigh-ins.
+        ..._dayRows(
+          l10n,
+          e.inputs!,
+          (e.figure ?? '').endsWith('.trend') ? e.unit ?? '' : weightUnit,
+        ),
       ],
       if ((e.settings ?? const []).isNotEmpty) ...[
         const SizedBox(height: TokenSpace.s20),
@@ -695,10 +717,13 @@ class _DayRunRow extends StatelessWidget {
 }
 
 class _DayRow extends StatelessWidget {
-  const _DayRow({required this.day, required this.l10n});
+  const _DayRow({required this.day, required this.l10n, required this.unit});
 
   final InputDay day;
   final AppLocalizations l10n;
+
+  /// The unit of the day's reading.
+  final String unit;
 
   static const double _iconSize = 16;
 
@@ -723,7 +748,7 @@ class _DayRow extends StatelessWidget {
       if (day.active != null)
         l10n.workingDayActive(StatsFormat.whole(day.active)),
       if (day.weighIn != null)
-        l10n.workingDayWeighIn(StatsFormat.oneDp(day.weighIn)),
+        l10n.workingDayWeighIn(StatsFormat.oneDp(day.weighIn), unit),
       if (day.intake == null && day.weighIn == null && day.value != null)
         StatsFormat.oneDp(day.value),
     ];

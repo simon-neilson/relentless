@@ -298,12 +298,14 @@ final class EnergyParts {
         }
         List<String> parts = new ArrayList<>();
         parts.add(Fmt.number(b.steps(), 0) + " steps");
+        // Per the body-weight unit (FR-MEAS-02): per lb and in lb, where it's pounds.
+        String unit = BodyUnit.symbol();
         if (b.km() != null) {
-            parts.add(Fmt.number(b.km(), 1) + " km × " + plain(p.kcalPerKmPerKg()) + " kcal per km per kg × "
-                    + Fmt.number(b.kg(), 1) + " kg");
+            parts.add(Fmt.number(b.km(), 1) + " km × " + perUnit(p.kcalPerKmPerKg()) + " kcal per km per " + unit
+                    + " × " + BodyUnit.weight(b.kg(), 1));
         } else {
-            parts.add(Fmt.number(b.steps(), 0) + " × " + plain(p.kcalPerStepPerKg()) + " kcal per step per kg × "
-                    + Fmt.number(b.kg(), 1) + " kg");
+            parts.add(Fmt.number(b.steps(), 0) + " × " + perUnit(p.kcalPerStepPerKg()) + " kcal per step per " + unit
+                    + " × " + BodyUnit.weight(b.kg(), 1));
         }
         if (b.floors() != null) {
             parts.add(Fmt.number(b.floors(), 0) + " floors climbed, " + Fmt.kcal(b.floorsKcal()) + " kcal");
@@ -312,6 +314,17 @@ final class EnergyParts {
     }
 
     /** 0.5, 0.00038: a rate as set, without trailing zeros. */
+    /** A rate per kg, per the body-weight unit: exact per kg, to three figures per lb. */
+    private static String perUnit(double perKg) {
+        if (!BodyUnit.pounds()) {
+            return plain(perKg);
+        }
+        return java.math.BigDecimal.valueOf(BodyUnit.per(perKg))
+                .round(new java.math.MathContext(3))
+                .stripTrailingZeros()
+                .toPlainString();
+    }
+
     private static String plain(double value) {
         return java.math.BigDecimal.valueOf(value).stripTrailingZeros().toPlainString();
     }

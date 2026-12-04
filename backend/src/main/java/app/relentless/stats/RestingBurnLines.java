@@ -47,11 +47,14 @@ final class RestingBurnLines {
 
     static List<String> actualsWorked(BmrPoint b, EngineParams p, Terms terms, Told told) {
         List<String> worked = new ArrayList<>();
-        String rho = Fmt.number((double) p.bmrKcalPerKg(), 0);
+        // In the body-weight unit (FR-MEAS-02): kcal in a pound, and the pounds, where it's lb.
+        String rho = Fmt.number(BodyUnit.per(p.bmrKcalPerKg()), 0);
+        String unit = BodyUnit.symbol();
         boolean line = b.weightChange() != null && b.periodDays() != null && b.periodDays() > 0;
         String days = line ? Fmt.count(b.periodDays(), "day") : "";
         if (line && terms.change() != null) {
-            worked.add("weight change = " + rho + " × " + Fmt.signed(Explainer.r2(b.weightChange()), 2) + " kg ÷ "
+            worked.add("weight change = " + rho + " × "
+                    + Fmt.signed(Explainer.r2(BodyUnit.of(b.weightChange())), 2) + " " + unit + " ÷ "
                     + days + " = " + Fmt.kcal(terms.change()) + " kcal a day");
         }
         if (b.observed() == null) {
@@ -82,7 +85,7 @@ final class RestingBurnLines {
                         + ") days";
         // The swing as the table below gives it, so the two can't differ in the last place.
         worked.add("give or take from the weigh-ins = " + rho + " × √2 × "
-                + Fmt.number(StatsApi.round(b.weighInSwing(), 3), 3) + " kg ÷ " + reach + " = "
+                + Fmt.number(StatsApi.round(BodyUnit.of(b.weighInSwing()), 3), 3) + " " + unit + " ÷ " + reach + " = "
                 + Fmt.kcal(b.observedSdWeighIns()));
         List<Double> parts = new ArrayList<>(List.of(b.observedSdWeighIns()));
         if (RestingBurnSum.part(b.observedSdDays()) > 0) {
@@ -96,8 +99,10 @@ final class RestingBurnLines {
             FastChange fast = b.fastChange();
             // Where the kilos are from, when it's a change seen just before these days.
             String from = ownChange(b, fast) ? "" : " (the change from " + Fmt.range(fast.from(), fast.to()) + ")";
-            worked.add("give or take from a fast change = " + rho + " × (" + Fmt.number(Math.abs(fast.change()), 2)
-                    + " − " + Fmt.number(fast.fastest(), 2) + ") kg ÷ " + days + " = " + Fmt.kcal(b.observedSdFast())
+            worked.add("give or take from a fast change = " + rho + " × ("
+                    + Fmt.number(BodyUnit.of(Math.abs(fast.change())), 2) + " − "
+                    + Fmt.number(BodyUnit.of(fast.fastest()), 2) + ") " + unit + " ÷ " + days + " = "
+                    + Fmt.kcal(b.observedSdFast())
                     + from);
             parts.add(b.observedSdFast());
         }
@@ -204,7 +209,7 @@ final class RestingBurnLines {
         steps.add(step("Eaten, a day", sum ? terms.eaten() : null, "kcal"));
         steps.add(step("Active, a day", sum ? terms.active() : null, "kcal"));
         steps.add(step("Weight change along the line through the weigh-ins", Explainer.r2(b.weightChange()), "kg"));
-        steps.add(step("Energy in a kilo", (double) p.bmrKcalPerKg(), "kcal"));
+        steps.add(step("Energy in a " + BodyUnit.word(), (double) Math.round(BodyUnit.per(p.bmrKcalPerKg())), "kcal"));
         steps.add(step("Weight change, a day", b.weightChange() == null ? null : terms.change(), "kcal"));
         steps.add(step("These days on their own", terms.resting(), "kcal"));
         if (sum) {

@@ -128,8 +128,8 @@ final class RestingBurnWindowed {
         if (weightDriven) {
             text.append("Your weight trend ")
                     .append(b.weightChange() > 0 ? "rose " : "fell ")
-                    .append(Fmt.kg(Math.abs(Explainer.r2(b.weightChange()))))
-                    .append(" kg in ")
+                    .append(BodyUnit.weight(Math.abs(Explainer.r2(b.weightChange())), 2))
+                    .append(" in ")
                     .append(Fmt.count(b.periodDays(), "day"))
                     .append(", which is ")
                     .append(Fmt.kcal(Math.abs(terms.change())))
@@ -215,7 +215,7 @@ final class RestingBurnWindowed {
                         "Days the change covers",
                         b.periodDays() == null ? null : b.periodDays().doubleValue(),
                         "days"),
-                new Step("ρ", "Energy in a kilo", (double) p.bmrKcalPerKg(), "kcal/kg"),
+                new Step("ρ", "Energy in a " + BodyUnit.word(), (double) p.bmrKcalPerKg(), "kcal/kg"),
                 new Step("ρΔT÷days", "Weight change, a day", terms.change(), "kcal"),
                 new Step("sum", "These days on their own", terms.resting(), "kcal"),
                 new Step("sum used", "The same as it counts", terms.used(), "kcal"),

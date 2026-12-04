@@ -285,7 +285,7 @@ final class RestingBurnWhy {
                 double kg = Explainer.r2(b.weightChange());
                 String weight = Math.abs(kg) < 0.05
                         ? "Your weight is where it was at"
-                        : "Your weight is " + (kg > 0 ? "up " : "down ") + Fmt.number(Math.abs(kg), 1) + " kg since";
+                        : "Your weight is " + (kg > 0 ? "up " : "down ") + BodyUnit.weight(Math.abs(kg), 1) + " since";
                 int logged = days.loggedAtTheTime();
                 yield weight + " your weigh-in on " + Fmt.dayLong(b.periodFrom()) + ", but only " + logged
                         + " of those "
