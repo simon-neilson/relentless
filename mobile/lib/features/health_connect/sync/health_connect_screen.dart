@@ -22,6 +22,7 @@ import 'health_sync.dart';
 import 'health_sync_controller.dart';
 import '../../setup/setup_step.dart';
 import 'health_sync_source.dart';
+import 'session_writes.dart';
 import 'quiet_types.dart';
 import 'quiet_types_card.dart';
 import 'sync_types.dart';
@@ -281,6 +282,8 @@ class HealthConnectScreen extends ConsumerWidget {
         ),
       ),
       const SizedBox(height: TokenSpace.s24),
+      const _WriteSessions(),
+      const SizedBox(height: TokenSpace.s24),
       Center(
         child: TextButton.icon(
           onPressed: () => _disconnect(context, ref, l10n),
@@ -418,6 +421,38 @@ class _RecentDays extends ConsumerWidget {
           _ => const Center(child: CircularProgressIndicator()),
         },
       ],
+    );
+  }
+}
+
+/// Writing finished sessions to Health Connect (FR-DEV-13): off until turned
+/// on, which asks for permission.
+class _WriteSessions extends ConsumerWidget {
+  const _WriteSessions();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final on = ref.watch(sessionWritesOnProvider);
+    return GlassCard(
+      padding: EdgeInsets.zero,
+      child: SwitchListTile(
+        key: const ValueKey('syncWriteSessions'),
+        value: on,
+        onChanged: (value) async {
+          final done = await ref
+              .read(sessionWritesOnProvider.notifier)
+              .set(value);
+          if (!done && context.mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(content: Text(l10n.syncWriteSessionsDeclined)),
+            );
+          }
+        },
+        secondary: const Icon(LucideIcons.dumbbell),
+        title: Text(l10n.syncWriteSessions),
+        subtitle: Text(l10n.syncWriteSessionsHint),
+      ),
     );
   }
 }

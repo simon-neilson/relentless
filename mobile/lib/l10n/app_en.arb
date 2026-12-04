@@ -998,6 +998,9 @@
   "trainImportBurns": "{count, plural, =1{Working out 1 session's burn} other{Working out {count} sessions' burns}}. It carries on if you leave.",
   "@trainImportBurns": {"placeholders": {"count": {"type": "int"}}},
   "trainImportBurnsDone": "Burns worked out.",
+  "syncWriteSessions": "Save your sessions to Health Connect",
+  "syncWriteSessionsHint": "Finished sessions that count as exercise, with their times, so other apps see them. Never calories or steps, and a session your watch already recorded isn't added again.",
+  "syncWriteSessionsDeclined": "Health Connect didn't allow saving sessions. You can allow it in its settings.",
   "trainEffortRirShort": "{value} RIR",
   "@trainEffortRirShort": {
     "description": "A set's effort as reps in reserve, after its figures: 100 × 8 · 2 RIR",

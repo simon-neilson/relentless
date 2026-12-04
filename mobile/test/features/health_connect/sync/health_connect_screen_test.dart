@@ -138,6 +138,12 @@ void main() {
     expect(find.byType(HealthConnectScreen), findsOneWidget);
   }
 
+  /// Back to the top of the screen's list, where the sync's outcome shows.
+  Future<void> toTop(WidgetTester tester) async {
+    await tester.drag(find.byType(Scrollable).last, const Offset(0, 3000));
+    await tester.pumpAndSettle();
+  }
+
   List<RequestOptions> sent(FakeBackend backend, String key) => [
     for (final r in backend.requests)
       if (r.key == key) r.options,
@@ -266,6 +272,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(sent(backend, 'DELETE /api/v1/sync/ignored/sleep'), hasLength(1));
+    await toTop(tester);
     expect(find.textContaining("Sleep hasn't come in since"), findsOneWidget);
   });
 
@@ -276,6 +283,7 @@ void main() {
     await open(tester, backend, connected: true);
 
     await tester.tapText('Sync now');
+    await toTop(tester);
 
     expect(
       find.text(

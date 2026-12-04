@@ -4,10 +4,12 @@
     <!-- Talking to log (FR-NLI-07). Recognised on the phone; the audio never leaves it. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
 
-    <!-- Health Connect: read only, for the data types in SPEC §4.14 (lib/features/health_connect/
+    <!-- Health Connect: read, for the data types in SPEC §4.14 (lib/features/health_connect/
          probe_types.dart). Nutrition is left out: food comes from the app. -->
     <uses-permission android:name="android.permission.health.READ_STEPS" />
     <uses-permission android:name="android.permission.health.READ_EXERCISE" />
+    <!-- Writing finished sessions only, never calories or steps (FR-DEV-13). -->
+    <uses-permission android:name="android.permission.health.WRITE_EXERCISE" />
     <uses-permission android:name="android.permission.health.READ_ACTIVE_CALORIES_BURNED" />
     <uses-permission android:name="android.permission.health.READ_TOTAL_CALORIES_BURNED" />
     <uses-permission android:name="android.permission.health.READ_DISTANCE" />

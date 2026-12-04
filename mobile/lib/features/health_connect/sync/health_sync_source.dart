@@ -4,6 +4,7 @@ import 'package:health/health.dart';
 
 import '../health_connect_gateway.dart';
 import 'hc_records.dart';
+import 'session_writes.dart' show ownHealthOrigin;
 import 'sync_types.dart';
 
 /// What the sync engine reads from Health Connect (SPEC §8.2). An interface,
@@ -163,6 +164,7 @@ class PluginHealthSyncSource implements HealthSyncSource {
     final byAppHour = <(String, DateTime), double>{};
     for (final point in points) {
       if (point.uuid.isNotEmpty && !seen.add(point.uuid)) continue;
+      if (isOwn(point)) continue;
       final app = appOf(point) ?? '';
       final value = _number(point);
       final start = point.dateFrom;
@@ -210,9 +212,10 @@ class PluginHealthSyncSource implements HealthSyncSource {
   // --- Mapping the plugin's points ---
 
   HcRecords _records(SyncType type, List<HealthDataPoint> points) {
+    // What Relentless wrote is already here: never read it back (FR-DEV-13).
     final mine = [
       for (final point in points)
-        if (type.healthTypes.contains(point.type)) point,
+        if (type.healthTypes.contains(point.type) && !isOwn(point)) point,
     ];
     return switch (type.kind) {
       SyncKind.dailyTotal => HcRecords(
@@ -352,6 +355,10 @@ class PluginHealthSyncSource implements HealthSyncSource {
     if (point.sourceName.isNotEmpty) return point.sourceName;
     return null;
   }
+
+  /// Whether Relentless wrote [point] itself (FR-DEV-13).
+  @visibleForTesting
+  static bool isOwn(HealthDataPoint point) => appOf(point) == ownHealthOrigin;
 
   static String? _origin(HealthDataPoint point) => appOf(point);
 }
