@@ -36,11 +36,15 @@ class Measurement extends AbstractEntity {
             String sourceApp,
             String sourceDevice,
             UUID conversationId,
-            Instant deletedAt) {
+            Instant deletedAt,
+            BigDecimal enteredNum,
+            String enteredUnit) {
 
         State {
             valueNum = Numbers.scale(valueNum, 3);
             valueNum2 = Numbers.scale(valueNum2, 3);
+            enteredNum = Numbers.scale(enteredNum, 3);
+            ValueChecks.text("entered unit", enteredUnit, 0, 8);
             ValueChecks.text("value", valueText, 0, 2000);
             ValueChecks.text("note", note, 0, 500);
             ValueChecks.text("source app", sourceApp, 0, 100);
@@ -93,6 +97,13 @@ class Measurement extends AbstractEntity {
     private UUID conversationId;
     private Instant deletedAt;
 
+    // The figure as typed when it was typed in another unit than the type's own, such as a weigh-in
+    // in lb (FR-MEAS-02); null otherwise. Kept in the clear only when the value is.
+    @Sealed("measurement.entered_num")
+    private BigDecimal enteredNum;
+
+    private String enteredUnit;
+
     protected Measurement() {}
 
     Measurement(UUID id, UUID userId, State state) {
@@ -116,7 +127,9 @@ class Measurement extends AbstractEntity {
                 sourceApp,
                 sourceDevice,
                 conversationId,
-                deletedAt);
+                deletedAt,
+                enteredNum,
+                enteredUnit);
     }
 
     void apply(State s) {
@@ -134,6 +147,8 @@ class Measurement extends AbstractEntity {
         sourceDevice = s.sourceDevice();
         conversationId = s.conversationId();
         deletedAt = s.deletedAt();
+        enteredNum = s.enteredNum();
+        enteredUnit = s.enteredUnit();
     }
 
     UUID getUserId() {

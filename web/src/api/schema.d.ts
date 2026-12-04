@@ -9353,6 +9353,8 @@ export interface components {
         MeasurementView: {
             /** Format: int32 */
             definitionVersion?: number;
+            entered?: number | null;
+            enteredUnit?: string | null;
             label?: string;
             note?: string | null;
             text?: string | null;

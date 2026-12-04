@@ -11907,6 +11907,18 @@
             "format": "int32",
             "type": "integer"
           },
+          "entered": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "enteredUnit": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "label": {
             "type": "string"
           },

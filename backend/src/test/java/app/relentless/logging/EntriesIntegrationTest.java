@@ -86,7 +86,16 @@ class EntriesIntegrationTest extends IntegrationTest {
                 .get(0);
         assertThat(weight.get("measurement").get("value").decimalValue()).isEqualByComparingTo("99.79");
         assertThat(weight.get("measurement").get("unit").stringValue()).isEqualTo("kg");
+        // The figure as typed is kept with its unit (FR-MEAS-02, D63).
+        assertThat(weight.get("measurement").get("entered").decimalValue()).isEqualByComparingTo("220");
+        assertThat(weight.get("measurement").get("enteredUnit").stringValue()).isEqualTo("lb");
         assertThat(weight.get("provenance").isNull()).isTrue();
+        JsonNode inKg = api.body(log(user, measurement("weight", 99.5, "kg")))
+                .get("entries")
+                .get(0)
+                .get("measurement");
+        assertThat(inKg.get("entered").isNull()).isTrue();
+        assertThat(inKg.get("enteredUnit").isNull()).isTrue();
 
         Map<String, Object> estimated = Map.of(
                 "kind",
