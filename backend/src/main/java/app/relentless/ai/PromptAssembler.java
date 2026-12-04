@@ -259,6 +259,10 @@ public class PromptAssembler {
         p.append("Units: ")
                 .append(user.getUnits().name().toLowerCase(Locale.ROOT))
                 .append('\n');
+        p.append("Gym weights: ")
+                .append(user.getGymWeightUnit().symbol())
+                .append(" (an exercise can have its own unit; each set says its unit)\n");
+        p.append("Body weight: ").append(user.getBodyWeightUnit().symbol()).append('\n');
         return p.append("</profile_basics>\n").toString();
     }
 

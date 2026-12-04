@@ -74,6 +74,7 @@ public class BlockInterviewService {
     private final RowLevelSecurity rowLevelSecurity;
     private final TransactionTemplate transactions;
     private final JsonMapper json;
+    private final GymUnits gymUnits;
 
     BlockInterviewService(
             BlockInterviewRepository interviews,
@@ -90,7 +91,9 @@ public class BlockInterviewService {
             FieldCipher cipher,
             RowLevelSecurity rowLevelSecurity,
             TransactionTemplate transactions,
-            JsonMapper json) {
+            JsonMapper json,
+            GymUnits gymUnits) {
+        this.gymUnits = gymUnits;
         this.interviews = interviews;
         this.briefs = briefs;
         this.agent = agent;
@@ -370,7 +373,8 @@ public class BlockInterviewService {
                                     e.notes(),
                                     e.targetSeconds(),
                                     e.targetMeters(),
-                                    e.targetCount()))
+                                    e.targetCount(),
+                                    e.weightUnit()))
                             .toList(),
                     kept.sessionTypeId(),
                     kept.clinicianPlan()));
@@ -420,12 +424,13 @@ public class BlockInterviewService {
                         exercise.getId(),
                         exercise.getName(),
                         exercise.getWeightRule(),
-                        exercise.getWeightStep(),
+                        exercise.stepIn(gymUnits.of(userId, exercise)),
                         exercise.getDefaultRestSeconds(),
                         rx.sets(),
                         rx.repMin(),
                         rx.repMax(),
-                        rx.restFromRole() ? rx.restSeconds() : null));
+                        rx.restFromRole() ? rx.restSeconds() : null,
+                        gymUnits.of(userId, exercise)));
             }
             sessions.add(new BlockApi.BlockDraftSession(s.name(), list));
         }

@@ -12,6 +12,7 @@ import app.relentless.sessions.SessionCatalog.SetRecord;
 import app.relentless.sessions.SessionRecordedTotals;
 import app.relentless.sessions.SessionRegistry;
 import app.relentless.settings.SettingsService;
+import app.relentless.user.WeightUnit;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Duration;
@@ -451,6 +452,46 @@ public class WorkoutService {
         return overview.view(userId, session);
     }
 
+    // --- Units (FR-TRN-49) ---
+
+    /**
+     * Relabels an exercise's sets as typed in {@code request.unit()}: the numbers stay. Each set's
+     * counted load follows, and the sessions they're in, and every later one, are worked out again,
+     * as after any change to a set (FR-TRN-48).
+     */
+    @Transactional
+    public ExerciseApi.RelabelSetsResponse relabelSets(
+            UUID userId, UUID exerciseId, ExerciseApi.RelabelSetsRequest request) {
+        rowLevelSecurity.bindUser(userId);
+        requireHealthDataConsent(userId);
+        Exercise exercise = exercises.load(userId, exerciseId);
+        WeightUnit to = request.unit();
+        WeightUnit from = to == WeightUnit.KG ? WeightUnit.LB : WeightUnit.KG;
+        Set<UUID> only = request.setIds() == null ? null : Set.copyOf(request.setIds());
+        List<SetEntry> relabelled = sets.findByUserIdAndExerciseId(userId, exerciseId).stream()
+                .filter(s -> s.loadEnteredOrNull() != null && s.getEnteredUnit() == from)
+                .filter(s -> only == null || only.contains(s.getId()))
+                .toList();
+        for (SetEntry set : relabelled) {
+            set.relabel(to);
+            set.recount(set.getWeightRule(), recounted(exercise, set));
+        }
+        sets.saveAllAndFlush(relabelled);
+        Set<UUID> touched = relabelled.stream().map(SetEntry::getSessionId).collect(Collectors.toSet());
+        List<WorkoutSession> edited = sessions.findByUserIdAndIdIn(userId, touched).stream()
+                .filter(WorkoutSession::isFinished)
+                .toList();
+        // Their burns read the volume, so the coach's estimates are asked for again (FR-TRN-14).
+        edited.forEach(WorkoutSession::markKcalStale);
+        sessions.saveAllAndFlush(edited);
+        edited.stream()
+                .map(WorkoutSession::getStartedAt)
+                .min(Comparator.naturalOrder())
+                .ifPresent(earliest -> refreshFrom(userId, earliest));
+        return new ExerciseApi.RelabelSetsResponse(
+                relabelled.stream().map(SetEntry::getId).toList(), to, from);
+    }
+
     // --- Changes made from the Log (FR-TRN-14, FR-HIST-02) ---
 
     /**
@@ -625,6 +666,7 @@ public class WorkoutService {
                 set,
                 new Quantities(
                         request.loadEntered(),
+                        request.unit() == null ? WeightUnit.KG : request.unit(),
                         request.reps(),
                         request.durationSeconds(),
                         request.distanceMeters(),
@@ -661,7 +703,9 @@ public class WorkoutService {
                 exercise,
                 set,
                 new Quantities(
-                        request.loadEntered() == null ? set.loadEnteredOrNull() : request.loadEntered(),
+                        // A unit alone relabels: the number stays (FR-TRN-49).
+                        request.loadEntered() == null ? set.enteredAmountOrNull() : request.loadEntered(),
+                        request.unit() == null ? set.getEnteredUnit() : request.unit(),
                         request.reps() == null ? set.repsOrNull() : request.reps(),
                         request.durationSeconds() == null ? set.getDurationSeconds() : request.durationSeconds(),
                         request.distanceMeters() == null ? set.getDistanceMeters() : request.distanceMeters(),
@@ -684,6 +728,7 @@ public class WorkoutService {
     /** What a set holds, as given, before it's checked against what its exercise records. */
     private record Quantities(
             BigDecimal loadEntered,
+            WeightUnit unit,
             Integer reps,
             Integer durationSeconds,
             BigDecimal distanceMeters,
@@ -725,8 +770,9 @@ public class WorkoutService {
                 weight ? bodyweightFor(userId, session, exercise, bodyweightKg, bodyweightBefore) : null;
         set.record(
                 kind,
-                weight ? TrainingMaths.kg(q.loadEntered()) : null,
-                weight ? TrainingMaths.kg(exercise.counted(q.loadEntered(), bodyweight)) : null,
+                weight ? q.loadEntered() : null,
+                q.unit(),
+                weight ? exercise.counted(q.unit().toKg(q.loadEntered()), bodyweight) : null,
                 bodyweight,
                 exercise.getWeightRule(),
                 records.contains(SetRecord.REPS) ? q.reps() : null,
@@ -1201,7 +1247,7 @@ public class WorkoutService {
         if (exercise.getWeightRule().needsBodyweight() && set.getBodyweightUsed() == null) {
             return set.getLoadCounted();
         }
-        return TrainingMaths.kg(exercise.counted(set.getLoadEntered(), set.getBodyweightUsed()));
+        return exercise.counted(set.getLoadEntered(), set.getBodyweightUsed());
     }
 
     private static List<Records.Done> done(List<SetEntry> of, UUID exerciseId) {

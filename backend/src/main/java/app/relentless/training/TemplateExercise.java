@@ -172,7 +172,7 @@ public class TemplateExercise extends AbstractEntity {
         this.repMin = repMin;
         this.repMax = repMax;
         this.restSeconds = restSeconds;
-        this.startLoad = ValueChecks.scaled(startLoad, 2);
+        this.startLoad = TrainingMaths.exactKg(startLoad);
         this.supersetWithNext = supersetWithNext;
         this.notes = notes;
     }

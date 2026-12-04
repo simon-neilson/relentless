@@ -2,6 +2,7 @@ package app.relentless.training;
 
 import app.relentless.sessions.SessionCatalog.SetRecord;
 import app.relentless.sessions.SessionCategoriesApi.SessionCategoryPrompt;
+import app.relentless.user.WeightUnit;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
@@ -77,8 +78,11 @@ public final class WorkoutApi {
      * One exercise card.
      *
      * @param id this session's entry for the exercise (not the library exercise)
-     * @param weightStep what the − and + buttons move by: learned from your sets when {@code
-     *     weightStepLearned}, otherwise the exercise's own step (FR-TRN-27)
+     * @param baseLoad the fixed base, in {@code weightUnit}
+     * @param weightStep what the − and + buttons move by, in {@code weightUnit}: learned from your
+     *     sets when {@code weightStepLearned}, otherwise the exercise's own step (FR-TRN-27)
+     * @param weightUnit the unit its weights are entered in: its own, else the gym-weights default
+     *     (FR-TRN-49). Volumes and counted loads are in kg
      * @param restSeconds the exercise's planned rest, for sets with nothing learned
      * @param plannedSets how many sets: as many as last time, or the template's the first time
      * @param muscles the primary muscles' names, for the card's subtitle
@@ -124,9 +128,14 @@ public final class WorkoutApi {
             @Schema(nullable = true) Integer targetSeconds,
             @Schema(nullable = true) BigDecimal targetMeters,
             @Schema(nullable = true) Integer targetCount,
+            WeightUnit weightUnit,
             String notes) {}
 
-    /** A set from last time; each quantity null when its exercise doesn't record it (FR-TRN-40). */
+    /**
+     * A set from last time; each quantity null when its exercise doesn't record it (FR-TRN-40).
+     *
+     * @param loadEntered in kg; {@code enteredAmount} is the weight as typed, in {@code enteredUnit}
+     */
     public record LastSet(
             int setNo,
             SetKind kind,
@@ -136,7 +145,9 @@ public final class WorkoutApi {
             @Schema(nullable = true) Integer durationSeconds,
             @Schema(nullable = true) BigDecimal distanceMeters,
             @Schema(nullable = true) Integer count,
-            @Schema(nullable = true) BigDecimal value) {}
+            @Schema(nullable = true) BigDecimal value,
+            @Schema(nullable = true) BigDecimal enteredAmount,
+            WeightUnit enteredUnit) {}
 
     /**
      * One set row.
@@ -151,6 +162,9 @@ public final class WorkoutApi {
      *     Only for an exercise of weight and reps (FR-TRN-40)
      * @param durationSeconds the time it recorded; null if its exercise records none. The same for
      *     distanceMeters, count and value
+     * @param loadEntered in kg, like loadCounted
+     * @param enteredAmount the weight as typed, in {@code enteredUnit}: show this, never a conversion
+     *     (FR-TRN-49). Null until done, or when the set records no weight
      */
     public record SetView(
             int setNo,
@@ -171,15 +185,20 @@ public final class WorkoutApi {
             @Schema(nullable = true) Integer durationSeconds,
             @Schema(nullable = true) BigDecimal distanceMeters,
             @Schema(nullable = true) Integer count,
-            @Schema(nullable = true) BigDecimal value) {}
+            @Schema(nullable = true) BigDecimal value,
+            @Schema(nullable = true) BigDecimal enteredAmount,
+            @Schema(nullable = true) WeightUnit enteredUnit) {}
 
     /**
+     * @param load in kg
+     * @param amount the same weight in the exercise's unit, for the steppers (FR-TRN-49)
      * @param basis {@code LAST_TIME}, {@code EARLIER_TODAY}, {@code START_LOAD} or {@code NONE}
      */
     public record SuggestionView(
             @Schema(nullable = true) BigDecimal load,
             @Schema(nullable = true) Integer reps,
-            String basis) {}
+            String basis,
+            @Schema(nullable = true) BigDecimal amount) {}
 
     /**
      * The finished session (FR-TRN-13, FR-TRN-14).
@@ -364,6 +383,7 @@ public final class WorkoutApi {
      * @param loadEntered required when the exercise records a weight, ignored otherwise; the same
      *     for reps, durationSeconds (time), distanceMeters (distance), count and value (a number in
      *     the exercise's unit) (FR-TRN-40)
+     * @param unit the unit loadEntered is typed in, kept with the set (FR-TRN-49); kg when absent
      */
     public record LogSetRequest(
             UUID id,
@@ -380,7 +400,44 @@ public final class WorkoutApi {
             @Min(0) @Max(86400) Integer durationSeconds,
             @DecimalMin("0") @DecimalMax("1000000") BigDecimal distanceMeters,
             @Min(0) @Max(100000) Integer count,
-            @DecimalMin("-99999999") @DecimalMax("99999999") BigDecimal value) {}
+            @DecimalMin("-99999999") @DecimalMax("99999999") BigDecimal value,
+            @Schema(nullable = true) @Nullable WeightUnit unit) {
+
+        public LogSetRequest(
+                UUID id,
+                UUID workoutExerciseId,
+                Integer setNo,
+                SetKind kind,
+                BigDecimal loadEntered,
+                Integer reps,
+                BigDecimal rpe,
+                String notes,
+                Instant completedAt,
+                Integer restSecondsActual,
+                BigDecimal bodyweightKg,
+                Integer durationSeconds,
+                BigDecimal distanceMeters,
+                Integer count,
+                BigDecimal value) {
+            this(
+                    id,
+                    workoutExerciseId,
+                    setNo,
+                    kind,
+                    loadEntered,
+                    reps,
+                    rpe,
+                    notes,
+                    completedAt,
+                    restSecondsActual,
+                    bodyweightKg,
+                    durationSeconds,
+                    distanceMeters,
+                    count,
+                    value,
+                    null);
+        }
+    }
 
     /**
      * Changes the fields that are present.
@@ -388,6 +445,9 @@ public final class WorkoutApi {
      * @param rpe how hard the set was, as RPE (FR-TRN-12): RIR is entered as 10 minus the reps left
      * @param clearRpe true takes the set's effort off; rpe is then ignored
      * @param restSecondsActual the rest after this set, when its timer is changed (FR-TRN-27)
+     * @param loadEntered in {@code unit} when given, else in the unit the set was typed in
+     * @param unit the unit the weight is in (FR-TRN-49). Given without loadEntered, it relabels the
+     *     set: the number stays and the unit changes (66 kg becomes 66 lb)
      */
     public record UpdateSetRequest(
             SetKind kind,
@@ -401,7 +461,38 @@ public final class WorkoutApi {
             @Min(0) @Max(86400) Integer durationSeconds,
             @DecimalMin("0") @DecimalMax("1000000") BigDecimal distanceMeters,
             @Min(0) @Max(100000) Integer count,
-            @DecimalMin("-99999999") @DecimalMax("99999999") BigDecimal value) {}
+            @DecimalMin("-99999999") @DecimalMax("99999999") BigDecimal value,
+            @Schema(nullable = true) @Nullable WeightUnit unit) {
+
+        public UpdateSetRequest(
+                SetKind kind,
+                BigDecimal loadEntered,
+                Integer reps,
+                BigDecimal rpe,
+                Boolean clearRpe,
+                String notes,
+                Integer restSecondsActual,
+                BigDecimal bodyweightKg,
+                Integer durationSeconds,
+                BigDecimal distanceMeters,
+                Integer count,
+                BigDecimal value) {
+            this(
+                    kind,
+                    loadEntered,
+                    reps,
+                    rpe,
+                    clearRpe,
+                    notes,
+                    restSecondsActual,
+                    bodyweightKg,
+                    durationSeconds,
+                    distanceMeters,
+                    count,
+                    value,
+                    null);
+        }
+    }
 
     /**
      * Adds an exercise the template didn't have (FR-TRN-12).

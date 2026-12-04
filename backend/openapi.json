@@ -1818,6 +1818,16 @@
               "null"
             ]
           },
+          "enteredAmount": {
+            "type": "number"
+          },
+          "enteredUnit": {
+            "enum": [
+              "KG",
+              "LB"
+            ],
+            "type": "string"
+          },
           "loadCounted": {
             "type": "number"
           },
@@ -1944,6 +1954,13 @@
           },
           "weightStep": {
             "type": "number"
+          },
+          "weightUnit": {
+            "enum": [
+              "KG",
+              "LB"
+            ],
+            "type": "string"
           }
         },
         "type": "object"
@@ -5024,6 +5041,18 @@
             "exclusiveMinimum": 0,
             "maximum": 100,
             "type": "number"
+          },
+          "weightUnit": {
+            "enum": [
+              "DEFAULT",
+              "KG",
+              "LB",
+              null
+            ],
+            "type": [
+              "string",
+              "null"
+            ]
           }
         },
         "required": [
@@ -5410,8 +5439,31 @@
       },
       "DataSetProfile": {
         "properties": {
+          "bodyWeightUnit": {
+            "enum": [
+              "KG",
+              "LB",
+              null
+            ],
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "dob": {
             "format": "date",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "gymWeightUnit": {
+            "description": "Absent in files made before FR-TRN-49",
+            "enum": [
+              "KG",
+              "LB",
+              null
+            ],
             "type": [
               "string",
               "null"
@@ -7311,6 +7363,17 @@
           "notes": {
             "type": "string"
           },
+          "ownWeightUnit": {
+            "enum": [
+              "KG",
+              "LB",
+              null
+            ],
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "records": {
             "items": {
               "enum": [
@@ -7355,6 +7418,13 @@
           },
           "weightStep": {
             "type": "number"
+          },
+          "weightUnit": {
+            "enum": [
+              "KG",
+              "LB"
+            ],
+            "type": "string"
           }
         },
         "type": "object"
@@ -7554,6 +7624,17 @@
           "name": {
             "type": "string"
           },
+          "ownWeightUnit": {
+            "enum": [
+              "KG",
+              "LB",
+              null
+            ],
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "quantities": {
             "items": {
               "enum": [
@@ -7572,6 +7653,14 @@
           "records": {
             "$ref": "#/components/schemas/ExerciseRecords"
           },
+          "setsInKg": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "setsInLb": {
+            "format": "int32",
+            "type": "integer"
+          },
           "stallWeeks": {
             "format": "int32",
             "type": "integer"
@@ -7584,6 +7673,13 @@
               "BODYWEIGHT_MINUS",
               "BODYWEIGHT_PLUS",
               "BASE_PLUS"
+            ],
+            "type": "string"
+          },
+          "weightUnit": {
+            "enum": [
+              "KG",
+              "LB"
             ],
             "type": "string"
           }
@@ -7859,6 +7955,13 @@
           },
           "weightStepLearned": {
             "type": "boolean"
+          },
+          "weightUnit": {
+            "enum": [
+              "KG",
+              "LB"
+            ],
+            "type": "string"
           }
         },
         "type": "object"
@@ -9141,6 +9244,16 @@
       },
       "GridSet": {
         "properties": {
+          "enteredAmount": {
+            "type": "number"
+          },
+          "enteredUnit": {
+            "enum": [
+              "KG",
+              "LB"
+            ],
+            "type": "string"
+          },
           "kind": {
             "enum": [
               "WARMUP",
@@ -9635,6 +9748,17 @@
             "maximum": 200,
             "minimum": 1,
             "type": "integer"
+          },
+          "unit": {
+            "enum": [
+              "KG",
+              "LB",
+              null
+            ],
+            "type": [
+              "string",
+              "null"
+            ]
           }
         },
         "required": [
@@ -9800,6 +9924,19 @@
               "integer",
               "null"
             ]
+          },
+          "enteredAmount": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "enteredUnit": {
+            "enum": [
+              "KG",
+              "LB"
+            ],
+            "type": "string"
           },
           "id": {
             "format": "uuid",
@@ -10627,6 +10764,19 @@
               "null"
             ]
           },
+          "enteredAmount": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "enteredUnit": {
+            "enum": [
+              "KG",
+              "LB"
+            ],
+            "type": "string"
+          },
           "kind": {
             "enum": [
               "WARMUP",
@@ -10889,6 +11039,17 @@
             "maximum": 30,
             "minimum": 1,
             "type": "integer"
+          },
+          "unit": {
+            "enum": [
+              "KG",
+              "LB",
+              null
+            ],
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "value": {
             "maximum": 99999999,
@@ -14091,6 +14252,14 @@
       },
       "ProfileResponse": {
         "properties": {
+          "bodyWeightUnit": {
+            "description": "Body weight's unit (FR-MEAS-02)",
+            "enum": [
+              "KG",
+              "LB"
+            ],
+            "type": "string"
+          },
           "createdAt": {
             "format": "date-time",
             "type": "string"
@@ -14107,6 +14276,14 @@
             ]
           },
           "email": {
+            "type": "string"
+          },
+          "gymWeightUnit": {
+            "description": "Gym weights' default unit; an exercise can have its own (FR-TRN-49)",
+            "enum": [
+              "KG",
+              "LB"
+            ],
             "type": "string"
           },
           "heightCm": {
@@ -15079,6 +15256,59 @@
         "required": [
           "refreshToken"
         ],
+        "type": "object"
+      },
+      "RelabelSetsRequest": {
+        "properties": {
+          "setIds": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 5000,
+            "minItems": 0,
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "unit": {
+            "enum": [
+              "KG",
+              "LB"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "unit"
+        ],
+        "type": "object"
+      },
+      "RelabelSetsResponse": {
+        "properties": {
+          "from": {
+            "enum": [
+              "KG",
+              "LB"
+            ],
+            "type": "string"
+          },
+          "setIds": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "unit": {
+            "enum": [
+              "KG",
+              "LB"
+            ],
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "RemindersResponse": {
@@ -16518,6 +16748,23 @@
               "null"
             ]
           },
+          "enteredAmount": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "enteredUnit": {
+            "enum": [
+              "KG",
+              "LB",
+              null
+            ],
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "id": {
             "format": "uuid",
             "type": [
@@ -17421,6 +17668,16 @@
       },
       "StallTarget": {
         "properties": {
+          "enteredAmount": {
+            "type": "number"
+          },
+          "enteredUnit": {
+            "enum": [
+              "KG",
+              "LB"
+            ],
+            "type": "string"
+          },
           "loadEntered": {
             "type": "number"
           },
@@ -17707,6 +17964,12 @@
       },
       "SuggestionView": {
         "properties": {
+          "amount": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
           "basis": {
             "type": "string"
           },
@@ -18265,6 +18528,7 @@
             "type": "integer"
           },
           "startLoad": {
+            "description": "In the exercise's unit for weights (FR-TRN-49)",
             "maximum": 9999,
             "minimum": 0,
             "type": "number"
@@ -18379,6 +18643,13 @@
           },
           "weightStep": {
             "type": "number"
+          },
+          "weightUnit": {
+            "enum": [
+              "KG",
+              "LB"
+            ],
+            "type": "string"
           }
         },
         "type": "object"
@@ -19193,6 +19464,18 @@
             "exclusiveMinimum": 0,
             "maximum": 100,
             "type": "number"
+          },
+          "weightUnit": {
+            "enum": [
+              "DEFAULT",
+              "KG",
+              "LB",
+              null
+            ],
+            "type": [
+              "string",
+              "null"
+            ]
           }
         },
         "type": "object"
@@ -19231,8 +19514,22 @@
       },
       "UpdateProfileRequest": {
         "properties": {
+          "bodyWeightUnit": {
+            "enum": [
+              "KG",
+              "LB"
+            ],
+            "type": "string"
+          },
           "dob": {
             "format": "date",
+            "type": "string"
+          },
+          "gymWeightUnit": {
+            "enum": [
+              "KG",
+              "LB"
+            ],
             "type": "string"
           },
           "heightCm": {
@@ -19500,6 +19797,17 @@
             "maximum": 10,
             "minimum": 1,
             "type": "number"
+          },
+          "unit": {
+            "enum": [
+              "KG",
+              "LB",
+              null
+            ],
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "value": {
             "maximum": 99999999,
@@ -26194,6 +26502,49 @@
           }
         },
         "summary": "Merge a duplicate into another exercise",
+        "tags": [
+          "Training"
+        ]
+      }
+    },
+    "/api/v1/exercises/{id}/relabel-sets": {
+      "post": {
+        "description": "The numbers stay and the unit changes (66 kg becomes 66 lb), for sets typed in the wrong unit (FR-TRN-49). Records, comparisons, volumes and burns are worked out again. To undo, send the ids it returns with the unit they were in.",
+        "operationId": "relabelExerciseSets",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RelabelSetsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RelabelSetsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Say an exercise's sets were typed in kg or lb",
         "tags": [
           "Training"
         ]

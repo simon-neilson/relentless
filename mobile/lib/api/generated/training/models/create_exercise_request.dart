@@ -3,6 +3,7 @@
 import 'create_exercise_request_equipment.dart';
 import 'create_exercise_request_records_item.dart';
 import 'create_exercise_request_weight_rule.dart';
+import 'create_exercise_request_weight_unit.dart';
 import 'muscle_assignment.dart';
 
 class CreateExerciseRequest {
@@ -19,6 +20,7 @@ class CreateExerciseRequest {
     this.unit,
     required this.weightRule,
     required this.weightStep,
+    this.weightUnit,
     this.additionalProperties = const {},
   });
 
@@ -56,6 +58,11 @@ class CreateExerciseRequest {
     unit: json.containsKey("unit") ? json["unit"] as String : null,
     weightRule: CreateExerciseRequestWeightRule.fromJson(json["weightRule"]),
     weightStep: json["weightStep"] as num,
+    weightUnit: json.containsKey("weightUnit")
+        ? json["weightUnit"] == null
+              ? null
+              : CreateExerciseRequestWeightUnit.fromJson(json["weightUnit"])
+        : null,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -86,6 +93,8 @@ class CreateExerciseRequest {
 
   final num weightStep;
 
+  final CreateExerciseRequestWeightUnit? weightUnit;
+
   static const _knownKeys = <String>{
     "aliases",
     "baseLoad",
@@ -99,6 +108,7 @@ class CreateExerciseRequest {
     "unit",
     "weightRule",
     "weightStep",
+    "weightUnit",
   };
 
   final Map<String, Object?> additionalProperties;
@@ -122,5 +132,6 @@ class CreateExerciseRequest {
     if (this.unit != null) "unit": this.unit,
     "weightRule": this.weightRule.toJson(),
     "weightStep": this.weightStep,
+    if (this.weightUnit != null) "weightUnit": this.weightUnit?.toJson(),
   };
 }

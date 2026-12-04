@@ -2639,6 +2639,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/exercises/{id}/relabel-sets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Say an exercise's sets were typed in kg or lb
+         * @description The numbers stay and the unit changes (66 kg becomes 66 lb), for sets typed in the wrong unit (FR-TRN-49). Records, comparisons, volumes and burns are worked out again. To undo, send the ids it returns with the unit they were in.
+         */
+        post: operations["relabelExerciseSets"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/exercises/{id}/restore": {
         parameters: {
             query?: never;
@@ -6262,6 +6282,9 @@ export interface components {
         };
         BestSet: {
             e1rm?: number | null;
+            enteredAmount?: number;
+            /** @enum {string} */
+            enteredUnit?: "KG" | "LB";
             loadCounted?: number;
             loadEntered?: number;
             /** Format: date */
@@ -6303,6 +6326,8 @@ export interface components {
             /** @enum {string} */
             weightRule?: "AS_SHOWN" | "DUMBBELL_PAIR" | "EACH_SIDE" | "BODYWEIGHT_MINUS" | "BODYWEIGHT_PLUS" | "BASE_PLUS";
             weightStep?: number;
+            /** @enum {string} */
+            weightUnit?: "KG" | "LB";
         };
         BlockDraftSession: {
             clinicianPlan?: components["schemas"]["ClinicianPlan"];
@@ -7241,6 +7266,8 @@ export interface components {
             /** @enum {string} */
             weightRule: "AS_SHOWN" | "DUMBBELL_PAIR" | "EACH_SIDE" | "BODYWEIGHT_MINUS" | "BODYWEIGHT_PLUS" | "BASE_PLUS";
             weightStep: number;
+            /** @enum {string|null} */
+            weightUnit?: "DEFAULT" | "KG" | "LB" | null;
         };
         CreateMeasurementTypeRequest: {
             aliases?: string[];
@@ -7341,8 +7368,15 @@ export interface components {
             status?: "ACTIVE" | "PAUSED" | "REVIEW" | "FINISHED" | "ABANDONED";
         };
         DataSetProfile: {
+            /** @enum {string|null} */
+            bodyWeightUnit?: "KG" | "LB" | null;
             /** Format: date */
             dob?: string | null;
+            /**
+             * @description Absent in files made before FR-TRN-49
+             * @enum {string|null}
+             */
+            gymWeightUnit?: "KG" | "LB" | null;
             heightCm?: number | null;
             preferredName?: string | null;
             /** @enum {string|null} */
@@ -7886,6 +7920,8 @@ export interface components {
             muscles?: components["schemas"]["ExerciseMuscleItem"][];
             name?: string;
             notes?: string;
+            /** @enum {string|null} */
+            ownWeightUnit?: "KG" | "LB" | null;
             records?: ("WEIGHT" | "REPS" | "TIME" | "DISTANCE" | "COUNT" | "NUMBER" | "DONE")[];
             reviewed?: boolean;
             /** Format: uuid */
@@ -7894,6 +7930,8 @@ export interface components {
             /** @enum {string} */
             weightRule?: "AS_SHOWN" | "DUMBBELL_PAIR" | "EACH_SIDE" | "BODYWEIGHT_MINUS" | "BODYWEIGHT_PLUS" | "BASE_PLUS";
             weightStep?: number;
+            /** @enum {string} */
+            weightUnit?: "KG" | "LB";
         };
         ExerciseMergeResult: {
             exercise?: components["schemas"]["ExerciseItem"];
@@ -7951,12 +7989,20 @@ export interface components {
             exerciseId?: string;
             history?: components["schemas"]["ExerciseSession"][];
             name?: string;
+            /** @enum {string|null} */
+            ownWeightUnit?: "KG" | "LB" | null;
             quantities?: ("WEIGHT" | "REPS" | "TIME" | "DISTANCE" | "COUNT" | "NUMBER" | "DONE")[];
             records?: components["schemas"]["ExerciseRecords"];
+            /** Format: int32 */
+            setsInKg?: number;
+            /** Format: int32 */
+            setsInLb?: number;
             /** Format: int32 */
             stallWeeks?: number;
             /** @enum {string} */
             weightRule?: "AS_SHOWN" | "DUMBBELL_PAIR" | "EACH_SIDE" | "BODYWEIGHT_MINUS" | "BODYWEIGHT_PLUS" | "BASE_PLUS";
+            /** @enum {string} */
+            weightUnit?: "KG" | "LB";
         };
         ExerciseSession: {
             bestE1rm?: number | null;
@@ -8039,6 +8085,8 @@ export interface components {
             weightRule?: "AS_SHOWN" | "DUMBBELL_PAIR" | "EACH_SIDE" | "BODYWEIGHT_MINUS" | "BODYWEIGHT_PLUS" | "BASE_PLUS";
             weightStep?: number;
             weightStepLearned?: boolean;
+            /** @enum {string} */
+            weightUnit?: "KG" | "LB";
         };
         ExercisesResponse: {
             exercises?: components["schemas"]["ExerciseItem"][];
@@ -8382,6 +8430,9 @@ export interface components {
             name?: string;
         };
         GridSet: {
+            enteredAmount?: number;
+            /** @enum {string} */
+            enteredUnit?: "KG" | "LB";
             /** @enum {string} */
             kind?: "WARMUP" | "WORKING" | "DROP";
             loadEntered?: number;
@@ -8522,6 +8573,8 @@ export interface components {
             load: number;
             /** Format: int32 */
             reps: number;
+            /** @enum {string|null} */
+            unit?: "KG" | "LB" | null;
         };
         HistoryImportTemplate: {
             exercises: components["schemas"]["HistoryImportTemplateExercise"][];
@@ -8561,6 +8614,9 @@ export interface components {
             distanceMeters?: number | null;
             /** Format: int32 */
             durationSeconds?: number | null;
+            enteredAmount?: number | null;
+            /** @enum {string} */
+            enteredUnit?: "KG" | "LB";
             /** Format: uuid */
             id?: string;
             /** @enum {string} */
@@ -8785,6 +8841,9 @@ export interface components {
             distanceMeters?: number | null;
             /** Format: int32 */
             durationSeconds?: number | null;
+            enteredAmount?: number | null;
+            /** @enum {string} */
+            enteredUnit?: "KG" | "LB";
             /** @enum {string} */
             kind?: "WARMUP" | "WORKING" | "DROP";
             loadCounted?: number | null;
@@ -8850,6 +8909,8 @@ export interface components {
             rpe?: number;
             /** Format: int32 */
             setNo: number;
+            /** @enum {string|null} */
+            unit?: "KG" | "LB" | null;
             value?: number;
             /** Format: uuid */
             workoutExerciseId: string;
@@ -9773,6 +9834,11 @@ export interface components {
             sections?: components["schemas"]["DataSetSection"][];
         };
         ProfileResponse: {
+            /**
+             * @description Body weight's unit (FR-MEAS-02)
+             * @enum {string}
+             */
+            bodyWeightUnit?: "KG" | "LB";
             /** Format: date-time */
             createdAt?: string;
             /** @description A shared demo account of made-up data (FR-ACC-12) */
@@ -9780,6 +9846,11 @@ export interface components {
             /** Format: date */
             dob?: string | null;
             email?: string;
+            /**
+             * @description Gym weights' default unit; an exercise can have its own (FR-TRN-49)
+             * @enum {string}
+             */
+            gymWeightUnit?: "KG" | "LB";
             heightCm?: number | null;
             /** Format: uuid */
             id?: string;
@@ -10048,6 +10119,18 @@ export interface components {
         };
         RefreshTokenRequest: {
             refreshToken: string;
+        };
+        RelabelSetsRequest: {
+            setIds?: string[] | null;
+            /** @enum {string} */
+            unit: "KG" | "LB";
+        };
+        RelabelSetsResponse: {
+            /** @enum {string} */
+            from?: "KG" | "LB";
+            setIds?: string[];
+            /** @enum {string} */
+            unit?: "KG" | "LB";
         };
         RemindersResponse: {
             /** Format: int32 */
@@ -10456,6 +10539,9 @@ export interface components {
             done?: boolean;
             /** Format: int32 */
             durationSeconds?: number | null;
+            enteredAmount?: number | null;
+            /** @enum {string|null} */
+            enteredUnit?: "KG" | "LB" | null;
             /** Format: uuid */
             id?: string | null;
             /** @enum {string|null} */
@@ -10755,6 +10841,9 @@ export interface components {
             weeks?: number;
         };
         StallTarget: {
+            enteredAmount?: number;
+            /** @enum {string} */
+            enteredUnit?: "KG" | "LB";
             loadEntered?: number;
             /** Format: int32 */
             reps?: number;
@@ -10845,6 +10934,7 @@ export interface components {
             targetId?: string | null;
         };
         SuggestionView: {
+            amount?: number | null;
             basis?: string;
             load?: number | null;
             /** Format: int32 */
@@ -11017,6 +11107,7 @@ export interface components {
             restSeconds?: number;
             /** Format: int32 */
             sets: number;
+            /** @description In the exercise's unit for weights (FR-TRN-49) */
             startLoad?: number;
             supersetWithNext?: boolean;
             /** Format: int32 */
@@ -11053,6 +11144,8 @@ export interface components {
             /** @enum {string} */
             weightRule?: "AS_SHOWN" | "DUMBBELL_PAIR" | "EACH_SIDE" | "BODYWEIGHT_MINUS" | "BODYWEIGHT_PLUS" | "BASE_PLUS";
             weightStep?: number;
+            /** @enum {string} */
+            weightUnit?: "KG" | "LB";
         };
         Term: {
             label?: string;
@@ -11257,6 +11350,8 @@ export interface components {
             /** @enum {string} */
             weightRule?: "AS_SHOWN" | "DUMBBELL_PAIR" | "EACH_SIDE" | "BODYWEIGHT_MINUS" | "BODYWEIGHT_PLUS" | "BASE_PLUS";
             weightStep?: number;
+            /** @enum {string|null} */
+            weightUnit?: "DEFAULT" | "KG" | "LB" | null;
         };
         UpdateMeasurementTypeRequest: {
             aliases?: string[];
@@ -11267,8 +11362,12 @@ export interface components {
             label?: string;
         };
         UpdateProfileRequest: {
+            /** @enum {string} */
+            bodyWeightUnit?: "KG" | "LB";
             /** Format: date */
             dob?: string;
+            /** @enum {string} */
+            gymWeightUnit?: "KG" | "LB";
             heightCm?: number;
             preferredName?: string;
             /** @enum {string} */
@@ -11333,6 +11432,8 @@ export interface components {
             /** Format: int32 */
             restSecondsActual?: number;
             rpe?: number;
+            /** @enum {string|null} */
+            unit?: "KG" | "LB" | null;
             value?: number;
         };
         UpdateSyncTypeRequest: {
@@ -15595,6 +15696,32 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ExerciseMergeResult"];
+                };
+            };
+        };
+    };
+    relabelExerciseSets: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RelabelSetsRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelabelSetsResponse"];
                 };
             };
         };
