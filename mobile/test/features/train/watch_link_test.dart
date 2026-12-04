@@ -1,0 +1,153 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:relentless/core/clock.dart';
+import 'package:relentless/features/train/effort.dart';
+import 'package:relentless/features/train/live_session.dart';
+import 'package:relentless/features/train/rest_buzz.dart';
+import 'package:relentless/features/train/watch_link.dart';
+
+import '../../helpers/app_harness.dart';
+import '../../helpers/fake_backend.dart';
+import '../../helpers/fake_device_auth.dart';
+import '../../helpers/fake_training.dart';
+
+/// The operations, as the link holds them.
+final watchOpsTestProvider = Provider(WatchOps.new);
+
+/// The phone's side of the watch link (SPEC §8.9): the watch's operations go
+/// through the live session's own code, a repeat changes nothing, and the
+/// session goes to the watch in WorkoutView's own names.
+void main() {
+  late FakeBackend backend;
+  late ProviderContainer container;
+
+  setUp(() async {
+    backend = FakeBackend()..serveTraining(underWay: true);
+    final store = await phoneStorage();
+    container = ProviderContainer(
+      overrides: [
+        ...fakeOverrides(
+          store: store,
+          backend: backend,
+          deviceAuth: FakeDeviceAuth(),
+        ),
+        clockProvider.overrideWithValue(() => DateTime.utc(2026, 11, 29, 8)),
+      ],
+    );
+    addTearDown(container.dispose);
+    await container.read(liveSessionProvider.notifier).open(workoutId);
+    // What's still on its way reaches the fake server before it closes.
+    addTearDown(() => container.read(liveSessionProvider.notifier).sync());
+  });
+
+  WatchOps ops() => container.read(watchOpsTestProvider);
+  LiveSessionState session() => container.read(liveSessionProvider);
+  Iterable<Map<Object?, Object?>> logged() => backend.requests
+      .where((r) => r.key == 'POST /api/v1/workouts/$workoutId/sets')
+      .map((r) => r.body! as Map<Object?, Object?>);
+
+  Map<String, Object?> log(String id, {int setNo = 3, String? setId}) => {
+    'v': 1,
+    'op': 'log',
+    'id': id,
+    'entryId': 'entry-0',
+    'setNo': setNo,
+    'setId': setId ?? 'watch-set-$setNo',
+    'kind': 'WORKING',
+    'enteredAmount': 80.0,
+    'reps': 6,
+    'at': '2026-11-29T07:40:00Z',
+  };
+
+  test('a set logged on the watch is logged as on the phone, with its id and '
+      'time, and moves on', () async {
+    final ack = await ops().apply(log('op-1'));
+    expect(ack, {'v': 1, 'id': 'op-1', 'ok': true});
+    await container.read(liveSessionProvider.notifier).sync();
+
+    final body = logged().single;
+    expect(body['id'], 'watch-set-3');
+    expect(body['setNo'], 3);
+    expect(body['loadEntered'], 80.0);
+    expect(body['reps'], 6);
+    expect(body['completedAt'], '2026-11-29T07:40:00.000Z');
+    // Set 4 is up next, as the phone moves on.
+    expect(session().currentSetNo, 4);
+  });
+
+  test('an operation sent twice is answered the same and done once', () async {
+    final first = await ops().apply(log('op-1'));
+    final again = await ops().apply(log('op-1'));
+    expect(again, first);
+    await container.read(liveSessionProvider.notifier).sync();
+    expect(logged(), hasLength(1));
+  });
+
+  test('a set logged on the phone first stands', () async {
+    // Set 2 was logged on the phone.
+    final ack = await ops().apply(log('op-2', setNo: 2));
+    expect(ack['ok'], false);
+    expect(ack['problem'], 'logged-already');
+    expect(logged(), isEmpty);
+  });
+
+  test('a set ahead changed on the watch carries forward', () async {
+    final ack = await ops().apply({
+      'v': 1,
+      'op': 'save',
+      'id': 'op-3',
+      'entryId': 'entry-0',
+      'setNo': 3,
+      'load': 75.0,
+      'reps': 8,
+    });
+    expect(ack['ok'], true);
+    final sets = session().workout!.exercises!.first.sets!;
+    for (final setNo in [3, 4]) {
+      final row = sets.firstWhere((s) => s.setNo == setNo);
+      expect(row.suggestion?.amount, 75.0);
+      expect(row.suggestion?.reps, 8);
+    }
+  });
+
+  test('the rest after a set changed on the watch is kept with it', () async {
+    final ack = await ops().apply({
+      'v': 1,
+      'op': 'rest',
+      'id': 'op-4',
+      'entryId': 'entry-0',
+      'setNo': 2,
+      'restSeconds': 150,
+    });
+    expect(ack['ok'], true);
+    final sets = session().workout!.exercises!.first.sets!;
+    expect(sets.map((s) => s.restSeconds), [90, 150, 150, 150]);
+  });
+
+  test('a newer version is asked again later, not kept', () async {
+    final ack = await ops().apply({...log('op-5'), 'v': 2});
+    expect(ack['problem'], 'unsupported');
+    // Once understood, the same operation goes through.
+    expect((await ops().apply(log('op-5')))['ok'], true);
+  });
+
+  test('the watch is sent the session in WorkoutView names', () {
+    final item = watchSessionItem(
+      session(),
+      effortScale: EffortScale.rir,
+      buzz: const RestBuzzSettings(pattern: RestBuzz.long),
+    );
+    expect(item['v'], 1);
+    final s = item['session']! as Map<String, Object?>;
+    expect(s['id'], workoutId);
+    expect(s['effortScale'], 'rir');
+    expect(s['at'], {'exercise': 0, 'setNo': 3});
+    final bench = (s['exercises']! as List).first as Map<String, Object?>;
+    expect(bench['id'], 'entry-0');
+    final set3 = (bench['sets']! as List)[2] as Map<String, Object?>;
+    expect(set3['setNo'], 3);
+    expect(set3['done'], false);
+    expect((set3['suggestion']! as Map)['reps'], 6);
+    expect((item['settings']! as Map)['restPattern'], RestBuzz.long.timings);
+  });
+}

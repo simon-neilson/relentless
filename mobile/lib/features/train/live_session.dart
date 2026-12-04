@@ -584,6 +584,16 @@ class LiveSessionController extends Notifier<LiveSessionState> {
     );
   }
 
+  /// The open set's rest, in seconds, as the watch sets it (FR-WATCH-05).
+  void setRest(int seconds) {
+    final next = seconds.clamp(0, maxRest);
+    state = state.copyWith(
+      draftRest: next,
+      restTouched: true,
+      plans: _planned(rest: next),
+    );
+  }
+
   static const restStep = 15;
   static const maxRest = 900;
 
@@ -657,7 +667,9 @@ class LiveSessionController extends Notifier<LiveSessionState> {
   }
 
   /// Logs the current set and moves to the next. Returns what to rest for.
-  RestCue? completeSet({num? bodyweight}) {
+  /// A set logged on the watch brings its own [setId] and time [at], so
+  /// sending it twice logs it once (SPEC §8.9).
+  RestCue? completeSet({num? bodyweight, String? setId, DateTime? at}) {
     final view = state.view;
     final e = state.exercise;
     final setNo = state.currentSetNo;
@@ -670,16 +682,17 @@ class LiveSessionController extends Notifier<LiveSessionState> {
         state.editingDone) {
       return null;
     }
-    final setId =
+    final id =
         e.sets?.where((s) => s.setNo == setNo).firstOrNull?.id ??
+        setId ??
         TrainingIds.next();
     final known = bodyweight ?? _lastBodyweight();
-    final at = ref.read(clockProvider)();
+    final when = at ?? ref.read(clockProvider)();
     final updated = OverviewMath.logSet(
       view,
       entryId: e.id!,
       setNo: setNo,
-      setId: setId,
+      setId: id,
       entered: figures['loadEntered'] as num?,
       unit: unitOf(e),
       reps: figures['reps'] as int?,
@@ -691,17 +704,17 @@ class LiveSessionController extends Notifier<LiveSessionState> {
       rpe: state.draftRpe,
       bodyweight: known,
       rest: rest,
-      at: at,
+      at: when,
     );
     _enqueue(
       TrainingOp('POST', '/api/v1/workouts/${view['id']}/sets', {
-        'id': setId,
+        'id': id,
         'workoutExerciseId': e.id,
         'setNo': setNo,
         'kind': state.draftKind,
         ...figures,
         'rpe': ?state.draftRpe,
-        'completedAt': at.toUtc().toIso8601String(),
+        'completedAt': when.toUtc().toIso8601String(),
         'restSecondsActual': rest,
         if (known != null &&
             WeightRule.parse(e.weightRule?.value).needsBodyweight)
@@ -737,7 +750,7 @@ class LiveSessionController extends Notifier<LiveSessionState> {
         setNo >= (e.sets?.length ?? 0);
     return _cue(
       rest: rest,
-      setId: setId,
+      setId: id,
       fallbackName: e.name ?? '',
       done: lastOfSession,
     );

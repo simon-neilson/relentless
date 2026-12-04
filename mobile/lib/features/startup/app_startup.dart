@@ -11,6 +11,7 @@ import '../reminders/reminders.dart';
 import '../shell/goals_layout.dart';
 import '../train/auto_adjust.dart';
 import '../train/effort.dart';
+import '../train/watch_link.dart';
 
 /// The work the app does while the splash plays, and where to go after it.
 ///
@@ -62,6 +63,7 @@ final appStartupProvider = FutureProvider<String>((ref) async {
   ref.read(goalsLayoutProvider.notifier).sync().catchError((_) {}).ignore();
   ref.read(effortScaleProvider.notifier).sync().catchError((_) {}).ignore();
   ref.read(autoAdjustProvider.notifier).sync().catchError((_) {}).ignore();
+  ref.read(watchEnabledProvider.notifier).sync().catchError((_) {}).ignore();
 
   // Opened from a reminder: go where it points (FR-NOT-01).
   return await reminders.launchRoute() ?? AppRoutes.today;

@@ -12,6 +12,7 @@ import 'features/lock/lock_screen.dart';
 import 'features/problems/problem_providers.dart';
 import 'features/problems/something_off_tab.dart';
 import 'features/reminders/reminders.dart';
+import 'features/train/watch_link.dart';
 import 'l10n/app_localizations.dart';
 import 'routing/app_router.dart';
 import 'theme/app_theme.dart';
@@ -29,6 +30,8 @@ class RelentlessApp extends ConsumerWidget {
     ref.watch(problemReporterProvider);
     // Wakes the server when the app comes back to the front (NFR-PERF-03).
     ref.watch(apiWakerProvider);
+    // The link to the watch app, while `watch.enabled` is on (SPEC §8.9).
+    ref.watch(watchLinkProvider);
     return MaterialApp.router(
       onGenerateTitle: (context) => AppLocalizations.of(context).appTitle,
       theme: AppTheme.dark(),
