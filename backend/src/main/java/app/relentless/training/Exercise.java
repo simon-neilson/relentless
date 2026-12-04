@@ -4,6 +4,7 @@ import app.relentless.common.crypto.Sealed;
 import app.relentless.common.crypto.ValueChecks;
 import app.relentless.common.persistence.AbstractEntity;
 import app.relentless.sessions.SessionCatalog.SetRecord;
+import app.relentless.user.WeightUnit;
 import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
 import jakarta.persistence.ElementCollection;
@@ -57,6 +58,20 @@ public class Exercise extends AbstractEntity {
     @Sealed("exercise.weight_step")
     @Column(nullable = false)
     private BigDecimal weightStep;
+
+    /** Its own unit for weights (FR-TRN-49); null follows the gym-weights default. */
+    @Enumerated(EnumType.STRING)
+    private WeightUnit weightUnit;
+
+    /** The unit {@link #weightStep} was set in. */
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private WeightUnit weightStepUnit = WeightUnit.KG;
+
+    /** The unit {@link #baseLoad} was set in. */
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private WeightUnit baseLoadUnit = WeightUnit.KG;
 
     @Sealed("exercise.default_rest_s")
     @Column(name = "default_rest_s", nullable = false)
@@ -138,12 +153,42 @@ public class Exercise extends AbstractEntity {
         return weightRule;
     }
 
+    /** The fixed base, in the unit it was set in ({@link #getBaseLoadUnit()}). */
     public BigDecimal getBaseLoad() {
         return baseLoad;
     }
 
+    public WeightUnit getBaseLoadUnit() {
+        return baseLoadUnit;
+    }
+
+    /** The step, in the unit it was set in ({@link #getWeightStepUnit()}). */
     public BigDecimal getWeightStep() {
         return weightStep;
+    }
+
+    public WeightUnit getWeightStepUnit() {
+        return weightStepUnit;
+    }
+
+    /** Its own unit, or null when it follows the gym-weights default (FR-TRN-49). */
+    public WeightUnit getWeightUnit() {
+        return weightUnit;
+    }
+
+    /** The unit its weights are in: its own, else {@code gymDefault}. */
+    public WeightUnit unit(WeightUnit gymDefault) {
+        return weightUnit != null ? weightUnit : gymDefault;
+    }
+
+    /** The step in {@code unit}: the usual step there when it was set in the other one. */
+    public BigDecimal stepIn(WeightUnit unit) {
+        return unit.step(weightStep, weightStepUnit);
+    }
+
+    /** The fixed base in {@code unit}, to 2 places; null without one. */
+    public BigDecimal baseLoadIn(WeightUnit unit) {
+        return unit.from(baseLoad, baseLoadUnit, 2);
     }
 
     public int getDefaultRestSeconds() {
@@ -217,13 +262,30 @@ public class Exercise extends AbstractEntity {
         this.equipment = equipment;
     }
 
-    void setWeightRule(WeightRule weightRule, BigDecimal baseLoad) {
+    /** The rule, with the fixed base in {@code unit} when the rule has one. */
+    void setWeightRule(WeightRule weightRule, BigDecimal baseLoad, WeightUnit unit) {
         this.weightRule = weightRule;
         this.baseLoad = weightRule == WeightRule.BASE_PLUS ? ValueChecks.scaled(baseLoad, 2) : null;
+        this.baseLoadUnit = unit;
     }
 
-    void setWeightStep(BigDecimal weightStep) {
+    /** The rule, with a fixed base in kg (the starter library's and the coach's are). */
+    void setWeightRule(WeightRule weightRule, BigDecimal baseLoadKg) {
+        setWeightRule(weightRule, baseLoadKg, WeightUnit.KG);
+    }
+
+    /** A step in kg (the starter library's and the coach's are). */
+    void setWeightStep(BigDecimal weightStepKg) {
+        setWeightStep(weightStepKg, WeightUnit.KG);
+    }
+
+    void setWeightStep(BigDecimal weightStep, WeightUnit unit) {
         this.weightStep = ValueChecks.scaled(weightStep, 2);
+        this.weightStepUnit = unit;
+    }
+
+    void setWeightUnit(WeightUnit weightUnit) {
+        this.weightUnit = weightUnit;
     }
 
     void setDefaultRestSeconds(int defaultRestSeconds) {
@@ -263,8 +325,11 @@ public class Exercise extends AbstractEntity {
         archive(at);
     }
 
-    /** The counted load for an entered weight under this exercise's rule (FR-TRN-22). */
-    public BigDecimal counted(BigDecimal entered, BigDecimal bodyweight) {
-        return weightRule.counted(entered, bodyweight, baseLoad);
+    /**
+     * The counted load for an entered weight under this exercise's rule (FR-TRN-22), all in kg: the
+     * fixed base is converted from the unit it was set in.
+     */
+    public BigDecimal counted(BigDecimal enteredKg, BigDecimal bodyweightKg) {
+        return weightRule.counted(enteredKg, bodyweightKg, baseLoadUnit.toKg(baseLoad));
     }
 }

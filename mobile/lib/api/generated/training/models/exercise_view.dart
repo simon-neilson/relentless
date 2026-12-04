@@ -3,6 +3,7 @@
 import 'exercise_view_equipment.dart';
 import 'exercise_view_records_item.dart';
 import 'exercise_view_weight_rule.dart';
+import 'exercise_view_weight_unit.dart';
 import 'last_set.dart';
 import 'pace.dart';
 import 'set_view.dart';
@@ -37,6 +38,7 @@ class ExerciseView {
     this.weightRule,
     this.weightStep,
     this.weightStepLearned,
+    this.weightUnit,
     this.additionalProperties = const {},
   });
 
@@ -111,6 +113,9 @@ class ExerciseView {
     weightStepLearned: json.containsKey("weightStepLearned")
         ? json["weightStepLearned"] as bool
         : null,
+    weightUnit: json.containsKey("weightUnit")
+        ? ExerciseViewWeightUnit.fromJson(json["weightUnit"])
+        : null,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -173,6 +178,8 @@ class ExerciseView {
 
   final bool? weightStepLearned;
 
+  final ExerciseViewWeightUnit? weightUnit;
+
   static const _knownKeys = <String>{
     "baseLoad",
     "equipment",
@@ -202,6 +209,7 @@ class ExerciseView {
     "weightRule",
     "weightStep",
     "weightStepLearned",
+    "weightUnit",
   };
 
   final Map<String, Object?> additionalProperties;
@@ -243,5 +251,6 @@ class ExerciseView {
     if (this.weightStep != null) "weightStep": this.weightStep,
     if (this.weightStepLearned != null)
       "weightStepLearned": this.weightStepLearned,
+    if (this.weightUnit != null) "weightUnit": this.weightUnit?.toJson(),
   };
 }

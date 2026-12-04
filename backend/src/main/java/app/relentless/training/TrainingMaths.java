@@ -84,6 +84,20 @@ public final class TrainingMaths {
     }
 
     /** Rounded for display and storage: two decimal places. */
+    /**
+     * A kg figure to keep: 2 places, or 4 when that keeps a figure from pounds exact (15 lb is 6.8039
+     * kg, so it shows as 15 lb again, FR-TRN-49).
+     */
+    public static BigDecimal exactKg(BigDecimal value) {
+        if (value == null) {
+            return null;
+        }
+        BigDecimal two = value.setScale(2, RoundingMode.HALF_EVEN);
+        return two.compareTo(value) == 0
+                ? two
+                : value.setScale(app.relentless.user.WeightUnit.KG_SCALE, RoundingMode.HALF_EVEN);
+    }
+
     public static BigDecimal kg(BigDecimal value) {
         return value == null ? null : value.setScale(2, RoundingMode.HALF_EVEN);
     }

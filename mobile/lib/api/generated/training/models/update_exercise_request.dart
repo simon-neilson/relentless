@@ -4,6 +4,7 @@ import 'muscle_assignment.dart';
 import 'update_exercise_request_equipment.dart';
 import 'update_exercise_request_records_item.dart';
 import 'update_exercise_request_weight_rule.dart';
+import 'update_exercise_request_weight_unit.dart';
 
 class UpdateExerciseRequest {
   const UpdateExerciseRequest({
@@ -20,6 +21,7 @@ class UpdateExerciseRequest {
     this.unit,
     this.weightRule,
     this.weightStep,
+    this.weightUnit,
     this.additionalProperties = const {},
   });
 
@@ -64,6 +66,11 @@ class UpdateExerciseRequest {
     weightStep: json.containsKey("weightStep")
         ? json["weightStep"] as num
         : null,
+    weightUnit: json.containsKey("weightUnit")
+        ? json["weightUnit"] == null
+              ? null
+              : UpdateExerciseRequestWeightUnit.fromJson(json["weightUnit"])
+        : null,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -96,6 +103,8 @@ class UpdateExerciseRequest {
 
   final num? weightStep;
 
+  final UpdateExerciseRequestWeightUnit? weightUnit;
+
   static const _knownKeys = <String>{
     "aliases",
     "baseLoad",
@@ -110,6 +119,7 @@ class UpdateExerciseRequest {
     "unit",
     "weightRule",
     "weightStep",
+    "weightUnit",
   };
 
   final Map<String, Object?> additionalProperties;
@@ -135,5 +145,6 @@ class UpdateExerciseRequest {
     if (this.unit != null) "unit": this.unit,
     if (this.weightRule != null) "weightRule": this.weightRule?.toJson(),
     if (this.weightStep != null) "weightStep": this.weightStep,
+    if (this.weightUnit != null) "weightUnit": this.weightUnit?.toJson(),
   };
 }

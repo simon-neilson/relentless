@@ -1,6 +1,7 @@
 package app.relentless.training;
 
 import app.relentless.sessions.SessionCatalog.SetRecord;
+import app.relentless.user.WeightUnit;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -74,7 +75,9 @@ public final class ReportApi {
             @Schema(nullable = true) BigDecimal previousVolume,
             @Schema(nullable = true) Double percentChange) {}
 
-    public record GridSet(BigDecimal loadEntered, int reps, SetKind kind) {}
+    /** A set in the grid: loadEntered in kg, and the weight as typed in its unit (FR-TRN-49). */
+    public record GridSet(
+            BigDecimal loadEntered, int reps, SetKind kind, BigDecimal enteredAmount, WeightUnit enteredUnit) {}
 
     public record GridWeek(
             int week,
@@ -89,6 +92,10 @@ public final class ReportApi {
      *
      * @param stallWeeks weeks in a row, up to the latest, with no new best estimated one-rep max or
      *     volume (SPEC §5.6)
+     * @param weightUnit the unit to show its records, chart and volumes in: its own, else the
+     *     gym-weights default (FR-TRN-49). The figures themselves are in kg
+     * @param ownWeightUnit its own unit; null when it follows the default
+     * @param setsInKg its sets typed in kg, so choosing lb can ask about them; setsInLb the same
      */
     public record ExerciseReport(
             UUID exerciseId,
@@ -98,7 +105,11 @@ public final class ReportApi {
             List<ExerciseSession> history,
             List<BestSet> bestSets,
             ExerciseRecords records,
-            int stallWeeks) {}
+            int stallWeeks,
+            WeightUnit weightUnit,
+            @Schema(nullable = true) WeightUnit ownWeightUnit,
+            int setsInKg,
+            int setsInLb) {}
 
     /**
      * One session's work on the exercise, oldest first.
@@ -136,7 +147,9 @@ public final class ReportApi {
             @Schema(nullable = true) BigDecimal distanceMeters,
             @Schema(nullable = true) Integer count,
             @Schema(nullable = true) BigDecimal value,
-            @Schema(nullable = true) BigDecimal rpe) {}
+            @Schema(nullable = true) BigDecimal rpe,
+            @Schema(nullable = true) BigDecimal enteredAmount,
+            WeightUnit enteredUnit) {}
 
     /**
      * A set of weight and reps, with where it was done so it can be opened (FR-TRN-48).
@@ -150,7 +163,9 @@ public final class ReportApi {
             int reps,
             @Schema(nullable = true) BigDecimal e1rm,
             @Schema(nullable = true) UUID setId,
-            @Schema(nullable = true) UUID workoutId) {}
+            @Schema(nullable = true) UUID workoutId,
+            BigDecimal enteredAmount,
+            WeightUnit enteredUnit) {}
 
     /**
      * The standing records. Any is null until the exercise has been done.
@@ -279,6 +294,8 @@ public final class ReportApi {
             @Schema(nullable = true) BestSet latest,
             @Schema(nullable = true) StallTarget target) {}
 
-    /** A set to aim for: the load as you'd enter it, and the reps. */
-    public record StallTarget(BigDecimal loadEntered, int reps) {}
+    /**
+     * A set to aim for: the load as you'd enter it (in kg, and as typed in its unit), and the reps.
+     */
+    public record StallTarget(BigDecimal loadEntered, int reps, BigDecimal enteredAmount, WeightUnit enteredUnit) {}
 }

@@ -24,9 +24,11 @@ import org.springframework.web.bind.annotation.RestController;
 class ExerciseController {
 
     private final ExerciseService exercises;
+    private final WorkoutService workouts;
 
-    ExerciseController(ExerciseService exercises) {
+    ExerciseController(ExerciseService exercises, WorkoutService workouts) {
         this.exercises = exercises;
+        this.workouts = workouts;
     }
 
     @GetMapping("/muscles")
@@ -155,6 +157,18 @@ class ExerciseController {
             description = "What the merge moved goes back, the names it added come off, and the duplicate is restored.")
     ExerciseApi.ExerciseItem undoMerge(CurrentUser user, @PathVariable UUID mergeId) {
         return exercises.undoMerge(user.id(), mergeId);
+    }
+
+    @PostMapping("/exercises/{id}/relabel-sets")
+    @Operation(
+            operationId = "relabelExerciseSets",
+            summary = "Say an exercise's sets were typed in kg or lb",
+            description = "The numbers stay and the unit changes (66 kg becomes 66 lb), for sets typed in the wrong"
+                    + " unit (FR-TRN-49). Records, comparisons, volumes and burns are worked out again. To undo,"
+                    + " send the ids it returns with the unit they were in.")
+    ExerciseApi.RelabelSetsResponse relabelSets(
+            CurrentUser user, @PathVariable UUID id, @Valid @RequestBody ExerciseApi.RelabelSetsRequest request) {
+        return workouts.relabelSets(user.id(), id, request);
     }
 
     @PostMapping("/exercises/duplicates/dismiss")

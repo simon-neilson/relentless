@@ -158,14 +158,11 @@ class WorkoutCsvImportIntegrationTest extends IntegrationTest {
         assertThat(result.get("weightUnit").stringValue()).isEqualTo("LB");
         assertThat(result.get("unitFromFile").booleanValue()).isTrue();
         JsonNode session = workout(user, workouts(user).getFirst().get("id").stringValue());
-        // 135 lb is 61.23497 kg, kept as Train keeps weights, to 0.01 kg.
-        assertThat(session.get("exercises")
-                        .get(0)
-                        .get("sets")
-                        .get(0)
-                        .get("loadEntered")
-                        .decimalValue())
-                .isEqualByComparingTo("61.23");
+        // 135 lb is 61.23497 kg, counted to 0.0001 kg; the set keeps 135 lb as written (FR-TRN-49).
+        JsonNode set = session.get("exercises").get(0).get("sets").get(0);
+        assertThat(set.get("loadEntered").decimalValue()).isEqualByComparingTo("61.235");
+        assertThat(set.get("enteredAmount").decimalValue()).isEqualByComparingTo("135");
+        assertThat(set.get("enteredUnit").stringValue()).isEqualTo("LB");
     }
 
     private TestUser userWithBench() {
