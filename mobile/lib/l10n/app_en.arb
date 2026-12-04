@@ -1046,6 +1046,10 @@
       }
     }
   },
+  "trainAutoAdjust": "Lighten after a short set",
+  "@trainAutoAdjust": {
+    "description": "Session menu switch: when a set falls 2 or more reps short, suggest the next set one step lighter."
+  },
   "trainFinishAllDone": "All {done} sets are done.",
   "@trainFinishAllDone": {
     "placeholders": {

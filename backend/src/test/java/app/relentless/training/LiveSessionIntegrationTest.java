@@ -662,6 +662,30 @@ class LiveSessionIntegrationTest extends IntegrationTest {
                 + last.get("reps").intValue();
     }
 
+    @Test
+    void aSetThatFallsShortLightensTheNextUnlessAdjustingIsSwitchedOff() {
+        TrainingFixture f = TrainingFixture.library(api);
+        String push = pushTemplate(f.createBlock("Block 4"));
+        SessionLog log = new SessionLog(f);
+        log.session(push, 2, now.minus(Duration.ofDays(7)), PUSH_WEEK_2);
+
+        // Set 1 at 98.2 × 8, so set 2 is suggested 98.2 × 8. It comes in at 5, three short.
+        JsonNode live = log.start(push, 3, now.minus(Duration.ofMinutes(20)));
+        live = log.set(live, 0, 1, s("98.2", 8));
+        assertThat(suggested(live.get("exercises").get(0).get("sets").get(1))).isEqualTo("98.20 × 8");
+        live = log.set(live, 0, 2, s("98.2", 5));
+
+        // On (the default): set 3 is a step lighter.
+        JsonNode setThree = live.get("exercises").get(0).get("sets").get(2);
+        assertThat(setThree.get("suggestion").get("load").decimalValue()).isLessThan(new java.math.BigDecimal("98.2"));
+
+        // Switched off mid-session: set 3 keeps the weight just used.
+        assertThat(api.patch("/api/v1/settings", f.user.accessToken(), Map.of("training.autoAdjust", false)))
+                .hasStatusOk();
+        JsonNode again = api.body(api.get("/api/v1/workouts/" + live.get("id").stringValue(), f.user.accessToken()));
+        assertThat(suggested(again.get("exercises").get(0).get("sets").get(2))).isEqualTo("98.20 × 5");
+    }
+
     private static String suggested(JsonNode row) {
         JsonNode s = row.get("suggestion");
         return s.get("load").decimalValue().setScale(2) + " × " + s.get("reps").intValue();

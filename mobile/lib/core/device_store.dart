@@ -103,6 +103,10 @@ abstract final class DeviceKeys {
   /// or rir, kept so a session with no signal shows it right.
   static const effortScale = 'training.effortScale';
 
+  /// The next set steps down after a short one (`training.autoAdjust`,
+  /// SPEC §5.6), kept so the live session's menu shows it with no signal.
+  static const autoAdjust = 'training.autoAdjust';
+
   /// The milestone moments that have played on this phone, and those
   /// closed, by goal id and milestone (FR-GOAL-20). No figures.
   static const milestoneMoments = 'goals.milestoneMoments';
@@ -125,6 +129,7 @@ abstract final class DeviceKeys {
     addWhatYouDoHidden,
     goalsLayout,
     effortScale,
+    autoAdjust,
     milestoneMoments,
     advancedTools,
     dailyTotalsVersion,
