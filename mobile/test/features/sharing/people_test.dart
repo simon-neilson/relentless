@@ -1,9 +1,11 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:material_ui/material_ui.dart' show Semantics;
+import 'package:material_ui/material_ui.dart' show Scrollable, Semantics;
+import 'package:qr_flutter/qr_flutter.dart';
 import 'package:relentless/core/clock.dart';
 import 'package:relentless/features/sharing/people_data.dart';
 import 'package:relentless/features/sharing/people_screen.dart';
 import 'package:relentless/features/sharing/person_screen.dart';
+import 'package:relentless/features/sharing/scan_code_screen.dart';
 import 'package:relentless/api/generated/relentless_api.dart';
 import 'package:relentless/l10n/app_localizations_en.dart';
 
@@ -59,6 +61,17 @@ void main() {
       expect(names(PeopleSort.recent), ['Di', 'Bo', 'Al', 'Cy']);
       expect(names(PeopleSort.longest), ['Al', 'Bo', 'Di', 'Cy']);
       expect(names(PeopleSort.name), ['Al', 'Bo', 'Di', 'Cy']);
+    });
+
+    test('reads the code from a scanned link or a bare code', () {
+      expect(
+        codeFromScan('https://example.test/share/7KQ2-M9XD-4TPA'),
+        '7KQ2-M9XD-4TPA',
+      );
+      expect(codeFromScan(' 7kq2-m9xd-4tpa '), '7KQ2-M9XD-4TPA');
+      expect(codeFromScan('https://example.test/somewhere'), isNull);
+      expect(codeFromScan('not a code!'), isNull);
+      expect(codeFromScan(null), isNull);
     });
 
     test('makes a link that opens Sharing with the code', () {
@@ -154,6 +167,17 @@ void main() {
       findsOne,
     );
 
+    await tester.scrollUntilVisible(
+      find.byType(QrImageView),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.byType(QrImageView), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Riley'),
+      -300,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.tap(find.text('Riley'));
     await tester.settle();
     expect(find.byType(PersonScreen), findsOneWidget);

@@ -13,14 +13,15 @@ import '../../ui/bottom_insets.dart';
 import '../../ui/error_message.dart';
 import '../../ui/screen_background.dart';
 import 'sharing_choices.dart';
+import 'scan_code_screen.dart';
 import 'sharing_data.dart';
 
 /// Add a code (FR-SHR-02, FR-SHR-03): enter a manager's code, see who is
 /// asking and for what, then share or not. Nothing is shared, and the manager
 /// is told nothing, until the person taps Share.
 ///
-/// INTEGRATION(sharing): scanning a code's QR, and opening its link straight
-/// into this screen, wait for a scanner and app links on the phone.
+/// INTEGRATION(sharing): opening a code's link straight into this screen
+/// waits for app links on the phone; the link opens the web for now.
 class AddCodeScreen extends ConsumerStatefulWidget {
   const AddCodeScreen({super.key, this.code});
 
@@ -217,7 +218,23 @@ class _AddCodeScreenState extends ConsumerState<AddCodeScreen> {
       onChanged: (_) => setState(() => _problem = null),
       onSubmitted: (_) => _look(),
     ),
+    const SizedBox(height: TokenSpace.s8),
+    OutlinedButton.icon(
+      icon: const Icon(LucideIcons.scanLine),
+      label: Text(l10n.sharingScan),
+      onPressed: _busy ? null : _scan,
+    ),
   ];
+
+  /// Scans their QR, then looks the code up as if it were typed.
+  Future<void> _scan() async {
+    final code = await Navigator.of(
+      context,
+    ).push<String>(MaterialPageRoute(builder: (_) => const ScanCodeScreen()));
+    if (code == null || !mounted) return;
+    _code.text = code;
+    await _look();
+  }
 
   List<Widget> _ask(AppLocalizations l10n, SharingPreview preview) {
     final manager = preview.manager;

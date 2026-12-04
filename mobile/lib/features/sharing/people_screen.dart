@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:qr_flutter/qr_flutter.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../api/api_problem.dart';
@@ -23,9 +24,7 @@ import 'people_data.dart';
 /// People, the manager's section (FR-SHR-06): everyone sharing with them,
 /// with the last session in kind words, and the code to give people
 /// (FR-SHR-02). Read-only: nothing here changes anyone's record.
-///
-/// INTEGRATION(sharing): the code's QR, to hold up and be scanned, waits for
-/// a QR package on the phone; the code and link are here now.
+
 class PeopleScreen extends ConsumerStatefulWidget {
   const PeopleScreen({super.key});
 
@@ -237,7 +236,24 @@ class _CodeCard extends ConsumerWidget {
             ),
             const SizedBox(height: TokenSpace.s4),
             Text(codeLink(value), style: muted),
-            const SizedBox(height: TokenSpace.s4),
+            const SizedBox(height: TokenSpace.s12),
+            // Held up to be scanned in person: dark on white, as scanners
+            // read best.
+            Center(
+              child: Container(
+                padding: const EdgeInsets.all(TokenSpace.s12),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(TokenRadius.tile),
+                ),
+                child: QrImageView(
+                  data: codeLink(value),
+                  size: 200,
+                  semanticsLabel: l10n.peopleQr,
+                ),
+              ),
+            ),
+            const SizedBox(height: TokenSpace.s12),
             Text(
               l10n.peopleAsksFor(
                 [
