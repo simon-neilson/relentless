@@ -1,0 +1,96 @@
+{
+  "key": "trainer",
+  "name": "Jordan, 35",
+  "summary": "A personal trainer. People shows two demo clients sharing with them: Priya's training, and Marcus's body measurements.",
+  "position": 7,
+  "seed": 1707,
+  "historyDays": 30,
+  "profile": {
+    "preferredName": "Jordan",
+    "ageYears": 35,
+    "sex": "MALE",
+    "heightCm": 178,
+    "units": "METRIC",
+    "weekStart": "MONDAY"
+  },
+  "sections": [
+    {
+      "type": "profile",
+      "bodyMd": "Made-up demo person. A personal trainer who sees clients at a gym most weekdays. Uses Relentless mostly to follow the clients who share with them."
+    },
+    {
+      "type": "goals_phases",
+      "bodyMd": "- Walk 9,000 steps a day.\n- Sleep at least 7 hours.\n- Keep resting heart rate at 58 or under.\n\nWhy: early starts with clients, and practising what I preach.",
+      "targets": [
+        {
+          "name": "Walk 9,000 steps a day",
+          "metric": "activity.steps",
+          "comparator": "AT_LEAST",
+          "value": 9000,
+          "unit": "steps",
+          "cadence": "DAILY",
+          "rationale": "About where a gym day lands.",
+          "origin": "USER"
+        },
+        {
+          "name": "Sleep 7 hours",
+          "metric": "sleep.duration",
+          "comparator": "AT_LEAST",
+          "value": 7,
+          "unit": "h",
+          "cadence": "DAILY",
+          "rationale": "Early clients mean early nights.",
+          "origin": "USER"
+        },
+        {
+          "name": "Resting heart rate 58 or under",
+          "metric": "heart.resting",
+          "comparator": "AT_MOST",
+          "value": 58,
+          "unit": "bpm",
+          "cadence": "ONGOING",
+          "rationale": "Where it sits when training is going well.",
+          "origin": "USER"
+        }
+      ]
+    }
+  ],
+  "device": {
+    "origin": "app.relentless.demo.watch",
+    "model": "Demo watch",
+    "steps": {
+      "start": 9200,
+      "end": 9600,
+      "noise": 1500
+    },
+    "weekendFactor": 0.8,
+    "sleepHours": {
+      "start": 6.8,
+      "end": 7.2,
+      "noise": 0.4
+    },
+    "bedtime": "22:30",
+    "restingHeartRate": {
+      "start": 58,
+      "end": 56,
+      "noise": 1.2
+    }
+  },
+  "manager": {
+    "title": "Personal trainer",
+    "people": [
+      {
+        "persona": "lifter_runner",
+        "categories": [
+          "workout"
+        ],
+        "body": false
+      },
+      {
+        "persona": "weight_loss",
+        "categories": [],
+        "body": true
+      }
+    ]
+  }
+}

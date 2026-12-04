@@ -108,6 +108,41 @@ class DemoAccountsIntegrationTest extends IntegrationTest {
     }
 
     @Test
+    void theDemoTrainerSeesTheDemoPeopleSharingWithThemAndCanMakeNoCode() {
+        JsonNode trainer = profiles().stream()
+                .filter(p -> p.get("name").asString().startsWith("Jordan"))
+                .findFirst()
+                .orElseThrow();
+        String access = signIn(trainer).get("accessToken").asString();
+
+        JsonNode manager = api.body(api.get("/api/v1/me/manager", access));
+        assertThat(manager.get("title").asString()).isEqualTo("Personal trainer");
+        assertThat(manager.get("termsAccepted").asBoolean()).isTrue();
+
+        JsonNode people = api.body(api.get("/api/v1/people", access)).get("people");
+        assertThat(people.size()).isEqualTo(2);
+        JsonNode lifter = null;
+        for (JsonNode person : people) {
+            assertThat(person.get("endedAt").isNull()).isTrue();
+            if (!person.get("lastSession").isNull()) {
+                lifter = person;
+            }
+        }
+        assertThat(lifter).as("someone shares their training").isNotNull();
+        String shareId = lifter.get("shareId").asString();
+        JsonNode sessions = api.body(api.get("/api/v1/people/" + shareId + "/sessions", access));
+        assertThat(sessions.get("sessions").size()).isGreaterThan(0);
+
+        assertThat(api.post("/api/v1/people/code", access, Map.of("categoryKeys", List.of("workout"))))
+                .hasStatus(HttpStatus.FORBIDDEN);
+
+        // Opening it again keeps the same shares, rather than adding more.
+        signIn(trainer);
+        assertThat(api.body(api.get("/api/v1/people", access)).get("people").size())
+                .isEqualTo(2);
+    }
+
+    @Test
     void aDemoLeftForDaysMovesForwardAndItsSessionsGoWithIt() {
         JsonNode profile = profiles().get(2);
         UUID profileId = UUID.fromString(profile.get("id").asString());
