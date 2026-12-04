@@ -7,6 +7,9 @@ import jakarta.persistence.EntityManager;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.security.SecureRandom;
+import java.time.Duration;
+import java.util.Base64;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.UUID;
@@ -24,12 +27,22 @@ public class ProblemReports {
     /** Where a note's words are sealed, which binds them to the column (ServerSealer). */
     static final String NOTE_PURPOSE = "feedback_note.words";
 
+    /** Where a note's screenshot is sealed (ServerSealer). */
+    static final String SCREENSHOT_PURPOSE = "feedback_note.screenshot";
+
+    /**
+     * How long a screenshot is kept (FR-ADM-16, §9.5). The nightly sweep erases it after this
+     * ({@code db/retention/070_feedback_note_screenshot.sql}), and the console stops showing it.
+     */
+    public static final Duration SCREENSHOT_KEPT = Duration.ofDays(30);
+
     /** Most times one report may count, so a runaway loop can't swamp a row. */
     static final int MAX_COUNT = 1000;
 
     private final EntityManager entityManager;
     private final RowLevelSecurity rowLevelSecurity;
     private final ServerSealer sealer;
+    private final SecureRandom random = new SecureRandom();
 
     ProblemReports(EntityManager entityManager, RowLevelSecurity rowLevelSecurity, ServerSealer sealer) {
         this.entityManager = entityManager;
@@ -63,23 +76,50 @@ public class ProblemReports {
         upsert(userId, "server", "server", "", ProblemText.route(function), detail, "", 1);
     }
 
-    /** A Something's off note. Words are optional; empty words are kept as none. */
+    /**
+     * A Something's off note. Words are optional; empty words are kept as none. A screenshot, when
+     * the person kept it, is cleaned, sealed with the server's key and kept 30 days.
+     */
     @Transactional
     public void note(
-            UUID userId, String client, @Nullable String build, @Nullable String screen, @Nullable String words) {
+            UUID userId,
+            String client,
+            @Nullable String build,
+            @Nullable String screen,
+            @Nullable String words,
+            byte @Nullable [] screenshot) {
+        byte[] picture = screenshot == null ? null : Screenshots.clean(screenshot);
         rowLevelSecurity.bindUser(userId);
         String text = words == null ? "" : words.strip();
         entityManager
                 .createNativeQuery("""
-                        insert into feedback_note (user_id, client, build, screen, words)
-                        values (:userId, :client, :build, :screen, :words)
+                        insert into feedback_note (user_id, client, build, screen, words, screenshot, screenshot_ref)
+                        values (:userId, :client, :build, :screen, :words, :screenshot, :ref)
                         """)
                 .setParameter("userId", userId)
                 .setParameter("client", client)
                 .setParameter("build", ProblemText.build(build))
                 .setParameter("screen", ProblemText.route(screen))
                 .setParameter("words", text.isEmpty() ? null : sealer.seal(userId, NOTE_PURPOSE, text))
+                .setParameter(
+                        "screenshot", picture == null ? null : sealer.sealBytes(userId, SCREENSHOT_PURPOSE, picture))
+                .setParameter("ref", picture == null ? null : ref())
                 .executeUpdate();
+    }
+
+    /** Opens a note's screenshot for the admin console or the person's own export: a JPEG. */
+    public byte[] openScreenshot(UUID userId, byte[] sealed) {
+        return sealer.openBytes(userId, SCREENSHOT_PURPOSE, sealed);
+    }
+
+    /**
+     * What the console asks for a screenshot by: random, and not the note's id or anything else
+     * that could be matched to a person.
+     */
+    private String ref() {
+        byte[] bytes = new byte[16];
+        random.nextBytes(bytes);
+        return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
     }
 
     /** Opens a note's words for the admin console or the person's own export. */

@@ -4,14 +4,23 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import app.relentless.support.IntegrationTest;
 import app.relentless.support.TestApi.TestUser;
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.regex.Pattern;
+import javax.imageio.ImageIO;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.test.web.servlet.assertj.MvcTestResult;
 import tools.jackson.databind.JsonNode;
 
 /**
@@ -90,7 +99,7 @@ class ProblemsIntegrationTest extends IntegrationTest {
 
         byte[] sealed = ownerJdbc()
                 .queryForObject("select words from app.feedback_note where user_id = ?", byte[].class, member.id());
-        assertThat(new String(sealed, java.nio.charset.StandardCharsets.UTF_8)).doesNotContain("blank");
+        assertThat(new String(sealed, StandardCharsets.UTF_8)).doesNotContain("blank");
 
         JsonNode body = api.body(api.get("/api/v1/admin/problems", admin.accessToken()));
         JsonNode note = body.get("notes").get(0);
@@ -106,6 +115,77 @@ class ProblemsIntegrationTest extends IntegrationTest {
         assertThat(text).doesNotContain(member.email());
 
         assertThat(api.get("/api/v1/admin/problems", member.accessToken())).hasStatus(HttpStatus.NOT_FOUND);
+    }
+
+    @Test
+    void aScreenshotIsCleanedSealedAndShownOnlyToTheAdmin() throws IOException {
+        MvcTestResult sent = mvc.post()
+                .uri("/api/v1/me/something-off/with-screenshot")
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + member.accessToken())
+                .multipart()
+                .file(new MockMultipartFile("screenshot", "screen.png", "image/png", png(400, 860)))
+                .file(new MockMultipartFile("screen", "", "text/plain", "/today".getBytes(StandardCharsets.UTF_8)))
+                .file(new MockMultipartFile(
+                        "words", "", "text/plain", "The ring is blank".getBytes(StandardCharsets.UTF_8)))
+                .exchange();
+        assertThat(sent).hasStatus(HttpStatus.NO_CONTENT);
+
+        Map<String, Object> row = ownerJdbc()
+                .queryForMap("select screenshot, screenshot_ref from app.feedback_note where user_id = ?", member.id());
+        byte[] sealed = (byte[]) row.get("screenshot");
+        assertThat(sealed).isNotNull();
+        assertThat(ImageIO.read(new ByteArrayInputStream(sealed)))
+                .as("sealed, not a picture")
+                .isNull();
+
+        JsonNode note = api.body(api.get("/api/v1/admin/problems", admin.accessToken()))
+                .get("notes")
+                .get(0);
+        assertThat(note.get("words").stringValue()).isEqualTo("The ring is blank");
+        String ref = note.get("screenshotRef").stringValue();
+        assertThat(ref)
+                .isEqualTo(row.get("screenshot_ref"))
+                .doesNotContain(member.id().toString());
+
+        MvcTestResult image = api.get("/api/v1/admin/problems/screenshots/" + ref, admin.accessToken());
+        assertThat(image).hasStatusOk().hasContentType("image/jpeg");
+        assertThat(image).headers().hasValue(HttpHeaders.CACHE_CONTROL, "no-store");
+        BufferedImage jpeg = ImageIO.read(
+                new ByteArrayInputStream(image.getMvcResult().getResponse().getContentAsByteArray()));
+        assertThat(jpeg.getHeight()).isEqualTo(860);
+        assertThat(ownerJdbc()
+                        .queryForObject(
+                                "select count(*) from app.audit_event where user_id = ? and resource_id = 'problems-screenshot'",
+                                Integer.class,
+                                admin.id()))
+                .isEqualTo(1);
+
+        assertThat(api.get("/api/v1/admin/problems/screenshots/" + ref, member.accessToken()))
+                .hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(api.get("/api/v1/admin/problems/screenshots/nothing-by-this-ref-at-al", admin.accessToken()))
+                .hasStatus(HttpStatus.NOT_FOUND);
+
+        // Past 30 days the console no longer shows it, even before the sweep erases it.
+        ownerJdbc()
+                .update("update app.feedback_note set at = now() - interval '31 days' where user_id = ?", member.id());
+        assertThat(api.get("/api/v1/admin/problems/screenshots/" + ref, admin.accessToken()))
+                .hasStatus(HttpStatus.NOT_FOUND);
+    }
+
+    @Test
+    void somethingThatIsntAPictureIsRefused() {
+        MvcTestResult sent = mvc.post()
+                .uri("/api/v1/me/something-off/with-screenshot")
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + member.accessToken())
+                .multipart()
+                .file(new MockMultipartFile(
+                        "screenshot", "screen.png", "image/png", "not a picture".getBytes(StandardCharsets.UTF_8)))
+                .exchange();
+        assertThat(sent).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(ownerJdbc()
+                        .queryForObject(
+                                "select count(*) from app.feedback_note where user_id = ?", Integer.class, member.id()))
+                .isZero();
     }
 
     @Test
@@ -137,6 +217,17 @@ class ProblemsIntegrationTest extends IntegrationTest {
         JsonNode retention =
                 api.body(api.get("/api/v1/admin/overview", admin.accessToken())).get("retention");
         assertThat(retention.has("goalCheck3Week4")).isTrue();
+    }
+
+    private static byte[] png(int width, int height) throws IOException {
+        BufferedImage image = new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB);
+        var g = image.createGraphics();
+        g.setColor(java.awt.Color.DARK_GRAY);
+        g.fillRect(0, 0, width, height);
+        g.dispose();
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        ImageIO.write(image, "png", out);
+        return out.toByteArray();
     }
 
     private static Map<String, Object> problem(String kind) {

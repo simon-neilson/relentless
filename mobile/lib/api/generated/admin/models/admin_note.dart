@@ -11,6 +11,7 @@ class AdminNote {
     this.label,
     this.problems,
     this.screen,
+    this.screenshotRef,
     this.words,
     this.additionalProperties = const {},
   });
@@ -31,6 +32,9 @@ class AdminNote {
               .toList()
         : null,
     screen: json.containsKey("screen") ? json["screen"] as String : null,
+    screenshotRef: json.containsKey("screenshotRef")
+        ? json["screenshotRef"] as String?
+        : null,
     words: json.containsKey("words") ? json["words"] as String : null,
     additionalProperties: {
       for (final entry in json.entries)
@@ -52,6 +56,8 @@ class AdminNote {
 
   final String? screen;
 
+  final String? screenshotRef;
+
   final String? words;
 
   static const _knownKeys = <String>{
@@ -62,6 +68,7 @@ class AdminNote {
     "label",
     "problems",
     "screen",
+    "screenshotRef",
     "words",
   };
 
@@ -78,6 +85,7 @@ class AdminNote {
     if (this.problems != null)
       "problems": this.problems?.map((item) => item.toJson()).toList(),
     if (this.screen != null) "screen": this.screen,
+    if (this.screenshotRef != null) "screenshotRef": this.screenshotRef,
     if (this.words != null) "words": this.words,
   };
 }

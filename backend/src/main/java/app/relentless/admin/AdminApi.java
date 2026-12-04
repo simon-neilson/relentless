@@ -5,6 +5,7 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Response shapes for the admin console (SPEC §4.22). They hold counts, tokens, durations, costs and
@@ -244,6 +245,8 @@ public final class AdminApi {
      *
      * @param words what happened, in their words; empty when they wrote nothing
      * @param problems the problems they met in the 10 minutes before
+     * @param screenshotRef asks {@code /api/v1/admin/problems/screenshots/{ref}} for the screenshot
+     *     sent with it; none when they took it out, or once it's been erased after 30 days
      */
     public record AdminNote(
             String key,
@@ -253,7 +256,8 @@ public final class AdminApi {
             String build,
             String screen,
             String words,
-            List<AdminProblem> problems) {}
+            List<AdminProblem> problems,
+            @Schema(nullable = true) @Nullable String screenshotRef) {}
 
     /**
      * The first-run funnel (FR-ADM-17): of the people who joined in the period, how many reached each

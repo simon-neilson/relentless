@@ -81,6 +81,24 @@ class RetentionSweepIntegrationTest extends IntegrationTest {
                 .doesNotContain(expired);
     }
 
+    @Test
+    void somethingOffScreenshotsAreErasedAfterThirtyDaysAndTheNoteStays() throws IOException {
+        UUID user = user();
+        UUID old = noteWithScreenshotAged(user, "31 days");
+        UUID recent = noteWithScreenshotAged(user, "29 days");
+
+        sweep();
+
+        assertThat(owner.queryForObject(
+                        "select screenshot is null and screenshot_ref is null from app.feedback_note where id = ?",
+                        Boolean.class,
+                        old))
+                .isTrue();
+        assertThat(owner.queryForObject(
+                        "select screenshot is not null from app.feedback_note where id = ?", Boolean.class, recent))
+                .isTrue();
+    }
+
     /** The job's log shows what psql prints, so a rule must only ever print a row count. */
     @Test
     void rulesOnlyDeleteOrUpdateAndReturnNoRows() throws IOException {
@@ -134,6 +152,18 @@ class RetentionSweepIntegrationTest extends IntegrationTest {
                         + " values (?, ?, 'x', 'ACTIVE', 'UTC', 'METRIC', 'MONDAY')",
                 id,
                 "retention-" + id + "@example.com");
+        return id;
+    }
+
+    private UUID noteWithScreenshotAged(UUID user, String age) {
+        UUID id = UUID.randomUUID();
+        owner.update(
+                "insert into app.feedback_note (id, user_id, client, at, screenshot, screenshot_ref)"
+                        + " values (?, ?, 'android', now() - ?::interval, '\\x01'::bytea, ?)",
+                id,
+                user,
+                age,
+                id.toString().replace("-", "").substring(0, 22));
         return id;
     }
 

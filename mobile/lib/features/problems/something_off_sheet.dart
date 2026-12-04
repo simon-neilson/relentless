@@ -1,6 +1,9 @@
 import 'dart:async';
+import 'dart:typed_data';
 
+import 'package:dio/dio.dart' show DioMediaType, FormData, MultipartFile;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../api/api_problem.dart';
@@ -18,17 +21,23 @@ import 'problem_providers.dart';
 /// Something's off? (SPEC FR-ADM-16): what happened, in the person's words if
 /// they want, sent to the owner with the screen and build. The problems the
 /// app met just before go first, so the owner sees them with the note.
-Future<void> showSomethingOff(BuildContext context) {
+///
+/// A [screenshot] of the screen they were on goes too, if they keep it: the
+/// form shows it, opens it full size, and lets them take it out.
+Future<void> showSomethingOff(BuildContext context, {Uint8List? screenshot}) {
   return showAppSheet<void>(
     context: context,
     isScrollControlled: true,
     backgroundColor: TokenColors.bgBase,
-    builder: (_) => const SomethingOffSheet(),
+    builder: (_) => SomethingOffSheet(screenshot: screenshot),
   );
 }
 
 class SomethingOffSheet extends ConsumerStatefulWidget {
-  const SomethingOffSheet({super.key});
+  const SomethingOffSheet({super.key, this.screenshot});
+
+  /// A PNG of the screen they were on, or null when there's none.
+  final Uint8List? screenshot;
 
   @override
   ConsumerState<SomethingOffSheet> createState() => _SomethingOffSheetState();
@@ -38,6 +47,11 @@ class _SomethingOffSheetState extends ConsumerState<SomethingOffSheet> {
   final _words = TextEditingController();
   bool _sending = false;
   String? _error;
+
+  /// Whether the screenshot goes with it: until they take it out.
+  bool _keepScreenshot = true;
+
+  Uint8List? get _screenshot => _keepScreenshot ? widget.screenshot : null;
 
   /// Where they were before the sheet opened: the screen under it.
   late final String _screen = _currentScreen();
@@ -68,16 +82,30 @@ class _SomethingOffSheetState extends ConsumerState<SomethingOffSheet> {
     });
     try {
       await ref.read(problemReporterProvider).flush();
-      await ref
-          .read(apiProvider)
-          .problems
-          .postMeSomethingOff(
-            body: SomethingOffRequest(
-              build: buildLabel(),
-              screen: _screen,
-              words: _words.text.trim(),
+      final problems = ref.read(apiProvider).problems;
+      final words = _words.text.trim();
+      if (_screenshot case final png?) {
+        await problems.postMeSomethingOffWithScreenshot(
+          body: FormData.fromMap({
+            'screenshot': MultipartFile.fromBytes(
+              png,
+              filename: 'screen.png',
+              contentType: DioMediaType('image', 'png'),
             ),
-          );
+            'build': buildLabel(),
+            'screen': _screen,
+            'words': words,
+          }),
+        );
+      } else {
+        await problems.postMeSomethingOff(
+          body: SomethingOffRequest(
+            build: buildLabel(),
+            screen: _screen,
+            words: words,
+          ),
+        );
+      }
       navigator.pop();
       messenger.showSnackBar(SnackBar(content: Text(l10n.somethingOffSent)));
     } on Object catch (error) {
@@ -112,13 +140,42 @@ class _SomethingOffSheetState extends ConsumerState<SomethingOffSheet> {
                 Text(l10n.somethingOffTitle, style: TokenText.title),
                 const SizedBox(height: TokenSpace.s8),
                 Text(
-                  l10n.somethingOffBody,
+                  _screenshot == null
+                      ? l10n.somethingOffBody
+                      : l10n.somethingOffBodyWithScreenshot,
                   style: TokenText.bodyS.copyWith(color: TokenColors.textMuted),
                 ),
+                if (widget.screenshot case final png?) ...[
+                  const SizedBox(height: TokenSpace.s12),
+                  _keepScreenshot
+                      ? _ScreenshotPreview(
+                          png: png,
+                          onRemove: () =>
+                              setState(() => _keepScreenshot = false),
+                        )
+                      : Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                l10n.somethingOffScreenshotRemoved,
+                                style: TokenText.bodyS.copyWith(
+                                  color: TokenColors.textMuted,
+                                ),
+                              ),
+                            ),
+                            TextButton(
+                              onPressed: () =>
+                                  setState(() => _keepScreenshot = true),
+                              child: Text(l10n.somethingOffScreenshotPutBack),
+                            ),
+                          ],
+                        ),
+                ],
                 const SizedBox(height: TokenSpace.s16),
                 TextField(
                   controller: _words,
-                  autofocus: true,
+                  // With a picture to check first, the keyboard waits.
+                  autofocus: widget.screenshot == null,
                   minLines: 3,
                   maxLines: 6,
                   maxLength: 2000,
@@ -140,6 +197,103 @@ class _SomethingOffSheetState extends ConsumerState<SomethingOffSheet> {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// The screenshot that goes with the note: small, with what happens to it,
+/// a tap to see it full size, and Take it out.
+class _ScreenshotPreview extends StatelessWidget {
+  const _ScreenshotPreview({required this.png, required this.onRemove});
+
+  final Uint8List png;
+  final VoidCallback onRemove;
+
+  /// Tall enough to make out the screen, short enough to leave the form.
+  static const _height = TokenSpace.s24 * 6;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Semantics(
+          button: true,
+          label: l10n.somethingOffScreenshotOpen,
+          excludeSemantics: true,
+          child: GestureDetector(
+            key: const ValueKey('something-off-screenshot'),
+            onTap: () => unawaited(_showFull(context)),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(TokenRadius.chip),
+              child: DecoratedBox(
+                position: DecorationPosition.foreground,
+                decoration: BoxDecoration(
+                  border: Border.all(
+                    color: TokenColors.borderGlass,
+                    width: TokenColors.borderGlassWidth,
+                  ),
+                  borderRadius: BorderRadius.circular(TokenRadius.chip),
+                ),
+                child: Image.memory(
+                  png,
+                  height: _height,
+                  fit: BoxFit.contain,
+                  gaplessPlayback: true,
+                ),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(width: TokenSpace.s12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                l10n.somethingOffScreenshotNote,
+                style: TokenText.caption.copyWith(color: TokenColors.textMuted),
+              ),
+              const SizedBox(height: TokenSpace.s8),
+              TextButton.icon(
+                onPressed: onRemove,
+                icon: const Icon(LucideIcons.x, size: TokenSpace.s16),
+                label: Text(l10n.somethingOffScreenshotRemove),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Future<void> _showFull(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return showDialog<void>(
+      context: context,
+      builder: (context) => Dialog(
+        backgroundColor: TokenColors.bgDeep,
+        insetPadding: const EdgeInsets.all(TokenSpace.s16),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Flexible(
+              child: InteractiveViewer(
+                maxScale: 4,
+                child: Image.memory(png, fit: BoxFit.contain),
+              ),
+            ),
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton(
+                onPressed: () => Navigator.of(context).pop(),
+                child: Text(l10n.somethingOffScreenshotClose),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

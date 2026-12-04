@@ -3,6 +3,7 @@ package app.relentless.problems;
 import jakarta.persistence.EntityManager;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Base64;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -10,7 +11,10 @@ import java.util.UUID;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 
-/** Exports the person's own problem reports and Something's off notes (FR-DATA-01, FR-ADM-16). */
+/**
+ * Exports the person's own problem reports and Something's off notes, with any screenshot still kept
+ * (FR-DATA-01, FR-ADM-16).
+ */
 @Component
 @Order(91)
 class ProblemsExportContributor implements app.relentless.privacy.ExportContributor {
@@ -55,7 +59,7 @@ class ProblemsExportContributor implements app.relentless.privacy.ExportContribu
         @SuppressWarnings("unchecked")
         List<Object[]> notes = entityManager
                 .createNativeQuery("""
-                        select at, client, build, screen, words
+                        select at, client, build, screen, words, screenshot
                         from feedback_note where user_id = :userId order by at
                         """)
                 .setParameter("userId", userId)
@@ -68,6 +72,11 @@ class ProblemsExportContributor implements app.relentless.privacy.ExportContribu
             row.put("build", r[2]);
             row.put("screen", r[3]);
             row.put("words", r[4] == null ? "" : reports.openWords(userId, (byte[]) r[4]));
+            // The screenshot they sent, while it's kept (30 days), as a base64 JPEG.
+            if (r[5] != null) {
+                row.put("screenshotJpeg", Base64.getEncoder().encodeToString(reports.openScreenshot(userId, (byte[])
+                        r[5])));
+            }
             noteRows.add(row);
         }
         Map<String, Object> out = new LinkedHashMap<>();

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -13,6 +15,7 @@ import '../auth/demo_account.dart';
 import '../coach/coverage.dart';
 import '../money/money_data.dart';
 import '../problems/something_off_sheet.dart';
+import '../problems/something_off_tab.dart';
 import '../settings/advanced_tools.dart';
 
 /// Profile, opened from the avatar (SPEC §7.3): your details, your coach,
@@ -153,14 +156,29 @@ class ProfileScreen extends ConsumerWidget {
               ),
             ),
             const SizedBox(height: TokenSpace.s16),
-            // One tap from every tab, through the avatar (FR-ADM-16).
+            // Here as well as the tab on every screen, which can be turned
+            // off (FR-ADM-16).
             GlassCard(
               padding: EdgeInsets.zero,
-              child: ListTile(
-                leading: const Icon(LucideIcons.messageSquareWarning),
-                title: Text(l10n.somethingOffRow),
-                subtitle: Text(l10n.somethingOffRowSubtitle),
-                onTap: () => showSomethingOff(context),
+              child: Column(
+                children: [
+                  ListTile(
+                    leading: const Icon(LucideIcons.messageSquareWarning),
+                    title: Text(l10n.somethingOffRow),
+                    subtitle: Text(l10n.somethingOffRowSubtitle),
+                    onTap: () => showSomethingOff(context),
+                  ),
+                  SwitchListTile(
+                    title: Text(l10n.somethingOffTabSetting),
+                    subtitle: Text(l10n.somethingOffTabSettingSubtitle),
+                    value: ref.watch(somethingOffTabShownProvider),
+                    onChanged: (shown) => unawaited(
+                      ref
+                          .read(somethingOffTabShownProvider.notifier)
+                          .set(shown),
+                    ),
+                  ),
+                ],
               ),
             ),
           ],

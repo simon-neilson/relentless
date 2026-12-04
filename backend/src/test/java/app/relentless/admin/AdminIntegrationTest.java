@@ -132,6 +132,9 @@ class AdminIntegrationTest extends IntegrationTest {
             "notes",
             "at",
             "words",
+            // A note's screenshot, which the person saw and chose to send, is asked for by a random
+            // reference that isn't the note's or the person's id (FR-ADM-16, D67).
+            "screenshotRef",
             // First run (FR-ADM-17): durations and counts.
             "steps",
             "reached",
@@ -161,7 +164,8 @@ class AdminIntegrationTest extends IntegrationTest {
                         .get("admin")
                         .asBoolean())
                 .isFalse();
-        for (String path : adminGetPaths(user)) {
+        for (String route : adminGetPaths(user)) {
+            String path = route.replace("{ref}", "any-ref");
             assertThat(api.get(path, user.accessToken())).hasStatus(HttpStatus.NOT_FOUND);
             assertThat(api.get(path, null)).hasStatus(HttpStatus.UNAUTHORIZED);
         }
