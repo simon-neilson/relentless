@@ -178,7 +178,10 @@ class WorkoutOverview {
                 learn(userId, exerciseIds, session.getStartedAt(), session.getId()),
                 progression(userId),
                 settings.value(userId, "training.dropRepsThreshold").intValue(),
-                settings.value(userId, "training.fatigueRepDrop").intValue(),
+                // Switched off during a session: the weight never steps down on its own.
+                settings.value(userId, "training.autoAdjust").booleanValue()
+                        ? settings.value(userId, "training.fatigueRepDrop").intValue()
+                        : 0,
                 gymUnits.gymDefault(userId));
     }
 

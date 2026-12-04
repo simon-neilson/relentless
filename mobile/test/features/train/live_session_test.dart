@@ -1,7 +1,7 @@
 import 'dart:io';
 
 import 'package:clock/clock.dart';
-import 'package:flutter/widgets.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:relentless/core/clock.dart';
 import 'package:relentless/features/train/live_session_screen.dart';
@@ -799,6 +799,51 @@ void main() {
       await tester.drag(find.byType(Scrollable).first, const Offset(0, 2000));
       await tester.settle();
       expect(backend.sentTo(reviewKey), hasLength(1));
+    },
+  );
+
+  testWidgets(
+    'the session menu switches lightening after a short set, and the suggestions follow (SPEC §5.6)',
+    (tester) async {
+      final (backend, _) = await openLiveSession(tester);
+      await tester.tap(find.text('Start Push'));
+      await tester.settle();
+
+      await tester.tap(find.byKey(const ValueKey('trainSessionMenu')));
+      await tester.settle();
+      final item = find.byKey(const ValueKey('trainAutoAdjust'));
+      expect(item, findsOneWidget);
+      expect(tester.widget<CheckedPopupMenuItem<String>>(item).checked, isTrue);
+      final reloads = backend.requests
+          .where((r) => r.key.startsWith('GET /api/v1/workouts/'))
+          .length;
+      await tester.tap(find.text('Lighten after a short set'));
+      await tester.settle();
+
+      final patch =
+          backend.requests
+                  .lastWhere((r) => r.key == 'PATCH /api/v1/settings')
+                  .body!
+              as Map;
+      expect(patch, {'training.autoAdjust': false});
+      // The session comes from the server again, with its new suggestions.
+      expect(
+        backend.requests
+            .where((r) => r.key.startsWith('GET /api/v1/workouts/'))
+            .length,
+        greaterThan(reloads),
+      );
+
+      await tester.tap(find.byKey(const ValueKey('trainSessionMenu')));
+      await tester.settle();
+      expect(
+        tester
+            .widget<CheckedPopupMenuItem<String>>(
+              find.byKey(const ValueKey('trainAutoAdjust')),
+            )
+            .checked,
+        isFalse,
+      );
     },
   );
 }

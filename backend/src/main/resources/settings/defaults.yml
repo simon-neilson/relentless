@@ -510,10 +510,15 @@ settings:
 
   - key: training.fatigueRepDrop
     type: integer
-    default: 0
+    default: 2
     min: 0
     max: 10
     description: Reps below today's suggestion that lower the next set by one step (0 is off)
+
+  - key: training.autoAdjust
+    type: boolean
+    default: true
+    description: Lower the next set by one step after a set falls short (training.fatigueRepDrop), switchable during a session
 
   - key: training.learnStepMinSeen
     type: integer

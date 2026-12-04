@@ -16,6 +16,7 @@ import '../../theme/tokens.g.dart';
 import '../../ui/sync_pill.dart';
 import '../../ui/screen_background.dart';
 import '../money/money_check_in.dart';
+import 'auto_adjust.dart';
 import 'live_overview.dart';
 import 'live_session.dart';
 import 'rest_alerts.dart';
@@ -196,6 +197,23 @@ class _LiveSessionScreenState extends ConsumerState<LiveSessionScreen> {
   /// Ends the session without keeping it, once asked: nothing of it goes
   /// on the log or the figures (FR-TRN-45), and its prompts and rest timer
   /// stop.
+  /// Switches stepping down after a short set (SPEC §5.6), then takes the
+  /// session from the server again so the suggestions follow.
+  Future<void> _switchAutoAdjust() async {
+    final l10n = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await ref
+          .read(autoAdjustProvider.notifier)
+          .set(on: !ref.read(autoAdjustProvider));
+      await ref.read(liveSessionProvider.notifier).reloadForUnit();
+    } on Object catch (error) {
+      messenger.showSnackBar(
+        SnackBar(content: Text(ApiProblem.from(error).message(l10n))),
+      );
+    }
+  }
+
   Future<void> _discard() async {
     final l10n = AppLocalizations.of(context);
     final router = GoRouter.of(context);
@@ -404,6 +422,10 @@ class _LiveSessionScreenState extends ConsumerState<LiveSessionScreen> {
                     now: ref.read(clockProvider)(),
                     onFinish: workout == null || state.busy ? null : _finish,
                     onDiscard: workout == null || state.busy ? null : _discard,
+                    autoAdjust: ref.watch(autoAdjustProvider),
+                    onAutoAdjust: workout == null || state.busy
+                        ? null
+                        : _switchAutoAdjust,
                   ),
                   AnimatedSize(
                     duration: TokenMotion.slow,
@@ -447,6 +469,8 @@ class _Header extends StatelessWidget {
     required this.now,
     required this.onFinish,
     this.onDiscard,
+    this.autoAdjust = true,
+    this.onAutoAdjust,
   });
 
   final WorkoutView? workout;
@@ -455,6 +479,11 @@ class _Header extends StatelessWidget {
 
   /// Ends it without keeping it, from the menu beside Finish.
   final VoidCallback? onDiscard;
+
+  /// Whether the next set steps down after a short one, switched from the
+  /// same menu.
+  final bool autoAdjust;
+  final VoidCallback? onAutoAdjust;
 
   @override
   Widget build(BuildContext context) {
@@ -506,8 +535,17 @@ class _Header extends StatelessWidget {
             tooltip: l10n.trainSessionMore,
             enabled: onDiscard != null,
             icon: const Icon(LucideIcons.ellipsisVertical, size: 20),
-            onSelected: (_) => onDiscard?.call(),
+            onSelected: (value) => value == 'autoAdjust'
+                ? onAutoAdjust?.call()
+                : onDiscard?.call(),
             itemBuilder: (_) => [
+              CheckedPopupMenuItem(
+                key: const ValueKey('trainAutoAdjust'),
+                value: 'autoAdjust',
+                checked: autoAdjust,
+                enabled: onAutoAdjust != null,
+                child: Text(l10n.trainAutoAdjust),
+              ),
               PopupMenuItem(
                 key: const ValueKey('trainDiscardSession'),
                 value: 'discard',
