@@ -10,6 +10,8 @@ update app_user
 set gym_weight_unit  = case when units = 'IMPERIAL' then 'LB' else 'KG' end,
     body_weight_unit = case when units = 'IMPERIAL' then 'LB' else 'KG' end;
 alter table app_user
+    alter column gym_weight_unit set default 'KG',
+    alter column body_weight_unit set default 'KG',
     alter column gym_weight_unit set not null,
     alter column body_weight_unit set not null,
     add constraint app_user_gym_weight_unit_check check (gym_weight_unit in ('KG', 'LB')),
