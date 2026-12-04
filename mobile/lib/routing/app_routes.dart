@@ -192,6 +192,9 @@ abstract final class AppRoutes {
   /// (FR-TRN-46).
   static const settingsMenu = '/settings/menu';
 
+  /// Settings → Watch (FR-WATCH-11).
+  static const watchSettings = '/settings/watch';
+
   /// Advanced → Calculations (SPEC §5.8).
   static const calculations = '/settings/calculations';
 

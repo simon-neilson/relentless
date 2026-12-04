@@ -15,6 +15,7 @@ import '../reminders/reminders.dart';
 import 'block_grid_screen.dart';
 import 'session_kinds_providers.dart';
 import 'training_providers.dart';
+import 'watch_settings.dart';
 
 /// The version of the watch protocol this phone speaks (SPEC §8.9). The
 /// watch's copy is `Protocol.VERSION` in mobile/android/wear.
@@ -62,6 +63,7 @@ Map<String, Object?> watchSessionItem(
   LiveSessionState state, {
   required EffortScale effortScale,
   required RestBuzzSettings buzz,
+  WatchSettings settings = const WatchSettings(),
   List<String> applied = const [],
   bool burns = true,
   Map<String, Object?>? start,
@@ -89,9 +91,8 @@ Map<String, Object?> watchSessionItem(
             'burns': burns,
           }
         : null,
-    // INTEGRATION(watch): the watch's own settings from Settings → Watch
-    // (FR-WATCH-11); until then the watch's defaults, and the phone's buzz.
-    'settings': {'restPattern': (buzz.buzz ?? RestBuzz.twin).timings},
+    // Settings → Watch (FR-WATCH-11), and the phone's buzz for the watch.
+    'settings': settings.toWatch(buzz),
     // What can be started from the watch while nothing runs (FR-WATCH-02).
     if (!running && start != null) 'start': start,
     // What the phone has done lately, so the watch stops sending it.
@@ -226,9 +227,19 @@ class WatchOps {
     if (op['v'] case final int v when v > watchProtocolVersion) {
       return _ack(id, problem: 'unsupported');
     }
-    if (op['op'] == 'start') return _start(id, op);
+    if (op['op'] == 'start') {
+      final ack = await _start(id, op);
+      if (op['workoutId'] case final String started when ack['ok'] == true) {
+        _ref.read(watchInUseProvider.notifier).using(started);
+      }
+      return ack;
+    }
     final workout = _state.workout;
     if (workout == null) return _ack(id, problem: 'no-session');
+    // The watch is being used for this session, so it buzzes, not the phone.
+    if (workout.id case final String using) {
+      _ref.read(watchInUseProvider.notifier).using(using);
+    }
     if (op['op'] == 'finish') {
       if (op['workoutId'] != workout.id) return _ack(id, problem: 'no-session');
       await _session.finish(
@@ -461,6 +472,8 @@ class WatchLink {
       _ref.listen(nextSessionProvider, (_, _) => _schedule()),
       _ref.listen(blockGridProvider, (_, _) => _schedule()),
       _ref.listen(sessionCategoriesProvider, (_, _) => _schedule()),
+      _ref.listen(watchSettingsProvider, (_, _) => _schedule()),
+      _ref.listen(restBuzzProvider, (_, _) => _schedule()),
     ];
   }
 
@@ -488,6 +501,7 @@ class WatchLink {
         _ref.read(liveSessionProvider),
         effortScale: _ref.read(effortScaleProvider),
         buzz: _ref.read(restBuzzProvider),
+        settings: _ref.read(watchSettingsProvider),
         applied: _ops.answered,
         burns: _burns(),
         start: watchStartList(

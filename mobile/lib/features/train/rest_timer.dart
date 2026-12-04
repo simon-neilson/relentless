@@ -3,8 +3,11 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/clock.dart';
+import 'live_session.dart';
 import 'rest_alerts.dart';
 import 'rest_buzz.dart';
+import 'watch_link.dart';
+import 'watch_settings.dart';
 
 /// The rest between sets (FR-TRN-10).
 class RestState {
@@ -80,6 +83,16 @@ class RestTimerController extends Notifier<RestState?> {
   }
 
   DateTime _now() => ref.read(clockProvider)();
+
+  /// The phone's buzz, unless the watch is being used and buzzes instead
+  /// (FR-WATCH-11).
+  RestBuzz? _buzz() => phoneRestBuzz(
+    buzz: ref.read(restBuzzProvider),
+    watch: ref.read(watchSettingsProvider),
+    linkOn: ref.read(watchEnabledProvider),
+    watchInUse: ref.read(watchInUseProvider),
+    workoutId: ref.read(liveSessionProvider).workout?.id,
+  );
 
   void start({
     required int seconds,
@@ -169,10 +182,7 @@ class RestTimerController extends Notifier<RestState?> {
       unawaited(
         ref
             .read(restAlertsProvider)
-            .finished(
-              sound: ref.read(restSoundProvider),
-              buzz: ref.read(restBuzzProvider).buzz,
-            ),
+            .finished(sound: ref.read(restSoundProvider), buzz: _buzz()),
       );
     } else {
       state = current.copyWith(now: now);
@@ -189,7 +199,7 @@ class RestTimerController extends Notifier<RestState?> {
             current.endsAt,
             title: _title,
             body: _body,
-            buzz: ref.read(restBuzzProvider).buzz,
+            buzz: _buzz(),
             sound: ref.read(restSoundProvider),
           ),
     );

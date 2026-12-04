@@ -17,6 +17,8 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_HEALTH" />
     <!-- The buzz at the end of a rest and of a timed set (FR-WATCH-05, FR-WATCH-03). -->
     <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- The running session on the watch face, as an ongoing activity (FR-WATCH-10). -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <application
         android:allowBackup="false"
