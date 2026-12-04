@@ -4,11 +4,16 @@ import app.relentless.ai.AiTool;
 import app.relentless.ai.usage.RunSpendCap;
 import app.relentless.coach.tools.CoachTool;
 import com.anthropic.client.AnthropicClient;
+import java.time.Clock;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Primary;
 import org.springframework.context.annotation.Profile;
+import org.springframework.core.env.Environment;
+import org.springframework.core.env.Profiles;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
@@ -38,9 +43,17 @@ public class CoachTestConfig {
                 .orElse(null);
     }
 
+    /**
+     * In the evals (profile {@code eval}), the fixtures' dates move to today, so the data ends
+     * yesterday as the fixtures were written to; elsewhere they stay as written, for tests that check
+     * them. Test users live in {@link app.relentless.support.TestApi#TIMEZONE}.
+     */
     @Bean
-    FixtureTools fixtureTools(JsonMapper json) {
-        return new FixtureTools(json);
+    FixtureTools fixtureTools(JsonMapper json, Clock clock, Environment environment) {
+        LocalDate today = environment.acceptsProfiles(Profiles.of("eval"))
+                ? LocalDate.now(clock.withZone(ZoneId.of(app.relentless.support.TestApi.TIMEZONE)))
+                : null;
+        return new FixtureTools(json, today);
     }
 
     @Bean

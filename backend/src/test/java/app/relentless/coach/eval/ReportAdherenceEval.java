@@ -62,13 +62,16 @@ class ReportAdherenceEval extends IntegrationTest {
     void reportsFollowTheReportsContext() throws IOException {
         String key = System.getenv("ANTHROPIC_API_KEY");
         Assumptions.assumeTrue(key != null && !key.isBlank(), "Set ANTHROPIC_API_KEY to run the evals");
-        String only = System.getProperty("eval.case");
+        // One case, or several separated by commas.
+        List<String> only = System.getProperty("eval.case", "").isBlank()
+                ? null
+                : List.of(System.getProperty("eval.case").split("\\s*,\\s*"));
         int repeats = Integer.getInteger("eval.repeats", 1);
         Map<String, String> sections = ReportCase.context().sections();
 
         List<Run> runs = new ArrayList<>();
         for (ReportCase reportCase : ReportCase.all()) {
-            if (only != null && !only.equals(reportCase.id())) {
+            if (only != null && !only.contains(reportCase.id())) {
                 continue;
             }
             for (int attempt = 1; attempt <= repeats && !cap.reached(); attempt++) {

@@ -7,6 +7,9 @@ import app.relentless.coach.tools.ToolResult;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
@@ -33,23 +36,46 @@ public class FixtureTools {
     public static final String STANDARD = "standard";
 
     private static final Pattern LAST_DAYS = Pattern.compile("last:(\\d+)(?:@.*)?");
+    private static final Pattern RANGE = Pattern.compile("range:(\\d{4}-\\d{2}-\\d{2})\\.\\.(\\d{4}-\\d{2}-\\d{2})");
+
+    /** The day the fixture sets were written for: their data runs to the day before. */
+    static final LocalDate WRITTEN_FOR = LocalDate.parse("2026-11-29");
+
+    private static final Pattern DATE = Pattern.compile("\\b\\d{4}-\\d{2}-\\d{2}\\b");
 
     private final JsonMapper json;
+    private final long shiftDays;
     private final AtomicReference<JsonNode> entries = new AtomicReference<>();
     private final List<String> calls = new CopyOnWriteArrayList<>();
 
     public FixtureTools(JsonMapper json) {
+        this(json, null);
+    }
+
+    /**
+     * Fixtures whose dates move with {@code today}, so the data ends yesterday whenever an eval runs,
+     * as it was written to. Null keeps the dates as written, for tests that check them.
+     */
+    public FixtureTools(JsonMapper json, LocalDate today) {
         this.json = json;
+        this.shiftDays = today == null ? 0 : ChronoUnit.DAYS.between(WRITTEN_FOR, today);
         use(STANDARD);
     }
 
     /** Switches to another fixture set. */
     public void use(String name) {
         try (InputStream in = new ClassPathResource("coach/fixtures/" + name + ".json").getInputStream()) {
-            entries.set(json.readTree(in));
+            String text = new String(in.readAllBytes(), StandardCharsets.UTF_8);
+            entries.set(json.readTree(shiftDays == 0 ? text : shifted(text)));
         } catch (IOException e) {
             throw new UncheckedIOException("No fixture set called " + name, e);
         }
+    }
+
+    private String shifted(String text) {
+        return DATE.matcher(text)
+                .replaceAll(date ->
+                        LocalDate.parse(date.group()).plusDays(shiftDays).toString());
     }
 
     /**
@@ -136,14 +162,27 @@ public class FixtureTools {
         return true;
     }
 
+    /** How many days a text window covers: last:7, range:a..b or week; null for the rest. */
+    private static Integer days(String window) {
+        Matcher last = LAST_DAYS.matcher(window);
+        if (last.matches()) {
+            return Integer.parseInt(last.group(1));
+        }
+        Matcher range = RANGE.matcher(window);
+        if (range.matches()) {
+            return (int) ChronoUnit.DAYS.between(LocalDate.parse(range.group(1)), LocalDate.parse(range.group(2))) + 1;
+        }
+        return window.equals("week") || window.startsWith("week:") ? 7 : null;
+    }
+
     private static boolean windowMatches(JsonNode wanted, JsonNode actual) {
         if (actual.isString()) {
-            // The real tools' window is text, such as last:7 or last:7@2026-08-08 (StatsTools).
-            Matcher last = LAST_DAYS.matcher(actual.stringValue());
+            // The real tools' window is text (StatsTools): a fixture's days match a window that long.
+            Integer days = days(actual.stringValue());
             return !wanted.has("kind")
                     && wanted.has("days")
-                    && last.matches()
-                    && Integer.parseInt(last.group(1)) == wanted.get("days").intValue();
+                    && days != null
+                    && days == wanted.get("days").intValue();
         }
         if (wanted.has("days")
                 && (!actual.has("days")
