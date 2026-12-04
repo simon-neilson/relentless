@@ -97,6 +97,7 @@ public final class WorkoutApi {
      * @param targetSeconds what each set aims for, where it records a time; null if nothing's set
      * @param targetMeters the same for a distance
      * @param targetCount the same for a count
+     * @param notes the exercise's own note, pinned on its card in a session (FR-TRN-08); empty if none
      */
     public record ExerciseView(
             UUID id,
@@ -127,7 +128,8 @@ public final class WorkoutApi {
             @Schema(nullable = true) Integer targetSeconds,
             @Schema(nullable = true) BigDecimal targetMeters,
             @Schema(nullable = true) Integer targetCount,
-            WeightUnit weightUnit) {}
+            WeightUnit weightUnit,
+            String notes) {}
 
     /**
      * A set from last time; each quantity null when its exercise doesn't record it (FR-TRN-40).

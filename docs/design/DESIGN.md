@@ -375,8 +375,8 @@ One place per exercise, reached from its name anywhere; every done set is a butt
 
 ### Live session: row ticks, the exercise's note and plates (FR-TRN-08, FR-TRN-20, D65)
 
-- Each set row ends in a 34 px tick circle inside a 48 px touch target: an outline in `accent.light` at 55% for a set still to do, filled `accent.light` with a `text.onGradient` check once done. Its label says what it does ("Log set 4, 80 kg × 8").
-- The exercise's note sits under the card's title on one line, ellipsised: a `pin` icon, Body S, on a warning-tinted surface (`status.warning` at 10%, border at 30%), with a `pencil` icon at the end. Tapping it edits it in a sheet.
+- Each set row ends in a 30 px tick circle in a 44 px touch target: an outline in `accent.light` at 55% for a set still to do, filled `accent.light` with a `text.onGradient` check once done. Its label says what it does ("Log set 4, 80 kg × 8").
+- The exercise's note sits under the card's title on one line, ellipsised: a `pin` icon, Body S, on a warning-tinted surface (`status.warning` at 10%, border at 30%), with a `pencil` icon at the end. Tapping it edits it in a sheet. With no note, a 14 px `pin` in `text.muted` ends the line under the name (muscles and rep range) and adds one, so the card is no taller.
 - Plates sheet (`showAppSheet`): the weight as the title, "20 kg bar · each side:", then the bar drawn with plates on each side, largest outermost, heights by size, each plate a solid colour keyed to its weight with its number on it; a row of plate chips under it; "Your plates: … · Change"; then Warm-up sets as a list and **Add n warm-ups** in the `BottomActionBar`.
 
 ### The session notification (FR-TRN-10, D65)

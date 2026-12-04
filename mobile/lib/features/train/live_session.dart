@@ -735,16 +735,31 @@ class LiveSessionController extends Notifier<LiveSessionState> {
     final lastOfSession =
         e.id == state.workout?.exercises?.lastOrNull?.id &&
         setNo >= (e.sets?.length ?? 0);
-    final nextExercise = next.exercise;
-    final nextSet = next.currentSetNo;
+    return _cue(
+      rest: rest,
+      setId: setId,
+      fallbackName: e.name ?? '',
+      done: lastOfSession,
+    );
+  }
+
+  /// What to rest for after set [setId], naming the set now open.
+  RestCue _cue({
+    required int rest,
+    required String setId,
+    required String fallbackName,
+    required bool done,
+  }) {
+    final nextExercise = state.exercise;
+    final nextSet = state.currentSetNo;
     final nextRow = nextExercise?.sets
         ?.where((s) => s.setNo == nextSet)
         .firstOrNull;
     return RestCue(
       seconds: rest,
       setId: setId,
-      exerciseName: nextExercise?.name ?? e.name ?? '',
-      nextLabel: lastOfSession || nextRow == null || nextSet == null
+      exerciseName: nextExercise?.name ?? fallbackName,
+      nextLabel: done || nextRow == null || nextSet == null
           ? null
           : isWeightAndReps(quantitiesOf(nextExercise))
           ? '$nextSet · ${_label(_suggested(nextRow, unitOf(nextExercise)))} '
@@ -752,6 +767,79 @@ class LiveSessionController extends Notifier<LiveSessionState> {
                 '${nextRow.suggestion?.reps ?? '–'}'
           : '$nextSet',
     );
+  }
+
+  /// Whether set [setNo] of the exercise on screen can be logged from its
+  /// row's tick (FR-TRN-08): a set still to do, of an exercise measured in
+  /// weight and reps, with a target to log.
+  bool canTick(ExerciseView exercise, SetView row) =>
+      row.done != true &&
+      isWeightAndReps(quantitiesOf(exercise)) &&
+      row.suggestion?.load != null &&
+      row.suggestion?.reps != null;
+
+  /// Logs set [setNo] of the exercise on screen as its row shows it, from
+  /// its tick (FR-TRN-08), as Complete set would. When it wasn't the set
+  /// open, the screen goes back to the set you were up to while that's
+  /// still to do, and the rest names it.
+  RestCue? tickSet(int setNo, {num? bodyweight}) {
+    final e = state.exercise;
+    final row = e?.sets?.where((s) => s.setNo == setNo).firstOrNull;
+    if (e == null || row == null || !canTick(e, row)) return null;
+    final open = state.currentSetNo;
+    if (open == setNo) return completeSet(bodyweight: bodyweight);
+    final back = open == null
+        ? null
+        : (exercise: state.exerciseIndex, setNo: open);
+    final before = state;
+    selectSet(setNo);
+    if (!ready || state.editingDone) {
+      state = before;
+      return null;
+    }
+    final cue = completeSet(bodyweight: bodyweight);
+    if (cue == null) {
+      state = before;
+      return null;
+    }
+    final exercises = state.workout?.exercises ?? const <ExerciseView>[];
+    final stillToDo =
+        back != null &&
+        back.exercise < exercises.length &&
+        exercises[back.exercise].sets?.any(
+              (s) => s.setNo == back.setNo && s.done != true,
+            ) ==
+            true;
+    if (!stillToDo) return cue;
+    goTo(back);
+    return _cue(
+      rest: cue.seconds,
+      setId: cue.setId!,
+      fallbackName: e.name ?? '',
+      done: cue.nextLabel == null,
+    );
+  }
+
+  /// Changes an exercise's own note (FR-TRN-08): the library's, so it
+  /// carries to every session and the exercise's page. Queued like a set,
+  /// so it works offline.
+  void setExerciseNote(String exerciseId, String note) {
+    final view = state.view;
+    if (view == null) return;
+    final text = note.trim();
+    final copy = Map<String, Object?>.from(view);
+    copy['exercises'] = [
+      for (final x
+          in (view['exercises'] as List? ?? const [])
+              .cast<Map<String, Object?>>())
+        x['exerciseId'] == exerciseId ? {...x, 'notes': text} : x,
+    ];
+    _enqueue(
+      TrainingOp('PATCH', '/api/v1/exercises/$exerciseId', {'notes': text}),
+    );
+    state = state.copyWith(view: copy);
+    _cache();
+    unawaited(sync());
   }
 
   /// Saves changes to the open set when it was already logged (FR-TRN-08):

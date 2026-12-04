@@ -163,7 +163,8 @@
       "targetSeconds" : null,
       "targetMeters" : null,
       "targetCount" : null,
-      "weightUnit" : "KG"
+      "weightUnit" : "KG",
+      "notes" : ""
     }, {
       "id" : "id-11",
       "ord" : 1,
@@ -305,7 +306,8 @@
       "targetSeconds" : null,
       "targetMeters" : null,
       "targetCount" : null,
-      "weightUnit" : "KG"
+      "weightUnit" : "KG",
+      "notes" : ""
     }, {
       "id" : "id-17",
       "ord" : 2,
@@ -420,7 +422,8 @@
       "targetSeconds" : null,
       "targetMeters" : null,
       "targetCount" : null,
-      "weightUnit" : "KG"
+      "weightUnit" : "KG",
+      "notes" : ""
     }, {
       "id" : "id-22",
       "ord" : 3,
@@ -562,7 +565,8 @@
       "targetSeconds" : null,
       "targetMeters" : null,
       "targetCount" : null,
-      "weightUnit" : "KG"
+      "weightUnit" : "KG",
+      "notes" : ""
     }, {
       "id" : "id-28",
       "ord" : 4,
@@ -677,7 +681,8 @@
       "targetSeconds" : null,
       "targetMeters" : null,
       "targetCount" : null,
-      "weightUnit" : "KG"
+      "weightUnit" : "KG",
+      "notes" : ""
     } ],
     "summary" : {
       "durationMinutes" : 58,
@@ -988,7 +993,8 @@
       "targetSeconds" : null,
       "targetMeters" : null,
       "targetCount" : null,
-      "weightUnit" : "KG"
+      "weightUnit" : "KG",
+      "notes" : ""
     }, {
       "id" : "id-40",
       "ord" : 1,
@@ -1226,7 +1232,8 @@
       "targetSeconds" : null,
       "targetMeters" : null,
       "targetCount" : null,
-      "weightUnit" : "KG"
+      "weightUnit" : "KG",
+      "notes" : ""
     }, {
       "id" : "id-45",
       "ord" : 2,
@@ -1413,7 +1420,8 @@
       "targetSeconds" : null,
       "targetMeters" : null,
       "targetCount" : null,
-      "weightUnit" : "KG"
+      "weightUnit" : "KG",
+      "notes" : ""
     }, {
       "id" : "id-49",
       "ord" : 3,
@@ -1651,7 +1659,8 @@
       "targetSeconds" : null,
       "targetMeters" : null,
       "targetCount" : null,
-      "weightUnit" : "KG"
+      "weightUnit" : "KG",
+      "notes" : ""
     }, {
       "id" : "id-54",
       "ord" : 4,
@@ -1838,7 +1847,8 @@
       "targetSeconds" : null,
       "targetMeters" : null,
       "targetCount" : null,
-      "weightUnit" : "KG"
+      "weightUnit" : "KG",
+      "notes" : ""
     } ],
     "summary" : {
       "durationMinutes" : 58,
@@ -2230,7 +2240,8 @@
       "targetSeconds" : null,
       "targetMeters" : null,
       "targetCount" : null,
-      "weightUnit" : "KG"
+      "weightUnit" : "KG",
+      "notes" : ""
     }, {
       "id" : "id-61",
       "ord" : 1,
@@ -2468,7 +2479,8 @@
       "targetSeconds" : null,
       "targetMeters" : null,
       "targetCount" : null,
-      "weightUnit" : "KG"
+      "weightUnit" : "KG",
+      "notes" : ""
     }, {
       "id" : "id-62",
       "ord" : 2,
@@ -2655,7 +2667,8 @@
       "targetSeconds" : null,
       "targetMeters" : null,
       "targetCount" : null,
-      "weightUnit" : "KG"
+      "weightUnit" : "KG",
+      "notes" : ""
     }, {
       "id" : "id-63",
       "ord" : 3,
@@ -2893,7 +2906,8 @@
       "targetSeconds" : null,
       "targetMeters" : null,
       "targetCount" : null,
-      "weightUnit" : "KG"
+      "weightUnit" : "KG",
+      "notes" : ""
     }, {
       "id" : "id-64",
       "ord" : 4,
@@ -3080,7 +3094,8 @@
       "targetSeconds" : null,
       "targetMeters" : null,
       "targetCount" : null,
-      "weightUnit" : "KG"
+      "weightUnit" : "KG",
+      "notes" : ""
     } ],
     "summary" : null,
     "prompts" : [ ]
@@ -3333,7 +3348,8 @@
       "targetSeconds" : null,
       "targetMeters" : null,
       "targetCount" : null,
-      "weightUnit" : "KG"
+      "weightUnit" : "KG",
+      "notes" : ""
     }, {
       "id" : "id-61",
       "ord" : 1,
@@ -3571,7 +3587,8 @@
       "targetSeconds" : null,
       "targetMeters" : null,
       "targetCount" : null,
-      "weightUnit" : "KG"
+      "weightUnit" : "KG",
+      "notes" : ""
     }, {
       "id" : "id-62",
       "ord" : 2,
@@ -3758,7 +3775,8 @@
       "targetSeconds" : null,
       "targetMeters" : null,
       "targetCount" : null,
-      "weightUnit" : "KG"
+      "weightUnit" : "KG",
+      "notes" : ""
     }, {
       "id" : "id-63",
       "ord" : 3,
@@ -3996,7 +4014,8 @@
       "targetSeconds" : null,
       "targetMeters" : null,
       "targetCount" : null,
-      "weightUnit" : "KG"
+      "weightUnit" : "KG",
+      "notes" : ""
     }, {
       "id" : "id-64",
       "ord" : 4,
@@ -4183,7 +4202,8 @@
       "targetSeconds" : null,
       "targetMeters" : null,
       "targetCount" : null,
-      "weightUnit" : "KG"
+      "weightUnit" : "KG",
+      "notes" : ""
     } ],
     "summary" : null,
     "prompts" : [ ]
@@ -4436,7 +4456,8 @@
       "targetSeconds" : null,
       "targetMeters" : null,
       "targetCount" : null,
-      "weightUnit" : "KG"
+      "weightUnit" : "KG",
+      "notes" : ""
     }, {
       "id" : "id-61",
       "ord" : 1,
@@ -4674,7 +4695,8 @@
       "targetSeconds" : null,
       "targetMeters" : null,
       "targetCount" : null,
-      "weightUnit" : "KG"
+      "weightUnit" : "KG",
+      "notes" : ""
     }, {
       "id" : "id-62",
       "ord" : 2,
@@ -4861,7 +4883,8 @@
       "targetSeconds" : null,
       "targetMeters" : null,
       "targetCount" : null,
-      "weightUnit" : "KG"
+      "weightUnit" : "KG",
+      "notes" : ""
     }, {
       "id" : "id-63",
       "ord" : 3,
@@ -5099,7 +5122,8 @@
       "targetSeconds" : null,
       "targetMeters" : null,
       "targetCount" : null,
-      "weightUnit" : "KG"
+      "weightUnit" : "KG",
+      "notes" : ""
     }, {
       "id" : "id-64",
       "ord" : 4,
@@ -5286,7 +5310,8 @@
       "targetSeconds" : null,
       "targetMeters" : null,
       "targetCount" : null,
-      "weightUnit" : "KG"
+      "weightUnit" : "KG",
+      "notes" : ""
     } ],
     "summary" : null,
     "prompts" : [ ]
@@ -5605,7 +5630,8 @@
       "targetSeconds" : null,
       "targetMeters" : null,
       "targetCount" : null,
-      "weightUnit" : "KG"
+      "weightUnit" : "KG",
+      "notes" : ""
     }, {
       "id" : "id-61",
       "ord" : 1,
@@ -5843,7 +5869,8 @@
       "targetSeconds" : null,
       "targetMeters" : null,
       "targetCount" : null,
-      "weightUnit" : "KG"
+      "weightUnit" : "KG",
+      "notes" : ""
     }, {
       "id" : "id-62",
       "ord" : 2,
@@ -6030,7 +6057,8 @@
       "targetSeconds" : null,
       "targetMeters" : null,
       "targetCount" : null,
-      "weightUnit" : "KG"
+      "weightUnit" : "KG",
+      "notes" : ""
     }, {
       "id" : "id-63",
       "ord" : 3,
@@ -6268,7 +6296,8 @@
       "targetSeconds" : null,
       "targetMeters" : null,
       "targetCount" : null,
-      "weightUnit" : "KG"
+      "weightUnit" : "KG",
+      "notes" : ""
     }, {
       "id" : "id-64",
       "ord" : 4,
@@ -6455,7 +6484,8 @@
       "targetSeconds" : null,
       "targetMeters" : null,
       "targetCount" : null,
-      "weightUnit" : "KG"
+      "weightUnit" : "KG",
+      "notes" : ""
     } ],
     "summary" : null,
     "prompts" : [ ]
@@ -6774,7 +6804,8 @@
       "targetSeconds" : null,
       "targetMeters" : null,
       "targetCount" : null,
-      "weightUnit" : "KG"
+      "weightUnit" : "KG",
+      "notes" : ""
     }, {
       "id" : "id-61",
       "ord" : 1,
@@ -7012,7 +7043,8 @@
       "targetSeconds" : null,
       "targetMeters" : null,
       "targetCount" : null,
-      "weightUnit" : "KG"
+      "weightUnit" : "KG",
+      "notes" : ""
     }, {
       "id" : "id-62",
       "ord" : 2,
@@ -7199,7 +7231,8 @@
       "targetSeconds" : null,
       "targetMeters" : null,
       "targetCount" : null,
-      "weightUnit" : "KG"
+      "weightUnit" : "KG",
+      "notes" : ""
     }, {
       "id" : "id-63",
       "ord" : 3,
@@ -7437,7 +7470,8 @@
       "targetSeconds" : null,
       "targetMeters" : null,
       "targetCount" : null,
-      "weightUnit" : "KG"
+      "weightUnit" : "KG",
+      "notes" : ""
     }, {
       "id" : "id-64",
       "ord" : 4,
@@ -7624,7 +7658,8 @@
       "targetSeconds" : null,
       "targetMeters" : null,
       "targetCount" : null,
-      "weightUnit" : "KG"
+      "weightUnit" : "KG",
+      "notes" : ""
     } ],
     "summary" : null,
     "prompts" : [ ]
@@ -7943,7 +7978,8 @@
       "targetSeconds" : null,
       "targetMeters" : null,
       "targetCount" : null,
-      "weightUnit" : "KG"
+      "weightUnit" : "KG",
+      "notes" : ""
     }, {
       "id" : "id-61",
       "ord" : 1,
@@ -8181,7 +8217,8 @@
       "targetSeconds" : null,
       "targetMeters" : null,
       "targetCount" : null,
-      "weightUnit" : "KG"
+      "weightUnit" : "KG",
+      "notes" : ""
     }, {
       "id" : "id-62",
       "ord" : 2,
@@ -8269,7 +8306,8 @@
       "targetSeconds" : null,
       "targetMeters" : null,
       "targetCount" : null,
-      "weightUnit" : "KG"
+      "weightUnit" : "KG",
+      "notes" : ""
     }, {
       "id" : "id-63",
       "ord" : 3,
@@ -8507,7 +8545,8 @@
       "targetSeconds" : null,
       "targetMeters" : null,
       "targetCount" : null,
-      "weightUnit" : "KG"
+      "weightUnit" : "KG",
+      "notes" : ""
     }, {
       "id" : "id-64",
       "ord" : 4,
@@ -8694,7 +8733,8 @@
       "targetSeconds" : null,
       "targetMeters" : null,
       "targetCount" : null,
-      "weightUnit" : "KG"
+      "weightUnit" : "KG",
+      "notes" : ""
     } ],
     "summary" : null,
     "prompts" : [ ]
@@ -9013,7 +9053,8 @@
       "targetSeconds" : null,
       "targetMeters" : null,
       "targetCount" : null,
-      "weightUnit" : "KG"
+      "weightUnit" : "KG",
+      "notes" : ""
     }, {
       "id" : "id-72",
       "ord" : 1,
@@ -9101,7 +9142,8 @@
       "targetSeconds" : null,
       "targetMeters" : null,
       "targetCount" : null,
-      "weightUnit" : "KG"
+      "weightUnit" : "KG",
+      "notes" : ""
     }, {
       "id" : "id-61",
       "ord" : 2,
@@ -9339,7 +9381,8 @@
       "targetSeconds" : null,
       "targetMeters" : null,
       "targetCount" : null,
-      "weightUnit" : "KG"
+      "weightUnit" : "KG",
+      "notes" : ""
     }, {
       "id" : "id-62",
       "ord" : 3,
@@ -9427,7 +9470,8 @@
       "targetSeconds" : null,
       "targetMeters" : null,
       "targetCount" : null,
-      "weightUnit" : "KG"
+      "weightUnit" : "KG",
+      "notes" : ""
     }, {
       "id" : "id-63",
       "ord" : 4,
@@ -9665,7 +9709,8 @@
       "targetSeconds" : null,
       "targetMeters" : null,
       "targetCount" : null,
-      "weightUnit" : "KG"
+      "weightUnit" : "KG",
+      "notes" : ""
     }, {
       "id" : "id-64",
       "ord" : 5,
@@ -9852,7 +9897,8 @@
       "targetSeconds" : null,
       "targetMeters" : null,
       "targetCount" : null,
-      "weightUnit" : "KG"
+      "weightUnit" : "KG",
+      "notes" : ""
     } ],
     "summary" : null,
     "prompts" : [ ]
@@ -10171,7 +10217,8 @@
       "targetSeconds" : null,
       "targetMeters" : null,
       "targetCount" : null,
-      "weightUnit" : "KG"
+      "weightUnit" : "KG",
+      "notes" : ""
     }, {
       "id" : "id-72",
       "ord" : 1,
@@ -10259,7 +10306,8 @@
       "targetSeconds" : null,
       "targetMeters" : null,
       "targetCount" : null,
-      "weightUnit" : "KG"
+      "weightUnit" : "KG",
+      "notes" : ""
     }, {
       "id" : "id-61",
       "ord" : 2,
@@ -10497,7 +10545,8 @@
       "targetSeconds" : null,
       "targetMeters" : null,
       "targetCount" : null,
-      "weightUnit" : "KG"
+      "weightUnit" : "KG",
+      "notes" : ""
     }, {
       "id" : "id-62",
       "ord" : 3,
@@ -10585,7 +10634,8 @@
       "targetSeconds" : null,
       "targetMeters" : null,
       "targetCount" : null,
-      "weightUnit" : "KG"
+      "weightUnit" : "KG",
+      "notes" : ""
     }, {
       "id" : "id-63",
       "ord" : 4,
@@ -10823,7 +10873,8 @@
       "targetSeconds" : null,
       "targetMeters" : null,
       "targetCount" : null,
-      "weightUnit" : "KG"
+      "weightUnit" : "KG",
+      "notes" : ""
     }, {
       "id" : "id-64",
       "ord" : 5,
@@ -11010,7 +11061,8 @@
       "targetSeconds" : null,
       "targetMeters" : null,
       "targetCount" : null,
-      "weightUnit" : "KG"
+      "weightUnit" : "KG",
+      "notes" : ""
     } ],
     "summary" : null,
     "prompts" : [ ]
@@ -11329,7 +11381,8 @@
       "targetSeconds" : null,
       "targetMeters" : null,
       "targetCount" : null,
-      "weightUnit" : "KG"
+      "weightUnit" : "KG",
+      "notes" : ""
     }, {
       "id" : "id-72",
       "ord" : 1,
@@ -11417,7 +11470,8 @@
       "targetSeconds" : null,
       "targetMeters" : null,
       "targetCount" : null,
-      "weightUnit" : "KG"
+      "weightUnit" : "KG",
+      "notes" : ""
     }, {
       "id" : "id-61",
       "ord" : 2,
@@ -11655,7 +11709,8 @@
       "targetSeconds" : null,
       "targetMeters" : null,
       "targetCount" : null,
-      "weightUnit" : "KG"
+      "weightUnit" : "KG",
+      "notes" : ""
     }, {
       "id" : "id-62",
       "ord" : 3,
@@ -11743,7 +11798,8 @@
       "targetSeconds" : null,
       "targetMeters" : null,
       "targetCount" : null,
-      "weightUnit" : "KG"
+      "weightUnit" : "KG",
+      "notes" : ""
     }, {
       "id" : "id-63",
       "ord" : 4,
@@ -11981,7 +12037,8 @@
       "targetSeconds" : null,
       "targetMeters" : null,
       "targetCount" : null,
-      "weightUnit" : "KG"
+      "weightUnit" : "KG",
+      "notes" : ""
     }, {
       "id" : "id-64",
       "ord" : 5,
@@ -12168,7 +12225,8 @@
       "targetSeconds" : null,
       "targetMeters" : null,
       "targetCount" : null,
-      "weightUnit" : "KG"
+      "weightUnit" : "KG",
+      "notes" : ""
     } ],
     "summary" : null,
     "prompts" : [ ]
@@ -12487,7 +12545,8 @@
       "targetSeconds" : null,
       "targetMeters" : null,
       "targetCount" : null,
-      "weightUnit" : "KG"
+      "weightUnit" : "KG",
+      "notes" : ""
     }, {
       "id" : "id-72",
       "ord" : 1,
@@ -12575,7 +12634,8 @@
       "targetSeconds" : null,
       "targetMeters" : null,
       "targetCount" : null,
-      "weightUnit" : "KG"
+      "weightUnit" : "KG",
+      "notes" : ""
     }, {
       "id" : "id-61",
       "ord" : 2,
@@ -12813,7 +12873,8 @@
       "targetSeconds" : null,
       "targetMeters" : null,
       "targetCount" : null,
-      "weightUnit" : "KG"
+      "weightUnit" : "KG",
+      "notes" : ""
     }, {
       "id" : "id-62",
       "ord" : 3,
@@ -12901,7 +12962,8 @@
       "targetSeconds" : null,
       "targetMeters" : null,
       "targetCount" : null,
-      "weightUnit" : "KG"
+      "weightUnit" : "KG",
+      "notes" : ""
     }, {
       "id" : "id-63",
       "ord" : 4,
@@ -13139,7 +13201,8 @@
       "targetSeconds" : null,
       "targetMeters" : null,
       "targetCount" : null,
-      "weightUnit" : "KG"
+      "weightUnit" : "KG",
+      "notes" : ""
     }, {
       "id" : "id-64",
       "ord" : 5,
@@ -13326,7 +13389,8 @@
       "targetSeconds" : null,
       "targetMeters" : null,
       "targetCount" : null,
-      "weightUnit" : "KG"
+      "weightUnit" : "KG",
+      "notes" : ""
     } ],
     "summary" : {
       "durationMinutes" : 55,
@@ -13565,7 +13629,8 @@
       "targetSeconds" : null,
       "targetMeters" : null,
       "targetCount" : null,
-      "weightUnit" : "KG"
+      "weightUnit" : "KG",
+      "notes" : ""
     }, {
       "id" : "id-80",
       "ord" : 1,
@@ -13707,7 +13772,8 @@
       "targetSeconds" : null,
       "targetMeters" : null,
       "targetCount" : null,
-      "weightUnit" : "KG"
+      "weightUnit" : "KG",
+      "notes" : ""
     }, {
       "id" : "id-82",
       "ord" : 2,
@@ -13822,7 +13888,8 @@
       "targetSeconds" : null,
       "targetMeters" : null,
       "targetCount" : null,
-      "weightUnit" : "KG"
+      "weightUnit" : "KG",
+      "notes" : ""
     } ],
     "summary" : null,
     "prompts" : [ ]
@@ -13991,7 +14058,8 @@
       "targetSeconds" : null,
       "targetMeters" : null,
       "targetCount" : null,
-      "weightUnit" : "KG"
+      "weightUnit" : "KG",
+      "notes" : ""
     }, {
       "id" : "id-80",
       "ord" : 1,
@@ -14133,7 +14201,8 @@
       "targetSeconds" : null,
       "targetMeters" : null,
       "targetCount" : null,
-      "weightUnit" : "KG"
+      "weightUnit" : "KG",
+      "notes" : ""
     }, {
       "id" : "id-82",
       "ord" : 2,
@@ -14248,7 +14317,8 @@
       "targetSeconds" : null,
       "targetMeters" : null,
       "targetCount" : null,
-      "weightUnit" : "KG"
+      "weightUnit" : "KG",
+      "notes" : ""
     } ],
     "summary" : {
       "durationMinutes" : 17,
@@ -14397,7 +14467,8 @@
       "targetSeconds" : null,
       "targetMeters" : null,
       "targetCount" : null,
-      "weightUnit" : "KG"
+      "weightUnit" : "KG",
+      "notes" : ""
     }, {
       "id" : "id-90",
       "ord" : 1,
@@ -14453,7 +14524,8 @@
       "targetSeconds" : null,
       "targetMeters" : null,
       "targetCount" : null,
-      "weightUnit" : "KG"
+      "weightUnit" : "KG",
+      "notes" : ""
     } ],
     "summary" : null,
     "prompts" : [ ]
@@ -14568,7 +14640,8 @@
       "targetSeconds" : null,
       "targetMeters" : null,
       "targetCount" : null,
-      "weightUnit" : "KG"
+      "weightUnit" : "KG",
+      "notes" : ""
     }, {
       "id" : "id-90",
       "ord" : 1,
@@ -14624,7 +14697,8 @@
       "targetSeconds" : null,
       "targetMeters" : null,
       "targetCount" : null,
-      "weightUnit" : "KG"
+      "weightUnit" : "KG",
+      "notes" : ""
     } ],
     "summary" : {
       "durationMinutes" : 1,

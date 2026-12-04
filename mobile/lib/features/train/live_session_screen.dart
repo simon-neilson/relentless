@@ -89,12 +89,21 @@ class _LiveSessionScreenState extends ConsumerState<LiveSessionScreen> {
 
   /// Logs the open set: says how it went against last time, celebrates
   /// passing last time's volume, and starts the rest before the next set.
-  void _complete() {
-    final controller = ref.read(liveSessionProvider.notifier);
+  void _complete() => _logged(
+    ref.read(liveSessionProvider).currentSetNo,
+    ref.read(liveSessionProvider.notifier).completeSet,
+  );
+
+  /// Logs a set from its row's tick (FR-TRN-08), as Complete set would.
+  void _tick(int setNo) => _logged(
+    setNo,
+    () => ref.read(liveSessionProvider.notifier).tickSet(setNo),
+  );
+
+  void _logged(int? setNo, RestCue? Function() log) {
     final before = ref.read(liveSessionProvider).workout?.beatPrevious ?? false;
     final entryId = ref.read(liveSessionProvider).exercise?.id;
-    final setNo = ref.read(liveSessionProvider).currentSetNo;
-    final cue = controller.completeSet();
+    final cue = log();
     if (cue == null) return;
     _showFeedback(entryId, setNo);
     unawaited(ref.read(restAlertsProvider).tick());
@@ -372,6 +381,7 @@ class _LiveSessionScreenState extends ConsumerState<LiveSessionScreen> {
             state: state,
             celebrate: _celebrate,
             onTimerFinish: _timerFinished,
+            onTick: _tick,
           );
 
     final lastWeek = state.currentSet?.last;

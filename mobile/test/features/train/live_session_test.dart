@@ -432,6 +432,62 @@ void main() {
     await tester.pump(const Duration(seconds: 200));
   });
 
+  testWidgets(
+    'a tick logs any set from its row, and the screen stays put (FR-TRN-08)',
+    (tester) async {
+      final (backend, _) = await openLiveSession(tester);
+      await tester.tap(find.text('Start Push'));
+      await tester.settle();
+
+      // Set 3 is open; set 4's row is ticked as its target shows.
+      expect(find.bySemanticsLabel('Log set 4, 68.2 × 7'), findsOneWidget);
+      await tester.ensureVisible(find.byKey(const ValueKey('trainTickSet')));
+      await tester.tap(find.byKey(const ValueKey('trainTickSet')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+
+      final sent = backend.requests
+          .where((r) => r.key == 'POST /api/v1/workouts/$workoutId/sets')
+          .last;
+      final body = sent.body! as Map;
+      expect(body['setNo'], 4);
+      expect(body['loadEntered'], 68.2);
+      expect(body['reps'], 7);
+      // Set 3 is still the one open, and its rest is running.
+      expect(find.text('Complete set 3'), findsOneWidget);
+      expect(find.byType(RestPill), findsWidgets);
+      // A done set's tick does nothing more.
+      expect(find.bySemanticsLabel('Log set 4, 68.2 × 7'), findsNothing);
+      await tester.pump(const Duration(seconds: 200));
+    },
+  );
+
+  testWidgets(
+    "an exercise's note is pinned on its card and edited there (FR-TRN-08)",
+    (tester) async {
+      final (backend, _) = await openLiveSession(tester);
+      backend.handlers['PATCH /api/v1/exercises/exercise-0'] = (_) =>
+          FakeBackend.json(200, <String, Object?>{});
+      await tester.tap(find.text('Start Push'));
+      await tester.settle();
+
+      await tester.tap(find.byKey(const ValueKey('trainAddNote')));
+      await tester.settle();
+      await tester.enterText(
+        find.byKey(const ValueKey('trainNoteField')),
+        'Seat on 4',
+      );
+      await tester.tap(find.byKey(const ValueKey('trainNoteSave')));
+      await tester.settle();
+
+      expect(find.text('Seat on 4'), findsOneWidget);
+      final patch = backend.requests
+          .where((r) => r.key == 'PATCH /api/v1/exercises/exercise-0')
+          .single;
+      expect(patch.body, {'notes': 'Seat on 4'});
+    },
+  );
+
   testWidgets('targets have their own colour until done (FR-TRN-09)', (
     tester,
   ) async {

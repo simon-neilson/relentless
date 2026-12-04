@@ -35,6 +35,7 @@ class LiveOverview extends ConsumerWidget {
     required this.state,
     required this.celebrate,
     required this.onTimerFinish,
+    this.onTick,
   });
 
   final LiveSessionState state;
@@ -42,6 +43,9 @@ class LiveOverview extends ConsumerWidget {
 
   /// Logs the open set, when its timer is finished from the notification.
   final VoidCallback onTimerFinish;
+
+  /// Logs a set from its row's tick (FR-TRN-08).
+  final void Function(int setNo)? onTick;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -86,6 +90,7 @@ class LiveOverview extends ConsumerWidget {
               state: state,
               exercise: exercises[index],
               onTimerFinish: onTimerFinish,
+              onTick: onTick,
             ),
             if (next != null) ...[
               const SizedBox(height: 10),
@@ -134,6 +139,7 @@ class LiveOverview extends ConsumerWidget {
             state: state,
             exercise: exercises[index],
             onTimerFinish: onTimerFinish,
+            onTick: onTick,
           )
         else
           const _FirstExercise(),

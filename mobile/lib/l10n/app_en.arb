@@ -8595,5 +8595,35 @@
   "trainNotTheSame": "Not the same",
   "trainCompareAndMerge": "Compare and merge",
   "trainExerciseRecordOpen": "{date}, open the set",
-  "@trainExerciseRecordOpen": {"placeholders": {"date": {"type": "String"}}}
+  "@trainExerciseRecordOpen": {"placeholders": {"date": {"type": "String"}}},
+  "trainAddNote": "Add a note",
+  "trainNoteTitle": "Note for {exercise}",
+  "@trainNoteTitle": {
+    "placeholders": {
+      "exercise": {
+        "type": "String"
+      }
+    }
+  },
+  "trainNoteHint": "Seat height, grip, anything to remember",
+  "trainNoteSave": "Save note",
+  "trainNoteSemantics": "Note: {note}. Tap to change it.",
+  "@trainNoteSemantics": {
+    "placeholders": {
+      "note": {
+        "type": "String"
+      }
+    }
+  },
+  "trainTickSet": "Log set {number}, {figures}",
+  "@trainTickSet": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      },
+      "figures": {
+        "type": "String"
+      }
+    }
+  }
 }
