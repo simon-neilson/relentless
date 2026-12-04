@@ -58,9 +58,14 @@ class ReportMarkupTest {
     void datesTimesYearsAndLabelsAreNotFigures() {
         String text = "On Sunday 29 Nov 2026, at 6:30 am, week 3 of the block starts. Next check is 2026-12-06,"
                 + " or 7 pm on 12/6. Call 000 if it's urgent, or Lifeline on 13 11 14. With type 2 diabetes,"
-                + " stage 1 hypertension or a grade 2 sprain, ask your GP.";
+                + " stage 1 hypertension or a grade 2 sprain, ask your GP. Three weigh-ins give your 7-day trend.";
 
         assertThat(ReportMarkup.uncitedFigures(text)).isEmpty();
+    }
+
+    @Test
+    void aStreakIsStillAFigure() {
+        assertThat(ReportMarkup.uncitedFigures("That's a 5-day streak.")).hasSize(1);
     }
 
     @Test

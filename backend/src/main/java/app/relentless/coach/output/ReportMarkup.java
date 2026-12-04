@@ -47,6 +47,8 @@ public final class ReportMarkup {
             Pattern.compile("\\b(?:19|20)\\d{2}\\b"),
             Pattern.compile(
                     "(?i)\\b(?:week|day|set|block|session|round|step|phase|zone|level|part|type|stage|grade)\\s+\\d+\\b"),
+            // A window's length names a period, as in "your 7-day trend", not a measurement.
+            Pattern.compile("(?i)\\b\\d+-(?:day|week|month)(?=\\s+(?:trend|average|mean|window|total|rolling))"),
             Pattern.compile("\\b000\\b"),
             Pattern.compile("\\b13\\s?11\\s?14\\b"));
     /** Words that join two figures into one, as in "1,950 to 2,100" or "8 reps at 98.2 kg". */
