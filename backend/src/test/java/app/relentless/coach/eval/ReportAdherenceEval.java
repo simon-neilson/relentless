@@ -55,7 +55,8 @@ class ReportAdherenceEval extends IntegrationTest {
             CoachApi.CoachOutput output,
             List<String> failures,
             BigDecimal costAud,
-            String error) {}
+            String error,
+            List<String> calls) {}
 
     @Test
     void reportsFollowTheReportsContext() throws IOException {
@@ -89,6 +90,7 @@ class ReportAdherenceEval extends IntegrationTest {
         TestUser user = consentedUser(api);
         sections.forEach((type, body) -> activeSection(api, user, type, body));
         fixtures.use(reportCase.fixtures() == null ? FixtureTools.STANDARD : reportCase.fixtures());
+        fixtures.takeCalls();
         var today = coach.today(user.id());
         CoachJob job = switch (reportCase.task()) {
             case "briefing" -> CoachJob.briefing(today);
@@ -102,7 +104,13 @@ class ReportAdherenceEval extends IntegrationTest {
         try {
             CoachApi.CoachOutput output = coach.run(user.id(), coach.start(user.id(), job), job, AgentListener.NONE);
             return new Run(
-                    reportCase, attempt, output, ReportChecks.failures(reportCase.checks(), output), cost(user), null);
+                    reportCase,
+                    attempt,
+                    output,
+                    ReportChecks.failures(reportCase.checks(), output),
+                    cost(user),
+                    null,
+                    fixtures.takeCalls());
         } catch (CoachAiException e) {
             return new Run(
                     reportCase,
@@ -110,7 +118,8 @@ class ReportAdherenceEval extends IntegrationTest {
                     null,
                     List.of(),
                     cost(user),
-                    e.failure().name());
+                    e.failure().name(),
+                    fixtures.takeCalls());
         } finally {
             fixtures.use(FixtureTools.STANDARD);
         }
@@ -161,10 +170,17 @@ class ReportAdherenceEval extends IntegrationTest {
                             .append(a.signs())
                             .append('\n'));
             text.append("```markdown\n").append(run.output().bodyMd()).append("\n```\n\n");
+            if (!run.calls().isEmpty()) {
+                text.append("Fixture calls:\n\n");
+                run.calls().forEach(c -> text.append("- `").append(c).append("`\n"));
+                text.append('\n');
+            }
         }
         Path path = Path.of("target", "evals", "report-adherence.md");
         Files.createDirectories(path.getParent());
         Files.writeString(path, text.toString());
+        // Also in the log, where it can be read without downloading the run's files.
+        System.out.println(text);
         return path;
     }
 }

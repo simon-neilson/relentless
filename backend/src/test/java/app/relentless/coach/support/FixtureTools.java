@@ -9,6 +9,7 @@ import java.io.UncheckedIOException;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicReference;
 import org.springframework.core.io.ClassPathResource;
 import tools.jackson.databind.JsonNode;
@@ -30,6 +31,7 @@ public class FixtureTools {
 
     private final JsonMapper json;
     private final AtomicReference<JsonNode> entries = new AtomicReference<>();
+    private final List<String> calls = new CopyOnWriteArrayList<>();
 
     public FixtureTools(JsonMapper json) {
         this.json = json;
@@ -43,6 +45,16 @@ public class FixtureTools {
         } catch (IOException e) {
             throw new UncheckedIOException("No fixture set called " + name, e);
         }
+    }
+
+    /**
+     * The calls made since the last time this was asked, each with whether a fixture answered it, so
+     * an eval can show what a model asked for that the fixtures don't cover.
+     */
+    public List<String> takeCalls() {
+        List<String> taken = List.copyOf(calls);
+        calls.clear();
+        return taken;
     }
 
     /** A citable fixture tool of this name, answering from the current fixture set. */
@@ -78,9 +90,11 @@ public class FixtureTools {
     ObjectNode answer(String tool, JsonNode input) {
         for (JsonNode entry : entries.get()) {
             if (entry.get("tool").stringValue().equals(tool) && matches(entry.get("match"), input)) {
+                calls.add(tool + " " + input);
                 return (ObjectNode) entry.get("result").deepCopy();
             }
         }
+        calls.add(tool + " " + input + " (no fixture: no data)");
         ObjectNode none = json.createObjectNode();
         none.putNull("value");
         return none.put("coverage", 0);

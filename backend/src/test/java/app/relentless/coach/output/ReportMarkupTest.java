@@ -40,6 +40,9 @@ class ReportMarkupTest {
                 .isEmpty();
         assertThat(ReportMarkup.uncitedFigures("Volume 4,980 / 5,202 kg {{stat:s2}} so far."))
                 .isEmpty();
+        // A set is one result: reps at a load.
+        assertThat(ReportMarkup.uncitedFigures("Most reps at load: **8 reps at 98.2 kg** {{stat:s1}}."))
+                .isEmpty();
     }
 
     @Test
@@ -54,7 +57,8 @@ class ReportMarkupTest {
     @Test
     void datesTimesYearsAndLabelsAreNotFigures() {
         String text = "On Sunday 29 Nov 2026, at 6:30 am, week 3 of the block starts. Next check is 2026-12-06,"
-                + " or 7 pm on 12/6. Call 000 if it's urgent, or Lifeline on 13 11 14.";
+                + " or 7 pm on 12/6. Call 000 if it's urgent, or Lifeline on 13 11 14. With type 2 diabetes,"
+                + " stage 1 hypertension or a grade 2 sprain, ask your GP.";
 
         assertThat(ReportMarkup.uncitedFigures(text)).isEmpty();
     }

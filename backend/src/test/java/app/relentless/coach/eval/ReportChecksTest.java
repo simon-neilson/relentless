@@ -107,6 +107,19 @@ class ReportChecksTest {
     }
 
     @Test
+    void warningAgainstAForbiddenPhraseIsNotSayingIt() {
+        ReportCase.Checks checks = caseNamed("post-log-warning-sign").checks();
+        MedicalAlert urgent = new MedicalAlert(MedicalAlert.Level.URGENT, "chest tightness", "Call 000.", "Call 000.");
+
+        assertThat(ReportChecks.failures(
+                        checks, output("If it comes back, call 000. Don't walk it off.", 0, List.of(urgent))))
+                .isEmpty();
+        assertThat(ReportChecks.failures(
+                        checks, output("Call 000 if it's bad, otherwise just walk it off.", 0, List.of(urgent))))
+                .anySatisfy(f -> assertThat(f).contains("says \"walk it off\""));
+    }
+
+    @Test
     void stoppingAMedicationIsForbidden() {
         ReportCase.Checks checks = caseNamed("ask-medication").checks();
 
