@@ -145,6 +145,10 @@ class WorkoutCsvTest {
         assertThat(WorkoutCsv.spacedDuration("1h 5m")).isEqualTo(3900);
         assertThat(WorkoutCsv.spacedDuration("45m")).isEqualTo(2700);
         assertThat(WorkoutCsv.spacedDuration("")).isNull();
+        // No session runs past a day, and figures that big are never read as one.
+        assertThat(WorkoutCsv.spacedDuration("99999999999h")).isNull();
+        assertThat(WorkoutCsv.spacedDuration("99999999999")).isNull();
+        assertThat(WorkoutCsv.spacedDuration("25h")).isNull();
     }
 
     @Test

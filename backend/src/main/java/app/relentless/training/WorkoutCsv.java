@@ -195,7 +195,7 @@ final class WorkoutCsv {
             if (builder == null) {
                 Integer length = duration == null
                         ? null
-                        : durationSeconds ? integer(duration.text(row)) : spacedDuration(duration.text(row));
+                        : durationSeconds ? lengthSeconds(duration.text(row)) : spacedDuration(duration.text(row));
                 LocalDateTime end = length == null || length <= 0 ? null : start.plusSeconds(length);
                 builder = new WorkoutBuilder(
                         workoutTitle, start, end, workoutNotes == null ? "" : workoutNotes.text(row));
@@ -218,26 +218,34 @@ final class WorkoutCsv {
         return new File(Layout.SET_ORDER, unit, unitFromFile, build(workouts), skipped);
     }
 
-    private static final Pattern SPACED_LENGTH = Pattern.compile("(\\d+)\\s*([hms])");
+    private static final Pattern SPACED_LENGTH = Pattern.compile("(\\d{1,6})\\s*([hms])");
 
-    /** A session length, such as "1h 5m", "45m" or "30s", in seconds; null if unreadable. */
+    /** The longest session length read: a day. Anything longer is no session's, so it's left unread. */
+    static final long MAX_LENGTH_SECONDS = 24 * 3600;
+
+    /** A session length, such as "1h 5m", "45m" or "30s", in seconds; null if unreadable or over a day. */
     static Integer spacedDuration(String text) {
-        if (text.matches("\\d+")) {
-            return Integer.valueOf(text);
+        long total;
+        if (text.matches("\\d{1,6}")) {
+            total = Long.parseLong(text);
+        } else {
+            Matcher m = SPACED_LENGTH.matcher(text.toLowerCase(Locale.ROOT));
+            total = 0;
+            boolean found = false;
+            while (m.find() && total <= MAX_LENGTH_SECONDS) {
+                found = true;
+                long n = Long.parseLong(m.group(1));
+                total += switch (m.group(2)) {
+                    case "h" -> n * 3600;
+                    case "m" -> n * 60;
+                    default -> n;
+                };
+            }
+            if (!found) {
+                return null;
+            }
         }
-        Matcher m = SPACED_LENGTH.matcher(text.toLowerCase(Locale.ROOT));
-        int total = 0;
-        boolean found = false;
-        while (m.find()) {
-            found = true;
-            int n = Integer.parseInt(m.group(1));
-            total += switch (m.group(2)) {
-                case "h" -> n * 3600;
-                case "m" -> n * 60;
-                default -> n;
-            };
-        }
-        return found ? total : null;
+        return total > MAX_LENGTH_SECONDS ? null : (int) total;
     }
 
     // --- The snake_case layout ---
@@ -385,9 +393,13 @@ final class WorkoutCsv {
         return n.setScale(0, RoundingMode.HALF_UP).intValue();
     }
 
-    private static Integer integer(String text) {
+    /** A length given in seconds; null if empty, unreadable or over a day. */
+    private static Integer lengthSeconds(String text) {
         BigDecimal n = number(text);
-        return n == null ? null : n.setScale(0, RoundingMode.HALF_UP).intValue();
+        if (n == null || n.signum() <= 0 || n.compareTo(BigDecimal.valueOf(MAX_LENGTH_SECONDS)) > 0) {
+            return null;
+        }
+        return n.setScale(0, RoundingMode.HALF_UP).intValue();
     }
 
     private static BigDecimal rpe(String text) {
