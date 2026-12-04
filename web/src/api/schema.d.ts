@@ -8008,6 +8008,7 @@ export interface components {
             lastTime?: components["schemas"]["LastSet"][];
             muscles?: string[];
             name?: string;
+            notes?: string;
             /** Format: int32 */
             ord?: number;
             pace?: components["schemas"]["Pace"];

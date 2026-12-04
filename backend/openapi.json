@@ -7748,6 +7748,9 @@
           "name": {
             "type": "string"
           },
+          "notes": {
+            "type": "string"
+          },
           "ord": {
             "format": "int32",
             "type": "integer"

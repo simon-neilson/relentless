@@ -268,7 +268,8 @@ class WorkoutOverview {
                     exercise.getUnit(),
                     template == null ? null : template.getDurationSeconds(),
                     template == null ? null : template.getDistanceMeters(),
-                    template == null ? null : template.getCount());
+                    template == null ? null : template.getCount(),
+                    exercise.getNotes());
         }
 
         private SetEntry logged(int setNo) {
