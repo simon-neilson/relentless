@@ -12,7 +12,8 @@ import { Segmented } from '../../ui/Segmented';
 import { TableActions } from '../../ui/TableActions';
 import { BlockGridTable } from './BlockGridTable';
 import { useBlockGrid, useBlocks, useNextSession } from './data';
-import { blockStatus, percent, volume } from './format';
+import { blockStatus, percent, volumeText } from './format';
+import { symbol, useGymUnit } from './units';
 import { gridToDelimited } from './grid';
 import { Reports } from './Reports';
 import { SessionsTable } from './SessionsTable';
@@ -161,6 +162,7 @@ function NextSessionCard({
   failed: boolean;
 }) {
   const panel = usePanel();
+  const unit = useGymUnit();
   const openWorkout = (id: string, label: string) =>
     panel.showDetails({ key: `workout:${id}`, label, content: <WorkoutDetails id={id} /> });
 
@@ -239,7 +241,7 @@ function NextSessionCard({
       {next.volumeToBeat != null && (
         <p className={styles.toBeat}>
           <span className="label">Volume to beat</span>
-          <strong>{volume(next.volumeToBeat)} kg</strong>
+          <strong>{volumeText(next.volumeToBeat, unit)}</strong>
         </p>
       )}
       <div className={styles.nextActions}>
@@ -260,6 +262,7 @@ function BlockCard({ grid, block }: { grid: BlockGrid; block?: BlockItem }) {
   const done = grid.sessionsDone ?? 0;
   const planned = grid.sessionsPlanned ?? 0;
   const week = currentWeek(grid);
+  const unit = useGymUnit();
   return (
     <GlassCard className={styles.card} aria-labelledby="block-title">
       <header className={styles.cardHead}>
@@ -284,8 +287,8 @@ function BlockCard({ grid, block }: { grid: BlockGrid; block?: BlockItem }) {
       </p>
       <p>
         {grid.previousBlockVolume == null
-          ? `Block volume so far: ${volume(grid.blockVolume)} kg`
-          : `${volume(grid.blockVolume)} kg against ${volume(grid.previousBlockVolume)} kg last block (${percent(
+          ? `Block volume so far: ${volumeText(grid.blockVolume, unit)}`
+          : `${volumeText(grid.blockVolume, unit)} against ${volumeText(grid.previousBlockVolume, unit)} last block (${percent(
               grid.blockPercentChange,
             )})`}
       </p>
@@ -302,6 +305,7 @@ function currentWeek(grid: BlockGrid): number | null {
 }
 
 function GridCard({ grid, loading, failed }: { grid?: BlockGrid; loading: boolean; failed: boolean }) {
+  const unit = useGymUnit();
   if (loading) return <GlassCard aria-busy="true">Loading the block…</GlassCard>;
   if (failed || !grid) return <GlassCard>The block grid couldn’t load.</GlassCard>;
   return (
@@ -309,9 +313,12 @@ function GridCard({ grid, loading, failed }: { grid?: BlockGrid; loading: boolea
       <header className={styles.cardHead}>
         <div className={styles.grow}>
           <h2 id="grid-title">Block grid</h2>
-          <p className="muted">Volume (kg) · change on the week before</p>
+          <p className="muted">Volume ({symbol(unit)}) · change on the week before</p>
         </div>
-        <TableActions text={(separator) => gridToDelimited(grid, separator)} fileName="relentless-block" />
+        <TableActions
+          text={(separator) => gridToDelimited(grid, separator, unit)}
+          fileName="relentless-block"
+        />
       </header>
       <BlockGridTable key={grid.blockId} grid={grid} />
       <p className="caption muted">

@@ -9,10 +9,14 @@ import { useMuscleReport, useSessionReport, type MuscleBy } from './data';
 import { exercisePath } from './exercisePath';
 import { useSetEditor } from './SetEditor';
 import editorStyles from './SetEditor.module.css';
-import { arrowPercent, longDay, oneDecimal, percent, set, shortDay, volume } from './format';
+import { arrowPercent, longDay, oneDecimal, percent, shortDay, typedSet, volume, volumeText } from './format';
+import { symbol, useGymUnit, volumeIn, type WeightUnit } from './units';
 import styles from './Train.module.css';
 
-/** The reports (FR-TRN-17 to FR-TRN-19): sessions across the block, and muscles with the body map. */
+/**
+ * The reports (FR-TRN-17 to FR-TRN-19): sessions across the block, and muscles with the body map.
+ * Volumes show in the gym default; a stall's sets as typed, with their unit (FR-TRN-49).
+ */
 export function Reports({ blockId }: { blockId: string | null }) {
   return (
     <div className={styles.stack}>
@@ -25,6 +29,7 @@ export function Reports({ blockId }: { blockId: string | null }) {
 function SessionsReport({ blockId }: { blockId: string | null }) {
   const report = useSessionReport(blockId);
   const editor = useSetEditor();
+  const unit = useGymUnit();
   if (report.isPending) return <GlassCard aria-busy="true">Loading the sessions report…</GlassCard>;
   if (report.isError) return <GlassCard>The sessions report couldn’t load.</GlassCard>;
   const data = report.data;
@@ -37,10 +42,10 @@ function SessionsReport({ blockId }: { blockId: string | null }) {
       <header className={styles.cardHead}>
         <div className={styles.grow}>
           <h2 id="sessions-report">Sessions across {data.blockName}</h2>
-          <p className="muted">{blockLine(data)}</p>
+          <p className="muted">{blockLine(data, unit)}</p>
         </div>
         <TableActions
-          text={(separator) => sessionsText(data, weeks, separator)}
+          text={(separator) => sessionsText(data, weeks, separator, unit)}
           fileName="relentless-sessions"
         />
       </header>
@@ -51,7 +56,7 @@ function SessionsReport({ blockId }: { blockId: string | null }) {
               <th scope="col">Session</th>
               {weeks.map((week) => (
                 <th key={week} scope="col" className={styles.num}>
-                  Week {week}
+                  Week {week}, {symbol(unit)}
                 </th>
               ))}
             </tr>
@@ -65,7 +70,7 @@ function SessionsReport({ blockId }: { blockId: string | null }) {
                   const change = cell?.percentChange;
                   return (
                     <td key={week} className={styles.num}>
-                      {volume(cell?.volume)}
+                      {volume(volumeIn(cell?.volume, unit))}
                       {change != null && (
                         <span
                           className={`${styles.inlineChange} ${change >= 0 ? styles.upText : styles.downText}`}
@@ -108,33 +113,31 @@ function SessionsReport({ blockId }: { blockId: string | null }) {
                           <button
                             type="button"
                             className={editorStyles.setButton}
-                            aria-label={`${which === 'best' ? 'Best' : 'Latest'} set of ${stall.name}, ${set(done.loadEntered, done.reps)}. Edit`}
+                            aria-label={`${which === 'best' ? 'Best' : 'Latest'} set of ${stall.name}, ${typedSet(done)}. Edit`}
                             onClick={() =>
                               editor.edit(
                                 {
                                   id: done.setId!,
                                   workoutId: done.workoutId!,
                                   loadEntered: done.loadEntered,
+                                  enteredAmount: done.enteredAmount,
+                                  enteredUnit: done.enteredUnit,
                                   reps: done.reps,
                                 },
                                 { exerciseName: stall.name ?? 'Exercise', where: longDay(done.occurredOn) },
                               )
                             }
                           >
-                            {set(done.loadEntered, done.reps)}
+                            {typedSet(done)}
                           </button>
                         ) : (
-                          set(done.loadEntered, done.reps)
+                          typedSet(done)
                         )}
                       </span>
                     );
                   })}
                 </span>
-                {stall.target && (
-                  <span className={styles.target}>
-                    Aim for {set(stall.target.loadEntered, stall.target.reps)}
-                  </span>
-                )}
+                {stall.target && <span className={styles.target}>Aim for {typedSet(stall.target)}</span>}
               </li>
             ))}
           </ul>
@@ -145,20 +148,20 @@ function SessionsReport({ blockId }: { blockId: string | null }) {
   );
 }
 
-function blockLine(data: SessionReport): string {
+function blockLine(data: SessionReport, unit: WeightUnit): string {
   const done = `${data.sessionsDone ?? 0} of ${data.sessionsPlanned ?? 0} sessions done`;
-  if (data.previousBlockVolume == null) return `${volume(data.blockVolume)} kg so far · ${done}`;
-  return `${volume(data.blockVolume)} kg against ${volume(data.previousBlockVolume)} kg in ${
+  if (data.previousBlockVolume == null) return `${volumeText(data.blockVolume, unit)} so far · ${done}`;
+  return `${volumeText(data.blockVolume, unit)} against ${volumeText(data.previousBlockVolume, unit)} in ${
     data.previousBlockName ?? 'the last block'
   } (${percent(data.blockPercentChange)}) · ${done}`;
 }
 
-function sessionsText(data: SessionReport, weeks: number[], separator: '\t' | ','): string {
-  const lines = [['Session', ...weeks.map((w) => `Week ${w}`)].join(separator)];
+function sessionsText(data: SessionReport, weeks: number[], separator: '\t' | ',', unit: WeightUnit): string {
+  const lines = [['Session', ...weeks.map((w) => `Week ${w} (${symbol(unit)})`)].join(separator)];
   for (const session of data.sessions ?? []) {
     const cells = weeks.map((week) => {
       const value = session.weeks?.find((w) => w.week === week)?.volume;
-      return value == null ? '' : String(Math.round(value));
+      return value == null ? '' : String(Math.round(volumeIn(value, unit)!));
     });
     lines.push([quote(session.name ?? '', separator), ...cells].join(separator));
   }
@@ -176,6 +179,7 @@ function MusclesReport() {
   const [weeks, setWeeks] = useState<'4' | '8' | '12'>('4');
   const [hovered, setHovered] = useState<string | null>(null);
   const report = useMuscleReport(by, Number(weeks));
+  const unit = useGymUnit();
   const data = report.data;
   const intensity = new Map(
     (data?.bodyMap ?? []).map((shade) => [shade.muscleKey ?? '', shade.intensity ?? 0]),
@@ -206,7 +210,10 @@ function MusclesReport() {
         />
         <Segmented label="Weeks" size="small" segments={[...RANGES]} value={weeks} onChange={setWeeks} />
         {data && (
-          <TableActions text={(separator) => musclesText(data, separator)} fileName="relentless-muscles" />
+          <TableActions
+            text={(separator) => musclesText(data, separator, unit)}
+            fileName="relentless-muscles"
+          />
         )}
       </header>
       {report.isError ? (
@@ -230,7 +237,7 @@ function MusclesReport() {
                     Sets a week
                   </th>
                   <th scope="col" className={styles.num}>
-                    Volume a week
+                    Volume a week, {symbol(unit)}
                   </th>
                   {(data?.weeks ?? []).map((week) => (
                     <th key={week} scope="col" className={styles.num} title={`Week of ${shortDay(week)}`}>
@@ -248,7 +255,7 @@ function MusclesReport() {
                   >
                     <th scope="row">{row.name}</th>
                     <td className={styles.num}>{oneDecimal(row.averageWeeklySets)}</td>
-                    <td className={styles.num}>{volume(row.averageWeeklyVolume)}</td>
+                    <td className={styles.num}>{volume(volumeIn(row.averageWeeklyVolume, unit))}</td>
                     {(row.sets ?? []).map((sets, index) => (
                       <td key={index} className={styles.num}>
                         {oneDecimal(sets)}
@@ -268,14 +275,16 @@ function MusclesReport() {
   );
 }
 
-function musclesText(data: MuscleReport, separator: '\t' | ','): string {
-  const lines = [['Name', 'Sets a week', 'Volume a week', ...(data.weeks ?? [])].join(separator)];
+function musclesText(data: MuscleReport, separator: '\t' | ',', unit: WeightUnit): string {
+  const lines = [
+    ['Name', 'Sets a week', `Volume a week (${symbol(unit)})`, ...(data.weeks ?? [])].join(separator),
+  ];
   for (const row of data.rows ?? []) {
     lines.push(
       [
         quote(row.name ?? '', separator),
         oneDecimal(row.averageWeeklySets),
-        String(Math.round(row.averageWeeklyVolume ?? 0)),
+        String(Math.round(volumeIn(row.averageWeeklyVolume ?? 0, unit)!)),
         ...(row.sets ?? []).map((s) => oneDecimal(s)),
       ].join(separator),
     );

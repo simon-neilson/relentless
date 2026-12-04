@@ -381,4 +381,64 @@ describe('the Libraries screen', () => {
     await waitFor(() => expect(server.to('POST /api/v1/exercises/e2/merge')).toHaveLength(1));
     expect(server.to('POST /api/v1/exercises/e2/merge')[0]!.body).toEqual({ intoId: 'e1' });
   });
+  it('switching an exercise to lb asks about its earlier sets, relabels them, and undoes it (FR-TRN-49)', async () => {
+    const exercises = [
+      { id: 'e1', name: 'Test press', equipment: 'MACHINE', records: ['WEIGHT', 'REPS'], weightUnit: 'KG' },
+    ];
+    await open('/you/libraries/exercises/e1', {
+      'GET /api/v1/exercises': () => ({ exercises }),
+      'GET /api/v1/exercises/duplicates': () => ({ groups: [] }),
+      'GET /api/v1/training/reports/exercises': () => ({ exercises: [] }),
+      'GET /api/v1/training/reports/exercises/:id': () => ({
+        exerciseId: 'e1',
+        name: 'Test press',
+        quantities: ['WEIGHT', 'REPS'],
+        weightUnit: 'KG',
+        ownWeightUnit: null,
+        setsInKg: 2,
+        setsInLb: 0,
+        history: [
+          {
+            workoutId: 'w1',
+            occurredOn: '2026-11-20',
+            sessionName: 'Push',
+            volume: 1000,
+            topLoad: 100,
+            sets: [
+              {
+                id: 's1',
+                setNo: 1,
+                kind: 'WORKING',
+                loadEntered: 100,
+                enteredAmount: 100,
+                enteredUnit: 'KG',
+                reps: 10,
+              },
+            ],
+          },
+        ],
+      }),
+      'PATCH /api/v1/exercises/:id': () => ({ ...exercises[0], weightUnit: 'LB', ownWeightUnit: 'LB' }),
+      'POST /api/v1/exercises/:id/relabel-sets': () => ({ setIds: ['s1', 's2'], unit: 'LB', from: 'KG' }),
+    });
+    const user = userEvent.setup();
+
+    expect(await screen.findByText('1,000')).toBeInTheDocument();
+    await user.selectOptions(screen.getByLabelText('Weights in'), 'LB');
+    await waitFor(() => expect(server.to('PATCH /api/v1/exercises/e1')).toHaveLength(1));
+    expect(server.to('PATCH /api/v1/exercises/e1')[0]!.body).toEqual({ weightUnit: 'LB' });
+
+    await screen.findByText(/2 earlier sets of Test press are logged in kg/);
+    await user.click(screen.getByRole('button', { name: 'They were lb too', hidden: true }));
+    await waitFor(() => expect(server.to('POST /api/v1/exercises/e1/relabel-sets')).toHaveLength(1));
+    expect(server.to('POST /api/v1/exercises/e1/relabel-sets')[0]!.body).toEqual({ unit: 'LB' });
+
+    await screen.findByText('2 sets now read lb.');
+    await user.click(screen.getByRole('button', { name: 'Undo' }));
+    await waitFor(() => expect(server.to('POST /api/v1/exercises/e1/relabel-sets')).toHaveLength(2));
+    expect(server.to('POST /api/v1/exercises/e1/relabel-sets')[1]!.body).toEqual({
+      unit: 'KG',
+      setIds: ['s1', 's2'],
+    });
+  });
 });

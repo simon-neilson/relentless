@@ -20,6 +20,7 @@ import 'session_kinds_providers.dart';
 import 'set_feedback.dart';
 import 'set_quantities.dart';
 import 'train_format.dart';
+import 'weight_units.dart';
 
 /// The live session under the header (FR-TRN-08, FR-TRN-11): the volume to
 /// beat and pace, the exercise chips, the current exercise with every set
@@ -125,7 +126,11 @@ class LiveOverview extends ConsumerWidget {
         120,
       ).clearSystemBar(context),
       children: [
-        _VolumeCard(workout: workout, celebrate: celebrate),
+        _VolumeCard(
+          workout: workout,
+          celebrate: celebrate,
+          unit: ref.watch(gymWeightUnitProvider),
+        ),
         const SizedBox(height: 10),
         _ExerciseChips(exercises: exercises, selected: index),
         const SizedBox(height: 10),
@@ -149,10 +154,17 @@ class LiveOverview extends ConsumerWidget {
 
 /// Live volume against the previous same session, and the pace (FR-TRN-11).
 class _VolumeCard extends StatelessWidget {
-  const _VolumeCard({required this.workout, required this.celebrate});
+  const _VolumeCard({
+    required this.workout,
+    required this.celebrate,
+    required this.unit,
+  });
 
   final WorkoutView workout;
   final bool celebrate;
+
+  /// The gym-weights default: the session's volume shows in it (FR-TRN-49).
+  final WeightUnit unit;
 
   @override
   Widget build(BuildContext context) {
@@ -191,7 +203,7 @@ class _VolumeCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
               GradientText(
-                TrainFormat.volume(volume),
+                WeightFormat.volume(volume, unit),
                 style: TokenText.displayL.copyWith(
                   fontSize: 26,
                   fontWeight: FontWeight.w700,
@@ -201,10 +213,11 @@ class _VolumeCard extends StatelessWidget {
               Expanded(
                 child: Text(
                   previous == null
-                      ? l10n.trainKg
+                      ? unit.symbol(l10n)
                       : l10n.trainOfLast(
-                          TrainFormat.volume(previous),
+                          WeightFormat.volume(previous, unit),
                           workout.name ?? '',
+                          unit.symbol(l10n),
                         ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -236,11 +249,13 @@ class _VolumeCard extends StatelessWidget {
                     (pace.percent ?? 0) >= 0
                         ? l10n.trainAheadOfLast(
                             workout.name ?? '',
-                            TrainFormat.volume(pace.last),
+                            WeightFormat.volume(pace.last, unit),
+                            unit.symbol(l10n),
                           )
                         : l10n.trainBehindLast(
                             workout.name ?? '',
-                            TrainFormat.volume(pace.last),
+                            WeightFormat.volume(pace.last, unit),
+                            unit.symbol(l10n),
                           ),
                     style: TokenText.caption.copyWith(
                       fontSize: 12,
@@ -582,7 +597,11 @@ class _UpNext extends StatelessWidget {
               if (exercise.previousVolume != null)
                 Text(
                   l10n.trainLastVolume(
-                    TrainFormat.volume(exercise.previousVolume),
+                    WeightFormat.volume(
+                      exercise.previousVolume,
+                      unitOf(exercise),
+                    ),
+                    unitOf(exercise).symbol(l10n),
                   ),
                   style: TokenText.caption.copyWith(
                     fontSize: 12,

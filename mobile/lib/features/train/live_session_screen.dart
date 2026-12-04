@@ -28,6 +28,7 @@ import 'set_feedback.dart';
 import 'set_quantities.dart';
 import 'train_format.dart';
 import 'training_providers.dart';
+import 'weight_units.dart';
 
 /// The one screen while training (FR-TRN-08, FR-TRN-11, SPEC §7.4): the
 /// volume to beat and pace, the exercise chips, every set of the current
@@ -601,7 +602,8 @@ class _SetFeedbackBanner extends StatelessWidget {
                 const SizedBox(width: 8),
                 Text(
                   [
-                    '${TrainFormat.volumeChange(f.change!)} ${l10n.trainKg}',
+                    '${WeightFormat.volumeChange(f.change!, f.unit)} '
+                        '${f.unit.symbol(l10n)}',
                     if (f.percent != null) TrainFormat.percent(f.percent),
                   ].join(' · '),
                   style: TokenText.caption.copyWith(

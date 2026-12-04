@@ -241,6 +241,8 @@
   "profileSetupTitle": "About you",
   "profileDetailsIntro": "Your coach uses these for its starting estimates. Leave out anything you'd rather not give: you can add or change it later in Profile.",
   "profileUnits": "Units",
+  "profileGymWeights": "Gym weights",
+  "profileGymWeightsHint": "An exercise can have its own unit, for a machine stacked in pounds.",
   "profileUnitsMetric": "Metric",
   "profileUnitsImperial": "Imperial",
   "profileDateOfBirth": "Date of birth",
@@ -926,21 +928,34 @@
   "trainColumnSet": "Set",
   "trainColumnLastWeek": "Last week",
   "trainColumnToday": "Today",
-  "trainColumnChange": "± kg",
-  "trainDecreaseReps": "Decrease reps",
-  "trainIncreaseReps": "Increase reps",
-  "trainDecreaseWeight": "Decrease weight by {step} kg",
-  "@trainDecreaseWeight": {
+  "trainColumnChange": "± {unit}",
+  "@trainColumnChange": {
     "placeholders": {
-      "step": {
+      "unit": {
         "type": "String"
       }
     }
   },
-  "trainIncreaseWeight": "Increase weight by {step} kg",
+  "trainDecreaseReps": "Decrease reps",
+  "trainIncreaseReps": "Increase reps",
+  "trainDecreaseWeight": "Decrease weight by {step} {unit}",
+  "@trainDecreaseWeight": {
+    "placeholders": {
+      "step": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "trainIncreaseWeight": "Increase weight by {step} {unit}",
   "@trainIncreaseWeight": {
     "placeholders": {
       "step": {
+        "type": "String"
+      },
+      "unit": {
         "type": "String"
       }
     }
@@ -1038,6 +1053,92 @@
     }
   },
   "trainKg": "kg",
+  "trainLb": "lb",
+  "trainWeightUnit": "Weight unit",
+  "trainWeightUnitSemantics": "Weights in {unit}. Tap to change",
+  "@trainWeightUnitSemantics": {
+    "placeholders": {
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "trainUnitSheetTitle": "Weights for {exercise}",
+  "@trainUnitSheetTitle": {
+    "placeholders": {
+      "exercise": {
+        "type": "String"
+      }
+    }
+  },
+  "trainUnitSheetBody": "For a machine stacked in pounds, pick lb. Each set keeps the unit it was typed in.",
+  "trainUnitDefault": "Your default ({unit})",
+  "@trainUnitDefault": {
+    "placeholders": {
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "trainUnitKgLong": "Kilograms (kg)",
+  "trainUnitLbLong": "Pounds (lb)",
+  "trainUnitNow": "{exercise} is now in {unit}",
+  "@trainUnitNow": {
+    "placeholders": {
+      "exercise": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "trainEarlierSetsTitle": "Your earlier sets",
+  "trainEarlierSetsBody": "{count, plural, =1{1 earlier set of {exercise} is logged in {from}.} other{{count} earlier sets of {exercise} are logged in {from}.}} Were they really {from}?",
+  "@trainEarlierSetsBody": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "exercise": {
+        "type": "String"
+      },
+      "from": {
+        "type": "String"
+      }
+    }
+  },
+  "trainEarlierSetsKeep": "They were {from}",
+  "@trainEarlierSetsKeep": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      }
+    }
+  },
+  "trainEarlierSetsRelabel": "They were {to} too",
+  "@trainEarlierSetsRelabel": {
+    "placeholders": {
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "trainSetsRelabelled": "{count, plural, =1{1 set now reads {unit}} other{{count} sets now read {unit}}}",
+  "@trainSetsRelabelled": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "trainLoggedIn": "Logged in",
+  "trainLoggedInHint": "Changes the unit, not the number: 65 kg becomes 65 lb.",
+  "trainExerciseUnit": "Weights in",
+  "trainExerciseUnitHint": "Plates and machines in pounds? Pick lb for this exercise.",
   "trainLogByVoice": "Log a set by voice",
   "trainVoiceLater": "Logging sets by voice arrives with the type-or-talk bar.",
   "trainMinimise": "Back to Train; the session keeps going",
@@ -1071,7 +1172,7 @@
     }
   },
   "trainNow": "Now",
-  "trainBeatLastTimeReps": "{reps, plural, =1{1 rep beats last time} other{{reps} reps beat last time}} ({volume} kg)",
+  "trainBeatLastTimeReps": "{reps, plural, =1{1 rep beats last time} other{{reps} reps beat last time}} ({volume} {unit})",
   "@trainBeatLastTimeReps": {
     "description": "On the last set of an exercise: the fewest reps at this weight that take the exercise past last time's volume (FR-TRN-30).",
     "placeholders": {
@@ -1080,14 +1181,20 @@
       },
       "volume": {
         "type": "String"
+      },
+      "unit": {
+        "type": "String"
       }
     }
   },
-  "trainBeatLastTimeDone": "Last time beaten ({volume} kg). Every rep adds",
+  "trainBeatLastTimeDone": "Last time beaten ({volume} {unit}). Every rep adds",
   "@trainBeatLastTimeDone": {
     "description": "On the last set of an exercise, when today's sets have already passed last time's volume (FR-TRN-30).",
     "placeholders": {
       "volume": {
+        "type": "String"
+      },
+      "unit": {
         "type": "String"
       }
     }
@@ -1176,12 +1283,47 @@
   "trainRuleBodyweightPlusHint": "Enter the belt or vest weight · e.g. weighted dips",
   "trainRuleBasePlus": "Fixed base plus added",
   "trainRuleBasePlusHint": "e.g. hamstring bends, 50 kg base + what you add",
-  "trainUnitAsShown": "kg · as shown",
-  "trainUnitEach": "kg each",
-  "trainUnitEachSide": "kg each side",
-  "trainUnitAssist": "kg assist",
-  "trainUnitAdded": "kg added",
-  "trainCounts": "{unit} · counts {load} kg",
+  "trainUnitAsShown": "{unit} · as shown",
+  "@trainUnitAsShown": {
+    "placeholders": {
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "trainUnitEach": "{unit} each",
+  "@trainUnitEach": {
+    "placeholders": {
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "trainUnitEachSide": "{unit} each side",
+  "@trainUnitEachSide": {
+    "placeholders": {
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "trainUnitAssist": "{unit} assist",
+  "@trainUnitAssist": {
+    "placeholders": {
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "trainUnitAdded": "{unit} added",
+  "@trainUnitAdded": {
+    "placeholders": {
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "trainCounts": "{unit} · counts {load} {weightUnit}",
   "@trainCounts": {
     "placeholders": {
       "unit": {
@@ -1189,10 +1331,13 @@
       },
       "load": {
         "type": "String"
+      },
+      "weightUnit": {
+        "type": "String"
       }
     }
   },
-  "trainAheadOfLast": "ahead of last {session} for the same sets ({volume} kg)",
+  "trainAheadOfLast": "ahead of last {session} for the same sets ({volume} {unit})",
   "@trainAheadOfLast": {
     "placeholders": {
       "session": {
@@ -1200,16 +1345,22 @@
       },
       "volume": {
         "type": "String"
+      },
+      "unit": {
+        "type": "String"
       }
     }
   },
-  "trainBehindLast": "behind last {session} for the same sets ({volume} kg)",
+  "trainBehindLast": "behind last {session} for the same sets ({volume} {unit})",
   "@trainBehindLast": {
     "placeholders": {
       "session": {
         "type": "String"
       },
       "volume": {
+        "type": "String"
+      },
+      "unit": {
         "type": "String"
       }
     }
@@ -1323,7 +1474,7 @@
       }
     }
   },
-  "trainLastSession": "Last {session}: {volume} kg",
+  "trainLastSession": "Last {session}: {volume} {unit}",
   "@trainLastSession": {
     "placeholders": {
       "session": {
@@ -1331,10 +1482,13 @@
       },
       "volume": {
         "type": "String"
+      },
+      "unit": {
+        "type": "String"
       }
     }
   },
-  "trainLastSessionWeek": "Last {session} (week {week}): {volume} kg",
+  "trainLastSessionWeek": "Last {session} (week {week}): {volume} {unit}",
   "@trainLastSessionWeek": {
     "placeholders": {
       "session": {
@@ -1345,13 +1499,19 @@
       },
       "volume": {
         "type": "String"
+      },
+      "unit": {
+        "type": "String"
       }
     }
   },
-  "trainLastVolume": "last {volume} kg",
+  "trainLastVolume": "last {volume} {unit}",
   "@trainLastVolume": {
     "placeholders": {
       "volume": {
+        "type": "String"
+      },
+      "unit": {
         "type": "String"
       }
     }
@@ -1386,13 +1546,16 @@
       }
     }
   },
-  "trainOfLast": "/ {volume} kg last {session}",
+  "trainOfLast": "/ {volume} {unit} last {session}",
   "@trainOfLast": {
     "placeholders": {
       "volume": {
         "type": "String"
       },
       "session": {
+        "type": "String"
+      },
+      "unit": {
         "type": "String"
       }
     }
@@ -1405,7 +1568,7 @@
       }
     }
   },
-  "trainRecordE1rm": "{exercise} · {set} · best est. 1RM {load} kg",
+  "trainRecordE1rm": "{exercise} · {set} · best est. 1RM {load} {unit}",
   "@trainRecordE1rm": {
     "placeholders": {
       "exercise": {
@@ -1416,10 +1579,13 @@
       },
       "load": {
         "type": "String"
+      },
+      "unit": {
+        "type": "String"
       }
     }
   },
-  "trainRecordExerciseVolume": "{exercise} · most volume in a session, {volume} kg",
+  "trainRecordExerciseVolume": "{exercise} · most volume in a session, {volume} {unit}",
   "@trainRecordExerciseVolume": {
     "placeholders": {
       "exercise": {
@@ -1427,10 +1593,13 @@
       },
       "volume": {
         "type": "String"
+      },
+      "unit": {
+        "type": "String"
       }
     }
   },
-  "trainRecordHeaviest": "{exercise} · heaviest yet, {load} kg",
+  "trainRecordHeaviest": "{exercise} · heaviest yet, {load} {unit}",
   "@trainRecordHeaviest": {
     "placeholders": {
       "exercise": {
@@ -1438,10 +1607,13 @@
       },
       "load": {
         "type": "String"
+      },
+      "unit": {
+        "type": "String"
       }
     }
   },
-  "trainRecordReps": "{exercise} · {set} · most reps at {load} kg",
+  "trainRecordReps": "{exercise} · {set} · most reps at {load} {unit}",
   "@trainRecordReps": {
     "placeholders": {
       "exercise": {
@@ -1452,16 +1624,22 @@
       },
       "load": {
         "type": "String"
+      },
+      "unit": {
+        "type": "String"
       }
     }
   },
-  "trainRecordSessionVolume": "{session} · most volume in a session, {volume} kg",
+  "trainRecordSessionVolume": "{session} · most volume in a session, {volume} {unit}",
   "@trainRecordSessionVolume": {
     "placeholders": {
       "session": {
         "type": "String"
       },
       "volume": {
+        "type": "String"
+      },
+      "unit": {
         "type": "String"
       }
     }
@@ -1760,10 +1938,13 @@
       }
     }
   },
-  "trainStepKg": "step {step} kg",
+  "trainStepKg": "step {step} {unit}",
   "@trainStepKg": {
     "placeholders": {
       "step": {
+        "type": "String"
+      },
+      "unit": {
         "type": "String"
       }
     }
@@ -1777,7 +1958,14 @@
     }
   },
   "trainBlockGrid": "Block grid",
-  "trainGridSubtitle": "Volume (kg) · % vs the previous week",
+  "trainGridSubtitle": "Volume ({unit}) · % vs the previous week",
+  "@trainGridSubtitle": {
+    "placeholders": {
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
   "trainColumnExercise": "Exercise",
   "trainBlockTotal": "Block total",
   "trainNotDone": "not done",
@@ -1824,15 +2012,18 @@
       }
     }
   },
-  "trainBlockVolume": "Block volume so far: {volume} kg",
+  "trainBlockVolume": "Block volume so far: {volume} {unit}",
   "@trainBlockVolume": {
     "placeholders": {
       "volume": {
         "type": "String"
+      },
+      "unit": {
+        "type": "String"
       }
     }
   },
-  "trainBlockAgainst": "Block volume {volume} kg against {previous} kg last block ({percent})",
+  "trainBlockAgainst": "Block volume {volume} {unit} against {previous} {unit} last block ({percent})",
   "@trainBlockAgainst": {
     "placeholders": {
       "volume": {
@@ -1842,6 +2033,9 @@
         "type": "String"
       },
       "percent": {
+        "type": "String"
+      },
+      "unit": {
         "type": "String"
       }
     }
@@ -1870,13 +2064,16 @@
       }
     }
   },
-  "trainSetsAndVolume": "{sets} sets · {volume} kg",
+  "trainSetsAndVolume": "{sets} sets · {volume} {unit}",
   "@trainSetsAndVolume": {
     "placeholders": {
       "sets": {
         "type": "String"
       },
       "volume": {
+        "type": "String"
+      },
+      "unit": {
         "type": "String"
       }
     }
@@ -1957,7 +2154,7 @@
     }
   },
   "trainPerSession": "Per session",
-  "trainBlockSoFar": "So far {percent}% of {block}'s {volume} kg",
+  "trainBlockSoFar": "So far {percent}% of {block}'s {volume} {unit}",
   "@trainBlockSoFar": {
     "placeholders": {
       "percent": {
@@ -1967,6 +2164,9 @@
         "type": "String"
       },
       "volume": {
+        "type": "String"
+      },
+      "unit": {
         "type": "String"
       }
     }
@@ -1980,7 +2180,14 @@
     }
   },
   "trainSessionsByWeek": "Sessions by week",
-  "trainSessionsByWeekNote": "Volume in kg. ▲ ▼ compare with the same session the week before; week 1 with the last block.",
+  "trainSessionsByWeekNote": "Volume in {unit}. ▲ ▼ compare with the same session the week before; week 1 with the last block.",
+  "@trainSessionsByWeekNote": {
+    "placeholders": {
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
   "trainWeekTotal": "Total",
   "trainWeekNotDone": "week {week} not done",
   "@trainWeekNotDone": {
@@ -1990,7 +2197,7 @@
       }
     }
   },
-  "trainWeekVolume": "week {week} {volume} kg {change}",
+  "trainWeekVolume": "week {week} {volume} {unit} {change}",
   "@trainWeekVolume": {
     "placeholders": {
       "week": {
@@ -2000,6 +2207,9 @@
         "type": "String"
       },
       "change": {
+        "type": "String"
+      },
+      "unit": {
         "type": "String"
       }
     }
@@ -2025,7 +2235,7 @@
   },
   "trainStallBest": "Best",
   "trainStallLatest": "Latest",
-  "trainStallSetDetail": "Est. 1RM {e1rm} kg · {date}",
+  "trainStallSetDetail": "Est. 1RM {e1rm} {unit} · {date}",
   "@trainStallSetDetail": {
     "placeholders": {
       "e1rm": {
@@ -2033,11 +2243,14 @@
       },
       "date": {
         "type": "String"
+      },
+      "unit": {
+        "type": "String"
       }
     }
   },
   "trainStallTarget": "Target to beat your best: ",
-  "trainStallTargetSet": "{load} kg × {reps}",
+  "trainStallTargetSet": "{load} {unit} × {reps}",
   "@trainStallTargetSet": {
     "placeholders": {
       "load": {
@@ -2045,6 +2258,9 @@
       },
       "reps": {
         "type": "int"
+      },
+      "unit": {
+        "type": "String"
       }
     }
   },
@@ -2087,7 +2303,14 @@
       }
     }
   },
-  "trainWeeklyAverageNote": "Sets and kg in an average week, busiest first.",
+  "trainWeeklyAverageNote": "Sets and {unit} in an average week, busiest first.",
+  "@trainWeeklyAverageNote": {
+    "placeholders": {
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
   "trainRecentlyUsed": "In your blocks",
   "trainMerge": "Merge into another",
   "trainMergeTitle": "Merge these exercises?",
@@ -4034,13 +4257,43 @@
   "trainMinutesUnit": "min",
   "trainWeekOf": "Week of {date}",
   "@trainWeekOf": {"placeholders": {"date": {"type": "String"}}},
-  "trainWeekTotals": "{sessions} · {volume} kg",
-  "@trainWeekTotals": {"placeholders": {"sessions": {"type": "String"}, "volume": {"type": "String"}}},
+  "trainWeekTotals": "{sessions} · {volume} {unit}",
+  "@trainWeekTotals": {
+    "placeholders": {
+      "sessions": {
+        "type": "String"
+      },
+      "volume": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
   "trainSessionsEmpty": "No sessions in this range.",
   "trainSessionsEmptyHint": "Try a wider range, such as This year or All.",
   "trainUnderWayShort": "Under way",
-  "trainSessionRowSemantics": "{session}, {day}, {volume} kg, {change}",
-  "@trainSessionRowSemantics": {"placeholders": {"session": {"type": "String"}, "day": {"type": "String"}, "volume": {"type": "String"}, "change": {"type": "String"}}},
+  "trainSessionRowSemantics": "{session}, {day}, {volume} {unit}, {change}",
+  "@trainSessionRowSemantics": {
+    "placeholders": {
+      "session": {
+        "type": "String"
+      },
+      "day": {
+        "type": "String"
+      },
+      "volume": {
+        "type": "String"
+      },
+      "change": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
   "trainEditSession": "Edit session",
   "trainSessionDeleted": "Session deleted",
   "trainDeleteSession": "Delete session",
@@ -5771,8 +6024,17 @@
   "nextSessionTitle": "Your next workout",
   "nextSessionUnderWay": "Under way. Tap to carry on.",
   "nextSessionReady": "Ready when you are.",
-  "nextSessionToBeat": "{volume} kg to beat",
-  "@nextSessionToBeat": {"placeholders": {"volume": {"type": "String"}}},
+  "nextSessionToBeat": "{volume} {unit} to beat",
+  "@nextSessionToBeat": {
+    "placeholders": {
+      "volume": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
   "nextSessionNone": "Nothing planned. Your watch workouts count on their own.",
   "@todayCardTimeline": {
     "description": "Edit Today: the day's entries."
@@ -8313,8 +8575,17 @@
   "@trainSetsN": {"placeholders": {"count": {"type": "int"}}},
   "trainFromTo": "{from} to {to}",
   "@trainFromTo": {"placeholders": {"from": {"type": "String"}, "to": {"type": "String"}}},
-  "trainHeaviestKg": "heaviest {load} kg",
-  "@trainHeaviestKg": {"placeholders": {"load": {"type": "String"}}},
+  "trainHeaviestKg": "heaviest {load} {unit}",
+  "@trainHeaviestKg": {
+    "placeholders": {
+      "load": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
   "trainMergeSameAs": "Same exercise as {exercise}?",
   "@trainMergeSameAs": {"placeholders": {"exercise": {"type": "String"}}},
   "trainMergePickHint": "Pick the one it duplicates. You'll choose which name to keep next.",

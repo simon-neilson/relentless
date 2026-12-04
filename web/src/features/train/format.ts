@@ -2,6 +2,7 @@
 // a true minus sign, and an en dash for a missing value.
 
 import { MISSING } from '../../lib/format';
+import { loadIn, symbol, typedOf, volumeIn, type WeightUnit } from './units';
 
 const loadFormat = new Intl.NumberFormat('en-AU', { maximumFractionDigits: 2 });
 const volumeFormat = new Intl.NumberFormat('en-AU', { maximumFractionDigits: 0 });
@@ -23,6 +24,16 @@ export function volume(kg: Num): string {
   return kg == null ? MISSING : volumeFormat.format(Math.round(kg));
 }
 
+/** A volume worked out in kg, shown in [unit] with it (FR-TRN-49): "4,321 lb". */
+export function volumeText(kg: Num, unit: WeightUnit): string {
+  return `${volume(volumeIn(kg, unit))} ${symbol(unit)}`;
+}
+
+/** A load worked out in kg, shown in [unit] with it, to the half pound in lb: "143.5 lb". */
+export function loadText(kg: Num, unit: WeightUnit): string {
+  return `${load(loadIn(kg, unit))} ${symbol(unit)}`;
+}
+
 /** A signed percentage: +15.3%, −0.6%. */
 export function percent(value: Num): string {
   return value == null ? MISSING : `${percentFormat.format(value).replace('-', '−')}%`;
@@ -35,9 +46,20 @@ export function arrowPercent(value: Num): string {
   return value > 0 ? `▲ ${size}%` : value < 0 ? `▼ ${size}%` : `${size}%`;
 }
 
-/** "98.2 × 7". */
-export function set(kg: Num, reps: number | null | undefined): string {
-  return `${load(kg)} × ${reps ?? MISSING}`;
+/** "98.2 × 7", or "65 kg × 7" with the [unit] of a weight typed in the other unit (FR-TRN-49). */
+export function set(kg: Num, reps: number | null | undefined, unit?: string): string {
+  return `${[load(kg), kg != null ? unit : undefined].filter(Boolean).join(' ')} × ${reps ?? MISSING}`;
+}
+
+/** A set as typed, always with its unit, where no exercise's unit is shown: "135 lb × 8". */
+export function typedSet(s: {
+  enteredAmount?: number | null;
+  enteredUnit?: string | null;
+  loadEntered?: number | null;
+  reps?: number | null;
+}): string {
+  const typed = typedOf(s);
+  return set(typed.amount, s.reps, symbol(typed.unit));
 }
 
 /** How a block's status reads beside its name. */
@@ -90,6 +112,8 @@ export function oneDecimal(value: Num): string {
 
 type SetFigures = {
   loadEntered?: number | null;
+  enteredAmount?: number | null;
+  enteredUnit?: string | null;
   reps?: number | null;
   durationSeconds?: number | null;
   distanceMeters?: number | null;
@@ -109,16 +133,20 @@ export function clock(seconds: number | null | undefined): string {
 
 /**
  * A set's figures for what its exercise records (FR-TRN-40), as the phone gives them: "60 × 8",
- * "0:45", "400 m · 1:35", "12", "7 points", or "Done". Weight and reps when it says nothing.
+ * "0:45", "400 m · 1:35", "12", "7 points", or "Done". Weight and reps when it says nothing. The
+ * weight shows as typed (FR-TRN-49), with its unit when that isn't the exercise's [weightUnit].
  */
 export function setFigures(
   records: readonly string[] | null | undefined,
   s: SetFigures,
   unit?: string | null,
+  weightUnit: WeightUnit = 'KG',
 ): string {
   const q = new Set(records && records.length > 0 ? records : ['WEIGHT', 'REPS']);
   const parts: string[] = [];
-  if (q.has('WEIGHT') || q.has('REPS')) parts.push(set(s.loadEntered, s.reps));
+  const typed = typedOf(s);
+  if (q.has('WEIGHT') || q.has('REPS'))
+    parts.push(set(typed.amount, s.reps, typed.unit === weightUnit ? undefined : symbol(typed.unit)));
   if (q.has('DISTANCE')) {
     const m = s.distanceMeters;
     parts.push(

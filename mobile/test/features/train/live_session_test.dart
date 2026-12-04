@@ -274,23 +274,29 @@ void main() {
       await openLiveSession(tester);
       await tester.tap(find.text('Start Push'));
       await tester.settle();
+      // The steps sit at the foot of the card: scrolled to, then tapped.
+      Future<void> tapStep(String key) async {
+        await tester.ensureVisible(find.byKey(ValueKey(key)));
+        await tester.pump();
+        await tester.tap(find.byKey(ValueKey(key)));
+      }
 
       // On set 3: Previous opens set 2, which is done, to correct.
-      await tester.tap(find.byKey(const ValueKey('trainPreviousSet')));
+      await tapStep('trainPreviousSet');
       await tester.pump();
       expect(find.text('Save set 2'), findsOneWidget);
       // On from set 4 goes to the next exercise.
-      await tester.tap(find.byKey(const ValueKey('trainNextSet')));
+      await tapStep('trainNextSet');
       await tester.pump();
-      await tester.tap(find.byKey(const ValueKey('trainNextSet')));
+      await tapStep('trainNextSet');
       await tester.pump();
       expect(find.text('Complete set 4'), findsOneWidget);
-      await tester.tap(find.byKey(const ValueKey('trainNextSet')));
+      await tapStep('trainNextSet');
       await tester.pump();
       expect(find.text('Up next · Incline smith press'), findsNothing);
       expect(find.text('Complete set 1'), findsOneWidget);
       // And back again lands on the last set of the exercise before.
-      await tester.tap(find.byKey(const ValueKey('trainPreviousSet')));
+      await tapStep('trainPreviousSet');
       await tester.pump();
       expect(find.text('Complete set 4'), findsOneWidget);
       expect(find.text('Up next · Incline smith press'), findsOneWidget);

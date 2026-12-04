@@ -27,6 +27,7 @@ import 'session_kinds_providers.dart';
 import 'session_range.dart';
 import 'session_summary_screen.dart';
 import 'train_format.dart';
+import 'weight_units.dart';
 
 /// The sessions between two days, both included, newest first, with any
 /// session under way first. Null days mean no limit (FR-TRN-25).
@@ -328,8 +329,11 @@ class _SessionsScreenState extends ConsumerState<SessionsScreen> {
                   Expanded(
                     child: StatLine(
                       label: l10n.trainVolume,
-                      value: TrainFormat.volume(volume),
-                      unit: l10n.trainKg,
+                      value: WeightFormat.volume(
+                        volume,
+                        ref.watch(gymWeightUnitProvider),
+                      ),
+                      unit: ref.watch(gymWeightUnitProvider).symbol(l10n),
                     ),
                   ),
                 Expanded(
@@ -383,12 +387,14 @@ class _SessionsScreenState extends ConsumerState<SessionsScreen> {
                                     .where((s) => s.status?.value != 'ACTIVE')
                                     .length,
                               ),
-                              TrainFormat.volume(
+                              WeightFormat.volume(
                                 inWeek.fold<num>(
                                   0,
                                   (sum, s) => sum + (s.volume ?? 0),
                                 ),
+                                ref.watch(gymWeightUnitProvider),
                               ),
+                              ref.watch(gymWeightUnitProvider).symbol(l10n),
                             )
                           : l10n.trainWeekTotalsTime(
                               l10n.trainSessionsCount(
@@ -443,7 +449,7 @@ int _minutes(WorkoutItem s) {
 /// One session in the list (DESIGN.md §6 `SessionRow`): the day, the name and
 /// week, the time, length and burn, and the volume against last time. A
 /// session that records no weight shows its minutes there instead.
-class SessionRow extends StatelessWidget {
+class SessionRow extends ConsumerWidget {
   const SessionRow({
     super.key,
     required this.session,
@@ -456,8 +462,10 @@ class SessionRow extends StatelessWidget {
   final bool weights;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
+    // Volumes show in the gym-weights default (FR-TRN-49).
+    final unit = ref.watch(gymWeightUnitProvider);
     final s = session;
     final active = s.status?.value == 'ACTIVE';
     final day = parseIsoDate(s.occurredOn!);
@@ -477,7 +485,7 @@ class SessionRow extends StatelessWidget {
         : (s.volume! - previous) / previous * 100;
     // The figure on the right: the volume, or the minutes.
     final figure = weights
-        ? '${TrainFormat.volume(s.volume)} ${l10n.trainKg}'
+        ? '${WeightFormat.volume(s.volume, unit)} ${unit.symbol(l10n)}'
         : active
         ? ''
         : l10n.trainMinutes(_minutes(s));
@@ -495,8 +503,9 @@ class SessionRow extends StatelessWidget {
           ? l10n.trainSessionRowSemantics(
               title,
               DateFormat('EEEE d MMMM').format(day),
-              TrainFormat.volume(s.volume),
+              WeightFormat.volume(s.volume, unit),
               changeText ?? '',
+              unit.symbol(l10n),
             )
           : l10n.trainSessionRowTimedSemantics(
               title,

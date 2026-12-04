@@ -12,6 +12,7 @@ import '../../ui/gradient_button.dart';
 import '../../ui/gradient_text.dart';
 import '../../ui/screen_background.dart';
 import '../../ui/section_label.dart';
+import '../../ui/segmented.dart';
 import '../../ui/session_icons.dart';
 import 'exercise_library_screen.dart';
 import 'library_providers.dart';
@@ -19,7 +20,9 @@ import 'session_kinds_providers.dart';
 import 'session_type_picker.dart';
 import 'stepper_field.dart';
 import 'train_format.dart';
+import 'unit_sheet.dart';
 import 'weight_rules.dart';
+import 'weight_units.dart';
 
 final _exerciseProvider = FutureProvider.autoDispose
     .family<ExerciseItem, String>(
@@ -121,12 +124,42 @@ class _FormState extends ConsumerState<_Form> {
   late WeightRule _rule = WeightRule.parse(_source?.weightRule?.value);
   late num _base = _source?.baseLoad ?? 0;
   late num _step = _source?.weightStep ?? 2.5;
+
+  /// The exercise's own unit, or null for the gym default (FR-TRN-49). The
+  /// base and step are in the unit in use.
+  late WeightUnit? _own = WeightUnit.from(_source?.ownWeightUnit);
+  late final WeightUnit? _shownIn = WeightUnit.from(_source?.weightUnit);
   late int? _rest = _source?.defaultRestSeconds;
   late final Map<String, String> _muscles = {
     for (final m in _source?.muscles ?? const <ExerciseMuscleItem>[])
       m.muscleId!: m.role!.value,
   };
   num _sample = 60;
+
+  /// The unit the weights on this screen are in: its own, else the default.
+  WeightUnit get _unit => _own ?? _shownIn ?? ref.read(gymWeightUnitProvider);
+
+  /// Picks the exercise's unit, and moves the base, step and sample into it:
+  /// steps go to the usual one there, so 2.5 kg becomes 5 lb.
+  void _unitChanged(WeightUnit? own) {
+    final WeightUnit from = _unit;
+    _own = own;
+    final WeightUnit to = own ?? ref.read(gymWeightUnitProvider);
+    if (to == from) return;
+    num half(num n) => (to.fromUnit(n, from) * 2).round() / 2;
+    _base = half(_base);
+    _sample = half(_sample);
+    _step = _usualStep(to.fromUnit(_step, from), to);
+  }
+
+  static num _usualStep(num step, WeightUnit unit) {
+    final usual = unit == WeightUnit.lb
+        ? const [1, 2.5, 5, 10, 20, 25, 45]
+        : const [0.5, 1, 1.25, 2, 2.5, 5, 10, 20];
+    return usual.reduce(
+      (best, n) => (n - step).abs() < (best - step).abs() ? n : best,
+    );
+  }
 
   /// A new exercise's session type (FR-TRN-39); its sets start out
   /// recording what the type says. Null for what Train always was.
@@ -202,6 +235,10 @@ class _FormState extends ConsumerState<_Form> {
       'weightRule': _rule.value,
       if (_rule == WeightRule.basePlus) 'baseLoad': _base,
       'weightStep': _step,
+      // Only a change: a new exercise follows the default unless given one.
+      if (_own != WeightUnit.from(_source?.ownWeightUnit) ||
+          (existing == null && _own != null))
+        'weightUnit': _own?.json ?? 'DEFAULT',
       'defaultRestSeconds': ?_rest,
       'notes': _notes.text.trim(),
       'muscles': [
@@ -235,6 +272,20 @@ class _FormState extends ConsumerState<_Form> {
         }
       }
       ref.invalidate(exercisesProvider);
+      // A new unit asks whether the sets logged so far were in it too.
+      final was = _shownIn;
+      final now = WeightUnit.from(saved?.weightUnit);
+      if (existing?.id case final id?
+          when was != null && now != null && was != now && mounted) {
+        await askAboutEarlierSets(
+          context,
+          ref,
+          exerciseId: id,
+          exerciseName: saved?.name ?? existing?.name ?? '',
+          from: was,
+          to: now,
+        );
+      }
       router.pop(saved);
     } on Object catch (error) {
       messenger.showSnackBar(
@@ -267,7 +318,13 @@ class _FormState extends ConsumerState<_Form> {
       fontSize: 12,
       color: TokenColors.textMuted,
     );
-    final counted = _rule.counted(_sample, bodyweight: 100, base: _base);
+    final unit = _unit;
+    final symbol = unit.symbol(l10n);
+    final counted = _rule.counted(
+      _sample,
+      bodyweight: (unit.fromKg(100) * 2).round() / 2,
+      base: _base,
+    );
     return Column(
       children: [
         Expanded(
@@ -323,6 +380,27 @@ class _FormState extends ConsumerState<_Form> {
                 }),
               ),
               const SizedBox(height: 16),
+              SectionLabel(l10n.trainExerciseUnit),
+              const SizedBox(height: 6),
+              Segmented<WeightUnit?>(
+                key: const ValueKey('exerciseUnit'),
+                semanticLabel: l10n.trainExerciseUnit,
+                segments: [
+                  (
+                    null,
+                    l10n.trainUnitDefault(
+                      ref.watch(gymWeightUnitProvider).symbol(l10n),
+                    ),
+                  ),
+                  (WeightUnit.kg, l10n.trainKg),
+                  (WeightUnit.lb, l10n.trainLb),
+                ],
+                selected: _own,
+                onSelected: (own) => setState(() => _unitChanged(own)),
+              ),
+              const SizedBox(height: 4),
+              Text(l10n.trainExerciseUnitHint, style: muted),
+              const SizedBox(height: 16),
               SectionLabel(l10n.trainHowCounted),
               const SizedBox(height: 6),
               RadioGroup<WeightRule>(
@@ -354,13 +432,15 @@ class _FormState extends ConsumerState<_Form> {
                 const SizedBox(height: 4),
                 StepperField(
                   value: TrainFormat.load(_base),
-                  unit: l10n.trainKg,
+                  unit: symbol,
                   semanticsLabel: l10n.trainBaseLoad,
                   decreaseLabel: l10n.trainDecreaseWeight(
                     TrainFormat.load(_step),
+                    symbol,
                   ),
                   increaseLabel: l10n.trainIncreaseWeight(
                     TrainFormat.load(_step),
+                    symbol,
                   ),
                   onStep: (d) => setState(
                     () => _base = (_base + d * _step).clamp(0, 9999),
@@ -379,7 +459,7 @@ class _FormState extends ConsumerState<_Form> {
                         const SizedBox(height: 4),
                         StepperField(
                           value: TrainFormat.load(_step),
-                          unit: l10n.trainKg,
+                          unit: symbol,
                           semanticsLabel: l10n.trainWeightStep,
                           decreaseLabel: l10n.trainSmallerStep,
                           increaseLabel: l10n.trainBiggerStep,
@@ -443,13 +523,15 @@ class _FormState extends ConsumerState<_Form> {
                           width: 170,
                           child: StepperField(
                             value: TrainFormat.load(_sample),
-                            unit: _rule.unit(l10n),
+                            unit: _rule.unit(l10n, symbol),
                             semanticsLabel: l10n.trainWeight,
                             decreaseLabel: l10n.trainDecreaseWeight(
                               TrainFormat.load(_step),
+                              symbol,
                             ),
                             increaseLabel: l10n.trainIncreaseWeight(
                               TrainFormat.load(_step),
+                              symbol,
                             ),
                             onStep: (d) => setState(
                               () => _sample = (_sample + d * _step).clamp(
@@ -466,7 +548,7 @@ class _FormState extends ConsumerState<_Form> {
                           children: [
                             Text(l10n.trainCountsLabel, style: muted),
                             GradientText(
-                              '${TrainFormat.load(counted)} ${l10n.trainKg}',
+                              '${TrainFormat.load(counted)} $symbol',
                               style: TokenText.displayM.copyWith(
                                 fontSize: 22,
                                 fontWeight: FontWeight.w700,

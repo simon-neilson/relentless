@@ -22,6 +22,7 @@ import 'profile_setup.dart';
 // The generated client has one enum per request and response; the form holds
 // the request's.
 typedef _Units = UpdateProfileRequestUnits;
+typedef _GymUnit = UpdateProfileRequestGymWeightUnit;
 typedef _Sex = UpdateProfileRequestSex;
 
 /// The Quick profile (FR-ACC-04): the name the coach uses, units, date of
@@ -94,6 +95,10 @@ class _ProfileFormState extends ConsumerState<_ProfileForm> {
   final _inches = TextEditingController();
 
   late _Units _units;
+
+  /// Gym weights in kg or lb (FR-TRN-49): an exercise can have its own.
+  late _GymUnit _gymUnit;
+  late final _GymUnit _savedGymUnit;
   DateTime? _dob;
   _Sex? _sex;
 
@@ -119,6 +124,10 @@ class _ProfileFormState extends ConsumerState<_ProfileForm> {
         ? _Units.imperial
         : _Units.metric;
     _imperialOffered = _units == _Units.imperial;
+    _gymUnit = _savedGymUnit =
+        profile.gymWeightUnit == ProfileResponseGymWeightUnit.lb
+        ? _GymUnit.lb
+        : _GymUnit.kg;
     _sex = switch (profile.sex) {
       ProfileResponseSex.female => _Sex.female,
       ProfileResponseSex.male => _Sex.male,
@@ -214,11 +223,15 @@ class _ProfileFormState extends ConsumerState<_ProfileForm> {
             body: UpdateProfileRequest(
               preferredName: name.isEmpty ? null : name,
               units: _units,
+              // Sent only when changed, so a new unit is a choice.
+              gymWeightUnit: _gymUnit == _savedGymUnit ? null : _gymUnit,
               dob: _dob == null ? null : _apiDate.format(_dob!),
               sex: _sex,
               heightCm: height,
             ),
           );
+      // Screens that show weights follow the new default.
+      ref.invalidate(profileProvider);
       if (widget.onboarding) {
         // The router moves on to connecting devices when this becomes true.
         await ref.read(setupStepProvider.notifier).start();
@@ -276,6 +289,25 @@ class _ProfileFormState extends ConsumerState<_ProfileForm> {
             onSelectionChanged: (selected) => _unitsChanged(selected.single),
           ),
         ],
+        gap,
+        SectionLabel(l10n.profileGymWeights),
+        labelGap,
+        SegmentedButton<_GymUnit>(
+          key: const ValueKey('gymWeightUnit'),
+          showSelectedIcon: false,
+          segments: [
+            ButtonSegment(value: _GymUnit.kg, label: Text(l10n.trainKg)),
+            ButtonSegment(value: _GymUnit.lb, label: Text(l10n.trainLb)),
+          ],
+          selected: {_gymUnit},
+          onSelectionChanged: (selected) =>
+              setState(() => _gymUnit = selected.single),
+        ),
+        const SizedBox(height: TokenSpace.s4),
+        Text(
+          l10n.profileGymWeightsHint,
+          style: TokenText.caption.copyWith(color: TokenColors.textMuted),
+        ),
         gap,
         TextField(
           controller: _dobText,

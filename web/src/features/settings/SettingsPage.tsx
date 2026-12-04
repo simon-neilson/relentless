@@ -121,6 +121,8 @@ function AboutYou() {
 interface ProfileDraft {
   preferredName: string;
   units: NonNullable<Profile['units']>;
+  /** The unit gym weights are typed in, unless an exercise has its own (FR-TRN-49). */
+  gymWeightUnit: 'KG' | 'LB';
   weekStart: NonNullable<Profile['weekStart']>;
   timezone: string;
   heightCm: string;
@@ -132,6 +134,7 @@ function draftOf(profile: Profile): ProfileDraft {
   return {
     preferredName: profile.preferredName ?? '',
     units: profile.units ?? 'METRIC',
+    gymWeightUnit: profile.gymWeightUnit ?? 'KG',
     weekStart: profile.weekStart ?? 'MONDAY',
     timezone: profile.timezone ?? 'UTC',
     heightCm: profile.heightCm == null ? '' : String(profile.heightCm),
@@ -146,6 +149,7 @@ export function profileChanges(before: ProfileDraft, after: ProfileDraft): Profi
   const name = after.preferredName.trim();
   if (name && name !== before.preferredName.trim()) changes.preferredName = name;
   if (after.units !== before.units) changes.units = after.units;
+  if (after.gymWeightUnit !== before.gymWeightUnit) changes.gymWeightUnit = after.gymWeightUnit;
   if (after.weekStart !== before.weekStart) changes.weekStart = after.weekStart;
   if (after.timezone !== before.timezone) changes.timezone = after.timezone;
   if (after.heightCm.trim() && after.heightCm !== before.heightCm) changes.heightCm = Number(after.heightCm);
@@ -196,6 +200,22 @@ function ProfileForm({ profile, save }: { profile: Profile; save: ReturnType<typ
           value={draft.units}
           onChange={(value) => set('units', value)}
         />
+      </div>
+      <div className={styles.field}>
+        <span className="label">Gym weights</span>
+        <Segmented
+          label="Gym weights"
+          size="small"
+          segments={[
+            { value: 'KG', label: 'kg' },
+            { value: 'LB', label: 'lb' },
+          ]}
+          value={draft.gymWeightUnit}
+          onChange={(value) => set('gymWeightUnit', value)}
+        />
+        <span className="caption muted">
+          What new sets are typed in. An exercise can have its own, for a machine stacked in pounds.
+        </span>
       </div>
       <label className={styles.field}>
         <span className="label">Week starts on</span>

@@ -23,6 +23,7 @@ import 'body_map.dart';
 import 'report_widgets.dart';
 import 'set_edit_sheet.dart';
 import 'train_format.dart';
+import 'weight_units.dart';
 
 final _muscleReportProvider = FutureProvider.autoDispose
     .family<MuscleReport, (String, int)>(
@@ -220,7 +221,9 @@ class _MuscleTabState extends ConsumerState<_MuscleTab> {
               : (rows.first.averageWeeklyVolume ?? 0).toDouble();
           return ReportCard(
             label: l10n.trainWeeklyAverage,
-            note: l10n.trainWeeklyAverageNote,
+            note: l10n.trainWeeklyAverageNote(
+              ref.watch(gymWeightUnitProvider).symbol(l10n),
+            ),
             children: [
               if (rows.isEmpty) Text(l10n.trainNoHistory, style: reportMuted),
               for (final r in rows)
@@ -240,7 +243,11 @@ class _MuscleTabState extends ConsumerState<_MuscleTab> {
                           Text(
                             l10n.trainSetsAndVolume(
                               TrainFormat.load(r.averageWeeklySets),
-                              TrainFormat.volume(r.averageWeeklyVolume),
+                              WeightFormat.volume(
+                                r.averageWeeklyVolume,
+                                ref.watch(gymWeightUnitProvider),
+                              ),
+                              ref.watch(gymWeightUnitProvider).symbol(l10n),
                             ),
                             style: reportFigure,
                           ),
@@ -309,7 +316,7 @@ class _SessionTab extends ConsumerWidget {
 
 /// The block at a glance: its name, the week it's in, sessions done against
 /// the plan week by week, and its volume against the last block.
-class _BlockCard extends StatelessWidget {
+class _BlockCard extends ConsumerWidget {
   const _BlockCard({
     required this.report,
     required this.weeks,
@@ -321,8 +328,10 @@ class _BlockCard extends StatelessWidget {
   final int current;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
+    // Volumes show in the gym-weights default (FR-TRN-49).
+    final unit = ref.watch(gymWeightUnitProvider);
     final r = report;
     final done = r.sessionsDone ?? 0;
     final planned = r.sessionsPlanned ?? 0;
@@ -424,8 +433,8 @@ class _BlockCard extends StatelessWidget {
               Expanded(
                 child: StatLine(
                   label: l10n.trainBlockVolumeLabel,
-                  value: TrainFormat.volume(r.blockVolume),
-                  unit: l10n.trainKg,
+                  value: WeightFormat.volume(r.blockVolume, unit),
+                  unit: unit.symbol(l10n),
                 ),
               ),
               Expanded(
@@ -433,8 +442,8 @@ class _BlockCard extends StatelessWidget {
                   label: l10n.trainPerSession,
                   value: done == 0
                       ? '–'
-                      : TrainFormat.volume((r.blockVolume ?? 0) / done),
-                  unit: l10n.trainKg,
+                      : WeightFormat.volume((r.blockVolume ?? 0) / done, unit),
+                  unit: unit.symbol(l10n),
                 ),
               ),
             ],
@@ -453,7 +462,8 @@ class _BlockCard extends StatelessWidget {
                 l10n.trainBlockSoFar(
                   ((r.blockVolume ?? 0) * 100 / previous).round(),
                   r.previousBlockName ?? '',
-                  TrainFormat.volume(previous),
+                  WeightFormat.volume(previous, unit),
+                  unit.symbol(l10n),
                 ),
                 style: reportMuted,
               ),
@@ -467,7 +477,7 @@ class _BlockCard extends StatelessWidget {
 /// Each session type down, the block's weeks across: a bar for each week's
 /// volume against the session's best week, the volume and its change on the
 /// same session the week before.
-class _SessionWeeksCard extends StatelessWidget {
+class _SessionWeeksCard extends ConsumerWidget {
   const _SessionWeeksCard({
     required this.sessions,
     required this.weeks,
@@ -482,8 +492,10 @@ class _SessionWeeksCard extends StatelessWidget {
   static const _minColumn = 60.0;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
+    // Volumes show in the gym-weights default (FR-TRN-49).
+    final unit = ref.watch(gymWeightUnitProvider);
     final router = GoRouter.maybeOf(context);
     // Only sessions done at least once.
     final shown = sessions
@@ -501,7 +513,7 @@ class _SessionWeeksCard extends StatelessWidget {
 
     return ReportCard(
       label: l10n.trainSessionsByWeek,
-      note: l10n.trainSessionsByWeekNote,
+      note: l10n.trainSessionsByWeekNote(unit.symbol(l10n)),
       children: [
         if (shown.isEmpty) Text(l10n.trainNoHistory, style: reportMuted),
         if (shown.isNotEmpty)
@@ -562,7 +574,7 @@ class _SessionWeeksCard extends StatelessWidget {
                   (t, s) => t + (at(s, w)?.volume ?? 0),
                 );
                 return Text(
-                  w > current || sum == 0 ? '' : TrainFormat.volume(sum),
+                  w > current || sum == 0 ? '' : WeightFormat.volume(sum, unit),
                   textAlign: TextAlign.center,
                   style: reportFigure.copyWith(fontSize: 12),
                 );
@@ -650,7 +662,7 @@ enum _Pending { missed, toDo, later }
 /// One session in one week: a bar against the session's best week, then the
 /// volume and its change. An empty week before this one says "missed", this
 /// week "to do", and later weeks show only the bar's track.
-class _WeekCell extends StatelessWidget {
+class _WeekCell extends ConsumerWidget {
   const _WeekCell({
     required this.week,
     required this.top,
@@ -667,8 +679,10 @@ class _WeekCell extends StatelessWidget {
   static const _barMax = 30.0;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
+    // Volumes show in the gym-weights default (FR-TRN-49).
+    final unit = ref.watch(gymWeightUnitProvider);
     final volume = week?.volume;
     final change = week?.percentChange;
     final bar = volume == null || top == 0
@@ -681,7 +695,7 @@ class _WeekCell extends StatelessWidget {
           FittedBox(
             fit: BoxFit.scaleDown,
             child: Text(
-              TrainFormat.volume(volume),
+              WeightFormat.volume(volume, unit),
               style: reportFigure.copyWith(fontSize: 12),
             ),
           ),
@@ -721,8 +735,9 @@ class _WeekCell extends StatelessWidget {
           ? l10n.trainWeekNotDone(week?.week ?? 0)
           : l10n.trainWeekVolume(
               week?.week ?? 0,
-              TrainFormat.volume(volume),
+              WeightFormat.volume(volume, unit),
               change == null ? '' : TrainFormat.percent(change),
+              unit.symbol(l10n),
             ),
       excludeSemantics: true,
       child: SizedBox(
@@ -809,9 +824,19 @@ class _StallTile extends ConsumerWidget {
     final latest = s.latest;
     final target = s.target;
     final router = GoRouter.maybeOf(context);
+    // A set shows as typed, in its own unit (FR-TRN-49).
+    String typedSet(Map<String, Object?> set, int? reps) {
+      final typed = typedOf(set);
+      return l10n.trainStallTargetSet(
+        TrainFormat.load(typed.amount),
+        reps ?? 0,
+        typed.unit.symbol(l10n),
+      );
+    }
+
     Widget fact(
       String label,
-      num? load,
+      Map<String, Object?> set,
       int? reps,
       num? e1rm,
       String? on,
@@ -839,12 +864,13 @@ class _StallTile extends ConsumerWidget {
           children: [
             Text(label, style: reportMuted.copyWith(fontSize: 11)),
             const SizedBox(height: 2),
+            Text(typedSet(set, reps), style: reportFigure),
             Text(
-              l10n.trainStallTargetSet(TrainFormat.load(load), reps ?? 0),
-              style: reportFigure,
-            ),
-            Text(
-              l10n.trainStallSetDetail(TrainFormat.volume(e1rm), _date(on)),
+              l10n.trainStallSetDetail(
+                WeightFormat.volume(e1rm, typedOf(set).unit),
+                _date(on),
+                typedOf(set).unit.symbol(l10n),
+              ),
               style: reportMuted.copyWith(fontSize: 11),
             ),
           ],
@@ -886,7 +912,7 @@ class _StallTile extends ConsumerWidget {
                 if (best != null)
                   fact(
                     l10n.trainStallBest,
-                    best.loadEntered,
+                    best.toJson(),
                     best.reps,
                     best.e1rm,
                     best.occurredOn,
@@ -896,7 +922,7 @@ class _StallTile extends ConsumerWidget {
                 if (latest != null)
                   fact(
                     l10n.trainStallLatest,
-                    latest.loadEntered,
+                    latest.toJson(),
                     latest.reps,
                     latest.e1rm,
                     latest.occurredOn,
@@ -923,10 +949,7 @@ class _StallTile extends ConsumerWidget {
                       style: reportMuted,
                       children: [
                         TextSpan(
-                          text: l10n.trainStallTargetSet(
-                            TrainFormat.load(target.loadEntered),
-                            target.reps ?? 0,
-                          ),
+                          text: typedSet(target.toJson(), target.reps),
                           style: reportFigure.copyWith(
                             color: TokenColors.textTarget,
                           ),
@@ -955,18 +978,10 @@ class _StallTile extends ConsumerWidget {
                       l10n.trainStallQuestion(
                         s.name ?? '',
                         s.weeks ?? 0,
-                        best == null
-                            ? '–'
-                            : l10n.trainStallTargetSet(
-                                TrainFormat.load(best.loadEntered),
-                                best.reps ?? 0,
-                              ),
+                        best == null ? '–' : typedSet(best.toJson(), best.reps),
                         latest == null
                             ? '–'
-                            : l10n.trainStallTargetSet(
-                                TrainFormat.load(latest.loadEntered),
-                                latest.reps ?? 0,
-                              ),
+                            : typedSet(latest.toJson(), latest.reps),
                       ),
                     ),
                   ),

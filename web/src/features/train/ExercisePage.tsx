@@ -26,6 +26,8 @@ import {
 import { useSetEditor, type SetContext } from './SetEditor';
 import editorStyles from './SetEditor.module.css';
 import styles from './Train.module.css';
+import { loadIn, symbol, unitOf, volumeIn, type WeightUnit } from './units';
+import { WeightUnitChoice } from './WeightUnitChoice';
 import { WorkoutDetails } from './WorkoutDetails';
 
 type Period = '3m' | '1y' | 'all';
@@ -68,6 +70,9 @@ export default function ExercisePage() {
   const name = item?.name ?? report.data?.name ?? 'Exercise';
   const records = report.data?.quantities ?? item?.records;
   const weights = isWeightAndReps(records);
+  // Its records, chart and volumes show in its own unit (FR-TRN-49); sets as typed.
+  const unit = unitOf(report.data?.weightUnit ?? item?.weightUnit);
+  const kg = symbol(unit);
 
   const openSession = (workoutId: string, label: string) =>
     panel.showDetails({ key: `workout:${workoutId}`, label, content: <WorkoutDetails id={workoutId} /> });
@@ -75,6 +80,7 @@ export default function ExercisePage() {
     exerciseName: name,
     records,
     unit: item?.unit,
+    weightUnit: unit,
     where: session
       ? [longDay(session.occurredOn), session.sessionName].filter(Boolean).join(' · ')
       : undefined,
@@ -99,6 +105,8 @@ export default function ExercisePage() {
         setNo: s.setNo,
         kind: s.kind,
         loadEntered: s.loadEntered,
+        enteredAmount: s.enteredAmount,
+        enteredUnit: s.enteredUnit,
         reps: s.reps,
         durationSeconds: s.durationSeconds,
         distanceMeters: s.distanceMeters,
@@ -122,9 +130,20 @@ export default function ExercisePage() {
       }
       actions={
         item && (
-          <Button variant="ghost" onClick={() => setPicking(true)}>
-            Merge with another…
-          </Button>
+          <>
+            {weights && report.data && (
+              <WeightUnitChoice
+                exerciseId={id}
+                exerciseName={name}
+                unit={unit}
+                own={report.data.ownWeightUnit ?? null}
+                setsIn={{ KG: report.data.setsInKg ?? 0, LB: report.data.setsInLb ?? 0 }}
+              />
+            )}
+            <Button variant="ghost" onClick={() => setPicking(true)}>
+              Merge with another…
+            </Button>
+          </>
         )
       }
     >
@@ -139,7 +158,7 @@ export default function ExercisePage() {
               <dl className={styles.figures}>
                 <Record
                   label="Heaviest"
-                  value={`${load(report.data.records.heaviestLoad)} kg`}
+                  value={`${load(loadIn(report.data.records.heaviestLoad, unit))} ${kg}`}
                   on={report.data.records.heaviestSet?.occurredOn}
                   onOpen={() =>
                     openSet(
@@ -150,7 +169,7 @@ export default function ExercisePage() {
                 />
                 <Record
                   label="Best e1RM"
-                  value={`${load(Math.round(report.data.records.bestE1rm ?? 0))} kg`}
+                  value={`${load(Math.round(volumeIn(report.data.records.bestE1rm ?? 0, unit) ?? 0))} ${kg}`}
                   on={report.data.records.bestE1rmSet?.occurredOn}
                   onOpen={() =>
                     openSet(
@@ -161,7 +180,7 @@ export default function ExercisePage() {
                 />
                 <Record
                   label="Best session"
-                  value={`${volume(report.data.records.bestVolume)} kg`}
+                  value={`${volume(volumeIn(report.data.records.bestVolume, unit))} ${kg}`}
                   on={report.data.records.bestVolumeOn}
                   onOpen={() => {
                     const workoutId = report.data.records?.bestVolumeWorkoutId;
@@ -179,7 +198,7 @@ export default function ExercisePage() {
           {weights && (
             <GlassCard>
               <div className={styles.cardHead}>
-                <h2 className="label">Over time</h2>
+                <h2 className="label">Over time · {kg}</h2>
                 <Segmented
                   label="Period"
                   size="small"
@@ -189,7 +208,10 @@ export default function ExercisePage() {
                 />
               </div>
               <TopLoadChart
-                points={history.map((h) => ({ day: h.occurredOn ?? '', value: h.topLoad ?? 0 }))}
+                points={history.map((h) => ({
+                  day: h.occurredOn ?? '',
+                  value: loadIn(h.topLoad, unit) ?? 0,
+                }))}
               />
               {history.filter((h) => (h.topLoad ?? 0) > 0).length < 2 && (
                 <p className="caption muted">Two sessions make a line.</p>
@@ -208,7 +230,7 @@ export default function ExercisePage() {
                     disabled={!m.setId}
                     onClick={() => openSet(m.setId, m.workoutId)}
                   >
-                    {set(m.load, m.reps)} · {shortDay(m.occurredOn)}
+                    {set(loadIn(m.load, unit), m.reps)} · {shortDay(m.occurredOn)}
                   </button>
                 ))}
               </div>
@@ -224,6 +246,7 @@ export default function ExercisePage() {
             ) : (
               <SessionsTable
                 exercise={item}
+                weightUnit={unit}
                 name={name}
                 records={records}
                 history={history}
@@ -291,6 +314,7 @@ function Record({
 
 function SessionsTable({
   exercise,
+  weightUnit,
   name,
   records,
   history,
@@ -299,6 +323,7 @@ function SessionsTable({
   onSet,
 }: {
   exercise?: Exercise;
+  weightUnit: WeightUnit;
   name: string;
   records: readonly string[] | null | undefined;
   history: ExerciseSession[];
@@ -325,7 +350,7 @@ function SessionsTable({
           <th scope="col">Sets</th>
           {weights && (
             <th scope="col" className={styles.num}>
-              Volume
+              Volume, {symbol(weightUnit)}
             </th>
           )}
         </tr>
@@ -342,7 +367,11 @@ function SessionsTable({
             <td>
               <div className={styles.setButtons}>
                 {(h.sets ?? []).map((s) => {
-                  const figures = withEffort(setFigures(records, s, exercise?.unit), s.rpe, scale);
+                  const figures = withEffort(
+                    setFigures(records, s, exercise?.unit, weightUnit),
+                    s.rpe,
+                    scale,
+                  );
                   return (
                     <button
                       key={s.id}
@@ -365,7 +394,7 @@ function SessionsTable({
             </td>
             {weights && (
               <td className={styles.num}>
-                {volume(h.volume)}
+                {volume(volumeIn(h.volume, weightUnit))}
                 {change != null && <span className="caption muted"> {arrowPercent(change)}</span>}
               </td>
             )}
