@@ -164,12 +164,12 @@ export function sessionFromForm(
 function LogSessionForm({ categoryName, types }: { categoryName: string; types: SessionType[] }) {
   const client = useQueryClient();
   const panel = usePanel();
+  // Started half an hour ago, on that moment's own day: just after midnight, that's yesterday.
   const [now] = useState(() => new Date());
+  const [startAt] = useState(() => new Date(now.getTime() - 30 * 60_000));
   const [typeId, setTypeId] = useState(types[0]?.id ?? '');
-  // Half an hour ago, on the day that was: just after midnight that is yesterday, not a future time today.
-  const [started] = useState(() => new Date(now.getTime() - 30 * 60_000));
-  const [date, setDate] = useState(isoDate(started));
-  const [start, setStart] = useState(() => clockNow(started));
+  const [date, setDate] = useState(isoDate(startAt));
+  const [start, setStart] = useState(() => clockNow(startAt));
   const [minutes, setMinutes] = useState('30');
   const [notes, setNotes] = useState('');
   const [problem, setProblem] = useState<string | null>(null);

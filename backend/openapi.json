@@ -14194,6 +14194,481 @@
         },
         "type": "object"
       },
+      "PersonBestSet": {
+        "properties": {
+          "day": {
+            "format": "date",
+            "type": "string"
+          },
+          "e1rm": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "loadCounted": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "loadEntered": {
+            "type": "number"
+          },
+          "reps": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "sessionId": {
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "PersonBlock": {
+        "properties": {
+          "blockId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "sessionsDone": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "sessionsPlanned": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "week": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "weeks": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "PersonBody": {
+        "properties": {
+          "days": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "measurements": {
+            "items": {
+              "$ref": "#/components/schemas/PersonTrend"
+            },
+            "type": "array"
+          },
+          "weight": {
+            "$ref": "#/components/schemas/PersonTrend",
+            "type": "null"
+          }
+        },
+        "type": "object"
+      },
+      "PersonExercise": {
+        "properties": {
+          "bestSets": {
+            "items": {
+              "$ref": "#/components/schemas/PersonBestSet"
+            },
+            "type": "array"
+          },
+          "bodyweightLeftOut": {
+            "type": "boolean"
+          },
+          "exerciseId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "history": {
+            "items": {
+              "$ref": "#/components/schemas/PersonExerciseSession"
+            },
+            "type": "array"
+          },
+          "measures": {
+            "items": {
+              "enum": [
+                "WEIGHT",
+                "REPS",
+                "TIME",
+                "DISTANCE",
+                "COUNT",
+                "NUMBER",
+                "DONE"
+              ],
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "name": {
+            "type": "string"
+          },
+          "records": {
+            "$ref": "#/components/schemas/PersonExerciseRecords",
+            "type": "null"
+          },
+          "stallWeeks": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "weightRule": {
+            "enum": [
+              "AS_SHOWN",
+              "DUMBBELL_PAIR",
+              "EACH_SIDE",
+              "BODYWEIGHT_MINUS",
+              "BODYWEIGHT_PLUS",
+              "BASE_PLUS"
+            ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "PersonExerciseItem": {
+        "properties": {
+          "bodyweightLeftOut": {
+            "type": "boolean"
+          },
+          "exerciseId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "firstDone": {
+            "format": "date",
+            "type": "string"
+          },
+          "heaviestLoad": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "lastBest": {
+            "$ref": "#/components/schemas/PersonBestSet",
+            "type": "null"
+          },
+          "lastDone": {
+            "format": "date",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "sessions": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "sets": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "PersonExerciseRecords": {
+        "properties": {
+          "bestE1rm": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "bestE1rmSet": {
+            "$ref": "#/components/schemas/PersonBestSet",
+            "type": "null"
+          },
+          "bestVolume": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "bestVolumeOn": {
+            "format": "date",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "bestVolumeSessionId": {
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "heaviestLoad": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "heaviestSet": {
+            "$ref": "#/components/schemas/PersonBestSet",
+            "type": "null"
+          },
+          "mostRepsAtLoad": {
+            "items": {
+              "$ref": "#/components/schemas/PersonRepsAtLoad"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "PersonExerciseSession": {
+        "properties": {
+          "bestE1rm": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "day": {
+            "format": "date",
+            "type": "string"
+          },
+          "sessionId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "sessionName": {
+            "type": "string"
+          },
+          "sets": {
+            "items": {
+              "$ref": "#/components/schemas/PersonSet"
+            },
+            "type": "array"
+          },
+          "topLoad": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "volume": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "weekNo": {
+            "format": "int32",
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "PersonExercises": {
+        "properties": {
+          "exercises": {
+            "items": {
+              "$ref": "#/components/schemas/PersonExerciseItem"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "PersonGoal": {
+        "properties": {
+          "cadence": {
+            "enum": [
+              "DAILY",
+              "WEEKLY",
+              "MONTHLY",
+              "BY_DATE",
+              "ONGOING"
+            ],
+            "type": "string"
+          },
+          "comparator": {
+            "enum": [
+              "AT_LEAST",
+              "AT_MOST",
+              "EQUAL",
+              "BETWEEN"
+            ],
+            "type": "string"
+          },
+          "due": {
+            "format": "date",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "expected": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "history": {
+            "items": {
+              "enum": [
+                "DONE",
+                "ON_TRACK",
+                "BEHIND",
+                "OFF_TRACK",
+                "TO_GO",
+                "TOO_EARLY",
+                "NO_DATA",
+                "PAUSED"
+              ],
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "metric": {
+            "type": "string"
+          },
+          "milestones": {
+            "$ref": "#/components/schemas/PersonMilestones",
+            "type": "null"
+          },
+          "name": {
+            "type": "string"
+          },
+          "neededPerWeek": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "periodFrom": {
+            "format": "date",
+            "type": "string"
+          },
+          "periodTo": {
+            "format": "date",
+            "type": "string"
+          },
+          "progress": {
+            "format": "double",
+            "type": "number"
+          },
+          "severity": {
+            "format": "double",
+            "type": "number"
+          },
+          "start": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "startedOn": {
+            "format": "date",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "enum": [
+              "DONE",
+              "ON_TRACK",
+              "BEHIND",
+              "OFF_TRACK",
+              "TO_GO",
+              "TOO_EARLY",
+              "NO_DATA",
+              "PAUSED"
+            ],
+            "type": "string"
+          },
+          "target": {
+            "type": "number"
+          },
+          "targetHigh": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "unit": {
+            "type": "string"
+          },
+          "value": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "PersonHeader": {
+        "properties": {
+          "body": {
+            "type": "boolean"
+          },
+          "name": {
+            "type": "string"
+          },
+          "shareId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "shares": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "since": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "PersonHeadline": {
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "previousValue": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "unit": {
+            "type": "string"
+          },
+          "value": {
+            "type": "number"
+          }
+        },
+        "type": "object"
+      },
       "PersonLastSession": {
         "properties": {
           "day": {
@@ -14207,6 +14682,686 @@
             "format": "date-time",
             "type": [
               "string",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "PersonMilestone": {
+        "properties": {
+          "due": {
+            "format": "date",
+            "type": "string"
+          },
+          "last": {
+            "type": "boolean"
+          },
+          "number": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "reachedOn": {
+            "format": "date",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "state": {
+            "enum": [
+              "REACHED",
+              "PASSED",
+              "NEXT",
+              "AHEAD"
+            ],
+            "type": "string"
+          },
+          "value": {
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "type": "object"
+      },
+      "PersonMilestones": {
+        "properties": {
+          "count": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PersonMilestone"
+            },
+            "type": "array"
+          },
+          "next": {
+            "format": "int32",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "nextProgress": {
+            "format": "double",
+            "type": "number"
+          },
+          "reached": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "toGo": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "PersonOverview": {
+        "properties": {
+          "block": {
+            "$ref": "#/components/schemas/PersonBlock",
+            "type": "null"
+          },
+          "goals": {
+            "items": {
+              "$ref": "#/components/schemas/PersonGoal"
+            },
+            "type": "array"
+          },
+          "person": {
+            "$ref": "#/components/schemas/PersonHeader"
+          },
+          "records": {
+            "items": {
+              "$ref": "#/components/schemas/PersonRecord"
+            },
+            "type": "array"
+          },
+          "thisWeek": {
+            "items": {
+              "$ref": "#/components/schemas/PersonSessionItem"
+            },
+            "type": "array"
+          },
+          "today": {
+            "format": "date",
+            "type": "string"
+          },
+          "weekStart": {
+            "format": "date",
+            "type": "string"
+          },
+          "weeklyTarget": {
+            "format": "int32",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "weeks": {
+            "items": {
+              "$ref": "#/components/schemas/PersonWeekCount"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "PersonPlan": {
+        "properties": {
+          "blockId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "blockVolume": {
+            "type": "number"
+          },
+          "bodyweightLeftOut": {
+            "type": "boolean"
+          },
+          "name": {
+            "type": "string"
+          },
+          "sessions": {
+            "items": {
+              "$ref": "#/components/schemas/PersonPlanSession"
+            },
+            "type": "array"
+          },
+          "sessionsDone": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "sessionsPlanned": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "weekTotals": {
+            "items": {
+              "$ref": "#/components/schemas/PersonPlanWeek"
+            },
+            "type": "array"
+          },
+          "weeks": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "PersonPlanCell": {
+        "properties": {
+          "day": {
+            "format": "date",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "percentChange": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "previousVolume": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "sessionId": {
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "enum": [
+              "DONE",
+              "LIVE",
+              "NOT_DONE"
+            ],
+            "type": "string"
+          },
+          "volume": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "week": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "PersonPlanExercise": {
+        "properties": {
+          "bodyweightLeftOut": {
+            "type": "boolean"
+          },
+          "cells": {
+            "items": {
+              "$ref": "#/components/schemas/PersonPlanExerciseCell"
+            },
+            "type": "array"
+          },
+          "exerciseId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "PersonPlanExerciseCell": {
+        "properties": {
+          "percentChange": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "previousVolume": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "sets": {
+            "items": {
+              "$ref": "#/components/schemas/PersonPlanSet"
+            },
+            "type": "array"
+          },
+          "volume": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "week": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "PersonPlanSession": {
+        "properties": {
+          "cells": {
+            "items": {
+              "$ref": "#/components/schemas/PersonPlanCell"
+            },
+            "type": "array"
+          },
+          "exercises": {
+            "items": {
+              "$ref": "#/components/schemas/PersonPlanExercise"
+            },
+            "type": "array"
+          },
+          "name": {
+            "type": "string"
+          },
+          "sessionTemplateId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "PersonPlanSet": {
+        "properties": {
+          "kind": {
+            "enum": [
+              "WARMUP",
+              "WORKING",
+              "DROP"
+            ],
+            "type": "string"
+          },
+          "loadEntered": {
+            "type": "number"
+          },
+          "reps": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "PersonPlanWeek": {
+        "properties": {
+          "percentChange": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "previousVolume": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "sessionsDone": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "sessionsPlanned": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "volume": {
+            "type": "number"
+          },
+          "week": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "PersonPoint": {
+        "properties": {
+          "date": {
+            "format": "date",
+            "type": "string"
+          },
+          "trend": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "value": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "PersonRecord": {
+        "properties": {
+          "achievedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "atLoad": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "exerciseId": {
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "exerciseName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "kind": {
+            "enum": [
+              "HEAVIEST_LOAD",
+              "BEST_E1RM",
+              "MOST_REPS_AT_LOAD",
+              "EXERCISE_VOLUME",
+              "SESSION_VOLUME"
+            ],
+            "type": "string"
+          },
+          "previousValue": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "sessionId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "value": {
+            "type": "number"
+          }
+        },
+        "type": "object"
+      },
+      "PersonRepsAtLoad": {
+        "properties": {
+          "day": {
+            "format": "date",
+            "type": "string"
+          },
+          "load": {
+            "type": "number"
+          },
+          "reps": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "sessionId": {
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "PersonSession": {
+        "properties": {
+          "exercises": {
+            "items": {
+              "$ref": "#/components/schemas/PersonSessionExercise"
+            },
+            "type": "array"
+          },
+          "headline": {
+            "$ref": "#/components/schemas/PersonHeadline",
+            "type": "null"
+          },
+          "percentChange": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "records": {
+            "items": {
+              "$ref": "#/components/schemas/PersonRecord"
+            },
+            "type": "array"
+          },
+          "session": {
+            "$ref": "#/components/schemas/PersonSessionItem"
+          }
+        },
+        "type": "object"
+      },
+      "PersonSessionExercise": {
+        "properties": {
+          "bodyweightLeftOut": {
+            "type": "boolean"
+          },
+          "exerciseId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "measures": {
+            "items": {
+              "enum": [
+                "WEIGHT",
+                "REPS",
+                "TIME",
+                "DISTANCE",
+                "COUNT",
+                "NUMBER",
+                "DONE"
+              ],
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "name": {
+            "type": "string"
+          },
+          "previousVolume": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "sets": {
+            "items": {
+              "$ref": "#/components/schemas/PersonSet"
+            },
+            "type": "array"
+          },
+          "unit": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "volume": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "weightRule": {
+            "enum": [
+              "AS_SHOWN",
+              "DUMBBELL_PAIR",
+              "EACH_SIDE",
+              "BODYWEIGHT_MINUS",
+              "BODYWEIGHT_PLUS",
+              "BASE_PLUS"
+            ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "PersonSessionItem": {
+        "properties": {
+          "bodyweightLeftOut": {
+            "type": "boolean"
+          },
+          "day": {
+            "format": "date",
+            "type": "string"
+          },
+          "endedAt": {
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "previousVolume": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "startedAt": {
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "type": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "volume": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "weekNo": {
+            "format": "int32",
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "PersonSessions": {
+        "properties": {
+          "from": {
+            "format": "date",
+            "type": "string"
+          },
+          "sessions": {
+            "items": {
+              "$ref": "#/components/schemas/PersonSessionItem"
+            },
+            "type": "array"
+          },
+          "to": {
+            "format": "date",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "PersonSet": {
+        "properties": {
+          "count": {
+            "format": "int32",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "distanceMeters": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "durationSeconds": {
+            "format": "int32",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "kind": {
+            "enum": [
+              "WARMUP",
+              "WORKING",
+              "DROP"
+            ],
+            "type": "string"
+          },
+          "loadCounted": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "loadEntered": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "reps": {
+            "format": "int32",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "setNo": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "value": {
+            "type": [
+              "number",
               "null"
             ]
           }
@@ -14270,6 +15425,56 @@
               "integer",
               "null"
             ]
+          }
+        },
+        "type": "object"
+      },
+      "PersonTrend": {
+        "properties": {
+          "change": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "key": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "latest": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "series": {
+            "items": {
+              "$ref": "#/components/schemas/PersonPoint"
+            },
+            "type": "array"
+          },
+          "unit": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "PersonWeekCount": {
+        "properties": {
+          "sessions": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "weekStart": {
+            "format": "date",
+            "type": "string"
           }
         },
         "type": "object"
@@ -17426,6 +18631,12 @@
         "properties": {
           "available": {
             "type": "boolean"
+          },
+          "categories": {
+            "items": {
+              "$ref": "#/components/schemas/SharingCategory"
+            },
+            "type": "array"
           },
           "maxManagers": {
             "format": "int32",
@@ -30784,6 +31995,279 @@
           }
         },
         "summary": "Stop following someone",
+        "tags": [
+          "People"
+        ]
+      }
+    },
+    "/api/v1/people/{shareId}/body": {
+      "get": {
+        "description": "Only when they share body measurements; 404 otherwise. days: 30, 90 (the default), 180 or 365.",
+        "operationId": "getPersonBody",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "shareId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "days",
+            "required": false,
+            "schema": {
+              "format": "int32",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PersonBody"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "A person's weight trend and tape measurements",
+        "tags": [
+          "People"
+        ]
+      }
+    },
+    "/api/v1/people/{shareId}/exercises": {
+      "get": {
+        "operationId": "getPersonExercises",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "shareId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PersonExercises"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "The exercises a person did in shared sessions",
+        "tags": [
+          "People"
+        ]
+      }
+    },
+    "/api/v1/people/{shareId}/exercises/{exerciseId}": {
+      "get": {
+        "operationId": "getPersonExercise",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "shareId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "exerciseId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PersonExercise"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "An exercise's records and history, from shared sessions",
+        "tags": [
+          "People"
+        ]
+      }
+    },
+    "/api/v1/people/{shareId}/overview": {
+      "get": {
+        "description": "Their shared goals, this week and the last 8, the latest records and the block's place. 404 unless they share with you now.",
+        "operationId": "getPersonOverview",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "shareId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PersonOverview"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "A person's Overview",
+        "tags": [
+          "People"
+        ]
+      }
+    },
+    "/api/v1/people/{shareId}/plan": {
+      "get": {
+        "description": "404 when no block of shared sessions is running.",
+        "operationId": "getPersonPlan",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "shareId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PersonPlan"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "The active block's grid, with its shared sessions",
+        "tags": [
+          "People"
+        ]
+      }
+    },
+    "/api/v1/people/{shareId}/sessions": {
+      "get": {
+        "description": "Finished sessions from one day to another, newest first: the last 12 weeks by default, at most 400 days.",
+        "operationId": "getPersonSessions",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "shareId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PersonSessions"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "A person's sessions in shared categories",
+        "tags": [
+          "People"
+        ]
+      }
+    },
+    "/api/v1/people/{shareId}/sessions/{sessionId}": {
+      "get": {
+        "operationId": "getPersonSession",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "shareId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "sessionId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PersonSession"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "A shared session's summary with every set",
         "tags": [
           "People"
         ]

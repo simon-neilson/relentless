@@ -4,7 +4,9 @@ import app.relentless.common.web.CurrentUser;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import java.time.LocalDate;
 import java.util.UUID;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -12,6 +14,7 @@ import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -21,9 +24,11 @@ import org.springframework.web.bind.annotation.RestController;
 class PeopleController {
 
     private final PeopleService people;
+    private final PersonService person;
 
-    PeopleController(PeopleService people) {
+    PeopleController(PeopleService people, PersonService person) {
         this.people = people;
+        this.person = person;
     }
 
     @GetMapping("/api/v1/me/manager")
@@ -83,6 +88,68 @@ class PeopleController {
                     + " stay. 409 until the Manager terms are accepted.")
     PeopleApi.PeopleCode newCode(CurrentUser user, @Valid @RequestBody PeopleApi.PeopleCodeRequest request) {
         return people.newCode(user.id(), request);
+    }
+
+    @GetMapping("/api/v1/people/{shareId}/overview")
+    @Operation(
+            operationId = "getPersonOverview",
+            summary = "A person's Overview",
+            description = "Their shared goals, this week and the last 8, the latest records and the block's place."
+                    + " 404 unless they share with you now.")
+    PersonApi.PersonOverview overview(CurrentUser user, @PathVariable UUID shareId) {
+        return person.overview(user.id(), shareId);
+    }
+
+    @GetMapping("/api/v1/people/{shareId}/sessions")
+    @Operation(
+            operationId = "getPersonSessions",
+            summary = "A person's sessions in shared categories",
+            description = "Finished sessions from one day to another, newest first: the last 12 weeks by default,"
+                    + " at most 400 days.")
+    PersonApi.PersonSessions sessions(
+            CurrentUser user,
+            @PathVariable UUID shareId,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
+        return person.sessions(user.id(), shareId, from, to);
+    }
+
+    @GetMapping("/api/v1/people/{shareId}/sessions/{sessionId}")
+    @Operation(operationId = "getPersonSession", summary = "A shared session's summary with every set")
+    PersonApi.PersonSession session(CurrentUser user, @PathVariable UUID shareId, @PathVariable UUID sessionId) {
+        return person.session(user.id(), shareId, sessionId);
+    }
+
+    @GetMapping("/api/v1/people/{shareId}/exercises")
+    @Operation(operationId = "getPersonExercises", summary = "The exercises a person did in shared sessions")
+    PersonApi.PersonExercises exercises(CurrentUser user, @PathVariable UUID shareId) {
+        return person.exercises(user.id(), shareId);
+    }
+
+    @GetMapping("/api/v1/people/{shareId}/exercises/{exerciseId}")
+    @Operation(operationId = "getPersonExercise", summary = "An exercise's records and history, from shared sessions")
+    PersonApi.PersonExercise exercise(CurrentUser user, @PathVariable UUID shareId, @PathVariable UUID exerciseId) {
+        return person.exercise(user.id(), shareId, exerciseId);
+    }
+
+    @GetMapping("/api/v1/people/{shareId}/plan")
+    @Operation(
+            operationId = "getPersonPlan",
+            summary = "The active block's grid, with its shared sessions",
+            description = "404 when no block of shared sessions is running.")
+    PersonApi.PersonPlan plan(CurrentUser user, @PathVariable UUID shareId) {
+        return person.plan(user.id(), shareId);
+    }
+
+    @GetMapping("/api/v1/people/{shareId}/body")
+    @Operation(
+            operationId = "getPersonBody",
+            summary = "A person's weight trend and tape measurements",
+            description = "Only when they share body measurements; 404 otherwise. days: 30, 90 (the default), 180"
+                    + " or 365.")
+    PersonApi.PersonBody body(
+            CurrentUser user, @PathVariable UUID shareId, @RequestParam(required = false) Integer days) {
+        return person.body(user.id(), shareId, days);
     }
 
     @DeleteMapping("/api/v1/people/{shareId}")

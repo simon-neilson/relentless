@@ -38,10 +38,12 @@ public final class SharingApi {
     /**
      * The person's Sharing (FR-SHR-04).
      *
+     * @param categories the person's categories that can be shared, for changing what a manager sees
      * @param available false while sharing can't be offered to this account, with the reason
      */
     public record SharingResponse(
             List<SharingEntry> shares,
+            List<SharingCategory> categories,
             boolean available,
             @Schema(nullable = true) String unavailableReason,
             int maxManagers) {}
