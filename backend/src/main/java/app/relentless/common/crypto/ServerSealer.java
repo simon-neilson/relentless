@@ -31,6 +31,9 @@ public class ServerSealer {
     private static final int NONCE_BYTES = 12;
     private static final int TAG_BITS = 128;
 
+    /** Far more than any wrapped key: a KMS one is a few hundred bytes. */
+    private static final int MAX_WRAPPED_KEY = 4096;
+
     private final ObjectProvider<KeyWrapper> wrapper;
     private final SecureRandom random = new SecureRandom();
 
@@ -66,6 +69,10 @@ public class ServerSealer {
             cipher.updateAAD(context);
             byte[] ciphertext = cipher.doFinal(plaintext);
             byte[] wrapped = wrapper.getObject().wrap(key.getEncoded(), context);
+            if (wrapped.length > MAX_WRAPPED_KEY
+                    || ciphertext.length > Integer.MAX_VALUE - 5 - MAX_WRAPPED_KEY - NONCE_BYTES) {
+                throw new IllegalArgumentException("Too large to seal: " + purpose);
+            }
             return ByteBuffer.allocate(1 + 4 + wrapped.length + NONCE_BYTES + ciphertext.length)
                     .put(BYTES_VERSION)
                     .putInt(wrapped.length)
@@ -85,7 +92,7 @@ public class ServerSealer {
             throw new IllegalArgumentException("Not a sealed value");
         }
         int keyLength = buffer.getInt();
-        if (keyLength <= 0 || keyLength > buffer.remaining() - NONCE_BYTES) {
+        if (keyLength <= 0 || keyLength > MAX_WRAPPED_KEY || keyLength > buffer.remaining() - NONCE_BYTES) {
             throw new IllegalArgumentException("Not a sealed value");
         }
         byte[] context = context(userId, purpose);
