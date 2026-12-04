@@ -28,8 +28,8 @@ class CataloguesTest {
         assertThat(tasks.find("photo").orElseThrow().model()).isEqualTo("claude-sonnet-5-5");
         assertThat(tasks.find("backfill").orElseThrow().effort()).isEqualTo("medium");
         assertThat(tasks.find("import_map").orElseThrow().escalation()).isEqualTo("claude-opus-5-5");
-        // D66: the nutritionist moved to Haiku; the coaching tasks stayed on Opus.
-        assertThat(tasks.find("briefing").orElseThrow().model()).isEqualTo("claude-opus-5-5");
+        // D66: the nutritionist on Haiku, the briefing on Sonnet, Ask still on Opus.
+        assertThat(tasks.find("briefing").orElseThrow().model()).isEqualTo("claude-sonnet-5-5");
         assertThat(tasks.find("nutritionist").orElseThrow().model()).isEqualTo("claude-haiku-5-5");
         assertThat(tasks.find("nutritionist").orElseThrow().escalation()).isEqualTo("claude-sonnet-5-5");
         assertThat(tasks.find("ask").orElseThrow().model()).isEqualTo("claude-opus-5-5");
@@ -55,7 +55,7 @@ class CataloguesTest {
         // Sonnet to Sonnet is no escalation either.
         assertThat(tasks.find("assistant").orElseThrow().model()).isEqualTo("claude-sonnet-5-5");
         assertThat(tasks.find("assistant").orElseThrow().escalation()).isNull();
-        assertThat(tasks.find("briefing").orElseThrow().model()).isEqualTo("claude-opus-5-5");
+        assertThat(tasks.find("briefing").orElseThrow().model()).isEqualTo("claude-sonnet-5-5");
     }
 
     @Test
