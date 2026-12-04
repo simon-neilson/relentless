@@ -20,6 +20,15 @@ abstract final class AppRoutes {
   static const train = '/train';
   static const trends = '/trends';
   static const goals = '/goals';
+
+  /// People, a manager's section (FR-SHR-06): the list, a person's page, and
+  /// a session or exercise of theirs.
+  static const people = '/people';
+  static String person(String shareId) => '$people/$shareId';
+  static String personSession(String shareId, String sessionId) =>
+      '$people/$shareId/sessions/$sessionId';
+  static String personExercise(String shareId, String exerciseId) =>
+      '$people/$shareId/exercises/$exerciseId';
   static const coach = '/coach';
 
   /// The Coach tab's screens (SPEC §4.9): a question, a review, an answer,

@@ -52,6 +52,8 @@ import '../features/settings/sources/connected_sources.dart';
 import '../features/settings/menu_settings_screen.dart';
 import '../features/settings/settings_screen.dart';
 import '../features/sharing/add_code_screen.dart';
+import '../features/sharing/people_screen.dart';
+import '../features/sharing/person_screen.dart';
 import '../features/sharing/sharing_screen.dart';
 import '../features/shell/app_shell.dart';
 import '../features/setup/setup_coach_screen.dart';
@@ -180,9 +182,32 @@ final routerProvider = Provider<GoRouter>((ref) {
                       ),
                       AppTab.trends => const TrendsScreen(),
                       AppTab.goals => const TrendsScreen(asGoals: true),
+                      AppTab.people => const PeopleScreen(),
                       _ => PlaceholderTab(tab: tab),
                     },
                     routes: [
+                      if (tab == AppTab.people) ...[
+                        GoRoute(
+                          path: ':shareId',
+                          builder: (_, state) => PersonScreen(
+                            shareId: state.pathParameters['shareId']!,
+                          ),
+                        ),
+                        GoRoute(
+                          path: ':shareId/sessions/:sessionId',
+                          builder: (_, state) => PersonSessionScreen(
+                            shareId: state.pathParameters['shareId']!,
+                            sessionId: state.pathParameters['sessionId']!,
+                          ),
+                        ),
+                        GoRoute(
+                          path: ':shareId/exercises/:exerciseId',
+                          builder: (_, state) => PersonExerciseScreen(
+                            shareId: state.pathParameters['shareId']!,
+                            exerciseId: state.pathParameters['exerciseId']!,
+                          ),
+                        ),
+                      ],
                       if (tab == AppTab.trends)
                         GoRoute(
                           path: 'metric/:metric',
