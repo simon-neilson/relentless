@@ -167,6 +167,14 @@ abstract final class AppRoutes {
   static const profile = '/profile';
   static const dataPrivacy = '/profile/data-privacy';
 
+  /// Data & privacy → Sharing (FR-SHR-04), and Add a code, with a code to
+  /// look up straight away (FR-SHR-02).
+  static const sharing = '$dataPrivacy/sharing';
+  static String sharingAdd([String? code]) => Uri(
+    path: '$sharing/add',
+    queryParameters: code == null ? null : {'code': code},
+  ).toString();
+
   /// What the AI costs, by task, and the monthly budget (FR-AI-05, FR-SET-04).
   static const usage = '/profile/usage';
   static const settings = '/settings';

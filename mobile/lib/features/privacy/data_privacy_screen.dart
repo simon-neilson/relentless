@@ -14,6 +14,7 @@ import '../../api/api_problem.dart';
 import '../../api/api_providers.dart';
 import '../../api/generated/relentless_api.dart';
 import '../../l10n/app_localizations.dart';
+import '../../routing/app_routes.dart';
 import '../../theme/tokens.g.dart';
 import '../../ui/bottom_insets.dart';
 import '../../ui/error_message.dart';
@@ -34,6 +35,7 @@ import '../coach/coverage.dart';
 import '../consent/consents_complete.dart';
 import '../consent/legal_document.dart';
 import '../profile/profile_setup.dart';
+import '../sharing/sharing_data.dart';
 import '../log/day_data.dart';
 import '../log/undo.dart';
 import 'backfill_history.dart';
@@ -493,6 +495,28 @@ class _DataPrivacyScreenState extends ConsumerState<DataPrivacyScreen> {
               ],
               _ => [const Center(child: CircularProgressIndicator())],
             },
+            // Sharing with a manager (FR-SHR-04), while the server offers it.
+            // A demo account can't share (FR-SHR-12).
+            if (!ref.watch(demoAccountProvider))
+              if (ref.watch(sharingProvider).value case final sharing?) ...[
+                const SizedBox(height: TokenSpace.s24),
+                SectionLabel(l10n.sharingTitle),
+                gap,
+                GlassCard(
+                  padding: EdgeInsets.zero,
+                  child: ListTile(
+                    leading: const Icon(LucideIcons.users),
+                    title: Text(l10n.sharingTitle),
+                    subtitle: Text(
+                      (sharing.shares ?? const []).isEmpty
+                          ? l10n.sharingTileNoOne
+                          : l10n.sharingTileCount(sharing.shares!.length),
+                    ),
+                    trailing: const Icon(LucideIcons.chevronRight),
+                    onTap: () => context.push(AppRoutes.sharing),
+                  ),
+                ),
+              ],
             const SizedBox(height: TokenSpace.s24),
             SectionLabel(l10n.privacyYourDataHeading),
             gap,
