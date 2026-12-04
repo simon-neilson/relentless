@@ -50,6 +50,7 @@ import '../features/settings/calendar/calendar_feeds.dart';
 import '../features/settings/sources/app_usage_screens.dart';
 import '../features/settings/sources/connected_sources.dart';
 import '../features/settings/menu_settings_screen.dart';
+import '../features/settings/watch_settings_screen.dart';
 import '../features/settings/settings_screen.dart';
 import '../features/sharing/add_code_screen.dart';
 import '../features/sharing/people_screen.dart';
@@ -450,6 +451,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.settingsMenu,
         builder: (_, _) => const MenuSettingsScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.watchSettings,
+        builder: (_, _) => const WatchSettingsScreen(),
       ),
       GoRoute(
         path: AppRoutes.sources,

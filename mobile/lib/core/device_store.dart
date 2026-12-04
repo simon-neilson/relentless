@@ -45,6 +45,13 @@ abstract final class DeviceKeys {
   /// figures.
   static const watchAnswered = 'watch.answered';
 
+  /// Settings → Watch (FR-WATCH-11): about this phone and its watch, so
+  /// they're kept here.
+  static const watchBuzzOnWatch = 'watch.buzzOnWatch';
+  static const watchHeartRate = 'watch.heartRate';
+  static const watchAskEffort = 'watch.askEffort';
+  static const watchKeepScreenOn = 'watch.keepScreenOn';
+
   /// The next session as last seen, and a preview of it with its suggested
   /// weights, so a session can start with no connection (FR-TRN-15).
   static const trainingNext = 'training.next';
@@ -176,6 +183,10 @@ abstract final class DeviceKeys {
     trainingPlates,
     watchEnabled,
     watchAnswered,
+    watchBuzzOnWatch,
+    watchHeartRate,
+    watchAskEffort,
+    watchKeepScreenOn,
     trainingNext,
     trainingPreview,
     reminderSettings,

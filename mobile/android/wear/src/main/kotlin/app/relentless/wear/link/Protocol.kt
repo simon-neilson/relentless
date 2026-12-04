@@ -26,6 +26,9 @@ object Protocol {
     /** The path of the phone's answer to each operation. */
     const val ACK_PATH = "/relentless/ack"
 
+    /** The path of the watch app's own data item: its version, for the phone's Settings → Watch. */
+    const val WATCH_PATH = "/relentless/watch"
+
     val json = Json {
         ignoreUnknownKeys = true
         // Every field is sent, the version too, but a null is left out.

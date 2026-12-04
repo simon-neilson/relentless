@@ -1,7 +1,11 @@
 package app.relentless
 
 import android.content.Context
+import android.os.Build
 import android.util.Log
+import com.google.android.gms.tasks.Tasks
+import com.google.android.gms.wearable.CapabilityClient
+import com.google.android.gms.wearable.DataMapItem
 import com.google.android.gms.wearable.MessageClient
 import com.google.android.gms.wearable.MessageEvent
 import com.google.android.gms.wearable.PutDataMapRequest
@@ -38,10 +42,56 @@ class WatchLink(private val context: Context, messenger: BinaryMessenger) :
     }
 
     override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
-        if (call.method != "session") {
-            result.notImplemented()
-            return
+        when (call.method) {
+            "session" -> session(call, result)
+            "status" -> status(result)
+            else -> result.notImplemented()
         }
+    }
+
+    /**
+     * Settings → Watch (FR-WATCH-11): whether a watch is connected, whether the app is on it and in
+     * reach, and its version beside the phone's. Never the watch's name.
+     */
+    private fun status(result: MethodChannel.Result) {
+        val nodes = Wearable.getNodeClient(context).connectedNodes
+        val capability = Wearable.getCapabilityClient(context).getCapability(CAPABILITY, CapabilityClient.FILTER_ALL)
+        val items = Wearable.getDataClient(context).dataItems
+        Tasks.whenAllComplete(nodes, capability, items).addOnCompleteListener {
+            val connected = if (nodes.isSuccessful) nodes.result.map { it.id }.toSet() else emptySet()
+            val withApp = if (capability.isSuccessful) capability.result.nodes.map { it.id }.toSet() else emptySet()
+            var watchVersion: Long? = null
+            if (items.isSuccessful) {
+                items.result.forEach { item ->
+                    if (item.uri.path == WATCH_PATH) {
+                        val version = DataMapItem.fromDataItem(item).dataMap.getLong("version", 0)
+                        if (version > 0) watchVersion = maxOf(watchVersion ?: 0L, version)
+                    }
+                }
+                items.result.release()
+            }
+            val phoneVersion = runCatching {
+                val info = context.packageManager.getPackageInfo(context.packageName, 0)
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                    info.longVersionCode
+                } else {
+                    @Suppress("DEPRECATION")
+                    info.versionCode.toLong()
+                }
+            }.getOrNull()
+            result.success(
+                mapOf(
+                    "paired" to connected.isNotEmpty(),
+                    "installed" to withApp.isNotEmpty(),
+                    "reachable" to withApp.any { it in connected },
+                    "watchVersion" to watchVersion,
+                    "phoneVersion" to phoneVersion,
+                ),
+            )
+        }
+    }
+
+    private fun session(call: MethodCall, result: MethodChannel.Result) {
         val json = call.arguments as? String
         if (json == null) {
             result.error("bad-session", "The session must be JSON text.", null)
@@ -83,5 +133,9 @@ class WatchLink(private val context: Context, messenger: BinaryMessenger) :
         const val SESSION_PATH = "/relentless/session"
         const val OP_PATH = "/relentless/op"
         const val ACK_PATH = "/relentless/ack"
+        const val WATCH_PATH = "/relentless/watch"
+
+        /** What the watch app says it is (its res/values/wear.xml), so the phone can find it. */
+        const val CAPABILITY = "relentless_watch"
     }
 }

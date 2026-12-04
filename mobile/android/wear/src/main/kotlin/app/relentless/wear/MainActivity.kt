@@ -28,6 +28,7 @@ import app.relentless.wear.ui.EffortAsk
 import app.relentless.wear.ui.EffortScale
 import app.relentless.wear.ui.HeartShown
 import app.relentless.wear.ui.StartChoice
+import app.relentless.wear.ongoing.OngoingSession
 import app.relentless.wear.tile.SessionTile
 import app.relentless.wear.ui.WatchActions
 import app.relentless.wear.ui.WatchApp
@@ -64,6 +65,12 @@ class MainActivity : ComponentActivity(), WatchActions {
 
     /** The finished session's average heart rate, for its summary. */
     private val sessionHeart = mutableStateOf<Int?>(null)
+
+    /** Showing the session on the watch face needs leave to notify (FR-WATCH-10), asked once. */
+    private val notifications = registerForActivityResult(ActivityResultContracts.RequestPermission()) {
+        OngoingSession.refresh(applicationContext)
+        record(controller.state.value)
+    }
 
     private val permissions = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
         val session = askedPermission ?: return@registerForActivityResult
@@ -102,8 +109,13 @@ class MainActivity : ComponentActivity(), WatchActions {
         }
         // A session that burns energy is recorded as a workout while it runs (FR-WATCH-08).
         lifecycleScope.launch { controller.state.collect(::record) }
-        // The tile follows the session (FR-WATCH-10).
-        lifecycleScope.launch { controller.state.collect { SessionTile.refresh(applicationContext) } }
+        // The tile and the watch face follow the session (FR-WATCH-10).
+        lifecycleScope.launch {
+            controller.state.collect {
+                SessionTile.refresh(applicationContext)
+                OngoingSession.refresh(applicationContext)
+            }
+        }
         fromTile(intent)
         // While anything waits for the phone, look for it now and then and send it again.
         lifecycleScope.launch {
@@ -169,6 +181,17 @@ class MainActivity : ComponentActivity(), WatchActions {
         Manifest.permission.ACTIVITY_RECOGNITION,
     )
 
+    /** Asks once, ever, for leave to show the running session on the watch face; true while asking. */
+    private fun askNotifications(): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return false
+        if (checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) return false
+        val prefs = getSharedPreferences("app", MODE_PRIVATE)
+        if (prefs.getBoolean(ASKED_NOTIFICATIONS, false)) return false
+        prefs.edit().putBoolean(ASKED_NOTIFICATIONS, true).apply()
+        notifications.launch(Manifest.permission.POST_NOTIFICATIONS)
+        return true
+    }
+
     private fun granted() = heartPermissions().all { checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED }
 
     /**
@@ -183,6 +206,7 @@ class MainActivity : ComponentActivity(), WatchActions {
             if (Recorder.active) lifecycleScope.launch { Recorder.stop(applicationContext) }
             return
         }
+        if (askNotifications()) return
         if (Recorder.handles(session.id) || askKeepOther.value == session.id) return
         if (!session.burns || !state.settings.heartRate) {
             Recorder.skip(session.id)
@@ -334,6 +358,7 @@ class MainActivity : ComponentActivity(), WatchActions {
 
     private companion object {
         const val RESEND_MILLIS = 15_000L
+        const val ASKED_NOTIFICATIONS = "asked.notifications"
         const val MAX_REST = 900
     }
 }

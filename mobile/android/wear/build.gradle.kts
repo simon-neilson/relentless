@@ -89,6 +89,7 @@ dependencies {
     // The tile (FR-WATCH-10).
     implementation("androidx.wear.tiles:tiles:1.6.1")
     implementation("androidx.concurrent:concurrent-futures:1.2.0")
+    implementation("androidx.wear:wear-ongoing:1.1.0")
     implementation("androidx.wear.protolayout:protolayout:1.4.1")
     implementation("androidx.wear.protolayout:protolayout-expression:1.4.1")
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.13.0")

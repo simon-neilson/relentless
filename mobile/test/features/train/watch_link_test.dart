@@ -6,6 +6,7 @@ import 'package:relentless/features/train/effort.dart';
 import 'package:relentless/features/train/live_session.dart';
 import 'package:relentless/features/train/rest_buzz.dart';
 import 'package:relentless/features/train/watch_link.dart';
+import 'package:relentless/features/train/watch_settings.dart';
 
 import '../../helpers/app_harness.dart';
 import '../../helpers/fake_backend.dart';
@@ -322,5 +323,43 @@ void main() {
     expect(body['sessionTemplateId'], pushTemplateId);
     expect(body['weekNo'], 3);
     expect(phone.read(liveSessionProvider).workout, isNotNull);
+  });
+
+  test('Settings → Watch goes to the watch with the session', () {
+    final item = watchSessionItem(
+      session(),
+      effortScale: EffortScale.rpe,
+      buzz: const RestBuzzSettings(vibrate: false),
+      settings: const WatchSettings(heartRate: false, askEffort: true),
+    );
+    expect(item['settings'], {
+      'buzzOnWatch': true,
+      'heartRate': false,
+      'askEffort': true,
+      'keepScreenOn': false,
+      // The phone's buzz off still leaves the watch one to play.
+      'restPattern': RestBuzz.twin.timings,
+    });
+  });
+
+  test('once the watch is used for the session, it buzzes and the phone '
+      'stays quiet', () async {
+    const buzz = RestBuzzSettings(pattern: RestBuzz.long);
+    RestBuzz? phone({bool buzzOnWatch = true, bool linkOn = true}) =>
+        phoneRestBuzz(
+          buzz: buzz,
+          watch: WatchSettings(buzzOnWatch: buzzOnWatch),
+          linkOn: linkOn,
+          watchInUse: container.read(watchInUseProvider),
+          workoutId: workoutId,
+        );
+    // Logging on the phone only: the phone buzzes.
+    expect(phone(), RestBuzz.long);
+
+    await ops().apply(log('op-1'));
+    expect(container.read(watchInUseProvider), workoutId);
+    expect(phone(), isNull);
+    expect(phone(buzzOnWatch: false), RestBuzz.long);
+    expect(phone(linkOn: false), RestBuzz.long);
   });
 }

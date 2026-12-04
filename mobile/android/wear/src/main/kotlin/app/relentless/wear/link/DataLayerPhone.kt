@@ -2,6 +2,7 @@ package app.relentless.wear.link
 
 import android.content.Context
 import android.util.Log
+import androidx.core.content.pm.PackageInfoCompat
 import app.relentless.wear.session.PhoneSender
 import app.relentless.wear.session.WatchController
 import com.google.android.gms.wearable.DataClient
@@ -10,6 +11,7 @@ import com.google.android.gms.wearable.DataEventBuffer
 import com.google.android.gms.wearable.DataMapItem
 import com.google.android.gms.wearable.MessageClient
 import com.google.android.gms.wearable.MessageEvent
+import com.google.android.gms.wearable.PutDataMapRequest
 import com.google.android.gms.wearable.Wearable
 
 /**
@@ -36,6 +38,19 @@ class DataLayerPhone(
             items.release()
         }
         checkReach()
+        announce()
+    }
+
+    /** Tells the phone this watch app's version, for Settings → Watch (FR-WATCH-11). */
+    private fun announce() {
+        val version = runCatching {
+            PackageInfoCompat.getLongVersionCode(context.packageManager.getPackageInfo(context.packageName, 0))
+        }.getOrNull() ?: return
+        val request = PutDataMapRequest.create(Protocol.WATCH_PATH).apply {
+            dataMap.putInt("v", Protocol.VERSION)
+            dataMap.putLong("version", version)
+        }.asPutDataRequest()
+        data.putDataItem(request)
     }
 
     fun stop() {
