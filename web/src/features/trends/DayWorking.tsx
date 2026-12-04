@@ -7,6 +7,8 @@ import { usePanel } from '../../shell/panel';
 import { Button } from '../../ui/Button';
 import { GlassCard } from '../../ui/GlassCard';
 import { SOURCE_LABEL } from '../entries/entryClass';
+import { bodyUnit, bodyValue, readingIn, useBodyUnit } from '../settings/bodyUnits';
+import type { WeightUnit } from '../train/units';
 import { RESTING_BURN, workingFigure } from './catalog';
 import { useExplanation, useMeasurementTypes, useTrends } from './data';
 import {
@@ -203,7 +205,9 @@ function Readings({
   const types = useMeasurementTypes();
   const type = types.data?.types?.find((t) => t.key === typeKey);
   const pair = type?.valueKind === 'PAIR';
-  const unit = type?.unit ?? null;
+  // A weight is typed in the body-weight unit (FR-MEAS-02).
+  const body = useBodyUnit();
+  const unit = bodyUnit(type?.unit ?? null, body);
   const add = useAddReading(iso, typeKey);
   const [adding, setAdding] = useState(false);
   const change = useLastChange();
@@ -212,7 +216,14 @@ function Readings({
     (e) => e.kind === 'MEASUREMENT' && e.measurement?.typeKey === typeKey,
   );
   // The reading the day's figure came from: the first that matches it (SPEC §5.2).
-  const counted = readings.find((r) => !r.excluded && r.measurement?.value === dayValue)?.id;
+  // The day's figure is in the body-weight unit, so the reading is compared in it too.
+  const counted = readings.find(
+    (r) =>
+      !r.excluded &&
+      r.measurement?.value != null &&
+      dayValue != null &&
+      Math.abs(bodyValue(r.measurement.value, r.measurement.unit, body) - dayValue) < 1e-6,
+  )?.id;
 
   return (
     <div className={styles.readings}>
@@ -228,6 +239,7 @@ function Readings({
               pair={pair}
               counted={entry.id === counted && readings.length > 1}
               exclusion={overrides.data?.find((o) => o.targetEntryId === entry.id && o.mode === 'EXCLUDE')}
+              body={body}
               onChange={change.done}
             />
           ))}
@@ -242,7 +254,7 @@ function Readings({
           failed={add.isError}
           onCancel={() => setAdding(false)}
           onSubmit={(input) =>
-            add.mutate(input, {
+            add.mutate(unit === type?.unit ? input : { ...input, unit }, {
               onSuccess: (id) => {
                 setAdding(false);
                 change.done('Reading added.')(id);
@@ -266,6 +278,7 @@ function Reading({
   pair,
   counted,
   exclusion,
+  body,
   onChange,
 }: {
   entry: Entry;
@@ -273,6 +286,7 @@ function Reading({
   pair: boolean;
   counted: boolean;
   exclusion: OverrideView | undefined;
+  body: WeightUnit;
   onChange: (text: string) => (changesetId: string) => void;
 }) {
   const [mode, setMode] = useState<'view' | 'edit' | 'leaveOut'>('view');
@@ -282,7 +296,11 @@ function Reading({
   const bringBack = useRemoveCorrection();
   const m = entry.measurement!;
   const synced = isSynced(entry);
-  const value = pair ? `${m.value ?? '–'}/${m.value2 ?? '–'} ${m.unit}` : `${m.value ?? '–'} ${m.unit}`;
+  // A weight as typed, or in the body-weight unit (FR-MEAS-02).
+  const reading = readingIn(m, body);
+  const value = pair
+    ? `${m.value ?? '–'}/${m.value2 ?? '–'} ${m.unit}`
+    : `${reading.value ?? '–'} ${reading.unit ?? ''}`.trim();
   const about = [formatTime(entry.time), SOURCE_LABEL[entry.source ?? ''] ?? null]
     .filter(Boolean)
     .join(' · ');
@@ -293,9 +311,9 @@ function Reading({
         <ReadingForm
           title="Change this reading"
           pair={pair}
-          unit={m.unit ?? null}
+          unit={reading.unit}
           initial={{
-            value: m.value ?? 0,
+            value: (pair ? m.value : reading.value) ?? 0,
             value2: m.value2,
             time: entry.time?.slice(0, 5) ?? null,
             note: m.note,
@@ -305,7 +323,7 @@ function Reading({
           onCancel={() => setMode('view')}
           onSubmit={(input) =>
             update.mutate(
-              { id: entry.id!, input },
+              { id: entry.id!, input: reading.unit === m.unit ? input : { ...input, unit: reading.unit } },
               {
                 onSuccess: (id) => {
                   setMode('view');

@@ -6,6 +6,7 @@ import { GlassCard } from '../../ui/GlassCard';
 import { Segmented } from '../../ui/Segmented';
 import { EntryBadge } from '../entries/EntryBadge';
 import { EntryDetails } from '../entries/EntryDetails';
+import { useBodyUnit } from '../settings/bodyUnits';
 import {
   classOf,
   entryAmount,
@@ -32,6 +33,7 @@ export function Timeline({
   loading: boolean;
 }) {
   const panel = usePanel();
+  const body = useBodyUnit();
   const [filter, setFilter] = useState<Filter>('all');
   // By time, with all-day entries (a day's steps) last.
   const live = entries
@@ -89,7 +91,7 @@ export function Timeline({
                   <span className="muted caption">{subline(entry)}</span>
                 </span>
                 <span className={`${styles.entryAmount} ${classOf(entry) === 'estimated' ? 'muted' : ''}`}>
-                  {entryAmount(entry)}
+                  {entryAmount(entry, body)}
                 </span>
               </button>
             </li>

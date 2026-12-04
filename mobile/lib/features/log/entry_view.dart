@@ -1,3 +1,4 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
@@ -5,6 +6,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../api/generated/relentless_api.dart';
 import '../../l10n/app_localizations.dart';
 import '../../theme/tokens.g.dart';
+import '../stats/body_units.dart';
+import '../train/weight_units.dart';
 import 'entry_class.dart';
 import 'log_date.dart';
 
@@ -15,8 +18,13 @@ String shownNumber(num value) =>
     _number.format(value == value.roundToDouble() ? value.round() : value);
 
 /// What an entry amounts to, in a few words: "320 kcal", "180 kcal burned",
-/// "8,000 steps", "101.4 kg" or "120/80 mmHg".
-String entryAmount(AppLocalizations l10n, Entry entry) {
+/// "8,000 steps", "101.4 kg" or "120/80 mmHg". A reading in kg shows in the
+/// [body] weight unit, as typed when it was typed in it (FR-MEAS-02).
+String entryAmount(
+  AppLocalizations l10n,
+  Entry entry, {
+  WeightUnit body = WeightUnit.kg,
+}) {
   switch (entry.kind) {
     case EntryKind.food:
       final kcal = entry.food?.kcal;
@@ -32,14 +40,15 @@ String entryAmount(AppLocalizations l10n, Entry entry) {
     case EntryKind.measurement:
       final measurement = entry.measurement;
       if (measurement == null) return '';
-      final value = measurement.value;
+      final shown = readingIn(measurement, body);
+      final value = shown.value;
       final value2 = measurement.value2;
-      final unit = measurement.unit ?? '';
+      final unit = shown.unit ?? '';
       if (value == null) return measurement.text ?? '';
-      final shown = value2 == null
+      final figure = value2 == null
           ? shownNumber(value)
           : '${shownNumber(value)}/${shownNumber(value2)}';
-      return unit.isEmpty ? shown : '$shown $unit';
+      return unit.isEmpty ? figure : '$figure $unit';
     case null:
       return '';
   }
@@ -95,19 +104,41 @@ class ProvenanceBadge extends StatelessWidget {
   }
 }
 
+/// A reading's value and unit as shown where body weight is in [body]
+/// (FR-MEAS-02): a reading in kg shows in lb as typed when it was typed in
+/// lb, else converted to 0.1; anything else as it is.
+({num? value, String? unit}) readingIn(EntryMeasurement m, WeightUnit body) {
+  if (m.unit != 'kg' || body == WeightUnit.kg) {
+    return (value: m.value, unit: m.unit);
+  }
+  final entered = m.entered;
+  if (entered != null && m.enteredUnit == 'lb') {
+    return (value: entered, unit: 'lb');
+  }
+  final value = m.value;
+  return (
+    value: value == null ? null : (body.fromKg(value) * 10).round() / 10,
+    unit: 'lb',
+  );
+}
+
 /// One entry in a list: what it is, its time and provenance, and its amount.
 /// Tapping it opens it to edit.
-class EntryRow extends StatelessWidget {
+class EntryRow extends ConsumerWidget {
   const EntryRow({super.key, required this.entry, this.onTap});
 
   final Entry entry;
   final VoidCallback? onTap;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final time = shownTime(entry.time);
-    final amount = entryAmount(l10n, entry);
+    final amount = entryAmount(
+      l10n,
+      entry,
+      body: ref.watch(bodyWeightUnitProvider),
+    );
     final muted = TokenText.caption.copyWith(color: TokenColors.textMuted);
     final estimated = entryClassOf(entry) == EntryClass.estimated;
     return InkWell(

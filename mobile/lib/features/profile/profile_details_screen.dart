@@ -23,6 +23,7 @@ import 'profile_setup.dart';
 // the request's.
 typedef _Units = UpdateProfileRequestUnits;
 typedef _GymUnit = UpdateProfileRequestGymWeightUnit;
+typedef _BodyUnit = UpdateProfileRequestBodyWeightUnit;
 typedef _Sex = UpdateProfileRequestSex;
 
 /// The Quick profile (FR-ACC-04): the name the coach uses, units, date of
@@ -99,6 +100,10 @@ class _ProfileFormState extends ConsumerState<_ProfileForm> {
   /// Gym weights in kg or lb (FR-TRN-49): an exercise can have its own.
   late _GymUnit _gymUnit;
   late final _GymUnit _savedGymUnit;
+
+  /// Body weight in kg or lb (FR-MEAS-02): weigh-ins, the trend and goals.
+  late _BodyUnit _bodyUnit;
+  late final _BodyUnit _savedBodyUnit;
   DateTime? _dob;
   _Sex? _sex;
 
@@ -128,6 +133,10 @@ class _ProfileFormState extends ConsumerState<_ProfileForm> {
         profile.gymWeightUnit == ProfileResponseGymWeightUnit.lb
         ? _GymUnit.lb
         : _GymUnit.kg;
+    _bodyUnit = _savedBodyUnit =
+        profile.bodyWeightUnit == ProfileResponseBodyWeightUnit.lb
+        ? _BodyUnit.lb
+        : _BodyUnit.kg;
     _sex = switch (profile.sex) {
       ProfileResponseSex.female => _Sex.female,
       ProfileResponseSex.male => _Sex.male,
@@ -225,6 +234,7 @@ class _ProfileFormState extends ConsumerState<_ProfileForm> {
               units: _units,
               // Sent only when changed, so a new unit is a choice.
               gymWeightUnit: _gymUnit == _savedGymUnit ? null : _gymUnit,
+              bodyWeightUnit: _bodyUnit == _savedBodyUnit ? null : _bodyUnit,
               dob: _dob == null ? null : _apiDate.format(_dob!),
               sex: _sex,
               heightCm: height,
@@ -306,6 +316,25 @@ class _ProfileFormState extends ConsumerState<_ProfileForm> {
         const SizedBox(height: TokenSpace.s4),
         Text(
           l10n.profileGymWeightsHint,
+          style: TokenText.caption.copyWith(color: TokenColors.textMuted),
+        ),
+        gap,
+        SectionLabel(l10n.profileBodyWeight),
+        labelGap,
+        SegmentedButton<_BodyUnit>(
+          key: const ValueKey('bodyWeightUnit'),
+          showSelectedIcon: false,
+          segments: [
+            ButtonSegment(value: _BodyUnit.kg, label: Text(l10n.trainKg)),
+            ButtonSegment(value: _BodyUnit.lb, label: Text(l10n.trainLb)),
+          ],
+          selected: {_bodyUnit},
+          onSelectionChanged: (selected) =>
+              setState(() => _bodyUnit = selected.single),
+        ),
+        const SizedBox(height: TokenSpace.s4),
+        Text(
+          l10n.profileBodyWeightHint,
           style: TokenText.caption.copyWith(color: TokenColors.textMuted),
         ),
         gap,

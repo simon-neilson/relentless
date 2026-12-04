@@ -1,3 +1,4 @@
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:relentless/app.dart';
@@ -112,6 +113,9 @@ void main() {
         find.bySemanticsLabel('What should your coach call you?'),
         '',
       );
+      // Done on the keyboard, so the field no longer holds the list still.
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pumpAndSettle();
       await tester.tapText('Save and continue');
 
       // Then connecting devices (SPEC §7.4 step 6).
@@ -260,6 +264,25 @@ void main() {
       expect(find.byType(ProfileScreen), findsOneWidget);
       expect(backend.profile['sex'], 'MALE');
       expect(backend.profile['heightCm'], 181.5);
+    });
+
+    testWidgets('body weight can be in lb, sent only when changed', (
+      tester,
+    ) async {
+      final backend = await openDetails(tester);
+
+      final lb = find.descendant(
+        of: find.byKey(const ValueKey('bodyWeightUnit')),
+        matching: find.text('lb'),
+      );
+      await tester.ensureVisible(lb);
+      await tester.pumpAndSettle();
+      await tester.tap(lb);
+      await tester.pumpAndSettle();
+      await tester.tapText('Save');
+
+      expect(sentProfile(backend), containsPair('bodyWeightUnit', 'LB'));
+      expect(sentProfile(backend), isNot(contains('gymWeightUnit')));
     });
   });
 }

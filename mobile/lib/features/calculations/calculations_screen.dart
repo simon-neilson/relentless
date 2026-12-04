@@ -15,6 +15,7 @@ import '../../ui/gradient_button.dart';
 import '../../ui/screen_background.dart';
 import '../../ui/section_label.dart';
 import '../stats/balance_words.dart';
+import '../stats/body_units.dart';
 import '../stats/stats_format.dart';
 import '../today/today_data.dart';
 import '../trends/body_energy_chart.dart';
@@ -467,19 +468,22 @@ class _EditDialogState extends State<_EditDialog> {
 
 /// The chart with the settings now and with the changes, one above the other,
 /// and the headline figures side by side (FR-ENG-02).
-class _PreviewCard extends StatelessWidget {
+class _PreviewCard extends ConsumerWidget {
   const _PreviewCard({required this.preview});
 
   final PreviewResponse preview;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final now = preview.current!;
-    final proposed = preview.proposed!;
+    // Weights in the body-weight unit (FR-MEAS-02).
+    final body = ref.watch(bodyWeightUnitProvider);
+    final weightUnit = body.symbol(l10n);
+    final now = bodyEnergyIn(preview.current!, body);
+    final proposed = bodyEnergyIn(preview.proposed!, body);
     final lines = {...ChartLine.values};
     final labels = ChartLabels(
-      leftUnit: l10n.chartLeftUnit,
+      leftUnit: l10n.chartLeftUnit(weightUnit),
       rightUnit: l10n.kcal,
       startBmr: l10n.startBmr,
       newLow: l10n.newLow,
@@ -501,6 +505,7 @@ class _PreviewCard extends StatelessWidget {
             StatsFormat.change(c.summary?.waistChange),
             balanceInWords(l10n, c.summary?.balanceSmoothed),
             StatsFormat.whole(c.summary?.bmr),
+            weightUnit,
           ),
         ),
       ],

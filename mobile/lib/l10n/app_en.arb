@@ -243,6 +243,8 @@
   "profileUnits": "Units",
   "profileGymWeights": "Gym weights",
   "profileGymWeightsHint": "An exercise can have its own unit, for a machine stacked in pounds.",
+  "profileBodyWeight": "Body weight",
+  "profileBodyWeightHint": "Weigh-ins, your trend and weight goals show in this unit.",
   "profileUnitsMetric": "Metric",
   "profileUnitsImperial": "Imperial",
   "profileDateOfBirth": "Date of birth",
@@ -3400,9 +3402,14 @@
   "@bodyAndEnergy": {
     "description": "Title of the main Trends chart (FR-TRD-05)."
   },
-  "chartLeftUnit": "kg · cm",
+  "chartLeftUnit": "{weight} · cm",
   "@chartLeftUnit": {
-    "description": "Units of the chart's left axis."
+    "description": "Units of the chart's left axis.",
+    "placeholders": {
+      "weight": {
+        "type": "String"
+      }
+    }
   },
   "startBmr": "Starting estimate",
   "@startBmr": {
@@ -3412,7 +3419,7 @@
   "@newLow": {
     "description": "Next to the latest new low on a chart (FR-TRD-04)."
   },
-  "chartSemantics": "Body and energy chart. Weight trend {weight} kg, {weightChange} over the period. Waist trend {waist} cm, {waistChange}. Average day {deficit}. Resting burn {bmr} kcal.",
+  "chartSemantics": "Body and energy chart. Weight trend {weight} {weightUnit}, {weightChange} over the period. Waist trend {waist} cm, {waistChange}. Average day {deficit}. Resting burn {bmr} kcal.",
   "@chartSemantics": {
     "description": "Screen-reader summary of the chart.",
     "placeholders": {
@@ -3432,6 +3439,9 @@
         "type": "String"
       },
       "bmr": {
+        "type": "String"
+      },
+      "weightUnit": {
         "type": "String"
       }
     }
@@ -4892,10 +4902,28 @@
   "bodyPhotoFatKg": "Fat",
   "bodyPhotoLeanKg": "Lean",
   "bodyPhotoWeightKg": "Weight",
-  "bodyPhotoKgChange": "{kg} kg",
-  "@bodyPhotoKgChange": {"placeholders": {"kg": {"type": "String"}}},
-  "bodyPhotoKgPlusMinus": "± {kg} kg, from the body-fat ranges and your weight near each photo",
-  "@bodyPhotoKgPlusMinus": {"placeholders": {"kg": {"type": "String"}}},
+  "bodyPhotoKgChange": "{kg} {unit}",
+  "@bodyPhotoKgChange": {
+    "placeholders": {
+      "kg": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "bodyPhotoKgPlusMinus": "± {kg} {unit}, from the body-fat ranges and your weight near each photo",
+  "@bodyPhotoKgPlusMinus": {
+    "placeholders": {
+      "kg": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
   "bodyPhotoDaysApart": "{days, plural, =1{1 day apart} other{{days} days apart}}",
   "@bodyPhotoDaysApart": {"placeholders": {"days": {"type": "int"}}},
   "bodyPhotoRegionShoulders": "Shoulders",

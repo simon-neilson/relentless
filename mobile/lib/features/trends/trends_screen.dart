@@ -24,6 +24,7 @@ import '../health_connect/sync/health_sync_controller.dart';
 import '../log/log_features.dart';
 import '../shell/tab_page.dart';
 import '../stats/balance_words.dart';
+import '../stats/body_units.dart';
 import '../stats/show_working.dart';
 import '../stats/stats_format.dart';
 import '../train/session_kinds_providers.dart';
@@ -280,7 +281,7 @@ class PeriodPicker extends ConsumerWidget {
   }
 }
 
-class _ChartCard extends StatelessWidget {
+class _ChartCard extends ConsumerWidget {
   const _ChartCard({
     required this.chart,
     required this.lines,
@@ -292,8 +293,10 @@ class _ChartCard extends StatelessWidget {
   final void Function(ChartLine line, bool on) onToggle;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
+    // Weights come in the body-weight unit (FR-MEAS-02).
+    final weightUnit = ref.watch(bodyWeightUnitProvider).symbol(l10n);
     final dates = DateFormat('d MMM', 'en_AU');
     final window = chart.window;
     final summary = chart.summary;
@@ -345,7 +348,7 @@ class _ChartCard extends StatelessWidget {
             chart: chart,
             lines: lines,
             labels: ChartLabels(
-              leftUnit: l10n.chartLeftUnit,
+              leftUnit: l10n.chartLeftUnit(weightUnit),
               rightUnit: l10n.kcal,
               startBmr: l10n.startBmr,
               newLow: l10n.newLow,
@@ -357,6 +360,7 @@ class _ChartCard extends StatelessWidget {
               StatsFormat.change(summary?.waistChange),
               balanceInWords(l10n, summary?.balanceSmoothed),
               StatsFormat.whole(summary?.bmr),
+              weightUnit,
             ),
           ),
           const SizedBox(height: TokenSpace.s8),
@@ -390,14 +394,15 @@ class _ChartCard extends StatelessWidget {
       };
 }
 
-class _Headlines extends StatelessWidget {
+class _Headlines extends ConsumerWidget {
   const _Headlines({required this.chart});
 
   final ChartResponse chart;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
+    final weightUnit = ref.watch(bodyWeightUnitProvider).symbol(l10n);
     final summary = chart.summary;
     final days = chart.days ?? const <ChartDay>[];
     final end = days.isEmpty ? null : DateTime.parse(days.last.date!);
@@ -419,7 +424,7 @@ class _Headlines extends StatelessWidget {
                 child: _Headline(
                   label: l10n.weightTrend,
                   value: StatsFormat.oneDp(summary?.weightTrend),
-                  unit: l10n.kg,
+                  unit: weightUnit,
                   change: summary?.weightChange == null
                       ? null
                       : l10n.changeSince(

@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { api, data } from '../../api/client';
 import type { TodayLayout } from '../../api/types';
+import { goalsIn, tilesIn, useBodyUnit } from '../settings/bodyUnits';
 
 /** The phone's default card order and tiles (TodayLayouts.DEFAULT_ORDER, defaultTodayMetrics). */
 export const DEFAULT_CARDS = [
@@ -83,13 +84,17 @@ export function useDayEntries(date: string) {
 }
 
 export function useGoals(date: string) {
+  const body = useBodyUnit();
   return useQuery({
     queryKey: dayKeys.goals(date),
     queryFn: async () => data(await api.GET('/api/v1/goals', { params: { query: { date } } })),
+    // Goals in kg show in the body-weight unit (FR-MEAS-02).
+    select: (goals) => goalsIn(goals, body),
   });
 }
 
 export function useTiles(date: string, metrics: string[]) {
+  const body = useBodyUnit();
   return useQuery({
     queryKey: dayKeys.tiles(date, metrics),
     queryFn: async () =>
@@ -99,6 +104,7 @@ export function useTiles(date: string, metrics: string[]) {
           querySerializer: { array: { style: 'form', explode: false } },
         }),
       ),
+    select: (tiles) => tilesIn(tiles, body),
     enabled: metrics.length > 0,
   });
 }

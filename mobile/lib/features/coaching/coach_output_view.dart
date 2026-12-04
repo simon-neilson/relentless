@@ -10,6 +10,7 @@ import '../../theme/tokens.g.dart';
 import '../../ui/bottom_insets.dart';
 import '../../ui/glass_card.dart';
 import '../../ui/section_label.dart';
+import '../stats/body_units.dart';
 import '../stats/balance_words.dart';
 import '../stats/stats_format.dart';
 import '../trends/body_energy_chart.dart';
@@ -164,6 +165,7 @@ class ChartEmbed extends ConsumerWidget {
         ? ref.watch(bodyEnergyProvider('range:$from..$to')).value
         : null;
     final summary = data?.summary;
+    final weightUnit = ref.watch(bodyWeightUnitProvider).symbol(l10n);
     return GlassCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -193,7 +195,7 @@ class ChartEmbed extends ConsumerWidget {
               lines: ChartLine.values.toSet(),
               height: 180,
               labels: ChartLabels(
-                leftUnit: l10n.chartLeftUnit,
+                leftUnit: l10n.chartLeftUnit(weightUnit),
                 rightUnit: l10n.kcal,
                 startBmr: l10n.startBmr,
                 newLow: l10n.newLow,
@@ -205,6 +207,7 @@ class ChartEmbed extends ConsumerWidget {
                 StatsFormat.change(summary?.waistChange),
                 balanceInWords(l10n, summary?.balanceSmoothed),
                 StatsFormat.whole(summary?.bmr),
+                weightUnit,
               ),
             ),
           ],
