@@ -170,6 +170,14 @@ class _SessionsScreenState extends ConsumerState<SessionsScreen> {
             onPressed: context.pop,
           ),
           title: Text(l10n.trainSessions),
+          actions: [
+            IconButton(
+              key: const ValueKey('trainImport'),
+              icon: const Icon(LucideIcons.fileUp),
+              tooltip: l10n.trainImportTitle,
+              onPressed: () => context.push(AppRoutes.trainImport),
+            ),
+          ],
         ),
         body: ListView(
           padding: const EdgeInsets.fromLTRB(

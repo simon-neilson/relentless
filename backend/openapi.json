@@ -20088,6 +20088,127 @@
         },
         "type": "object"
       },
+      "WorkoutCsvDuplicate": {
+        "properties": {
+          "date": {
+            "format": "date",
+            "type": "string"
+          },
+          "matched": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "reason": {
+            "enum": [
+              "IN_TRAIN",
+              "LOGGED"
+            ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "WorkoutCsvExercise": {
+        "properties": {
+          "matched": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "sets": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "source": {
+            "enum": [
+              "EXISTING",
+              "LIBRARY",
+              "NEW"
+            ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "WorkoutCsvImportResult": {
+        "properties": {
+          "burnsPending": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "dryRun": {
+            "type": "boolean"
+          },
+          "duplicateCount": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "duplicates": {
+            "items": {
+              "$ref": "#/components/schemas/WorkoutCsvDuplicate"
+            },
+            "type": "array"
+          },
+          "exercises": {
+            "items": {
+              "$ref": "#/components/schemas/WorkoutCsvExercise"
+            },
+            "type": "array"
+          },
+          "first": {
+            "format": "date",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "last": {
+            "format": "date",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "leftOut": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "sessionsAdded": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "sessionsInFile": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "setsAdded": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "unitFromFile": {
+            "type": "boolean"
+          },
+          "weightUnit": {
+            "enum": [
+              "KG",
+              "LB"
+            ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "WorkoutItem": {
         "properties": {
           "activeKcal": {
@@ -31740,6 +31861,73 @@
           }
         },
         "summary": "Load past blocks, sessions and sets from a file",
+        "tags": [
+          "Training"
+        ]
+      }
+    },
+    "/api/v1/training/history/workout-app": {
+      "post": {
+        "description": "Reads the file's sessions, at the days and times they were done, and adds those that aren't here yet: one in Train that overlaps it or has most of its exercises, or one logged another way that day, is left out, so nothing counts twice. Exercises are matched to yours, then to the starter library, else added for you to review. With dryRun (the default), says what it would add and writes nothing. Up to 10 MB. Afterwards, ask for the coach's burn estimates with estimateSessionBurns.",
+        "operationId": "importWorkoutAppCsv",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "dryRun",
+            "required": false,
+            "schema": {
+              "default": true,
+              "type": "boolean"
+            }
+          },
+          {
+            "description": "The unit the file's weights are in, when its columns don't say",
+            "in": "query",
+            "name": "weightUnit",
+            "required": false,
+            "schema": {
+              "enum": [
+                "KG",
+                "LB"
+              ],
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "properties": {
+                  "file": {
+                    "format": "binary",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "file"
+                ],
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkoutCsvImportResult"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Bring in sessions from another workout app's CSV export",
         "tags": [
           "Training"
         ]

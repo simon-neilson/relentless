@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { api, data } from '../../api/client';
+import type { WorkoutCsvImportResult } from '../../api/types';
 import { addDays, isoDate, today } from '../../lib/dates';
 import { useSettings } from '../settings/data';
 import type { EffortScale } from './format';
@@ -128,4 +129,35 @@ export function useEffortScale(): EffortScale {
   const settings = useSettings();
   const value = settings.data?.settings?.find((s) => s.key === 'training.effortScale')?.value;
   return value === 'rir' ? 'rir' : 'rpe';
+}
+
+/** The unit a workout app's CSV export is read in when it doesn't say (FR-TRN-50). */
+export type WorkoutCsvUnit = 'KG' | 'LB';
+
+/** The largest export the server reads. */
+export const MAX_WORKOUT_CSV_BYTES = 10 * 1024 * 1024;
+
+/**
+ * Sends another workout app's CSV export. With dryRun it says what it would add and writes nothing;
+ * without, it adds what isn't here yet. [unit] is read when the file doesn't say its own.
+ */
+export async function importWorkoutCsv(
+  file: File,
+  unit: WorkoutCsvUnit,
+  dryRun: boolean,
+): Promise<WorkoutCsvImportResult> {
+  const form = new FormData();
+  form.append('file', file, file.name);
+  return data(
+    await api.POST('/api/v1/training/history/workout-app', {
+      params: { query: { dryRun, weightUnit: unit } },
+      body: form as unknown as { file: string },
+      bodySerializer: (body) => body as unknown as FormData,
+    }),
+  );
+}
+
+/** Asks the server to work out the burns of sessions just added; it carries on by itself. */
+export async function startSessionBurns(): Promise<void> {
+  await api.POST('/api/v1/workouts/burns/start');
 }
