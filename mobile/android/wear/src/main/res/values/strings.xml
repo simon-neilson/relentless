@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Relentless</string>
+    <string name="waiting_title">Start on your phone</string>
+    <string name="waiting_body">Start a session in Relentless on your phone, and it shows here.</string>
+</resources>

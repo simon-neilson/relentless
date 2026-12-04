@@ -1,0 +1,1099 @@
+{
+  "about": "Moving on in a live session (FR-TRN-08), as the phone and the watch both work it out (SPEC 8.9). Each case is a session's exercises, as the API's WorkoutView has them, and either afterLogging (where to go once that set is logged) or step (one set on or back); expect is the place, or null for none. Exercises are by index, sets by number.",
+  "cases": [
+    {
+      "name": "on to the next set left, not back to a skipped one",
+      "exercises": [
+        {
+          "id": "a",
+          "supersetWithNext": false,
+          "sets": [
+            {
+              "setNo": 1,
+              "done": true
+            },
+            {
+              "setNo": 2,
+              "done": false
+            },
+            {
+              "setNo": 3,
+              "done": true
+            },
+            {
+              "setNo": 4,
+              "done": false
+            }
+          ]
+        },
+        {
+          "id": "b",
+          "supersetWithNext": false,
+          "sets": [
+            {
+              "setNo": 1,
+              "done": false
+            },
+            {
+              "setNo": 2,
+              "done": false
+            }
+          ]
+        },
+        {
+          "id": "c",
+          "supersetWithNext": false,
+          "sets": [
+            {
+              "setNo": 1,
+              "done": false
+            },
+            {
+              "setNo": 2,
+              "done": false
+            }
+          ]
+        }
+      ],
+      "afterLogging": {
+        "exercise": 0,
+        "setNo": 3
+      },
+      "expect": {
+        "exercise": 0,
+        "setNo": 4
+      }
+    },
+    {
+      "name": "the last set done with an earlier one left goes back to it",
+      "exercises": [
+        {
+          "id": "a",
+          "supersetWithNext": false,
+          "sets": [
+            {
+              "setNo": 1,
+              "done": true
+            },
+            {
+              "setNo": 2,
+              "done": false
+            },
+            {
+              "setNo": 3,
+              "done": true
+            },
+            {
+              "setNo": 4,
+              "done": true
+            }
+          ]
+        },
+        {
+          "id": "b",
+          "supersetWithNext": false,
+          "sets": [
+            {
+              "setNo": 1,
+              "done": false
+            },
+            {
+              "setNo": 2,
+              "done": false
+            }
+          ]
+        },
+        {
+          "id": "c",
+          "supersetWithNext": false,
+          "sets": [
+            {
+              "setNo": 1,
+              "done": false
+            },
+            {
+              "setNo": 2,
+              "done": false
+            }
+          ]
+        }
+      ],
+      "afterLogging": {
+        "exercise": 0,
+        "setNo": 4
+      },
+      "expect": {
+        "exercise": 0,
+        "setNo": 2
+      }
+    },
+    {
+      "name": "an exercise done goes on to the next",
+      "exercises": [
+        {
+          "id": "a",
+          "supersetWithNext": false,
+          "sets": [
+            {
+              "setNo": 1,
+              "done": true
+            },
+            {
+              "setNo": 2,
+              "done": true
+            },
+            {
+              "setNo": 3,
+              "done": true
+            },
+            {
+              "setNo": 4,
+              "done": true
+            }
+          ]
+        },
+        {
+          "id": "b",
+          "supersetWithNext": false,
+          "sets": [
+            {
+              "setNo": 1,
+              "done": false
+            },
+            {
+              "setNo": 2,
+              "done": false
+            }
+          ]
+        },
+        {
+          "id": "c",
+          "supersetWithNext": false,
+          "sets": [
+            {
+              "setNo": 1,
+              "done": false
+            },
+            {
+              "setNo": 2,
+              "done": false
+            }
+          ]
+        }
+      ],
+      "afterLogging": {
+        "exercise": 0,
+        "setNo": 2
+      },
+      "expect": {
+        "exercise": 1,
+        "setNo": 1
+      }
+    },
+    {
+      "name": "finishing an exercise goes forward, not back",
+      "exercises": [
+        {
+          "id": "a",
+          "supersetWithNext": false,
+          "sets": [
+            {
+              "setNo": 1,
+              "done": true
+            },
+            {
+              "setNo": 2,
+              "done": false
+            }
+          ]
+        },
+        {
+          "id": "b",
+          "supersetWithNext": false,
+          "sets": [
+            {
+              "setNo": 1,
+              "done": true
+            },
+            {
+              "setNo": 2,
+              "done": true
+            }
+          ]
+        },
+        {
+          "id": "c",
+          "supersetWithNext": false,
+          "sets": [
+            {
+              "setNo": 1,
+              "done": false
+            },
+            {
+              "setNo": 2,
+              "done": false
+            }
+          ]
+        }
+      ],
+      "afterLogging": {
+        "exercise": 1,
+        "setNo": 2
+      },
+      "expect": {
+        "exercise": 2,
+        "setNo": 1
+      }
+    },
+    {
+      "name": "the last exercise done goes round to a set left",
+      "exercises": [
+        {
+          "id": "a",
+          "supersetWithNext": false,
+          "sets": [
+            {
+              "setNo": 1,
+              "done": true
+            },
+            {
+              "setNo": 2,
+              "done": false
+            }
+          ]
+        },
+        {
+          "id": "b",
+          "supersetWithNext": false,
+          "sets": [
+            {
+              "setNo": 1,
+              "done": true
+            },
+            {
+              "setNo": 2,
+              "done": true
+            }
+          ]
+        },
+        {
+          "id": "c",
+          "supersetWithNext": false,
+          "sets": [
+            {
+              "setNo": 1,
+              "done": true
+            },
+            {
+              "setNo": 2,
+              "done": true
+            }
+          ]
+        }
+      ],
+      "afterLogging": {
+        "exercise": 2,
+        "setNo": 2
+      },
+      "expect": {
+        "exercise": 0,
+        "setNo": 2
+      }
+    },
+    {
+      "name": "every set done is the end",
+      "exercises": [
+        {
+          "id": "a",
+          "supersetWithNext": false,
+          "sets": [
+            {
+              "setNo": 1,
+              "done": true
+            },
+            {
+              "setNo": 2,
+              "done": true
+            }
+          ]
+        },
+        {
+          "id": "b",
+          "supersetWithNext": false,
+          "sets": [
+            {
+              "setNo": 1,
+              "done": true
+            },
+            {
+              "setNo": 2,
+              "done": true
+            }
+          ]
+        },
+        {
+          "id": "c",
+          "supersetWithNext": false,
+          "sets": [
+            {
+              "setNo": 1,
+              "done": true
+            },
+            {
+              "setNo": 2,
+              "done": true
+            }
+          ]
+        }
+      ],
+      "afterLogging": {
+        "exercise": 2,
+        "setNo": 2
+      },
+      "expect": null
+    },
+    {
+      "name": "a superset takes turns: A1 to B1",
+      "exercises": [
+        {
+          "id": "a",
+          "supersetWithNext": true,
+          "sets": [
+            {
+              "setNo": 1,
+              "done": true
+            },
+            {
+              "setNo": 2,
+              "done": false
+            },
+            {
+              "setNo": 3,
+              "done": false
+            }
+          ]
+        },
+        {
+          "id": "b",
+          "supersetWithNext": false,
+          "sets": [
+            {
+              "setNo": 1,
+              "done": false
+            },
+            {
+              "setNo": 2,
+              "done": false
+            },
+            {
+              "setNo": 3,
+              "done": false
+            }
+          ]
+        },
+        {
+          "id": "c",
+          "supersetWithNext": false,
+          "sets": [
+            {
+              "setNo": 1,
+              "done": false
+            }
+          ]
+        }
+      ],
+      "afterLogging": {
+        "exercise": 0,
+        "setNo": 1
+      },
+      "expect": {
+        "exercise": 1,
+        "setNo": 1
+      }
+    },
+    {
+      "name": "a superset takes turns: B1 to A2",
+      "exercises": [
+        {
+          "id": "a",
+          "supersetWithNext": true,
+          "sets": [
+            {
+              "setNo": 1,
+              "done": true
+            },
+            {
+              "setNo": 2,
+              "done": false
+            },
+            {
+              "setNo": 3,
+              "done": false
+            }
+          ]
+        },
+        {
+          "id": "b",
+          "supersetWithNext": false,
+          "sets": [
+            {
+              "setNo": 1,
+              "done": true
+            },
+            {
+              "setNo": 2,
+              "done": false
+            },
+            {
+              "setNo": 3,
+              "done": false
+            }
+          ]
+        },
+        {
+          "id": "c",
+          "supersetWithNext": false,
+          "sets": [
+            {
+              "setNo": 1,
+              "done": false
+            }
+          ]
+        }
+      ],
+      "afterLogging": {
+        "exercise": 1,
+        "setNo": 1
+      },
+      "expect": {
+        "exercise": 0,
+        "setNo": 2
+      }
+    },
+    {
+      "name": "a superset with one side done carries on the other",
+      "exercises": [
+        {
+          "id": "a",
+          "supersetWithNext": true,
+          "sets": [
+            {
+              "setNo": 1,
+              "done": true
+            },
+            {
+              "setNo": 2,
+              "done": true
+            },
+            {
+              "setNo": 3,
+              "done": false
+            }
+          ]
+        },
+        {
+          "id": "b",
+          "supersetWithNext": false,
+          "sets": [
+            {
+              "setNo": 1,
+              "done": true
+            },
+            {
+              "setNo": 2,
+              "done": true
+            },
+            {
+              "setNo": 3,
+              "done": true
+            }
+          ]
+        },
+        {
+          "id": "c",
+          "supersetWithNext": false,
+          "sets": [
+            {
+              "setNo": 1,
+              "done": false
+            }
+          ]
+        }
+      ],
+      "afterLogging": {
+        "exercise": 1,
+        "setNo": 3
+      },
+      "expect": {
+        "exercise": 0,
+        "setNo": 3
+      }
+    },
+    {
+      "name": "a superset done goes on past it",
+      "exercises": [
+        {
+          "id": "a",
+          "supersetWithNext": true,
+          "sets": [
+            {
+              "setNo": 1,
+              "done": true
+            },
+            {
+              "setNo": 2,
+              "done": true
+            },
+            {
+              "setNo": 3,
+              "done": true
+            }
+          ]
+        },
+        {
+          "id": "b",
+          "supersetWithNext": false,
+          "sets": [
+            {
+              "setNo": 1,
+              "done": true
+            },
+            {
+              "setNo": 2,
+              "done": true
+            },
+            {
+              "setNo": 3,
+              "done": true
+            }
+          ]
+        },
+        {
+          "id": "c",
+          "supersetWithNext": false,
+          "sets": [
+            {
+              "setNo": 1,
+              "done": false
+            }
+          ]
+        }
+      ],
+      "afterLogging": {
+        "exercise": 0,
+        "setNo": 3
+      },
+      "expect": {
+        "exercise": 2,
+        "setNo": 1
+      }
+    },
+    {
+      "name": "a superset of three takes turns in order",
+      "exercises": [
+        {
+          "id": "a",
+          "supersetWithNext": true,
+          "sets": [
+            {
+              "setNo": 1,
+              "done": true
+            },
+            {
+              "setNo": 2,
+              "done": false
+            }
+          ]
+        },
+        {
+          "id": "b",
+          "supersetWithNext": true,
+          "sets": [
+            {
+              "setNo": 1,
+              "done": false
+            },
+            {
+              "setNo": 2,
+              "done": false
+            }
+          ]
+        },
+        {
+          "id": "c",
+          "supersetWithNext": false,
+          "sets": [
+            {
+              "setNo": 1,
+              "done": false
+            },
+            {
+              "setNo": 2,
+              "done": false
+            }
+          ]
+        }
+      ],
+      "afterLogging": {
+        "exercise": 0,
+        "setNo": 1
+      },
+      "expect": {
+        "exercise": 1,
+        "setNo": 1
+      }
+    },
+    {
+      "name": "a superset of three goes round from its last",
+      "exercises": [
+        {
+          "id": "a",
+          "supersetWithNext": true,
+          "sets": [
+            {
+              "setNo": 1,
+              "done": true
+            },
+            {
+              "setNo": 2,
+              "done": false
+            }
+          ]
+        },
+        {
+          "id": "b",
+          "supersetWithNext": true,
+          "sets": [
+            {
+              "setNo": 1,
+              "done": true
+            },
+            {
+              "setNo": 2,
+              "done": false
+            }
+          ]
+        },
+        {
+          "id": "c",
+          "supersetWithNext": false,
+          "sets": [
+            {
+              "setNo": 1,
+              "done": true
+            },
+            {
+              "setNo": 2,
+              "done": false
+            }
+          ]
+        }
+      ],
+      "afterLogging": {
+        "exercise": 2,
+        "setNo": 1
+      },
+      "expect": {
+        "exercise": 0,
+        "setNo": 2
+      }
+    },
+    {
+      "name": "an exercise with no sets is passed over",
+      "exercises": [
+        {
+          "id": "a",
+          "supersetWithNext": false,
+          "sets": [
+            {
+              "setNo": 1,
+              "done": true
+            }
+          ]
+        },
+        {
+          "id": "b",
+          "supersetWithNext": false,
+          "sets": []
+        },
+        {
+          "id": "c",
+          "supersetWithNext": false,
+          "sets": [
+            {
+              "setNo": 1,
+              "done": false
+            }
+          ]
+        }
+      ],
+      "afterLogging": {
+        "exercise": 0,
+        "setNo": 1
+      },
+      "expect": {
+        "exercise": 2,
+        "setNo": 1
+      }
+    },
+    {
+      "name": "next within an exercise",
+      "exercises": [
+        {
+          "id": "a",
+          "supersetWithNext": false,
+          "sets": [
+            {
+              "setNo": 1,
+              "done": true
+            },
+            {
+              "setNo": 2,
+              "done": true
+            },
+            {
+              "setNo": 3,
+              "done": true
+            }
+          ]
+        },
+        {
+          "id": "b",
+          "supersetWithNext": false,
+          "sets": [
+            {
+              "setNo": 1,
+              "done": true
+            },
+            {
+              "setNo": 2,
+              "done": false
+            }
+          ]
+        }
+      ],
+      "step": {
+        "exercise": 0,
+        "setNo": 2,
+        "by": 1
+      },
+      "expect": {
+        "exercise": 0,
+        "setNo": 3
+      }
+    },
+    {
+      "name": "next from the last set crosses to the next exercise, at its first set left",
+      "exercises": [
+        {
+          "id": "a",
+          "supersetWithNext": false,
+          "sets": [
+            {
+              "setNo": 1,
+              "done": true
+            },
+            {
+              "setNo": 2,
+              "done": true
+            },
+            {
+              "setNo": 3,
+              "done": true
+            }
+          ]
+        },
+        {
+          "id": "b",
+          "supersetWithNext": false,
+          "sets": [
+            {
+              "setNo": 1,
+              "done": true
+            },
+            {
+              "setNo": 2,
+              "done": false
+            }
+          ]
+        }
+      ],
+      "step": {
+        "exercise": 0,
+        "setNo": 3,
+        "by": 1
+      },
+      "expect": {
+        "exercise": 1,
+        "setNo": 2
+      }
+    },
+    {
+      "name": "previous from the first set crosses to the last set before",
+      "exercises": [
+        {
+          "id": "a",
+          "supersetWithNext": false,
+          "sets": [
+            {
+              "setNo": 1,
+              "done": true
+            },
+            {
+              "setNo": 2,
+              "done": true
+            },
+            {
+              "setNo": 3,
+              "done": true
+            }
+          ]
+        },
+        {
+          "id": "b",
+          "supersetWithNext": false,
+          "sets": [
+            {
+              "setNo": 1,
+              "done": true
+            },
+            {
+              "setNo": 2,
+              "done": false
+            }
+          ]
+        }
+      ],
+      "step": {
+        "exercise": 1,
+        "setNo": 1,
+        "by": -1
+      },
+      "expect": {
+        "exercise": 0,
+        "setNo": 3
+      }
+    },
+    {
+      "name": "previous at the start is the end",
+      "exercises": [
+        {
+          "id": "a",
+          "supersetWithNext": false,
+          "sets": [
+            {
+              "setNo": 1,
+              "done": true
+            },
+            {
+              "setNo": 2,
+              "done": true
+            },
+            {
+              "setNo": 3,
+              "done": true
+            }
+          ]
+        },
+        {
+          "id": "b",
+          "supersetWithNext": false,
+          "sets": [
+            {
+              "setNo": 1,
+              "done": true
+            },
+            {
+              "setNo": 2,
+              "done": false
+            }
+          ]
+        }
+      ],
+      "step": {
+        "exercise": 0,
+        "setNo": 1,
+        "by": -1
+      },
+      "expect": null
+    },
+    {
+      "name": "next at the end is the end",
+      "exercises": [
+        {
+          "id": "a",
+          "supersetWithNext": false,
+          "sets": [
+            {
+              "setNo": 1,
+              "done": true
+            },
+            {
+              "setNo": 2,
+              "done": true
+            },
+            {
+              "setNo": 3,
+              "done": true
+            }
+          ]
+        },
+        {
+          "id": "b",
+          "supersetWithNext": false,
+          "sets": [
+            {
+              "setNo": 1,
+              "done": true
+            },
+            {
+              "setNo": 2,
+              "done": false
+            }
+          ]
+        }
+      ],
+      "step": {
+        "exercise": 1,
+        "setNo": 2,
+        "by": 1
+      },
+      "expect": null
+    },
+    {
+      "name": "previous with nothing open opens the last set",
+      "exercises": [
+        {
+          "id": "a",
+          "supersetWithNext": false,
+          "sets": [
+            {
+              "setNo": 1,
+              "done": true
+            },
+            {
+              "setNo": 2,
+              "done": true
+            },
+            {
+              "setNo": 3,
+              "done": true
+            }
+          ]
+        },
+        {
+          "id": "b",
+          "supersetWithNext": false,
+          "sets": [
+            {
+              "setNo": 1,
+              "done": true
+            },
+            {
+              "setNo": 2,
+              "done": false
+            }
+          ]
+        }
+      ],
+      "step": {
+        "exercise": 0,
+        "setNo": null,
+        "by": -1
+      },
+      "expect": {
+        "exercise": 0,
+        "setNo": 3
+      }
+    },
+    {
+      "name": "next with nothing open goes to the next exercise",
+      "exercises": [
+        {
+          "id": "a",
+          "supersetWithNext": false,
+          "sets": [
+            {
+              "setNo": 1,
+              "done": true
+            },
+            {
+              "setNo": 2,
+              "done": true
+            },
+            {
+              "setNo": 3,
+              "done": true
+            }
+          ]
+        },
+        {
+          "id": "b",
+          "supersetWithNext": false,
+          "sets": [
+            {
+              "setNo": 1,
+              "done": true
+            },
+            {
+              "setNo": 2,
+              "done": false
+            }
+          ]
+        }
+      ],
+      "step": {
+        "exercise": 0,
+        "setNo": null,
+        "by": 1
+      },
+      "expect": {
+        "exercise": 1,
+        "setNo": 2
+      }
+    },
+    {
+      "name": "next passes over an exercise with no sets",
+      "exercises": [
+        {
+          "id": "a",
+          "supersetWithNext": false,
+          "sets": [
+            {
+              "setNo": 1,
+              "done": true
+            }
+          ]
+        },
+        {
+          "id": "b",
+          "supersetWithNext": false,
+          "sets": []
+        },
+        {
+          "id": "c",
+          "supersetWithNext": false,
+          "sets": [
+            {
+              "setNo": 1,
+              "done": false
+            },
+            {
+              "setNo": 2,
+              "done": false
+            }
+          ]
+        }
+      ],
+      "step": {
+        "exercise": 0,
+        "setNo": 1,
+        "by": 1
+      },
+      "expect": {
+        "exercise": 2,
+        "setNo": 1
+      }
+    }
+  ]
+}

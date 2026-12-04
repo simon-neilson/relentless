@@ -1,0 +1,6 @@
+/build/
+/.gradle/
+/.kotlin/
+/local.properties
+# The wrapper's jar is ignored for the phone's build, which Flutter writes; this build keeps its own.
+!/gradle/wrapper/gradle-wrapper.jar

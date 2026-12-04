@@ -71,6 +71,24 @@ updates:
       - dependency-name: "*"
         update-types: ["version-update:semver-major"]
 
+  # The watch app (SPEC §8.9), a Gradle build of its own. Its Android Gradle Plugin and Kotlin
+  # follow the phone's, so majors wait as theirs do.
+  - package-ecosystem: gradle
+    directory: /mobile/android/wear
+    schedule:
+      interval: weekly
+    labels: [type:chore, area:mobile]
+    groups:
+      watch:
+        patterns: ["*"]
+        update-types: [minor, patch]
+      watch-security:
+        applies-to: security-updates
+        patterns: ["*"]
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+
   - package-ecosystem: npm
     directory: /web
     schedule:
