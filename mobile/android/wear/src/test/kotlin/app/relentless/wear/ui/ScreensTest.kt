@@ -148,6 +148,44 @@ class ScreensTest {
     }
 
     @Test
+    fun aTimedSetCountsDownToItsTime() {
+        val plank = session.copy(
+            exercises = listOf(session.exercises[1].copy(targetSeconds = 60)),
+        )
+        val e = plank.exercises[0]
+        shot("9_timer_running") {
+            RelentlessTheme {
+                AppScaffold {
+                    SetScreen(
+                        exercise = e,
+                        set = e.sets[0],
+                        target = Figures(seconds = 60),
+                        chip = null,
+                        onDone = {},
+                        clock = { t0 },
+                        timerStartedAt = t0 - 23_000,
+                    )
+                }
+            }
+        }
+    }
+
+    @Test
+    fun theNumberPad() = shot("10_number_pad") {
+        RelentlessTheme { AppScaffold { NumberPad(Field.WEIGHT, "kg") {} } }
+    }
+
+    @Test
+    fun howHardWasIt() = shot("11_effort") {
+        RelentlessTheme { AppScaffold { EffortPicker(EffortScale.RPE, onPick = {}, onClose = {}) } }
+    }
+
+    @Test
+    fun aWatchWithNoBezelGetsMinusAndPlus() = shot("12_step_buttons") {
+        WatchApp(WatchState(WatchView(session, Place(0, 3))), phoneNear = true, actions = actions, clock = { t0 }, stepButtons = true)
+    }
+
+    @Test
     fun nothingRunning() = shot("6_waiting") {
         WatchApp(WatchState(WatchView(null, null)), phoneNear = true, actions = actions, clock = { t0 })
     }

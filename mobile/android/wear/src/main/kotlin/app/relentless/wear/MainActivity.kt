@@ -7,6 +7,7 @@ import android.os.Bundle
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
+import android.view.InputDevice
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -23,6 +24,8 @@ import app.relentless.wear.session.Figures
 import app.relentless.wear.session.Targets
 import app.relentless.wear.session.WatchController
 import app.relentless.wear.session.WatchState
+import app.relentless.wear.ui.EffortAsk
+import app.relentless.wear.ui.EffortScale
 import app.relentless.wear.ui.HeartShown
 import app.relentless.wear.ui.WatchActions
 import app.relentless.wear.ui.WatchApp
@@ -46,6 +49,14 @@ class MainActivity : ComponentActivity(), WatchActions {
     /** The session heart-rate permission was asked for, so it's asked once. */
     private var askedPermission: String? = null
 
+    /** The set to ask "How hard was it?" about (FR-WATCH-06), if any. */
+    private val effortAsk = mutableStateOf<EffortAsk?>(null)
+
+    /** A watch with no bezel or crown that turns gets − and + (FR-WATCH-04). */
+    private val stepButtons by lazy {
+        InputDevice.getDeviceIds().none { InputDevice.getDevice(it)?.supportsSource(InputDevice.SOURCE_ROTARY_ENCODER) == true }
+    }
+
     /** The finished session's average heart rate, for its summary. */
     private val sessionHeart = mutableStateOf<Int?>(null)
 
@@ -66,13 +77,21 @@ class MainActivity : ComponentActivity(), WatchActions {
             val live by Recorder.heartRate.collectAsState()
             val asking by askKeepOther
             val average by sessionHeart
+            val effort by effortAsk
             // The screen stays on between sets only when asked to (FR-WATCH-10).
             if (state.settings.keepScreenOn && state.view.session != null) {
                 window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
             } else {
                 window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
             }
-            WatchApp(state, near, this, heart = HeartShown(live, average, asking != null))
+            WatchApp(
+                state,
+                near,
+                this,
+                heart = HeartShown(live, average, asking != null),
+                effort = effort,
+                stepButtons = stepButtons,
+            )
         }
         // A session that burns energy is recorded as a workout while it runs (FR-WATCH-08).
         lifecycleScope.launch { controller.state.collect(::record) }
@@ -178,6 +197,13 @@ class MainActivity : ComponentActivity(), WatchActions {
                 heartRateMax = heart?.max,
             ),
         )
+        // How hard it was, over the rest after it, when asked for (FR-WATCH-06).
+        val session = controller.session
+        effortAsk.value = if (controller.state.value.settings.askEffort && controller.state.value.view.rest != null && session != null) {
+            EffortAsk(e.id, setNo, EffortScale.of(session.effortScale))
+        } else {
+            null
+        }
     }
 
     override fun changeRest(by: Int) {
@@ -191,6 +217,7 @@ class MainActivity : ComponentActivity(), WatchActions {
         val now = System.currentTimeMillis()
         val taken = ((now - rest.startedAt) / 1000).toInt().coerceAtLeast(0)
         Recorder.setBegins(now)
+        effortAsk.value = null
         controller.act(Op.Skip(id = id(), entryId = rest.entryId, setNo = rest.setNo, takenSeconds = taken))
     }
 
@@ -198,7 +225,21 @@ class MainActivity : ComponentActivity(), WatchActions {
         val settings = controller.state.value.settings
         if (settings.buzzOnWatch) buzz(settings.restPattern.toLongArray())
         controller.state.value.view.rest?.let { Recorder.setBegins(it.endsAt) }
+        effortAsk.value = null
         controller.endRest()
+    }
+
+    override fun effort(entryId: String, setNo: Int, rpe: Double) {
+        effortAsk.value = null
+        controller.act(Op.Effort(id = id(), entryId = entryId, setNo = setNo, rpe = rpe))
+    }
+
+    override fun closeEffort() {
+        effortAsk.value = null
+    }
+
+    override fun timerEnded() {
+        buzz(controller.state.value.settings.restPattern.toLongArray())
     }
 
     override fun open(exercise: Int) {

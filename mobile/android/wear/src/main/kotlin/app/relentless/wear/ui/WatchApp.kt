@@ -1,6 +1,7 @@
 package app.relentless.wear.ui
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -43,7 +44,19 @@ interface WatchActions {
 
     /** The answer to "Keep your other workout?" (FR-WATCH-08): true keeps it, and sets go without heart rate. */
     fun keepOtherWorkout(keep: Boolean) {}
+
+    /** How hard the set just logged was, as RPE (FR-WATCH-06). */
+    fun effort(entryId: String, setNo: Int, rpe: Double) {}
+
+    /** The effort picker closed untouched. */
+    fun closeEffort() {}
+
+    /** A timed set's timer reached its time (FR-WATCH-03). */
+    fun timerEnded() {}
 }
+
+/** The set to ask "How hard was it?" about, over the rest after it (FR-WATCH-06). */
+data class EffortAsk(val entryId: String, val setNo: Int, val scale: EffortScale)
 
 /**
  * The heart rate the screens show (FR-WATCH-08): the live reading while a session is recorded, the
@@ -62,6 +75,8 @@ fun WatchApp(
     actions: WatchActions,
     clock: () -> Long = System::currentTimeMillis,
     heart: HeartShown = HeartShown(),
+    effort: EffortAsk? = null,
+    stepButtons: Boolean = false,
 ) {
     RelentlessTheme {
         AppScaffold {
@@ -114,6 +129,7 @@ fun WatchApp(
                                     stringResource(R.string.up_next_set, e.name, at.setNo)
                                 }
                             }
+                            Box(Modifier.fillMaxSize()) {
                             RestScreen(
                                 secondsLeft = ((rest.endsAt - now + 999) / 1000).toInt(),
                                 total = rest.seconds,
@@ -123,6 +139,14 @@ fun WatchApp(
                                 onSkip = actions::skipRest,
                                 heartRate = heart.live,
                             )
+                            effort?.let { ask ->
+                                EffortPicker(
+                                    scale = ask.scale,
+                                    onPick = { actions.effort(ask.entryId, ask.setNo, it) },
+                                    onClose = actions::closeEffort,
+                                )
+                            }
+                            }
                         } else {
                             val at = view.at
                             val exercise = at?.let { session.exercises.getOrNull(it.exercise) }
@@ -137,6 +161,9 @@ fun WatchApp(
                                     chip = chip,
                                     onDone = { figures -> actions.done(at.exercise, set.setNo, figures) },
                                     heartRate = heart.live,
+                                    stepButtons = stepButtons,
+                                    onTimerEnd = actions::timerEnded,
+                                    clock = clock,
                                 )
                             }
                         }

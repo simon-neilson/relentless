@@ -169,6 +169,28 @@ void main() {
     expect(sets.map((s) => s.restSeconds), [90, 150, 150, 150]);
   });
 
+  test(
+    'how hard a set was, given on the watch after it, is kept with it',
+    () async {
+      final ack = await ops().apply({
+        'v': 1,
+        'op': 'effort',
+        'id': 'op-6',
+        'entryId': 'entry-0',
+        'setNo': 2,
+        'rpe': 8.5,
+      });
+      expect(ack['ok'], true);
+      final sets = session().workout!.exercises!.first.sets!;
+      expect(sets.firstWhere((s) => s.setNo == 2).rpe, 8.5);
+      await container.read(liveSessionProvider.notifier).sync();
+      final patch = backend.requests
+          .where((r) => r.key == 'PATCH /api/v1/sets/set-2')
+          .single;
+      expect((patch.body! as Map)['rpe'], 8.5);
+    },
+  );
+
   test('a newer version is asked again later, not kept', () async {
     final ack = await ops().apply({...log('op-5'), 'v': 2});
     expect(ack['problem'], 'unsupported');

@@ -1,7 +1,7 @@
 package app.relentless.wear.ui
 
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -15,6 +15,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -29,6 +30,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.wear.compose.material3.CompactButton
 import androidx.wear.compose.material3.EdgeButton
 import androidx.wear.compose.material3.EdgeButtonSize
 import androidx.wear.compose.material3.MaterialTheme
@@ -40,6 +42,7 @@ import app.relentless.wear.link.Exercise
 import app.relentless.wear.link.SetRow
 import app.relentless.wear.session.Figures
 import kotlin.math.abs
+import kotlinx.coroutines.delay
 
 /** A figure a set records (FR-TRN-40), and how far one click of the bezel moves it. */
 enum class Field { WEIGHT, REPS, TIME, DISTANCE, COUNT, NUMBER }
@@ -66,7 +69,9 @@ fun step(figures: Figures, field: Field, clicks: Int, exercise: Exercise): Figur
 /**
  * One set (FR-WATCH-03): the exercise, which set of how many, last time's same set, and its figures
  * large, in the target colour with "target" until touched. The bezel or crown moves the ringed
- * figure, a tap rings another, and Done at the bottom edge logs it as shown.
+ * figure, a tap rings another, pressing and holding one opens the number pad, and Done at the
+ * bottom edge logs it as shown. A timed set has a timer: it counts down to its time and buzzes
+ * ([onTimerEnd]), or counts up when it has none. A watch with no bezel gets − and + ([stepButtons]).
  */
 @Composable
 fun SetScreen(
@@ -76,11 +81,42 @@ fun SetScreen(
     chip: String?,
     onDone: (Figures) -> Unit,
     heartRate: Int? = null,
+    stepButtons: Boolean = false,
+    onTimerEnd: () -> Unit = {},
+    clock: () -> Long = System::currentTimeMillis,
+    timerStartedAt: Long? = null,
 ) {
     val fields = remember(exercise.id) { fieldsOf(exercise) }
     var figures by remember(exercise.id, set.setNo, target) { mutableStateOf(target) }
     var touched by remember(exercise.id, set.setNo) { mutableStateOf(false) }
     var ringed by remember(exercise.id, set.setNo) { mutableStateOf(fields.firstOrNull()) }
+    var pad by remember(exercise.id, set.setNo) { mutableStateOf<Field?>(null) }
+    // The timer: when it started, and the time it aims for, if any.
+    var timerFrom by remember(exercise.id, set.setNo) { mutableStateOf(timerStartedAt) }
+    var aim by remember(exercise.id, set.setNo) { mutableStateOf(target.seconds) }
+    var now by remember { mutableLongStateOf(clock()) }
+    val elapsed = timerFrom?.let { ((now - it) / 1000).toInt().coerceAtLeast(0) }
+    LaunchedEffect(timerFrom) {
+        val from = timerFrom ?: return@LaunchedEffect
+        var buzzed = false
+        while (true) {
+            now = clock()
+            val goal = aim
+            if (!buzzed && goal != null && goal > 0 && now - from >= goal * 1000L) {
+                buzzed = true
+                onTimerEnd()
+            }
+            delay(250)
+        }
+    }
+    val shown = if (elapsed != null) figures.copy(seconds = Typing.clock(elapsed, aim)) else figures
+    fun stopTimer(): Figures {
+        val ran = elapsed ?: return figures
+        timerFrom = null
+        touched = true
+        figures = figures.copy(seconds = ran)
+        return figures
+    }
     val haptics = LocalHapticFeedback.current
     val focus = remember { FocusRequester() }
     var turned by remember { mutableFloatStateOf(0f) }
@@ -143,15 +179,43 @@ fun SetScreen(
                 ) {
                     fields.forEach { field ->
                         FigureBox(
-                            text = figureText(field, figures),
+                            text = figureText(field, shown),
                             label = labelOf(field, exercise),
                             ringed = ringed == field,
-                            target = !touched && !set.done,
+                            target = !touched && !set.done && elapsed == null,
                             onClick = { ringed = field },
+                            onLongClick = { if (elapsed == null || field != Field.TIME) pad = field },
                         )
                     }
+                    // A timed set's timer, beside its time.
+                    if (Field.TIME in fields && !set.done) {
+                        CompactButton(
+                            modifier = Modifier.align(Alignment.CenterVertically),
+                            onClick = {
+                                if (elapsed != null) {
+                                    stopTimer()
+                                } else {
+                                    aim = figures.seconds
+                                    now = clock()
+                                    timerFrom = now
+                                }
+                            },
+                        ) {
+                            Text(stringResource(if (elapsed != null) R.string.stop else R.string.start))
+                        }
+                    }
                 }
-                if (!touched && !set.done) {
+                if (stepButtons && ringed != null && Field.TIME !in fields) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf(-1 to R.string.minus, 1 to R.string.plus).forEach { (clicks, label) ->
+                            CompactButton(onClick = {
+                                figures = step(figures, ringed!!, clicks, exercise)
+                                touched = true
+                            }) { Text(stringResource(label)) }
+                        }
+                    }
+                }
+                if (!touched && !set.done && elapsed == null && !stepButtons) {
                     Text(
                         stringResource(R.string.target),
                         style = MaterialTheme.typography.labelSmall,
@@ -174,23 +238,44 @@ fun SetScreen(
             }
             // Done at the bottom edge logs the set as shown.
             EdgeButton(
-                onClick = { onDone(figures) },
+                onClick = { onDone(stopTimer()) },
                 modifier = Modifier.align(Alignment.BottomCenter),
                 buttonSize = EdgeButtonSize.Small,
             ) {
                 Text(stringResource(if (set.done) R.string.logged else R.string.done))
+            }
+            pad?.let { field ->
+                NumberPad(field, padLabel(field, exercise)) { text ->
+                    val typed = Typing.typed(figures, field, text)
+                    if (typed != figures) {
+                        figures = typed
+                        touched = true
+                    }
+                    pad = null
+                }
             }
         }
     }
 }
 
 @Composable
-private fun FigureBox(text: String, label: String, ringed: Boolean, target: Boolean, onClick: () -> Unit) {
+private fun padLabel(field: Field, exercise: Exercise) =
+    if (field == Field.TIME) stringResource(R.string.seconds_label) else labelOf(field, exercise)
+
+@Composable
+private fun FigureBox(
+    text: String,
+    label: String,
+    ringed: Boolean,
+    target: Boolean,
+    onClick: () -> Unit,
+    onLongClick: () -> Unit,
+) {
     val ring = if (ringed) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainer
     Column(
         modifier = Modifier
             .border(2.dp, ring, RoundedCornerShape(16.dp))
-            .clickable(onClick = onClick)
+            .combinedClickable(onClick = onClick, onLongClick = onLongClick)
             .padding(horizontal = 10.dp, vertical = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
