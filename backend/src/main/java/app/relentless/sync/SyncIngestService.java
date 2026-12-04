@@ -192,6 +192,10 @@ public class SyncIngestService {
     // --- Measurements ---
 
     private void measurement(Batch batch, MeasurementRecord record) {
+        if (OwnRecords.isOwn(record.dataOrigin())) {
+            batch.skipped++; // Relentless wrote it: never read back (FR-DEV-13).
+            return;
+        }
         DataType type = batch.enabled(record.recordType(), StoredAs.MEASUREMENT);
         if (type == null) {
             batch.skipped++;
@@ -312,6 +316,10 @@ public class SyncIngestService {
     // --- Daily totals ---
 
     private void day(Batch batch, DeviceDayTotals totals) {
+        if (OwnRecords.allOwn(totals.dataOrigins())) {
+            batch.skipped++; // Relentless wrote it: never read back (FR-DEV-13).
+            return;
+        }
         Map<String, Number> values = new LinkedHashMap<>();
         values.put("steps", totals.steps());
         values.put("totalCalories", totals.totalKcal());
@@ -486,6 +494,10 @@ public class SyncIngestService {
     }
 
     private void exercise(Batch batch, ExerciseRecord record) {
+        if (OwnRecords.isOwn(record.dataOrigin())) {
+            batch.skipped++; // Relentless wrote it: never read back (FR-DEV-13).
+            return;
+        }
         DataType type = batch.enabled("exercise", StoredAs.EXERCISE);
         if (type == null) {
             batch.skipped++;
@@ -585,6 +597,10 @@ public class SyncIngestService {
     // --- Sleep ---
 
     private void sleep(Batch batch, SleepRecord record) {
+        if (OwnRecords.isOwn(record.dataOrigin())) {
+            batch.skipped++; // Relentless wrote it: never read back (FR-DEV-13).
+            return;
+        }
         DataType type = batch.enabled("sleep", StoredAs.SLEEP);
         if (type == null) {
             batch.skipped++;

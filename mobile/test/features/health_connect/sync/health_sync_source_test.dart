@@ -77,4 +77,20 @@ void main() {
 
     expect({for (final t in totals) t.start.hour: t.value}, {8: 500, 9: 500});
   });
+
+  test('what Relentless wrote is never counted (FR-DEV-13)', () {
+    final eight = today.add(const Duration(hours: 8));
+    final own = steps('r-1', 'app.relentless', eight, eight, 900);
+    expect(PluginHealthSyncSource.isOwn(own), isTrue);
+    expect(
+      PluginHealthSyncSource.isOwn(steps('s', samsung, eight, eight, 1)),
+      isFalse,
+    );
+    final totals = PluginHealthSyncSource.hourlyTotals([
+      own,
+      steps('s-1', samsung, eight, eight, 500),
+    ]);
+
+    expect(totals.single.value, 500);
+  });
 }

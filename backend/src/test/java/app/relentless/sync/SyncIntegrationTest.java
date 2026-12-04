@@ -83,6 +83,29 @@ class SyncIntegrationTest extends IntegrationTest {
     }
 
     @Test
+    void whatRelentlessWroteToTheHubIsNeverReadBack() {
+        TestUser user = consentedUser();
+        Map<String, Object> own = new LinkedHashMap<>(
+                exercise("own-1", "v1", now.minus(Duration.ofHours(5)), now.minus(Duration.ofHours(4))));
+        own.put("dataOrigin", OwnRecords.ORIGIN);
+        own.put("device", null);
+
+        JsonNode result = sync(
+                user,
+                batch(
+                        "exercises",
+                        List.of(
+                                own,
+                                exercise(
+                                        "e-1", "v1", now.minus(Duration.ofHours(3)), now.minus(Duration.ofHours(2))))));
+
+        assertThat(result.get("created").intValue()).isEqualTo(1);
+        assertThat(result.get("skipped").intValue()).isEqualTo(1);
+        assertThat(entries(user)).hasSize(1);
+        assertThat(count("external_ref", user)).isEqualTo(1);
+    }
+
+    @Test
     void aChangedRecordUpdatesWhatItBecameInPlace() {
         TestUser user = consentedUser();
         Instant at = now.minus(Duration.ofHours(2));
