@@ -2004,7 +2004,7 @@ A watch on the wrist is quicker than a phone on the bench: a set is logged with 
   - **The watch face** shows a running session as an ongoing activity (the rest left, or the set up next), and one tap goes back to it.
   - The screen turns off between sets by default, to save battery. **Keep the screen on between sets** keeps it on.
 - **FR-WATCH-11** (Must) **Settings → Watch** on the phone, shown once a watch with the app is paired: whether it's connected and up to date; **Buzz on the watch, not the phone** (on); **Heart rate during sessions** (on); **Ask how hard each set was** (off); **Keep the screen on between sets** (off); and **Put Relentless on your watch**, the steps to install it. These belong to the phone and its watch, so they're kept on the phone. Never the watch's name, which often holds a person's name.
-- **FR-WATCH-12** (Must) **Built behind a switch.** Until the watch app's slices are done, the phone's link to the watch stays off behind `watch.enabled` (an account setting, off). The phone changes in FR-TRN-08, FR-TRN-10 and FR-TRN-20 don't wait for it.
+- **FR-WATCH-12** (Must) **Built behind a switch.** While the watch app's slices were built, the phone's link to the watch stayed off behind `watch.enabled` (an account setting). With them done, it's on by default, and turning it off stops the phone talking to the watch. The phone changes in FR-TRN-08, FR-TRN-10 and FR-TRN-20 didn't wait for it.
 - **FR-WATCH-13** (Later) Starting with the phone out of reach; a watch with its own connection talking to the server; the app on Google Play with the phone's; complications; an Apple Watch app (FR-IOS-11).
 
 ---
@@ -3405,7 +3405,7 @@ These are starter templates and are editable configuration. ● marks core items
 | `training.plates.kg` | 25, 20, 15, 10, 5, 2.5, 1.25 | The plates you have in kg, for the plate calculator (FR-TRN-20). The bar is the exercise's |
 | `training.plates.lb` | 45, 35, 25, 10, 5, 2.5 | The plates you have in lb (FR-TRN-20) |
 | `training.warmupRamp` | bar × 10, 50% × 5, 70% × 3, 85% × 1 | Warm-up sets before an exercise's first working set, each a share of its weight and reps (FR-TRN-20) |
-| `watch.enabled` | false | Turns on the phone's link to the watch app while it's being built (FR-WATCH-12) |
+| `watch.enabled` | true | The phone's link to the watch app; off stops the phone talking to the watch (FR-WATCH-12) |
 | `training.bodyweightSource` | `dayWeighInElseTrend` | Bodyweight for bodyweight-based weight rules: `dayWeighInElseTrend` or `trend` |
 | `training.defaultRestSeconds` | 90 | Rest time for new exercises |
 | `training.blockInterview.maxQuestions` | 4 | Most questions the block interview asks after "Here's what I'll go with" (FR-TRN-33) |
