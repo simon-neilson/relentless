@@ -9,11 +9,11 @@
 #
 # D66 (FR-AI-07): the nutritionist runs on Haiku 5.5, escalating to Sonnet 5.5, since its evals held
 # against Opus 5.5. The coaching tasks' entries here mirror coach/tasks.yml, which is what the coach
-# reads; they stay on Opus 5.5 because their evals didn't hold on the cheaper models. To move a task
-# without a release, the operator sets AI_TASK_MODELS (application.yml, relentless.ai.task-models);
+# reads: the briefing on Sonnet 5.5, the reviews and Ask on Opus 5.5. To move a task without a
+# release, the operator sets AI_TASK_MODELS (application.yml, relentless.ai.task-models);
 # a person's own change still wins.
 
-version: 2
+version: 3
 
 tasks:
   - key: assistant
@@ -76,7 +76,7 @@ tasks:
 
   - key: briefing
     description: The daily briefing
-    model: claude-opus-5-5
+    model: claude-sonnet-5-5
     effort: high
     escalation: null
     maxOutputTokens: 16000

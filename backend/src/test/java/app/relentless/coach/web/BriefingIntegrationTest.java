@@ -99,12 +99,12 @@ class BriefingIntegrationTest extends IntegrationTest {
         List<MessageCreateParams> requests = claude.requests();
         assertThat(requests).hasSize(2);
         JsonNode request = body(requests.getFirst());
-        // §6.2: Opus 5.5 at high effort, with the server-side refusal fallback (§6.6).
-        assertThat(request.get("model").stringValue()).isEqualTo("claude-opus-5-5");
+        // §6.2, D66: Sonnet 5.5 at high effort, with the server-side refusal fallback (§6.6).
+        assertThat(request.get("model").stringValue()).isEqualTo("claude-sonnet-5-5");
         assertThat(request.get("output_config").get("effort").stringValue()).isEqualTo("high");
         assertThat(request.get("fallbacks").stringValue()).isEqualTo("default");
         assertThat(request.has("thinking"))
-                .as("Opus 5.5 thinks adaptively by default")
+                .as("Sonnet 5.5 thinks adaptively by default")
                 .isFalse();
         // §6.3: tools in a fixed order, then the system prompt with cache breakpoints on both blocks.
         assertThat(request.get("tools")

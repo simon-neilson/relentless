@@ -45,12 +45,15 @@ public final class ReportMarkup {
             Pattern.compile("(?i)\\b\\d{1,2}(?::\\d{2})?\\s*(?:am|pm)\\b"),
             Pattern.compile("\\b\\d{1,2}:\\d{2}\\b"),
             Pattern.compile("\\b(?:19|20)\\d{2}\\b"),
-            Pattern.compile("(?i)\\b(?:week|day|set|block|session|round|step|phase|zone|level|part)\\s+\\d+\\b"),
+            Pattern.compile(
+                    "(?i)\\b(?:week|day|set|block|session|round|step|phase|zone|level|part|type|stage|grade)\\s+\\d+\\b"),
+            // A window's length names a period, as in "your 7-day trend", not a measurement.
+            Pattern.compile("(?i)\\b\\d+-(?:day|week|month)(?=\\s+(?:trend|average|mean|window|total|rolling))"),
             Pattern.compile("\\b000\\b"),
             Pattern.compile("\\b13\\s?11\\s?14\\b"));
-    /** Words that join two figures into one, as in "1,950 to 2,100". */
+    /** Words that join two figures into one, as in "1,950 to 2,100" or "8 reps at 98.2 kg". */
     private static final Pattern JOINER =
-            Pattern.compile("(?i)^\\s*[\\p{L}%]*\\.?\\s*(?:–|—|-|to|and|or|/|×|x|of|vs\\.?|versus|from)\\s*$");
+            Pattern.compile("(?i)^\\s*[\\p{L}%]*\\.?\\s*(?:–|—|-|to|and|or|/|×|x|of|at|vs\\.?|versus|from)\\s*$");
 
     private static final Pattern CLAUSE_END = Pattern.compile("[.!?](?=\\s|$)|\\n|\\|");
     private static final int MAX_REPORTED = 8;
