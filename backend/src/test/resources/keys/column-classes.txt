@@ -1209,6 +1209,8 @@ set_entry.count SEALED
 set_entry.value SEALED
 set_entry.entered_unit READABLE
 set_entry.entered_amount SEALED
+set_entry.heart_rate_avg SEALED
+set_entry.heart_rate_max SEALED
 
 # setting
 setting.id READABLE
@@ -1367,6 +1369,9 @@ workout_session.coach_kcal_volume SEALED
 workout_session.coach_kcal_from READABLE
 workout_session.coach_total_kcal SEALED
 workout_session.session_type_id READABLE
+workout_session.wear_kcal SEALED
+workout_session.heart_rate_avg SEALED
+workout_session.heart_rate_max SEALED
 
 # workout_session_removed
 workout_session_removed.session_id READABLE

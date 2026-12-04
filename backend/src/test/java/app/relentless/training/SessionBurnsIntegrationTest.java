@@ -184,6 +184,49 @@ class SessionBurnsIntegrationTest extends IntegrationTest {
     }
 
     @Test
+    void theWatchAppsBurnIsOneMoreDeviceComparedNeverAddedAndItsHeartRateIsKept() {
+        TrainingFixture f = TrainingFixture.library(api);
+        String push = pushTemplate(f.createBlock("Block 1"));
+        Instant start = now.minus(Duration.ofHours(2));
+        // Another watch recorded the same session through Health Connect: 600 in total.
+        watchSession(f, start, 512.0, 600.0);
+        SessionLog log = new SessionLog(f);
+        JsonNode workout = log.start(push, 1, start);
+        List<SessionLog.S> sets = LiveSessionIntegrationTest.PUSH_WEEK_1.get(0);
+        workout = log.set(workout, 0, 1, sets.get(0), Map.of("heartRateAvg", 118, "heartRateMax", 131));
+        // Logged again from the phone without heart rate, the set keeps the watch's.
+        String setId =
+                workout.get("exercises").get(0).get("sets").get(0).get("id").stringValue();
+        workout = log.set(workout, 0, 1, sets.get(0), Map.of("id", setId));
+        JsonNode set = workout.get("exercises").get(0).get("sets").get(0);
+        assertThat(set.get("heartRateAvg").intValue()).isEqualTo(118);
+        assertThat(set.get("heartRateMax").intValue()).isEqualTo(131);
+
+        // The watch app measured 640: the larger of the two counts, never 1,240.
+        var finished = api.post(
+                "/api/v1/workouts/" + workout.get("id").stringValue() + "/finish",
+                f.user.accessToken(),
+                Map.of(
+                        "endedAt", start.plus(Duration.ofMinutes(58)).toString(),
+                        "wearKcal", 640,
+                        "heartRateAvg", 112,
+                        "heartRateMax", 158));
+        assertThat(finished).hasStatusOk();
+        JsonNode summary = api.body(finished).get("summary");
+        assertThat(summary.get("activeKcal").intValue()).isEqualTo(640);
+        assertThat(summary.get("kcalSource").stringValue()).isEqualTo("WATCH");
+        assertThat(summary.get("heartRateAvg").intValue()).isEqualTo(112);
+        assertThat(summary.get("heartRateMax").intValue()).isEqualTo(158);
+
+        // The coach's 700 is larger again, so it counts instead; still nothing is added up.
+        claude.enqueue("training/session_burn", Map.of("kcal", "700"));
+        api.post("/api/v1/workouts/burns", f.user.accessToken(), Map.of());
+        summary = workout(f, workout.get("id").stringValue()).get("summary");
+        assertThat(summary.get("activeKcal").intValue()).isEqualTo(700);
+        assertThat(summary.get("kcalSource").stringValue()).isEqualTo("COACH");
+    }
+
+    @Test
     void aRepeatSessionReusesTheCoachsEstimateScaledByVolumeWithoutAskingAgain() {
         TrainingFixture f = TrainingFixture.library(api);
         String push = pushTemplate(f.createBlock("Block 1"));

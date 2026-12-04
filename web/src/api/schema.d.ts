@@ -8511,9 +8511,15 @@ export interface components {
         FinishWorkoutRequest: {
             /** Format: date-time */
             endedAt?: string;
+            /** Format: int32 */
+            heartRateAvg?: number | null;
+            /** Format: int32 */
+            heartRateMax?: number | null;
             totals?: {
                 [key: string]: number;
             } | null;
+            /** Format: int32 */
+            wearKcal?: number | null;
         };
         FoodFields: {
             alcoholStd?: number | null;
@@ -9232,6 +9238,10 @@ export interface components {
             distanceMeters?: number;
             /** Format: int32 */
             durationSeconds?: number;
+            /** Format: int32 */
+            heartRateAvg?: number | null;
+            /** Format: int32 */
+            heartRateMax?: number | null;
             /** Format: uuid */
             id?: string;
             /** @enum {string} */
@@ -11256,6 +11266,10 @@ export interface components {
             enteredAmount?: number | null;
             /** @enum {string|null} */
             enteredUnit?: "KG" | "LB" | null;
+            /** Format: int32 */
+            heartRateAvg?: number | null;
+            /** Format: int32 */
+            heartRateMax?: number | null;
             /** Format: uuid */
             id?: string | null;
             /** @enum {string|null} */
@@ -11674,6 +11688,10 @@ export interface components {
             /** Format: int64 */
             durationMinutes?: number;
             headline?: components["schemas"]["SessionHeadline"];
+            /** Format: int32 */
+            heartRateAvg?: number | null;
+            /** Format: int32 */
+            heartRateMax?: number | null;
             /** @enum {string|null} */
             kcalSource?: "WATCH" | "COACH" | "LEARNED" | "DEFAULT" | null;
             /** Format: double */

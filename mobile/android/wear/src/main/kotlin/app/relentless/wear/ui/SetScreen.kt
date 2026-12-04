@@ -75,6 +75,7 @@ fun SetScreen(
     target: Figures,
     chip: String?,
     onDone: (Figures) -> Unit,
+    heartRate: Int? = null,
 ) {
     val fields = remember(exercise.id) { fieldsOf(exercise) }
     var figures by remember(exercise.id, set.setNo, target) { mutableStateOf(target) }
@@ -119,6 +120,7 @@ fun SetScreen(
                 chip?.let {
                     Text(it, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
+                HeartRateLine(heartRate)
                 Text(
                     exercise.name,
                     style = MaterialTheme.typography.titleSmall,

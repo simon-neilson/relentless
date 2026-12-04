@@ -173,6 +173,8 @@ public final class WorkoutApi {
      * @param loadEntered in kg, like loadCounted
      * @param enteredAmount the weight as typed, in {@code enteredUnit}: show this, never a conversion
      *     (FR-TRN-49). Null until done, or when the set records no weight
+     * @param heartRateAvg the average heart rate over the set, measured by the watch app
+     *     (FR-WATCH-08); null without. The same for heartRateMax, the highest
      */
     public record SetView(
             int setNo,
@@ -195,7 +197,9 @@ public final class WorkoutApi {
             @Schema(nullable = true) Integer count,
             @Schema(nullable = true) BigDecimal value,
             @Schema(nullable = true) BigDecimal enteredAmount,
-            @Schema(nullable = true) WeightUnit enteredUnit) {}
+            @Schema(nullable = true) WeightUnit enteredUnit,
+            @Schema(nullable = true) Integer heartRateAvg,
+            @Schema(nullable = true) Integer heartRateMax) {}
 
     /**
      * @param load in kg
@@ -218,6 +222,8 @@ public final class WorkoutApi {
      * @param activeKcal recorded as an activity entry for the day
      * @param activityEntryId null until M4's activity entries are wired in
      * @param blockComplete this session completed its block (FR-TRN-21)
+     * @param heartRateAvg the session's average heart rate, measured by the watch app (FR-WATCH-08);
+     *     null without. The same for heartRateMax, the highest
      */
     public record Summary(
             long durationMinutes,
@@ -230,7 +236,9 @@ public final class WorkoutApi {
             @Schema(nullable = true) UUID activityEntryId,
             boolean blockComplete,
             SetTotals quantities,
-            @Schema(nullable = true) SessionHeadline headline) {}
+            @Schema(nullable = true) SessionHeadline headline,
+            @Schema(nullable = true) Integer heartRateAvg,
+            @Schema(nullable = true) Integer heartRateMax) {}
 
     /** A session's sets added up by quantity (FR-TRN-40): their time, distance and count. */
     public record SetTotals(int seconds, BigDecimal meters, int count) {}
@@ -375,10 +383,28 @@ public final class WorkoutApi {
      * @param endedAt leave out for now
      * @param totals figures for the session type's recorded totals, by key, such as how many records
      *     a money check-in reviewed (FR-TRN-39, FR-MON-13); none if left out
+     * @param wearKcal the burn the watch app measured for the session, its total (FR-WATCH-08): one
+     *     more device measure, compared with the others and never added to them (FR-TRN-14)
+     * @param heartRateAvg the session's average heart rate, from the watch app; heartRateMax its
+     *     highest
      */
     public record FinishWorkoutRequest(
             Instant endedAt,
-            @Schema(nullable = true) @Nullable Map<String, @NotNull @DecimalMin("0") BigDecimal> totals) {}
+            @Schema(nullable = true) @Nullable Map<String, @NotNull @DecimalMin("0") BigDecimal> totals,
+
+            @Schema(nullable = true) @Nullable @Min(0) @Max(10000)
+            Integer wearKcal,
+
+            @Schema(nullable = true) @Nullable @Min(20) @Max(250)
+            Integer heartRateAvg,
+
+            @Schema(nullable = true) @Nullable @Min(20) @Max(250)
+            Integer heartRateMax) {
+
+        public FinishWorkoutRequest(Instant endedAt, Map<String, BigDecimal> totals) {
+            this(endedAt, totals, null, null, null);
+        }
+    }
 
     /**
      * Logs a set, or replaces it when the id is already known: safe to resend after being offline.
@@ -392,6 +418,8 @@ public final class WorkoutApi {
      *     for reps, durationSeconds (time), distanceMeters (distance), count and value (a number in
      *     the exercise's unit) (FR-TRN-40)
      * @param unit the unit loadEntered is typed in, kept with the set (FR-TRN-49); kg when absent
+     * @param heartRateAvg the average heart rate over the set, from the watch app (FR-WATCH-08);
+     *     heartRateMax its highest
      */
     public record LogSetRequest(
             UUID id,
@@ -409,7 +437,13 @@ public final class WorkoutApi {
             @DecimalMin("0") @DecimalMax("1000000") BigDecimal distanceMeters,
             @Min(0) @Max(100000) Integer count,
             @DecimalMin("-99999999") @DecimalMax("99999999") BigDecimal value,
-            @Schema(nullable = true) @Nullable WeightUnit unit) {
+            @Schema(nullable = true) @Nullable WeightUnit unit,
+
+            @Schema(nullable = true) @Nullable @Min(20) @Max(250)
+            Integer heartRateAvg,
+
+            @Schema(nullable = true) @Nullable @Min(20) @Max(250)
+            Integer heartRateMax) {
 
         public LogSetRequest(
                 UUID id,
@@ -443,6 +477,8 @@ public final class WorkoutApi {
                     distanceMeters,
                     count,
                     value,
+                    null,
+                    null,
                     null);
         }
     }

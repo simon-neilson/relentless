@@ -668,8 +668,15 @@ class LiveSessionController extends Notifier<LiveSessionState> {
 
   /// Logs the current set and moves to the next. Returns what to rest for.
   /// A set logged on the watch brings its own [setId] and time [at], so
-  /// sending it twice logs it once (SPEC §8.9).
-  RestCue? completeSet({num? bodyweight, String? setId, DateTime? at}) {
+  /// sending it twice logs it once (SPEC §8.9), and the heart rate the watch
+  /// measured over it (FR-WATCH-08).
+  RestCue? completeSet({
+    num? bodyweight,
+    String? setId,
+    DateTime? at,
+    int? heartRateAvg,
+    int? heartRateMax,
+  }) {
     final view = state.view;
     final e = state.exercise;
     final setNo = state.currentSetNo;
@@ -719,6 +726,8 @@ class LiveSessionController extends Notifier<LiveSessionState> {
         if (known != null &&
             WeightRule.parse(e.weightRule?.value).needsBodyweight)
           'bodyweightKg': known,
+        'heartRateAvg': ?heartRateAvg,
+        'heartRateMax': ?heartRateMax,
       }),
     );
     // Move on: the next set left here, the other exercise of a superset in
@@ -1177,8 +1186,14 @@ class LiveSessionController extends Notifier<LiveSessionState> {
   /// phone: the finish waits with the session's other changes, and the
   /// summary is worked out here until the server has it (FR-TRN-15,
   /// NFR-UX-06). [totals] are figures for the type's recorded totals, by
-  /// key, such as what a money check-in reviewed (FR-MON-13).
-  Future<WorkoutView> finish({Map<String, num>? totals}) async {
+  /// key, such as what a money check-in reviewed (FR-MON-13). [worn] is what
+  /// the watch app measured over the session (FR-WATCH-08): its burn, one
+  /// more device's that the server compares with the others, and its heart
+  /// rate.
+  Future<WorkoutView> finish({
+    Map<String, num>? totals,
+    WornMeasure? worn,
+  }) async {
     unawaited(ref.read(sessionPromptsProvider).cancel());
     final view = state.view!;
     final id = view['id']! as String;
@@ -1192,7 +1207,12 @@ class LiveSessionController extends Notifier<LiveSessionState> {
               .training
               .postWorkoutsByIdFinish(
                 id: id,
-                body: FinishWorkoutRequest(totals: totals),
+                body: FinishWorkoutRequest(
+                  totals: totals,
+                  wearKcal: worn?.kcal,
+                  heartRateAvg: worn?.heartRateAvg,
+                  heartRateMax: worn?.heartRateMax,
+                ),
               );
           _clear();
           return await _withCoachBurn(id, done);
@@ -1205,6 +1225,9 @@ class LiveSessionController extends Notifier<LiveSessionState> {
         TrainingOp('POST', '/api/v1/workouts/$id/finish', {
           'endedAt': endedAt.toUtc().toIso8601String(),
           'totals': ?totals,
+          'wearKcal': ?worn?.kcal,
+          'heartRateAvg': ?worn?.heartRateAvg,
+          'heartRateMax': ?worn?.heartRateMax,
         }),
       );
       final finished = OverviewMath.finish(view, endedAt: endedAt);
@@ -1463,3 +1486,7 @@ class LiveSessionController extends Notifier<LiveSessionState> {
     state = LiveSessionState(pending: pending, offline: pending > 0);
   }
 }
+
+/// What the watch app measured over a session (FR-WATCH-08); each null when
+/// it measured none.
+typedef WornMeasure = ({int? kcal, int? heartRateAvg, int? heartRateMax});

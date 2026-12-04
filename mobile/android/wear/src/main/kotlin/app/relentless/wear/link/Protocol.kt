@@ -59,6 +59,8 @@ data class Session(
     val restEndsAt: String? = null,
     /** How effort is given, `training.effortScale` (FR-TRN-12): "rpe" or "rir". */
     val effortScale: String = "rpe",
+    /** Whether its type burns energy (FR-TRN-41): only then is it recorded as a workout (FR-WATCH-08). */
+    val burns: Boolean = true,
 )
 
 /** A set in the session: an exercise by its index, and its set number. */
@@ -182,6 +184,9 @@ sealed interface Op {
         val rpe: Double? = null,
         val restSeconds: Int? = null,
         val at: String,
+        /** The heart rate over the set, from the end of the rest before it to Done (FR-WATCH-08). */
+        val heartRateAvg: Int? = null,
+        val heartRateMax: Int? = null,
         override val v: Int = Protocol.VERSION,
     ) : Op
 
@@ -250,6 +255,13 @@ sealed interface Op {
         override val id: String,
         val workoutId: String,
         val at: String,
+        /**
+         * What the watch measured over the session (FR-WATCH-08): its total burn, one more device's
+         * that the server compares with the others and never adds to them, and its heart rate.
+         */
+        val kcal: Int? = null,
+        val heartRateAvg: Int? = null,
+        val heartRateMax: Int? = null,
         override val v: Int = Protocol.VERSION,
     ) : Op
 }

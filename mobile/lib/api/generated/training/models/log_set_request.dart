@@ -10,6 +10,8 @@ class LogSetRequest {
     this.count,
     this.distanceMeters,
     this.durationSeconds,
+    this.heartRateAvg,
+    this.heartRateMax,
     this.id,
     this.kind,
     this.loadEntered,
@@ -37,6 +39,12 @@ class LogSetRequest {
         : null,
     durationSeconds: json.containsKey("durationSeconds")
         ? json["durationSeconds"] as int
+        : null,
+    heartRateAvg: json.containsKey("heartRateAvg")
+        ? json["heartRateAvg"] as int?
+        : null,
+    heartRateMax: json.containsKey("heartRateMax")
+        ? json["heartRateMax"] as int?
         : null,
     id: json.containsKey("id") ? json["id"] as String : null,
     kind: json.containsKey("kind")
@@ -75,6 +83,10 @@ class LogSetRequest {
 
   final int? durationSeconds;
 
+  final int? heartRateAvg;
+
+  final int? heartRateMax;
+
   final String? id;
 
   final LogSetRequestKind? kind;
@@ -103,6 +115,8 @@ class LogSetRequest {
     "count",
     "distanceMeters",
     "durationSeconds",
+    "heartRateAvg",
+    "heartRateMax",
     "id",
     "kind",
     "loadEntered",
@@ -127,6 +141,8 @@ class LogSetRequest {
     if (this.count != null) "count": this.count,
     if (this.distanceMeters != null) "distanceMeters": this.distanceMeters,
     if (this.durationSeconds != null) "durationSeconds": this.durationSeconds,
+    if (this.heartRateAvg != null) "heartRateAvg": this.heartRateAvg,
+    if (this.heartRateMax != null) "heartRateMax": this.heartRateMax,
     if (this.id != null) "id": this.id,
     if (this.kind != null) "kind": this.kind?.toJson(),
     if (this.loadEntered != null) "loadEntered": this.loadEntered,

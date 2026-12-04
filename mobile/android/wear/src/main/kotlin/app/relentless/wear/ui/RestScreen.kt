@@ -34,6 +34,7 @@ fun RestScreen(
     chip: String?,
     onChange: (Int) -> Unit,
     onSkip: () -> Unit,
+    heartRate: Int? = null,
 ) {
     ScreenScaffold { padding ->
         Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
@@ -50,6 +51,7 @@ fun RestScreen(
                 chip?.let {
                     Text(it, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
+                HeartRateLine(heartRate)
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -63,7 +65,8 @@ fun RestScreen(
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
-                    maxLines = 2,
+                    // One line when the heart rate or the chip takes the room above.
+                    maxLines = if (heartRate != null || chip != null) 1 else 2,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.padding(top = 6.dp),
                 )

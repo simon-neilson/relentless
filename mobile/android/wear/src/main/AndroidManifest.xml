@@ -5,6 +5,17 @@
 
     <uses-feature android:name="android.hardware.type.watch" />
 
+    <!-- A session that burns energy is recorded as a workout, for its heart rate and burn
+         (FR-WATCH-08): heart rate (from Wear OS 6, its own permission), activity for the burn, and
+         a foreground service so it carries on between sets with the screen off. -->
+    <uses-permission
+        android:name="android.permission.BODY_SENSORS"
+        android:maxSdkVersion="35" />
+    <uses-permission android:name="android.permission.health.READ_HEART_RATE" />
+    <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_HEALTH" />
+
     <application
         android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"
@@ -27,5 +38,10 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <service
+            android:name=".health.RecordingService"
+            android:exported="false"
+            android:foregroundServiceType="health" />
     </application>
 </manifest>

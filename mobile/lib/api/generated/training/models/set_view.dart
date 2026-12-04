@@ -15,6 +15,8 @@ class SetView {
     this.durationSeconds,
     this.enteredAmount,
     this.enteredUnit,
+    this.heartRateAvg,
+    this.heartRateMax,
     this.id,
     this.kind,
     this.last,
@@ -55,6 +57,12 @@ class SetView {
         ? json["enteredUnit"] == null
               ? null
               : SetViewEnteredUnit.fromJson(json["enteredUnit"])
+        : null,
+    heartRateAvg: json.containsKey("heartRateAvg")
+        ? json["heartRateAvg"] as int?
+        : null,
+    heartRateMax: json.containsKey("heartRateMax")
+        ? json["heartRateMax"] as int?
         : null,
     id: json.containsKey("id") ? json["id"] as String? : null,
     kind: json.containsKey("kind")
@@ -113,6 +121,10 @@ class SetView {
 
   final SetViewEnteredUnit? enteredUnit;
 
+  final int? heartRateAvg;
+
+  final int? heartRateMax;
+
   final String? id;
 
   final SetViewKind? kind;
@@ -148,6 +160,8 @@ class SetView {
     "durationSeconds",
     "enteredAmount",
     "enteredUnit",
+    "heartRateAvg",
+    "heartRateMax",
     "id",
     "kind",
     "last",
@@ -177,6 +191,8 @@ class SetView {
     if (this.durationSeconds != null) "durationSeconds": this.durationSeconds,
     if (this.enteredAmount != null) "enteredAmount": this.enteredAmount,
     if (this.enteredUnit != null) "enteredUnit": this.enteredUnit?.toJson(),
+    if (this.heartRateAvg != null) "heartRateAvg": this.heartRateAvg,
+    if (this.heartRateMax != null) "heartRateMax": this.heartRateMax,
     if (this.id != null) "id": this.id,
     if (this.kind != null) "kind": this.kind?.toJson(),
     if (this.last != null) "last": this.last?.toJson(),

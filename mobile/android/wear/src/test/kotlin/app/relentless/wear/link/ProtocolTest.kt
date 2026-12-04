@@ -45,6 +45,28 @@ class ProtocolTest {
     }
 
     @Test
+    fun theFinishCarriesWhatTheWatchMeasuredInThePhonesNames() {
+        val op: Op = Op.Finish(
+            id = "op-9",
+            workoutId = "w-1",
+            at = "2026-12-04T06:00:00Z",
+            kcal = 412,
+            heartRateAvg = 112,
+            heartRateMax = 158,
+        )
+        val text = Protocol.json.encodeToString(Op.serializer(), op)
+        // The names watch_link.dart reads (FR-WATCH-08).
+        listOf("\"op\":\"finish\"", "\"kcal\":412", "\"heartRateAvg\":112", "\"heartRateMax\":158")
+            .forEach { assertTrue(text, text.contains(it)) }
+    }
+
+    @Test
+    fun aSessionFromAnOlderPhoneBurnsEnergy() {
+        val item = Protocol.json.decodeFromString(SessionItem.serializer(), """{"v":1,"session":{"id":"w-1"}}""")
+        assertEquals(true, item.session!!.burns)
+    }
+
+    @Test
     fun noSessionIsNull() {
         val item = Protocol.json.decodeFromString(SessionItem.serializer(), """{"v":1,"session":null}""")
         assertNull(item.session)

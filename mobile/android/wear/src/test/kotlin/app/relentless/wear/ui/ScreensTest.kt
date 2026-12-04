@@ -81,7 +81,13 @@ class ScreensTest {
 
     @Test
     fun theSet() = shot("1_set") {
-        WatchApp(WatchState(WatchView(session, Place(0, 3))), phoneNear = true, actions = actions, clock = { t0 })
+        WatchApp(
+            WatchState(WatchView(session, Place(0, 3))),
+            phoneNear = true,
+            actions = actions,
+            clock = { t0 },
+            heart = HeartShown(live = 128),
+        )
     }
 
     @Test
@@ -101,6 +107,7 @@ class ScreensTest {
             phoneNear = true,
             actions = actions,
             clock = { t0 },
+            heart = HeartShown(live = 104),
         )
     }
 
@@ -116,6 +123,28 @@ class ScreensTest {
                 ExercisesScreen(session, current = 0, onOpen = {}, onAddSet = {}, onFinish = {})
             }
         }
+    }
+
+    @Test
+    fun finishedWithItsHeartRate() = shot("7_finished") {
+        WatchApp(
+            WatchState(WatchView(session, null, finished = true)),
+            phoneNear = true,
+            actions = actions,
+            clock = { t0 },
+            heart = HeartShown(sessionAvg = 112),
+        )
+    }
+
+    @Test
+    fun anotherAppsWorkoutIsKeptUnlessToldOtherwise() = shot("8_keep_other_workout") {
+        WatchApp(
+            WatchState(WatchView(session, Place(0, 3))),
+            phoneNear = true,
+            actions = actions,
+            clock = { t0 },
+            heart = HeartShown(askKeepOther = true),
+        )
     }
 
     @Test
