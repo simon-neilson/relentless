@@ -235,6 +235,9 @@ final class WorkoutCsv {
             while (m.find() && total <= MAX_LENGTH_SECONDS) {
                 found = true;
                 long n = Long.parseLong(m.group(1));
+                if (n > MAX_LENGTH_SECONDS) {
+                    return null;
+                }
                 total += switch (m.group(2)) {
                     case "h" -> n * 3600;
                     case "m" -> n * 60;
