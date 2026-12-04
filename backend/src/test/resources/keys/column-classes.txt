@@ -300,6 +300,8 @@ conversation.continues READABLE
 conversation.created_at READABLE
 conversation.updated_at READABLE
 conversation.failure_dismissed_at READABLE
+conversation.archive SEALED
+conversation.archived_at READABLE
 
 # conversation_message
 conversation_message.id READABLE
@@ -724,6 +726,15 @@ hr_sample.at READABLE
 hr_sample.bpm SEALED
 hr_sample.created_at READABLE
 hr_sample.updated_at READABLE
+
+# hr_sample_day
+hr_sample_day.user_id READABLE
+hr_sample_day.date READABLE
+hr_sample_day.samples SEALED
+hr_sample_day.first_at READABLE
+hr_sample_day.last_at READABLE
+hr_sample_day.created_at READABLE
+hr_sample_day.updated_at READABLE
 
 # import_job
 import_job.id READABLE

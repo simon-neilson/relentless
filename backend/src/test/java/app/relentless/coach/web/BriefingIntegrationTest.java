@@ -270,9 +270,11 @@ class BriefingIntegrationTest extends IntegrationTest {
         claude.play("briefing");
         api.post(TODAY, user.accessToken(), null);
 
-        String stored = ownerJdbc()
-                .queryForObject("select body_md from app.coach_output where user_id = ?", String.class, user.id());
-        assertThat(stored).startsWith("v1.").doesNotContain("Headline");
+        byte[] stored = ownerJdbc()
+                .queryForObject("select body_md from app.coach_output where user_id = ?", byte[].class, user.id());
+        assertThat(stored[0]).isIn((byte) 1, (byte) 2);
+        assertThat(new String(stored, java.nio.charset.StandardCharsets.ISO_8859_1))
+                .doesNotContain("Headline");
         JsonNode exported = api.body(api.post("/api/v1/me/export", user.accessToken(), null))
                 .get("sections")
                 .get("coaching");

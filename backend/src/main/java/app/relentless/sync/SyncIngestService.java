@@ -705,7 +705,11 @@ public class SyncIngestService {
         if (!kept.isEmpty()) {
             heartRateSamples.upsert(batch.userId, kept);
         }
-        heartRateSamples.deleteBefore(batch.userId, retentionDays > 0 ? keepFrom : batch.now.plusSeconds(1));
+        if (retentionDays > 0) {
+            heartRateSamples.deleteBefore(batch.userId, keepFrom);
+        } else {
+            heartRateSamples.deleteAll(batch.userId);
+        }
     }
 
     // --- Deletions ---

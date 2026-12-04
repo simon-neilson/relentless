@@ -39,7 +39,7 @@ class SealedEntriesIntegrationTest extends IntegrationTest {
                 .queryForMap("select description, kcal, assumptions from app.food_entry where user_id = ?", user.id());
         for (Object stored : raw.values()) {
             byte[] bytes = (byte[]) stored;
-            assertThat(bytes[0]).as("encrypted").isEqualTo((byte) 1);
+            assertThat(bytes[0]).as("encrypted").isIn((byte) 1, (byte) 2);
             assertThat(new String(bytes, StandardCharsets.ISO_8859_1)).doesNotContain("Flat white", "120");
         }
 
@@ -71,7 +71,7 @@ class SealedEntriesIntegrationTest extends IntegrationTest {
                         user.id());
         for (Object stored : raw.values()) {
             byte[] bytes = (byte[]) stored;
-            assertThat(bytes[0]).as("encrypted").isEqualTo((byte) 1);
+            assertThat(bytes[0]).as("encrypted").isIn((byte) 1, (byte) 2);
             assertThat(new String(bytes, StandardCharsets.ISO_8859_1)).doesNotContain("mowing", "Mowing", "310");
         }
 
@@ -96,6 +96,12 @@ class SealedEntriesIntegrationTest extends IntegrationTest {
                 .update(
                         "insert into app.hr_sample (user_id, at, bpm) values (?, now(), decode('00', 'hex') || convert_to('61', 'UTF8'))",
                         user.id());
+        // A day of them, packed into one value (D68).
+        ownerJdbc()
+                .update(
+                        "insert into app.hr_sample_day (user_id, date, samples, first_at, last_at)"
+                                + " values (?, current_date, decode('00', 'hex') || convert_to('p1|1796342400000:61', 'UTF8'), now(), now())",
+                        user.id());
         // The profile's height, kept on the account's own row.
         ownerJdbc()
                 .update(
@@ -118,16 +124,19 @@ class SealedEntriesIntegrationTest extends IntegrationTest {
 
         byte[] kcal = ownerJdbc()
                 .queryForObject("select kcal from app.food_entry where user_id = ?", byte[].class, user.id());
-        assertThat(kcal[0]).isEqualTo((byte) 1);
+        assertThat(kcal[0]).isIn((byte) 1, (byte) 2);
         byte[] after = ownerJdbc()
                 .queryForObject("select after from app.entity_revision where user_id = ?", byte[].class, user.id());
-        assertThat(after[0]).isEqualTo((byte) 1);
+        assertThat(after[0]).isIn((byte) 1, (byte) 2);
         byte[] bpm =
                 ownerJdbc().queryForObject("select bpm from app.hr_sample where user_id = ?", byte[].class, user.id());
-        assertThat(bpm[0]).isEqualTo((byte) 1);
+        assertThat(bpm[0]).isIn((byte) 1, (byte) 2);
+        byte[] packed = ownerJdbc()
+                .queryForObject("select samples from app.hr_sample_day where user_id = ?", byte[].class, user.id());
+        assertThat(packed[0]).isIn((byte) 1, (byte) 2);
         byte[] height =
                 ownerJdbc().queryForObject("select height_cm from app.app_user where id = ?", byte[].class, user.id());
-        assertThat(height[0]).isEqualTo((byte) 1);
+        assertThat(height[0]).isIn((byte) 1, (byte) 2);
         day = api.body(api.get("/api/v1/days/" + DAY, user.accessToken()));
         assertThat(day.get("totals").get("kcal").decimalValue()).isEqualByComparingTo("90");
     }

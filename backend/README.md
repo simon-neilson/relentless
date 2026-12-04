@@ -86,7 +86,7 @@ The phone reads Health Connect and sends batches. Each record is matched on its 
 - **Steps, calories, distance, floors** become one device activity entry per day. Active calories are total minus basal where no app shares them (`ActiveEnergy`): the BMR record in force, else the engine's Estimated BMR. The working goes in the entry's assumptions.
 - **Exercise** that overlaps a logged workout for at least half of the shorter one attaches to it (`OverlapRules.sameSession`); otherwise it's an activity entry.
 - **Measurements** that match one logged by hand (same type, within the registry's tolerance, within `sync.measurementMergeMinutes`) merge with it instead of adding a second reading.
-- **Sleep and heart rate** live in `sleep_session`, `hr_daily` and `hr_sample` (raw samples kept for `sync.hrRawRetentionDays`).
+- **Sleep and heart rate** live in `sleep_session`, `hr_daily` and `hr_sample_day` (a day of raw samples packed into one sealed value, kept for `sync.hrRawRetentionDays`; the old row-per-sample `hr_sample` is read until it empties).
 - A day's **effective** steps and active calories come from M4's `OverrideService.effective`, which applies overrides (FR-HIST-04) to the device entries.
 - `DeviceSummaryService` gives daily sleep, heart-rate and hourly-steps summaries (`GET /api/v1/sync/daily`).
 - `GetSyncStatusTool` is the `get_sync_status()` tool contract for the coach.

@@ -246,7 +246,7 @@ class InterviewIntegrationTest extends IntegrationTest {
                 .queryForList("select state, state_encrypted from app.interview where user_id = ?", user.id());
         assertThat(rows.getFirst().get("state_encrypted")).isEqualTo(true);
         byte[] state = (byte[]) rows.getFirst().get("state");
-        assertThat(state[0]).isEqualTo((byte) 1);
+        assertThat(state[0]).isIn((byte) 1, (byte) 2);
         assertThat(new String(state, java.nio.charset.StandardCharsets.ISO_8859_1))
                 .doesNotContain("Ventolin", "How is your week split");
 

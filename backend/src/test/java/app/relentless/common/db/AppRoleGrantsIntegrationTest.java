@@ -98,6 +98,7 @@ class AppRoleGrantsIntegrationTest extends IntegrationTest {
             entry("sleep_session", FULL),
             entry("hr_daily", FULL),
             entry("hr_sample", FULL),
+            entry("hr_sample_day", FULL),
             entry("health_sync_state", FULL),
             entry("steps_by_hour", FULL),
             entry("device_day_hub", FULL),

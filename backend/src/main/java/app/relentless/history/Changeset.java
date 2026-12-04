@@ -113,4 +113,9 @@ public class Changeset extends AbstractEntity {
     int takeSeq() {
         return nextSeq++;
     }
+
+    /** Carries on recording into a changeset already stored, after its last revision. */
+    void continueAt(int seq) {
+        this.nextSeq = seq;
+    }
 }

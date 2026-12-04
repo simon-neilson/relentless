@@ -49,6 +49,7 @@ public class SealingBackfill {
             SealedColumn.of("goal_milestone.value"),
             SealedColumn.of("goal_plan.start_value", "target_id"),
             SealedColumn.of("hr_sample.bpm", "at"),
+            SealedColumn.of("hr_sample_day.samples", "date"),
             SealedColumn.of("working_suggestion.body", "figure"),
             SealedColumn.of("working_suggestion.dismissed", "figure"),
             SealedColumn.of("workout_session_removed.session", "session_id"),

@@ -1,14 +1,17 @@
 package app.relentless.history;
 
+import app.relentless.common.crypto.SealedValues;
 import app.relentless.common.db.RowLevelSecurity;
 import app.relentless.common.web.Problems;
 import app.relentless.history.HistoryApi.ApplyResult;
 import app.relentless.history.HistoryApi.ChangeAction;
 import app.relentless.history.HistoryApi.ChangesetView;
 import app.relentless.history.HistoryApi.EntityChange;
+import jakarta.persistence.EntityManager;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
@@ -25,6 +28,7 @@ import java.util.stream.Collectors;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -55,6 +59,9 @@ public class ChangesetService {
     private final JsonMapper json;
     private final ApplicationEventPublisher events;
     private final Clock clock;
+    private final JdbcTemplate jdbc;
+    private final SealedValues sealed;
+    private final EntityManager entityManager;
 
     ChangesetService(
             ChangesetRepository changesets,
@@ -63,7 +70,13 @@ public class ChangesetService {
             RowLevelSecurity rowLevelSecurity,
             JsonMapper json,
             ApplicationEventPublisher events,
-            Clock clock) {
+            Clock clock,
+            JdbcTemplate jdbc,
+            SealedValues sealed,
+            EntityManager entityManager) {
+        this.jdbc = jdbc;
+        this.sealed = sealed;
+        this.entityManager = entityManager;
         this.changesets = changesets;
         this.revisions = revisions;
         this.stores = stores.stream().collect(Collectors.toMap(RevisionStore::entityType, Function.identity()));
@@ -79,8 +92,42 @@ public class ChangesetService {
     @Transactional(propagation = Propagation.MANDATORY)
     public Changeset open(
             UUID userId, ChangeOrigin origin, String description, String idempotencyKey, UUID conversationId) {
+        if (origin == ChangeOrigin.SYNC && idempotencyKey == null && conversationId == null) {
+            Optional<Changeset> today = syncToCarryOn(userId, trim(description));
+            if (today.isPresent()) {
+                return today.get();
+            }
+        }
         return changesets.save(new Changeset(
                 UUID.randomUUID(), userId, origin, trim(description), idempotencyKey, conversationId, null));
+    }
+
+    /**
+     * Today's sync changeset from the same source, when it's still the user's most recent change
+     * (D68). Background sync runs every hour or so; carrying on the day's changeset, with one
+     * revision per entity ({@link #record}), keeps a day's sync to a handful of rows, and Undo still
+     * takes the whole day's sync back. Anything else changed since starts a new one, so the history
+     * stays in order.
+     */
+    private Optional<Changeset> syncToCarryOn(UUID userId, String description) {
+        LocalDate today = LocalDate.ofInstant(clock.instant(), ZoneOffset.UTC);
+        return changesets
+                .findFirstByUserIdOrderByCreatedAtDesc(userId)
+                .filter(last -> last.getOrigin() == ChangeOrigin.SYNC
+                        && last.getRevertedAt() == null
+                        && last.getIdempotencyKey() == null
+                        && last.getConversationId() == null
+                        && Objects.equals(last.getDescription(), description)
+                        && last.getCreatedAt() != null
+                        && LocalDate.ofInstant(last.getCreatedAt(), ZoneOffset.UTC)
+                                .equals(today))
+                .map(last -> {
+                    last.continueAt(revisions
+                            .maxSeq(userId, last.getId())
+                            .map(seq -> seq + 1)
+                            .orElse(0));
+                    return last;
+                });
     }
 
     /** The changeset already made with this idempotency key, if any, so a retry changes nothing. */
@@ -106,6 +153,29 @@ public class ChangesetService {
     @Transactional(propagation = Propagation.MANDATORY)
     public void record(Changeset changeset, String entityType, UUID entityId, JsonNode before, JsonNode after) {
         RevisionStore store = store(entityType);
+        if (changeset.getOrigin() == ChangeOrigin.SYNC && before != null && after != null) {
+            Optional<EntityRevision> earlier =
+                    revisions.findFirstByUserIdAndChangesetIdAndEntityTypeAndEntityIdOrderBySeqDesc(
+                            changeset.getUserId(), changeset.getId(), entityType, entityId);
+            LocalDate occurredOn = store.occurredOn(after).orElse(null);
+            if (earlier.isPresent()
+                    && earlier.get().getAfter() != null
+                    && Objects.equals(earlier.get().getOccurredOnAfter(), occurredOn)) {
+                // One revision per entity in a sync changeset (D68): it keeps its first before-state
+                // and takes the latest after-state, which is all Undo uses.
+                EntityRevision kept = earlier.get();
+                // Plain SQL: the app may change only a revision's states (V202612031820).
+                jdbc.update(
+                        "update entity_revision set after = ? where id = ? and user_id = ?",
+                        sealed.seal(changeset.getUserId(), "entity_revision.after", json.writeValueAsString(after)),
+                        kept.getId(),
+                        changeset.getUserId());
+                entityManager.detach(kept);
+                events.publishEvent(new EntityChangedEvent(
+                        changeset.getUserId(), changeset.getOrigin(), entityType, entityId, before, after));
+                return;
+            }
+        }
         revisions.save(new EntityRevision(
                 UUID.randomUUID(),
                 changeset.getUserId(),
