@@ -10,7 +10,8 @@ import java.util.UUID;
 
 /**
  * One entity's state before and after a changeset. Never changed once written, except to encrypt a
- * state still waiting to be (FR-KEY-14).
+ * state still waiting to be (FR-KEY-14), and when a later sync in the same day's sync changeset
+ * changes the entity again: then its after-state moves on (D68).
  */
 @Entity
 @Table(name = "entity_revision")

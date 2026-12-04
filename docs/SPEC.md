@@ -1203,6 +1203,7 @@ On iPhone, **Apple Health** (HealthKit) is the same kind of hub: the Apple Watch
   - the time
   - a plain description
   - the before-and-after state of every entry it touched
+  - Background sync from one source carries on the day's changeset while it is still the latest change, keeping one revision per entry: its state before the day's first sync and after the latest (D68). Undo takes the day's sync back as one; anything else changed in between starts a new one.
 - **FR-HIST-02** (Must) Undo.
   - Every save shows a toast with **Undo**.
   - Any changeset can be undone later from the day's history, including a whole import or back-fill batch.

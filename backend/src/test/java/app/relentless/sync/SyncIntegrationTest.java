@@ -511,6 +511,57 @@ class SyncIntegrationTest extends IntegrationTest {
         assertThat(entries(user)).isEmpty();
     }
 
+    @Test
+    void theDaysSyncsShareOneChangesetWithOneRevisionPerEntity() {
+        TestUser user = consentedUser();
+        Instant at = now.minus(Duration.ofHours(2));
+        sync(user, batch("measurements", List.of(weight("w-1", "v1", at, 101.4))));
+        sync(user, batch("measurements", List.of(weight("w-1", "v2", at, 101.2))));
+        sync(user, batch("measurements", List.of(weight("w-1", "v3", at, 101.0))));
+
+        List<JsonNode> syncs = syncChangesets(user);
+        assertThat(syncs).hasSize(1);
+        assertThat(count("entity_revision", user)).isEqualTo(1);
+        assertThat(entries(user)).hasSize(1);
+
+        // Undo still takes the whole day's sync back.
+        assertThat(api.post(
+                        "/api/v1/changesets/" + syncs.get(0).get("id").stringValue() + "/undo",
+                        user.accessToken(),
+                        Map.of()))
+                .hasStatusOk();
+        assertThat(entries(user)).isEmpty();
+    }
+
+    @Test
+    void aChangeOfTheirOwnBetweenSyncsStartsANewSyncChangeset() {
+        TestUser user = consentedUser();
+        Instant at = now.minus(Duration.ofHours(2));
+        sync(user, batch("measurements", List.of(weight("w-1", "v1", at, 101.4))));
+        logByHand(
+                user,
+                Map.of(
+                        "kind",
+                        "ACTIVITY",
+                        "occurredOn",
+                        LocalDate.now(SYDNEY).toString(),
+                        "description",
+                        "Walk to the shops",
+                        "activity",
+                        Map.of("type", "walk", "steps", 3_000, "activeKcal", 250)));
+        sync(user, batch("measurements", List.of(weight("w-1", "v2", at, 101.2))));
+
+        assertThat(syncChangesets(user)).hasSize(2);
+    }
+
+    private List<JsonNode> syncChangesets(TestUser user) {
+        return api.body(api.get("/api/v1/history", user.accessToken()))
+                .get("changesets")
+                .valueStream()
+                .filter(c -> c.get("origin").stringValue().equals("SYNC"))
+                .toList();
+    }
+
     // --- Heart rate ---
 
     @Test
