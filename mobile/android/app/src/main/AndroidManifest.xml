@@ -112,6 +112,11 @@
         <receiver
             android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver"
             android:exported="false" />
+        <!-- The session notification's buttons that work without opening the app: -15 s,
+             +15 s, Skip and Done, from the lock screen or a watch (FR-TRN-10). -->
+        <receiver
+            android:name="com.dexterous.flutterlocalnotifications.ActionBroadcastReceiver"
+            android:exported="false" />
         <!-- Sets the alarms again after a restart or an app update. -->
         <receiver
             android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationBootReceiver"

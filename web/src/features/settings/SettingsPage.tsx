@@ -10,7 +10,9 @@ import {
   deviceLine,
   downloadExport,
   groupOf,
+  listText,
   numberProblem,
+  parseList,
   searchSettings,
   useDevices,
   useProfile,
@@ -65,6 +67,7 @@ export function formatValue(setting: Setting, value: unknown): string {
   if (setting.type === 'BOOLEAN') return value ? 'On' : 'Off';
   if (setting.key === 'day.cutoffHour') return hourLabel(Number(value));
   if (setting.type === 'CHOICE') return CHOICE_LABELS[setting.key ?? '']?.[String(value)] ?? String(value);
+  if (setting.type === 'NUMBERS' || setting.type === 'STEPS') return listText(setting, value) || 'None';
   return String(value);
 }
 
@@ -395,6 +398,15 @@ function SettingControl({ setting, labelledBy }: { setting: Setting; labelledBy:
         ))}
       </select>
     );
+  } else if (setting.type === 'NUMBERS' || setting.type === 'STEPS') {
+    control = (
+      <ListSetting
+        key={JSON.stringify(setting.value)}
+        setting={setting}
+        labelledBy={labelledBy}
+        onCommit={commit}
+      />
+    );
   } else {
     control = (
       <NumberSetting
@@ -451,6 +463,44 @@ function NumberSetting({
       <input
         className={`${styles.input} ${styles.number}`}
         inputMode={setting.type === 'INTEGER' ? 'numeric' : 'decimal'}
+        aria-labelledby={labelledBy}
+        aria-invalid={problem ? true : undefined}
+        value={raw}
+        onChange={(e) => setRaw(e.target.value)}
+        onBlur={commit}
+        onKeyDown={onKeyDown}
+      />
+      {problem && <span className={styles.problem}>{problem}</span>}
+    </span>
+  );
+}
+
+/** A list setting typed as text, such as your plates or a warm-up ramp, saved on Enter or leaving it. */
+function ListSetting({
+  setting,
+  labelledBy,
+  onCommit,
+}: {
+  setting: Setting;
+  labelledBy: string;
+  onCommit: (value: unknown) => void;
+}) {
+  const shown = listText(setting, setting.value);
+  const [raw, setRaw] = useState(shown);
+  const parsed = parseList(setting, raw);
+  const problem = 'problem' in parsed ? parsed.problem : null;
+  const commit = () => {
+    if ('problem' in parsed || raw === shown) return;
+    onCommit(parsed.value);
+  };
+  const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (event.key === 'Enter') commit();
+    if (event.key === 'Escape') setRaw(shown);
+  };
+  return (
+    <span className={styles.numberWrap}>
+      <input
+        className={styles.input}
         aria-labelledby={labelledBy}
         aria-invalid={problem ? true : undefined}
         value={raw}

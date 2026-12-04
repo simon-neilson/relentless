@@ -877,6 +877,14 @@ public class WorkoutService {
         }
         if (request.plannedSets() != null) {
             we.setPlannedSets(request.plannedSets());
+            // Fewer sets than warm-ups planned leaves only warm-ups.
+            we.setWarmupSets(Math.min(we.getWarmupSets(), request.plannedSets()));
+        }
+        if (request.warmupSets() != null) {
+            if (request.warmupSets() > we.getPlannedSets()) {
+                throw problem(HttpStatus.UNPROCESSABLE_CONTENT, "There can't be more warm-ups than sets.");
+            }
+            we.setWarmupSets(request.warmupSets());
         }
         if (request.repMin() != null || request.repMax() != null) {
             int min = request.repMin() == null ? we.getRepMin() : request.repMin();

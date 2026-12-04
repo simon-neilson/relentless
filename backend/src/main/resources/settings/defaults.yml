@@ -573,6 +573,31 @@ settings:
     max: 900
     description: Rest time for new exercises
 
+  - key: training.plates.kg
+    type: numbers
+    default: [25, 20, 15, 10, 5, 2.5, 1.25]
+    min: 0.25
+    max: 50
+    description: The plates you have in kg, for the plate calculator. The bar is the exercise's own
+
+  - key: training.plates.lb
+    type: numbers
+    default: [45, 35, 25, 10, 5, 2.5]
+    min: 0.25
+    max: 100
+    description: The plates you have in lb, for the plate calculator
+
+  - key: training.warmupRamp
+    type: steps
+    default:
+      - {percent: 0, reps: 10}
+      - {percent: 50, reps: 5}
+      - {percent: 70, reps: 3}
+      - {percent: 85, reps: 1}
+    min: 0
+    max: 95
+    description: Warm-up sets before an exercise's first working set, each a share of its weight and reps; 0% is the empty bar
+
   - key: training.timerSound
     type: boolean
     default: true

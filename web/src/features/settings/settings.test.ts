@@ -1,5 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { ago, deviceLine, groupOf, numberProblem, searchSettings, settingValue, type Setting } from './data';
+import {
+  ago,
+  deviceLine,
+  groupOf,
+  listText,
+  numberProblem,
+  parseList,
+  searchSettings,
+  settingValue,
+  type Setting,
+} from './data';
 import { formatValue, groupLabel, plainDescription, profileChanges } from './SettingsPage';
 
 const integer: Setting = { key: 'web.lockAfterMinutes', type: 'INTEGER', min: 5, max: 240, nullable: false };
@@ -48,6 +58,22 @@ describe('settings', () => {
   it('reads a value with a fallback', () => {
     expect(settingValue(all, 'ai.skipExactRepeats', true)).toBe(false);
     expect(settingValue(all, 'missing', 30)).toBe(30);
+  });
+
+  it('reads and writes list settings as text (FR-TRN-20)', () => {
+    const plates: Setting = { key: 'training.plates.kg', type: 'NUMBERS', min: 0.25, max: 50 };
+    const ramp: Setting = { key: 'training.warmupRamp', type: 'STEPS', min: 0, max: 95 };
+    expect(listText(plates, [25, 20, 2.5])).toBe('25, 20, 2.5');
+    expect(parseList(plates, '25, 20,2.5')).toEqual({ value: [25, 20, 2.5] });
+    expect(parseList(plates, '25, 80')).toHaveProperty('problem');
+    const steps = [
+      { percent: 0, reps: 10 },
+      { percent: 50, reps: 5 },
+    ];
+    expect(listText(ramp, steps)).toBe('bar × 10, 50% × 5');
+    expect(parseList(ramp, 'bar × 10, 50% x 5')).toEqual({ value: steps });
+    expect(parseList(ramp, '120% × 1')).toHaveProperty('problem');
+    expect(formatValue(plates, [])).toBe('None');
   });
 
   it('reads values plainly', () => {

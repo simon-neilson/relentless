@@ -8859,6 +8859,108 @@
       }
     }
   },
+  "trainNoticeOpen": "Open",
+  "trainNoticeCarryOn": "Open to carry on",
+  "trainNoticeSet": "{exercise} · Set {number}",
+  "@trainNoticeSet": {
+    "description": "The session notification's title for the set up next.",
+    "placeholders": {
+      "exercise": {
+        "type": "String"
+      },
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "trainNoticeTarget": "Target {figures}",
+  "@trainNoticeTarget": {
+    "placeholders": {
+      "figures": {
+        "type": "String",
+        "example": "80 × 8"
+      }
+    }
+  },
+  "trainNoticeLast": "last time {figures}",
+  "@trainNoticeLast": {
+    "placeholders": {
+      "figures": {
+        "type": "String",
+        "example": "77.5 × 7"
+      }
+    }
+  },
+  "trainNoticeDone": "Done {figures}",
+  "@trainNoticeDone": {
+    "description": "The session notification's button that logs the set as its target.",
+    "placeholders": {
+      "figures": {
+        "type": "String",
+        "example": "80 × 8"
+      }
+    }
+  },
+  "trainTapForPlates": "Tap for the plates, or hold to type a weight",
+  "trainPlatesBarTitle": "The bar's weight",
+  "trainPlatesBar": "{bar} bar",
+  "@trainPlatesBar": {
+    "placeholders": {
+      "bar": {
+        "type": "String",
+        "example": "20 kg"
+      }
+    }
+  },
+  "trainPlatesBarEachSide": "{bar} bar · each side:",
+  "@trainPlatesBarEachSide": {
+    "placeholders": {
+      "bar": {
+        "type": "String",
+        "example": "20 kg"
+      }
+    }
+  },
+  "trainPlatesJustBar": "Just the bar",
+  "trainPlatesCantMake": "Your plates can't make {weight}.",
+  "@trainPlatesCantMake": {
+    "placeholders": {
+      "weight": {
+        "type": "String",
+        "example": "61 kg"
+      }
+    }
+  },
+  "trainPlatesUse": "Use {weight}",
+  "@trainPlatesUse": {
+    "placeholders": {
+      "weight": {
+        "type": "String",
+        "example": "60 kg"
+      }
+    }
+  },
+  "trainPlatesYours": "Your plates: {plates}",
+  "@trainPlatesYours": {
+    "placeholders": {
+      "plates": {
+        "type": "String",
+        "example": "25, 20, 15, 10"
+      }
+    }
+  },
+  "trainPlatesChange": "Change",
+  "trainPlatesYoursTitle": "Your plates",
+  "trainPlatesHint": "Each weight you have, such as 25, 20, 10, 5, 2.5",
+  "trainPlatesWarmups": "Warm-up sets",
+  "trainPlatesAddWarmups": "{count, plural, =1{Add 1 warm-up} other{Add {count} warm-ups}}",
+  "@trainPlatesAddWarmups": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "sharingScan": "Scan their QR code",
   "sharingScanTitle": "Scan their code",
   "sharingScanHint": "Point the camera at the QR code on their phone.",

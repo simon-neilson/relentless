@@ -114,26 +114,48 @@ class SetPlans {
     });
   }
 
+  /// With entry [entryId]'s sets moved [by] places on, as when warm-ups
+  /// are added before them (FR-TRN-20).
+  SetPlans shifted(String entryId, int by) {
+    final sets = _byEntry[entryId];
+    if (sets == null) return this;
+    return SetPlans({
+      ..._byEntry,
+      entryId: {
+        for (final MapEntry(:key, :value) in sets.entries) key + by: value,
+      },
+    });
+  }
+
   /// What set [setNo] is planned at, own or carried forward: null when
-  /// nothing before it was changed, or it's done.
+  /// nothing before it was changed, or it's done. A plan carries forward
+  /// only to sets of its kind, so a warm-up's never reaches a working set.
   PlannedSet? effective(Map<String, Object?> exercise, int setNo) {
     final entryId = exercise['id'] as String?;
     final sets = entryId == null ? null : _byEntry[entryId];
     if (sets == null) return null;
+    final rows = (exercise['sets'] as List? ?? const [])
+        .cast<Map<String, Object?>>();
     final done = <int>{
-      for (final s
-          in (exercise['sets'] as List? ?? const [])
-              .cast<Map<String, Object?>>())
+      for (final s in rows)
         if (s['done'] == true) s['setNo'] as int,
     };
     if (done.contains(setNo)) return null;
+    final kinds = <int, Object?>{
+      for (final s in rows) s['setNo'] as int: s['kind'],
+    };
+    bool warm(int n) => kinds[n] == 'WARMUP';
     num? load;
     int? reps;
     num? meters;
     int? count;
     num? value;
     int? rest;
-    for (var n = setNo; n >= 1 && (n == setNo || !done.contains(n)); n--) {
+    for (
+      var n = setNo;
+      n >= 1 && (n == setNo || (!done.contains(n) && warm(n) == warm(setNo)));
+      n--
+    ) {
       final p = sets[n];
       if (p == null) continue;
       load ??= p.load;
@@ -184,6 +206,8 @@ class SetPlans {
               if (plan.load != null || plan.reps != null)
                 'suggestion': {
                   ...?(raw['suggestion'] as Map?)?.cast<String, Object?>(),
+                  // As typed, in the exercise's unit (FR-TRN-49).
+                  'amount': ?plan.load,
                   'load': ?plan.load,
                   'reps': ?plan.reps,
                   'basis': planned,

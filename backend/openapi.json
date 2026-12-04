@@ -7544,6 +7544,12 @@
               "null"
             ]
           },
+          "barLoad": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
           "baseLoad": {
             "type": [
               "number",
@@ -8035,6 +8041,12 @@
       },
       "ExerciseView": {
         "properties": {
+          "barLoad": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
           "baseLoad": {
             "type": [
               "number",
@@ -8170,6 +8182,10 @@
           },
           "volume": {
             "type": "number"
+          },
+          "warmupSets": {
+            "format": "int32",
+            "type": "integer"
           },
           "weightRule": {
             "enum": [
@@ -18449,7 +18465,9 @@
               "INTEGER",
               "DECIMAL",
               "BOOLEAN",
-              "CHOICE"
+              "CHOICE",
+              "NUMBERS",
+              "STEPS"
             ],
             "type": "string"
           },
@@ -20966,6 +20984,14 @@
             "minItems": 0,
             "type": "array"
           },
+          "barLoad": {
+            "maximum": 200,
+            "minimum": 0,
+            "type": [
+              "number",
+              "null"
+            ]
+          },
           "baseLoad": {
             "maximum": 9999,
             "minimum": 0,
@@ -21508,6 +21534,12 @@
           "restSeconds": {
             "format": "int32",
             "maximum": 900,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "warmupSets": {
+            "format": "int32",
+            "maximum": 12,
             "minimum": 0,
             "type": "integer"
           }

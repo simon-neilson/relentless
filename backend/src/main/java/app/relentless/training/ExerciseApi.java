@@ -57,6 +57,8 @@ public final class ExerciseApi {
      * @param records what each of its sets records (FR-TRN-40)
      * @param unit the unit of a number it records, such as a score; null if none
      * @param sessionTypeId its session type; null for the type every exercise so far is
+     * @param barLoad the bar it's loaded on, in {@code weightUnit}, for the plate calculator
+     *     (FR-TRN-20); null until set
      */
     public record ExerciseItem(
             UUID id,
@@ -77,7 +79,8 @@ public final class ExerciseApi {
             @Schema(nullable = true) String unit,
             @Schema(nullable = true) UUID sessionTypeId,
             WeightUnit weightUnit,
-            @Schema(nullable = true) WeightUnit ownWeightUnit) {}
+            @Schema(nullable = true) WeightUnit ownWeightUnit,
+            @Schema(nullable = true) BigDecimal barLoad) {}
 
     /** An exercise's own unit for weights, or the gym-weights default (FR-TRN-49). */
     public enum WeightUnitChoice {
@@ -168,6 +171,8 @@ public final class ExerciseApi {
      * @param weightUnit its own unit for weights, or DEFAULT to follow the gym-weights default
      *     (FR-TRN-49). Sets already logged keep theirs: relabel them with {@code POST
      *     /exercises/{id}/relabel-sets}. baseLoad and weightStep are in the unit it ends up with
+     * @param barLoad the bar it's loaded on, for the plate calculator (FR-TRN-20), in the unit it
+     *     ends up with
      */
     public record UpdateExerciseRequest(
             @Size(max = MAX_NAME) String name,
@@ -186,7 +191,10 @@ public final class ExerciseApi {
             Boolean recalculatePastSets,
             @Size(min = 1, max = 7) List<@NotNull SetRecord> records,
             @Size(max = 20) String unit,
-            @Schema(nullable = true) @Nullable WeightUnitChoice weightUnit) {
+            @Schema(nullable = true) @Nullable WeightUnitChoice weightUnit,
+
+            @Schema(nullable = true) @Nullable @DecimalMin("0") @DecimalMax("200")
+            BigDecimal barLoad) {
 
         public UpdateExerciseRequest(
                 String name,
@@ -216,6 +224,7 @@ public final class ExerciseApi {
                     recalculatePastSets,
                     records,
                     unit,
+                    null,
                     null);
         }
     }

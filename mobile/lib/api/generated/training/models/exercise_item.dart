@@ -11,6 +11,7 @@ class ExerciseItem {
   const ExerciseItem({
     this.aliases,
     this.archivedAt,
+    this.barLoad,
     this.baseLoad,
     this.catalogKey,
     this.defaultRestSeconds,
@@ -42,6 +43,7 @@ class ExerciseItem {
               ? null
               : DateTime.parse(json["archivedAt"] as String).toUtc()
         : null,
+    barLoad: json.containsKey("barLoad") ? json["barLoad"] as num? : null,
     baseLoad: json.containsKey("baseLoad") ? json["baseLoad"] as num? : null,
     catalogKey: json.containsKey("catalogKey")
         ? json["catalogKey"] as String?
@@ -100,6 +102,8 @@ class ExerciseItem {
 
   final DateTime? archivedAt;
 
+  final num? barLoad;
+
   final num? baseLoad;
 
   final String? catalogKey;
@@ -137,6 +141,7 @@ class ExerciseItem {
   static const _knownKeys = <String>{
     "aliases",
     "archivedAt",
+    "barLoad",
     "baseLoad",
     "catalogKey",
     "defaultRestSeconds",
@@ -165,6 +170,7 @@ class ExerciseItem {
       "aliases": this.aliases?.map((item) => item).toList(),
     if (this.archivedAt != null)
       "archivedAt": this.archivedAt?.toUtc().toIso8601String(),
+    if (this.barLoad != null) "barLoad": this.barLoad,
     if (this.baseLoad != null) "baseLoad": this.baseLoad,
     if (this.catalogKey != null) "catalogKey": this.catalogKey,
     if (this.defaultRestSeconds != null)

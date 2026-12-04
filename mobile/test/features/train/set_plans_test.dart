@@ -36,11 +36,54 @@ void main() {
       'reps': 8,
       'basis': 'LAST_TIME',
     });
-    expect(sets[1]['suggestion'], {'load': 60, 'reps': 8, 'basis': 'PLANNED'});
-    expect(sets[2]['suggestion'], {'load': 60, 'reps': 6, 'basis': 'PLANNED'});
-    expect(sets[3]['suggestion'], {'load': 60, 'reps': 6, 'basis': 'PLANNED'});
+    expect(sets[1]['suggestion'], {
+      'amount': 60,
+      'load': 60,
+      'reps': 8,
+      'basis': 'PLANNED',
+    });
+    expect(sets[2]['suggestion'], {
+      'amount': 60,
+      'load': 60,
+      'reps': 6,
+      'basis': 'PLANNED',
+    });
+    expect(sets[3]['suggestion'], {
+      'amount': 60,
+      'load': 60,
+      'reps': 6,
+      'basis': 'PLANNED',
+    });
     expect(sets[3]['restSeconds'], 120);
     expect(sets[1]['restSeconds'], 90);
+  });
+
+  test("a warm-up's plan never carries to a working set (FR-TRN-20)", () {
+    final plain = exercise({});
+    final view = {
+      ...plain,
+      'sets': [
+        for (final row in (plain['sets']! as List).cast<Map<String, Object>>())
+          {...row, if ((row['setNo']! as int) <= 2) 'kind': 'WARMUP'},
+      ],
+    };
+    final plans = const SetPlans()
+        .change('e1', 1, load: 20, reps: 10)
+        .change('e1', 2, load: 40);
+    final sets = setsOf(
+      plans.apply({
+        'exercises': [view],
+      }),
+    );
+    expect((sets[1]['suggestion']! as Map)['reps'], 10);
+    expect((sets[2]['suggestion']! as Map)['basis'], 'LAST_TIME');
+    expect((sets[2]['suggestion']! as Map)['load'], 50);
+  });
+
+  test('plans move on when warm-ups go before them', () {
+    final plans = const SetPlans().change('e1', 2, load: 60).shifted('e1', 2);
+    expect(plans.own('e1', 2), isNull);
+    expect(plans.own('e1', 4)?.load, 60);
   });
 
   test('a set done shows what was logged, and stops the carry', () {
