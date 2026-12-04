@@ -1,5 +1,6 @@
 package app.relentless.coach.support;
 
+import app.relentless.ai.AiTool;
 import app.relentless.coach.tools.CoachTool;
 import app.relentless.coach.tools.ToolCall;
 import app.relentless.coach.tools.ToolResult;
@@ -11,6 +12,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import org.springframework.core.io.ClassPathResource;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
@@ -28,6 +31,8 @@ import tools.jackson.databind.node.ObjectNode;
 public class FixtureTools {
 
     public static final String STANDARD = "standard";
+
+    private static final Pattern LAST_DAYS = Pattern.compile("last:(\\d+)(?:@.*)?");
 
     private final JsonMapper json;
     private final AtomicReference<JsonNode> entries = new AtomicReference<>();
@@ -59,6 +64,15 @@ public class FixtureTools {
 
     /** A citable fixture tool of this name, answering from the current fixture set. */
     public CoachTool tool(String name) {
+        return tool(name, null);
+    }
+
+    /**
+     * A citable fixture tool that shows Claude the real tool's description and input schema, as the
+     * app does, so an eval sees the same tools a person's coach does (SPEC §6.9). Without one, the
+     * tool takes no input.
+     */
+    public CoachTool tool(String name, AiTool real) {
         return new CoachTool() {
             @Override
             public String name() {
@@ -67,12 +81,14 @@ public class FixtureTools {
 
             @Override
             public String description() {
-                return "Fixture " + name;
+                return real == null ? "Fixture " + name : real.description();
             }
 
             @Override
             public Map<String, Object> inputSchema() {
-                return Map.of("type", "object", "properties", Map.of(), "required", List.of());
+                return real == null
+                        ? Map.of("type", "object", "properties", Map.of(), "required", List.of())
+                        : real.inputSchema();
             }
 
             @Override
@@ -121,6 +137,14 @@ public class FixtureTools {
     }
 
     private static boolean windowMatches(JsonNode wanted, JsonNode actual) {
+        if (actual.isString()) {
+            // The real tools' window is text, such as last:7 or last:7@2026-08-08 (StatsTools).
+            Matcher last = LAST_DAYS.matcher(actual.stringValue());
+            return !wanted.has("kind")
+                    && wanted.has("days")
+                    && last.matches()
+                    && Integer.parseInt(last.group(1)) == wanted.get("days").intValue();
+        }
         if (wanted.has("days")
                 && (!actual.has("days")
                         || actual.get("days").intValue() != wanted.get("days").intValue())) {

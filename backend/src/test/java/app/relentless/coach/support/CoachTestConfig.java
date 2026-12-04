@@ -1,5 +1,6 @@
 package app.relentless.coach.support;
 
+import app.relentless.ai.AiTool;
 import app.relentless.ai.usage.RunSpendCap;
 import app.relentless.coach.tools.CoachTool;
 import com.anthropic.client.AnthropicClient;
@@ -29,6 +30,14 @@ public class CoachTestConfig {
         return new RecordedClaudeGateway(client::getObject, cap);
     }
 
+    /** The app's tool of this name, whose description and schema a fixture shows Claude. */
+    private static AiTool real(ObjectProvider<AiTool> tools, String name) {
+        return tools.orderedStream()
+                .filter(tool -> tool.name().equals(name))
+                .findFirst()
+                .orElse(null);
+    }
+
     @Bean
     FixtureTools fixtureTools(JsonMapper json) {
         return new FixtureTools(json);
@@ -36,31 +45,31 @@ public class CoachTestConfig {
 
     @Bean
     @Profile(FIXTURES)
-    CoachTool fixtureGetStats(FixtureTools fixtures) {
-        return fixtures.tool("get_stats");
+    CoachTool fixtureGetStats(FixtureTools fixtures, ObjectProvider<AiTool> real) {
+        return fixtures.tool("get_stats", real(real, "get_stats"));
     }
 
     @Bean
     @Profile(FIXTURES)
-    CoachTool fixtureGetTrend(FixtureTools fixtures) {
-        return fixtures.tool("get_trend");
+    CoachTool fixtureGetTrend(FixtureTools fixtures, ObjectProvider<AiTool> real) {
+        return fixtures.tool("get_trend", real(real, "get_trend"));
     }
 
     @Bean
     @Profile(FIXTURES)
-    CoachTool fixtureGetDay(FixtureTools fixtures) {
-        return fixtures.tool("get_day");
+    CoachTool fixtureGetDay(FixtureTools fixtures, ObjectProvider<AiTool> real) {
+        return fixtures.tool("get_day", real(real, "get_day"));
     }
 
     @Bean
     @Profile(FIXTURES)
-    CoachTool fixtureGetSession(FixtureTools fixtures) {
-        return fixtures.tool("get_session");
+    CoachTool fixtureGetSession(FixtureTools fixtures, ObjectProvider<AiTool> real) {
+        return fixtures.tool("get_session", real(real, "get_session"));
     }
 
     @Bean
     @Profile(FIXTURES)
-    CoachTool fixtureGetProgram(FixtureTools fixtures) {
-        return fixtures.tool("get_program");
+    CoachTool fixtureGetProgram(FixtureTools fixtures, ObjectProvider<AiTool> real) {
+        return fixtures.tool("get_program", real(real, "get_program"));
     }
 }
