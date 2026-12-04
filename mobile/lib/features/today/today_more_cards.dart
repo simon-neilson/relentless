@@ -17,6 +17,7 @@ import '../coaching/coach_markdown.dart';
 import '../log/chat_widgets.dart' show CoachBadge;
 import '../stats/stats_format.dart';
 import '../train/training_providers.dart';
+import '../train/weight_units.dart';
 
 /// Today's word from the coach (SPEC §7.4 coach card, DESIGN.md §6
 /// `CoachCard`): a gradient spark badge, YOUR COACH over "Today's briefing"
@@ -249,6 +250,7 @@ class NextSessionCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final next = ref.watch(nextSessionProvider).value;
+    final unit = ref.watch(gymWeightUnitProvider);
     final (title, line) = switch (next) {
       NextSession(activeWorkoutId: _?, :final name) => (
         name ?? l10n.nextSessionTitle,
@@ -258,7 +260,10 @@ class NextSessionCard extends ConsumerWidget {
         name,
         volumeToBeat == null
             ? l10n.nextSessionReady
-            : l10n.nextSessionToBeat(StatsFormat.whole(volumeToBeat)),
+            : l10n.nextSessionToBeat(
+                StatsFormat.whole(unit.fromKg(volumeToBeat)),
+                unit.symbol(l10n),
+              ),
       ),
       _ => (l10n.nextSessionTitle, l10n.nextSessionNone),
     };

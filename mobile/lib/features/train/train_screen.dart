@@ -28,8 +28,8 @@ import 'live_session.dart';
 import 'rest_timer.dart';
 import 'session_kinds_providers.dart';
 import 'session_type_picker.dart';
-import 'train_format.dart';
 import 'training_providers.dart';
+import 'weight_units.dart';
 
 /// Whether a category's live types record weight and reps, so blocks, the
 /// grid and reports apply; true until the category is known. The server sends
@@ -286,7 +286,8 @@ class TrainScreen extends ConsumerWidget {
                       style: muted,
                     ),
                     GradientText(
-                      '${TrainFormat.volume(value.volumeToBeat)} ${l10n.trainKg}',
+                      '${WeightFormat.volume(value.volumeToBeat, ref.watch(gymWeightUnitProvider))} '
+                      '${ref.watch(gymWeightUnitProvider).symbol(l10n)}',
                       style: TokenText.displayXL,
                     ),
                     const SizedBox(height: TokenSpace.s16),

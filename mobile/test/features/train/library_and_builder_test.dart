@@ -143,6 +143,16 @@ void main() {
       await tester.tap(find.text('Each side, both sides'));
       await tester.pump();
       // The preview: 60 kg each side counts 120 kg.
+      await tester.scrollUntilVisible(
+        find.text('120 kg'),
+        120,
+        scrollable: find
+            .ancestor(
+              of: find.text('Edit exercise'),
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
       expect(find.text('120 kg'), findsOneWidget);
       expect(find.text('kg each side'), findsOneWidget);
 

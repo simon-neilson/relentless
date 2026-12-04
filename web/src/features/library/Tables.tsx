@@ -6,6 +6,7 @@ import type { components } from '../../api/schema';
 import { useExerciseSummaries } from '../train/data';
 import { exercisePath } from '../train/exercisePath';
 import { set, shortDay } from '../train/format';
+import { symbol, typedOf, unitOf } from '../train/units';
 import { Button } from '../../ui/Button';
 import { IconButton } from '../../ui/IconButton';
 import { oneDp, whole } from '../../lib/format';
@@ -587,7 +588,10 @@ function exerciseColumns(summaries: Map<string, ExerciseSummary> | undefined): C
   const of = (e: Exercise) => summaries?.get(e.id!);
   const best = (e: Exercise) => {
     const b = of(e)?.lastBest;
-    return b ? set(b.loadEntered, b.reps) : '';
+    if (!b) return '';
+    // As typed, with its unit when that isn't the exercise's (FR-TRN-49).
+    const typed = typedOf(b);
+    return set(typed.amount, b.reps, typed.unit === unitOf(e.weightUnit) ? undefined : symbol(typed.unit));
   };
   return [
     {
@@ -668,7 +672,11 @@ function exerciseColumns(summaries: Map<string, ExerciseSummary> | undefined): C
       numeric: true,
       sort: (e) => e.weightStep,
       cell: (e) =>
-        (e.records ?? []).includes('WEIGHT') ? oneDp(e.weightStep) : <span className="muted">–</span>,
+        (e.records ?? []).includes('WEIGHT') ? (
+          `${oneDp(e.weightStep)} ${symbol(unitOf(e.weightUnit))}`
+        ) : (
+          <span className="muted">–</span>
+        ),
       text: (e) => plain(e.weightStep),
     },
   ];

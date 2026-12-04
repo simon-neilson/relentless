@@ -10,6 +10,7 @@ import { arrowPercent, longDay, minutesBetween, volume } from './format';
 import { recordsWeight, useSessionCatalog, type SessionCategoriesResponse } from './sessionMenu';
 import styles from './Train.module.css';
 import { WorkoutDetails } from './WorkoutDetails';
+import { symbol, useGymUnit, volumeIn, type WeightUnit } from './units';
 
 type Column = 'date' | 'name' | 'minutes' | 'volume' | 'change';
 
@@ -21,7 +22,7 @@ const SPANS = [
 
 /**
  * Every session in the span, or only those of [typeIds] when given (a category's screen), as a table
- * to sort, copy or download; a row opens in the panel. Volume in kg is for sessions that record
+ * to sort, copy or download; a row opens in the panel. Volume, in the gym default (FR-TRN-49), is for sessions that record
  * weight (FR-TRN-40): a table with none of them leaves it out.
  */
 export function SessionsTable({ typeIds }: { typeIds?: ReadonlySet<string> } = {}) {
@@ -33,6 +34,7 @@ export function SessionsTable({ typeIds }: { typeIds?: ReadonlySet<string> } = {
   const workouts = useWorkouts(Number(span));
   const catalog = useSessionCatalog();
   const panel = usePanel();
+  const unit = useGymUnit();
   const all = workouts.data?.workouts ?? [];
   const rows = sortWorkouts(
     typeIds ? all.filter((w) => w.sessionTypeId != null && typeIds.has(w.sessionTypeId)) : all,
@@ -71,7 +73,7 @@ export function SessionsTable({ typeIds }: { typeIds?: ReadonlySet<string> } = {
         </h2>
         <Segmented label="Span" size="small" segments={[...SPANS]} value={span} onChange={setSpan} />
         <TableActions
-          text={(separator) => workoutsText(rows, separator, catalog.data)}
+          text={(separator) => workoutsText(rows, separator, catalog.data, unit)}
           fileName="relentless-sessions"
         />
       </header>
@@ -90,7 +92,7 @@ export function SessionsTable({ typeIds }: { typeIds?: ReadonlySet<string> } = {
                   Week
                 </th>
                 {header('minutes', 'Minutes', true)}
-                {anyWeights && header('volume', 'Volume (kg)', true)}
+                {anyWeights && header('volume', `Volume (${symbol(unit)})`, true)}
                 {anyWeights && header('change', 'Against last time', true)}
                 <th scope="col" className={styles.num}>
                   Active kcal
@@ -132,7 +134,9 @@ export function SessionsTable({ typeIds }: { typeIds?: ReadonlySet<string> } = {
                     <td className={styles.num}>{workout.weekNo ?? '–'}</td>
                     <td className={styles.num}>{minutes ?? '–'}</td>
                     {anyWeights && (
-                      <td className={styles.num}>{weighed(workout) ? volume(workout.volume) : '–'}</td>
+                      <td className={styles.num}>
+                        {weighed(workout) ? volume(volumeIn(workout.volume, unit)) : '–'}
+                      </td>
                     )}
                     {anyWeights && (
                       <td
@@ -202,9 +206,11 @@ function workoutsText(
   rows: WorkoutItem[],
   separator: '\t' | ',',
   catalog: SessionCategoriesResponse | undefined,
+  unit: WeightUnit,
 ): string {
+  const u = symbol(unit);
   const lines = [
-    ['Date', 'Session', 'Week', 'Minutes', 'Volume (kg)', 'Previous (kg)', 'Active kcal'].join(separator),
+    ['Date', 'Session', 'Week', 'Minutes', `Volume (${u})`, `Previous (${u})`, 'Active kcal'].join(separator),
   ];
   for (const w of rows) {
     const name =
@@ -217,8 +223,10 @@ function workoutsText(
         name,
         w.weekNo ?? '',
         minutesBetween(w.startedAt, w.endedAt) ?? '',
-        w.volume == null || !isWeighed(w, catalog) ? '' : Math.round(w.volume),
-        w.previousVolume == null || !isWeighed(w, catalog) ? '' : Math.round(w.previousVolume),
+        w.volume == null || !isWeighed(w, catalog) ? '' : Math.round(volumeIn(w.volume, unit)!),
+        w.previousVolume == null || !isWeighed(w, catalog)
+          ? ''
+          : Math.round(volumeIn(w.previousVolume, unit)!),
         w.activeKcal ?? '',
       ].join(separator),
     );

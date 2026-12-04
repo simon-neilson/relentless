@@ -166,7 +166,8 @@ function LogSessionForm({ categoryName, types }: { categoryName: string; types: 
   const panel = usePanel();
   const [now] = useState(() => new Date());
   const [typeId, setTypeId] = useState(types[0]?.id ?? '');
-  const [date, setDate] = useState(isoDate(now));
+  // Half an hour ago, on its own day: just after midnight that's yesterday.
+  const [date, setDate] = useState(() => isoDate(new Date(now.getTime() - 30 * 60_000)));
   const [start, setStart] = useState(() => clockNow(new Date(now.getTime() - 30 * 60_000)));
   const [minutes, setMinutes] = useState('30');
   const [notes, setNotes] = useState('');

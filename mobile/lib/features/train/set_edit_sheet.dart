@@ -22,6 +22,7 @@ import 'set_quantities.dart';
 import 'stepper_field.dart';
 import 'train_format.dart';
 import 'weight_rules.dart';
+import 'weight_units.dart';
 
 /// What came of the set sheet (FR-TRN-48).
 sealed class SetEdit {
@@ -189,7 +190,10 @@ class _SetEditSheetState extends ConsumerState<SetEditSheet> {
     _api = ref.read(apiProvider).training;
   }
 
-  late num _load = widget.set.loadEntered ?? 0;
+  // The weight as typed, and the unit it was typed in (FR-TRN-49).
+  late final _typed = typedOf(widget.set.toJson());
+  late num _load = _typed.amount ?? 0;
+  late WeightUnit _unit = _typed.unit;
   late int _reps = widget.set.reps ?? 0;
   late int? _seconds = widget.set.durationSeconds;
   late num? _meters = widget.set.distanceMeters;
@@ -201,7 +205,13 @@ class _SetEditSheetState extends ConsumerState<SetEditSheet> {
   bool _busy = false;
   Object? _error;
 
-  num get _step => widget.exercise.weightStep ?? 2.5;
+  /// The exercise's step, which is in its unit; in the other unit, the
+  /// usual one there.
+  num get _step {
+    final step = widget.exercise.weightStep ?? 2.5;
+    if (_unit == unitOf(widget.exercise)) return step;
+    return _unit == WeightUnit.lb ? 5 : 2.5;
+  }
 
   void _stepLoad(int direction) => _setLoad(_load + direction * _step);
 
@@ -215,7 +225,8 @@ class _SetEditSheetState extends ConsumerState<SetEditSheet> {
     final q = _quantities;
     final weight = q.contains(SetQuantity.weight);
     final reps = q.contains(SetQuantity.reps);
-    if ((!weight || _load == set.loadEntered) &&
+    final relabelled = weight && _unit != _typed.unit;
+    if ((!weight || (_load == _typed.amount && !relabelled)) &&
         (!reps || _reps == set.reps) &&
         _seconds == set.durationSeconds &&
         _meters == set.distanceMeters &&
@@ -231,7 +242,9 @@ class _SetEditSheetState extends ConsumerState<SetEditSheet> {
         id: widget.set.id!,
         // Only what the exercise records (FR-TRN-40).
         body: UpdateSetRequest(
-          loadEntered: weight ? _load : null,
+          // A new unit alone relabels the set: the number stays.
+          loadEntered: weight && _load != _typed.amount ? _load : null,
+          unit: relabelled ? UpdateSetRequestUnit.fromJson(_unit.json) : null,
           reps: reps ? _reps : null,
           durationSeconds: q.contains(SetQuantity.time) ? _seconds : null,
           distanceMeters: q.contains(SetQuantity.distance) ? _meters : null,
@@ -255,7 +268,8 @@ class _SetEditSheetState extends ConsumerState<SetEditSheet> {
     await _api.patchSetsById(
       id: set.id!,
       body: UpdateSetRequest(
-        loadEntered: set.loadEntered,
+        loadEntered: _typed.amount,
+        unit: UpdateSetRequestUnit.fromJson(_typed.unit.json),
         reps: set.reps,
         durationSeconds: set.durationSeconds,
         distanceMeters: set.distanceMeters,
@@ -282,7 +296,8 @@ class _SetEditSheetState extends ConsumerState<SetEditSheet> {
         kind: set.kind == null
             ? null
             : LogSetRequestKind.fromJson(set.kind!.value),
-        loadEntered: set.loadEntered,
+        loadEntered: _typed.amount,
+        unit: LogSetRequestUnit.fromJson(_typed.unit.json),
         reps: set.reps,
         durationSeconds: set.durationSeconds,
         distanceMeters: set.distanceMeters,
@@ -431,10 +446,16 @@ class _SetEditSheetState extends ConsumerState<SetEditSheet> {
                   Expanded(
                     child: StepperField(
                       value: TrainFormat.load(_load),
-                      unit: rule.unit(l10n),
+                      unit: rule.unit(l10n, _unit.symbol(l10n)),
                       semanticsLabel: l10n.trainWeight,
-                      decreaseLabel: l10n.trainDecreaseWeight(step),
-                      increaseLabel: l10n.trainIncreaseWeight(step),
+                      decreaseLabel: l10n.trainDecreaseWeight(
+                        step,
+                        _unit.symbol(l10n),
+                      ),
+                      increaseLabel: l10n.trainIncreaseWeight(
+                        step,
+                        _unit.symbol(l10n),
+                      ),
                       onStep: _stepLoad,
                       onTyped: _setLoad,
                     ),
@@ -457,6 +478,42 @@ class _SetEditSheetState extends ConsumerState<SetEditSheet> {
                   ),
               ],
             ),
+          // Relabels a set typed in the wrong unit: the number stays
+          // (FR-TRN-49).
+          if (_quantities.contains(SetQuantity.weight)) ...[
+            const SizedBox(height: TokenSpace.s8),
+            Row(
+              children: [
+                Text(
+                  l10n.trainLoggedIn,
+                  style: TokenText.bodyS.copyWith(color: TokenColors.textMuted),
+                ),
+                const SizedBox(width: TokenSpace.s8),
+                Expanded(
+                  child: Segmented<WeightUnit>(
+                    key: const ValueKey('setUnit'),
+                    semanticLabel: l10n.trainLoggedIn,
+                    segments: [
+                      (WeightUnit.kg, l10n.trainKg),
+                      (WeightUnit.lb, l10n.trainLb),
+                    ],
+                    selected: _unit,
+                    onSelected: (unit) => setState(() => _unit = unit),
+                  ),
+                ),
+              ],
+            ),
+            if (_unit != _typed.unit)
+              Padding(
+                padding: const EdgeInsets.only(top: TokenSpace.s4),
+                child: Text(
+                  l10n.trainLoggedInHint,
+                  style: TokenText.caption.copyWith(
+                    color: TokenColors.textMuted,
+                  ),
+                ),
+              ),
+          ],
           QuantityControls(
             quantities: _quantities,
             seconds: _seconds,

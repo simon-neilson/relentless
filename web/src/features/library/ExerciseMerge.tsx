@@ -6,7 +6,8 @@ import type { components } from '../../api/schema';
 import { Button } from '../../ui/Button';
 import { GlassCard } from '../../ui/GlassCard';
 import { problemText } from '../photos/data';
-import { load, shortDay } from '../train/format';
+import { loadText, shortDay } from '../train/format';
+import { unitOf } from '../train/units';
 import { useExerciseSummaries } from '../train/data';
 import editorStyles from '../train/SetEditor.module.css';
 import { libraryKeys, mergeExercise, useExerciseDuplicates, type Exercise } from './data';
@@ -196,7 +197,8 @@ function KeepWhich({
                   </span>
                   <span className="caption muted">
                     {shortDay(s.firstDone)} to {shortDay(s.lastDone)}
-                    {s.heaviestLoad != null && ` · heaviest ${load(s.heaviestLoad)} kg`}
+                    {s.heaviestLoad != null &&
+                      ` · heaviest ${loadText(s.heaviestLoad, unitOf(e.weightUnit))}`}
                   </span>
                 </>
               ) : (

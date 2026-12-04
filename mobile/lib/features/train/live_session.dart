@@ -19,6 +19,7 @@ import 'set_quantities.dart';
 import 'training_ids.dart';
 import 'training_providers.dart';
 import 'weight_rules.dart';
+import 'weight_units.dart';
 
 /// A change to the session still to reach the server: replayed in order.
 /// Every one carries ids made on the phone, so replaying it twice is harmless.
@@ -542,7 +543,11 @@ class LiveSessionController extends Notifier<LiveSessionState> {
         (q.contains(SetQuantity.number) && s.draftValue == null);
     if (missing) return null;
     return {
-      if (q.contains(SetQuantity.weight)) 'loadEntered': s.draftLoad,
+      // The weight in the exercise's unit, kept as typed (FR-TRN-49).
+      if (q.contains(SetQuantity.weight)) ...{
+        'loadEntered': s.draftLoad,
+        'unit': unitOf(e).json,
+      },
       if (q.contains(SetQuantity.reps)) 'reps': s.draftReps,
       if (q.contains(SetQuantity.time)) 'durationSeconds': s.draftSeconds,
       if (q.contains(SetQuantity.distance)) 'distanceMeters': s.draftMeters,
@@ -676,6 +681,7 @@ class LiveSessionController extends Notifier<LiveSessionState> {
       setNo: setNo,
       setId: setId,
       entered: figures['loadEntered'] as num?,
+      unit: unitOf(e),
       reps: figures['reps'] as int?,
       seconds: figures['durationSeconds'] as int?,
       meters: figures['distanceMeters'] as num?,
@@ -741,7 +747,8 @@ class LiveSessionController extends Notifier<LiveSessionState> {
       nextLabel: lastOfSession || nextRow == null || nextSet == null
           ? null
           : isWeightAndReps(quantitiesOf(nextExercise))
-          ? '$nextSet · ${_label(nextRow.suggestion?.load)} kg × '
+          ? '$nextSet · ${_label(_suggested(nextRow, unitOf(nextExercise)))} '
+                '${unitOf(nextExercise).json.toLowerCase()} × '
                 '${nextRow.suggestion?.reps ?? '–'}'
           : '$nextSet',
     );
@@ -774,6 +781,7 @@ class LiveSessionController extends Notifier<LiveSessionState> {
       setNo: setNo,
       setId: setId,
       entered: figures['loadEntered'] as num?,
+      unit: unitOf(e),
       reps: figures['reps'] as int?,
       seconds: figures['durationSeconds'] as int?,
       meters: figures['distanceMeters'] as num?,
@@ -1126,9 +1134,14 @@ class LiveSessionController extends Notifier<LiveSessionState> {
           ? s.draftRest
           : row.restSeconds ?? e.restSeconds ?? 90,
       restTouched: keepRest,
+      // Weights in the exercise's unit (FR-TRN-49): a done set as typed, or
+      // converted when it was typed in the other unit.
       draftLoad: row.done == true
-          ? row.loadEntered
-          : row.suggestion?.load ?? earlier?.loadEntered,
+          ? amountIn(row.toJson(), unitOf(e))
+          : _suggested(row, unitOf(e)) ??
+                (earlier == null
+                    ? null
+                    : amountIn(earlier.toJson(), unitOf(e))),
       draftReps: row.done == true
           ? row.reps
           : row.suggestion?.reps ?? earlier?.reps ?? e.repMin,
@@ -1148,6 +1161,24 @@ class LiveSessionController extends Notifier<LiveSessionState> {
       draftRpe: row.done == true ? row.rpe : null,
       clearRpe: row.done != true || row.rpe == null,
     );
+  }
+
+  /// The suggested weight for [row], in [unit]: the server gives it in the
+  /// exercise's unit, else in kg alone.
+  static num? _suggested(SetView row, WeightUnit unit) {
+    final suggestion = row.suggestion;
+    if (suggestion?.amount case final amount?) return amount;
+    final kg = suggestion?.load;
+    return kg == null ? null : (unit.fromKg(kg) * 100).round() / 100;
+  }
+
+  /// After the open exercise's unit changed: the session from the server
+  /// again, with the open set's figures in the new unit.
+  Future<void> reloadForUnit() async {
+    final id = state.view?['id'] as String?;
+    if (id == null) return;
+    state = state.copyWith(touched: false);
+    await open(id);
   }
 
   num? _lastBodyweight() {

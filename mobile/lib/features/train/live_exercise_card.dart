@@ -15,7 +15,9 @@ import 'set_flow.dart';
 import 'set_quantities.dart';
 import 'stepper_field.dart';
 import 'train_format.dart';
+import 'unit_sheet.dart';
 import 'weight_rules.dart';
+import 'weight_units.dart';
 
 /// The current exercise: every set beside last week's, the current one
 /// expanded with steppers (FR-TRN-08).
@@ -94,7 +96,10 @@ class LiveExerciseCard extends ConsumerWidget {
                   children: [
                     Text.rich(
                       TextSpan(
-                        text: TrainFormat.volume(exercise.volume),
+                        text: WeightFormat.volume(
+                          exercise.volume,
+                          unitOf(exercise),
+                        ),
                         style: TokenText.bodyS.copyWith(
                           fontWeight: FontWeight.w600,
                           fontSize: 13,
@@ -103,7 +108,7 @@ class LiveExerciseCard extends ConsumerWidget {
                           if (exercise.previousVolume != null)
                             TextSpan(
                               text:
-                                  ' / ${TrainFormat.volume(exercise.previousVolume)}',
+                                  ' / ${WeightFormat.volume(exercise.previousVolume, unitOf(exercise))}',
                               style: const TextStyle(
                                 fontWeight: FontWeight.w400,
                                 color: TokenColors.textMuted,
@@ -156,7 +161,9 @@ class LiveExerciseCard extends ConsumerWidget {
                   SizedBox(
                     width: 50,
                     child: Text(
-                      l10n.trainColumnChange.toUpperCase(),
+                      l10n
+                          .trainColumnChange(unitOf(exercise).symbol(l10n))
+                          .toUpperCase(),
                       textAlign: TextAlign.right,
                       style: _columnStyle,
                     ),
@@ -253,7 +260,10 @@ class _SetRow extends ConsumerWidget {
           )
         : suggestion?.load == null
         ? '–'
-        : TrainFormat.set(suggestion!.load, suggestion.reps);
+        : TrainFormat.set(
+            suggestion!.amount ?? unitOf(exercise).fromKg(suggestion.load!),
+            suggestion.reps,
+          );
     return Semantics(
       button: true,
       label: done
@@ -317,7 +327,10 @@ class _SetRow extends ConsumerWidget {
                   target: suggestion?.load != null,
                 ),
               ),
-              SizedBox(width: 50, child: _VolumeChange(set.volumeChange)),
+              SizedBox(
+                width: 50,
+                child: _VolumeChange(set.volumeChange, unitOf(exercise)),
+              ),
             ],
           ),
         ),
@@ -376,13 +389,16 @@ class _Today extends StatelessWidget {
 
 /// A logged set's volume against the same set last time.
 class _VolumeChange extends StatelessWidget {
-  const _VolumeChange(this.change);
+  const _VolumeChange(this.change, this.unit);
 
   final num? change;
 
+  /// The exercise's unit; the change comes in kg.
+  final WeightUnit unit;
+
   @override
   Widget build(BuildContext context) => Text(
-    change == null ? '' : TrainFormat.volumeChange(change!),
+    change == null ? '' : WeightFormat.volumeChange(change!, unit),
     textAlign: TextAlign.right,
     style: TokenText.caption.copyWith(
       fontSize: 12,
@@ -413,17 +429,28 @@ class _CurrentSet extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final controller = ref.read(liveSessionProvider.notifier);
+    // The weight, its step and fixed base are in the exercise's unit
+    // (FR-TRN-49); bodyweight comes in kg.
+    final weightUnit = unitOf(exercise);
+    final symbol = weightUnit.symbol(l10n);
     final load = state.draftLoad;
+    final bodyweight = _bodyweight();
     final counted = load == null
         ? null
         : rule.counted(
             load,
-            bodyweight: _bodyweight(),
+            bodyweight: bodyweight == null
+                ? null
+                : weightUnit.fromKg(bodyweight),
             base: exercise.baseLoad,
           );
     final unit = rule.countsDifferently && counted != null
-        ? l10n.trainCounts(rule.unit(l10n), TrainFormat.load(counted))
-        : rule.unit(l10n);
+        ? l10n.trainCounts(
+            rule.unit(l10n, symbol),
+            WeightFormat.load(weightUnit.toKg(counted), weightUnit),
+            symbol,
+          )
+        : rule.unit(l10n, symbol);
     // What the exercise's sets record (FR-TRN-40): weight and reps get the
     // steppers, anything else its own control.
     final quantities = quantitiesOf(exercise);
@@ -445,11 +472,13 @@ class _CurrentSet extends ConsumerWidget {
             _Steppers(
               state: state,
               step: TrainFormat.load(exercise.weightStep),
+              symbol: symbol,
               unit: unit,
               weight: weight,
               reps: reps,
               suggested: suggested,
             ),
+
           QuantityControls(
             // A fresh timer for each set.
             key: ValueKey(('timer', exercise.id, set.setNo)),
@@ -478,11 +507,11 @@ class _CurrentSet extends ConsumerWidget {
           if (BeatLastTime.forSet(
                 exercise: exercise,
                 set: set,
-                counted: counted,
+                counted: counted == null ? null : weightUnit.toKg(counted),
                 kind: state.draftKind,
               )
               case final beat?)
-            _BeatLastTimeHint(beat: beat),
+            _BeatLastTimeHint(beat: beat, unit: weightUnit),
           const SizedBox(height: 6),
           // Warm-up and drop sets are for weights; effort is for any set,
           // and stays out of the way until tapped (FR-TRN-12).
@@ -492,6 +521,15 @@ class _CurrentSet extends ConsumerWidget {
             onSelected: controller.setKind,
             rpe: state.draftRpe,
             onRpe: controller.setRpe,
+            // The unit the exercise's weights are in (FR-TRN-49).
+            unitChip: weight && exercise.exerciseId != null
+                ? WeightUnitChip(
+                    exerciseId: exercise.exerciseId!,
+                    exerciseName: exercise.name ?? '',
+                    unit: weightUnit,
+                    onChanged: controller.reloadForUnit,
+                  )
+                : null,
           ),
           _RestAfter(seconds: state.draftRest ?? exercise.restSeconds ?? 90),
           // A set already logged: Save set in the dock puts changes right,
@@ -562,7 +600,11 @@ class _CurrentSetHeading extends StatelessWidget {
             suggestion?.load == null
                 ? l10n.trainNow
                 : l10n.trainNowSuggested(
-                    TrainFormat.set(suggestion!.load, suggestion.reps),
+                    TrainFormat.set(
+                      suggestion!.amount ??
+                          unitOf(exercise).fromKg(suggestion.load!),
+                      suggestion.reps,
+                    ),
                   ),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
@@ -585,6 +627,7 @@ class _Steppers extends ConsumerWidget {
   const _Steppers({
     required this.state,
     required this.step,
+    required this.symbol,
     required this.unit,
     required this.weight,
     required this.reps,
@@ -595,6 +638,9 @@ class _Steppers extends ConsumerWidget {
 
   /// The weight step, as shown.
   final String step;
+
+  /// The weight's unit alone: "kg" or "lb".
+  final String symbol;
 
   /// The weight's unit, with what it counts as when that differs.
   final String unit;
@@ -616,8 +662,8 @@ class _Steppers extends ConsumerWidget {
               unit: unit,
               suggested: suggested,
               semanticsLabel: l10n.trainWeight,
-              decreaseLabel: l10n.trainDecreaseWeight(step),
-              increaseLabel: l10n.trainIncreaseWeight(step),
+              decreaseLabel: l10n.trainDecreaseWeight(step, symbol),
+              increaseLabel: l10n.trainIncreaseWeight(step, symbol),
               onStep: controller.stepLoad,
               onTyped: controller.setLoad,
             ),
@@ -642,7 +688,8 @@ class _Steppers extends ConsumerWidget {
   }
 }
 
-/// Working set, warm-up or drop set, when [kinds], and the set's effort.
+/// Working set, warm-up or drop set, when [kinds], the set's effort, and
+/// the weight's unit.
 class _KindChips extends StatelessWidget {
   const _KindChips({
     required this.kinds,
@@ -650,6 +697,7 @@ class _KindChips extends StatelessWidget {
     required this.onSelected,
     required this.rpe,
     required this.onRpe,
+    this.unitChip,
   });
 
   final bool kinds;
@@ -657,6 +705,9 @@ class _KindChips extends StatelessWidget {
   final void Function(String kind) onSelected;
   final num? rpe;
   final ValueChanged<num?> onRpe;
+
+  /// The weight unit's chip, last in the row.
+  final Widget? unitChip;
 
   @override
   Widget build(BuildContext context) {
@@ -684,6 +735,7 @@ class _KindChips extends StatelessWidget {
                 visualDensity: VisualDensity.compact,
               ),
           EffortChip(rpe: rpe, onChanged: onRpe),
+          ?unitChip,
         ],
       ),
     );
@@ -693,9 +745,12 @@ class _KindChips extends StatelessWidget {
 /// On the last set to do, the reps at this weight that take the exercise
 /// past last time's volume (FR-TRN-30). It follows the weight steppers.
 class _BeatLastTimeHint extends StatelessWidget {
-  const _BeatLastTimeHint({required this.beat});
+  const _BeatLastTimeHint({required this.beat, required this.unit});
 
   final BeatLastTime beat;
+
+  /// The exercise's unit; volumes come in kg.
+  final WeightUnit unit;
 
   @override
   Widget build(BuildContext context) {
@@ -703,10 +758,12 @@ class _BeatLastTimeHint extends StatelessWidget {
     final text = switch (beat) {
       BeatWith(:final reps, :final previous) => l10n.trainBeatLastTimeReps(
         reps,
-        TrainFormat.volume(previous),
+        WeightFormat.volume(previous, unit),
+        unit.symbol(l10n),
       ),
       BeatAlready(:final previous) => l10n.trainBeatLastTimeDone(
-        TrainFormat.volume(previous),
+        WeightFormat.volume(previous, unit),
+        unit.symbol(l10n),
       ),
     };
     return Padding(

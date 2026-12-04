@@ -27,7 +27,9 @@ import 'report_widgets.dart';
 import 'set_edit_sheet.dart';
 import 'set_quantities.dart';
 import 'train_format.dart';
+import 'unit_sheet.dart';
 import 'weight_rules.dart';
+import 'weight_units.dart';
 
 /// How far back an exercise's page looks.
 enum ExercisePeriod { threeMonths, year, all }
@@ -181,6 +183,7 @@ class _ExerciseScreenState extends ConsumerState<ExerciseScreen> {
         r.value,
     ]);
     final weights = isWeightAndReps(quantities);
+    final unit = WeightUnit.from(item.weightUnit) ?? WeightUnit.kg;
     return RefreshIndicator(
       onRefresh: () => ref.refresh(_reportProvider(key).future),
       child: ListView(
@@ -193,14 +196,37 @@ class _ExerciseScreenState extends ConsumerState<ExerciseScreen> {
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(4, 0, 4, TokenSpace.s12),
-            child: Text(
-              [
-                equipmentLabel(l10n, item.equipment?.value),
-                if (weights) rule.title(l10n),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    [
+                      equipmentLabel(l10n, item.equipment?.value),
+                      if (weights) rule.title(l10n),
+                      if (weights)
+                        l10n.trainStepKg(
+                          TrainFormat.load(item.weightStep),
+                          unit.symbol(l10n),
+                        ),
+                    ].join(' · '),
+                    style: reportMuted,
+                  ),
+                ),
+                // The unit the exercise's weights are in (FR-TRN-49).
                 if (weights)
-                  l10n.trainStepKg(TrainFormat.load(item.weightStep)),
-              ].join(' · '),
-              style: reportMuted,
+                  WeightUnitChip(
+                    exerciseId: item.id!,
+                    exerciseName: item.name ?? '',
+                    unit: unit,
+                    onChanged: () async {
+                      if (!mounted) return;
+                      ref
+                        ..invalidate(exercisesProvider)
+                        ..invalidate(_exerciseProvider(widget.exercise))
+                        ..invalidate(_reportProvider);
+                    },
+                  ),
+              ],
             ),
           ),
           switch (report) {
@@ -355,6 +381,14 @@ class _Report extends ConsumerWidget {
     final records = report.records;
     final reps = records?.mostRepsAtLoad ?? const <RepsAtLoad>[];
     final weights = isWeightAndReps(quantities);
+    // Records and volumes are worked out in kg and shown in the exercise's
+    // unit; a record set typed in it shows as typed (FR-TRN-49).
+    final unit =
+        WeightUnit.from(report.weightUnit) ??
+        WeightUnit.from(item.weightUnit) ??
+        WeightUnit.kg;
+    final symbol = unit.symbol(l10n);
+    final heaviest = records?.heaviestSet;
     final counted = [
       for (final h in history)
         if ((h.volume ?? 0) > 0) h,
@@ -374,7 +408,12 @@ class _Report extends ConsumerWidget {
                   children: [
                     _Record(
                       label: l10n.trainHeaviest,
-                      value: TrainFormat.load(records?.heaviestLoad),
+                      value:
+                          WeightUnit.from(heaviest?.enteredUnit) == unit &&
+                              heaviest?.enteredAmount != null
+                          ? TrainFormat.load(heaviest?.enteredAmount)
+                          : WeightFormat.load(records?.heaviestLoad, unit),
+                      unit: symbol,
                       on: records?.heaviestSet?.occurredOn,
                       onTap: () => _openSet(
                         context,
@@ -385,7 +424,8 @@ class _Report extends ConsumerWidget {
                     ),
                     _Record(
                       label: l10n.trainBestE1rm,
-                      value: TrainFormat.load(records?.bestE1rm),
+                      value: WeightFormat.load(records?.bestE1rm, unit),
+                      unit: symbol,
                       on: records?.bestE1rmSet?.occurredOn,
                       onTap: () => _openSet(
                         context,
@@ -396,7 +436,8 @@ class _Report extends ConsumerWidget {
                     ),
                     _Record(
                       label: l10n.trainBestSession,
-                      value: TrainFormat.volume(records?.bestVolume),
+                      value: WeightFormat.volume(records?.bestVolume, unit),
+                      unit: symbol,
                       on: records?.bestVolumeOn,
                       onTap: records?.bestVolumeWorkoutId == null
                           ? null
@@ -433,7 +474,7 @@ class _Report extends ConsumerWidget {
                   for (final m in reps.take(6))
                     ActionChip(
                       label: Text(
-                        '${TrainFormat.set(m.load, m.reps)} · '
+                        '${TrainFormat.set(loadIn(m.load, unit), m.reps)} · '
                         '${_date(m.occurredOn)}',
                       ),
                       onPressed: m.setId == null
@@ -548,6 +589,7 @@ class _Report extends ConsumerWidget {
                         : null,
                     quantities: quantities,
                     unit: item.unit,
+                    weightUnit: unit,
                     records: records,
                     onOpenSession: h.workoutId == null
                         ? null
@@ -571,18 +613,21 @@ class _Record extends StatelessWidget {
   const _Record({
     required this.label,
     required this.value,
+    required this.unit,
     required this.on,
     required this.onTap,
   });
 
   final String label;
   final String value;
+
+  /// "kg" or "lb".
+  final String unit;
   final String? on;
   final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
     return Expanded(
       child: Semantics(
         button: onTap != null,
@@ -608,9 +653,7 @@ class _Record extends StatelessWidget {
                   TextSpan(
                     text: value,
                     style: TokenText.displayM,
-                    children: [
-                      TextSpan(text: ' ${l10n.trainKg}', style: reportMuted),
-                    ],
+                    children: [TextSpan(text: ' $unit', style: reportMuted)],
                   ),
                 ),
                 if (on != null) ...[
@@ -642,6 +685,7 @@ class _SessionBlock extends ConsumerWidget {
     required this.previous,
     required this.quantities,
     required this.unit,
+    required this.weightUnit,
     required this.records,
     required this.onOpenSession,
     required this.onSet,
@@ -652,6 +696,9 @@ class _SessionBlock extends ConsumerWidget {
   final ExerciseSession? previous;
   final Set<SetQuantity> quantities;
   final String? unit;
+
+  /// The exercise's weight unit: volumes show in it, sets as typed.
+  final WeightUnit weightUnit;
   final ExerciseRecords? records;
   final VoidCallback? onOpenSession;
   final ValueChanged<HistorySet> onSet;
@@ -718,8 +765,8 @@ class _SessionBlock extends ConsumerWidget {
                         Text.rich(
                           TextSpan(
                             text:
-                                '${TrainFormat.volume(h.volume)} '
-                                '${l10n.trainKg}',
+                                '${WeightFormat.volume(h.volume, weightUnit)} '
+                                '${weightUnit.symbol(l10n)}',
                             style: reportMuted,
                             children: [
                               if (change != null)
@@ -762,7 +809,10 @@ class _SessionBlock extends ConsumerWidget {
                     setSummary(
                       l10n,
                       quantities,
-                      load: set.loadEntered,
+                      load: typedOf(set.toJson()).amount,
+                      loadUnit: typedOf(set.toJson()).unit == weightUnit
+                          ? null
+                          : typedOf(set.toJson()).unit.symbol(l10n),
                       reps: set.reps,
                       seconds: set.durationSeconds,
                       meters: set.distanceMeters,

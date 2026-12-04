@@ -11,8 +11,8 @@ import '../../ui/bottom_insets.dart';
 import '../../ui/gradient_button.dart';
 import 'library_providers.dart';
 import 'set_edit_sheet.dart';
-import 'train_format.dart';
 import 'weight_rules.dart';
+import 'weight_units.dart';
 
 final _day = DateFormat('d MMM');
 
@@ -308,7 +308,10 @@ class _KeepCard extends StatelessWidget {
         [
           l10n.trainFromTo(_date(s.firstDone), _date(s.lastDone)),
           if (s.heaviestLoad case final kg?)
-            l10n.trainHeaviestKg(TrainFormat.load(kg)),
+            l10n.trainHeaviestKg(
+              WeightFormat.load(kg, unitOfItem(exercise)),
+              unitOfItem(exercise).symbol(l10n),
+            ),
         ].join(' · '),
       ] else
         l10n.trainNotDoneYet,

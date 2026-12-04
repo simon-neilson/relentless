@@ -1,4 +1,5 @@
 import '../../api/generated/relentless_api.dart';
+import 'weight_units.dart';
 
 /// How a set just logged compares with the same set last time (Simon,
 /// 1 Dec 2026): its volume (counted load × reps) against last time's.
@@ -11,11 +12,15 @@ class SetFeedback {
     this.lastReps,
     this.change,
     this.percent,
+    this.unit = WeightUnit.kg,
   });
 
   final int setNo;
+
+  /// The weight in the exercise's [unit] (FR-TRN-49).
   final num? load;
   final int? reps;
+  final WeightUnit unit;
 
   /// Last time's same set; null when there was none.
   final num? lastLoad;
@@ -42,11 +47,13 @@ class SetFeedback {
         ? null
         : (last.loadCounted ?? last.loadEntered ?? 0) * (last.reps ?? 0);
     final change = before == null ? null : today - before;
+    final unit = unitOf(exercise);
     return SetFeedback(
       setNo: setNo,
-      load: row.loadEntered,
+      unit: unit,
+      load: amountIn(row.toJson(), unit),
       reps: row.reps,
-      lastLoad: last?.loadEntered,
+      lastLoad: last == null ? null : amountIn(last.toJson(), unit),
       lastReps: last?.reps,
       change: change,
       percent: before == null || before == 0

@@ -27,6 +27,7 @@ import 'set_edit_sheet.dart';
 import 'set_quantities.dart';
 import 'train_features.dart';
 import 'train_format.dart';
+import 'weight_units.dart';
 import 'training_providers.dart';
 
 /// The finished session (FR-TRN-13, FR-TRN-14): volume against last time,
@@ -167,7 +168,8 @@ class _Summary extends ConsumerWidget {
       '${comparison.value} ${comparison.unit(l10n)}'
           '${percent == null ? '' : ' (${TrainFormat.percent(percent)})'}',
       for (final e in s.byExercise ?? const <ExerciseTotal>[])
-        '${e.name}: ${TrainFormat.volume(e.volume)}'
+        '${e.name}: '
+            '${WeightFormat.volume(e.volume, exerciseUnit(workout, e.exerciseId, comparison.weightUnit))}'
             '${e.percentChange == null ? '' : ' ${TrainFormat.percent(e.percentChange)}'}',
     ];
     return lines.join('\n');
@@ -186,7 +188,14 @@ class _Summary extends ConsumerWidget {
     final categories = ref.watch(sessionCategoriesProvider);
     final weights = showsWeights(workout, categories) ?? true;
     final kind = kindOf(categories.value ?? const [], workout.sessionTypeId);
-    final comparison = _Comparison(workout, weights: weights);
+    // The session's totals show in the gym-weights default, an exercise's
+    // in its own unit (FR-TRN-49).
+    final gymUnit = ref.watch(gymWeightUnitProvider);
+    final comparison = _Comparison(
+      workout,
+      weights: weights,
+      weightUnit: gymUnit,
+    );
     final byExercise = s.byExercise ?? const <ExerciseTotal>[];
     return Column(
       children: [
@@ -246,6 +255,7 @@ class _Summary extends ConsumerWidget {
                     for (final e in byExercise) ...[
                       _ExerciseLine(
                         e,
+                        unit: exerciseUnit(workout, e.exerciseId, gymUnit),
                         onTap: e.exerciseId == null
                             ? null
                             : () => context.push(
@@ -271,7 +281,7 @@ class _Summary extends ConsumerWidget {
                   label: l10n.trainRecords(s.records!.length),
                   children: [
                     for (final r in s.records!)
-                      _RecordLine(recordText(l10n, r, workout)),
+                      _RecordLine(recordText(l10n, r, workout, gymUnit)),
                   ],
                 ),
               ],
@@ -392,10 +402,16 @@ class _Heading extends StatelessWidget {
 /// The session against last time: on its type's headline total when it has
 /// one (FR-TRN-40), otherwise on volume.
 class _Comparison {
-  _Comparison(this.workout, {this.weights = true})
-    : headline = TrainFeatures.quantities ? workout.summary!.headline : null;
+  _Comparison(
+    this.workout, {
+    this.weights = true,
+    this.weightUnit = WeightUnit.kg,
+  }) : headline = TrainFeatures.quantities ? workout.summary!.headline : null;
 
   final WorkoutView workout;
+
+  /// The unit the session's volume shows in.
+  final WeightUnit weightUnit;
   final WorkoutViewSummaryHeadline? headline;
 
   /// Whether the session is weights; one that isn't, with no headline, is
@@ -426,13 +442,13 @@ class _Comparison {
   String get value => switch (headline) {
     final h? => TrainFormat.load(h.value),
     null when _minutes => '${workout.summary!.durationMinutes ?? 0}',
-    null => TrainFormat.volume(workout.volume),
+    null => WeightFormat.volume(workout.volume, weightUnit),
   };
 
   String unit(AppLocalizations l10n) => switch (headline) {
     final h? => h.unit ?? '',
     null when _minutes => l10n.trainMinutesUnit,
-    null => l10n.trainKg,
+    null => weightUnit.symbol(l10n),
   };
 
   /// How far toward last time's [previous] figure it got, 1 when it matched.
@@ -452,11 +468,13 @@ class _Comparison {
       l10n.trainLastSessionWeek(
         workout.name ?? '',
         workout.weekNo! - 1,
-        TrainFormat.volume(previous),
+        WeightFormat.volume(previous, weightUnit),
+        weightUnit.symbol(l10n),
       ),
     null => l10n.trainLastSession(
       workout.name ?? '',
-      TrainFormat.volume(previous),
+      WeightFormat.volume(previous, weightUnit),
+      weightUnit.symbol(l10n),
     ),
   };
 
@@ -726,9 +744,12 @@ class _IconLine extends StatelessWidget {
 
 /// An exercise's volume, and its change against last time.
 class _ExerciseLine extends StatelessWidget {
-  const _ExerciseLine(this.total, {this.onTap});
+  const _ExerciseLine(this.total, {required this.unit, this.onTap});
 
   final ExerciseTotal total;
+
+  /// The exercise's unit; its volume comes in kg.
+  final WeightUnit unit;
 
   /// Opens the exercise's page (FR-TRN-47).
   final VoidCallback? onTap;
@@ -760,7 +781,7 @@ class _ExerciseLine extends StatelessWidget {
           ),
           Text.rich(
             TextSpan(
-              text: TrainFormat.volume(e.volume),
+              text: WeightFormat.volume(e.volume, unit),
               style: TokenText.bodyS.copyWith(fontSize: 13),
               children: [
                 if (e.percentChange case final change?)
@@ -824,40 +845,80 @@ class _RecordLine extends StatelessWidget {
 }
 
 /// A record in words: "Unilateral Bench Machine · 98.2 × 8 · most reps at 98.2 kg".
-String recordText(AppLocalizations l10n, RecordView r, WorkoutView workout) {
+///
+/// An exercise's record shows in its unit, the session's volume in
+/// [gymUnit] (FR-TRN-49).
+String recordText(
+  AppLocalizations l10n,
+  RecordView r,
+  WorkoutView workout, [
+  WeightUnit gymUnit = WeightUnit.kg,
+]) {
   final name = r.exerciseName ?? workout.name ?? '';
-  final set = _setOf(r, workout);
+  final unit = exerciseUnit(workout, r.exerciseId, gymUnit);
+  final symbol = unit.symbol(l10n);
+  final set = _setOf(r, workout, unit, l10n);
   return switch (r.kind?.value) {
     'HEAVIEST_LOAD' => l10n.trainRecordHeaviest(
       name,
-      TrainFormat.load(r.value),
+      WeightFormat.load(r.value, unit),
+      symbol,
     ),
     'BEST_E1RM' => l10n.trainRecordE1rm(
       name,
       set ?? '',
-      TrainFormat.load(r.value),
+      WeightFormat.load(r.value, unit),
+      symbol,
     ),
     'MOST_REPS_AT_LOAD' => l10n.trainRecordReps(
       name,
-      TrainFormat.set(r.atLoad, r.value?.round()),
-      TrainFormat.load(r.atLoad),
+      TrainFormat.set(loadIn(r.atLoad, unit), r.value?.round()),
+      WeightFormat.load(r.atLoad, unit),
+      symbol,
     ),
     'EXERCISE_VOLUME' => l10n.trainRecordExerciseVolume(
       name,
-      TrainFormat.volume(r.value),
+      WeightFormat.volume(r.value, unit),
+      symbol,
     ),
     _ => l10n.trainRecordSessionVolume(
       workout.name ?? '',
-      TrainFormat.volume(r.value),
+      WeightFormat.volume(r.value, gymUnit),
+      gymUnit.symbol(l10n),
     ),
   };
 }
 
-String? _setOf(RecordView r, WorkoutView workout) {
+/// The unit [exerciseId]'s weights are in, in [workout]; [fallback] when
+/// it isn't there.
+WeightUnit exerciseUnit(
+  WorkoutView workout,
+  String? exerciseId,
+  WeightUnit fallback,
+) {
+  for (final e in workout.exercises ?? const <ExerciseView>[]) {
+    if (e.exerciseId == exerciseId && exerciseId != null) {
+      return WeightUnit.from(e.weightUnit) ?? fallback;
+    }
+  }
+  return fallback;
+}
+
+String? _setOf(
+  RecordView r,
+  WorkoutView workout,
+  WeightUnit unit,
+  AppLocalizations l10n,
+) {
   for (final e in workout.exercises ?? const <ExerciseView>[]) {
     for (final s in e.sets ?? const <SetView>[]) {
       if (s.id != null && s.id == r.setId) {
-        return TrainFormat.set(s.loadEntered, s.reps);
+        final typed = typedOf(s.toJson());
+        return TrainFormat.set(
+          typed.amount,
+          s.reps,
+          unit: typed.unit == unit ? null : typed.unit.symbol(l10n),
+        );
       }
     }
   }

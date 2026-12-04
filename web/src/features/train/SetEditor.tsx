@@ -8,6 +8,7 @@ import { useSaveSetting } from '../settings/data';
 import { useEffortScale } from './data';
 import { EFFORT_CHOICES, fromRpe, setFigures, toRpe, withEffort, type EffortScale } from './format';
 import styles from './SetEditor.module.css';
+import { symbol, typedOf, type WeightUnit } from './units';
 
 type Kind = 'WARMUP' | 'WORKING' | 'DROP';
 
@@ -20,6 +21,9 @@ export interface EditableSet {
   setNo?: number | null;
   kind?: Kind | null;
   loadEntered?: number | null;
+  /** The weight as typed and its unit (FR-TRN-49); kg for sets from before units. */
+  enteredAmount?: number | null;
+  enteredUnit?: string | null;
   reps?: number | null;
   durationSeconds?: number | null;
   distanceMeters?: number | null;
@@ -34,6 +38,8 @@ export interface SetContext {
   /** What the exercise records (FR-TRN-40); weight and reps when it says nothing. */
   records?: readonly string[] | null;
   unit?: string | null;
+  /** The unit the exercise's weights are in (FR-TRN-49); kg when not given. */
+  weightUnit?: WeightUnit;
   /** "Tue 24 Nov · Push": where the set was done. */
   where?: string;
   /** Opens the whole session, when the set isn't already shown in it. */
@@ -128,7 +134,10 @@ function SetDialog({
   const q = new Set(context.records && context.records.length > 0 ? context.records : ['WEIGHT', 'REPS']);
   const weights = q.has('WEIGHT') && q.has('REPS');
   const text = (n: number | null | undefined) => (n == null ? '' : String(n));
-  const [load, setLoad] = useState(text(set.loadEntered));
+  // The weight as typed, in the unit it was typed in (FR-TRN-49).
+  const typed = typedOf(set);
+  const [load, setLoad] = useState(text(typed.amount));
+  const [unit, setUnit] = useState<WeightUnit>(typed.unit);
   const [reps, setReps] = useState(text(set.reps));
   const [seconds, setSeconds] = useState(text(set.durationSeconds));
   const [meters, setMeters] = useState(text(set.distanceMeters));
@@ -163,7 +172,8 @@ function SetDialog({
       api.PATCH('/api/v1/sets/{id}', {
         params: { path: { id: set.id } },
         body: {
-          loadEntered: set.loadEntered ?? undefined,
+          loadEntered: typed.amount ?? undefined,
+          ...(typed.amount != null ? { unit: typed.unit } : {}),
           reps: set.reps ?? undefined,
           durationSeconds: set.durationSeconds ?? undefined,
           distanceMeters: set.distanceMeters ?? undefined,
@@ -193,9 +203,13 @@ function SetDialog({
       string,
       number
     >;
+    // The weight is sent as typed, in the set's unit; a new unit alone relabels it, the number stays.
+    const shown: Record<string, unknown> = { ...set, loadEntered: typed.amount };
+    const relabelled = q.has('WEIGHT') && unit !== typed.unit;
     const effortChanged = rpe !== (set.rpe ?? null);
     const same =
-      Object.entries(body).every(([key, v]) => (set as unknown as Record<string, unknown>)[key] === v) &&
+      Object.entries(body).every(([key, v]) => shown[key] === v) &&
+      !relabelled &&
       kind === (set.kind ?? 'WORKING') &&
       !effortChanged;
     if (same) {
@@ -209,6 +223,7 @@ function SetDialog({
           params: { path: { id: set.id } },
           body: {
             ...body,
+            ...(relabelled ? { unit } : {}),
             ...(kind === (set.kind ?? 'WORKING') ? {} : { kind }),
             ...(!effortChanged ? {} : rpe == null ? { clearRpe: true } : { rpe }),
           },
@@ -236,7 +251,8 @@ function SetDialog({
                 workoutExerciseId: set.workoutExerciseId!,
                 setNo: set.setNo ?? 1,
                 kind: set.kind ?? undefined,
-                loadEntered: set.loadEntered ?? undefined,
+                loadEntered: typed.amount ?? undefined,
+                ...(typed.amount != null ? { unit: typed.unit } : {}),
                 reps: set.reps ?? undefined,
                 durationSeconds: set.durationSeconds ?? undefined,
                 distanceMeters: set.distanceMeters ?? undefined,
@@ -253,7 +269,7 @@ function SetDialog({
     }
   }
 
-  const field = (label: string, raw: string, onChange: (v: string) => void, suffix?: string) => (
+  const field = (label: string, raw: string, onChange: (v: string) => void, suffix?: ReactNode) => (
     <label className={styles.field}>
       <span className="caption muted">{label}</span>
       <span className={styles.inputRow}>
@@ -284,12 +300,34 @@ function SetDialog({
           Set {set.setNo ?? ''} · {context.exerciseName}
         </h2>
         <p className="caption muted">
-          {[context.where, withEffort(setFigures(context.records, set, context.unit), set.rpe, scale)]
+          {[
+            context.where,
+            withEffort(setFigures(context.records, set, context.unit, context.weightUnit), set.rpe, scale),
+          ]
             .filter(Boolean)
             .join(' · ')}
         </p>
         <div className={styles.fields}>
-          {q.has('WEIGHT') && field('Weight', load, setLoad, 'kg')}
+          {q.has('WEIGHT') &&
+            field(
+              'Weight',
+              load,
+              setLoad,
+              // Relabels a set typed in the wrong unit: 65 kg becomes 65 lb (FR-TRN-49).
+              <select
+                className={styles.unitSelect}
+                aria-label="Logged in"
+                title="Changes the unit, not the number"
+                value={unit}
+                onChange={(e) => setUnit(e.target.value as WeightUnit)}
+              >
+                {(['KG', 'LB'] as const).map((u) => (
+                  <option key={u} value={u}>
+                    {symbol(u)}
+                  </option>
+                ))}
+              </select>,
+            )}
           {q.has('REPS') && field('Reps', reps, setReps)}
           {q.has('TIME') && field('Time', seconds, setSeconds, 'seconds')}
           {q.has('DISTANCE') && field('Distance', meters, setMeters, 'm')}

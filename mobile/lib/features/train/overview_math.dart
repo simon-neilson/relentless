@@ -1,4 +1,5 @@
 import 'weight_rules.dart';
+import 'weight_units.dart';
 
 /// Applies a logged set to a session overview (the API's `WorkoutView` as
 /// JSON) the way the server will, so the screen updates at once and keeps
@@ -7,13 +8,15 @@ import 'weight_rules.dart';
 /// Volume, the set's change against last time, sets done and pace follow
 /// SPEC §5.6. Suggestions for later sets wait for the server.
 abstract final class OverviewMath {
-  /// Marks set [setNo] of exercise entry [entryId] done.
+  /// Marks set [setNo] of exercise entry [entryId] done. [entered] is the
+  /// weight as typed, in [unit] (FR-TRN-49); the maths is in kg.
   static Map<String, Object?> logSet(
     Map<String, Object?> view, {
     required String entryId,
     required int setNo,
     required String setId,
     num? entered,
+    WeightUnit unit = WeightUnit.kg,
     int? reps,
     int? seconds,
     num? meters,
@@ -31,14 +34,20 @@ abstract final class OverviewMath {
     final rule = WeightRule.parse(exercise['weightRule'] as String?);
     // Only a set of weight and reps has a weight counted and a volume
     // (FR-TRN-40); other sets carry their own figures.
-    final counted = entered == null
+    final kg = entered == null ? null : unit.toKg(entered);
+    // The exercise gives its fixed base in its own unit.
+    final base = exercise['baseLoad'] as num?;
+    final counted = kg == null
         ? null
         : rule.counted(
-                entered,
+                kg,
                 bodyweight: bodyweight,
-                base: exercise['baseLoad'] as num?,
+                base: base == null
+                    ? null
+                    : (WeightUnit.from(exercise['weightUnit']) ?? WeightUnit.kg)
+                          .toKg(base),
               ) ??
-              entered.toDouble();
+              kg.toDouble();
     final sets = (exercise['sets'] as List).cast<Map<String, Object?>>();
     var row = sets.where((s) => s['setNo'] == setNo).firstOrNull;
     if (row == null) {
@@ -53,7 +62,9 @@ abstract final class OverviewMath {
       ..['id'] = row['id'] ?? setId
       ..['done'] = true
       ..['kind'] = kind
-      ..['loadEntered'] = entered
+      ..['loadEntered'] = kg
+      ..['enteredAmount'] = entered
+      ..['enteredUnit'] = entered == null ? null : unit.json
       ..['loadCounted'] = counted
       ..['bodyweightUsed'] = bodyweight
       ..['reps'] = reps
