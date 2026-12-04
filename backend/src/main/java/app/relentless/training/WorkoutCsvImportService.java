@@ -20,7 +20,6 @@ import app.relentless.training.WorkoutCsvImportApi.WorkoutCsvExercise;
 import app.relentless.training.WorkoutCsvImportApi.WorkoutCsvExerciseSource;
 import app.relentless.training.WorkoutCsvImportApi.WorkoutCsvImportResult;
 import app.relentless.training.WorkoutCsvImportApi.WorkoutCsvWeightUnit;
-import app.relentless.user.WeightUnit;
 import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.Instant;
@@ -768,7 +767,6 @@ public class WorkoutCsvImportService {
                 set.record(
                         lift.kind(),
                         entered,
-                        WeightUnit.KG,
                         entered == null ? null : TrainingMaths.kg(exercise.counted(entered, bodyweight)),
                         bodyweight,
                         exercise.getWeightRule(),
