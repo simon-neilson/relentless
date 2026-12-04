@@ -65,7 +65,9 @@ class LogChatController extends Notifier<LogChatState> {
   /// chat as last opened today (NFR-UX-06). Unless [flush] is off, it then
   /// sends what's waiting.
   Future<void> open({bool flush = true}) async {
+    final first = state.conversationId == null && state.items.isEmpty;
     state = state.copyWith(loading: true);
+    if (first) _preview();
     try {
       final json = await _api.startJson('assistant');
       _keep(json);
@@ -90,7 +92,33 @@ class LogChatController extends Notifier<LogChatState> {
     }
   }
 
+  /// Shows today's chat as last kept on the phone while the server's copy
+  /// loads, so the tab opens at once even when the server is waking up
+  /// (NFR-PERF-03). It has no conversation yet, so a message sent meanwhile
+  /// waits on the phone and goes once the chat is open, as offline. The
+  /// coach's open question shows with the server's copy, when it can be
+  /// answered.
+  void _preview() {
+    final kept = _kept();
+    if (kept == null) return;
+    state = LogChatState(
+      items: [..._itemsOf(kept, question: false), ..._queuedItems()],
+    );
+  }
+
   void _show(ConversationSnapshot conversation) {
+    state = LogChatState(
+      conversationId: conversation.id,
+      items: [..._itemsOf(conversation), ..._queuedItems()],
+      loading: false,
+    );
+  }
+
+  /// The chat items for what's been said in [conversation].
+  List<ChatItem> _itemsOf(
+    ConversationSnapshot conversation, {
+    bool question = true,
+  }) {
     {
       final items = <ChatItem>[];
       for (final message in conversation.messages) {
@@ -125,14 +153,10 @@ class LogChatController extends Notifier<LogChatState> {
         items.addAll(_itemsFor(message.events, live: false));
       }
       final pending = conversation.pendingQuestion;
-      if (pending != null) {
+      if (question && pending != null) {
         items.add(QuestionAsked(_nextKey++, pending));
       }
-      state = LogChatState(
-        conversationId: conversation.id,
-        items: [...items, ..._queuedItems()],
-        loading: false,
-      );
+      return items;
     }
   }
 
