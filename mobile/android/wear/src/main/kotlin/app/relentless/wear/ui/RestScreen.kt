@@ -1,0 +1,80 @@
+package app.relentless.wear.ui
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.wear.compose.material3.CircularProgressIndicator
+import androidx.wear.compose.material3.CompactButton
+import androidx.wear.compose.material3.EdgeButton
+import androidx.wear.compose.material3.EdgeButtonSize
+import androidx.wear.compose.material3.MaterialTheme
+import androidx.wear.compose.material3.ScreenScaffold
+import androidx.wear.compose.material3.Text
+import app.relentless.wear.R
+
+/**
+ * The rest after a set (FR-WATCH-05): a ring that empties, the time left, the set up next, −15 s,
+ * +15 s and Skip. The bezel moves it by 15 s too.
+ */
+@Composable
+fun RestScreen(
+    secondsLeft: Int,
+    total: Int,
+    upNext: String?,
+    chip: String?,
+    onChange: (Int) -> Unit,
+    onSkip: () -> Unit,
+) {
+    ScreenScaffold { padding ->
+        Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
+            CircularProgressIndicator(
+                progress = { if (total <= 0) 0f else secondsLeft.coerceAtLeast(0) / total.toFloat() },
+                modifier = Modifier.fillMaxSize().padding(2.dp),
+                strokeWidth = 6.dp,
+            )
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
+                modifier = Modifier.fillMaxSize().padding(start = 24.dp, end = 24.dp, bottom = 36.dp),
+            ) {
+                chip?.let {
+                    Text(it, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    CompactButton(onClick = { onChange(-15) }) { Text(stringResource(R.string.minus_15)) }
+                    Text(Format.clock(secondsLeft), style = MaterialTheme.typography.displaySmall)
+                    CompactButton(onClick = { onChange(15) }) { Text(stringResource(R.string.plus_15)) }
+                }
+                Text(
+                    upNext?.let { stringResource(R.string.up_next, it) } ?: stringResource(R.string.all_done),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(top = 6.dp),
+                )
+            }
+            EdgeButton(
+                onClick = onSkip,
+                modifier = Modifier.align(Alignment.BottomCenter),
+                buttonSize = EdgeButtonSize.Small,
+            ) {
+                Text(stringResource(R.string.skip))
+            }
+        }
+    }
+}

@@ -107,6 +107,8 @@ ANDROID_HOME=<your Android SDK> ./gradlew testDebugUnitTest   # JVM tests, no em
 ANDROID_HOME=<your Android SDK> ./gradlew assembleDebug       # build/outputs/apk/debug
 ```
 
+Its screens have screenshot tests rendered on the JVM with Robolectric (`ScreensTest`). CI renders them, so a screen that crashes fails; `./gradlew recordRoborazziDebug` writes the pictures to `src/test/screenshots/` to look at. Its colours are the design tokens, which `tool/generate_design_tokens.dart` writes for the watch too.
+
 The phone's link to it stays off behind the `watch.enabled` setting until its slices are done (FR-WATCH-12).
 
 ## How it fits together

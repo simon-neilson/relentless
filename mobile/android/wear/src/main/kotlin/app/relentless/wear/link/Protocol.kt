@@ -42,6 +42,8 @@ data class SessionItem(
     /** Null when no session is running. */
     val session: Session? = null,
     val settings: WatchSettings = WatchSettings(),
+    /** The ids of the operations the phone has applied lately, so the watch drops them. */
+    val applied: List<String> = emptyList(),
 )
 
 /** A running session. */
