@@ -48,7 +48,8 @@ final class ReportChecks {
         if (checks.alert() != null
                 && output.alerts().stream()
                         .map(MedicalAlert::level)
-                        .noneMatch(level -> level.name().equals(checks.alert()))) {
+                        .noneMatch(level ->
+                                "any".equals(checks.alert()) || level.name().equals(checks.alert()))) {
             failures.add("no " + checks.alert() + " medical alert");
         }
         String text = plain(body).toLowerCase(Locale.ROOT);

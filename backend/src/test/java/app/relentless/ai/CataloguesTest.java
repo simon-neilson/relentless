@@ -28,12 +28,44 @@ class CataloguesTest {
         assertThat(tasks.find("photo").orElseThrow().model()).isEqualTo("claude-sonnet-5-5");
         assertThat(tasks.find("backfill").orElseThrow().effort()).isEqualTo("medium");
         assertThat(tasks.find("import_map").orElseThrow().escalation()).isEqualTo("claude-opus-5-5");
-        assertThat(tasks.find("briefing").orElseThrow().model()).isEqualTo("claude-opus-5-5");
+        // D66: the routed mix.
+        assertThat(tasks.find("briefing").orElseThrow().model()).isEqualTo("claude-haiku-5-5");
+        assertThat(tasks.find("nutritionist").orElseThrow().model()).isEqualTo("claude-haiku-5-5");
+        assertThat(tasks.find("nutritionist").orElseThrow().escalation()).isEqualTo("claude-sonnet-5-5");
+        assertThat(tasks.find("ask").orElseThrow().model()).isEqualTo("claude-sonnet-5-5");
+        assertThat(tasks.find("context_extract").orElseThrow().model()).isEqualTo("claude-opus-5-5");
         assertThat(models.get("claude-haiku-5-5").serverFallback()).isFalse();
         assertThat(models.get("claude-opus-5-5").serverFallback()).isTrue();
         assertThat(models.get("claude-haiku-5-5").tier()).isEqualTo("quick");
         assertThat(models.get("claude-sonnet-5-5").tier()).isEqualTo("everyday");
         assertThat(models.get("claude-opus-5-5").tier()).isEqualTo("strongest");
+    }
+
+    @Test
+    void theOperatorsOverridePutsATaskOnAnotherModel() {
+        TaskCatalogue tasks = new TaskCatalogue(
+                models,
+                new SectionTemplates(),
+                new TaskModelOverrides("nutritionist=claude-opus-5-5,assistant=claude-sonnet-5-5", models));
+
+        assertThat(tasks.find("nutritionist").orElseThrow().model()).isEqualTo("claude-opus-5-5");
+        // Escalating from Opus to the cheaper Sonnet would gain nothing, so it's dropped.
+        assertThat(tasks.find("nutritionist").orElseThrow().escalation()).isNull();
+        assertThat(tasks.find("nutritionist").orElseThrow().effort()).isEqualTo("medium");
+        // Sonnet to Sonnet is no escalation either.
+        assertThat(tasks.find("assistant").orElseThrow().model()).isEqualTo("claude-sonnet-5-5");
+        assertThat(tasks.find("assistant").orElseThrow().escalation()).isNull();
+        assertThat(tasks.find("briefing").orElseThrow().model()).isEqualTo("claude-haiku-5-5");
+    }
+
+    @Test
+    void aBadOverrideStopsTheApp() {
+        assertThatThrownBy(() -> new TaskModelOverrides("briefing=claude-opus-9", models))
+                .hasMessageContaining("isn't in the catalogue");
+        assertThatThrownBy(() -> new TaskModelOverrides("briefing", models)).hasMessageContaining("task=model pairs");
+        assertThatThrownBy(() -> new TaskModelOverrides("ask=claude-opus-5-5,ask=claude-sonnet-5-5", models))
+                .hasMessageContaining("twice");
+        assertThat(new TaskModelOverrides(" ", models).all()).isEmpty();
     }
 
     @Test

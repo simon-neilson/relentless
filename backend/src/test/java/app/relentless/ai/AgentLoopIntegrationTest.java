@@ -70,7 +70,8 @@ class AgentLoopIntegrationTest extends IntegrationTest {
         assertThat(strict).isBetween(1L, 20L);
         JsonNode system = first.get("system");
         assertThat(system.get(0).get("text").stringValue()).contains("The app does every calculation");
-        assertThat(system.get(0).has("cache_control")).isFalse();
+        // Two breakpoints (§6.3): the shared instructions, then the person's part.
+        assertThat(system.get(0).get("cache_control").get("type").stringValue()).isEqualTo("ephemeral");
         assertThat(system.get(1).get("cache_control").get("type").stringValue()).isEqualTo("ephemeral");
         assertThat(system.get(1).get("text").stringValue())
                 .contains("<person_context>")

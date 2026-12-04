@@ -1,5 +1,7 @@
 package app.relentless.coach;
 
+import app.relentless.ai.ModelCatalogue;
+import app.relentless.ai.TaskModelOverrides;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
@@ -7,6 +9,7 @@ import java.time.Duration;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.core.io.Resource;
 import org.springframework.stereotype.Component;
@@ -33,21 +36,56 @@ public final class CoachTasks {
             Integer maxCorrections,
             List<String> tools,
             String toolSet,
-            CoachTaskSettings.RequiredChart requiredChart) {}
+            CoachTaskSettings.RequiredChart requiredChart,
+            String escalation) {}
 
     record TasksFile(int version, Map<String, List<String>> toolSets, List<TaskEntry> tasks) {}
 
     private final int version;
     private final Map<CoachTask, CoachTaskSettings> settings = new EnumMap<>(CoachTask.class);
 
+    /** The defaults in {@code coach/tasks.yml}, with no operator overrides: for tests. */
     public CoachTasks() {
-        this(new ClassPathResource(RESOURCE));
+        this(new ClassPathResource(RESOURCE), null);
+    }
+
+    /**
+     * The defaults with the operator's overrides applied (FR-AI-07). Every model, override and
+     * escalation must be in the catalogue.
+     */
+    @Autowired
+    public CoachTasks(ModelCatalogue models, TaskModelOverrides overrides) {
+        this(new ClassPathResource(RESOURCE), models, overrides);
     }
 
     CoachTasks(Resource resource) {
+        this(resource, null);
+    }
+
+    CoachTasks(Resource resource, ModelCatalogue models) {
+        this(resource, models, models == null ? null : TaskModelOverrides.none(models));
+    }
+
+    private CoachTasks(Resource resource, ModelCatalogue models, TaskModelOverrides overrides) {
         TasksFile file = read(resource);
         for (TaskEntry entry : file.tasks()) {
-            CoachTaskSettings task = check(entry, file.toolSets() == null ? Map.of() : file.toolSets());
+            CoachTaskSettings defaults = check(entry, file.toolSets() == null ? Map.of() : file.toolSets());
+            CoachTaskSettings task = overrides == null
+                    ? defaults
+                    : overrides
+                            .model(defaults.task().key())
+                            .map(model ->
+                                    defaults.onModel(model, overrides.escalationFor(model, defaults.escalation())))
+                            .orElse(defaults);
+            if (models != null) {
+                String where = "Task " + entry.key() + " in " + RESOURCE;
+                if (models.find(task.model()).isEmpty()) {
+                    throw new IllegalStateException(where + " names an unknown model " + task.model());
+                }
+                if (task.escalation() != null && models.find(task.escalation()).isEmpty()) {
+                    throw new IllegalStateException(where + " names an unknown escalation model " + task.escalation());
+                }
+            }
             if (settings.put(task.task(), task) != null) {
                 throw new IllegalStateException("Task " + entry.key() + " is in " + RESOURCE + " twice");
             }
@@ -120,7 +158,8 @@ public final class CoachTasks {
                 entry.maxToolRounds(),
                 entry.maxCorrections(),
                 tools,
-                chart);
+                chart,
+                entry.escalation() == null || entry.escalation().isBlank() ? null : entry.escalation());
     }
 
     private static TasksFile read(Resource resource) {

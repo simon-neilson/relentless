@@ -212,6 +212,13 @@ relentless:
     # The most demo profiles there can be, built-in ones and copies made with Save as together.
     max-profiles: 20
 
+  # Puts AI tasks on another model without a release (FR-AI-07, D66): task=model pairs separated by
+  # commas, such as AI_TASK_MODELS=briefing=claude-opus-5-5,ask=claude-opus-5-5. It's how a task goes
+  # back to its old model if its quality drops on the routed mix. Empty: every task on its default in
+  # ai/tasks.yml and coach/tasks.yml. Unknown tasks or models stop the app at start-up.
+  ai:
+    task-models: ${AI_TASK_MODELS:}
+
   # The most any user's monthly AI budget (FR-SET-04) can be, in A$, whatever they set (SPEC §6.8).
   # The server's owner pays for everyone's AI; this stops one account running up the bill.
   ai-budget:

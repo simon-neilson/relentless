@@ -2299,7 +2299,7 @@ The UI and Claude's tools share one API that takes parameters, so context, not c
 |---|---|---|---|
 | `assistant` | Universal input, typed or spoken (§4.16). Works out intent; logs, corrects, undoes, overrides, navigates or changes settings through tools; hands questions, back-fills and reviews to the tasks below | Haiku 5.5 / low → Sonnet 5.5 | Logging style, Nutrition, Health & medical, Training, Events, Profile |
 | `photo` | Photo → items and amounts | Sonnet 5.5 / low → Opus 5.5 | Logging style, Nutrition |
-| `nutritionist` | Nutrition for the items the assistant or photo task read, for the amount eaten (FR-FOOD-01); calories follow from the macros | Sonnet 5.5 / medium → Opus 5.5 | Nutrition, Logging style, Health & medical, Profile |
+| `nutritionist` | Nutrition for the items the assistant or photo task read, for the amount eaten (FR-FOOD-01); calories follow from the macros | Haiku 5.5 / medium → Sonnet 5.5 (D66) | Nutrition, Logging style, Health & medical, Profile |
 | `backfill` | Conversational back-fill | Sonnet 5.5 / medium → Opus 5.5 | Logging style, Nutrition, Events, Lifestyle & social |
 | `import_map` | Propose mappings for uploaded files | Sonnet 5.5 / medium → Opus 5.5 | none |
 | `interview` | Guided context intake | Sonnet 5.5 / medium → Opus 5.5 | The section being built, plus Profile |
@@ -2317,7 +2317,7 @@ The UI and Claude's tools share one API that takes parameters, so context, not c
 | `block_draft` | Drafts the block, and each refinement of it (FR-TRN-34 to FR-TRN-36) | Opus 5.5 / medium | Training, Goals & phases, Health & medical, Events, Profile |
 | `post_log_feedback` | The short reaction after a log (FR-COACH-02) | Haiku 5.5 / low → Sonnet 5.5 | As `ask` |
 
-The defaults above are the lean mix (D49). A task moves to its default from Opus 5.5 only once its evals pass (FR-AI-07).
+The defaults above are the lean mix (D49), with the routed mix's changes (D66): the nutritionist runs on Haiku 5.5, escalating to Sonnet 5.5. A task moves to its default from Opus 5.5 only once its evals pass (FR-AI-07). Live since D66: the nutritionist, the briefing and the reaction after a log on Haiku 5.5; the weekly review, session review and Ask on Sonnet 5.5. Still on Opus 5.5 until they have eval cases: questions about a figure (`working_ask`), suggested setting changes (`working_suggest`) and gym session burns. Photos stay on Sonnet 5.5 until there's an eval with real meal photos.
 
 - **FR-AI-01** (Must) For each task, these are settings (FR-SET-03), with the defaults above, and can be changed in the app without a release:
   - the model
@@ -2327,8 +2327,8 @@ The defaults above are the lean mix (D49). A task moves to its default from Opus
   - the maximum output length
   - the timeout
 - **FR-AI-02** (Must) The defaults put the cheapest model that does the job well on each task, and a stronger one on escalation (D49):
-  - **Haiku 5.5** reads everything you type or say, writes the daily briefing and the reaction after a log. It's quick to respond, and costs about 1/40th of Opus 5.5 per token.
-  - **Sonnet 5.5** writes the coaching (weekly and session reviews, answers to your questions, the working sheets), estimates food as the nutritionist and gym session burns, and handles photos, back-fills, imports and the interview.
+  - **Haiku 5.5** reads everything you type or say, estimates food as the nutritionist (D66), and writes the daily briefing and the reaction after a log. It's quick to respond, and costs about 1/40th of Opus 5.5 per token.
+  - **Sonnet 5.5** writes the coaching (weekly and session reviews, answers to your questions, the working sheets), estimates gym session burns, and handles photos, back-fills, imports and the interview.
   - **Opus 5.5** takes what a cheaper model escalates, and the few rare tasks where judgment matters most: context extraction, body photo analysis and drafting a block.
 - **FR-AI-03** (Must) Escalation.
   - A request is retried once on the task's escalation model when the first model's answer fails validation, it says it isn't confident, or it declines.
@@ -2344,13 +2344,15 @@ The defaults above are the lean mix (D49). A task moves to its default from Opus
   - Each task moves from Opus 5.5 to its default in §6.2 only once the eval runner shows the cheaper model within 10% of Opus 5.5 on that task's cases. Until then it stays on Opus 5.5. Tasks with no eval cases get them first: the briefing, the weekly review and Ask.
   - The briefing's output is capped at 4,000 tokens; a briefing is about 1,500.
   - The usage screen (FR-AI-05) and the admin console (§4.22) show each task's cost per person per month before and after, so the change is measured, not assumed.
+  - **Moving a task back** (D66). The operator's setting `relentless.ai.task-models` (`AI_TASK_MODELS`) puts any task on another model for everyone without a release, for example `briefing=claude-opus-5-5`. It's how a task goes back to its old model if its quality drops, and how the evals compare models. When the model a task goes to costs as much as its escalation model or more, the escalation is dropped. A person's own change to a task's model (FR-AI-01) still wins. An unknown task or model stops the app at start-up.
+  - **Refusals on Haiku.** Haiku 5.5 has no server-side fallback (§6.6), so a coaching run on it that's declined carries on on the task's escalation model, without the declined turn.
 
 ### 6.3 Prompt assembly and caching
 
 Each request is assembled from the most stable parts to the most changeable:
 
 1. **Tools** for the task, in a fixed order.
-2. **System prompt.** First the app's base instructions for the task: generic, and versioned in the repo. Then the user's in-scope context sections, sorted by type, then their confirmed derived targets. **The cache breakpoint goes here.**
+2. **System prompt.** First the app's base instructions for the task: generic, and versioned in the repo. Then the user's in-scope context sections, sorted by type, then their confirmed derived targets. **Two cache breakpoints go here** (D66): one after the base instructions, since the tools and the base instructions are the same for everyone on a task and model, so all users share one cached copy; and one after the user's part.
 3. **Messages.** The conversation so far, then a mid-conversation system message. That message carries the current local date and time, the timezone and the day's status. It changes every request, so it sits after the cache point, which keeps the cached part valid.
 
 Base instructions are generic. They cover how to use tools, provenance rules, safety boundaries and the output format the app expects. They contain nothing user-specific.
@@ -3136,7 +3138,7 @@ Estimates in AUD at about A$1.55 per US$1, before GST. They'll be confirmed with
 | Claude API, typical daily use with the default model mix (§6.2) | 20–30 |
 | **Total** | **≈ 20–40** |
 
-Running every task on Opus 5.5 would put the Claude line at about A$40–55. With the lean mix (D49), someone who doesn't log and reads the briefing every day costs about A$2–3 a month, against about A$10 with coaching on Opus 5.5 (estimated, to be measured, FR-AI-07). The nutritionist on Opus 5.5 (D5) adds about A$15–20 a month at eight food logs a day, less as repeat foods are scaled from kept estimates instead (FR-FOOD-09).
+With the routed mix (D66), an AI user costs about A$6.70 a month on average: about A$3 for someone who mostly reads their goals and briefing, A$8 for someone who logs food daily and trains, and A$22 for someone who logs everything and asks every day (estimated from the prompts, to be measured, FR-AI-07). Before it, the same average was about A$31.50. Running every task on Opus 5.5 would put the Claude line at about A$40–55. With the lean mix (D49), someone who doesn't log and reads the briefing every day costs about A$2–3 a month, against about A$10 with coaching on Opus 5.5 (estimated, to be measured, FR-AI-07). The nutritionist on Opus 5.5 (D5) adds about A$15–20 a month at eight food logs a day, less as repeat foods are scaled from kept estimates instead (FR-FOOD-09).
 
 A one-off cost comes later: a Google Play developer account (US$25), when other users join.
 
@@ -3242,6 +3244,7 @@ Work is delivered in vertical slices, each usable on your phone. Each milestone 
 | D62 | Sharing with a manager. A person can let another account, a **manager** such as a personal trainer, see part of their record, read-only (§4.26). They choose what by session category, plus body measurements if they want; goals that measure a shared area come with it; food, energy, device readings, body photos, context, chats and money are never shared. They see who can see it and when each last looked, and stop at any time. A manager's code, link or QR code starts a share and doubles as an invite, recording who joined with it for a later referral program. The role is the operator's to give while Relentless is invite-only, and no AI reads another person's data. Private accounts share through a copy sealed to the manager, refreshed while they use the app (FR-SHR-01 to FR-SHR-15, ADR 0014) | Trainers, physios, teachers and parents already follow people's progress, by screenshots and messages. Letting them see the real record makes the data mean more to both, and a trainer with clients on Relentless is a way for it to reach more people. Choosing by category keeps it general and keeps the rest private. Simon, 3 December 2026 |
 | D63 | Pounds and kilograms. Gym weights and body weight each have a default unit (kg or lb), and each exercise can have its own. A set keeps the number and unit typed and is shown that way; calculations use exact kg underneath and show in the exercise's or the default unit. A set in the wrong unit is relabelled, not converted, with Undo; switching an exercise asks whether its earlier sets were in the new unit. Body weight in lb follows the gym part (FR-ACC-04, FR-MEAS-02, FR-TRN-49) | Some machines are stacked in pounds, and people outside metric countries train and weigh in pounds. Converting at entry would turn a 15 lb plate into 6.8 kg and lose what was on the stack. Simon, 3 December 2026 |
 | D65 | Faster set logging and a watch app (§4.27). On the phone: a tick on every set row, the exercise's note pinned in a session, one notification for the whole session with its buttons, a plate calculator and warm-up sets. On the watch: a native Wear OS app, designed for Galaxy Watch, with the phone as the hub; one tap logs a set, the bezel changes figures, the rest buzzes on the wrist, sets are kept on the watch until the phone has them, and heart rate is recorded only for sessions that burn energy and never added to a device's workout. Sideloaded from the release for now, Google Play later | Logging a set has to be as quick as the fastest gym loggers, and the phone is often in a bag or a locker. A watch app that loses sets or needs the phone nearby is worse than none. Native because Flutter doesn't support Wear OS and the tile, the watch face and heart rate need native code anyway. Simon, 3 December 2026 |
+| D66 | The routed model mix. The nutritionist, the briefing and the reaction after a log move to Haiku 5.5, escalating to Sonnet 5.5; the weekly review, session review and Ask move to Sonnet 5.5; each only after its evals held against Opus 5.5 (FR-AI-07). The operator's `AI_TASK_MODELS` puts any task back on another model without a release. A second cache breakpoint after the shared instructions lets every user read one cached copy (§6.3). Briefings and reviews are not pre-written overnight through the Batch API: nothing reads a person's data while they're away (§8.6, FR-KEY-07) | Moves the average AI user's cost from about A$31.50 a month to about A$6.70, which a subscription can cover with a margin (AI margin model, 4 Dec 2026). Each task can go back on its own if quality drops. Simon, 4 December 2026 |
 
 ---
 

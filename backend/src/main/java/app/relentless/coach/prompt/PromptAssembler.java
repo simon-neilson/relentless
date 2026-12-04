@@ -52,7 +52,8 @@ public class PromptAssembler {
     }
 
     /**
-     * @param system the blocks, the last with the cache breakpoint
+     * @param system the blocks: the generic instructions, then the user's part, each ending in a cache
+     *     breakpoint
      * @param contextTypes the section types the prompt includes, which the text may cite
      */
     public record SystemPrompt(List<BetaTextBlockParam> system, Set<String> contextTypes) {}
@@ -89,8 +90,11 @@ public class PromptAssembler {
         }
         data.append("</user_context>");
 
+        // Two cache breakpoints (§6.3): the tools and the generic instructions are the same for
+        // everyone on a task and model, so every user reads one warm copy; then the user's own part.
         BetaTextBlockParam base = BetaTextBlockParam.builder()
                 .text(instructions.forTask(task.task()))
+                .cacheControl(BetaCacheControlEphemeral.builder().build())
                 .build();
         BetaTextBlockParam user = BetaTextBlockParam.builder()
                 .text(data.toString())

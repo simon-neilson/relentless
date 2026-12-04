@@ -151,10 +151,31 @@ class CoachAgentTest {
     }
 
     @Test
+    void aRefusalOnAModelWithoutAServerFallbackCarriesOnOnTheEscalationModel() {
+        claude.answer(message("refusal", "[]"));
+        claude.answer(message("end_turn", "[{\"type\":\"text\",\"text\":\"Today, briefly.\"}]"));
+
+        AgentResult result = agent().run(request(List.of(), null), AgentListener.NONE);
+
+        assertThat(result.text()).isEqualTo("Today, briefly.");
+        assertThat(claude.sent).hasSize(2);
+        JsonNodeView first = view(claude.sent.get(0));
+        JsonNodeView second = view(claude.sent.get(1));
+        // Haiku has no server-side fallback (§6.6), so none is asked for; Sonnet has one.
+        assertThat(first.model()).isEqualTo("claude-haiku-5-5");
+        assertThat(first.hasFallbacks()).isFalse();
+        assertThat(second.model()).isEqualTo("claude-sonnet-5-5");
+        assertThat(second.hasFallbacks()).isTrue();
+        // The declined turn isn't kept: the second request is the same question again.
+        assertThat(second.messages()).isEqualTo(first.messages());
+        assertThat(result.transcript()).hasSize(2);
+    }
+
+    @Test
     void aRefusalFails() {
         claude.answer(message("refusal", "[]"));
 
-        assertThatThrownBy(() -> agent().run(request(List.of(), null), AgentListener.NONE))
+        assertThatThrownBy(() -> agent().run(request(List.of(), null, tasks.get(CoachTask.ASK)), AgentListener.NONE))
                 .isInstanceOfSatisfying(
                         CoachAiException.class,
                         e -> assertThat(e.failure()).isEqualTo(CoachAiException.Failure.REFUSED));
@@ -170,7 +191,18 @@ class CoachAgentTest {
                 recorder,
                 toolbox,
                 json,
-                Clock.fixed(Instant.parse("2026-11-29T00:00:00Z"), ZoneOffset.UTC));
+                Clock.fixed(Instant.parse("2026-11-29T00:00:00Z"), ZoneOffset.UTC),
+                new app.relentless.ai.ModelCatalogue());
+    }
+
+    private record JsonNodeView(String model, boolean hasFallbacks, String messages) {}
+
+    private static JsonNodeView view(MessageCreateParams params) {
+        var body = ObjectMappers.jsonMapper().valueToTree(params._body());
+        return new JsonNodeView(
+                body.get("model").asText(),
+                body.has("fallbacks"),
+                body.get("messages").toString());
     }
 
     private AgentRequest request(

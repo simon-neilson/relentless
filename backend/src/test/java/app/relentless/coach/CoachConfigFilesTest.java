@@ -2,26 +2,51 @@ package app.relentless.coach;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import app.relentless.ai.ModelCatalogue;
+import app.relentless.ai.TaskModelOverrides;
 import app.relentless.coach.prompt.CoachInstructions;
 import app.relentless.coach.prompt.ReportsTemplate;
 import java.time.Duration;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /** The coach's versioned configuration files load and say what the spec asks (P1, SPEC §6.2). */
 class CoachConfigFilesTest {
 
     @Test
-    void everyCoachingTaskRunsOnOpus55WithItsEffort() {
+    void everyCoachingTaskRunsOnItsRoutedModelWithItsEffort() {
         CoachTasks tasks = new CoachTasks();
 
-        for (CoachTask task : CoachTask.values()) {
-            assertThat(tasks.get(task).model()).as(task.key()).isEqualTo("claude-opus-5-5");
+        // D66: Haiku 5.5 for the briefing and the reaction after a log, escalating to Sonnet 5.5 on a
+        // refusal; Sonnet 5.5 for the reviews and Ask; Opus 5.5 still for questions about a figure.
+        assertThat(tasks.get(CoachTask.BRIEFING).model()).isEqualTo("claude-haiku-5-5");
+        assertThat(tasks.get(CoachTask.BRIEFING).escalation()).isEqualTo("claude-sonnet-5-5");
+        assertThat(tasks.get(CoachTask.POST_LOG_FEEDBACK).model()).isEqualTo("claude-haiku-5-5");
+        assertThat(tasks.get(CoachTask.POST_LOG_FEEDBACK).escalation()).isEqualTo("claude-sonnet-5-5");
+        for (CoachTask task : List.of(CoachTask.WEEKLY_REVIEW, CoachTask.SESSION_REVIEW, CoachTask.ASK)) {
+            assertThat(tasks.get(task).model()).as(task.key()).isEqualTo("claude-sonnet-5-5");
+            assertThat(tasks.get(task).escalation()).as(task.key()).isNull();
         }
+        assertThat(tasks.get(CoachTask.WORKING_ASK).model()).isEqualTo("claude-opus-5-5");
         assertThat(tasks.get(CoachTask.BRIEFING).effort()).isEqualTo(CoachTaskSettings.Effort.HIGH);
         assertThat(tasks.get(CoachTask.WEEKLY_REVIEW).effort()).isEqualTo(CoachTaskSettings.Effort.HIGH);
         assertThat(tasks.get(CoachTask.SESSION_REVIEW).effort()).isEqualTo(CoachTaskSettings.Effort.MEDIUM);
         assertThat(tasks.get(CoachTask.ASK).effort()).isEqualTo(CoachTaskSettings.Effort.MEDIUM);
         assertThat(tasks.get(CoachTask.BRIEFING).timeout()).isEqualTo(Duration.ofSeconds(240));
+    }
+
+    @Test
+    void theOperatorCanPutATaskBackOnItsOldModel() {
+        ModelCatalogue models = new ModelCatalogue();
+        CoachTasks tasks = new CoachTasks(
+                models, new TaskModelOverrides("briefing=claude-opus-5-5, ask=claude-haiku-5-5", models));
+
+        // Back on Opus, the escalation to the cheaper Sonnet is dropped.
+        assertThat(tasks.get(CoachTask.BRIEFING).model()).isEqualTo("claude-opus-5-5");
+        assertThat(tasks.get(CoachTask.BRIEFING).escalation()).isNull();
+        assertThat(tasks.get(CoachTask.BRIEFING).effort()).isEqualTo(CoachTaskSettings.Effort.HIGH);
+        assertThat(tasks.get(CoachTask.ASK).model()).isEqualTo("claude-haiku-5-5");
+        assertThat(tasks.get(CoachTask.POST_LOG_FEEDBACK).model()).isEqualTo("claude-haiku-5-5");
     }
 
     @Test

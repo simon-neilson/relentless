@@ -180,7 +180,7 @@ class AssistantToolsIntegrationTest extends IntegrationTest {
 
         // The nutritionist got their words, today's log and the items, on its own model.
         JsonNode asked = body(1);
-        assertThat(asked.get("model").stringValue()).isEqualTo("claude-opus-5-5");
+        assertThat(asked.get("model").stringValue()).isEqualTo("claude-haiku-5-5");
         assertThat(asked.get("system").toString()).contains("nutritionist").contains("10 g of alcohol");
         String prompt = asked.get("messages").get(0).get("content").toString();
         assertThat(prompt)

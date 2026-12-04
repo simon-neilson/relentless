@@ -99,14 +99,15 @@ class BriefingIntegrationTest extends IntegrationTest {
         List<MessageCreateParams> requests = claude.requests();
         assertThat(requests).hasSize(2);
         JsonNode request = body(requests.getFirst());
-        // §6.2: Opus 5.5 at high effort, with the server-side refusal fallback (§6.6).
-        assertThat(request.get("model").stringValue()).isEqualTo("claude-opus-5-5");
+        // §6.2, D66: Haiku 5.5 at high effort. Haiku has no server-side refusal fallback, so none is
+        // asked for; a refusal escalates instead (§6.6).
+        assertThat(request.get("model").stringValue()).isEqualTo("claude-haiku-5-5");
         assertThat(request.get("output_config").get("effort").stringValue()).isEqualTo("high");
-        assertThat(request.get("fallbacks").stringValue()).isEqualTo("default");
+        assertThat(request.has("fallbacks")).isFalse();
         assertThat(request.has("thinking"))
-                .as("Opus 5.5 thinks adaptively by default")
+                .as("Haiku 5.5 thinks adaptively by default")
                 .isFalse();
-        // §6.3: tools in a fixed order, then the system prompt with the cache breakpoint on its last block.
+        // §6.3: tools in a fixed order, then the system prompt with cache breakpoints on both blocks.
         assertThat(request.get("tools")
                         .valueStream()
                         .map(tool -> tool.get("name").stringValue()))
@@ -119,7 +120,8 @@ class BriefingIntegrationTest extends IntegrationTest {
                         "get_money_records");
         JsonNode system = request.get("system");
         assertThat(system).hasSize(2);
-        assertThat(system.get(0).has("cache_control")).isFalse();
+        // Two breakpoints (§6.3): the shared instructions, then the user's part.
+        assertThat(system.get(0).get("cache_control").get("type").stringValue()).isEqualTo("ephemeral");
         assertThat(system.get(1).get("cache_control").get("type").stringValue()).isEqualTo("ephemeral");
         String context = system.get(1).get("text").stringValue();
         assertThat(context)
@@ -225,6 +227,9 @@ class BriefingIntegrationTest extends IntegrationTest {
 
     @Test
     void aRefusalEndsTheStreamWithAnErrorAndNothingHalfWritten() {
+        // Haiku declines and has no server-side fallback, so the run moves to Sonnet (§6.6), which
+        // declines too.
+        claude.play("refusal");
         claude.play("refusal");
 
         List<Event> stream = events(api, json, api.post(TODAY, user.accessToken(), null));
@@ -236,6 +241,9 @@ class BriefingIntegrationTest extends IntegrationTest {
         assertThat(failed.get("status").stringValue()).isEqualTo("FAILED");
         assertThat(failed.get("failure").stringValue()).isEqualTo("REFUSED");
         assertThat(failed.get("bodyMd").stringValue()).isEmpty();
+        assertThat(claude.requests())
+                .extracting(r -> body(r).get("model").stringValue())
+                .containsExactly("claude-haiku-5-5", "claude-sonnet-5-5");
     }
 
     @Test

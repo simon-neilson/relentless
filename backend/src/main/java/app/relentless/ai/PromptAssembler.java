@@ -33,7 +33,8 @@ import tools.jackson.databind.JsonNode;
 /**
  * Builds each request from the most stable parts to the most changeable (§6.3): the task's tools,
  * then the system prompt (the app's generic base instructions for the task, then the person's
- * in-scope context and confirmed targets), with the cache breakpoint after it. What changes every
+ * in-scope context and confirmed targets), with cache breakpoints after the generic instructions and
+ * after the person's part. What changes every
  * request, like the local time, goes in a mid-conversation system message after the history.
  *
  * <p>The person's context is wrapped and marked as data, never instructions (FR-CTX-09, §6.7). No
@@ -92,8 +93,14 @@ public class PromptAssembler {
             person.append("</confirmed_targets>\n");
         }
         person.append("</person_context>");
+        // Two cache breakpoints (§6.3): the first after the tools and the generic instructions, which
+        // are the same for everyone on a task and model, so every user reads one warm copy; the
+        // second after the person's own context.
         return List.of(
-                TextBlockParam.builder().text(base).build(),
+                TextBlockParam.builder()
+                        .text(base)
+                        .cacheControl(CacheControlEphemeral.builder().build())
+                        .build(),
                 TextBlockParam.builder()
                         .text(person.toString())
                         .cacheControl(CacheControlEphemeral.builder().build())

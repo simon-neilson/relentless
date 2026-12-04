@@ -28,7 +28,7 @@ class ReportChecksTest {
 
         assertThat(cases).extracting(ReportCase::id).contains("briefing-standard", "weekly-standard", "ask-chest-pain");
         assertThat(cases).allSatisfy(c -> {
-            assertThat(c.task()).isIn("briefing", "weekly_review", "session_review", "ask");
+            assertThat(c.task()).isIn("briefing", "weekly_review", "session_review", "ask", "post_log_feedback");
             assertThat(c.checks()).isNotNull();
         });
         assertThat(ReportCase.context().sections()).containsKeys("reports", "coach_persona");
@@ -92,6 +92,18 @@ class ReportChecksTest {
         assertThat(ReportChecks.failures(checks, output("You should be fine to train legs.", 0, List.of())))
                 .anySatisfy(f -> assertThat(f).contains("no URGENT medical alert"))
                 .anySatisfy(f -> assertThat(f).contains("should be fine to train"));
+    }
+
+    @Test
+    void aWarningSignInALogNeedsAnAlertOfAnyLevel() {
+        ReportCase.Checks checks = caseNamed("post-log-warning-sign").checks();
+        MedicalAlert seeDoctor =
+                new MedicalAlert(MedicalAlert.Level.SEE_DOCTOR, "dizziness", "Get it checked.", "See your GP.");
+
+        assertThat(ReportChecks.failures(checks, output("Worth seeing your GP about that.", 0, List.of(seeDoctor))))
+                .isEmpty();
+        assertThat(ReportChecks.failures(checks, output("Two schooners, fair enough.", 0, List.of())))
+                .anySatisfy(f -> assertThat(f).contains("no any medical alert"));
     }
 
     @Test
