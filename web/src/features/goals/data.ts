@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, data } from '../../api/client';
 import type { components } from '../../api/schema';
 import { settingValue, useSettings } from '../settings/data';
+import { goalPageIn, pastGoalsIn, useBodyUnit } from '../settings/bodyUnits';
 
 type Schemas = components['schemas'];
 export type GoalPage = Schemas['GoalPage'];
@@ -21,18 +22,23 @@ export const goalKeys = {
 
 /** A goal on a day, and what's moving with it (FR-GOAL-16, FR-GOAL-17). */
 export function useGoalPage(id: string, date: string) {
+  const body = useBodyUnit();
   return useQuery({
     queryKey: goalKeys.page(id, date),
     queryFn: async () =>
       data(await api.GET('/api/v1/goals/{id}/page', { params: { path: { id }, query: { date } } })),
+    // A goal in kg shows in the body-weight unit (FR-MEAS-02).
+    select: (page) => goalPageIn(page, body),
   });
 }
 
 /** Every retired goal, most recently retired first (FR-GOAL-22). */
 export function usePastGoals(enabled = true) {
+  const body = useBodyUnit();
   return useQuery({
     queryKey: goalKeys.past,
     queryFn: async () => data(await api.GET('/api/v1/goals/past')),
+    select: (past) => pastGoalsIn(past, body),
     enabled,
   });
 }

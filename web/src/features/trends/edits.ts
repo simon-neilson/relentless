@@ -74,6 +74,8 @@ const key = () => ({ header: { 'Idempotency-Key': crypto.randomUUID() } });
 export interface ReadingInput {
   value: number;
   value2?: number | null;
+  /** The unit it was typed in, when not the type's own, such as lb for a weight (FR-MEAS-02). */
+  unit?: string | null;
   /** HH:mm, or null for no time. */
   time: string | null;
   note?: string | null;
@@ -98,6 +100,7 @@ export function useAddReading(iso: string, typeKey: string) {
                   typeKey,
                   value: input.value,
                   value2: input.value2 ?? null,
+                  ...(input.unit ? { unit: input.unit } : {}),
                   note: input.note ?? null,
                 },
               },
@@ -123,6 +126,7 @@ export function useChangeReading() {
             measurement: {
               value: input.value,
               value2: input.value2 ?? null,
+              unit: input.unit ?? undefined,
               note: input.note ?? '',
             },
           },

@@ -20,6 +20,8 @@ import '../train/session_kinds_providers.dart';
 import '../trends/trends_data.dart';
 import 'goals_data.dart';
 import 'today_more_cards.dart';
+import '../stats/body_units.dart';
+import '../train/weight_units.dart';
 
 /// The groups the metrics that can go on Today are listed in (FR-TRD-09).
 enum MetricGroup { body, activity, sessions, food, energy, sleep, heart }
@@ -163,6 +165,8 @@ final dayTilesProvider = StreamProvider.autoDispose
         ..watch(entriesChangedProvider)
         ..watch(deviceDataChangedProvider);
       final stats = ref.watch(apiProvider).stats;
+      // A figure in kg shows in the body-weight unit (FR-MEAS-02).
+      final body = ref.watch(bodyWeightUnitProvider);
       return cachedThenFresh(
         ref,
         'today.tiles.${query.date}.${query.metrics}',
@@ -172,6 +176,17 @@ final dayTilesProvider = StreamProvider.autoDispose
         ),
         encode: (value) => value.toJson(),
         decode: (json) => DayTiles.fromJson((json! as Map).cast()),
+      ).map(
+        (r) => body == WeightUnit.kg
+            ? r
+            : DayTiles.fromJson({
+                ...r.toJson(),
+                'tiles': BodyUnits.items(
+                  [for (final t in r.tiles ?? const <DayTile>[]) t.toJson()],
+                  body,
+                  const {'value', 'average7', 'trend'},
+                ),
+              }),
       );
     }, retry: (_, _) => null);
 
@@ -187,6 +202,7 @@ final normalsProvider = StreamProvider.autoDispose
         ..watch(entriesChangedProvider)
         ..watch(deviceDataChangedProvider);
       final stats = ref.watch(apiProvider).stats;
+      final body = ref.watch(bodyWeightUnitProvider);
       return cachedThenFresh(
         ref,
         'today.normals.${query.date}.${query.metrics}',
@@ -196,6 +212,20 @@ final normalsProvider = StreamProvider.autoDispose
         ),
         encode: (value) => value.toJson(),
         decode: (json) => MetricNormals.fromJson((json! as Map).cast()),
+      ).map(
+        (r) => body == WeightUnit.kg
+            ? r
+            : MetricNormals.fromJson({
+                ...r.toJson(),
+                'normals': BodyUnits.items(
+                  [
+                    for (final n in r.normals ?? const <MetricNormal>[])
+                      n.toJson(),
+                  ],
+                  body,
+                  const {'value', 'low', 'high', 'lowest', 'highest', 'median'},
+                ),
+              }),
       );
     }, retry: (_, _) => null);
 

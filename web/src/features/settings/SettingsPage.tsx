@@ -125,6 +125,8 @@ interface ProfileDraft {
   units: NonNullable<Profile['units']>;
   /** The unit gym weights are typed in, unless an exercise has its own (FR-TRN-49). */
   gymWeightUnit: 'KG' | 'LB';
+  /** The unit weigh-ins, the weight trend and weight goals show in (FR-MEAS-02). */
+  bodyWeightUnit: 'KG' | 'LB';
   weekStart: NonNullable<Profile['weekStart']>;
   timezone: string;
   heightCm: string;
@@ -137,6 +139,7 @@ function draftOf(profile: Profile): ProfileDraft {
     preferredName: profile.preferredName ?? '',
     units: profile.units ?? 'METRIC',
     gymWeightUnit: profile.gymWeightUnit ?? 'KG',
+    bodyWeightUnit: profile.bodyWeightUnit ?? 'KG',
     weekStart: profile.weekStart ?? 'MONDAY',
     timezone: profile.timezone ?? 'UTC',
     heightCm: profile.heightCm == null ? '' : String(profile.heightCm),
@@ -152,6 +155,7 @@ export function profileChanges(before: ProfileDraft, after: ProfileDraft): Profi
   if (name && name !== before.preferredName.trim()) changes.preferredName = name;
   if (after.units !== before.units) changes.units = after.units;
   if (after.gymWeightUnit !== before.gymWeightUnit) changes.gymWeightUnit = after.gymWeightUnit;
+  if (after.bodyWeightUnit !== before.bodyWeightUnit) changes.bodyWeightUnit = after.bodyWeightUnit;
   if (after.weekStart !== before.weekStart) changes.weekStart = after.weekStart;
   if (after.timezone !== before.timezone) changes.timezone = after.timezone;
   if (after.heightCm.trim() && after.heightCm !== before.heightCm) changes.heightCm = Number(after.heightCm);
@@ -218,6 +222,20 @@ function ProfileForm({ profile, save }: { profile: Profile; save: ReturnType<typ
         <span className="caption muted">
           What new sets are typed in. An exercise can have its own, for a machine stacked in pounds.
         </span>
+      </div>
+      <div className={styles.field}>
+        <span className="label">Body weight</span>
+        <Segmented
+          label="Body weight"
+          size="small"
+          segments={[
+            { value: 'KG', label: 'kg' },
+            { value: 'LB', label: 'lb' },
+          ]}
+          value={draft.bodyWeightUnit}
+          onChange={(value) => set('bodyWeightUnit', value)}
+        />
+        <span className="caption muted">Weigh-ins, your trend and weight goals show in this unit.</span>
       </div>
       <label className={styles.field}>
         <span className="label">Week starts on</span>

@@ -8,6 +8,8 @@ import { oneDp, whole } from '../../lib/format';
 import { Button } from '../../ui/Button';
 import { GlassCard } from '../../ui/GlassCard';
 import { libraryKeys } from '../library/data';
+import { readingIn, useBodyUnit } from '../settings/bodyUnits';
+import type { WeightUnit } from '../train/units';
 import { EntryBadge } from './EntryBadge';
 import { classOf, CLASS_LABEL, kindOf, MEAL_SLOT, SOURCE_LABEL } from './entryClass';
 import styles from './EntryDetails.module.css';
@@ -15,6 +17,7 @@ import styles from './EntryDetails.module.css';
 /** One entry in the panel's Details tab: its figures, where it came from and what was assumed. */
 export function EntryDetails({ entry }: { entry: Entry }) {
   const client = useQueryClient();
+  const body = useBodyUnit();
   const [deleted, setDeleted] = useState(false);
   const refresh = () => client.invalidateQueries({ queryKey: ['day', entry.occurredOn] });
   const remove = useMutation({
@@ -79,7 +82,7 @@ export function EntryDetails({ entry }: { entry: Entry }) {
           </div>
         </div>
         <ul className={styles.chips} aria-label="Figures">
-          {figures(entry).map((figure) => (
+          {figures(entry, body).map((figure) => (
             <li key={figure}>{figure}</li>
           ))}
         </ul>
@@ -158,7 +161,7 @@ const BASIS: Record<string, string> = {
   PER_SERVING: 'per serving',
 };
 
-function figures(entry: Entry): string[] {
+function figures(entry: Entry, body: WeightUnit): string[] {
   const out: string[] = [];
   const food = entry.food;
   if (food) {
@@ -186,7 +189,8 @@ function figures(entry: Entry): string[] {
     } else if (m.valueKind === 'PAIR') {
       out.push(`${m.label}: ${oneDp(m.value)}/${oneDp(m.value2)} ${m.unit}`);
     } else {
-      out.push(`${m.label}: ${oneDp(m.value)} ${m.unit}`);
+      const reading = readingIn(m, body);
+      out.push(`${m.label}: ${oneDp(reading.value)} ${reading.unit ?? ''}`.trim());
     }
   }
   return out;

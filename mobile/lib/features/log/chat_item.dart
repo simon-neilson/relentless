@@ -18,6 +18,7 @@ import 'log_queue.dart';
 import 'processed_card.dart';
 import 'question_card.dart';
 import 'undo.dart';
+import '../stats/body_units.dart';
 
 /// One item of the chat, wired up: retry, Undo, editing an entry and
 /// answering a question all work from here. Used by the Log tab and by the
@@ -265,6 +266,7 @@ class _ProcessedTile extends ConsumerWidget {
     String draftName(DraftProposed draft) =>
         draftViews[draft.draftId]?.title ?? draft.summary;
     final updated = updateSummaries(item.outcomes);
+    final body = ref.watch(bodyWeightUnitProvider);
     final summary = switch (status) {
       ProcessedStatus.draft =>
         openDrafts.map((draft) => draft.summary).join(' · '),
@@ -276,9 +278,9 @@ class _ProcessedTile extends ConsumerWidget {
         macroSummary(l10n, [
           for (final entry in live)
             if (!updated.ids.contains(entry.id)) entry,
-        ]),
+        ], body: body),
       ].where((part) => part.isNotEmpty).join(' · '),
-      _ => macroSummary(l10n, live),
+      _ => macroSummary(l10n, live, body: body),
     };
     final said = item.said;
     return ProcessedCard(

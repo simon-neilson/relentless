@@ -4,6 +4,8 @@ import '../../api/api_providers.dart';
 import '../../api/generated/relentless_api.dart';
 import '../../core/view_cache.dart';
 import '../log/day_data.dart';
+import '../stats/body_units.dart';
+import '../train/weight_units.dart';
 import 'metric_tiles.dart';
 
 /// Your goals and how each is going on a day (FR-GOAL-04). Reloads when an
@@ -16,13 +18,15 @@ final goalsProvider = StreamProvider.autoDispose.family<GoalsResponse, String>((
   ref.watch(entriesChangedProvider);
   ref.watch(goalsChangedProvider);
   final goals = ref.watch(apiProvider).goals;
+  // A goal in kg shows in the body-weight unit (FR-MEAS-02).
+  final body = ref.watch(bodyWeightUnitProvider);
   return cachedThenFresh(
     ref,
     'today.goals.$date',
     fetch: () => goals.getGoals(date: date),
     encode: (value) => value.toJson(),
     decode: (json) => GoalsResponse.fromJson((json! as Map).cast()),
-  );
+  ).map((r) => goalsIn(r, body));
 }, retry: (_, _) => null);
 
 /// Bumped when goals change from the phone: a tick, a new order or a goal
@@ -153,3 +157,15 @@ Future<void> saveTodayLayout(
   );
   ref.read(goalsChangedProvider.notifier).changed();
 }
+
+/// [response] with its goals in kg shown in [body]'s unit (FR-MEAS-02).
+GoalsResponse goalsIn(GoalsResponse response, WeightUnit body) =>
+    body == WeightUnit.kg
+    ? response
+    : GoalsResponse.fromJson({
+        ...response.toJson(),
+        'goals': [
+          for (final g in response.goals ?? const <GoalProgress>[])
+            goalIn(g.toJson(), body),
+        ],
+      });

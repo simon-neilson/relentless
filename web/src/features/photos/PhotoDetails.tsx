@@ -22,6 +22,8 @@ import {
   type Analysis,
   type BodyPhoto,
 } from './data';
+import { bodyValue, useBodyUnit } from '../settings/bodyUnits';
+import { symbol } from '../train/units';
 import styles from './BodyPhotos.module.css';
 
 const shortDay = new Intl.DateTimeFormat('en-AU', { day: 'numeric', month: 'short' });
@@ -95,6 +97,10 @@ function Reading({ analysis }: { analysis: Analysis }) {
   const hidden = regions.filter((r) => !r.visible).map((r) => regionLabel(r.region));
   const limits = analysis.limits ?? [];
   const c = analysis.composition;
+  // Kilos in the body-weight unit (FR-MEAS-02).
+  const body = useBodyUnit();
+  const unit = symbol(body);
+  const inBody = (kg: number | undefined) => bodyValue(kg, 'kg', body);
   return (
     <>
       <p className={styles.verdict}>{verdictLabel(analysis.verdict)}</p>
@@ -121,17 +127,24 @@ function Reading({ analysis }: { analysis: Analysis }) {
         {c && (
           <>
             <dt>Fat</dt>
-            <dd>{signed(c.fatChangeKg)} kg</dd>
+            <dd>
+              {signed(inBody(c.fatChangeKg))} {unit}
+            </dd>
             <dt>Lean</dt>
-            <dd>{signed(c.leanChangeKg)} kg</dd>
+            <dd>
+              {signed(inBody(c.leanChangeKg))} {unit}
+            </dd>
             <dt className="muted">Weight</dt>
-            <dd className="muted">{signed(c.weightChangeKg)} kg</dd>
+            <dd className="muted">
+              {signed(inBody(c.weightChangeKg))} {unit}
+            </dd>
           </>
         )}
       </dl>
       {c && (
         <p className="caption muted">
-          ± {(c.plusMinusKg ?? 0).toFixed(1)} kg, from the body-fat ranges and your weight near each photo
+          ± {(inBody(c.plusMinusKg) ?? 0).toFixed(1)} {unit}, from the body-fat ranges and your weight near
+          each photo
         </p>
       )}
       {visible.length > 0 && (

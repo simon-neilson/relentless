@@ -39,7 +39,9 @@ export function TrendWorking({
   const before = step('T(yesterday)');
   const reading = step('W');
   const trend = step('T');
-  const text = (value: number | null) => figureText(metric, value, unit);
+  // The working is in the unit the server works in (kg for a weight), whatever the chart shows.
+  const own = e.unit ?? unit;
+  const text = (value: number | null) => figureText(metric, value, own);
 
   return (
     <div className={styles.trendWorking}>
@@ -63,9 +65,9 @@ export function TrendWorking({
         </div>
       )}
       <p className="label">The readings it used</p>
-      <InputsChart explanation={e} metric={metric} unit={unit} />
+      <InputsChart explanation={e} metric={metric} unit={own} />
       {e.picture && (e.picture.history ?? []).filter((d) => d.value != null).length > 1 && (
-        <PictureHistory picture={e.picture} figure={e.figure} unit={e.unit ?? unit} />
+        <PictureHistory picture={e.picture} figure={e.figure} unit={own} />
       )}
       {e.summary && <p>{e.summary}</p>}
       <p className="muted caption">

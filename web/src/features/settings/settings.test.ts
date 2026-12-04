@@ -72,6 +72,7 @@ describe('profileChanges', () => {
     preferredName: 'Sam',
     units: 'METRIC' as const,
     gymWeightUnit: 'KG' as const,
+    bodyWeightUnit: 'KG' as const,
     weekStart: 'MONDAY' as const,
     timezone: 'Australia/Melbourne',
     heightCm: '170',
@@ -89,6 +90,10 @@ describe('profileChanges', () => {
 
   it('sends the gym weights unit only when it changed (FR-TRN-49)', () => {
     expect(profileChanges(before, { ...before, gymWeightUnit: 'LB' })).toEqual({ gymWeightUnit: 'LB' });
+  });
+
+  it('sends the body weight unit only when it changed (FR-MEAS-02)', () => {
+    expect(profileChanges(before, { ...before, bodyWeightUnit: 'LB' })).toEqual({ bodyWeightUnit: 'LB' });
   });
 
   it("never sends a cleared field, which can't be unset", () => {

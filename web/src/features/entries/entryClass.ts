@@ -17,6 +17,8 @@ import {
   Wine,
 } from 'lucide-react';
 import type { Entry } from '../../api/types';
+import { readingIn } from '../settings/bodyUnits';
+import type { WeightUnit } from '../train/units';
 import { oneDp, whole } from '../../lib/format';
 
 export type EntryClass = 'in' | 'out' | 'estimated' | 'other';
@@ -145,8 +147,11 @@ export function kindOf(entry: Entry): EntryKind {
   }
 }
 
-/** The figure on an entry's row: kcal in, kcal out (or steps), or the measurement. */
-export function entryAmount(entry: Entry): string {
+/**
+ * The figure on an entry's row: kcal in, kcal out (or steps), or the measurement, a weight in the
+ * body-weight unit [body] (FR-MEAS-02).
+ */
+export function entryAmount(entry: Entry, body: WeightUnit = 'KG'): string {
   switch (entry.kind) {
     case 'FOOD':
       return `${whole(entry.food?.kcal)} kcal`;
@@ -159,7 +164,8 @@ export function entryAmount(entry: Entry): string {
       const m = entry.measurement;
       if (m?.valueKind === 'TEXT') return '';
       if (m?.valueKind === 'PAIR') return `${oneDp(m.value)}/${oneDp(m.value2)} ${m.unit ?? ''}`.trim();
-      return `${oneDp(m?.value)} ${m?.unit ?? ''}`.trim();
+      const reading = m ? readingIn(m, body) : null;
+      return `${oneDp(reading?.value)} ${reading?.unit ?? ''}`.trim();
     }
     default:
       return '';

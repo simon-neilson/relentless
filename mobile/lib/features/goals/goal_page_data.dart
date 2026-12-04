@@ -5,7 +5,9 @@ import '../../api/generated/relentless_api.dart';
 import '../../core/view_cache.dart';
 import '../health_connect/sync/device_data_changed.dart';
 import '../log/day_data.dart';
+import '../stats/body_units.dart';
 import '../stats/stats_format.dart';
+import '../train/weight_units.dart';
 import '../today/goals_data.dart';
 
 /// A goal's page on a day (FR-GOAL-16): the goal as Today sees it, and the
@@ -18,13 +20,14 @@ final goalPageProvider = StreamProvider.autoDispose
         ..watch(deviceDataChangedProvider)
         ..watch(goalsChangedProvider);
       final goals = ref.watch(apiProvider).goals;
+      final body = ref.watch(bodyWeightUnitProvider);
       return cachedThenFresh(
         ref,
         'goals.page.${query.id}.${query.date}',
         fetch: () => goals.getGoalsByIdPage(id: query.id, date: query.date),
         encode: (value) => value.toJson(),
         decode: (json) => GoalPage.fromJson((json! as Map).cast()),
-      );
+      ).map((page) => goalPageIn(page, body));
     }, retry: (_, _) => null);
 
 /// The ranges a goal's chart offers (FR-GOAL-16): 1M, 3M, 6M, 1Y and All.
@@ -60,8 +63,42 @@ String? yearEarlierWindow(DateTime? first, DateTime? last) {
 /// Reloads when a goal changes.
 final pastGoalsProvider = FutureProvider.autoDispose<PastGoalsResponse>((ref) {
   ref.watch(goalsChangedProvider);
-  return ref.watch(apiProvider).goals.getGoalsPast();
+  final body = ref.watch(bodyWeightUnitProvider);
+  return ref.watch(apiProvider).goals.getGoalsPast().then((past) {
+    if (body == WeightUnit.kg) return past;
+    final json = past.toJson();
+    final goals = json['goals'];
+    if (goals is List) {
+      json['goals'] = [
+        for (final p in goals)
+          if (p is Map && p['goal'] is Map)
+            {
+              ...p.cast<String, Object?>(),
+              'goal': goalIn((p['goal']! as Map).cast(), body),
+            }
+          else
+            p,
+      ];
+    }
+    return PastGoalsResponse.fromJson(json);
+  });
 }, retry: (_, _) => null);
+
+/// A goal's page with a goal in kg, and the figures moving with it in kg,
+/// shown in [body]'s unit (FR-MEAS-02).
+GoalPage goalPageIn(GoalPage page, WeightUnit body) {
+  if (body == WeightUnit.kg) return page;
+  final json = page.toJson();
+  final goal = json['goal'];
+  if (goal is Map) json['goal'] = goalIn(goal.cast(), body);
+  json['moving'] = [
+    for (final m in page.moving ?? const <MovingFigure>[])
+      m.unit == 'kg'
+          ? BodyUnits.convert(m.toJson(), body, fields: {'usual', 'recent'})
+          : m.toJson(),
+  ];
+  return GoalPage.fromJson(json);
+}
 
 /// Pauses a goal, or resumes it, moving its date and open milestones back by
 /// the days it was paused when [shift] says so (FR-GOAL-22).

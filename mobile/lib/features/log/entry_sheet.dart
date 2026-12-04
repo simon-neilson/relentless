@@ -19,6 +19,7 @@ import 'entry_view.dart';
 import 'library_screen.dart'
     show libraryFoodsProvider, librarySuggestionsProvider;
 import 'log_date.dart';
+import '../stats/body_units.dart';
 
 /// What came of the entry sheet: the entry as saved, or deleted, with the
 /// change to undo.
@@ -69,12 +70,19 @@ class _EntrySheetState extends ConsumerState<EntrySheet> {
 
   Entry get _entry => widget.entry;
 
+  /// A measurement as the form shows it: a reading in kg in the body-weight
+  /// unit (FR-MEAS-02).
+  ({num? value, String? unit})? get _reading {
+    final m = _entry.measurement;
+    return m == null ? null : readingIn(m, ref.read(bodyWeightUnitProvider));
+  }
+
   /// The number the form edits: kcal for food, active kcal for activity, the
-  /// value for a measurement.
+  /// value for a measurement, in the unit it's shown in.
   num? get _currentAmount => switch (_entry.kind) {
     EntryKind.food => _entry.food?.kcal,
     EntryKind.activity => _entry.activity?.activeKcal,
-    EntryKind.measurement => _entry.measurement?.value,
+    EntryKind.measurement => _reading?.value,
     null => null,
   };
 
@@ -151,7 +159,13 @@ class _EntrySheetState extends ConsumerState<EntrySheet> {
           ? EntryPatchActivity(activeKcal: amount)
           : null,
       measurement: amountChanged && _entry.kind == EntryKind.measurement
-          ? EntryPatchMeasurement(value: amount)
+          ? EntryPatchMeasurement(
+              value: amount,
+              // Typed in lb, it's kept as typed with kg underneath.
+              unit: _reading?.unit == _entry.measurement?.unit
+                  ? null
+                  : _reading?.unit,
+            )
           : null,
     );
     if (patch.toJson().isEmpty) {
@@ -251,7 +265,7 @@ class _EntrySheetState extends ConsumerState<EntrySheet> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final unit = switch (_entry.kind) {
-      EntryKind.measurement => _entry.measurement?.unit ?? '',
+      EntryKind.measurement => _reading?.unit ?? '',
       _ => l10n.logKcalUnit,
     };
     final amountLabel = switch (_entry.kind) {
