@@ -1,4 +1,6 @@
-import { Fragment, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
+import { authFetch } from '../../api/client';
+import { Button } from '../../ui/Button';
 import { GlassCard } from '../../ui/GlassCard';
 import { Segmented } from '../../ui/Segmented';
 import { TableActions } from '../../ui/TableActions';
@@ -71,6 +73,70 @@ function matches(filter: KindFilter, kind: string | null | undefined): boolean {
   }
 }
 
+/**
+ * The screenshot sent with a note (FR-ADM-16). It may show health data, so it's fetched only when
+ * asked for, held as a blob URL in memory while it shows, and never cached.
+ */
+function NoteScreenshot({ screenshotRef }: { screenshotRef: string }) {
+  const [shown, setShown] = useState(false);
+  const [large, setLarge] = useState(false);
+  const [url, setUrl] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    if (!shown) return;
+    let live = true;
+    let made: string | null = null;
+    void (async () => {
+      try {
+        const response = await authFetch(
+          new Request(`/api/v1/admin/problems/screenshots/${encodeURIComponent(screenshotRef)}`, {
+            cache: 'no-store',
+          }),
+        );
+        if (!response.ok) throw new Error(String(response.status));
+        const blob = await response.blob();
+        if (!live) return;
+        made = URL.createObjectURL(blob);
+        setUrl(made);
+      } catch {
+        if (live) setFailed(true);
+      }
+    })();
+    return () => {
+      live = false;
+      if (made) URL.revokeObjectURL(made);
+      setUrl(null);
+    };
+  }, [shown, screenshotRef]);
+
+  if (!shown) {
+    return (
+      <Button variant="ghost" onClick={() => setShown(true)}>
+        Show the screenshot
+      </Button>
+    );
+  }
+  if (failed)
+    return <p className={styles.muted}>The screenshot couldn’t be opened. It may have been deleted.</p>;
+  if (!url) return <p className={styles.muted}>Opening the screenshot…</p>;
+  return (
+    <div className={styles.noteShot}>
+      <button
+        type="button"
+        className={large ? styles.noteShotLarge : undefined}
+        onClick={() => setLarge((l) => !l)}
+        aria-label={large ? 'Make the screenshot smaller' : 'Make the screenshot larger'}
+      >
+        <img src={url} alt="The screen they were on when they sent it" />
+      </button>
+      <Button variant="ghost" onClick={() => setShown(false)}>
+        Hide it
+      </Button>
+    </div>
+  );
+}
+
 // ---- Problems and Something's off notes (FR-ADM-15, FR-ADM-16) ----
 
 export function ProblemsView({ period }: { period: Period }) {
@@ -132,6 +198,7 @@ export function ProblemsView({ period }: { period: Period }) {
                   {n.build ? ` · ${n.build}` : ''}
                 </span>
                 <p>{n.words || <span className={styles.muted}>No words, just the button.</span>}</p>
+                {n.screenshotRef && <NoteScreenshot screenshotRef={n.screenshotRef} />}
                 {(n.problems ?? []).length > 0 && (
                   <ul>
                     {(n.problems ?? []).map((q, j) => (
@@ -149,7 +216,9 @@ export function ProblemsView({ period }: { period: Period }) {
         )}
         <p className={styles.foot}>
           Each note lists the problems its sender met in the ten minutes before it. The words are the person’s
-          own; everything else is stripped of numbers and quoted text.
+          own; everything else is stripped of numbers and quoted text. A screenshot, when they sent one, may
+          show their health data: it opens only when you ask, each look is recorded, and it’s deleted after 30
+          days.
         </p>
       </GlassCard>
       <GlassCard>

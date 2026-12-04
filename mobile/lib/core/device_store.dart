@@ -118,7 +118,14 @@ abstract final class DeviceKeys {
   /// what was written: no figures.
   static const healthWrittenSessions = 'healthConnect.writtenSessions';
 
+  /// Whether the Something's off tab shows on every screen, and where it
+  /// sits on the screen's edge, as a fraction of the height (FR-ADM-16).
+  static const somethingOffTab = 'problems.somethingOffTab';
+  static const somethingOffTabAt = 'problems.somethingOffTabAt';
+
   static const all = {
+    somethingOffTab,
+    somethingOffTabAt,
     healthWriteSessions,
     healthWrittenSessions,
     demoAccount,

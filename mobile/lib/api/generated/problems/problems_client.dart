@@ -2,7 +2,8 @@
 
 import 'dart:convert' as convert;
 
-import 'package:dio/dio.dart' show Dio, Options, ResponseType, CancelToken;
+import 'package:dio/dio.dart'
+    show Dio, Options, ResponseType, CancelToken, FormData;
 
 import 'models/problem_report_request.dart' as models show ProblemReportRequest;
 import 'models/something_off_request.dart' as models show SomethingOffRequest;
@@ -92,6 +93,48 @@ class ProblemsClient {
       "/api/v1/me/something-off",
       options: _options,
       data: convert.jsonEncode(body),
+      cancelToken: cancelToken,
+    );
+  }
+
+  /// Tell the owner something's off, with a screenshot
+  ///
+  /// As sendSomethingOff, with a picture of the screen the person was on, which they saw and chose to send: a PNG or JPEG under 8 MB. It may show health data, so it's cleaned, sealed with the server's key, shown only in the admin console's Problems page, and erased after 30 days (FR-ADM-16).
+  Future<void> postMeSomethingOffWithScreenshot({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "http://localhost", "description": "Generated server url"},
+      ],
+      "openapi.security": [
+        {"bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "bearer": {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    String? xRelentlessClient,
+    FormData? body,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "POST",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "multipart/form-data",
+      headers: {
+        for (final entry
+            in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+        if (xRelentlessClient != null) "X-Relentless-Client": xRelentlessClient,
+      },
+      validateStatus: (status) => status != null && (status == 204),
+    );
+    await _transport.request<dynamic>(
+      "/api/v1/me/something-off/with-screenshot",
+      options: _options,
+      data: body == null ? null : body,
       cancelToken: cancelToken,
     );
   }

@@ -1376,7 +1376,7 @@ workout_session_removed.removed_at READABLE
 workout_session_removed.created_at READABLE
 workout_session_removed.updated_at READABLE
 
-# feedback_note (FR-ADM-16): the words are sealed with the server's key, not the person's (ServerSealer)
+# feedback_note (FR-ADM-16): the words and the screenshot are sealed with the server's key, not the person's (ServerSealer)
 feedback_note.id READABLE
 feedback_note.user_id READABLE
 feedback_note.at READABLE
@@ -1384,6 +1384,8 @@ feedback_note.client READABLE
 feedback_note.build READABLE
 feedback_note.screen READABLE
 feedback_note.words READABLE
+feedback_note.screenshot READABLE
+feedback_note.screenshot_ref READABLE
 
 # first_use (FR-ADM-17)
 first_use.user_id READABLE

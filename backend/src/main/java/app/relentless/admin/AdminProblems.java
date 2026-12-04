@@ -27,6 +27,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Function;
 import org.jspecify.annotations.Nullable;
@@ -124,7 +125,8 @@ class AdminProblems {
                     (String) r[6],
                     (String) r[7],
                     words(owner, (byte[]) r[8]),
-                    before));
+                    before,
+                    (String) r[9]));
         }
 
         List<AdminProblem> problems = seen.stream()
@@ -132,6 +134,32 @@ class AdminProblems {
                 .filter(p -> !p.lastAt().isBefore(period.start()))
                 .toList();
         return new AdminProblemsResponse(period.from(), period.to(), notes, problems);
+    }
+
+    /**
+     * A note's screenshot, as a JPEG, while it's kept (FR-ADM-16). Each look is audited.
+     *
+     * @return empty when there's none by that ref, or it's been erased
+     */
+    @Transactional
+    public Optional<byte[]> screenshot(UUID adminId, String ref) {
+        rowLevelSecurity.bindUser(adminId);
+        @SuppressWarnings("unchecked")
+        List<Object[]> rows = entityManager
+                .createNativeQuery("select * from admin_note_screenshot(:ref)")
+                .setParameter("ref", ref)
+                .getResultList();
+        if (rows.isEmpty()) {
+            return Optional.empty();
+        }
+        Object[] row = rows.getFirst();
+        audit.record(adminId, AuditActor.ADMIN, AuditAction.ADMIN_VIEWED, "admin_view", "problems-screenshot");
+        try {
+            return Optional.of(reports.openScreenshot((UUID) row[0], (byte[]) row[1]));
+        } catch (RuntimeException e) {
+            log.warn("Couldn't open a note's screenshot: {}", e.getClass().getSimpleName());
+            return Optional.empty();
+        }
     }
 
     @Transactional

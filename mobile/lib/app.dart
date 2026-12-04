@@ -9,6 +9,7 @@ import 'features/auth/demo_banner.dart';
 import 'features/key/unlock_key_screen.dart';
 import 'features/lock/lock_screen.dart';
 import 'features/problems/problem_providers.dart';
+import 'features/problems/something_off_tab.dart';
 import 'features/reminders/reminders.dart';
 import 'l10n/app_localizations.dart';
 import 'routing/app_router.dart';
@@ -35,12 +36,15 @@ class RelentlessApp extends ConsumerWidget {
       // The simulated-AI strip does too, so no test screen passes for prod,
       // and the demo strip says a demo account is shared (FR-ACC-12).
       // A keyboard inset left behind after the keyboard has gone would cut
-      // every screen short, so it only counts while typing.
+      // every screen short, so it only counts while typing. Something's off
+      // sits under the locks, so it never shows over them (FR-ADM-16).
       builder: (context, child) => KeyboardInsetGuard(
         child: BuildLabel(
           child: SimulatedAiBanner(
             child: DemoBanner(
-              child: AppLockGate(child: KeyLockGate(child: child!)),
+              child: AppLockGate(
+                child: KeyLockGate(child: SomethingOffAnywhere(child: child!)),
+              ),
             ),
           ),
         ),

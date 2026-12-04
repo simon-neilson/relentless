@@ -357,3 +357,36 @@
   height: 100%;
   background: var(--color-accent-light);
 }
+
+/* A note's screenshot (FR-ADM-16): small until asked to be larger. */
+.noteShot {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-8);
+  margin-top: var(--space-8);
+}
+
+.noteShot button:first-child {
+  padding: 0;
+  border: 1px solid var(--color-border-glass);
+  border-radius: var(--radius-chip);
+  background: none;
+  overflow: hidden;
+  cursor: zoom-in;
+}
+
+.noteShot img {
+  display: block;
+  max-width: 240px;
+  max-height: 240px;
+  object-fit: contain;
+}
+
+.noteShot .noteShotLarge {
+  cursor: zoom-out;
+}
+
+.noteShot .noteShotLarge img {
+  max-width: min(900px, 80vw);
+  max-height: 80vh;
+}

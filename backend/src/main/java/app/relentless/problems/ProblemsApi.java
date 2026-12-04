@@ -16,6 +16,9 @@ public final class ProblemsApi {
     private ProblemsApi() {}
 
     /** The problem kinds an app can report; the server adds {@code server} itself. */
+    /** The longest a note's words may be. */
+    static final int WORDS_MAX = 2000;
+
     static final String KINDS = "crash|request|shown|log_failed|log_retry|stuck";
 
     /**
