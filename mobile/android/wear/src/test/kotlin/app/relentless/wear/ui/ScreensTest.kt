@@ -7,6 +7,8 @@ import app.relentless.wear.link.LastSet
 import app.relentless.wear.link.Place
 import app.relentless.wear.link.Session
 import app.relentless.wear.link.SetRow
+import app.relentless.wear.link.StartItem
+import app.relentless.wear.link.StartList
 import app.relentless.wear.link.Suggestion
 import app.relentless.wear.session.Figures
 import app.relentless.wear.session.RestRun
@@ -188,5 +190,27 @@ class ScreensTest {
     @Test
     fun nothingRunning() = shot("6_waiting") {
         WatchApp(WatchState(WatchView(null, null)), phoneNear = true, actions = actions, clock = { t0 })
+    }
+
+    private val startList = StartList(
+        next = StartItem(ref = "tpl-1", name = "Upper", weekNo = 3, exercises = 5, sets = 18, volumeToBeat = 6240.0),
+        sessions = listOf(StartItem(ref = "tpl-1", name = "Upper"), StartItem(ref = "tpl-2", name = "Lower")),
+        types = listOf(StartItem(ref = "type-1", name = "Mobility")),
+        quickName = "Quick workout",
+    )
+
+    @Test
+    fun startingFromTheWatch() = shot("13_start") {
+        WatchApp(WatchState(WatchView(null, null), start = startList), phoneNear = true, actions = actions, clock = { t0 })
+    }
+
+    @Test
+    fun choosingAnotherSession() = shot("14_choose_another") {
+        WatchApp(WatchState(WatchView(null, null), start = startList), phoneNear = true, actions = actions, clock = { t0 }, chooseOpen = true)
+    }
+
+    @Test
+    fun startingNeedsThePhone() = shot("15_start_phone_away") {
+        WatchApp(WatchState(WatchView(null, null), start = startList), phoneNear = false, actions = actions, clock = { t0 })
     }
 }

@@ -11,7 +11,10 @@ import '../../core/device_store.dart';
 import 'effort.dart';
 import 'live_session.dart';
 import 'rest_buzz.dart';
+import '../reminders/reminders.dart';
+import 'block_grid_screen.dart';
 import 'session_kinds_providers.dart';
+import 'training_providers.dart';
 
 /// The version of the watch protocol this phone speaks (SPEC §8.9). The
 /// watch's copy is `Protocol.VERSION` in mobile/android/wear.
@@ -61,6 +64,7 @@ Map<String, Object?> watchSessionItem(
   required RestBuzzSettings buzz,
   List<String> applied = const [],
   bool burns = true,
+  Map<String, Object?>? start,
 }) {
   final workout = state.workout;
   final running = workout != null && state.view?['status'] != 'FINISHED';
@@ -88,10 +92,49 @@ Map<String, Object?> watchSessionItem(
     // INTEGRATION(watch): the watch's own settings from Settings → Watch
     // (FR-WATCH-11); until then the watch's defaults, and the phone's buzz.
     'settings': {'restPattern': (buzz.buzz ?? RestBuzz.twin).timings},
+    // What can be started from the watch while nothing runs (FR-WATCH-02).
+    if (!running && start != null) 'start': start,
     // What the phone has done lately, so the watch stops sending it.
     'applied': applied,
   };
 }
+
+/// What the watch offers to start (FR-WATCH-02, FR-WATCH-10): the next
+/// session in the block with its size and the volume to beat, any session of
+/// the block (FR-TRN-07), a quick workout (FR-TRN-28), and the person's
+/// session types (FR-TRN-46). [quickName] names a quick workout, as on the
+/// phone.
+Map<String, Object?> watchStartList({
+  required NextSession? next,
+  required BlockGrid? grid,
+  required List<SessionCategoryView> categories,
+  required String quickName,
+}) => {
+  if (next != null &&
+      next.sessionTemplateId != null &&
+      next.blockComplete != true)
+    'next': {
+      'ref': next.sessionTemplateId,
+      'name': next.name ?? '',
+      'weekNo': next.weekNo,
+      'exercises': next.exercises,
+      'sets': next.sets,
+      'volumeToBeat': next.volumeToBeat,
+    },
+  'sessions': [
+    for (final s in grid?.sessions ?? const <BlockGridSession>[])
+      if (s.sessionTemplateId != null)
+        {'ref': s.sessionTemplateId, 'name': s.name ?? ''},
+  ],
+  'types': [
+    for (final c in categories)
+      if (c.archived != true)
+        for (final t in c.types ?? const <SessionTypeView>[])
+          if (t.archived != true && t.id != null)
+            {'ref': t.id, 'name': t.name ?? ''},
+  ],
+  'quickName': quickName,
+};
 
 Map<String, Object?> _exercise(ExerciseView e) => {
   'id': e.id,
@@ -183,11 +226,7 @@ class WatchOps {
     if (op['v'] case final int v when v > watchProtocolVersion) {
       return _ack(id, problem: 'unsupported');
     }
-    if (op['op'] == 'start') {
-      // INTEGRATION(watch): starting from the watch (FR-WATCH-02) comes with
-      // its start list and tile.
-      return _ack(id, problem: 'unsupported');
-    }
+    if (op['op'] == 'start') return _start(id, op);
     final workout = _state.workout;
     if (workout == null) return _ack(id, problem: 'no-session');
     if (op['op'] == 'finish') {
@@ -274,6 +313,54 @@ class WatchOps {
     }
   }
 
+  /// Starts a session from the watch (FR-WATCH-02) with the watch's id for
+  /// it, through the phone's own start: the next session or another of the
+  /// block, a quick workout, or one of the person's types.
+  Future<Map<String, Object?>> _start(
+    String id,
+    Map<String, Object?> op,
+  ) async {
+    final workoutId = op['workoutId'];
+    if (workoutId is! String || workoutId.isEmpty) {
+      return _ack(id, problem: 'bad-op');
+    }
+    final running = _state.workout;
+    if (running != null && _state.view?['status'] != 'FINISHED') {
+      return running.id == workoutId ? _ack(id) : _ack(id, problem: 'running');
+    }
+    final ref = op['ref'] as String?;
+    final quick = _ref.read(reminderStringsProvider).trainQuickWorkoutName;
+    try {
+      switch (op['from']) {
+        case 'next' || 'session' when ref != null:
+          await _session.start(
+            ref,
+            weekNo: op['weekNo'] as int?,
+            withId: workoutId,
+          );
+        case 'quick':
+          await _session.startFree(quick, withId: workoutId);
+        case 'type' when ref != null:
+          final categories =
+              _ref.read(sessionCategoriesProvider).value ?? const [];
+          await _session.startFree(
+            kindOf(categories, ref)?.type.name ?? quick,
+            sessionTypeId: ref,
+            withId: workoutId,
+          );
+        default:
+          return _ack(id, problem: 'bad-op');
+      }
+    } on Object catch (error) {
+      // Not started, say with no connection and nothing kept to start from:
+      // the watch says to start on the phone.
+      debugPrint('Watch start failed: ${error.runtimeType}');
+      return _ack(id, problem: 'not-ready');
+    }
+    _ref.invalidate(nextSessionProvider);
+    return _ack(id);
+  }
+
   /// The figures [op] gives the open set, each one the watch sent.
   void _figures(Map<String, Object?> op) {
     final s = _session;
@@ -344,6 +431,7 @@ class WatchLink {
   final Ref _ref;
   late final WatchOps _ops = WatchOps(_ref);
   ProviderSubscription<LiveSessionState>? _session;
+  List<ProviderSubscription<Object?>> _startSources = const [];
   Timer? _pending;
   String? _sent;
   bool _on = false;
@@ -354,6 +442,10 @@ class WatchLink {
     if (!on) {
       _session?.close();
       _session = null;
+      for (final s in _startSources) {
+        s.close();
+      }
+      _startSources = const [];
       _pending?.cancel();
       channel.setMethodCallHandler(null);
       return;
@@ -364,6 +456,12 @@ class WatchLink {
       (_, _) => _schedule(),
       fireImmediately: true,
     );
+    // What can be started from the watch, kept up to date (FR-WATCH-02).
+    _startSources = [
+      _ref.listen(nextSessionProvider, (_, _) => _schedule()),
+      _ref.listen(blockGridProvider, (_, _) => _schedule()),
+      _ref.listen(sessionCategoriesProvider, (_, _) => _schedule()),
+    ];
   }
 
   Future<Object?> _receive(MethodCall call) async {
@@ -392,6 +490,12 @@ class WatchLink {
         buzz: _ref.read(restBuzzProvider),
         applied: _ops.answered,
         burns: _burns(),
+        start: watchStartList(
+          next: _ref.read(nextSessionProvider).value,
+          grid: _ref.read(blockGridProvider).value,
+          categories: _ref.read(sessionCategoriesProvider).value ?? const [],
+          quickName: _ref.read(reminderStringsProvider).trainQuickWorkoutName,
+        ),
       ),
     );
     if (item == _sent) return;
@@ -416,6 +520,9 @@ class WatchLink {
   void dispose() {
     _pending?.cancel();
     _session?.close();
+    for (final s in _startSources) {
+      s.close();
+    }
     if (_on) channel.setMethodCallHandler(null);
   }
 }

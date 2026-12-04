@@ -27,6 +27,8 @@ import app.relentless.wear.session.WatchState
 import app.relentless.wear.ui.EffortAsk
 import app.relentless.wear.ui.EffortScale
 import app.relentless.wear.ui.HeartShown
+import app.relentless.wear.ui.StartChoice
+import app.relentless.wear.tile.SessionTile
 import app.relentless.wear.ui.WatchActions
 import app.relentless.wear.ui.WatchApp
 import java.time.Instant
@@ -57,6 +59,9 @@ class MainActivity : ComponentActivity(), WatchActions {
         InputDevice.getDeviceIds().none { InputDevice.getDevice(it)?.supportsSource(InputDevice.SOURCE_ROTARY_ENCODER) == true }
     }
 
+    /** The tile's Choose another opened the app: show the block's sessions. */
+    private val chooseOpen = mutableStateOf(false)
+
     /** The finished session's average heart rate, for its summary. */
     private val sessionHeart = mutableStateOf<Int?>(null)
 
@@ -78,6 +83,7 @@ class MainActivity : ComponentActivity(), WatchActions {
             val asking by askKeepOther
             val average by sessionHeart
             val effort by effortAsk
+            val choose by chooseOpen
             // The screen stays on between sets only when asked to (FR-WATCH-10).
             if (state.settings.keepScreenOn && state.view.session != null) {
                 window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
@@ -91,10 +97,14 @@ class MainActivity : ComponentActivity(), WatchActions {
                 heart = HeartShown(live, average, asking != null),
                 effort = effort,
                 stepButtons = stepButtons,
+                chooseOpen = choose,
             )
         }
         // A session that burns energy is recorded as a workout while it runs (FR-WATCH-08).
         lifecycleScope.launch { controller.state.collect(::record) }
+        // The tile follows the session (FR-WATCH-10).
+        lifecycleScope.launch { controller.state.collect { SessionTile.refresh(applicationContext) } }
+        fromTile(intent)
         // While anything waits for the phone, look for it now and then and send it again.
         lifecycleScope.launch {
             while (true) {
@@ -102,6 +112,43 @@ class MainActivity : ComponentActivity(), WatchActions {
                 if (controller.state.value.waiting > 0) phone.checkReach()
             }
         }
+    }
+
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        fromTile(intent)
+    }
+
+    /** The tile's Start begins the next session; its Choose another shows the others (FR-WATCH-10). */
+    private fun fromTile(intent: android.content.Intent?) {
+        when (intent?.getStringExtra(SessionTile.EXTRA_ACTION)) {
+            SessionTile.ACTION_START -> controller.state.value.start?.next?.let { next ->
+                if (controller.session == null) start(StartChoice.Session(next, next.weekNo, next = true))
+            }
+            SessionTile.ACTION_CHOOSE -> chooseOpen.value = true
+        }
+        intent?.removeExtra(SessionTile.EXTRA_ACTION)
+    }
+
+    override fun start(choice: StartChoice) {
+        chooseOpen.value = false
+        val op = when (choice) {
+            is StartChoice.Session -> Op.Start(
+                id = id(),
+                workoutId = id(),
+                from = if (choice.next) "next" else "session",
+                ref = choice.item.ref,
+                weekNo = choice.weekNo,
+            )
+            StartChoice.Quick -> Op.Start(id = id(), workoutId = id(), from = "quick")
+            is StartChoice.Type -> Op.Start(id = id(), workoutId = id(), from = "type", ref = choice.item.ref)
+        }
+        controller.act(op)
+    }
+
+    override fun closeFinished() {
+        sessionHeart.value = null
+        controller.closeFinished()
     }
 
     override fun onStart() {

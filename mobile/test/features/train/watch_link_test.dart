@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:relentless/api/generated/relentless_api.dart';
 import 'package:relentless/core/clock.dart';
 import 'package:relentless/features/train/effort.dart';
 import 'package:relentless/features/train/live_session.dart';
@@ -218,5 +219,108 @@ void main() {
     expect(set3['done'], false);
     expect((set3['suggestion']! as Map)['reps'], 6);
     expect((item['settings']! as Map)['restPattern'], RestBuzz.long.timings);
+  });
+
+  test('the watch is offered what can be started only while nothing runs', () {
+    final start = watchStartList(
+      next: NextSession.fromJson({
+        'sessionTemplateId': pushTemplateId,
+        'name': 'Push',
+        'weekNo': 3,
+        'exercises': 5,
+        'sets': 18,
+        'volumeToBeat': 5202.2,
+        'blockComplete': false,
+      }),
+      grid: BlockGrid.fromJson({
+        'sessions': [
+          {'sessionTemplateId': pushTemplateId, 'name': 'Push'},
+          {'sessionTemplateId': 'pull-1', 'name': 'Pull'},
+        ],
+      }),
+      categories: [
+        SessionCategoryView.fromJson({
+          'id': 'cat-1',
+          'name': 'Practice',
+          'types': [
+            {'id': 'type-1', 'name': 'Scales'},
+            {'id': 'type-2', 'name': 'Old', 'archived': true},
+          ],
+        }),
+      ],
+      quickName: 'Workout',
+    );
+    expect(start['next'], containsPair('volumeToBeat', 5202.2));
+    expect((start['sessions']! as List).map((s) => (s as Map)['name']), [
+      'Push',
+      'Pull',
+    ]);
+    expect(start['types'], [
+      {'ref': 'type-1', 'name': 'Scales'},
+    ]);
+    final running = watchSessionItem(
+      session(),
+      effortScale: EffortScale.rpe,
+      buzz: const RestBuzzSettings(pattern: RestBuzz.long),
+      start: start,
+    );
+    expect(running.containsKey('start'), false);
+  });
+
+  test('starting from the watch while a session runs starts nothing', () async {
+    final ack = await ops().apply({
+      'v': 1,
+      'op': 'start',
+      'id': 'op-s1',
+      'workoutId': 'watch-made',
+      'from': 'quick',
+    });
+    expect(ack['problem'], 'running');
+    // The one already running, asked again, is fine.
+    final again = await ops().apply({
+      'v': 1,
+      'op': 'start',
+      'id': 'op-s2',
+      'workoutId': workoutId,
+      'from': 'quick',
+    });
+    expect(again['ok'], true);
+  });
+
+  test('the next session starts from the watch with the watch\'s id', () async {
+    final fresh = FakeBackend()..serveTraining();
+    final store = await phoneStorage();
+    final phone = ProviderContainer(
+      overrides: [
+        ...fakeOverrides(
+          store: store,
+          backend: fresh,
+          deviceAuth: FakeDeviceAuth(),
+        ),
+        clockProvider.overrideWithValue(() => DateTime.utc(2026, 11, 29, 8)),
+      ],
+    );
+    addTearDown(phone.dispose);
+    const made = '7c000000-0000-4000-8000-000000000009';
+    final ack = await phone.read(watchOpsTestProvider).apply({
+      'v': 1,
+      'op': 'start',
+      'id': 'op-s3',
+      'workoutId': made,
+      'from': 'next',
+      'ref': pushTemplateId,
+      'weekNo': 3,
+    });
+    expect(ack['ok'], true);
+    final body =
+        fresh.requests
+                .where((r) => r.key == 'POST /api/v1/workouts')
+                .single
+                .body!
+            as Map<Object?, Object?>;
+    expect(body['id'], made);
+    expect(body['sessionTemplateId'], pushTemplateId);
+    expect(body['weekNo'], 3);
+    expect(phone.read(liveSessionProvider).workout, isNotNull);
   });
 }

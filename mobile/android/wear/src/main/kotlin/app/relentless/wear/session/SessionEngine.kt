@@ -22,6 +22,8 @@ data class WatchView(
     val plans: SetPlans = SetPlans(),
     val rest: RestRun? = null,
     val finished: Boolean = false,
+    /** A session asked for from the watch, until the phone's arrives (FR-WATCH-02). */
+    val starting: Boolean = false,
 )
 
 /**
@@ -38,6 +40,7 @@ object SessionEngine {
     }
 
     fun apply(view: WatchView, op: Op): WatchView {
+        if (op is Op.Start) return if (view.session == null) view.copy(starting = true) else view
         val session = view.session ?: return view
         if (op is Op.Finish) return view.copy(finished = true, rest = null)
         val entryId = when (op) {

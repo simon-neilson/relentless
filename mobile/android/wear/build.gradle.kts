@@ -86,6 +86,11 @@ dependencies {
     // Play services brings Fragment 1.1, which asks for permissions the old way; the activity's
     // permission request needs 1.3 or later.
     implementation("androidx.fragment:fragment:1.8.9")
+    // The tile (FR-WATCH-10).
+    implementation("androidx.wear.tiles:tiles:1.6.1")
+    implementation("androidx.concurrent:concurrent-futures:1.2.0")
+    implementation("androidx.wear.protolayout:protolayout:1.4.1")
+    implementation("androidx.wear.protolayout:protolayout-expression:1.4.1")
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.13.0")
 
     testImplementation("junit:junit:4.13.2")
