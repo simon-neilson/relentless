@@ -38,3 +38,4 @@ export type RecapMoment = Schemas['RecapMoment'];
 export type RecapNext = Schemas['RecapNext'];
 export type RecapFigure = Schemas['RecapFigure'];
 export type RecapWeekItem = Schemas['RecapWeekItem'];
+export type WorkoutCsvImportResult = Schemas['WorkoutCsvImportResult'];

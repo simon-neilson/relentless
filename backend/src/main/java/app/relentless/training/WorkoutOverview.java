@@ -3,10 +3,12 @@ package app.relentless.training;
 import app.relentless.sessions.SessionCatalog;
 import app.relentless.sessions.SessionRegistry;
 import app.relentless.settings.SettingsService;
+import app.relentless.user.WeightUnit;
 import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -37,6 +39,7 @@ class WorkoutOverview {
     private final List<Progression> progressions;
     private final SettingsService settings;
     private final SessionEnergy energy;
+    private final GymUnits gymUnits;
 
     WorkoutOverview(
             WorkoutSessionRepository sessions,
@@ -50,7 +53,9 @@ class WorkoutOverview {
             LearnedDefaults learned,
             List<Progression> progressions,
             SettingsService settings,
-            SessionEnergy energy) {
+            SessionEnergy energy,
+            GymUnits gymUnits) {
+        this.gymUnits = gymUnits;
         this.sessions = sessions;
         this.workoutExercises = workoutExercises;
         this.sets = sets;
@@ -111,12 +116,16 @@ class WorkoutOverview {
 
     /** Each exercise's learned step, sets and rests (FR-TRN-27), from sessions before this one. */
     Map<UUID, LearnedDefaults.Learned> learn(UUID userId, Set<UUID> exerciseIds, Instant before, UUID exclude) {
+        WeightUnit gymDefault = gymUnits.gymDefault(userId);
+        Map<UUID, WeightUnit> units = new HashMap<>();
+        exercises.byId(userId, exerciseIds).forEach((id, e) -> units.put(id, e.unit(gymDefault)));
         return learned.learn(
                 userId,
                 exerciseIds,
                 before,
                 exclude,
-                settings.value(userId, "training.learnStepMinSeen").intValue());
+                settings.value(userId, "training.learnStepMinSeen").intValue(),
+                units);
     }
 
     /** Everything the overview reads, read once. */
@@ -132,7 +141,8 @@ class WorkoutOverview {
             Map<UUID, LearnedDefaults.Learned> learnt,
             Progression progression,
             int dropReps,
-            int fatigue) {
+            int fatigue,
+            WeightUnit gymDefault) {
 
         TemplateExercise templateOf(WorkoutExercise we) {
             return we.getTemplateExerciseId() == null ? null : templates.get(we.getTemplateExerciseId());
@@ -168,7 +178,8 @@ class WorkoutOverview {
                 learn(userId, exerciseIds, session.getStartedAt(), session.getId()),
                 progression(userId),
                 settings.value(userId, "training.dropRepsThreshold").intValue(),
-                settings.value(userId, "training.fatigueRepDrop").intValue());
+                settings.value(userId, "training.fatigueRepDrop").intValue(),
+                gymUnits.gymDefault(userId));
     }
 
     /** The session-wide figures the cards add up as they're built. */
@@ -190,6 +201,10 @@ class WorkoutOverview {
         private final TemplateExercise template;
         private final TrainingHistory.Occurrence occurrence;
         private final LearnedDefaults.Learned known;
+
+        /** The unit its weights are entered in; the step and suggestions are in it (FR-TRN-49). */
+        private final WeightUnit unit;
+
         private final BigDecimal step;
         private final List<SetEntry> mine;
 
@@ -212,7 +227,8 @@ class WorkoutOverview {
             this.template = in.templateOf(we);
             this.occurrence = in.last().get(we.getExerciseId());
             this.known = in.learnt().getOrDefault(we.getExerciseId(), LearnedDefaults.Learned.NONE);
-            this.step = known.step() != null ? known.step() : exercise.getWeightStep();
+            this.unit = exercise.unit(in.gymDefault());
+            this.step = known.step() != null ? known.step() : exercise.stepIn(unit);
             this.mine = in.setsOf(we);
             this.fromPrevious = occurrence != null
                     && in.previous() != null
@@ -242,7 +258,7 @@ class WorkoutOverview {
                     exercise.getName(),
                     exercise.getEquipment(),
                     exercise.getWeightRule(),
-                    exercise.getBaseLoad(),
+                    exercise.baseLoadIn(unit),
                     TrainingMaths.kg(step),
                     known.step() != null,
                     primaryMuscles(),
@@ -268,7 +284,8 @@ class WorkoutOverview {
                     exercise.getUnit(),
                     template == null ? null : template.getDurationSeconds(),
                     template == null ? null : template.getDistanceMeters(),
-                    template == null ? null : template.getCount());
+                    template == null ? null : template.getCount(),
+                    unit);
         }
 
         private SetEntry logged(int setNo) {
@@ -296,28 +313,34 @@ class WorkoutOverview {
                         s.figures().volume().subtract(counterpart.figures().volume()));
             }
             if (s != null && !warm) {
-                earlier = new Progression.Done(s.getLoadEntered(), s.getReps());
+                earlier = new Progression.Done(s.enteredIn(unit), s.getReps());
                 earlierSuggested = suggestion;
                 tally.setsDone++;
             }
-            return setView(n, s, rest, counterpart == null ? null : lastSet(working, counterpart), change, suggestion);
+            return setView(
+                    n, s, rest, counterpart == null ? null : lastSet(working, counterpart), change, suggestion, unit);
         }
 
+        /** The suggestion's load is in the exercise's unit; the view gives it in kg too. */
         private static WorkoutApi.SetView setView(
                 int n,
                 SetEntry s,
                 int rest,
                 WorkoutApi.LastSet last,
                 BigDecimal change,
-                Progression.Suggestion suggestion) {
+                Progression.Suggestion suggestion,
+                WeightUnit unit) {
             WorkoutApi.SuggestionView suggested = suggestion == null
                     ? null
                     : new WorkoutApi.SuggestionView(
-                            TrainingMaths.kg(suggestion.load()), suggestion.reps(), suggestion.basis());
+                            TrainingMaths.exactKg(unit.toKg(suggestion.load())),
+                            suggestion.reps(),
+                            suggestion.basis(),
+                            suggestion.load() == null ? null : TrainingMaths.kg(suggestion.load()));
             if (s == null) {
                 return new WorkoutApi.SetView(
                         n, null, false, null, null, null, null, null, null, "", null, rest, last, change, suggested,
-                        null, null, null, null);
+                        null, null, null, null, null, null);
             }
             return new WorkoutApi.SetView(
                     n,
@@ -338,7 +361,9 @@ class WorkoutOverview {
                     s.getDurationSeconds(),
                     s.getDistanceMeters(),
                     s.getCount(),
-                    s.getValue());
+                    s.getValue(),
+                    s.enteredAmountOrNull(),
+                    s.loadEnteredOrNull() == null ? null : s.getEnteredUnit());
         }
 
         /**
@@ -348,23 +373,40 @@ class WorkoutOverview {
          */
         private Progression.Suggestion suggestion(SetEntry s, boolean warm, SetEntry basis) {
             if (s != null && s.getSuggestedLoad() != null) {
-                return new Progression.Suggestion(s.getSuggestedLoad(), s.getSuggestedReps(), "LAST_TIME");
+                return new Progression.Suggestion(
+                        unit.fromKg(s.getSuggestedLoad(), 2), s.getSuggestedReps(), "LAST_TIME");
             }
             if (warm || !exercise.isWeightAndReps()) {
                 return null;
             }
             return in.progression()
                     .suggest(new Progression.Input(
-                            basis == null ? null : new Progression.Done(basis.getLoadEntered(), basis.getReps()),
+                            basis == null ? null : new Progression.Done(inUnit(basis), basis.getReps()),
                             earlier,
                             earlierSuggested,
                             step,
                             we.getRepMin(),
                             we.getRepMax(),
-                            template == null ? null : template.getStartLoad(),
+                            template == null ? null : unit.fromKg(template.getStartLoad(), 2),
                             exercise.getWeightRule() == WeightRule.BODYWEIGHT_MINUS,
                             in.dropReps(),
                             in.fatigue()));
+        }
+
+        /**
+         * A set's entered weight in the exercise's unit: as typed when it was typed in it, otherwise
+         * converted and rounded to the step, so a suggestion from a set in kg lands on a weight the
+         * stack in pounds has (FR-TRN-49).
+         */
+        private BigDecimal inUnit(SetEntry set) {
+            if (set.getEnteredUnit() == unit || step == null || step.signum() <= 0) {
+                return set.enteredIn(unit);
+            }
+            BigDecimal converted = set.enteredIn(unit);
+            return converted
+                    .divide(step, 0, java.math.RoundingMode.HALF_UP)
+                    .multiply(step)
+                    .setScale(2, java.math.RoundingMode.HALF_EVEN);
         }
 
         private List<String> primaryMuscles() {
@@ -542,7 +584,9 @@ class WorkoutOverview {
                 e.getDurationSeconds(),
                 e.getDistanceMeters(),
                 e.getCount(),
-                e.getValue());
+                e.getValue(),
+                e.enteredAmountOrNull(),
+                e.getEnteredUnit());
     }
 
     private static WorkoutApi.Pace pace(TrainingMaths.Pace pace) {

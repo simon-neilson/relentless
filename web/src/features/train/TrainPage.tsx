@@ -1,5 +1,6 @@
 import { Link, useSearchParams } from 'react-router';
-import { Pencil, Plus, Smartphone } from 'lucide-react';
+import { useState } from 'react';
+import { FileUp, Pencil, Plus, Smartphone } from 'lucide-react';
 import { ApiError } from '../../api/client';
 import type { BlockGrid, BlockItem, NextSession } from '../../api/types';
 import { usePanel } from '../../shell/panel';
@@ -18,6 +19,7 @@ import { SessionsTable } from './SessionsTable';
 import { MoneyDesk } from '../money/MoneyPage';
 import styles from './Train.module.css';
 import { WorkoutDetails } from './WorkoutDetails';
+import { WorkoutAppImport } from './WorkoutAppImport';
 import { SessionActionButtons, SessionCard, useSessionActions } from './SessionActions';
 import { useSessionCatalog, useSessionMenu, usesBlocks } from './sessionMenu';
 
@@ -50,6 +52,7 @@ export default function TrainPage() {
   const key = params.get('category') ?? menu.data?.categories?.[0]?.key;
   const category = catalog.data?.categories?.find((c) => c.key === key && !c.archived);
   const title = category?.name ?? 'Train';
+  const [importing, setImporting] = useState(false);
   const actions = useSessionActions(
     category,
     menu.data?.categories?.find((item) => item.key === key),
@@ -89,6 +92,10 @@ export default function TrainPage() {
             <Plus aria-hidden />
             New block
           </Link>
+          <Button icon={<FileUp aria-hidden />} onClick={() => setImporting(true)}>
+            Import from another app
+          </Button>
+          {importing && <WorkoutAppImport onClose={() => setImporting(false)} />}
         </>
       }
       context={

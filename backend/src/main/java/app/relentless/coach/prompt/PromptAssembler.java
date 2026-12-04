@@ -149,6 +149,10 @@ public class PromptAssembler {
         text.append("Units: ")
                 .append(profile.units().name().toLowerCase(Locale.ROOT))
                 .append('\n');
+        text.append("Gym weights: ")
+                .append(profile.gymWeightUnit().symbol())
+                .append(" (an exercise can have its own unit; each set says its unit)\n");
+        text.append("Body weight: ").append(profile.bodyWeightUnit().symbol()).append('\n');
         text.append("Timezone: ").append(profile.timezone()).append('\n');
         return text.append("</profile>\n").toString();
     }

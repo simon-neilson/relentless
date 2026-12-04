@@ -73,6 +73,7 @@ import '../features/train/reports_screen.dart';
 import '../features/train/session_summary_screen.dart';
 import '../features/train/session_kinds_screen.dart';
 import '../features/train/sessions_screen.dart';
+import '../features/train/workout_app_import_screen.dart';
 import '../features/train/train_screen.dart';
 import '../features/tour/tour_seen.dart';
 import '../features/trends/estimate_screen.dart';
@@ -236,6 +237,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.trainKinds,
         builder: (_, _) => const SessionKindsScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.trainImport,
+        builder: (_, _) => const WorkoutAppImportScreen(),
       ),
       GoRoute(
         path: AppRoutes.trainPlanRecord(':id'),

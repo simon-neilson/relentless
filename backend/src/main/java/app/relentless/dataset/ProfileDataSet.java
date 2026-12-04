@@ -9,6 +9,7 @@ import app.relentless.context.targets.TargetComparator;
 import app.relentless.context.targets.TargetOrigin;
 import app.relentless.user.Sex;
 import app.relentless.user.Units;
+import app.relentless.user.WeightUnit;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.math.BigDecimal;
 import java.time.DayOfWeek;
@@ -40,7 +41,12 @@ public record ProfileDataSet(
             DayOfWeek weekStart,
             @Schema(nullable = true) LocalDate dob,
             @Schema(nullable = true) Sex sex,
-            @Schema(nullable = true) BigDecimal heightCm) {}
+            @Schema(nullable = true) BigDecimal heightCm,
+
+            @Schema(nullable = true, description = "Absent in files made before FR-TRN-49")
+            WeightUnit gymWeightUnit,
+
+            @Schema(nullable = true) WeightUnit bodyWeightUnit) {}
 
     /**
      * One context section. It's matched to the target account's section of the same type.
