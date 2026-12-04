@@ -602,6 +602,9 @@ public class Explainer {
                         reading.provenance().name().toLowerCase(java.util.Locale.ROOT)));
             }
         }
+        // A weight in the body-weight unit (FR-MEAS-02); the trend is the same sum in either unit.
+        String unit = BodyUnit.label(trend.unit());
+        java.util.function.Function<Double, String> fig = v -> Fmt.kg(BodyUnit.value(v, trend.unit()));
         String formula;
         String worked;
         if (ewma) {
@@ -609,14 +612,15 @@ public class Explainer {
                     + " It starts again from recent readings after a long gap, or when they all sit well away from it";
             worked = restarted
                     ? "The trend started again on " + Fmt.date(day) + " from your recent readings, so T = "
-                            + Fmt.kg(today)
+                            + fig.apply(today)
                     : todays == null || yesterday == null
-                            ? "No reading on " + Fmt.date(day) + ", so T = " + Fmt.kg(today)
-                            : "T = " + Fmt.kg(yesterday) + " + " + Fmt.number(p.trendWeightAlpha(), 2) + " × ("
-                                    + Fmt.kg(todays.value()) + " − " + Fmt.kg(yesterday) + ") = " + Fmt.kg(today);
+                            ? "No reading on " + Fmt.date(day) + ", so T = " + fig.apply(today)
+                            : "T = " + fig.apply(yesterday) + " + " + Fmt.number(p.trendWeightAlpha(), 2) + " × ("
+                                    + fig.apply(todays.value()) + " − " + fig.apply(yesterday) + ") = "
+                                    + fig.apply(today);
         } else {
             formula = "T = mean of the readings in the last trend.windowDays days";
-            worked = "T = mean of " + used + " readings = " + Fmt.kg(today);
+            worked = "T = mean of " + used + " readings = " + fig.apply(today);
         }
         String summary = (ewma
                         ? "The trend smooths out day-to-day swings (water, food in transit) so the direction shows. Each reading moves it "
@@ -625,8 +629,8 @@ public class Explainer {
                         : "The trend is the average of your readings over the last " + p.trendWindowDays() + " days.")
                 + (today == null
                         ? ""
-                        : " On " + Fmt.date(day) + " it's " + Fmt.kg(today) + " "
-                                + (trend.unit() == null ? "" : trend.unit()) + ".");
+                        : " On " + Fmt.date(day) + " it's " + fig.apply(today) + " " + (unit == null ? "" : unit)
+                                + ".");
         return new Explanation(
                 figure,
                 trend.label(),

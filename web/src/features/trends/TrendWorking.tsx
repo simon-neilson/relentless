@@ -39,7 +39,7 @@ export function TrendWorking({
   const before = step('T(yesterday)');
   const reading = step('W');
   const trend = step('T');
-  // The working is in the unit the server works in (kg for a weight), whatever the chart shows.
+  // The working's own unit, as the server writes it: the body-weight unit for a weight.
   const own = e.unit ?? unit;
   const text = (value: number | null) => figureText(metric, value, own);
 

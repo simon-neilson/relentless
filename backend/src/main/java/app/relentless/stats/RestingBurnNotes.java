@@ -52,13 +52,13 @@ final class RestingBurnNotes {
             List<String> first = new ArrayList<>();
             List<String> last = new ArrayList<>();
             for (BmrWeighIn slip : days.slips()) {
-                first.add("The weigh-in of " + Fmt.weighIn(slip.kg()) + " kg on " + Fmt.dayLong(slip.date())
+                first.add("The weigh-in of " + BodyUnit.weighIn(slip.kg()) + " on " + Fmt.dayLong(slip.date())
                         + " is left out: it's too far from your others to be a weight.");
             }
             for (StrayWeighIn stray : days.strays()) {
-                first.add("The weigh-in of " + Fmt.weighIn(stray.weighIn().kg()) + " kg on "
+                first.add("The weigh-in of " + BodyUnit.weighIn(stray.weighIn().kg()) + " on "
                         + Fmt.dayLong(stray.weighIn().date()) + " is left out: it's "
-                        + Fmt.number(Math.abs(stray.off()), 1) + " kg " + (stray.off() > 0 ? "above" : "below")
+                        + BodyUnit.weight(Math.abs(stray.off()), 1) + " " + (stray.off() > 0 ? "above" : "below")
                         + " the weigh-ins either side of it.");
             }
             List<Reading> used = days.used();
@@ -74,25 +74,25 @@ final class RestingBurnNotes {
                     continue;
                 }
                 double by = after.value() - before.value();
-                String size = Fmt.number(Math.abs(by), 1) + " kg ";
+                String size = BodyUnit.weight(Math.abs(by), 1) + " ";
                 int apart = (int) ChronoUnit.DAYS.between(before.date(), after.date());
                 String more = "more than body fat changes in " + (apart == 1 ? "a day" : apart + " days");
                 boolean latest = i == used.size() - 1;
                 if (days.place(after) == Place.APART && latest) {
                     waiting = Days.point(after);
-                    first.add("Your weigh-in of " + Fmt.weighIn(after.value()) + " kg on " + Fmt.dayLong(after.date())
+                    first.add("Your weigh-in of " + BodyUnit.weighIn(after.value()) + " on " + Fmt.dayLong(after.date())
                             + " is " + size + (by > 0 ? "above" : "below") + " the one before it, " + more
                             + ". It's set aside until your next weigh-in shows whether it's a new level or a"
                             + " one-off.");
                 } else if (days.place(after) == Place.APART) {
                     if (said.add(after.date())) {
-                        first.add("Your weigh-in of " + Fmt.weighIn(after.value()) + " kg on "
+                        first.add("Your weigh-in of " + BodyUnit.weighIn(after.value()) + " on "
                                 + Fmt.dayLong(after.date()) + " is " + size + (by > 0 ? "above" : "below")
                                 + " the one before it, " + more + ", so it's left off the line.");
                     }
                 } else if (days.place(before) == Place.APART) {
                     if (said.add(before.date())) {
-                        first.add("Your weigh-in of " + Fmt.weighIn(before.value()) + " kg on "
+                        first.add("Your weigh-in of " + BodyUnit.weighIn(before.value()) + " on "
                                 + Fmt.dayLong(before.date()) + " is " + size + (by > 0 ? "below" : "above")
                                 + " the next one, " + more + ", so it's left off the line.");
                     }
@@ -148,7 +148,7 @@ final class RestingBurnNotes {
             Reading first = run.getFirst();
             Reading last = run.getLast();
             return switch (run.size()) {
-                case 1 -> "Your weigh-in of " + Fmt.weighIn(first.value()) + " kg on " + Fmt.dayLong(first.date());
+                case 1 -> "Your weigh-in of " + BodyUnit.weighIn(first.value()) + " on " + Fmt.dayLong(first.date());
                 case 2 -> "Your weigh-ins on " + Fmt.between(first.date(), last.date());
                 default -> "Your " + run.size() + " weigh-ins from " + Fmt.range(first.date(), last.date());
             };
@@ -211,10 +211,10 @@ final class RestingBurnNotes {
         return fastSaid(b).map(said -> {
             FastChange change = said.change();
             boolean fell = change.change() < 0;
-            String moved = "Your weight " + (fell ? "fell " : "rose ") + Fmt.kg(Math.abs(Explainer.r2(change.change())))
-                    + " kg in ";
+            String moved = "Your weight " + (fell ? "fell " : "rose ")
+                    + BodyUnit.weight(Math.abs(Explainer.r2(change.change())), 2) + " in ";
             String fat = " Body fat rarely changes faster than about "
-                    + Fmt.number(change.fastest() / change.days() * 7, 1) + " kg a week, so some of that ";
+                    + BodyUnit.weight(change.fastest() / change.days() * 7, 1) + " a week, so some of that ";
             String puts = "makes these days put it too " + (fell ? "high" : "low") + ".";
             return said.own()
                     ? moved + Fmt.count(change.days(), "day") + ", along the line through your weigh-ins." + fat
@@ -246,7 +246,7 @@ final class RestingBurnNotes {
                 && Math.abs(trend.gap()) >= TREND_OFF_SWINGS * b.weighInSwing()) {
             // How far isn't said: the picture of the weigh-ins draws the trend beside them, and an
             // average gap over the days never matches the gap a reader sees today.
-            String now = trend.now() == null ? "" : ", now " + Fmt.number(trend.now(), 1) + " kg,";
+            String now = trend.now() == null ? "" : ", now " + BodyUnit.weight(trend.now(), 1) + ",";
             return Optional.of("Your weight trend" + now + " is " + (trend.gap() > 0 ? "below" : "above")
                     + " every one of these weigh-ins." + behind);
         }
@@ -277,7 +277,7 @@ final class RestingBurnNotes {
     }
 
     private static String moved(double kg) {
-        String by = Fmt.number(Math.abs(kg), 1) + " kg";
+        String by = BodyUnit.weight(Math.abs(kg), 1);
         return Math.abs(kg) < 0.05 ? "held level" : (kg > 0 ? "rose " : "fell ") + by;
     }
 

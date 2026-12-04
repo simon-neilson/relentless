@@ -304,6 +304,36 @@ class StatsIntegrationTest extends IntegrationTest {
     }
 
     @Test
+    void theWorkingIsInPoundsWhereBodyWeightIs() {
+        JsonNode kgTrend = get("/api/v1/stats/explain?figure=weight.trend&date=2026-03-15");
+        JsonNode kgBmr = get("/api/v1/stats/explain?figure=bmr.estimate&date=2026-08-08");
+        api.patch("/api/v1/me", user.accessToken(), Map.of("bodyWeightUnit", "LB"));
+
+        // The same trend, in lb: the figure, its steps, its readings and the words (FR-MEAS-02).
+        JsonNode trend = get("/api/v1/stats/explain?figure=weight.trend&date=2026-03-15");
+        assertThat(trend.get("unit").stringValue()).isEqualTo("lb");
+        assertThat(trend.get("value").doubleValue())
+                .isCloseTo(kgTrend.get("value").doubleValue() / 0.45359237, within(0.01));
+        assertThat(trend.get("steps").findValuesAsString("unit")).contains("lb").doesNotContain("kg");
+        assertThat(trend.get("inputs").get(0).get("weighIn").doubleValue())
+                .isCloseTo(kgTrend.get("inputs").get(0).get("weighIn").doubleValue() / 0.45359237, within(0.01));
+        assertThat(trend.get("summary").stringValue()).endsWith(" lb.");
+
+        // Resting burn: worked out in kg, the same figure, its weights and words in lb.
+        JsonNode bmr = get("/api/v1/stats/explain?figure=bmr.estimate&date=2026-08-08");
+        assertThat(bmr.get("value").doubleValue()).isEqualTo(kgBmr.get("value").doubleValue());
+        assertThat(bmr.get("worked").stringValue()).contains(" lb ÷ ").doesNotContain(" kg");
+        assertThat(bmr.get("bmr").get("weightChange").doubleValue())
+                .isCloseTo(kgBmr.get("bmr").get("weightChange").doubleValue() / 0.45359237, within(0.01));
+        assertThat(bmr.get("bmr").get("weighIns").get(0).get("kg").doubleValue())
+                .isCloseTo(kgBmr.get("bmr").get("weighIns").get(0).get("kg").doubleValue() / 0.45359237, within(0.01));
+        assertThat(bmr.get("steps").findValuesAsString("label")).contains("Energy in a pound");
+        assertThat(bmr.get("steps").findValuesAsString("unit")).doesNotContain("kg");
+        // The settings stay as they're set, in kg; the sheet's own words are in lb.
+        assertThat(bmr.get("bmr").toString()).doesNotContain(" kg");
+    }
+
+    @Test
     void everyFigureSaysHowManyReadingsStandBehindIt() {
         JsonNode stat = get("/api/v1/stats?metric=intake.kcal&window=range:2026-02-01..2026-02-28&aggregation=mean");
         assertThat(stat.get("confidence").get("tier").stringValue()).isEqualTo("FIRM");
