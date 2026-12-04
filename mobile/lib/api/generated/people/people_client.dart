@@ -13,6 +13,13 @@ import 'models/people_ask_options.dart' as models show PeopleAskOptions;
 import 'models/people_code.dart' as models show PeopleCode;
 import 'models/people_code_request.dart' as models show PeopleCodeRequest;
 import 'models/people_response.dart' as models show PeopleResponse;
+import 'models/person_body.dart' as models show PersonBody;
+import 'models/person_exercise.dart' as models show PersonExercise;
+import 'models/person_exercises.dart' as models show PersonExercises;
+import 'models/person_overview.dart' as models show PersonOverview;
+import 'models/person_plan.dart' as models show PersonPlan;
+import 'models/person_session.dart' as models show PersonSession;
+import 'models/person_sessions.dart' as models show PersonSessions;
 
 class PeopleClient {
   PeopleClient(this._transport);
@@ -312,5 +319,288 @@ class PeopleClient {
       options: _options,
       cancelToken: cancelToken,
     );
+  }
+
+  /// A person's weight trend and tape measurements
+  ///
+  /// Only when they share body measurements; 404 otherwise. days: 30, 90 (the default), 180 or 365.
+  Future<models.PersonBody> getPeopleByShareIdBody({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "http://localhost", "description": "Generated server url"},
+      ],
+      "openapi.security": [
+        {"bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "bearer": {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String shareId,
+    int? days,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(shareId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/people/" + Uri.encodeComponent(shareId) + "/body",
+      options: _options,
+      queryParameters: <String, Object?>{if (days != null) "days": days},
+      cancelToken: cancelToken,
+    );
+    return models.PersonBody.fromJson(response.data as Map<String, Object?>);
+  }
+
+  /// The exercises a person did in shared sessions
+  Future<models.PersonExercises> getPeopleByShareIdExercises({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "http://localhost", "description": "Generated server url"},
+      ],
+      "openapi.security": [
+        {"bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "bearer": {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String shareId,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(shareId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/people/" + Uri.encodeComponent(shareId) + "/exercises",
+      options: _options,
+      cancelToken: cancelToken,
+    );
+    return models.PersonExercises.fromJson(
+      response.data as Map<String, Object?>,
+    );
+  }
+
+  /// An exercise's records and history, from shared sessions
+  Future<models.PersonExercise> getPeopleByShareIdExercisesByExerciseId({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "http://localhost", "description": "Generated server url"},
+      ],
+      "openapi.security": [
+        {"bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "bearer": {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String shareId,
+    required String exerciseId,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(shareId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(exerciseId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/people/" +
+          Uri.encodeComponent(shareId) +
+          "/exercises/" +
+          Uri.encodeComponent(exerciseId),
+      options: _options,
+      cancelToken: cancelToken,
+    );
+    return models.PersonExercise.fromJson(
+      response.data as Map<String, Object?>,
+    );
+  }
+
+  /// A person's Overview
+  ///
+  /// Their shared goals, this week and the last 8, the latest records and the block's place. 404 unless they share with you now.
+  Future<models.PersonOverview> getPeopleByShareIdOverview({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "http://localhost", "description": "Generated server url"},
+      ],
+      "openapi.security": [
+        {"bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "bearer": {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String shareId,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(shareId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/people/" + Uri.encodeComponent(shareId) + "/overview",
+      options: _options,
+      cancelToken: cancelToken,
+    );
+    return models.PersonOverview.fromJson(
+      response.data as Map<String, Object?>,
+    );
+  }
+
+  /// The active block's grid, with its shared sessions
+  ///
+  /// 404 when no block of shared sessions is running.
+  Future<models.PersonPlan> getPeopleByShareIdPlan({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "http://localhost", "description": "Generated server url"},
+      ],
+      "openapi.security": [
+        {"bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "bearer": {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String shareId,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(shareId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/people/" + Uri.encodeComponent(shareId) + "/plan",
+      options: _options,
+      cancelToken: cancelToken,
+    );
+    return models.PersonPlan.fromJson(response.data as Map<String, Object?>);
+  }
+
+  /// A person's sessions in shared categories
+  ///
+  /// Finished sessions from one day to another, newest first: the last 12 weeks by default, at most 400 days.
+  Future<models.PersonSessions> getPeopleByShareIdSessions({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "http://localhost", "description": "Generated server url"},
+      ],
+      "openapi.security": [
+        {"bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "bearer": {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String shareId,
+    String? from,
+    String? to,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(shareId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/people/" + Uri.encodeComponent(shareId) + "/sessions",
+      options: _options,
+      queryParameters: <String, Object?>{
+        if (from != null) "from": from,
+        if (to != null) "to": to,
+      },
+      cancelToken: cancelToken,
+    );
+    return models.PersonSessions.fromJson(
+      response.data as Map<String, Object?>,
+    );
+  }
+
+  /// A shared session's summary with every set
+  Future<models.PersonSession> getPeopleByShareIdSessionsBySessionId({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "http://localhost", "description": "Generated server url"},
+      ],
+      "openapi.security": [
+        {"bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "bearer": {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String shareId,
+    required String sessionId,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(shareId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(sessionId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/people/" +
+          Uri.encodeComponent(shareId) +
+          "/sessions/" +
+          Uri.encodeComponent(sessionId),
+      options: _options,
+      cancelToken: cancelToken,
+    );
+    return models.PersonSession.fromJson(response.data as Map<String, Object?>);
   }
 }
