@@ -3,6 +3,7 @@ package app.relentless.training;
 import app.relentless.common.crypto.Sealed;
 import app.relentless.common.crypto.ValueChecks;
 import app.relentless.common.persistence.AbstractEntity;
+import app.relentless.user.WeightUnit;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -50,6 +51,15 @@ public class SetEntry extends AbstractEntity {
 
     @Sealed("set_entry.load_counted")
     private BigDecimal loadCounted;
+
+    /** The unit the weight was typed in (FR-TRN-49); load_entered and load_counted are in kg. */
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private WeightUnit enteredUnit = WeightUnit.KG;
+
+    /** The weight exactly as typed, in {@link #enteredUnit}; null for sets from before units. */
+    @Sealed("set_entry.entered_amount")
+    private BigDecimal enteredAmount;
 
     @Sealed("set_entry.bodyweight_used")
     private BigDecimal bodyweightUsed;
@@ -166,6 +176,28 @@ public class SetEntry extends AbstractEntity {
         return loadCounted;
     }
 
+    /** The unit the weight was typed in. */
+    public WeightUnit getEnteredUnit() {
+        return enteredUnit;
+    }
+
+    /** The weight as typed, in {@link #getEnteredUnit()}: null when the set records no weight. */
+    public BigDecimal enteredAmountOrNull() {
+        if (loadEntered == null) {
+            return null;
+        }
+        return enteredAmount != null ? enteredAmount : loadEntered;
+    }
+
+    /**
+     * The entered weight in {@code unit}: as typed when it was typed in it, otherwise converted, to 2
+     * places. Null when the set records no weight.
+     */
+    public BigDecimal enteredIn(WeightUnit unit) {
+        BigDecimal typed = enteredAmountOrNull();
+        return typed == null ? null : unit.from(typed, enteredUnit, 2);
+    }
+
     /**
      * Whether it's a set of weight and reps: only these count in volume, records, progression, the
      * block grid, the reports and the muscle map (FR-TRN-40).
@@ -248,9 +280,14 @@ public class SetEntry extends AbstractEntity {
         this.setNo = setNo;
     }
 
+    /**
+     * Records the set. The entered weight is given as typed, in {@code unit}; it's kept as typed and
+     * converted to kg for load_entered. The counted load is in kg.
+     */
     void record(
             SetKind kind,
-            BigDecimal loadEntered,
+            BigDecimal typed,
+            WeightUnit unit,
             BigDecimal loadCounted,
             BigDecimal bodyweightUsed,
             WeightRule weightRule,
@@ -260,8 +297,8 @@ public class SetEntry extends AbstractEntity {
             Integer restSecondsActual,
             String notes) {
         this.kind = kind;
-        this.loadEntered = ValueChecks.scaled(loadEntered, 2);
-        this.loadCounted = ValueChecks.scaled(loadCounted, 2);
+        type(typed, unit);
+        this.loadCounted = kg(loadCounted);
         this.bodyweightUsed = ValueChecks.scaled(bodyweightUsed, 2);
         this.weightRule = weightRule;
         this.reps = reps;
@@ -279,15 +316,42 @@ public class SetEntry extends AbstractEntity {
         this.value = ValueChecks.scaled(value, 2);
     }
 
+    /** Sets the weight as typed in {@code unit}, and load_entered as its kg. */
+    private void type(BigDecimal typed, WeightUnit unit) {
+        WeightUnit u = unit == null ? WeightUnit.KG : unit;
+        this.enteredUnit = u;
+        this.enteredAmount = typed == null ? null : ValueChecks.scaled(typed, 2);
+        this.loadEntered = typed == null ? null : kg(u.toKg(this.enteredAmount));
+    }
+
+    /**
+     * A kg figure: 2 places, as before units, or 4 when that keeps a figure from pounds exact (15 lb
+     * is 6.8039 kg, not 6.80, so it shows as 15 lb again).
+     */
+    private static BigDecimal kg(BigDecimal value) {
+        return TrainingMaths.exactKg(value);
+    }
+
+    /**
+     * Says the weight was typed in {@code unit}, keeping the number (FR-TRN-49): 66 kg becomes 66 lb.
+     * The counted load is worked out again by the caller.
+     */
+    void relabel(WeightUnit unit) {
+        if (loadEntered == null || unit == enteredUnit) {
+            return;
+        }
+        type(enteredAmountOrNull(), unit);
+    }
+
     void suggested(BigDecimal load, Integer reps) {
-        this.suggestedLoad = ValueChecks.scaled(load, 2);
+        this.suggestedLoad = kg(load);
         this.suggestedReps = reps;
     }
 
     void recount(WeightRule rule, BigDecimal counted) {
         this.weightRule = rule;
         if (loadEntered != null) {
-            this.loadCounted = ValueChecks.scaled(counted, 2);
+            this.loadCounted = kg(counted);
         }
     }
 

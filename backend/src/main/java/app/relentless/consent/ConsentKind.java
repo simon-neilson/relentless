@@ -24,7 +24,15 @@ public enum ConsentKind {
      * their own account and terms (SPEC FR-OWN-08). Asked when they connect, again when the provider
      * changes, and withdrawn when they disconnect, by the own AI API.
      */
-    OWN_AI(true, false);
+    OWN_AI(true, false),
+    /**
+     * Consent to let one manager see the areas the person chose (SPEC FR-SHR-03, §9.4). One per
+     * manager, recorded again when what's shared changes; stopping sharing withdraws it. Handled by
+     * the sharing API.
+     */
+    SHARE(true, false),
+    /** A manager's acceptance of the Manager terms, before their first code (SPEC FR-SHR-11). */
+    MANAGER_TERMS(false, false);
 
     private final boolean withdrawable;
     private final boolean onboarding;

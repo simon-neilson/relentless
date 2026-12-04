@@ -26,6 +26,7 @@ The Spring Boot backend for Relentless (see [the spec](../docs/SPEC.md), §8.3).
 | `imports` | Bulk back-load (`/api/v1/imports`): CSV, XLSX or text up to 10 MB, parsed in memory, with only the rows kept. The old Diet sheet is recognised from its headers; otherwise Claude proposes a mapping (`import_map`). Days come in as daily totals (no AI) or itemised by Claude in the background, with the cost shown first. Either way the result is a draft, and rows already imported are skipped by their `sourceRef` | FR-BACK-06 |
 | `common` | Database URLs, row-level security, field encryption, JSON logging, errors, OpenAPI | §9.2, §9.3, NFR-OBS-01 |
 | `engine` | The calculation engine: days and closing, trend weight, Estimated BMR, energy balance and the smoothed deficit. Pure Java with no I/O; methods are strategies chosen by settings | §5.1–5.4, FR-ENG-03, FR-ENG-05 |
+| `sharing` | Sharing with a manager, such as a personal trainer: the person's `/api/v1/me/shares` (consent, choice, stopping, the view log) and the manager's `/api/v1/me/manager` and `/api/v1/people` (their code and the people sharing with them). See [Managers](#managers) | §4.26, FR-SHR-01 to FR-SHR-12 |
 | `stats` | `/api/v1/stats`, `/api/v1/trends`, `/api/v1/stats/explain`: one figure, trend or Show the working for any metric and window, and the `get_stats` / `get_trend` tools | §5.5, FR-TRD-01 to FR-TRD-06, §6.4 |
 
 ### How user data is isolated
@@ -303,6 +304,26 @@ docker run --rm -e DB_URL="$(gcloud secrets versions access latest --secret=db-u
 ```
 
 It prints `Member N is now an admin`. `app.revoke_admin('…')` takes the role away, and it works at once: the API checks the role in the database on every admin request, and each `admin_*` function checks it again. The console's figures come only from those functions, which return counts, tokens, durations and costs by label, never ids, emails or health data (FR-ADM-02).
+
+### Managers
+
+A manager, such as a personal trainer, sees what people choose to share with them, read-only (SPEC §4.26). Like the admin role, nothing in the API or the apps can give it. There are two ways, and both are audited:
+
+- **A manager invite.** The account made with it is a manager. Mint one as any invite, adding `--manager`:
+
+  ```bash
+  java -jar relentless-api.jar --spring.profiles.active=cli --mint-invite --manager
+  ```
+
+- **An existing account**, by its email, with the name and title people will see, and how many new accounts each of their codes may let in (20 if left out):
+
+  ```bash
+  docker run --rm -e DB_URL="$(gcloud secrets versions access latest --secret=db-url-migrator --project=relentless-prod-4f56)" postgres:18-alpine sh -c 'psql "$DB_URL" -c "select app.grant_manager('"'"'you@example.com'"'"', '"'"'Their name'"'"', '"'"'Personal trainer'"'"')"'
+  ```
+
+`app.revoke_manager('…')` takes the role away, ends every share at once and deletes the codes; who joined with them stays counted (FR-SHR-10). Sharing is behind `SHARING_ENABLED` until its slices are done: off, every sharing and People route answers 404.
+
+How it's kept to what was shared: a manager reads a person through `/api/v1/people/{shareId}/…` only. Each request binds the transaction to the person, checks in that transaction that the share is live and the manager's, and reads only the session types of the shared categories (`PersonReader`, `training.SharedTraining`). Every look is recorded in `share_view`, which the person sees. `SharingIntegrationTest` holds the list of every field a People answer may carry.
 
 ### Fast cold starts
 

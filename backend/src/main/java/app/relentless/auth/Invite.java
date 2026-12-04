@@ -24,10 +24,15 @@ class Invite extends AbstractEntity {
 
     private Instant usedAt;
 
+    /** A manager invite makes the account that uses it a manager (SPEC FR-SHR-01). */
+    @Column(nullable = false)
+    private boolean manager;
+
     protected Invite() {}
 
-    Invite(UUID id, byte[] codeHash, UUID createdBy, Instant expiresAt) {
+    Invite(UUID id, byte[] codeHash, UUID createdBy, Instant expiresAt, boolean manager) {
         super(id);
+        this.manager = manager;
         this.codeHash = codeHash.clone();
         this.createdBy = createdBy;
         this.expiresAt = expiresAt;

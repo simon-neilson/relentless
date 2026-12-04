@@ -164,7 +164,9 @@ public class ProfileDataSetService {
                         profile.weekStart(),
                         profile.dob(),
                         profile.sex(),
-                        profile.heightCm()),
+                        profile.heightCm(),
+                        profile.gymWeightUnit(),
+                        profile.bodyWeightUnit()),
                 sections);
     }
 
@@ -186,7 +188,15 @@ public class ProfileDataSetService {
             profiles.update(
                     userId,
                     new UpdateProfileRequest(
-                            p.preferredName(), p.timezone(), p.units(), p.weekStart(), p.dob(), p.sex(), p.heightCm()));
+                            p.preferredName(),
+                            p.timezone(),
+                            p.units(),
+                            p.gymWeightUnit(),
+                            p.bodyWeightUnit(),
+                            p.weekStart(),
+                            p.dob(),
+                            p.sex(),
+                            p.heightCm()));
         }
 
         List<String> notes = new ArrayList<>();

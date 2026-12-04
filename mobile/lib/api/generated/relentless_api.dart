@@ -30,6 +30,7 @@ import 'exports.dart'
         MoneyClient,
         OverridesClient,
         OwnAiClient,
+        PeopleClient,
         PrivacyClient,
         ProblemsClient,
         ProfileDataSetClient,
@@ -38,6 +39,7 @@ import 'exports.dart'
         RemindersClient,
         SessionCategoriesClient,
         SettingsClient,
+        SharingClient,
         SourcesClient,
         StatsClient,
         TargetsClient,
@@ -104,6 +106,7 @@ final class RelentlessApi {
     _client,
   );
   late final clients.OwnAiClient ownAi = clients.OwnAiClient(_client);
+  late final clients.PeopleClient people = clients.PeopleClient(_client);
   late final clients.PrivacyClient privacy = clients.PrivacyClient(_client);
   late final clients.ProblemsClient problems = clients.ProblemsClient(_client);
   late final clients.ProfileDataSetClient profileDataSet =
@@ -118,6 +121,7 @@ final class RelentlessApi {
   late final clients.SessionCategoriesClient sessionCategories =
       clients.SessionCategoriesClient(_client);
   late final clients.SettingsClient settings = clients.SettingsClient(_client);
+  late final clients.SharingClient sharing = clients.SharingClient(_client);
   late final clients.SourcesClient sources = clients.SourcesClient(_client);
   late final clients.StatsClient stats = clients.StatsClient(_client);
   late final clients.TargetsClient targets = clients.TargetsClient(_client);

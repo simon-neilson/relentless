@@ -94,9 +94,7 @@ class JdbcExerciseHistory implements ExerciseHistory {
             if (exercise.getWeightRule().needsBodyweight() && set.getBodyweightUsed() == null) {
                 continue;
             }
-            set.recount(
-                    exercise.getWeightRule(),
-                    TrainingMaths.kg(exercise.counted(set.getLoadEntered(), set.getBodyweightUsed())));
+            set.recount(exercise.getWeightRule(), exercise.counted(set.getLoadEntered(), set.getBodyweightUsed()));
             touched.add(set.getSessionId());
         }
         sets.saveAllAndFlush(logged);

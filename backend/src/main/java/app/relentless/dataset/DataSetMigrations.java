@@ -25,13 +25,15 @@ class DataSetMigrations {
     static final String KIND = "relentless-profile-dataset";
 
     /** The format written now. */
-    static final int CURRENT = 2;
+    static final int CURRENT = 3;
 
     /**
      * Step n turns a file of format n into format n + 1. Format 2 adds goals each money month
-     * (FR-MON-10), which a format 1 file can't hold, so it loads as it is.
+     * (FR-MON-10), which a format 1 file can't hold, so it loads as it is. Format 3 adds the gym and
+     * body weight units (FR-TRN-49); a format 2 file has none, so the profile keeps its own.
      */
-    private static final Map<Integer, UnaryOperator<ObjectNode>> STEPS = Map.of(1, UnaryOperator.identity());
+    private static final Map<Integer, UnaryOperator<ObjectNode>> STEPS =
+            Map.of(1, UnaryOperator.identity(), 2, UnaryOperator.identity());
 
     private final int current;
     private final Map<Integer, UnaryOperator<ObjectNode>> steps;

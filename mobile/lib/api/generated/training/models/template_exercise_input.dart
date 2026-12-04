@@ -9,6 +9,8 @@ class TemplateExerciseInput {
     required this.repMin,
     this.restSeconds,
     required this.sets,
+
+    /// In the exercise's unit for weights (FR-TRN-49)
     this.startLoad,
     this.supersetWithNext,
     this.targetCount,
@@ -63,6 +65,7 @@ class TemplateExerciseInput {
 
   final int sets;
 
+  /// In the exercise's unit for weights (FR-TRN-49)
   final num? startLoad;
 
   final bool? supersetWithNext;

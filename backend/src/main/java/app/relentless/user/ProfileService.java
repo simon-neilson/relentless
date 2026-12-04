@@ -38,6 +38,12 @@ public class ProfileService {
         if (request.units() != null) {
             user.setUnits(request.units());
         }
+        if (request.gymWeightUnit() != null) {
+            user.setGymWeightUnit(request.gymWeightUnit());
+        }
+        if (request.bodyWeightUnit() != null) {
+            user.setBodyWeightUnit(request.bodyWeightUnit());
+        }
         if (request.weekStart() != null) {
             user.setWeekStart(request.weekStart());
         }

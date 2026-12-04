@@ -1,4 +1,6 @@
 relentless:
+  sharing:
+    enabled: true
   money:
     enabled: true
     # Bank feeds on, against the made-up sandbox bank (FR-MON-17).

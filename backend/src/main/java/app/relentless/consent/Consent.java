@@ -29,6 +29,9 @@ public class Consent extends AbstractEntity {
 
     private Instant withdrawnAt;
 
+    /** For {@link ConsentKind#SHARE}: the share it's for (SPEC FR-SHR-03). */
+    private UUID shareId;
+
     protected Consent() {}
 
     Consent(UUID id, UUID userId, ConsentKind kind, int version, Instant grantedAt) {
@@ -59,8 +62,18 @@ public class Consent extends AbstractEntity {
         return withdrawnAt;
     }
 
+    public UUID getShareId() {
+        return shareId;
+    }
+
     public boolean isActive() {
         return withdrawnAt == null;
+    }
+
+    static Consent forShare(UUID id, UUID userId, UUID shareId, int version, Instant grantedAt) {
+        Consent consent = new Consent(id, userId, ConsentKind.SHARE, version, grantedAt);
+        consent.shareId = shareId;
+        return consent;
     }
 
     void withdraw(Instant now) {

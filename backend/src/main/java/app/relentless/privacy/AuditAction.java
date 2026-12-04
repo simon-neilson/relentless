@@ -74,5 +74,17 @@ public enum AuditAction {
     /** A person connected their own AI, or changed its provider, key or models; never the key (FR-OWN-06). */
     OWN_AI_CONNECTED,
     /** A person disconnected their own AI, and its key was erased (FR-OWN-06). */
-    OWN_AI_DISCONNECTED
+    OWN_AI_DISCONNECTED,
+    /** An account became a manager, by a manager invite or the operator's command (FR-SHR-01). */
+    MANAGER_GRANTED,
+    /** An account stopped being a manager (FR-SHR-09). */
+    MANAGER_REVOKED,
+    /** A manager made a new code, voiding the old one (FR-SHR-02). */
+    MANAGER_CODE_CREATED,
+    /** A person started sharing with a manager (FR-SHR-03). */
+    SHARE_STARTED,
+    /** A person changed what a manager sees (FR-SHR-04). */
+    SHARE_CHANGED,
+    /** Sharing ended, by the person or the manager (FR-SHR-09). */
+    SHARE_ENDED
 }

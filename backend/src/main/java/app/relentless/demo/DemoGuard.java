@@ -63,6 +63,11 @@ class DemoGuard implements WebMvcConfigurer {
             new Rule(WRITES, "/api/v1/ai/own/**"),
             new Rule(WRITES, "/api/v1/ai/own"),
             new Rule(WRITES, "/api/v1/me/key/**"),
+            new Rule(WRITES, "/api/v1/me/shares"),
+            new Rule(WRITES, "/api/v1/me/shares/**"),
+            new Rule(WRITES, "/api/v1/me/manager/**"),
+            new Rule(WRITES, "/api/v1/me/manager"),
+            new Rule(WRITES, "/api/v1/people/**"),
             new Rule(Set.of("DELETE"), "/api/v1/me"),
             new Rule(Set.of("DELETE"), "/api/v1/me/sessions/*"));
 

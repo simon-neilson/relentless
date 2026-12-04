@@ -1,5 +1,6 @@
 package app.relentless.training;
 
+import app.relentless.user.WeightUnit;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -46,7 +47,13 @@ class LearnedDefaults {
 
     /** Learns each exercise's defaults from the finished sessions before {@code before}. */
     @Transactional(propagation = Propagation.MANDATORY, readOnly = true)
-    Map<UUID, Learned> learn(UUID userId, Set<UUID> exerciseIds, Instant before, UUID exclude, int minSeen) {
+    Map<UUID, Learned> learn(
+            UUID userId,
+            Set<UUID> exerciseIds,
+            Instant before,
+            UUID exclude,
+            int minSeen,
+            Map<UUID, WeightUnit> units) {
         Map<UUID, Learned> result = new HashMap<>();
         if (exerciseIds.isEmpty()) {
             return result;
@@ -68,7 +75,7 @@ class LearnedDefaults {
                             .reversed())
                     .map(Map.Entry::getValue)
                     .toList();
-            result.put(e.getKey(), from(oldestFirst, minSeen));
+            result.put(e.getKey(), from(oldestFirst, minSeen, units.getOrDefault(e.getKey(), WeightUnit.KG)));
         }
         return result;
     }
@@ -86,14 +93,22 @@ class LearnedDefaults {
      * </ul>
      */
     static Learned from(List<List<SetEntry>> oldestFirst, int minSeen) {
+        return from(oldestFirst, minSeen, WeightUnit.KG);
+    }
+
+    /**
+     * The same, with the step in {@code unit}: only sets typed in it count, as typed, so a step in
+     * pounds is learned from the pounds (FR-TRN-49).
+     */
+    static Learned from(List<List<SetEntry>> oldestFirst, int minSeen, WeightUnit unit) {
         if (oldestFirst.isEmpty()) {
             return Learned.NONE;
         }
         List<BigDecimal> loads = new ArrayList<>();
         for (List<SetEntry> occurrence : oldestFirst) {
             for (SetEntry s : occurrence) {
-                if (s.getKind() == SetKind.WORKING && s.loadEnteredOrNull() != null) {
-                    loads.add(s.getLoadEntered());
+                if (s.getKind() == SetKind.WORKING && s.loadEnteredOrNull() != null && s.getEnteredUnit() == unit) {
+                    loads.add(s.enteredAmountOrNull());
                 }
             }
         }

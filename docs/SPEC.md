@@ -414,7 +414,7 @@ The phone is where you log. A web client, for a computer, is where you sit down 
 
 ### 4.8 Training
 
-Gym training is a daily, in-the-moment activity, so this area is built for one-handed use between sets. The patterns come from the leading gym loggers (Strong, Hevy, JEFIT, Fitbod, Boostcamp):
+Gym training is a daily, in-the-moment activity, so this area is built for one-handed use between sets. The patterns come from the leading gym loggers:
 
 - last time's numbers shown right next to the set you're doing
 - large up and down buttons for weight and reps
@@ -689,6 +689,12 @@ Building a block by hand means choosing every exercise, set, rep range and rest.
   - The same file can give sessions already logged over a few days, such as ones entered after the fact in a few minutes, the same length.
   - Loading shows a panel that stays up until you close it, with three numbered stages: the file checked, blocks saved one at a time ("Saving blocks 3 of 9 · 2025.5"), and the coach's burns ("40 of 156 sessions"). Each stage has a bar and ends as done or failed, with what to do next. Blocks go in one at a time, so a failure keeps those already saved, and loading the same file again carries on. The server works out the burns, so once the blocks are saved the panel can be closed, and the burns finish even if the app is closed too.
   - For now it's under Testing tools in Data & privacy.
+- **FR-TRN-50** (Should) **Bring your sessions from another workout app** (Simon, 3 Dec 2026: "don't double count"). A workout app's CSV export, one row per set, is read as finished sessions on the days and at the times they were done, with every set. Train has it as **Import from another app** on the sessions list, on the phone and the web.
+  - The layout is told by the file's columns, not by naming an app, and columns are found by their headings. Warm-up, drop and failure sets keep their kind; a set taken to failure has RPE 10 unless the file gives its own RPE. Rows that aren't sets, such as rest timers, are left out and counted.
+  - **The unit is the file's.** When its headings say kg or lb, that's used; when they don't, the person's units are taken, and the preview says so with a switch to change it. Weights are kept as written and converted to kilograms exactly (1 lb = 0.45359237 kg).
+  - **Nothing counts twice.** A file session is left out when a finished session in Train that day overlaps it in time or has at least half its exercises; when a session of the same type was logged another way that day (chat, a form, a photo, a back-fill or a connected source) and overlaps it or has no time. So loading a file again adds nothing, and nor does a second app's file holding sessions first brought in from another. A watch workout that overlaps an added session is joined to it as for any session, and the larger burn counts, never the sum (FR-DEV-06, FR-TRN-14). Sessions in the future are left out.
+  - Exercises are matched to yours by name or alias, then by the same words in another order (as duplicates are found, FR-TRN-02), then without the app's equipment in brackets when the equipment agrees; then to the starter library the same ways (FR-TRN-23); otherwise they're added as your own, with the coach's proposal to review for weight-and-reps ones, or recording time or distance as the file gives them. A set that doesn't give what its exercise records is left out and said, and a session keeps at most 30 sets of one exercise.
+  - A preview comes first and writes nothing: sessions and sets it adds, the days they span, each exercise and where it comes from, and every session left out with the one it matches. **Import N sessions** then adds them, in parts so a failure keeps those saved and loading again carries on. Sessions go in finished, with no block, as the default Train session type, their sets spread through them; records, comparisons and the coach's burn estimates follow as for any past session (FR-TRN-26). Nothing is made up: only the sets the file holds go in (FR-TRN-45).
 
 #### Block totals and reports
 
@@ -2708,7 +2714,7 @@ Every user-owned table has `user_id`, `created_at` and `updated_at`. Tables with
 | `key_approval` | id, user_id, code_hash, public_key (the new device's), sealed_key (set once approved), expires_at (10 minutes) (FR-KEY-05) |
 | `invite` | code_hash, created_by, expires_at, used_by, manager (a manager invite, FR-SHR-01) |
 | `manager` | user_id (one per manager), display_name, title, signup_allowance, granted_at, revoked_at (FR-SHR-01) |
-| `manager_code` | id, manager_id, code_hash, ask (session category keys and body measurements), signups, created_at, voided_at (FR-SHR-02) |
+| `manager_code` | id, manager_id, code_hash (to find it), code_sealed (the code, encrypted with the manager's data key, to show it again), ask_categories (session category keys) and ask_body, signups, created_at, voided_at (FR-SHR-02) |
 | `share` | id, person_id, manager_id, areas (the person's category ids and body measurements), label (the manager's own label for the person, encrypted with the manager's data key), started_at, ended_at, ended_by (FR-SHR-03, FR-SHR-09) |
 | `share_view` | share_id, page, viewed_at: each view a manager makes (FR-SHR-07) |
 | `share_copy` | share_id, sealed (the shared data, sealed to the manager's public key), refreshed_at: Private accounts only (FR-SHR-08) |
