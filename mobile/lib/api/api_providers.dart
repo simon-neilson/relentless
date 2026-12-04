@@ -1,9 +1,11 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import '../core/build_info.dart';
+import '../core/clock.dart';
 import '../core/sync/connection.dart';
 import '../features/auth/session.dart';
 import '../features/auth/token_store.dart';
@@ -111,4 +113,42 @@ final apiProvider = Provider<RelentlessApi>(
 /// (NFR-UX-07). Nothing waits for the answer.
 void wakeApi(Dio dio) {
   dio.get<void>('/actuator/health').ignore();
+}
+
+/// Pokes the API again when the app comes back to the front after a while,
+/// so a server that went to sleep meanwhile starts while the screen shows the
+/// phone's copy, rather than when the person next taps something
+/// (NFR-PERF-03). Start-up does its own poke ([wakeApi]), so this one only
+/// listens for the app coming back. Kept alive for as long as the app runs.
+final apiWakerProvider = Provider<ApiWaker>((ref) {
+  final waker = ApiWaker(
+    wake: () => wakeApi(ref.read(dioProvider)),
+    now: ref.read(clockProvider),
+  );
+  final lifecycle = AppLifecycleListener(onResume: waker.resumed);
+  ref.onDispose(lifecycle.dispose);
+  return waker;
+});
+
+/// Wakes the API on resume, at most once per [gap]: the server stays up for
+/// some minutes after a call, so a quick look at another app needs no poke.
+class ApiWaker {
+  ApiWaker({required this._wake, required this._now}) {
+    _last = _now();
+  }
+
+  final void Function() _wake;
+  final DateTime Function() _now;
+
+  /// When it was last poked. Start-up has just done so.
+  late DateTime _last;
+
+  static const gap = Duration(minutes: 5);
+
+  void resumed() {
+    final now = _now();
+    if (now.difference(_last) < gap) return;
+    _last = now;
+    _wake();
+  }
 }

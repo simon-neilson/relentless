@@ -3,6 +3,7 @@ import 'package:flutter_localizations/flutter_localizations.dart'
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'api/api_providers.dart';
 import 'core/build_info.dart';
 import 'features/ai/simulated_ai_banner.dart';
 import 'features/auth/demo_banner.dart';
@@ -25,6 +26,8 @@ class RelentlessApp extends ConsumerWidget {
     ref.watch(remindersProvider);
     // Reports every problem the app meets, for as long as it runs (FR-ADM-15).
     ref.watch(problemReporterProvider);
+    // Wakes the server when the app comes back to the front (NFR-PERF-03).
+    ref.watch(apiWakerProvider);
     return MaterialApp.router(
       onGenerateTitle: (context) => AppLocalizations.of(context).appTitle,
       theme: AppTheme.dark(),
