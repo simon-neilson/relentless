@@ -533,6 +533,8 @@ public class EntryService {
                     meta.sourceApp(),
                     meta.sourceDevice(),
                     meta.conversationId(),
+                    null,
+                    null,
                     null);
         }
         return new Measurement.State(
@@ -549,11 +551,21 @@ public class EntryService {
                 meta.sourceApp(),
                 meta.sourceDevice(),
                 meta.conversationId(),
-                null);
+                null,
+                value.entered(),
+                value.enteredUnit());
     }
 
-    /** A measurement's value in the type's own unit. */
-    record Value(BigDecimal value, BigDecimal value2, String text) {}
+    /**
+     * A measurement's value in the type's own unit, and the figure as typed when it was typed in
+     * another, such as a weigh-in in lb (FR-MEAS-02). Older values have no typed figure.
+     */
+    record Value(BigDecimal value, BigDecimal value2, String text, BigDecimal entered, String enteredUnit) {
+
+        Value(BigDecimal value, BigDecimal value2, String text) {
+            this(value, value2, text, null, null);
+        }
+    }
 
     private Value value(MeasurementType type, MeasurementFields m, String where) {
         String unit = m.unit() == null || m.unit().isBlank() ? type.getUnit() : m.unit();
@@ -566,7 +578,12 @@ public class EntryService {
                 if (m.value() == null) {
                     throw Problems.badRequest(where + type.getLabel() + " needs a value.");
                 }
-                yield new Value(UnitConversion.convert(m.value(), unit, type.getUnit()), null, null);
+                yield new Value(
+                        UnitConversion.convert(m.value(), unit, type.getUnit()),
+                        null,
+                        null,
+                        ownUnit ? null : m.value(),
+                        ownUnit ? null : UnitConversion.normalise(unit));
             }
             case PAIR -> {
                 if (m.value() == null || m.value2() == null) {
@@ -699,7 +716,9 @@ public class EntryService {
                                 s.sourceApp(),
                                 s.sourceDevice(),
                                 s.conversationId(),
-                                null));
+                                null,
+                                s.enteredNum(),
+                                s.enteredUnit()));
         return stored(entry);
     }
 
@@ -757,7 +776,9 @@ public class EntryService {
                 fresh.sourceApp(),
                 fresh.sourceDevice(),
                 fresh.conversationId(),
-                null);
+                null,
+                fresh.enteredNum(),
+                fresh.enteredUnit());
     }
 
     /** The new moment: a new time, the old time moved to a new day, or cleared. */
@@ -929,7 +950,9 @@ public class EntryService {
                                 Numbers.plain(v.value2()),
                                 v.text(),
                                 s.note(),
-                                s.definitionVersion()));
+                                s.definitionVersion(),
+                                Numbers.plain(v.entered()),
+                                v.enteredUnit()));
             }
             default -> throw new IllegalStateException();
         };
@@ -942,7 +965,7 @@ public class EntryService {
     /** A measurement's value in the clear. */
     Value plainValue(UUID userId, Measurement.State s) {
         if (!s.valueEncrypted()) {
-            return new Value(s.valueNum(), s.valueNum2(), s.valueText());
+            return new Value(s.valueNum(), s.valueNum2(), s.valueText(), s.enteredNum(), s.enteredUnit());
         }
         return json.readValue(cipher.decrypt(userId, VALUE_FIELD, s.valueText()), Value.class);
     }
