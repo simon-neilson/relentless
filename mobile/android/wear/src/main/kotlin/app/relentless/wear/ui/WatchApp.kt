@@ -22,6 +22,8 @@ import androidx.compose.ui.unit.dp
 import androidx.wear.compose.material3.AlertDialog
 import androidx.wear.compose.material3.AlertDialogDefaults
 import androidx.wear.compose.material3.AppScaffold
+import androidx.wear.compose.material3.EdgeButton
+import androidx.wear.compose.material3.EdgeButtonSize
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.ScreenScaffold
 import androidx.wear.compose.material3.Text
@@ -53,6 +55,12 @@ interface WatchActions {
 
     /** A timed set's timer reached its time (FR-WATCH-03). */
     fun timerEnded() {}
+
+    /** Asks the phone to start a session (FR-WATCH-02). */
+    fun start(choice: StartChoice) {}
+
+    /** The finished session's summary was closed. */
+    fun closeFinished() {}
 }
 
 /** The set to ask "How hard was it?" about, over the rest after it (FR-WATCH-06). */
@@ -77,6 +85,7 @@ fun WatchApp(
     heart: HeartShown = HeartShown(),
     effort: EffortAsk? = null,
     stepButtons: Boolean = false,
+    chooseOpen: Boolean = false,
 ) {
     RelentlessTheme {
         AppScaffold {
@@ -90,6 +99,16 @@ fun WatchApp(
                         stringResource(R.string.finished_body, session?.exercises?.sumOf { e -> e.sets.count { it.done } } ?: 0),
                         heart.sessionAvg?.let { stringResource(R.string.finished_heart, it) },
                     ).joinToString("\n"),
+                    button = stringResource(R.string.close),
+                    onButton = actions::closeFinished,
+                )
+                view.starting -> Message(stringResource(R.string.starting), "")
+                session == null && state.start != null -> StartScreen(
+                    start = state.start,
+                    phoneNear = phoneNear,
+                    failed = state.startFailed,
+                    onStart = actions::start,
+                    chooseOpen = chooseOpen,
                 )
                 session == null -> Message(stringResource(R.string.waiting_title), stringResource(R.string.waiting_body))
                 else -> {
@@ -175,21 +194,30 @@ fun WatchApp(
 }
 
 @Composable
-private fun Message(title: String, body: String) {
+private fun Message(title: String, body: String, button: String? = null, onButton: () -> Unit = {}) {
     ScreenScaffold {
-        Column(
-            modifier = Modifier.fillMaxSize().padding(horizontal = 24.dp),
-            verticalArrangement = Arrangement.Center,
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Text(title, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
-            if (body.isNotEmpty()) {
-                Text(
-                    body,
-                    modifier = Modifier.padding(top = 8.dp),
-                    style = MaterialTheme.typography.bodySmall,
-                    textAlign = TextAlign.Center,
-                )
+        Box(Modifier.fillMaxSize()) {
+            Column(
+                modifier = Modifier.fillMaxSize().padding(horizontal = 24.dp),
+                verticalArrangement = Arrangement.Center,
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Text(title, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
+                if (body.isNotEmpty()) {
+                    Text(
+                        body,
+                        modifier = Modifier.padding(top = 8.dp),
+                        style = MaterialTheme.typography.bodySmall,
+                        textAlign = TextAlign.Center,
+                    )
+                }
+            }
+            if (button != null) {
+                EdgeButton(
+                    onClick = onButton,
+                    modifier = Modifier.align(Alignment.BottomCenter),
+                    buttonSize = EdgeButtonSize.Small,
+                ) { Text(button) }
             }
         }
     }

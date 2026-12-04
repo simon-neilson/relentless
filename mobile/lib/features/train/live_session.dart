@@ -289,11 +289,17 @@ class LiveSessionController extends Notifier<LiveSessionState> {
 
   /// Starts a session from a template (FR-TRN-07). With no connection it
   /// starts from the preview kept on the phone, and the start reaches the
-  /// server with everything after it (FR-TRN-15).
-  Future<String> start(String sessionTemplateId, {int? weekNo}) async {
+  /// server with everything after it (FR-TRN-15). A session started on the
+  /// watch brings its own id, [withId], so asking twice starts it once
+  /// (SPEC §8.9).
+  Future<String> start(
+    String sessionTemplateId, {
+    int? weekNo,
+    String? withId,
+  }) async {
     final store = ref.read(deviceStoreProvider);
     final preview = TrainingCache.preview(store, sessionTemplateId, weekNo);
-    final id = TrainingIds.next();
+    final id = withId ?? TrainingIds.next();
     final exerciseIds = preview == null
         ? null
         : [for (final _ in preview['exercises']! as List) TrainingIds.next()];
@@ -339,9 +345,14 @@ class LiveSessionController extends Notifier<LiveSessionState> {
 
   /// Starts a session with no plan (FR-TRN-28): named [name], with no
   /// exercises until some are added. It needs a connection, since there's
-  /// no preview on the phone to start from.
-  Future<String> startFree(String name, {String? sessionTypeId}) async {
-    final id = TrainingIds.next();
+  /// no preview on the phone to start from. [withId] is the watch's id for
+  /// it, when started there.
+  Future<String> startFree(
+    String name, {
+    String? sessionTypeId,
+    String? withId,
+  }) async {
+    final id = withId ?? TrainingIds.next();
     final view = await ref
         .read(apiProvider)
         .training

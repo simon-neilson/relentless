@@ -4,6 +4,7 @@ import app.relentless.wear.link.Ack
 import app.relentless.wear.link.Op
 import app.relentless.wear.link.Session
 import app.relentless.wear.link.SessionItem
+import app.relentless.wear.link.StartList
 import app.relentless.wear.link.WatchSettings
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -29,6 +30,10 @@ data class WatchState(
     val view: WatchView,
     val settings: WatchSettings = WatchSettings(),
     val waiting: Int = 0,
+    /** What can be started from the watch while nothing runs (FR-WATCH-02). */
+    val start: StartList? = null,
+    /** The phone couldn't start the session asked for: it's started on the phone instead. */
+    val startFailed: Boolean = false,
 )
 
 /**
@@ -46,6 +51,10 @@ class WatchController(
     private var pending: List<Op> = store.pending()
     private var rest: RestRun? = store.rest()
 
+    /** The session finished on the watch, shown until it's closed or another starts. */
+    private var finished: Session? = null
+    private var startFailed = false
+
     private val _state = MutableStateFlow(build())
     val state: StateFlow<WatchState> = _state.asStateFlow()
 
@@ -57,10 +66,18 @@ class WatchController(
     }
 
     /** The phone answered an operation: done, or turned down, so it isn't sent again. */
-    fun onAck(ack: Ack) = drop(setOf(ack.id))
+    fun onAck(ack: Ack) {
+        if (ack.problem != null && pending.any { it.id == ack.id && it is Op.Start }) startFailed = true
+        drop(setOf(ack.id))
+    }
 
     /** Does [op] on the watch, and sends it to the phone. */
     fun act(op: Op) {
+        if (op is Op.Finish) finished = _state.value.view.session
+        if (op is Op.Start) {
+            finished = null
+            startFailed = false
+        }
         pending = pending + op
         store.setPending(pending)
         val applied = SessionEngine.apply(_state.value.view, op)
@@ -68,7 +85,7 @@ class WatchController(
             rest = applied.rest
             store.setRest(rest)
         }
-        _state.value = _state.value.copy(view = applied, waiting = pending.size)
+        _state.value = _state.value.copy(view = applied, waiting = pending.size, startFailed = startFailed)
         sender.send(op)
     }
 
@@ -84,6 +101,12 @@ class WatchController(
 
     val session: Session? get() = _state.value.view.session
 
+    /** The finished session's summary was closed. */
+    fun closeFinished() {
+        finished = null
+        _state.value = build()
+    }
+
     private fun drop(ids: Set<String>) {
         if (ids.isNotEmpty()) {
             pending = pending.filterNot { it.id in ids }
@@ -97,6 +120,11 @@ class WatchController(
             // The rest kept on the watch runs on, unless it has ended.
             if (v.rest != null && v.rest.endsAt <= now()) v.copy(rest = null) else v
         }
-        return WatchState(view, item?.settings ?: WatchSettings(), pending.size)
+        val running = item?.session
+        if (running != null && running.id != finished?.id) finished = null
+        val shown = finished?.takeIf { view.session == null && !view.starting }
+            ?.let { view.copy(session = it, finished = true, at = null, rest = null) }
+            ?: view
+        return WatchState(shown, item?.settings ?: WatchSettings(), pending.size, item?.start, startFailed)
     }
 }

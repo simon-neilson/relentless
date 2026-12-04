@@ -44,6 +44,32 @@ data class SessionItem(
     val settings: WatchSettings = WatchSettings(),
     /** The ids of the operations the phone has applied lately, so the watch drops them. */
     val applied: List<String> = emptyList(),
+    /** What can be started from the watch, while nothing runs (FR-WATCH-02). */
+    val start: StartList? = null,
+)
+
+/** What the watch offers to start (FR-WATCH-02, FR-WATCH-10). */
+@Serializable
+data class StartList(
+    /** The next session in the block, if there's a block with one to do. */
+    val next: StartItem? = null,
+    /** Any session of the block (FR-TRN-07). */
+    val sessions: List<StartItem> = emptyList(),
+    /** The person's session types (FR-TRN-46). */
+    val types: List<StartItem> = emptyList(),
+    /** What a quick workout is called (FR-TRN-28). */
+    val quickName: String = "",
+)
+
+/** A session or session type to start, by its id on the phone. */
+@Serializable
+data class StartItem(
+    val ref: String,
+    val name: String = "",
+    val weekNo: Int? = null,
+    val exercises: Int? = null,
+    val sets: Int? = null,
+    val volumeToBeat: Double? = null,
 )
 
 /** A running session. */
@@ -165,6 +191,8 @@ sealed interface Op {
         val from: String,
         /** The session or session type, when [from] names one. */
         val ref: String? = null,
+        /** The block's week, for a session of the block. */
+        val weekNo: Int? = null,
         override val v: Int = Protocol.VERSION,
     ) : Op
 

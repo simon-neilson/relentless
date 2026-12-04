@@ -1,5 +1,6 @@
 package app.relentless.wear.health
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.os.SystemClock
 import android.util.Log
@@ -27,6 +28,7 @@ import kotlinx.coroutines.flow.asStateFlow
 /** What the watch measured over a session (FR-WATCH-08); each null when it measured none. */
 data class Worn(val kcal: Int?, val heart: Heart?)
 
+// ExerciseTrackedStatus's constants are public, but lint reads their companion as restricted.
 /**
  * Records a session that burns energy as a workout on the watch, through Health Services, for its
  * heart rate every second and its burn (FR-WATCH-08). One at a time, for the whole app: a
@@ -35,6 +37,7 @@ data class Worn(val kcal: Int?, val heart: Heart?)
  * The burn is the watch's total for the session. The phone sends it to the server as one more
  * device's measure, compared with the others and never added to them (FR-TRN-14).
  */
+@SuppressLint("RestrictedApi")
 object Recorder {
     private const val TAG = "Recorder"
 

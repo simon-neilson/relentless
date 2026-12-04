@@ -8,8 +8,11 @@ import app.relentless.wear.link.Place
 import app.relentless.wear.link.Session
 import app.relentless.wear.link.SessionItem
 import app.relentless.wear.link.SetRow
+import app.relentless.wear.link.StartItem
+import app.relentless.wear.link.StartList
 import app.relentless.wear.link.Suggestion
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -169,5 +172,45 @@ class WatchControllerTest {
         val c = controller()
         c.act(log("op-1", entry = "entry-b", amount = 100.0))
         assertEquals(45.359237, c.state.value.view.session!!.exercises[1].sets[0].loadCounted!!, 1e-9)
+    }
+
+    private val startList = StartList(next = StartItem(ref = "tpl-1", name = "Upper", weekNo = 2, exercises = 2, sets = 5))
+
+    @Test
+    fun aSessionStartedOnTheWatchShowsAsStartingUntilThePhonesArrives() {
+        val c = WatchController(MemoryStore(), { sent += it }, now = { t0 }).also { it.onSession(SessionItem(start = startList)) }
+        assertEquals(startList, c.state.value.start)
+        c.act(Op.Start(id = "op-1", workoutId = "w-1", from = "next", ref = "tpl-1", weekNo = 2))
+        assertTrue(c.state.value.view.starting)
+        assertNull(c.state.value.view.session)
+        c.onSession(SessionItem(session = session, applied = listOf("op-1")))
+        assertFalse(c.state.value.view.starting)
+        assertEquals("w-1", c.state.value.view.session!!.id)
+        assertEquals(0, c.state.value.waiting)
+    }
+
+    @Test
+    fun aStartThePhoneTurnsDownSaysSo() {
+        val c = WatchController(MemoryStore(), { sent += it }, now = { t0 }).also { it.onSession(SessionItem(start = startList)) }
+        c.act(Op.Start(id = "op-1", workoutId = "w-1", from = "quick"))
+        c.onAck(Ack(id = "op-1", ok = false, problem = "running"))
+        assertTrue(c.state.value.startFailed)
+        assertFalse(c.state.value.view.starting)
+        // Asking again clears it.
+        c.act(Op.Start(id = "op-2", workoutId = "w-2", from = "quick"))
+        assertFalse(c.state.value.startFailed)
+    }
+
+    @Test
+    fun aFinishedSessionStaysShownUntilItsClosed() {
+        val c = controller()
+        c.act(Op.Finish(id = "op-1", workoutId = "w-1", at = java.time.Instant.ofEpochMilli(t0).toString()))
+        // The phone has it, and nothing runs now.
+        c.onSession(SessionItem(applied = listOf("op-1"), start = startList))
+        assertTrue(c.state.value.view.finished)
+        assertEquals("w-1", c.state.value.view.session!!.id)
+        c.closeFinished()
+        assertNull(c.state.value.view.session)
+        assertEquals(startList, c.state.value.start)
     }
 }
