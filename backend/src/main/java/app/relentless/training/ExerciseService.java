@@ -9,6 +9,7 @@ import app.relentless.consent.ConsentService;
 import app.relentless.sessions.SessionRegistry;
 import app.relentless.sessions.SessionRegistryService;
 import app.relentless.settings.SettingsService;
+import app.relentless.user.WeightUnit;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
@@ -66,6 +67,7 @@ public class ExerciseService {
     private final ExerciseMergeRepository merges;
     private final ExerciseMergeItemRepository mergeItems;
     private final ExerciseDuplicateDismissalRepository dismissals;
+    private final GymUnits gymUnits;
 
     ExerciseService(
             ExerciseRepository exercises,
@@ -83,7 +85,9 @@ public class ExerciseService {
             ApplicationEventPublisher events,
             ExerciseMergeRepository merges,
             ExerciseMergeItemRepository mergeItems,
-            ExerciseDuplicateDismissalRepository dismissals) {
+            ExerciseDuplicateDismissalRepository dismissals,
+            GymUnits gymUnits) {
+        this.gymUnits = gymUnits;
         this.exercises = exercises;
         this.muscles = muscles;
         this.groups = groups;
@@ -216,8 +220,14 @@ public class ExerciseService {
         exercise.setName(cleanName(request.name()));
         exercise.setAliases(cleanAliases(request.aliases(), exercise.getName()));
         exercise.setEquipment(request.equipment());
-        exercise.setWeightRule(request.weightRule(), requireBase(request.weightRule(), request.baseLoad()));
-        exercise.setWeightStep(request.weightStep());
+        ExerciseApi.WeightUnitChoice choice = request.weightUnit();
+        if (choice != null) {
+            exercise.setWeightUnit(choice.own());
+        }
+        // The base and step are in the unit the exercise ends up with (FR-TRN-49).
+        WeightUnit unit = gymUnits.of(userId, exercise);
+        exercise.setWeightRule(request.weightRule(), requireBase(request.weightRule(), request.baseLoad()), unit);
+        exercise.setWeightStep(request.weightStep(), unit);
         exercise.setDefaultRestSeconds(
                 request.defaultRestSeconds() == null ? defaultRest(userId) : request.defaultRestSeconds());
         exercise.setNotes(request.notes() == null ? "" : request.notes().strip());
@@ -259,14 +269,20 @@ public class ExerciseService {
             exercise.setEquipment(request.equipment());
         }
         WeightRule oldRule = exercise.getWeightRule();
-        BigDecimal oldBase = exercise.getBaseLoad();
+        BigDecimal oldBaseKg = exercise.getBaseLoadUnit().toKg(exercise.getBaseLoad());
+        ExerciseApi.WeightUnitChoice choice = request.weightUnit();
+        if (choice != null) {
+            exercise.setWeightUnit(choice.own());
+        }
+        // The base and step are in the unit the exercise ends up with (FR-TRN-49).
+        WeightUnit unit = gymUnits.of(userId, exercise);
         if (request.weightRule() != null || request.baseLoad() != null) {
             WeightRule rule = request.weightRule() == null ? exercise.getWeightRule() : request.weightRule();
-            BigDecimal base = request.baseLoad() == null ? exercise.getBaseLoad() : request.baseLoad();
-            exercise.setWeightRule(rule, requireBase(rule, base));
+            BigDecimal base = request.baseLoad() == null ? exercise.baseLoadIn(unit) : request.baseLoad();
+            exercise.setWeightRule(rule, requireBase(rule, base), unit);
         }
         if (request.weightStep() != null) {
-            exercise.setWeightStep(request.weightStep());
+            exercise.setWeightStep(request.weightStep(), unit);
         }
         if (request.defaultRestSeconds() != null) {
             exercise.setDefaultRestSeconds(request.defaultRestSeconds());
@@ -285,7 +301,8 @@ public class ExerciseService {
         if (request.reviewed() != null) {
             exercise.setReviewed(request.reviewed());
         }
-        boolean ruleChanged = exercise.getWeightRule() != oldRule || !sameLoad(exercise.getBaseLoad(), oldBase);
+        boolean ruleChanged = exercise.getWeightRule() != oldRule
+                || !sameLoad(exercise.getBaseLoadUnit().toKg(exercise.getBaseLoad()), oldBaseKg);
         exercises.saveAndFlush(exercise);
         if (ruleChanged && Boolean.TRUE.equals(request.recalculatePastSets())) {
             history.recount(userId, exercise);
@@ -688,14 +705,15 @@ public class ExerciseService {
                 .sorted(Comparator.comparing(ExerciseApi.ExerciseMuscleItem::role)
                         .thenComparing(item -> lookup.order(item.muscleId())))
                 .toList();
+        WeightUnit unit = gymUnits.of(e.getUserId(), e);
         return new ExerciseApi.ExerciseItem(
                 e.getId(),
                 e.getName(),
                 e.getAliases(),
                 e.getEquipment(),
                 e.getWeightRule(),
-                e.getBaseLoad(),
-                e.getWeightStep(),
+                e.baseLoadIn(unit),
+                e.stepIn(unit),
                 e.getDefaultRestSeconds(),
                 e.getNotes(),
                 e.isReviewed(),
@@ -705,7 +723,9 @@ public class ExerciseService {
                 e.getCatalogKey(),
                 e.getRecords(),
                 e.getUnit(),
-                e.getSessionTypeId());
+                e.getSessionTypeId(),
+                unit,
+                e.getWeightUnit());
     }
 
     private static String cleanUnit(String unit) {

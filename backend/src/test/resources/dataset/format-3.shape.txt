@@ -1,0 +1,97 @@
+ProfileDataSet.kind: String
+ProfileDataSet.formatVersion: int
+ProfileDataSet.exportedAt: Instant
+ProfileDataSet.profile: ProfileDataSet.DataSetProfile
+ProfileDataSet.sections: List<ProfileDataSet.DataSetSection>
+ProfileDataSet.DataSetProfile.preferredName: String
+ProfileDataSet.DataSetProfile.timezone: String
+ProfileDataSet.DataSetProfile.units: Units
+ProfileDataSet.DataSetProfile.weekStart: DayOfWeek
+ProfileDataSet.DataSetProfile.dob: LocalDate
+ProfileDataSet.DataSetProfile.sex: Sex
+ProfileDataSet.DataSetProfile.heightCm: BigDecimal
+ProfileDataSet.DataSetProfile.gymWeightUnit: WeightUnit
+ProfileDataSet.DataSetProfile.bodyWeightUnit: WeightUnit
+ProfileDataSet.DataSetSection.type: String
+ProfileDataSet.DataSetSection.title: String
+ProfileDataSet.DataSetSection.bodyMd: String
+ProfileDataSet.DataSetSection.status: SectionStatus
+ProfileDataSet.DataSetSection.validFrom: LocalDate
+ProfileDataSet.DataSetSection.validTo: LocalDate
+ProfileDataSet.DataSetSection.taskScope: List<String>
+ProfileDataSet.DataSetSection.ownItems: List<ProfileDataSet.DataSetChecklistItem>
+ProfileDataSet.DataSetSection.coverage: List<ProfileDataSet.DataSetCoverage>
+ProfileDataSet.DataSetSection.targets: List<ProfileDataSet.DataSetTarget>
+ProfileDataSet.DataSetSection.interviews: List<ProfileDataSet.DataSetInterview>
+Units = METRIC, IMPERIAL
+DayOfWeek = MONDAY, TUESDAY, WEDNESDAY, THURSDAY, FRIDAY, SATURDAY, SUNDAY
+Sex = FEMALE, MALE
+WeightUnit = KG, LB
+SectionStatus = DRAFT, ACTIVE, ARCHIVED
+ProfileDataSet.DataSetChecklistItem.key: String
+ProfileDataSet.DataSetChecklistItem.label: String
+ProfileDataSet.DataSetChecklistItem.hint: String
+ProfileDataSet.DataSetChecklistItem.importance: Importance
+ProfileDataSet.DataSetChecklistItem.reviewIntervalDays: Integer
+ProfileDataSet.DataSetCoverage.itemKey: String
+ProfileDataSet.DataSetCoverage.status: CoverageStatus
+ProfileDataSet.DataSetCoverage.note: String
+ProfileDataSet.DataSetTarget.name: String
+ProfileDataSet.DataSetTarget.metric: String
+ProfileDataSet.DataSetTarget.comparator: TargetComparator
+ProfileDataSet.DataSetTarget.value: BigDecimal
+ProfileDataSet.DataSetTarget.valueHigh: BigDecimal
+ProfileDataSet.DataSetTarget.unit: String
+ProfileDataSet.DataSetTarget.cadence: TargetCadence
+ProfileDataSet.DataSetTarget.validFrom: LocalDate
+ProfileDataSet.DataSetTarget.validTo: LocalDate
+ProfileDataSet.DataSetTarget.rationale: String
+ProfileDataSet.DataSetTarget.origin: TargetOrigin
+ProfileDataSet.DataSetInterview.id: UUID
+ProfileDataSet.DataSetInterview.status: InterviewStatus
+ProfileDataSet.DataSetInterview.focusItemKey: String
+ProfileDataSet.DataSetInterview.state: InterviewState
+ProfileDataSet.DataSetInterview.startedAt: Instant
+Importance = CORE, USEFUL
+CoverageStatus = NOT_COVERED, COVERED, PARTIAL, SKIPPED, NOT_RELEVANT
+TargetComparator = AT_LEAST, AT_MOST, EQUAL, BETWEEN
+TargetCadence = DAILY, WEEKLY, MONTHLY, BY_DATE, ONGOING
+TargetOrigin = COACH, USER
+InterviewStatus = ACTIVE, PAUSED, REVIEW, FINISHED, ABANDONED
+InterviewState.turns: List<InterviewState.Turn>
+InterviewState.pending: InterviewState.Question
+InterviewState.message: String
+InterviewState.closedItems: List<String>
+InterviewState.readyToDraft: boolean
+InterviewState.draft: InterviewState.Draft
+InterviewState.Turn.question: InterviewState.Question
+InterviewState.Turn.kind: InterviewState.AnswerKind
+InterviewState.Turn.answer: String
+InterviewState.Question.id: String
+InterviewState.Question.itemKey: String
+InterviewState.Question.type: String
+InterviewState.Question.prompt: String
+InterviewState.Question.why: String
+InterviewState.Question.options: List<InterviewState.Option>
+InterviewState.Question.unit: String
+InterviewState.Question.min: Double
+InterviewState.Question.max: Double
+InterviewState.Question.fields: List<String>
+InterviewState.Question.followUp: boolean
+InterviewState.Draft.bodyMd: String
+InterviewState.Draft.covered: String
+InterviewState.Draft.missing: String
+InterviewState.Draft.targets: List<TargetProposal>
+InterviewState.AnswerKind = ANSWERED, SKIPPED, NOT_RELEVANT, ENOUGH
+InterviewState.Option.value: String
+InterviewState.Option.label: String
+TargetProposal.name: String
+TargetProposal.metric: String
+TargetProposal.comparator: TargetComparator
+TargetProposal.value: BigDecimal
+TargetProposal.valueHigh: BigDecimal
+TargetProposal.unit: String
+TargetProposal.cadence: TargetCadence
+TargetProposal.validFrom: LocalDate
+TargetProposal.validTo: LocalDate
+TargetProposal.rationale: String

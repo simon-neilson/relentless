@@ -53,6 +53,16 @@ public class AppUser extends AbstractEntity {
     @Column(nullable = false)
     private Units units;
 
+    /** Gym weights' default unit (FR-TRN-49): an exercise without its own uses it. */
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private WeightUnit gymWeightUnit = WeightUnit.KG;
+
+    /** Body weight's unit (FR-MEAS-02). */
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private WeightUnit bodyWeightUnit = WeightUnit.KG;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private DayOfWeek weekStart;
@@ -93,6 +103,8 @@ public class AppUser extends AbstractEntity {
         this.status = UserStatus.ACTIVE;
         this.timezone = timezone;
         this.units = units;
+        this.gymWeightUnit = WeightUnit.of(units);
+        this.bodyWeightUnit = WeightUnit.of(units);
         this.weekStart = weekStart;
     }
 
@@ -196,6 +208,22 @@ public class AppUser extends AbstractEntity {
 
     public void setUnits(Units units) {
         this.units = units;
+    }
+
+    public WeightUnit getGymWeightUnit() {
+        return gymWeightUnit;
+    }
+
+    public void setGymWeightUnit(WeightUnit gymWeightUnit) {
+        this.gymWeightUnit = gymWeightUnit;
+    }
+
+    public WeightUnit getBodyWeightUnit() {
+        return bodyWeightUnit;
+    }
+
+    public void setBodyWeightUnit(WeightUnit bodyWeightUnit) {
+        this.bodyWeightUnit = bodyWeightUnit;
     }
 
     public DayOfWeek getWeekStart() {

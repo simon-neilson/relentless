@@ -15,6 +15,8 @@ public record UpdateProfileRequest(
         @Size(min = 1, max = 50) String preferredName,
         @TimeZoneId String timezone,
         Units units,
+        WeightUnit gymWeightUnit,
+        WeightUnit bodyWeightUnit,
         DayOfWeek weekStart,
         @Past LocalDate dob,
         Sex sex,
