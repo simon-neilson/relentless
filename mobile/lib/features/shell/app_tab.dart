@@ -15,7 +15,11 @@ enum AppTab {
 
   /// In the Goals layout only (D51). Last, so the other branches keep their
   /// places.
-  goals(AppRoutes.goals, LucideIcons.target, milestone: 'M14');
+  goals(AppRoutes.goals, LucideIcons.target, milestone: 'M14'),
+
+  /// For a manager only (FR-SHR-06). Last, so the other branches keep their
+  /// places.
+  people(AppRoutes.people, LucideIcons.users, milestone: 'M21');
 
   const AppTab(this.path, this.icon, {required this.milestone});
 
@@ -32,6 +36,7 @@ enum AppTab {
     trends => l10n.tabTrends,
     coach => l10n.tabCoach,
     goals => l10n.tabGoals,
+    people => l10n.peopleTitle,
   };
 
   /// What the tab will hold, until it's built.
@@ -42,5 +47,6 @@ enum AppTab {
     trends => l10n.trendsPlaceholder,
     coach => l10n.coachPlaceholder,
     goals => l10n.goalsPlaceholder,
+    people => l10n.peopleTitle,
   };
 }

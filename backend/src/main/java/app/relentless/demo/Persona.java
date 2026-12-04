@@ -22,6 +22,8 @@ import tools.jackson.databind.JsonNode;
  * @param historyDays how far back their history goes
  * @param sections their coach context and goals, in the profile data set's section shape. A date
  *     written {@code "+70d"} or {@code "-14d"} is that many days from the day it's built.
+ * @param manager set for a demo manager (FR-SHR-13): the role, and the other personas sharing with
+ *     them; null for everyone else
  */
 record Persona(
         String key,
@@ -38,7 +40,8 @@ record Persona(
         List<Activity> activities,
         Training training,
         List<String> milestones,
-        List<Habit> habits) {
+        List<Habit> habits,
+        Manager manager) {
 
     List<Reading> readingsOrEmpty() {
         return readings == null ? List.of() : readings;
@@ -172,4 +175,27 @@ record Persona(
 
     /** A habit goal, by name, and how often it's ticked. */
     record Habit(String goal, double chance) {}
+
+    /**
+     * A demo manager (FR-SHR-13): what people see of them, and the other demo personas who share
+     * with them. Only demo accounts can be linked this way.
+     *
+     * @param title such as a personal trainer, as people see it
+     * @param people who shares with them, and what
+     */
+    record Manager(String title, List<Sharer> people) {
+
+        List<Sharer> peopleOrEmpty() {
+            return people == null ? List.of() : people;
+        }
+    }
+
+    /**
+     * A persona sharing with a demo manager.
+     *
+     * @param persona the sharer's persona key
+     * @param categories the session category keys they share; one they don't have is left out
+     * @param body whether they share body measurements
+     */
+    record Sharer(String persona, List<String> categories, boolean body) {}
 }

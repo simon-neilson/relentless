@@ -3,9 +3,12 @@ package app.relentless.demo;
 import app.relentless.common.db.RowLevelSecurity;
 import app.relentless.common.demo.DemoProperties;
 import app.relentless.common.web.Problems;
+import app.relentless.consent.ConsentKind;
+import app.relentless.consent.ConsentProperties;
 import app.relentless.privacy.AuditAction;
 import app.relentless.privacy.AuditActor;
 import app.relentless.privacy.AuditService;
+import app.relentless.sessions.SessionRegistryService;
 import jakarta.persistence.EntityManager;
 import java.sql.Date;
 import java.sql.ResultSet;
@@ -56,6 +59,8 @@ public class DemoService {
     private final EntityManager entityManager;
     private final RowLevelSecurity rowLevelSecurity;
     private final AuditService audit;
+    private final ConsentProperties consents;
+    private final SessionRegistryService registries;
     private final Clock clock;
 
     DemoService(
@@ -66,7 +71,11 @@ public class DemoService {
             EntityManager entityManager,
             RowLevelSecurity rowLevelSecurity,
             AuditService audit,
+            ConsentProperties consents,
+            SessionRegistryService registries,
             Clock clock) {
+        this.consents = consents;
+        this.registries = registries;
         this.rowLevelSecurity = rowLevelSecurity;
         this.audit = audit;
         this.jdbc = jdbc;
@@ -148,13 +157,17 @@ public class DemoService {
         requireEnabled();
         DemoProfile profile = lock(profileId);
         String zone = profile.timezone() != null ? profile.timezone() : timezone;
+        UUID live;
         if (profile.live() == null) {
             Account baseline = baseline(profile, zone);
-            Account live = current(baseline, profile.feed(), zone, false);
-            saveAccounts(profileId, live, baseline, zone);
-            return live.userId();
+            Account now = current(baseline, profile.feed(), zone, false);
+            saveAccounts(profileId, now, baseline, zone);
+            live = now.userId();
+        } else {
+            live = keepCurrent(profile).userId();
         }
-        return keepCurrent(profile).userId();
+        linkManagers(profile, live, zone);
+        return live;
     }
 
     /**
@@ -174,8 +187,84 @@ public class DemoService {
                         liveUserId)
                 .stream()
                 .findFirst()
-                .map(profile -> keepCurrent(profile).userId())
+                .map(profile -> {
+                    UUID live = keepCurrent(profile).userId();
+                    linkManagers(profile, live, profile.timezone() == null ? "UTC" : profile.timezone());
+                    return live;
+                })
                 .orElse(liveUserId);
+    }
+
+    /**
+     * Keeps a demo manager's People in step with the demo accounts sharing with them (FR-SHR-13),
+     * after {@code profile}'s live account was opened or moved forward. A demo manager opened gets
+     * the role and a share from each of its people, whose profiles are built if they never were.
+     * One of those people moved forward to a new account shares again with the manager's live
+     * account, if it has one: a share ends with the account it came from.
+     */
+    private void linkManagers(DemoProfile profile, UUID live, String zone) {
+        Optional<Persona> persona = personas.get(profile.persona());
+        if (persona.isPresent() && persona.get().manager() != null) {
+            Persona.Manager manager = persona.get().manager();
+            jdbc.queryForObject(
+                    "select app.demo_link_manager(?, ?, ?, ?)::text",
+                    String.class,
+                    live,
+                    persona.get().profile().preferredName(),
+                    manager.title(),
+                    consents.currentVersion(ConsentKind.MANAGER_TERMS));
+            for (Persona.Sharer sharer : manager.peopleOrEmpty()) {
+                builtIn(sharer.persona()).ifPresent(p -> share(liveAccount(p.id(), zone), live, sharer));
+            }
+            rowLevelSecurity.bindUser(live);
+            return;
+        }
+        if (profile.persona() == null) {
+            return;
+        }
+        for (Persona p : personas.all()) {
+            if (p.manager() == null) {
+                continue;
+            }
+            for (Persona.Sharer sharer : p.manager().peopleOrEmpty()) {
+                if (sharer.persona().equals(profile.persona())) {
+                    builtIn(p.key()).map(DemoProfile::live).ifPresent(manager -> share(live, manager.userId(), sharer));
+                    rowLevelSecurity.bindUser(live);
+                }
+            }
+        }
+    }
+
+    /**
+     * Shares {@code person}'s areas with {@code manager}, after copying the person's starter
+     * categories as opening the app would, so each has an id to share. Leaves the transaction bound
+     * to the person.
+     */
+    private void share(UUID person, UUID manager, Persona.Sharer sharer) {
+        rowLevelSecurity.bindUser(person);
+        registries.seed(person);
+        entityManager.flush();
+        jdbc.queryForObject(
+                "select app.demo_share(?, ?, ?, ?, ?)",
+                UUID.class,
+                person,
+                manager,
+                sharer.categories() == null
+                        ? new String[0]
+                        : sharer.categories().toArray(String[]::new),
+                sharer.body(),
+                consents.currentVersion(ConsentKind.SHARE));
+    }
+
+    /** The built-in profile made from a persona, unless an admin deleted it. */
+    private Optional<DemoProfile> builtIn(String persona) {
+        return jdbc
+                .query(
+                        "select * from app.demo_profile where persona = ? and deleted_at is null",
+                        DemoService::row,
+                        persona)
+                .stream()
+                .findFirst();
     }
 
     /**

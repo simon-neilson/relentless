@@ -20,6 +20,15 @@ abstract final class AppRoutes {
   static const train = '/train';
   static const trends = '/trends';
   static const goals = '/goals';
+
+  /// People, a manager's section (FR-SHR-06): the list, a person's page, and
+  /// a session or exercise of theirs.
+  static const people = '/people';
+  static String person(String shareId) => '$people/$shareId';
+  static String personSession(String shareId, String sessionId) =>
+      '$people/$shareId/sessions/$sessionId';
+  static String personExercise(String shareId, String exerciseId) =>
+      '$people/$shareId/exercises/$exerciseId';
   static const coach = '/coach';
 
   /// The Coach tab's screens (SPEC §4.9): a question, a review, an answer,
@@ -166,6 +175,14 @@ abstract final class AppRoutes {
 
   static const profile = '/profile';
   static const dataPrivacy = '/profile/data-privacy';
+
+  /// Data & privacy → Sharing (FR-SHR-04), and Add a code, with a code to
+  /// look up straight away (FR-SHR-02).
+  static const sharing = '$dataPrivacy/sharing';
+  static String sharingAdd([String? code]) => Uri(
+    path: '$sharing/add',
+    queryParameters: code == null ? null : {'code': code},
+  ).toString();
 
   /// What the AI costs, by task, and the monthly budget (FR-AI-05, FR-SET-04).
   static const usage = '/profile/usage';

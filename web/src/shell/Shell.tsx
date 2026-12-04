@@ -9,6 +9,7 @@ import {
   MessageSquareWarning,
   Plus,
   ShieldCheck,
+  Users,
   X,
 } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
@@ -19,6 +20,7 @@ import { Wordmark } from '../ui/Wordmark';
 import { AREAS } from './areas';
 import { usePanel } from './panel';
 import { useAccess } from '../features/admin/data';
+import { useManager } from '../features/sharing/data';
 import { categoryPath, splitMenu, useSessionMenu } from '../features/train/sessionMenu';
 import { sessionIcon } from '../ui/sessionIcons';
 import { SidePanel } from './SidePanel';
@@ -60,6 +62,7 @@ export function Shell() {
   const me = useMe();
   const panel = usePanel();
   const access = useAccess();
+  const manager = useManager();
   useShortcuts();
   const name = me.data?.preferredName ?? me.data?.email ?? '';
 
@@ -230,6 +233,19 @@ export function Shell() {
                   </NavLink>
                 </li>
               ))}
+            </ul>
+          </>
+        )}
+        {manager.data && (
+          <>
+            <p className={`label ${styles.section}`}>People</p>
+            <ul className={styles.list}>
+              <li>
+                <NavLink to="/people" className={styles.item}>
+                  <Users aria-hidden />
+                  <span className={styles.text}>People</span>
+                </NavLink>
+              </li>
             </ul>
           </>
         )}

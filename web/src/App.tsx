@@ -7,6 +7,7 @@ import { Shell } from './shell/Shell';
 import { NotFound } from './shell/NotFound';
 import { ScreenError } from './shell/ScreenError';
 import { PanelProvider } from './shell/panel';
+import { ShareLink } from './features/sharing/ShareLink';
 
 const TodayPage = lazy(() => import('./features/today/TodayPage'));
 const TrendsPage = lazy(() => import('./features/trends/TrendsPage'));
@@ -29,6 +30,8 @@ const RecapPage = lazy(() => import('./features/recap/RecapPage'));
 const GoalsPage = lazy(() => import('./features/goals/GoalsPage'));
 const GoalPage = lazy(() => import('./features/goals/GoalPage'));
 const MoneyPage = lazy(() => import('./features/money/MoneyPage'));
+const PeoplePage = lazy(() => import('./features/sharing/PeoplePage'));
+const PersonPage = lazy(() => import('./features/sharing/PersonPage'));
 
 // Memory only: nothing is persisted to the browser (FR-WEB-11).
 const queryClient = new QueryClient({
@@ -89,6 +92,12 @@ const router = createBrowserRouter([
               { path: 'you/settings', element: <SettingsPage /> },
               { path: 'you/usage', element: <UsagePage /> },
               { path: 'admin', element: <AdminPage /> },
+              // Sharing with a manager (SPEC §4.26): a manager's People, and a code's link.
+              { path: 'people', element: <PeoplePage /> },
+              { path: 'people/:shareId', element: <PersonPage /> },
+              { path: 'people/:shareId/:tab', element: <PersonPage /> },
+              { path: 'people/:shareId/:tab/:itemId', element: <PersonPage /> },
+              { path: 'share/:code', element: <ShareLink /> },
               // The demo link (FR-ACC-12): signed out it shows the demo chooser, signed in it's Today.
               { path: 'demo', element: <Navigate to="/" replace /> },
               { path: '*', element: <NotFound /> },

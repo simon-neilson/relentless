@@ -26,6 +26,7 @@ import { useIsDemo } from '../../auth/demo';
 import { CalendarFeedsCard } from './CalendarFeedsCard';
 import { OwnAiCard } from './OwnAiCard';
 import { YourKeyCard } from './YourKeyCard';
+import { SharingCard } from '../sharing/SharingCard';
 import styles from './Settings.module.css';
 
 /** The settings that matter day to day, in the order they're asked about, with plain names. */
@@ -96,6 +97,7 @@ export default function SettingsPage() {
         {!demo && <OwnAiCard />}
         {!demo && <YourKeyCard />}
         {!demo && <Devices />}
+        {!demo && <SharingCard />}
         <YourData />
         <EverySetting />
       </div>
