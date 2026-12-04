@@ -2999,6 +2999,7 @@ The budget setup has no always-on scheduler.
 | A manager's views of a person (`share_view`) | 24 months; the person sees the last 90 days (FR-SHR-04) |
 | A Private person's shared copy | Until it's refreshed, or sharing stops (FR-SHR-08) |
 | Backups | The last 7 nightly backups and 4 weekly ones (Sunday's), none kept past 30 days |
+| Cold storage | Not a period of its own: old large values (coach transcripts, chat messages and body photos after 90 days; history revisions and sleep stages after a year) move there still encrypted, are kept by the rules above, and are deleted with the account. A pack nothing points to any more goes 35 days later, after any backup that could need it (D68) |
 | Deleted account | Keys erased first, so the live data is unreadable at once (FR-KEY-08); live data removed immediately; gone from backups within 30 days, and in Private a backup is unreadable to Relentless from the start |
 
 ### 9.6 Rights
@@ -3046,7 +3047,7 @@ A documented plan in `docs/security/`:
 | API | Cloud Run, `australia-southeast1` (Sydney) | Scales to zero; 1 vCPU / 1 GiB; startup CPU boost; maximum 2 instances |
 | Web client | The API's Cloud Run service, at `/` (D36) | No new service and no extra cost. The page is a few MB, cached by the browser. A custom domain is Later, and a decision of its own. |
 | Database | Neon Postgres, AWS Sydney | Free tier; scales to zero; a branch for development |
-| Files | Cloud Storage, Sydney | Exports and backups only; lifecycle rules |
+| Files | Cloud Storage, Sydney | Exports and backups, with lifecycle rules; and cold storage of old sealed values (D68), with Autoclass. Cents a month |
 | Secrets and keys | Secret Manager, Cloud KMS | Anthropic key, database URL, JWT signing key, field-encryption key |
 | Container images | Artifact Registry | Cleanup policy keeps the last 5 images |
 | CI/CD | GitHub Actions | Workload Identity Federation to GCP; free minutes are enough |

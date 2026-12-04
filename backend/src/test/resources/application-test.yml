@@ -43,6 +43,10 @@ relentless:
       seal-values: true
       # Each test context would otherwise go through every account so far as it starts.
       sweep-on-start: false
+  # Cold storage in memory; tests run the move themselves (D68).
+  cold:
+    memory: true
+    sweep-on-start: false
   training:
     # Between batches that estimate nothing, so a paused coach stops the server's run quickly.
     burns-pause: PT0.1S

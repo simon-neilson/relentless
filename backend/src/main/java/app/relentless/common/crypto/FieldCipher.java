@@ -10,6 +10,7 @@ import java.util.UUID;
 import javax.crypto.Cipher;
 import javax.crypto.SecretKey;
 import javax.crypto.spec.GCMParameterSpec;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Service;
 
 /**
@@ -49,12 +50,14 @@ public class FieldCipher {
     private final DataKeys dataKeys;
     private final DemoKeyring demoKeyring;
     private final DemoUsers demoUsers;
+    private final ObjectProvider<ColdReader> cold;
     private final SecureRandom random = new SecureRandom();
 
-    FieldCipher(DataKeys dataKeys, DemoKeyring demoKeyring, DemoUsers demoUsers) {
+    FieldCipher(DataKeys dataKeys, DemoKeyring demoKeyring, DemoUsers demoUsers, ObjectProvider<ColdReader> cold) {
         this.dataKeys = dataKeys;
         this.demoKeyring = demoKeyring;
         this.demoUsers = demoUsers;
+        this.cold = cold;
     }
 
     /**
@@ -159,6 +162,10 @@ public class FieldCipher {
      * @throws FieldDecryptionException if the value isn't one this user encrypted for this field
      */
     public byte[] decryptBytes(UUID userId, String field, byte[] stored) {
+        if (ColdReader.isPointer(stored)) {
+            // Moved, still sealed, to cold storage (D68).
+            stored = cold.getObject().fetch(userId, stored);
+        }
         if (stored.length < 1 + NONCE_BYTES || (stored[0] != BINARY_VERSION && stored[0] != BINARY_COMPRESSED)) {
             throw new FieldDecryptionException("The stored " + field + " isn't in a known encrypted format", null);
         }

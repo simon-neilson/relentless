@@ -267,6 +267,15 @@ relentless:
       android-package: app.relentless
       android-signing-keys: 95:E2:2B:79:1F:F0:D6:8A:E8:78:12:12:A4:16:7C:6A:78:55:99:9E:0A:82:5A:5A:F5:B4:EE:D9:67:E3:9B:92
 
+  # The cold tier (SPEC §9.5, D68): large sealed values past their age move, still encrypted, to
+  # this Cloud Storage bucket, made by infra/gcp-bootstrap.sh. Unset, nothing moves.
+  cold:
+    bucket: ${COLD_BUCKET:}
+    # Keep it in memory instead: tests and running locally.
+    memory: false
+    # Once a day, one instance moves what's due for every account.
+    sweep-on-start: true
+
   anthropic:
     api-key: ${ANTHROPIC_API_KEY:}
     timeout: 60s
