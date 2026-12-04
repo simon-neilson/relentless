@@ -95,6 +95,8 @@ class ReportAdherenceEval extends IntegrationTest {
             case "weekly_review" -> CoachJob.weeklyReview(coach.lastWeekStart(user.id()));
             case "session_review" -> CoachJob.sessionReview(reportCase.subjectId(), today);
             case "ask" -> CoachJob.question(reportCase.question(), today, null, null);
+            // For a reaction, the question is what was just logged.
+            case "post_log_feedback" -> CoachJob.postLogFeedback(reportCase.question(), today);
             default -> throw new IllegalArgumentException("Unknown task " + reportCase.task());
         };
         try {

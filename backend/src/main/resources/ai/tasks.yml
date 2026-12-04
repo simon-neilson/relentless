@@ -6,8 +6,14 @@
 # none. effort: low, medium, high, xhigh or max. contextScope: the context section types the task
 # receives; null means each section's own task scope decides (FR-CTX-05). maxOutputTokens and
 # timeoutSeconds bound each request and each whole turn.
+#
+# D66 (FR-AI-07): the nutritionist runs on Haiku 5.5, escalating to Sonnet 5.5, since its evals held
+# against Opus 5.5. The coaching tasks' entries here mirror coach/tasks.yml, which is what the coach
+# reads; they stay on Opus 5.5 because their evals didn't hold on the cheaper models. To move a task
+# without a release, the operator sets AI_TASK_MODELS (application.yml, relentless.ai.task-models);
+# a person's own change still wins.
 
-version: 1
+version: 2
 
 tasks:
   - key: assistant
@@ -29,9 +35,9 @@ tasks:
 
   - key: nutritionist
     description: Calories and macros for what you eat and drink
-    model: claude-opus-5-5
+    model: claude-haiku-5-5
     effort: medium
-    escalation: null
+    escalation: claude-sonnet-5-5
     maxOutputTokens: 8192
     timeoutSeconds: 60
     contextScope: [nutrition, logging_style, health_medical, profile]

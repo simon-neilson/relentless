@@ -10,6 +10,16 @@
 # sees the first answer replaced by the second. Reports keep one, since every figure in them should
 # be checked. Answers to questions and reactions to logs keep none: everyday advice ("about 30 g of
 # protein a meal") trips the check, and what's still uncited is listed under the answer instead.
+#
+# escalation (optional): the model a run moves to when its model declines and has no server-side
+# fallback, as Haiku 5.5 has none (SPEC §6.6, FR-AI-03).
+#
+# D66 (FR-AI-07): a coaching task moves to a cheaper model only once its evals hold against Opus
+# 5.5, and never if it misses an urgent or safety case. On 4 December none held: on Haiku 5.5 and
+# Sonnet 5.5 the briefing skipped its tools, the reviews and the reaction after a log left figures
+# uncited, and Ask on Sonnet missed the urgent chest-pain case. The operator can move any task for
+# everyone without a release with AI_TASK_MODELS, for example
+# AI_TASK_MODELS=briefing=claude-sonnet-5-5 (application.yml, relentless.ai.task-models).
 # Optional: requiredChart, a chart the output always embeds (FR-COACH-04).
 #
 # The coaching tasks run on Opus 5.5, per §6.2, with no escalation model: a refusal goes to
@@ -17,7 +27,7 @@
 # checked at start-up by CoachTasks. These are defaults: per-user task settings (FR-SET-03) come
 # with M4's task settings.
 
-version: 9
+version: 10
 
 # Tool lists that tasks share, by name. A task gives either toolSet or its own tools.
 toolSets:

@@ -106,7 +106,7 @@ class BriefingIntegrationTest extends IntegrationTest {
         assertThat(request.has("thinking"))
                 .as("Opus 5.5 thinks adaptively by default")
                 .isFalse();
-        // §6.3: tools in a fixed order, then the system prompt with the cache breakpoint on its last block.
+        // §6.3: tools in a fixed order, then the system prompt with cache breakpoints on both blocks.
         assertThat(request.get("tools")
                         .valueStream()
                         .map(tool -> tool.get("name").stringValue()))
@@ -119,7 +119,8 @@ class BriefingIntegrationTest extends IntegrationTest {
                         "get_money_records");
         JsonNode system = request.get("system");
         assertThat(system).hasSize(2);
-        assertThat(system.get(0).has("cache_control")).isFalse();
+        // Two breakpoints (§6.3): the shared instructions, then the user's part.
+        assertThat(system.get(0).get("cache_control").get("type").stringValue()).isEqualTo("ephemeral");
         assertThat(system.get(1).get("cache_control").get("type").stringValue()).isEqualTo("ephemeral");
         String context = system.get(1).get("text").stringValue();
         assertThat(context)

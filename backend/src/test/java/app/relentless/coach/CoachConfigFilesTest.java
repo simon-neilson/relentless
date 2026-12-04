@@ -2,6 +2,8 @@ package app.relentless.coach;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import app.relentless.ai.ModelCatalogue;
+import app.relentless.ai.TaskModelOverrides;
 import app.relentless.coach.prompt.CoachInstructions;
 import app.relentless.coach.prompt.ReportsTemplate;
 import java.time.Duration;
@@ -14,14 +16,30 @@ class CoachConfigFilesTest {
     void everyCoachingTaskRunsOnOpus55WithItsEffort() {
         CoachTasks tasks = new CoachTasks();
 
+        // D66: their evals didn't hold on Haiku 5.5 or Sonnet 5.5, so the coaching tasks stay on Opus.
         for (CoachTask task : CoachTask.values()) {
             assertThat(tasks.get(task).model()).as(task.key()).isEqualTo("claude-opus-5-5");
+            assertThat(tasks.get(task).escalation()).as(task.key()).isNull();
         }
         assertThat(tasks.get(CoachTask.BRIEFING).effort()).isEqualTo(CoachTaskSettings.Effort.HIGH);
         assertThat(tasks.get(CoachTask.WEEKLY_REVIEW).effort()).isEqualTo(CoachTaskSettings.Effort.HIGH);
         assertThat(tasks.get(CoachTask.SESSION_REVIEW).effort()).isEqualTo(CoachTaskSettings.Effort.MEDIUM);
         assertThat(tasks.get(CoachTask.ASK).effort()).isEqualTo(CoachTaskSettings.Effort.MEDIUM);
         assertThat(tasks.get(CoachTask.BRIEFING).timeout()).isEqualTo(Duration.ofSeconds(240));
+    }
+
+    @Test
+    void theOperatorCanPutATaskOnAnotherModel() {
+        ModelCatalogue models = new ModelCatalogue();
+        CoachTasks tasks = new CoachTasks(
+                models, new TaskModelOverrides("briefing=claude-sonnet-5-5, ask=claude-haiku-5-5", models));
+
+        // The task keeps its effort and the rest of its settings.
+        assertThat(tasks.get(CoachTask.BRIEFING).model()).isEqualTo("claude-sonnet-5-5");
+        assertThat(tasks.get(CoachTask.BRIEFING).escalation()).isNull();
+        assertThat(tasks.get(CoachTask.BRIEFING).effort()).isEqualTo(CoachTaskSettings.Effort.HIGH);
+        assertThat(tasks.get(CoachTask.ASK).model()).isEqualTo("claude-haiku-5-5");
+        assertThat(tasks.get(CoachTask.POST_LOG_FEEDBACK).model()).isEqualTo("claude-opus-5-5");
     }
 
     @Test
