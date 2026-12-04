@@ -1,0 +1,125 @@
+package app.relentless.wear.ui
+
+import androidx.compose.runtime.Composable
+import androidx.wear.compose.material3.AppScaffold
+import app.relentless.wear.link.Exercise
+import app.relentless.wear.link.LastSet
+import app.relentless.wear.link.Place
+import app.relentless.wear.link.Session
+import app.relentless.wear.link.SetRow
+import app.relentless.wear.link.Suggestion
+import app.relentless.wear.session.Figures
+import app.relentless.wear.session.RestRun
+import app.relentless.wear.session.WatchState
+import app.relentless.wear.session.WatchView
+import com.github.takahirom.roborazzi.captureRoboImage
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+/**
+ * The watch's screens on a round Galaxy Watch-sized screen, rendered on the JVM (SPEC §8.9).
+ * `./gradlew recordRoborazziDebug` writes them to src/test/screenshots. Made-up figures.
+ */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [34], qualifiers = "w227dp-h227dp-small-notlong-round-watch-xhdpi-keyshidden-nonav")
+class ScreensTest {
+    private val t0 = 1_800_000_000_000L
+
+    private fun row(n: Int, done: Boolean = false, kind: String? = null) = SetRow(
+        setNo = n,
+        done = done,
+        kind = kind,
+        restSeconds = 120,
+        enteredAmount = if (done) 60.0 else null,
+        loadCounted = if (done) 60.0 else null,
+        reps = if (done) 8 else null,
+        suggestion = Suggestion(amount = 62.5, load = 62.5, reps = 8),
+        last = LastSet(enteredAmount = 60.0, reps = 8),
+    )
+
+    private val session = Session(
+        id = "w-1",
+        name = "Upper",
+        exercises = listOf(
+            Exercise(
+                id = "entry-a",
+                name = "Bench press",
+                weightUnit = "KG",
+                weightStep = 2.5,
+                records = listOf("WEIGHT", "REPS"),
+                restSeconds = 120,
+                previousVolume = 1900.0,
+                volume = 960.0,
+                sets = listOf(row(1, true), row(2, true), row(3), row(4)),
+            ),
+            Exercise(
+                id = "entry-b",
+                name = "Plank",
+                records = listOf("TIME"),
+                sets = listOf(SetRow(setNo = 1, last = LastSet(durationSeconds = 60)), SetRow(setNo = 2)),
+            ),
+        ),
+    )
+
+    private val actions = object : WatchActions {
+        override fun done(exercise: Int, setNo: Int, figures: Figures) {}
+        override fun changeRest(by: Int) {}
+        override fun skipRest() {}
+        override fun restEnded() {}
+        override fun open(exercise: Int) {}
+        override fun addSet(exercise: Int, again: Boolean) {}
+        override fun finish() {}
+    }
+
+    private fun shot(name: String, content: @Composable () -> Unit) =
+        captureRoboImage("src/test/screenshots/$name.png") { content() }
+
+
+    @Test
+    fun theSet() = shot("1_set") {
+        WatchApp(WatchState(WatchView(session, Place(0, 3))), phoneNear = true, actions = actions, clock = { t0 })
+    }
+
+    @Test
+    fun theLastSetSaysWhatBeatsLastTime() {
+        val last = session.copy(
+            exercises = listOf(session.exercises[0].copy(sets = listOf(row(1, true), row(2, true), row(3, true), row(4)), volume = 1440.0)),
+        )
+        shot("2_last_set") {
+            WatchApp(WatchState(WatchView(last, Place(0, 4))), phoneNear = true, actions = actions, clock = { t0 })
+        }
+    }
+
+    @Test
+    fun theRest() = shot("3_rest") {
+        WatchApp(
+            WatchState(WatchView(session, Place(0, 3), rest = RestRun("entry-a", 2, 120, t0 - 37_000))),
+            phoneNear = true,
+            actions = actions,
+            clock = { t0 },
+        )
+    }
+
+    @Test
+    fun aTimedSetWithThePhoneAway() = shot("4_timed_phone_away") {
+        WatchApp(WatchState(WatchView(session, Place(1, 1)), waiting = 3), phoneNear = false, actions = actions, clock = { t0 })
+    }
+
+    @Test
+    fun theExercises() = shot("5_exercises") {
+        RelentlessTheme {
+            AppScaffold {
+                ExercisesScreen(session, current = 0, onOpen = {}, onAddSet = {}, onFinish = {})
+            }
+        }
+    }
+
+    @Test
+    fun nothingRunning() = shot("6_waiting") {
+        WatchApp(WatchState(WatchView(null, null)), phoneNear = true, actions = actions, clock = { t0 })
+    }
+}

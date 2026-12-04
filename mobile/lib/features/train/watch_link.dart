@@ -58,6 +58,7 @@ Map<String, Object?> watchSessionItem(
   LiveSessionState state, {
   required EffortScale effortScale,
   required RestBuzzSettings buzz,
+  List<String> applied = const [],
 }) {
   final workout = state.workout;
   final running = workout != null && state.view?['status'] != 'FINISHED';
@@ -82,6 +83,8 @@ Map<String, Object?> watchSessionItem(
     // INTEGRATION(watch): the watch's own settings from Settings → Watch
     // (FR-WATCH-11); until then the watch's defaults, and the phone's buzz.
     'settings': {'restPattern': (buzz.buzz ?? RestBuzz.twin).timings},
+    // What the phone has done lately, so the watch stops sending it.
+    'applied': applied,
   };
 }
 
@@ -148,6 +151,12 @@ class WatchOps {
 
   LiveSessionController get _session => _ref.read(liveSessionProvider.notifier);
   LiveSessionState get _state => _ref.read(liveSessionProvider);
+
+  /// The ids of the operations answered lately, the newest last.
+  List<String> get answered {
+    final ids = _answered().keys.toList();
+    return ids.length > 50 ? ids.sublist(ids.length - 50) : ids;
+  }
 
   /// The answer to operation [op]: `{id, ok, problem?}`.
   Future<Map<String, Object?>> apply(Map<String, Object?> op) async {
@@ -356,6 +365,7 @@ class WatchLink {
         _ref.read(liveSessionProvider),
         effortScale: _ref.read(effortScaleProvider),
         buzz: _ref.read(restBuzzProvider),
+        applied: _ops.answered,
       ),
     );
     if (item == _sent) return;

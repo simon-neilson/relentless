@@ -2,6 +2,8 @@ plugins {
     id("com.android.application") version "9.5.3"
     id("org.jetbrains.kotlin.plugin.compose") version "2.4.21"
     id("org.jetbrains.kotlin.plugin.serialization") version "2.4.21"
+    // Screenshots of the screens, rendered on the JVM with Robolectric (SPEC §8.9).
+    id("io.github.takahirom.roborazzi") version "1.81.0"
 }
 
 android {
@@ -56,9 +58,12 @@ android {
     }
 
     testOptions {
+        unitTests.isIncludeAndroidResources = true
         unitTests.all {
             // The cases shared with the phone's Dart tests (SPEC §8.9).
             it.systemProperty("setFlowCases", file("../../test/fixtures/set_flow").absolutePath)
+            // Robolectric's native graphics reads direct buffers.
+            it.jvmArgs("--add-opens=java.base/java.nio=ALL-UNNAMED")
         }
     }
 }
@@ -72,10 +77,16 @@ kotlin {
 dependencies {
     implementation(platform("androidx.compose:compose-bom:2026.12.00"))
     implementation("androidx.activity:activity-compose:1.13.0")
+    implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.11.1")
     implementation("androidx.wear.compose:compose-material3:1.7.2")
     implementation("androidx.wear.compose:compose-foundation:1.7.2")
     implementation("com.google.android.gms:play-services-wearable:20.0.1")
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.13.0")
 
     testImplementation("junit:junit:4.13.2")
+    testImplementation("org.robolectric:robolectric:4.18.1")
+    testImplementation("io.github.takahirom.roborazzi:roborazzi:1.81.0")
+    testImplementation("io.github.takahirom.roborazzi:roborazzi-compose:1.81.0")
+    testImplementation("androidx.compose.ui:ui-test-junit4")
+    debugImplementation("androidx.compose.ui:ui-test-manifest")
 }
