@@ -940,6 +940,12 @@
           "screen": {
             "type": "string"
           },
+          "screenshotRef": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "words": {
             "type": "string"
           }
@@ -7538,6 +7544,12 @@
               "null"
             ]
           },
+          "barLoad": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
           "baseLoad": {
             "type": [
               "number",
@@ -8029,6 +8041,12 @@
       },
       "ExerciseView": {
         "properties": {
+          "barLoad": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
           "baseLoad": {
             "type": [
               "number",
@@ -8164,6 +8182,10 @@
           },
           "volume": {
             "type": "number"
+          },
+          "warmupSets": {
+            "format": "int32",
+            "type": "integer"
           },
           "weightRule": {
             "enum": [
@@ -18443,7 +18465,9 @@
               "INTEGER",
               "DECIMAL",
               "BOOLEAN",
-              "CHOICE"
+              "CHOICE",
+              "NUMBERS",
+              "STEPS"
             ],
             "type": "string"
           },
@@ -20960,6 +20984,14 @@
             "minItems": 0,
             "type": "array"
           },
+          "barLoad": {
+            "maximum": 200,
+            "minimum": 0,
+            "type": [
+              "number",
+              "null"
+            ]
+          },
           "baseLoad": {
             "maximum": 9999,
             "minimum": 0,
@@ -21502,6 +21534,12 @@
           "restSeconds": {
             "format": "int32",
             "maximum": 900,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "warmupSets": {
+            "format": "int32",
+            "maximum": 12,
             "minimum": 0,
             "type": "integer"
           }
@@ -22739,6 +22777,39 @@
           }
         },
         "summary": "Problems and Something's off notes",
+        "tags": [
+          "Admin"
+        ]
+      }
+    },
+    "/api/v1/admin/problems/screenshots/{ref}": {
+      "get": {
+        "description": "A JPEG of the screen the person was on, which they saw and chose to send. It may show health data: each look is audited, it's never cached, and it's erased 30 days after the note. 404 once it's gone. Admins only (FR-ADM-16).",
+        "operationId": "getAdminProblemScreenshot",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "ref",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "image/jpeg": {
+                "schema": {
+                  "format": "byte",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "The screenshot sent with a Something's off note",
         "tags": [
           "Admin"
         ]
@@ -30410,6 +30481,70 @@
           }
         },
         "summary": "Tell the owner something's off",
+        "tags": [
+          "Problems"
+        ]
+      }
+    },
+    "/api/v1/me/something-off/with-screenshot": {
+      "post": {
+        "description": "As sendSomethingOff, with a picture of the screen the person was on, which they saw and chose to send: a PNG or JPEG under 8 MB. It may show health data, so it's cleaned, sealed with the server's key, shown only in the admin console's Problems page, and erased after 30 days (FR-ADM-16).",
+        "operationId": "sendSomethingOffWithScreenshot",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Relentless-Client",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "properties": {
+                  "build": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "screen": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "screenshot": {
+                    "format": "binary",
+                    "type": "string"
+                  },
+                  "words": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [
+                  "screenshot"
+                ],
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "summary": "Tell the owner something's off, with a screenshot",
         "tags": [
           "Problems"
         ]

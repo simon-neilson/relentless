@@ -21,6 +21,7 @@ class StepperField extends StatelessWidget {
     this.suggested = false,
     this.decimal = true,
     this.semanticsLabel,
+    this.onTapValue,
   });
 
   /// What it shows: "78.2", "7".
@@ -42,6 +43,10 @@ class StepperField extends StatelessWidget {
   final bool suggested;
   final bool decimal;
   final String? semanticsLabel;
+
+  /// What a tap on the number does instead of opening the number pad, which
+  /// then opens on a long press: the plates, for a bar (FR-TRN-20).
+  final VoidCallback? onTapValue;
 
   Future<void> _type(BuildContext context) async {
     final l10n = AppLocalizations.of(context);
@@ -98,10 +103,13 @@ class StepperField extends StatelessWidget {
               button: true,
               label: semanticsLabel,
               value: '$value $unit',
-              hint: AppLocalizations.of(context).trainTapToType,
+              hint: onTapValue == null
+                  ? AppLocalizations.of(context).trainTapToType
+                  : AppLocalizations.of(context).trainTapForPlates,
               excludeSemantics: true,
               child: InkWell(
-                onTap: () => _type(context),
+                onTap: onTapValue ?? () => _type(context),
+                onLongPress: onTapValue == null ? null : () => _type(context),
                 borderRadius: BorderRadius.circular(TokenRadius.chip),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(vertical: 2),

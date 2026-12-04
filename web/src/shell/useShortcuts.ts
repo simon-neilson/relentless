@@ -12,10 +12,10 @@ export function isTyping(target: EventTarget | null): boolean {
 }
 
 /**
- * The shell's own shortcuts (WEB.md §6): ⌘K, \, Esc and 1 to 5, where 3 is your first session
- * category. Screens add their own.
+ * The shell's own shortcuts (WEB.md §6): ⌘K, \, Esc, ! for Something's off, and 1 to 5, where 3
+ * is your first session category. Screens add their own.
  */
-export function useShortcuts() {
+export function useShortcuts({ somethingOff }: { somethingOff?: () => void } = {}) {
   const panel = usePanel();
   const navigate = useNavigate();
   const first = useSessionMenu().data?.categories?.[0]?.key;
@@ -41,6 +41,12 @@ export function useShortcuts() {
         panel.toggle();
         return;
       }
+      // Something's off? from any screen, with a picture of it (FR-ADM-16).
+      if (event.key === '!' && somethingOff) {
+        event.preventDefault();
+        somethingOff();
+        return;
+      }
       if (event.key === '3' && first) {
         event.preventDefault();
         void navigate(categoryPath(first));
@@ -55,5 +61,5 @@ export function useShortcuts() {
     }
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [panel, navigate, first, finds]);
+  }, [panel, navigate, first, finds, somethingOff]);
 }

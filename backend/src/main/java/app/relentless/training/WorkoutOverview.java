@@ -253,7 +253,8 @@ class WorkoutOverview {
                 rows.add(row(n, s, rest));
             }
             int counted = (int) mine.stream().filter(e -> e.getKind().counts()).count();
-            tally.setsPlanned += Math.max(we.getPlannedSets(), counted);
+            // Warm-ups planned before the working sets aren't sets to beat (FR-TRN-20).
+            tally.setsPlanned += Math.max(we.getPlannedSets() - we.getWarmupSets(), counted);
             return new WorkoutApi.ExerciseView(
                     we.getId(),
                     we.getOrd(),
@@ -289,7 +290,9 @@ class WorkoutOverview {
                     template == null ? null : template.getDistanceMeters(),
                     template == null ? null : template.getCount(),
                     unit,
-                    exercise.getNotes());
+                    exercise.getNotes(),
+                    exercise.barLoadIn(unit),
+                    we.getWarmupSets());
         }
 
         private SetEntry logged(int setNo) {
@@ -298,7 +301,8 @@ class WorkoutOverview {
 
         /** Set {@code n}: what was logged, if anything, beside last time's counterpart and the suggestion. */
         private WorkoutApi.SetView row(int n, SetEntry s, int rest) {
-            boolean warm = s != null && !s.getKind().counts();
+            // A set still to do is a warm-up when it's one planned before the working sets.
+            boolean warm = s != null ? !s.getKind().counts() : n <= we.getWarmupSets();
             SetEntry counterpart = warm || working >= lastWorking.size() ? null : lastWorking.get(working);
             SetEntry basis =
                     counterpart != null ? counterpart : (warm || lastWorking.isEmpty() ? null : lastWorking.getLast());
@@ -322,13 +326,21 @@ class WorkoutOverview {
                 tally.setsDone++;
             }
             return setView(
-                    n, s, rest, counterpart == null ? null : lastSet(working, counterpart), change, suggestion, unit);
+                    n,
+                    s,
+                    warm ? SetKind.WARMUP : null,
+                    rest,
+                    counterpart == null ? null : lastSet(working, counterpart),
+                    change,
+                    suggestion,
+                    unit);
         }
 
         /** The suggestion's load is in the exercise's unit; the view gives it in kg too. */
         private static WorkoutApi.SetView setView(
                 int n,
                 SetEntry s,
+                SetKind planned,
                 int rest,
                 WorkoutApi.LastSet last,
                 BigDecimal change,
@@ -343,7 +355,7 @@ class WorkoutOverview {
                             suggestion.load() == null ? null : TrainingMaths.kg(suggestion.load()));
             if (s == null) {
                 return new WorkoutApi.SetView(
-                        n, null, false, null, null, null, null, null, null, "", null, rest, last, change, suggested,
+                        n, null, false, planned, null, null, null, null, null, "", null, rest, last, change, suggested,
                         null, null, null, null, null, null);
             }
             return new WorkoutApi.SetView(

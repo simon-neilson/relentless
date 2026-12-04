@@ -28,6 +28,14 @@ abstract final class DeviceKeys {
   /// kept as you move about it (FR-TRN-08).
   static const trainingPlans = 'training.plans';
 
+  /// Done pressed on the session's notification while the app wasn't
+  /// running, kept until the session opens again (FR-TRN-10).
+  static const trainingNoticeDone = 'training.noticeDone';
+
+  /// Your plates and warm-up ramp, as last fetched, so the plate calculator
+  /// works offline (FR-TRN-20).
+  static const trainingPlates = 'training.plates';
+
   /// The next session as last seen, and a preview of it with its suggested
   /// weights, so a session can start with no connection (FR-TRN-15).
   static const trainingNext = 'training.next';
@@ -122,7 +130,14 @@ abstract final class DeviceKeys {
   /// what was written: no figures.
   static const healthWrittenSessions = 'healthConnect.writtenSessions';
 
+  /// Whether the Something's off tab shows on every screen, and where it
+  /// sits on the screen's edge, as a fraction of the height (FR-ADM-16).
+  static const somethingOffTab = 'problems.somethingOffTab';
+  static const somethingOffTabAt = 'problems.somethingOffTabAt';
+
   static const all = {
+    somethingOffTab,
+    somethingOffTabAt,
     healthWriteSessions,
     healthWrittenSessions,
     demoAccount,
@@ -148,6 +163,8 @@ abstract final class DeviceKeys {
     trainingSession,
     trainingOutbox,
     trainingPlans,
+    trainingNoticeDone,
+    trainingPlates,
     trainingNext,
     trainingPreview,
     reminderSettings,

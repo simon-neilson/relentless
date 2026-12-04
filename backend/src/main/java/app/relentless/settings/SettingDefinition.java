@@ -39,7 +39,54 @@ public record SettingDefinition(
                 value.isString() && choices.contains(value.stringValue())
                         ? Optional.empty()
                         : Optional.of("must be one of " + choices);
+            case NUMBERS -> numbers(value);
+            case STEPS -> steps(value);
         };
+    }
+
+    /** The most items a list setting holds. */
+    static final int MAX_ITEMS = 20;
+
+    private Optional<String> numbers(JsonNode value) {
+        if (!value.isArray() || value.size() > MAX_ITEMS) {
+            return Optional.of("must be a list of at most " + MAX_ITEMS + " numbers");
+        }
+        for (JsonNode item : value) {
+            if (!item.isNumber()) {
+                return Optional.of("must be a list of numbers");
+            }
+            Optional<String> problem = checkRange(item.decimalValue());
+            if (problem.isPresent()) {
+                return Optional.of("each " + problem.get());
+            }
+        }
+        return Optional.empty();
+    }
+
+    private Optional<String> steps(JsonNode value) {
+        if (!value.isArray() || value.size() > MAX_ITEMS) {
+            return Optional.of("must be a list of at most " + MAX_ITEMS + " steps");
+        }
+        for (JsonNode step : value) {
+            JsonNode percent = step.get("percent");
+            JsonNode reps = step.get("reps");
+            if (!step.isObject()
+                    || step.size() != 2
+                    || percent == null
+                    || !percent.isNumber()
+                    || reps == null
+                    || !reps.isIntegralNumber()) {
+                return Optional.of("must be steps of a percent and whole reps");
+            }
+            Optional<String> problem = checkRange(percent.decimalValue());
+            if (problem.isPresent()) {
+                return Optional.of("each percent " + problem.get());
+            }
+            if (reps.intValue() < 1 || reps.intValue() > 100) {
+                return Optional.of("each step's reps must be 1 to 100");
+            }
+        }
+        return Optional.empty();
     }
 
     private Optional<String> checkRange(BigDecimal number) {

@@ -628,6 +628,7 @@ export 'people/people_client.dart';
 export 'privacy/models/delete_account_request.dart';
 export 'privacy/models/export_bundle.dart';
 export 'privacy/privacy_client.dart';
+export 'problems/models/post_api_v1_me_something_off_with_screenshot_request.dart';
 export 'problems/models/problem_report_item.dart';
 export 'problems/models/problem_report_item_kind.dart';
 export 'problems/models/problem_report_request.dart';

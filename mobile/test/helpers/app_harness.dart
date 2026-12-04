@@ -13,6 +13,7 @@ import 'package:relentless/core/view_cache.dart';
 import 'package:relentless/features/log/log_queue.dart';
 import 'package:relentless/features/startup/splash_screen.dart';
 import 'package:relentless/features/log/universal_input.dart';
+import 'package:relentless/features/problems/something_off_tab.dart';
 import 'package:relentless/core/device_timezone.dart';
 import 'package:relentless/features/auth/browser_sign_in.dart';
 import 'package:relentless/features/auth/google_id_tokens.dart';
@@ -134,7 +135,8 @@ extension AppHarness on WidgetTester {
   /// is the phone's memory of the Quick profile step, when it differs from
   /// what the server has ([profileComplete]). Notifications are allowed, and
   /// nothing is scheduled yet. The floating type-or-talk button is off unless
-  /// [universalInput]. The real start-up runs, unless [startup] stands
+  /// [universalInput], and so is the Something's off tab unless
+  /// [somethingOffTab]. The real start-up runs, unless [startup] stands
   /// in for it. Pass the [store] from an earlier run to start the app again on
   /// the same phone.
   Future<FakeBackend> pumpApp({
@@ -147,6 +149,7 @@ extension AppHarness on WidgetTester {
     bool healthConnected = false,
     bool advancedTools = false,
     bool universalInput = false,
+    bool somethingOffTab = false,
     FakeBackend? backend,
     FakeDeviceAuth? deviceAuth,
     FakeNotificationGateway? notifications,
@@ -195,6 +198,7 @@ extension AppHarness on WidgetTester {
               // Off unless a test is about it, so other screens' finders and
               // goldens don't meet the floating button.
               universalInputEnabledProvider.overrideWithValue(universalInput),
+              somethingOffTabEnabledProvider.overrideWithValue(somethingOffTab),
               ...overrides,
             ]),
         child: const RelentlessApp(),

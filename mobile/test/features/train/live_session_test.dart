@@ -3,11 +3,15 @@ import 'dart:io';
 import 'package:clock/clock.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:relentless/core/clock.dart';
+import 'package:relentless/core/device_store.dart';
+import 'package:relentless/features/reminders/notification_actions.dart';
 import 'package:relentless/features/train/live_session_screen.dart';
 import 'package:relentless/features/train/rest_pill.dart';
 import 'package:relentless/features/train/rest_alerts.dart';
 import 'package:relentless/features/train/rest_buzz.dart';
+import 'package:relentless/features/train/session_notice.dart';
 import 'package:relentless/theme/tokens.g.dart';
 
 import '../../helpers/app_harness.dart';
@@ -510,6 +514,84 @@ void main() {
       TokenColors.textTarget,
     );
   });
+
+  testWidgets(
+    'the session shows on the lock screen, and its buttons work there (FR-TRN-10)',
+    (tester) async {
+      final (backend, alerts) = await openLiveSession(tester);
+      await tester.tap(find.text('Start Push'));
+      await tester.settle();
+      List<Object?> logged() => [
+        for (final r in backend.requests)
+          if (r.key == 'POST /api/v1/workouts/$workoutId/sets')
+            (r.body! as Map)['setNo'],
+      ];
+
+      // The set up next, with Done as its target.
+      final next = alerts.session!;
+      expect(next.title, endsWith(' · Set 3'));
+      expect(next.body, startsWith('Target 78.2 × 6 · last time '));
+      expect(next.buttons.map((b) => b.label), ['Done 78.2 × 6', 'Open']);
+
+      // Done logs it, as from a watch or the lock screen, and the rest
+      // starts, with what comes after it ready.
+      notificationActions.add(next.buttons.first.id);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(logged(), [3]);
+      final resting = alerts.session!;
+      expect(resting.resting, isTrue);
+      expect(resting.title, 'Rest');
+      expect(resting.buttons.map((b) => b.label), ['−15 s', '+15 s', 'Skip']);
+      expect(resting.afterRest!.title, endsWith(' · Set 4'));
+      expect(find.byType(RestPill), findsWidgets);
+
+      // +15 s moves the end of the rest, as the pill's button does.
+      notificationActions.add(SessionAction.more.id);
+      await tester.pump();
+      expect(
+        alerts.session!.restEnds,
+        resting.restEnds!.add(const Duration(seconds: 15)),
+      );
+
+      // Skip ends it, and the set up next shows.
+      notificationActions.add(SessionAction.skip.id);
+      await tester.pump();
+      expect(alerts.session!.resting, isFalse);
+      expect(alerts.session!.title, endsWith(' · Set 4'));
+
+      // A Done from before, for a set already logged, logs nothing.
+      notificationActions.add(next.buttons.first.id);
+      await tester.pump();
+      expect(logged(), [3]);
+      await tester.pump(const Duration(seconds: 200));
+    },
+  );
+
+  testWidgets(
+    'Done pressed with the app closed is logged when the session opens (FR-TRN-10)',
+    (tester) async {
+      final (backend, alerts) = await openLiveSession(tester);
+      final store = ProviderScope.containerOf(
+        tester.element(find.text('Start Push')),
+      ).read(deviceStoreProvider);
+      await keepDonePress(store, SessionPress.doneId('entry-0', 3));
+      await keepDonePress(store, SessionPress.doneId('entry-0', 1));
+      await tester.tap(find.text('Start Push'));
+      await tester.settle();
+
+      // Set 3 is logged; set 1 was done already, so its press is dropped.
+      final sent = [
+        for (final r in backend.requests)
+          if (r.key == 'POST /api/v1/workouts/$workoutId/sets') r.body! as Map,
+      ];
+      expect(sent.map((b) => b['setNo']), [3]);
+      expect(sent.single['workoutExerciseId'], 'entry-0');
+      expect(store.getString(DeviceKeys.trainingNoticeDone), isNull);
+      expect(alerts.session!.resting, isTrue);
+      await tester.pump(const Duration(seconds: 200));
+    },
+  );
 
   testWidgets('with no connection, sets are kept and sent later (FR-TRN-15)', (
     tester,

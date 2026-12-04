@@ -208,6 +208,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/problems/screenshots/{ref}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The screenshot sent with a Something's off note
+         * @description A JPEG of the screen the person was on, which they saw and chose to send. It may show health data: each look is audited, it's never cached, and it's erased 30 days after the note. 404 once it's gone. Admins only (FR-ADM-16).
+         */
+        get: operations["getAdminProblemScreenshot"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/retention": {
         parameters: {
             query?: never;
@@ -3786,6 +3806,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/something-off/with-screenshot": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Tell the owner something's off, with a screenshot
+         * @description As sendSomethingOff, with a picture of the screen the person was on, which they saw and chose to send: a PNG or JPEG under 8 MB. It may show health data, so it's cleaned, sealed with the server's key, shown only in the admin console's Problems page, and erased after 30 days (FR-ADM-16).
+         */
+        post: operations["sendSomethingOffWithScreenshot"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/measurement-types": {
         parameters: {
             query?: never;
@@ -6210,6 +6250,7 @@ export interface components {
             label?: string;
             problems?: components["schemas"]["AdminProblem"][];
             screen?: string;
+            screenshotRef?: string | null;
             words?: string;
         };
         AdminOverviewResponse: {
@@ -8198,6 +8239,7 @@ export interface components {
             aliases?: string[];
             /** Format: date-time */
             archivedAt?: string | null;
+            barLoad?: number | null;
             baseLoad?: number | null;
             catalogKey?: string | null;
             /** Format: int32 */
@@ -8335,6 +8377,7 @@ export interface components {
             volume?: number;
         };
         ExerciseView: {
+            barLoad?: number | null;
             baseLoad?: number | null;
             /** @enum {string} */
             equipment?: "MACHINE" | "CABLE" | "BARBELL" | "DUMBBELL" | "SMITH" | "BODYWEIGHT" | "OTHER";
@@ -8372,6 +8415,8 @@ export interface components {
             unit?: string | null;
             unplanned?: boolean;
             volume?: number;
+            /** Format: int32 */
+            warmupSets?: number;
             /** @enum {string} */
             weightRule?: "AS_SHOWN" | "DUMBBELL_PAIR" | "EACH_SIDE" | "BODYWEIGHT_MINUS" | "BODYWEIGHT_PLUS" | "BASE_PLUS";
             weightStep?: number;
@@ -11247,7 +11292,7 @@ export interface components {
             nullable?: boolean;
             overridden?: boolean;
             /** @enum {string} */
-            type?: "INTEGER" | "DECIMAL" | "BOOLEAN" | "CHOICE";
+            type?: "INTEGER" | "DECIMAL" | "BOOLEAN" | "CHOICE" | "NUMBERS" | "STEPS";
             /** @description The value in effect: the user's, or the default */
             value?: unknown;
         };
@@ -12010,6 +12055,7 @@ export interface components {
         };
         UpdateExerciseRequest: {
             aliases?: string[];
+            barLoad?: number | null;
             baseLoad?: number;
             /** Format: int32 */
             defaultRestSeconds?: number;
@@ -12143,6 +12189,8 @@ export interface components {
             repMin?: number;
             /** Format: int32 */
             restSeconds?: number;
+            /** Format: int32 */
+            warmupSets?: number;
         };
         UpdateWorkoutRequest: {
             /** Format: date-time */
@@ -12654,6 +12702,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AdminProblemsResponse"];
+                };
+            };
+        };
+    };
+    getAdminProblemScreenshot: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ref: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/jpeg": string;
                 };
             };
         };
@@ -18044,6 +18114,36 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["SomethingOffRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    sendSomethingOffWithScreenshot: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Relentless-Client"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "multipart/form-data": {
+                    build?: string | null;
+                    screen?: string | null;
+                    /** Format: binary */
+                    screenshot: string;
+                    words?: string | null;
+                };
             };
         };
         responses: {

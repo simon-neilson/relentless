@@ -79,6 +79,16 @@
   "somethingOffHint": "What happened? (optional)",
   "somethingOffSend": "Send",
   "somethingOffSent": "Sent. Thanks for telling us.",
+  "somethingOffBodyWithScreenshot": "Say what happened, if you like. The screen you were on and anything that went wrong in the last few minutes go with it.",
+  "somethingOffScreenshotNote": "A picture of the screen you were on goes too. It may show your health data: only the owner sees it, and it's deleted after 30 days. Tap it to check.",
+  "somethingOffScreenshotRemove": "Take it out",
+  "somethingOffScreenshotRemoved": "No picture goes with it.",
+  "somethingOffScreenshotPutBack": "Put it back",
+  "somethingOffScreenshotOpen": "The screenshot that goes with it. Opens it full size.",
+  "somethingOffScreenshotClose": "Close",
+  "somethingOffTabLabel": "Something's off? Tell us, with a picture of this screen",
+  "somethingOffTabSetting": "Something's off tab on every screen",
+  "somethingOffTabSettingSubtitle": "A small tab on the screen's edge. Drag it up or down to move it.",
   "profileUsage": "Usage",
   "profileYourDetails": "Your details",
   "privacyConsentsHeading": "Your consents",
@@ -8846,6 +8856,108 @@
       },
       "figures": {
         "type": "String"
+      }
+    }
+  },
+  "trainNoticeOpen": "Open",
+  "trainNoticeCarryOn": "Open to carry on",
+  "trainNoticeSet": "{exercise} · Set {number}",
+  "@trainNoticeSet": {
+    "description": "The session notification's title for the set up next.",
+    "placeholders": {
+      "exercise": {
+        "type": "String"
+      },
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "trainNoticeTarget": "Target {figures}",
+  "@trainNoticeTarget": {
+    "placeholders": {
+      "figures": {
+        "type": "String",
+        "example": "80 × 8"
+      }
+    }
+  },
+  "trainNoticeLast": "last time {figures}",
+  "@trainNoticeLast": {
+    "placeholders": {
+      "figures": {
+        "type": "String",
+        "example": "77.5 × 7"
+      }
+    }
+  },
+  "trainNoticeDone": "Done {figures}",
+  "@trainNoticeDone": {
+    "description": "The session notification's button that logs the set as its target.",
+    "placeholders": {
+      "figures": {
+        "type": "String",
+        "example": "80 × 8"
+      }
+    }
+  },
+  "trainTapForPlates": "Tap for the plates, or hold to type a weight",
+  "trainPlatesBarTitle": "The bar's weight",
+  "trainPlatesBar": "{bar} bar",
+  "@trainPlatesBar": {
+    "placeholders": {
+      "bar": {
+        "type": "String",
+        "example": "20 kg"
+      }
+    }
+  },
+  "trainPlatesBarEachSide": "{bar} bar · each side:",
+  "@trainPlatesBarEachSide": {
+    "placeholders": {
+      "bar": {
+        "type": "String",
+        "example": "20 kg"
+      }
+    }
+  },
+  "trainPlatesJustBar": "Just the bar",
+  "trainPlatesCantMake": "Your plates can't make {weight}.",
+  "@trainPlatesCantMake": {
+    "placeholders": {
+      "weight": {
+        "type": "String",
+        "example": "61 kg"
+      }
+    }
+  },
+  "trainPlatesUse": "Use {weight}",
+  "@trainPlatesUse": {
+    "placeholders": {
+      "weight": {
+        "type": "String",
+        "example": "60 kg"
+      }
+    }
+  },
+  "trainPlatesYours": "Your plates: {plates}",
+  "@trainPlatesYours": {
+    "placeholders": {
+      "plates": {
+        "type": "String",
+        "example": "25, 20, 15, 10"
+      }
+    }
+  },
+  "trainPlatesChange": "Change",
+  "trainPlatesYoursTitle": "Your plates",
+  "trainPlatesHint": "Each weight you have, such as 25, 20, 10, 5, 2.5",
+  "trainPlatesWarmups": "Warm-up sets",
+  "trainPlatesAddWarmups": "{count, plural, =1{Add 1 warm-up} other{Add {count} warm-ups}}",
+  "@trainPlatesAddWarmups": {
+    "placeholders": {
+      "count": {
+        "type": "int"
       }
     }
   },

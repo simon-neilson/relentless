@@ -1,19 +1,24 @@
 package app.relentless.problems;
 
 import app.relentless.common.web.CurrentUser;
+import app.relentless.common.web.Problems;
 import app.relentless.engagement.Client;
 import app.relentless.problems.ProblemsApi.ProblemReportRequest;
 import app.relentless.problems.ProblemsApi.SomethingOffRequest;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import java.io.IOException;
 import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
+import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 
 /** Where the apps report problems and send Something's off notes (SPEC FR-ADM-15, FR-ADM-16). */
 @RestController
@@ -52,6 +57,29 @@ class ProblemsController {
             CurrentUser user,
             @RequestHeader(name = Client.HEADER, required = false) @Nullable String client,
             @Valid @RequestBody SomethingOffRequest request) {
-        reports.note(user.id(), Client.of(client).id(), request.build(), request.screen(), request.words());
+        reports.note(user.id(), Client.of(client).id(), request.build(), request.screen(), request.words(), null);
+    }
+
+    @PostMapping(value = "/api/v1/me/something-off/with-screenshot", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(
+            operationId = "sendSomethingOffWithScreenshot",
+            summary = "Tell the owner something's off, with a screenshot",
+            description = "As sendSomethingOff, with a picture of the screen the person was on, which they saw and"
+                    + " chose to send: a PNG or JPEG under 8 MB. It may show health data, so it's cleaned, sealed"
+                    + " with the server's key, shown only in the admin console's Problems page, and erased after"
+                    + " 30 days (FR-ADM-16).")
+    void somethingOffWithScreenshot(
+            CurrentUser user,
+            @RequestHeader(name = Client.HEADER, required = false) @Nullable String client,
+            @RequestPart("screenshot") MultipartFile screenshot,
+            @RequestPart(value = "build", required = false) @Nullable String build,
+            @RequestPart(value = "screen", required = false) @Nullable String screen,
+            @RequestPart(value = "words", required = false) @Nullable String words)
+            throws IOException {
+        if (words != null && words.length() > ProblemsApi.WORDS_MAX) {
+            throw Problems.badRequest("Say it in at most " + ProblemsApi.WORDS_MAX + " characters.");
+        }
+        reports.note(user.id(), Client.of(client).id(), build, screen, words, screenshot.getBytes());
     }
 }

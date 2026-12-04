@@ -2,7 +2,8 @@
 
 import 'dart:convert' as convert;
 
-import 'package:dio/dio.dart' show Dio, Options, ResponseType, CancelToken;
+import 'package:dio/dio.dart'
+    show Dio, Options, ResponseType, ResponseBody, CancelToken;
 
 import 'models/admin_access_response.dart' as models show AdminAccessResponse;
 import 'models/admin_ai_usage_response.dart'
@@ -511,6 +512,45 @@ class AdminClient {
     return models.AdminProblemsResponse.fromJson(
       response.data as Map<String, Object?>,
     );
+  }
+
+  /// The screenshot sent with a Something's off note
+  ///
+  /// A JPEG of the screen the person was on, which they saw and chose to send. It may show health data: each look is audited, it's never cached, and it's erased 30 days after the note. 404 once it's gone. Admins only (FR-ADM-16).
+  Future<List<int>> getAdminProblemsScreenshotsByRef({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "http://localhost", "description": "Generated server url"},
+      ],
+      "openapi.security": [
+        {"bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "bearer": {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String ref,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(ref))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.stream,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "image/jpeg"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/admin/problems/screenshots/" + Uri.encodeComponent(ref),
+      options: _options,
+      cancelToken: cancelToken,
+    );
+    return await (response.data as ResponseBody).stream
+        .expand((chunk) => chunk)
+        .toList();
   }
 
   /// Each person's weeks since joining

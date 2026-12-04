@@ -136,6 +136,7 @@ Every screen is designed for the web as it's built; none is a stretched copy of 
 | `←` `→` | Previous and next day, where there's a day |
 | `\` | Show or hide the side panel |
 | `Esc` | Close the panel, sheet or edit |
+| `!` | Something's off? with a picture of the screen (FR-ADM-16) |
 | `⌘Z` / `Ctrl Z` | Undo the last change, as the toast's Undo |
 | `↑` `↓` `Enter` `Tab` | Move and edit in tables |
 

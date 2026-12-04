@@ -9,12 +9,17 @@ import app.relentless.admin.AdminApi.AdminPeopleResponse;
 import app.relentless.admin.AdminApi.AdminProblemsResponse;
 import app.relentless.admin.AdminApi.AdminRetentionResponse;
 import app.relentless.common.web.CurrentUser;
+import app.relentless.common.web.Problems;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import java.time.LocalDate;
+import org.springframework.http.CacheControl;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -55,6 +60,22 @@ class AdminController {
                     @RequestParam(required = false)
                     LocalDate to) {
         return problems.problems(user.id(), from, to);
+    }
+
+    @GetMapping(value = "/api/v1/admin/problems/screenshots/{ref}", produces = MediaType.IMAGE_JPEG_VALUE)
+    @Operation(
+            operationId = "getAdminProblemScreenshot",
+            summary = "The screenshot sent with a Something's off note",
+            description = "A JPEG of the screen the person was on, which they saw and chose to send. It may show"
+                    + " health data: each look is audited, it's never cached, and it's erased 30 days after the"
+                    + " note. 404 once it's gone. Admins only (FR-ADM-16).")
+    ResponseEntity<byte[]> problemScreenshot(CurrentUser user, @PathVariable String ref) {
+        return problems.screenshot(user.id(), ref)
+                .map(jpeg -> ResponseEntity.ok()
+                        .contentType(MediaType.IMAGE_JPEG)
+                        .cacheControl(CacheControl.noStore())
+                        .body(jpeg))
+                .orElseThrow(() -> Problems.notFound("No screenshot by that ref, or it's been erased."));
     }
 
     @GetMapping("/api/v1/admin/first-run")

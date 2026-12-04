@@ -9,6 +9,7 @@ import 'update_exercise_request_weight_unit.dart';
 class UpdateExerciseRequest {
   const UpdateExerciseRequest({
     this.aliases,
+    this.barLoad,
     this.baseLoad,
     this.defaultRestSeconds,
     this.equipment,
@@ -33,6 +34,7 @@ class UpdateExerciseRequest {
               .map((item) => item as String)
               .toList()
         : null,
+    barLoad: json.containsKey("barLoad") ? json["barLoad"] as num? : null,
     baseLoad: json.containsKey("baseLoad") ? json["baseLoad"] as num : null,
     defaultRestSeconds: json.containsKey("defaultRestSeconds")
         ? json["defaultRestSeconds"] as int
@@ -79,6 +81,8 @@ class UpdateExerciseRequest {
 
   final List<String>? aliases;
 
+  final num? barLoad;
+
   final num? baseLoad;
 
   final int? defaultRestSeconds;
@@ -107,6 +111,7 @@ class UpdateExerciseRequest {
 
   static const _knownKeys = <String>{
     "aliases",
+    "barLoad",
     "baseLoad",
     "defaultRestSeconds",
     "equipment",
@@ -129,6 +134,7 @@ class UpdateExerciseRequest {
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     if (this.aliases != null)
       "aliases": this.aliases?.map((item) => item).toList(),
+    if (this.barLoad != null) "barLoad": this.barLoad,
     if (this.baseLoad != null) "baseLoad": this.baseLoad,
     if (this.defaultRestSeconds != null)
       "defaultRestSeconds": this.defaultRestSeconds,

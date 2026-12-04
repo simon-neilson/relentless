@@ -1,7 +1,15 @@
 package app.relentless.common.crypto;
 
+import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
+import java.security.GeneralSecurityException;
+import java.security.SecureRandom;
 import java.util.UUID;
+import javax.crypto.Cipher;
+import javax.crypto.KeyGenerator;
+import javax.crypto.SecretKey;
+import javax.crypto.spec.GCMParameterSpec;
+import javax.crypto.spec.SecretKeySpec;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Service;
 
@@ -17,7 +25,14 @@ import org.springframework.stereotype.Service;
 @Service
 public class ServerSealer {
 
+    /** Marks {@link #sealBytes}'s format: this byte, the wrapped key's length, the key, the nonce, the text. */
+    private static final byte BYTES_VERSION = 1;
+
+    private static final int NONCE_BYTES = 12;
+    private static final int TAG_BITS = 128;
+
     private final ObjectProvider<KeyWrapper> wrapper;
+    private final SecureRandom random = new SecureRandom();
 
     ServerSealer(ObjectProvider<KeyWrapper> wrapper) {
         this.wrapper = wrapper;
@@ -31,6 +46,64 @@ public class ServerSealer {
     /** @throws RuntimeException if the value was changed, or belongs to another account or purpose */
     public String open(UUID userId, String purpose, byte[] sealed) {
         return new String(wrapper.getObject().unwrap(sealed, context(userId, purpose)), StandardCharsets.UTF_8);
+    }
+
+    /**
+     * Seals something too big to wrap directly, such as a screenshot (FR-ADM-16): a new AES-256-GCM
+     * key for each value encrypts it, and the server's key wraps that key. Bound to the account and
+     * purpose like {@link #seal}.
+     */
+    public byte[] sealBytes(UUID userId, String purpose, byte[] plaintext) {
+        byte[] context = context(userId, purpose);
+        try {
+            KeyGenerator generator = KeyGenerator.getInstance("AES");
+            generator.init(256, random);
+            SecretKey key = generator.generateKey();
+            byte[] nonce = new byte[NONCE_BYTES];
+            random.nextBytes(nonce);
+            Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
+            cipher.init(Cipher.ENCRYPT_MODE, key, new GCMParameterSpec(TAG_BITS, nonce));
+            cipher.updateAAD(context);
+            byte[] ciphertext = cipher.doFinal(plaintext);
+            byte[] wrapped = wrapper.getObject().wrap(key.getEncoded(), context);
+            return ByteBuffer.allocate(1 + 4 + wrapped.length + NONCE_BYTES + ciphertext.length)
+                    .put(BYTES_VERSION)
+                    .putInt(wrapped.length)
+                    .put(wrapped)
+                    .put(nonce)
+                    .put(ciphertext)
+                    .array();
+        } catch (GeneralSecurityException e) {
+            throw new IllegalStateException("Can't seal " + purpose, e);
+        }
+    }
+
+    /** @throws RuntimeException if the value was changed, or belongs to another account or purpose */
+    public byte[] openBytes(UUID userId, String purpose, byte[] sealed) {
+        ByteBuffer buffer = ByteBuffer.wrap(sealed);
+        if (sealed.length < 1 + 4 || buffer.get() != BYTES_VERSION) {
+            throw new IllegalArgumentException("Not a sealed value");
+        }
+        int keyLength = buffer.getInt();
+        if (keyLength <= 0 || keyLength > buffer.remaining() - NONCE_BYTES) {
+            throw new IllegalArgumentException("Not a sealed value");
+        }
+        byte[] context = context(userId, purpose);
+        byte[] wrapped = new byte[keyLength];
+        buffer.get(wrapped);
+        byte[] nonce = new byte[NONCE_BYTES];
+        buffer.get(nonce);
+        byte[] ciphertext = new byte[buffer.remaining()];
+        buffer.get(ciphertext);
+        try {
+            SecretKey key = new SecretKeySpec(wrapper.getObject().unwrap(wrapped, context), "AES");
+            Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
+            cipher.init(Cipher.DECRYPT_MODE, key, new GCMParameterSpec(TAG_BITS, nonce));
+            cipher.updateAAD(context);
+            return cipher.doFinal(ciphertext);
+        } catch (GeneralSecurityException e) {
+            throw new IllegalStateException("Can't open " + purpose, e);
+        }
     }
 
     private static byte[] context(UUID userId, String purpose) {

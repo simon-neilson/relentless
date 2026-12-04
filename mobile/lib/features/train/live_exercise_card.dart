@@ -13,6 +13,7 @@ import 'exercise_note.dart';
 import 'live_session.dart';
 import 'quantity_controls.dart';
 import 'set_flow.dart';
+import 'plates_sheet.dart';
 import 'set_quantities.dart';
 import 'stepper_field.dart';
 import 'train_format.dart';
@@ -700,6 +701,7 @@ class _Steppers extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final controller = ref.read(liveSessionProvider.notifier);
     final load = state.draftLoad;
+    final exercise = state.exercise;
     return Row(
       children: [
         if (weight)
@@ -713,6 +715,9 @@ class _Steppers extends ConsumerWidget {
               increaseLabel: l10n.trainIncreaseWeight(step, symbol),
               onStep: controller.stepLoad,
               onTyped: controller.setLoad,
+              onTapValue: exercise != null && loadsPlates(exercise)
+                  ? () => showPlatesSheet(context, ref, exercise)
+                  : null,
             ),
           ),
         if (weight && reps) const SizedBox(width: 8),

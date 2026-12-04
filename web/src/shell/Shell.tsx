@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router';
 import {
   Ellipsis,
@@ -34,6 +34,7 @@ import { useGoalsLayout } from '../features/goals/data';
 import { useGoals } from '../features/today/data';
 import { isoDate, today } from '../lib/dates';
 import { setProblemSender } from '../problems/reporter';
+import { captureScreen } from '../problems/screenshot';
 import { SomethingOffDialog } from './SomethingOff';
 import styles from './Shell.module.css';
 
@@ -48,8 +49,13 @@ function useMe() {
 /** The frame around every screen: the side navigation and the content (WEB.md §2, §3). */
 export function Shell() {
   const [navOpen, setNavOpen] = useState(false);
-  const [somethingOff, setSomethingOff] = useState(false);
+  // Open with the picture being taken of the screen as it was (FR-ADM-16).
+  const [somethingOff, setSomethingOff] = useState<{ screenshot: Promise<Blob | null> } | null>(null);
   const [thanks, setThanks] = useState(false);
+  const openSomethingOff = useCallback(() => {
+    setThanks(false);
+    setSomethingOff({ screenshot: captureScreen() });
+  }, []);
 
   // While someone is signed in, problems the page meets go to the server (FR-ADM-15).
   useEffect(() => {
@@ -63,7 +69,7 @@ export function Shell() {
   const panel = usePanel();
   const access = useAccess();
   const manager = useManager();
-  useShortcuts();
+  useShortcuts({ somethingOff: openSomethingOff });
   const name = me.data?.preferredName ?? me.data?.email ?? '';
 
   const goalsLayout = useGoalsLayout();
@@ -268,9 +274,10 @@ export function Shell() {
               type="button"
               className={styles.item}
               onClick={() => {
-                setThanks(false);
-                setSomethingOff(true);
+                setNavOpen(false);
+                openSomethingOff();
               }}
+              title="Something’s off? (!)"
             >
               <MessageSquareWarning aria-hidden />
               <span className={styles.text}>
@@ -281,8 +288,9 @@ export function Shell() {
         </ul>
         {somethingOff && (
           <SomethingOffDialog
+            screenshot={somethingOff.screenshot}
             onClose={(sent) => {
-              setSomethingOff(false);
+              setSomethingOff(null);
               setThanks(sent);
             }}
           />
