@@ -255,7 +255,7 @@ public class AppleSignInService {
 
     private TokenResponse register(
             NewAccount request, AppleIdentity apple, AppleCode code, String email, String clientAddress) {
-        Invite invite = invites.findRedeemable(request.inviteCode()).orElseThrow(() -> {
+        InviteService.Admission invite = invites.admission(request.inviteCode()).orElseThrow(() -> {
             limiter.recordFailure(null, clientAddress);
             return new InvalidInviteException();
         });
@@ -272,7 +272,7 @@ public class AppleSignInService {
             user.setPreferredName(request.preferredName().strip());
         }
         users.save(user);
-        invite.redeem(userId, clock.instant());
+        invite.complete(userId, user.getPreferredName());
         keepRefreshToken(user, apple, code);
         audit.record(userId, AuditActor.USER, AuditAction.AUTH_REGISTERED, "app_user", userId);
         log.info("Registered user {} with Apple", userId);

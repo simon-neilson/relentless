@@ -3523,6 +3523,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/manager": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Your manager profile
+         * @description The name and title people see, and whether you've accepted the Manager terms. 404 if you aren't a manager.
+         */
+        get: operations["getManagerProfile"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Change the name and title people see */
+        patch: operations["updateManagerProfile"];
+        trace?: never;
+    };
+    "/api/v1/me/manager/terms": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Accept the Manager terms
+         * @description At their current version, before making a code (FR-SHR-11).
+         */
+        post: operations["acceptManagerTerms"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/sessions": {
         parameters: {
             query?: never;
@@ -3558,6 +3599,88 @@ export interface paths {
          * @description Ends that session at once, so its next call is refused. 404 when no such session is signed in.
          */
         delete: operations["signOutDevice"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/shares": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Everyone who can see part of your record
+         * @description Each manager, what they see, since when and when they last looked.
+         */
+        get: operations["getShares"];
+        put?: never;
+        /**
+         * Share with the manager whose code this is
+         * @description Only the areas chosen. Records the share consent. 409 if you already share with them, or share with the most people there can be, or your account is Private.
+         */
+        post: operations["createShare"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/shares/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * What a code asks to see
+         * @description Who is asking and what for, with your categories to choose from. Nothing is shared. 404 for a code that isn't recognised; 429 after too many.
+         */
+        post: operations["previewShare"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/shares/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Stop sharing with a manager
+         * @description Their access ends on their next request, and the consent is withdrawn.
+         */
+        delete: operations["stopShare"];
+        options?: never;
+        head?: never;
+        /** Change what a manager sees */
+        patch: operations["updateShare"];
+        trace?: never;
+    };
+    "/api/v1/me/shares/{id}/views": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** When a manager looked, over the last 90 days */
+        get: operations["getShareViews"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -4172,6 +4295,84 @@ export interface paths {
         post?: never;
         /** Remove an override, bringing the device value back */
         delete: operations["deleteOverride"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/people": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The people sharing with you
+         * @description Each with what they share and their latest training, and your code.
+         */
+        get: operations["getPeople"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/people/code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Your code, and what it asks for. 404 until you make one */
+        get: operations["getPeopleCode"];
+        put?: never;
+        /**
+         * Make a new code
+         * @description With what it asks for. The old code stops letting anyone new in; shares already made stay. 409 until the Manager terms are accepted.
+         */
+        post: operations["createPeopleCode"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/people/code/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The categories a code can ask for */
+        get: operations["getPeopleCodeOptions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/people/{shareId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Stop following someone
+         * @description Their sharing with you ends; nothing of theirs changes.
+         */
+        delete: operations["removePerson"];
         options?: never;
         head?: never;
         patch?: never;
@@ -6881,7 +7082,7 @@ export interface components {
             /** @enum {string} */
             action: "GRANT" | "WITHDRAW";
             /** @enum {string} */
-            kind: "TERMS" | "PRIVACY" | "HEALTH_DATA" | "AI_PROCESSING" | "BODY_PHOTOS" | "OWN_AI";
+            kind: "TERMS" | "PRIVACY" | "HEALTH_DATA" | "AI_PROCESSING" | "BODY_PHOTOS" | "OWN_AI" | "SHARE" | "MANAGER_TERMS";
             /** Format: int32 */
             version?: number;
         };
@@ -6894,7 +7095,7 @@ export interface components {
             /** Format: int32 */
             grantedVersion?: number | null;
             /** @enum {string} */
-            kind?: "TERMS" | "PRIVACY" | "HEALTH_DATA" | "AI_PROCESSING" | "BODY_PHOTOS" | "OWN_AI";
+            kind?: "TERMS" | "PRIVACY" | "HEALTH_DATA" | "AI_PROCESSING" | "BODY_PHOTOS" | "OWN_AI" | "SHARE" | "MANAGER_TERMS";
             /** Format: date-time */
             withdrawnAt?: string | null;
         };
@@ -8636,6 +8837,22 @@ export interface components {
             email: string;
             password: string;
         };
+        ManagerProfileResponse: {
+            displayName?: string;
+            termsAccepted?: boolean;
+            /** Format: int32 */
+            termsVersion?: number;
+            title?: string;
+            titleSuggestions?: string[];
+        };
+        ManagerProfileUpdate: {
+            displayName: string;
+            title: string;
+        };
+        ManagerTermsRequest: {
+            /** Format: int32 */
+            version?: number;
+        };
         MappingRequest: {
             mapping: components["schemas"]["ImportMapping"];
             /** @enum {string} */
@@ -9413,6 +9630,58 @@ export interface components {
         };
         PastGoalsResponse: {
             goals?: components["schemas"]["PastGoal"][];
+        };
+        PeopleAsk: {
+            key?: string;
+            name?: string;
+        };
+        PeopleAskOptions: {
+            categories?: components["schemas"]["PeopleAsk"][];
+        };
+        PeopleCode: {
+            body?: boolean;
+            categories?: components["schemas"]["PeopleAsk"][];
+            code?: string;
+            /** Format: int64 */
+            joined?: number;
+        };
+        PeopleCodeRequest: {
+            body?: boolean;
+            categoryKeys: string[];
+        };
+        PeopleResponse: {
+            code?: components["schemas"]["PeopleCode"];
+            /** Format: int64 */
+            joined?: number;
+            people?: components["schemas"]["PersonSummary"][];
+        };
+        PersonLastSession: {
+            /** Format: date */
+            day?: string;
+            name?: string;
+            /** Format: date-time */
+            startedAt?: string | null;
+        };
+        PersonSummary: {
+            /** Format: date-time */
+            endedAt?: string | null;
+            lastSession?: components["schemas"]["PersonLastSession"];
+            /** Format: date-time */
+            lastViewedAt?: string | null;
+            name?: string;
+            newSinceLook?: boolean;
+            privateAccount?: boolean;
+            /** Format: int32 */
+            recordsThisWeek?: number;
+            /** Format: int32 */
+            sessionsThisWeek?: number;
+            /** Format: uuid */
+            shareId?: string;
+            shares?: string[];
+            /** Format: date-time */
+            since?: string;
+            /** Format: int32 */
+            weeklyTarget?: number | null;
         };
         PlaceGoalsRequest: {
             goals: components["schemas"]["GoalPlace"][];
@@ -10210,6 +10479,71 @@ export interface components {
             settings?: components["schemas"]["SettingValue"][];
             /** Format: int32 */
             version?: number;
+        };
+        SharingCategory: {
+            icon?: string;
+            /** Format: uuid */
+            id?: string;
+            key?: string;
+            name?: string;
+        };
+        SharingChoice: {
+            asked?: boolean;
+            icon?: string;
+            /** Format: uuid */
+            id?: string;
+            key?: string;
+            name?: string;
+        };
+        SharingCodeRequest: {
+            code: string;
+        };
+        SharingCreateRequest: {
+            body?: boolean;
+            categoryIds: string[];
+            code: string;
+        };
+        SharingEntry: {
+            body?: boolean;
+            categories?: components["schemas"]["SharingCategory"][];
+            /** Format: uuid */
+            id?: string;
+            /** Format: date-time */
+            lastViewedAt?: string | null;
+            manager?: components["schemas"]["SharingManager"];
+            /** Format: date-time */
+            since?: string;
+        };
+        SharingLook: {
+            /** Format: date-time */
+            at?: string;
+            page?: string;
+        };
+        SharingLooksResponse: {
+            looks?: components["schemas"]["SharingLook"][];
+        };
+        SharingManager: {
+            displayName?: string;
+            title?: string;
+        };
+        SharingPreview: {
+            askedNotRecorded?: string[];
+            bodyAsked?: boolean;
+            categories?: components["schemas"]["SharingChoice"][];
+            /** Format: uuid */
+            existingShareId?: string | null;
+            manager?: components["schemas"]["SharingManager"];
+        };
+        SharingResponse: {
+            available?: boolean;
+            /** Format: int32 */
+            maxManagers?: number;
+            shares?: components["schemas"]["SharingEntry"][];
+            unavailableReason?: string | null;
+        };
+        SharingUpdateRequest: {
+            body?: boolean;
+            categoryIds: string[];
         };
         SheetView: {
             gymGrid?: boolean;
@@ -16518,6 +16852,74 @@ export interface operations {
             };
         };
     };
+    getManagerProfile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ManagerProfileResponse"];
+                };
+            };
+        };
+    };
+    updateManagerProfile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ManagerProfileUpdate"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ManagerProfileResponse"];
+                };
+            };
+        };
+    };
+    acceptManagerTerms: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ManagerTermsRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ManagerProfileResponse"];
+                };
+            };
+        };
+    };
     listSignedInDevices: {
         parameters: {
             query?: never;
@@ -16555,6 +16957,142 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    getShares: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SharingResponse"];
+                };
+            };
+        };
+    };
+    createShare: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SharingCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SharingEntry"];
+                };
+            };
+        };
+    };
+    previewShare: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SharingCodeRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SharingPreview"];
+                };
+            };
+        };
+    };
+    stopShare: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    updateShare: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SharingUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SharingEntry"];
+                };
+            };
+        };
+    };
+    getShareViews: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SharingLooksResponse"];
+                };
             };
         };
     };
@@ -17613,6 +18151,110 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["OverrideResult"];
                 };
+            };
+        };
+    };
+    getPeople: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PeopleResponse"];
+                };
+            };
+        };
+    };
+    getPeopleCode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PeopleCode"];
+                };
+            };
+        };
+    };
+    createPeopleCode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PeopleCodeRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PeopleCode"];
+                };
+            };
+        };
+    };
+    getPeopleCodeOptions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PeopleAskOptions"];
+                };
+            };
+        };
+    };
+    removePerson: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                shareId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

@@ -6,7 +6,9 @@ enum ConsentDecisionKind {
   healthData("HEALTH_DATA"),
   aiProcessing("AI_PROCESSING"),
   bodyPhotos("BODY_PHOTOS"),
-  ownAi("OWN_AI");
+  ownAi("OWN_AI"),
+  share("SHARE"),
+  managerTerms("MANAGER_TERMS");
 
   const ConsentDecisionKind(this.value);
 

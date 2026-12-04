@@ -13,11 +13,12 @@ import org.springframework.stereotype.Component;
  * Command-line tool that mints an invite code, for the owner's first account and later ones.
  *
  * <pre>
- * java -jar relentless-api.jar --mint-invite [--valid-days=7]
+ * java -jar relentless-api.jar --mint-invite [--valid-days=7] [--manager]
  * </pre>
  *
  * It needs only the database settings, and prints the code once to the terminal. The code is never
- * logged and only its hash is stored. See backend/README.md.
+ * logged and only its hash is stored. {@code --manager} makes a manager invite: the account made with
+ * it is a manager (SPEC FR-SHR-01). See backend/README.md.
  */
 @Component
 @Profile(MintInviteCommand.PROFILE)
@@ -26,6 +27,7 @@ public class MintInviteCommand implements ApplicationRunner {
     public static final String PROFILE = "cli";
     static final String OPTION = "mint-invite";
     static final String VALID_DAYS_OPTION = "valid-days";
+    static final String MANAGER_OPTION = "manager";
 
     private final InviteService invites;
     private final AuthProperties properties;
@@ -50,11 +52,15 @@ public class MintInviteCommand implements ApplicationRunner {
         Duration validFor = days == null || days.isEmpty()
                 ? properties.inviteTtl()
                 : Duration.ofDays(Long.parseLong(days.getFirst()));
-        InviteService.MintedInvite invite = invites.mint(validFor);
+        boolean manager = args.containsOption(MANAGER_OPTION);
+        InviteService.MintedInvite invite = invites.mint(validFor, manager);
         out.println();
         out.println("Invite code: " + invite.code());
         out.println("Valid until: " + invite.expiresAt());
         out.println("It works once. Enter it in the app to create the account.");
+        if (manager) {
+            out.println("The account made with it is a manager.");
+        }
         out.println();
     }
 }

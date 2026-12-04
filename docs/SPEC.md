@@ -2699,7 +2699,7 @@ Every user-owned table has `user_id`, `created_at` and `updated_at`. Tables with
 | `key_approval` | id, user_id, code_hash, public_key (the new device's), sealed_key (set once approved), expires_at (10 minutes) (FR-KEY-05) |
 | `invite` | code_hash, created_by, expires_at, used_by, manager (a manager invite, FR-SHR-01) |
 | `manager` | user_id (one per manager), display_name, title, signup_allowance, granted_at, revoked_at (FR-SHR-01) |
-| `manager_code` | id, manager_id, code_hash, ask (session category keys and body measurements), signups, created_at, voided_at (FR-SHR-02) |
+| `manager_code` | id, manager_id, code_hash (to find it), code_sealed (the code, encrypted with the manager's data key, to show it again), ask_categories (session category keys) and ask_body, signups, created_at, voided_at (FR-SHR-02) |
 | `share` | id, person_id, manager_id, areas (the person's category ids and body measurements), label (the manager's own label for the person, encrypted with the manager's data key), started_at, ended_at, ended_by (FR-SHR-03, FR-SHR-09) |
 | `share_view` | share_id, page, viewed_at: each view a manager makes (FR-SHR-07) |
 | `share_copy` | share_id, sealed (the shared data, sealed to the manager's public key), refreshed_at: Private accounts only (FR-SHR-08) |

@@ -4515,7 +4515,9 @@
               "HEALTH_DATA",
               "AI_PROCESSING",
               "BODY_PHOTOS",
-              "OWN_AI"
+              "OWN_AI",
+              "SHARE",
+              "MANAGER_TERMS"
             ],
             "type": "string"
           },
@@ -4561,7 +4563,9 @@
               "HEALTH_DATA",
               "AI_PROCESSING",
               "BODY_PHOTOS",
-              "OWN_AI"
+              "OWN_AI",
+              "SHARE",
+              "MANAGER_TERMS"
             ],
             "type": "string"
           },
@@ -10918,6 +10922,58 @@
         ],
         "type": "object"
       },
+      "ManagerProfileResponse": {
+        "properties": {
+          "displayName": {
+            "type": "string"
+          },
+          "termsAccepted": {
+            "type": "boolean"
+          },
+          "termsVersion": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "title": {
+            "type": "string"
+          },
+          "titleSuggestions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "ManagerProfileUpdate": {
+        "properties": {
+          "displayName": {
+            "maxLength": 60,
+            "minLength": 0,
+            "type": "string"
+          },
+          "title": {
+            "maxLength": 60,
+            "minLength": 0,
+            "type": "string"
+          }
+        },
+        "required": [
+          "displayName",
+          "title"
+        ],
+        "type": "object"
+      },
+      "ManagerTermsRequest": {
+        "properties": {
+          "version": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "MappingRequest": {
         "properties": {
           "mapping": {
@@ -13666,6 +13722,167 @@
               "$ref": "#/components/schemas/PastGoal"
             },
             "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "PeopleAsk": {
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "PeopleAskOptions": {
+        "properties": {
+          "categories": {
+            "items": {
+              "$ref": "#/components/schemas/PeopleAsk"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "PeopleCode": {
+        "properties": {
+          "body": {
+            "type": "boolean"
+          },
+          "categories": {
+            "items": {
+              "$ref": "#/components/schemas/PeopleAsk"
+            },
+            "type": "array"
+          },
+          "code": {
+            "type": "string"
+          },
+          "joined": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "PeopleCodeRequest": {
+        "properties": {
+          "body": {
+            "type": "boolean"
+          },
+          "categoryKeys": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 20,
+            "minItems": 1,
+            "type": "array"
+          }
+        },
+        "required": [
+          "categoryKeys"
+        ],
+        "type": "object"
+      },
+      "PeopleResponse": {
+        "properties": {
+          "code": {
+            "$ref": "#/components/schemas/PeopleCode",
+            "type": "null"
+          },
+          "joined": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "people": {
+            "items": {
+              "$ref": "#/components/schemas/PersonSummary"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "PersonLastSession": {
+        "properties": {
+          "day": {
+            "format": "date",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "startedAt": {
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "PersonSummary": {
+        "properties": {
+          "endedAt": {
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "lastSession": {
+            "$ref": "#/components/schemas/PersonLastSession",
+            "type": "null"
+          },
+          "lastViewedAt": {
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "newSinceLook": {
+            "type": "boolean"
+          },
+          "privateAccount": {
+            "type": "boolean"
+          },
+          "recordsThisWeek": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "sessionsThisWeek": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "shareId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "shares": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "since": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "weeklyTarget": {
+            "format": "int32",
+            "type": [
+              "integer",
+              "null"
+            ]
           }
         },
         "type": "object"
@@ -16454,6 +16671,224 @@
             "type": "integer"
           }
         },
+        "type": "object"
+      },
+      "SharingCategory": {
+        "properties": {
+          "icon": {
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "key": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "SharingChoice": {
+        "properties": {
+          "asked": {
+            "type": "boolean"
+          },
+          "icon": {
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "key": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "SharingCodeRequest": {
+        "properties": {
+          "code": {
+            "maxLength": 64,
+            "minLength": 0,
+            "type": "string"
+          }
+        },
+        "required": [
+          "code"
+        ],
+        "type": "object"
+      },
+      "SharingCreateRequest": {
+        "properties": {
+          "body": {
+            "type": "boolean"
+          },
+          "categoryIds": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 50,
+            "minItems": 0,
+            "type": "array"
+          },
+          "code": {
+            "maxLength": 64,
+            "minLength": 0,
+            "type": "string"
+          }
+        },
+        "required": [
+          "categoryIds",
+          "code"
+        ],
+        "type": "object"
+      },
+      "SharingEntry": {
+        "properties": {
+          "body": {
+            "type": "boolean"
+          },
+          "categories": {
+            "items": {
+              "$ref": "#/components/schemas/SharingCategory"
+            },
+            "type": "array"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "lastViewedAt": {
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "manager": {
+            "$ref": "#/components/schemas/SharingManager"
+          },
+          "since": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "SharingLook": {
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "page": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "SharingLooksResponse": {
+        "properties": {
+          "looks": {
+            "items": {
+              "$ref": "#/components/schemas/SharingLook"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "SharingManager": {
+        "properties": {
+          "displayName": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "SharingPreview": {
+        "properties": {
+          "askedNotRecorded": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "bodyAsked": {
+            "type": "boolean"
+          },
+          "categories": {
+            "items": {
+              "$ref": "#/components/schemas/SharingChoice"
+            },
+            "type": "array"
+          },
+          "existingShareId": {
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "manager": {
+            "$ref": "#/components/schemas/SharingManager"
+          }
+        },
+        "type": "object"
+      },
+      "SharingResponse": {
+        "properties": {
+          "available": {
+            "type": "boolean"
+          },
+          "maxManagers": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "shares": {
+            "items": {
+              "$ref": "#/components/schemas/SharingEntry"
+            },
+            "type": "array"
+          },
+          "unavailableReason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "SharingUpdateRequest": {
+        "properties": {
+          "body": {
+            "type": "boolean"
+          },
+          "categoryIds": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 50,
+            "minItems": 0,
+            "type": "array"
+          }
+        },
+        "required": [
+          "categoryIds"
+        ],
         "type": "object"
       },
       "SheetView": {
@@ -27445,6 +27880,89 @@
         ]
       }
     },
+    "/api/v1/me/manager": {
+      "get": {
+        "description": "The name and title people see, and whether you've accepted the Manager terms. 404 if you aren't a manager.",
+        "operationId": "getManagerProfile",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ManagerProfileResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Your manager profile",
+        "tags": [
+          "People"
+        ]
+      },
+      "patch": {
+        "operationId": "updateManagerProfile",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ManagerProfileUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ManagerProfileResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Change the name and title people see",
+        "tags": [
+          "People"
+        ]
+      }
+    },
+    "/api/v1/me/manager/terms": {
+      "post": {
+        "description": "At their current version, before making a code (FR-SHR-11).",
+        "operationId": "acceptManagerTerms",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ManagerTermsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ManagerProfileResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Accept the Manager terms",
+        "tags": [
+          "People"
+        ]
+      }
+    },
     "/api/v1/me/sessions": {
       "get": {
         "description": "The one asking first, then the most recently used.",
@@ -27493,6 +28011,188 @@
         "summary": "Sign a phone or browser out",
         "tags": [
           "Auth"
+        ]
+      }
+    },
+    "/api/v1/me/shares": {
+      "get": {
+        "description": "Each manager, what they see, since when and when they last looked.",
+        "operationId": "getShares",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SharingResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Everyone who can see part of your record",
+        "tags": [
+          "Sharing"
+        ]
+      },
+      "post": {
+        "description": "Only the areas chosen. Records the share consent. 409 if you already share with them, or share with the most people there can be, or your account is Private.",
+        "operationId": "createShare",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SharingCreateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SharingEntry"
+                }
+              }
+            },
+            "description": "Created"
+          }
+        },
+        "summary": "Share with the manager whose code this is",
+        "tags": [
+          "Sharing"
+        ]
+      }
+    },
+    "/api/v1/me/shares/preview": {
+      "post": {
+        "description": "Who is asking and what for, with your categories to choose from. Nothing is shared. 404 for a code that isn't recognised; 429 after too many.",
+        "operationId": "previewShare",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SharingCodeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SharingPreview"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "What a code asks to see",
+        "tags": [
+          "Sharing"
+        ]
+      }
+    },
+    "/api/v1/me/shares/{id}": {
+      "delete": {
+        "description": "Their access ends on their next request, and the consent is withdrawn.",
+        "operationId": "stopShare",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "summary": "Stop sharing with a manager",
+        "tags": [
+          "Sharing"
+        ]
+      },
+      "patch": {
+        "operationId": "updateShare",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SharingUpdateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SharingEntry"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Change what a manager sees",
+        "tags": [
+          "Sharing"
+        ]
+      }
+    },
+    "/api/v1/me/shares/{id}/views": {
+      "get": {
+        "operationId": "getShareViews",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SharingLooksResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "When a manager looked, over the last 90 days",
+        "tags": [
+          "Sharing"
         ]
       }
     },
@@ -28973,6 +29673,126 @@
         "summary": "Remove an override, bringing the device value back",
         "tags": [
           "Overrides"
+        ]
+      }
+    },
+    "/api/v1/people": {
+      "get": {
+        "description": "Each with what they share and their latest training, and your code.",
+        "operationId": "getPeople",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PeopleResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "The people sharing with you",
+        "tags": [
+          "People"
+        ]
+      }
+    },
+    "/api/v1/people/code": {
+      "get": {
+        "operationId": "getPeopleCode",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PeopleCode"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Your code, and what it asks for. 404 until you make one",
+        "tags": [
+          "People"
+        ]
+      },
+      "post": {
+        "description": "With what it asks for. The old code stops letting anyone new in; shares already made stay. 409 until the Manager terms are accepted.",
+        "operationId": "createPeopleCode",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PeopleCodeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PeopleCode"
+                }
+              }
+            },
+            "description": "Created"
+          }
+        },
+        "summary": "Make a new code",
+        "tags": [
+          "People"
+        ]
+      }
+    },
+    "/api/v1/people/code/options": {
+      "get": {
+        "operationId": "getPeopleCodeOptions",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PeopleAskOptions"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "The categories a code can ask for",
+        "tags": [
+          "People"
+        ]
+      }
+    },
+    "/api/v1/people/{shareId}": {
+      "delete": {
+        "description": "Their sharing with you ends; nothing of theirs changes.",
+        "operationId": "removePerson",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "shareId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "summary": "Stop following someone",
+        "tags": [
+          "People"
         ]
       }
     },
@@ -31969,6 +32789,10 @@
       "name": "Own AI"
     },
     {
+      "description": "For managers: the people sharing with you, and your code (SPEC §4.26)",
+      "name": "People"
+    },
+    {
       "description": "Data export and account deletion (FR-DATA-01, FR-DATA-03)",
       "name": "Privacy"
     },
@@ -31995,6 +32819,10 @@
     {
       "description": "User and engine settings (FR-SET-01, FR-SET-02)",
       "name": "Settings"
+    },
+    {
+      "description": "Who can see part of your record, and what (SPEC §4.26, FR-SHR-03, FR-SHR-04)",
+      "name": "Sharing"
     },
     {
       "description": "Where sessions come from without typing them (SPEC §4.21)",

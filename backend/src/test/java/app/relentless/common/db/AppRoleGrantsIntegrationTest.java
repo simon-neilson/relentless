@@ -145,6 +145,15 @@ class AppRoleGrantsIntegrationTest extends IntegrationTest {
             entry("demo_profile", FULL),
             // The demo accounts' shared data key: made once, never changed.
             entry("demo_keyring", READ_APPEND),
+            // Sharing with a manager (§4.26): the role is the operator's; the app changes only a
+            // manager's name and title, by column grant (FR-SHR-01).
+            entry("manager", Set.of("SELECT")),
+            entry("manager_code", NO_DELETE),
+            // A share ends by a stamp; its row and consent stay (FR-SHR-09).
+            entry("share", NO_DELETE),
+            entry("share_view", READ_APPEND),
+            // Who joined with a code: written only by the database's own function (FR-SHR-10).
+            entry("referral", Set.of("SELECT")),
             // Flyway's own history: the app has no business with it.
             entry("flyway_schema_history", Set.of()));
 

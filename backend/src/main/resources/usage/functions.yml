@@ -25,6 +25,7 @@ functions:
   - { id: device_data, label: Device data }
   - { id: sources, label: Connected sources }
   - { id: settings, label: Settings and account }
+  - { id: sharing, label: Sharing with a manager }
   - { id: admin, label: Admin console }
 
 routes:
@@ -49,6 +50,10 @@ routes:
   - { route: "/api/v1/imports/**", function: imports }
   - { route: "/api/v1/estimates/**", function: imports }
   - { route: "/api/v1/me/dataset/**", function: imports }
+  # Sharing with a manager (SPEC §4.26): the person's Sharing, and a manager's profile and People.
+  - { route: "/api/v1/me/shares/**", function: sharing }
+  - { route: "/api/v1/me/manager/**", function: sharing }
+  - { route: "/api/v1/people/**", function: sharing }
   - { route: "/api/v1/training/history/import", function: imports }
   - { route: "/api/v1/exercises/import", function: imports }
   - { route: "/api/v1/progress/**", function: imports }
