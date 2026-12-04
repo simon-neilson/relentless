@@ -241,13 +241,23 @@ public class ReportService {
 
     @Transactional(readOnly = true)
     public ReportApi.ExerciseReport exercise(UUID userId, UUID exerciseId, LocalDate from, LocalDate to) {
-        return exerciseDetail(userId, exerciseId, from, to).report();
+        return exerciseDetail(userId, exerciseId, from, to, null).report();
+    }
+
+    /**
+     * An exercise's report from sessions of these types alone, for what a person shares (FR-SHR-05).
+     * In the caller's transaction, bound to the person.
+     */
+    ReportApi.ExerciseReport exercise(UUID userId, UUID exerciseId, Set<UUID> typeIds) {
+        return exerciseDetail(userId, exerciseId, null, null, typeIds).report();
     }
 
     /** An exercise's report, with its latest session's best set for stalls. */
     private record ExerciseDetail(ReportApi.ExerciseReport report, ReportApi.BestSet latest, int maxReps) {}
 
-    private ExerciseDetail exerciseDetail(UUID userId, UUID exerciseId, LocalDate from, LocalDate to) {
+    /** @param typeIds only sessions of these types; null for every session */
+    private ExerciseDetail exerciseDetail(
+            UUID userId, UUID exerciseId, LocalDate from, LocalDate to, Set<UUID> typeIds) {
         rowLevelSecurity.bindUser(userId);
         Exercise exercise = exercises.load(userId, exerciseId);
         int maxReps = settings.value(userId, "training.e1rmMaxReps").intValue();
@@ -258,6 +268,7 @@ public class ReportService {
                 userId, all.stream().map(SetEntry::getSessionId).collect(Collectors.toSet()));
         List<WorkoutSession> done = byId.values().stream()
                 .filter(WorkoutSession::isFinished)
+                .filter(s -> typeIds == null || typeIds.contains(s.getSessionTypeId()))
                 .filter(s -> (from == null || !s.getOccurredOn().isBefore(from))
                         && (to == null || !s.getOccurredOn().isAfter(to)))
                 .sorted(Comparator.comparing(WorkoutSession::getStartedAt))
@@ -393,6 +404,14 @@ public class ReportService {
      */
     @Transactional(readOnly = true)
     public ReportApi.ExerciseSummaries exerciseSummaries(UUID userId) {
+        return exerciseSummaries(userId, null);
+    }
+
+    /**
+     * As {@link #exerciseSummaries(UUID)}, from sessions of these types alone (FR-SHR-05); null for
+     * every session.
+     */
+    ReportApi.ExerciseSummaries exerciseSummaries(UUID userId, Set<UUID> typeIds) {
         rowLevelSecurity.bindUser(userId);
         int maxReps = settings.value(userId, "training.e1rmMaxReps").intValue();
         List<SetEntry> all = sets.findByUserId(userId);
@@ -400,7 +419,9 @@ public class ReportService {
                 userId, all.stream().map(SetEntry::getSessionId).collect(Collectors.toSet()));
         Map<UUID, List<SetEntry>> byExercise = all.stream()
                 .filter(e -> byId.containsKey(e.getSessionId())
-                        && byId.get(e.getSessionId()).isFinished())
+                        && byId.get(e.getSessionId()).isFinished()
+                        && (typeIds == null
+                                || typeIds.contains(byId.get(e.getSessionId()).getSessionTypeId())))
                 .collect(Collectors.groupingBy(SetEntry::getExerciseId));
         List<ReportApi.ExerciseSummary> result = new ArrayList<>();
         for (Map.Entry<UUID, List<SetEntry>> entry : byExercise.entrySet()) {
@@ -612,7 +633,7 @@ public class ReportService {
         for (ReportApi.GridSession s : grid.sessions()) {
             for (ReportApi.GridExercise e : s.exercises()) {
                 if (seen.add(e.exerciseId())) {
-                    ExerciseDetail detail = exerciseDetail(userId, e.exerciseId(), null, null);
+                    ExerciseDetail detail = exerciseDetail(userId, e.exerciseId(), null, null, null);
                     int weeks = detail.report().stallWeeks();
                     if (weeks >= stallWeeks) {
                         ReportApi.BestSet best = detail.report().bestSets().isEmpty()

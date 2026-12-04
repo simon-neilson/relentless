@@ -78,6 +78,9 @@ public class ShareService {
         boolean privateAccount = keys.custody(userId) == UserKeys.Custody.PRIVATE;
         return new SharingApi.SharingResponse(
                 shares,
+                categories.values().stream()
+                        .map(c -> new SharingApi.SharingCategory(c.id(), c.key(), c.name(), c.icon()))
+                        .toList(),
                 !privateAccount,
                 privateAccount ? "Sharing isn't available in Private yet." : null,
                 properties.maxManagersPerPerson());
