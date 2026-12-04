@@ -725,6 +725,15 @@ hr_sample.bpm SEALED
 hr_sample.created_at READABLE
 hr_sample.updated_at READABLE
 
+# hr_sample_day
+hr_sample_day.user_id READABLE
+hr_sample_day.date READABLE
+hr_sample_day.samples SEALED
+hr_sample_day.first_at READABLE
+hr_sample_day.last_at READABLE
+hr_sample_day.created_at READABLE
+hr_sample_day.updated_at READABLE
+
 # import_job
 import_job.id READABLE
 import_job.user_id READABLE

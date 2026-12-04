@@ -2763,7 +2763,7 @@ Every user-owned table has `user_id`, `created_at` and `updated_at`. Tables with
 | `body_photo` | id, user_id, occurred_on, occurred_at, pose (front / side / back), note, image (encrypted processed PNG), figures (encrypted JSON: fractions, ±, landmarks used, frame transform), purged_at, deleted_at |
 | `sleep_session` | id, user_id, start_at, end_at, stages (jsonb), source, external_id |
 | `hr_daily` | user_id, date, min, avg, max, resting, samples_count |
-| `hr_sample` | user_id, at, bpm (optional; kept per retention setting) |
+| `hr_sample_day` | user_id, date, samples (a day of raw samples, packed and sealed; kept per retention setting) |
 | `external_ref` | user_id, source (the hub: `health_connect` or `healthkit`), external_id, entity_type, entity_id, version: the dedupe key for synced records |
 | `health_sync_state` | user_id, hub, record_type, last_synced_at, change_token, last_error (one row per hub, FR-DEV-12) |
 | `exercise` | id, user_id, name, session_type_id, records[] (the quantities its sets record: weight / reps / time / distance / count / number / done, FR-TRN-40), unit (for a number), aliases[], equipment, weight_rule (as_shown / dumbbell_pair / each_side / bodyweight_minus / bodyweight_plus / base_plus), base_load, base_load_unit, weight_step, weight_step_unit, bar_load, bar_load_unit (the bar for plates, FR-TRN-20), weight_unit (kg / lb, null to follow the gym-weights default, FR-TRN-49), default_rest_s, notes, archived_at, catalog_key (the starter exercise it came from or matches) |

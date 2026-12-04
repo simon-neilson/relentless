@@ -96,6 +96,12 @@ class SealedEntriesIntegrationTest extends IntegrationTest {
                 .update(
                         "insert into app.hr_sample (user_id, at, bpm) values (?, now(), decode('00', 'hex') || convert_to('61', 'UTF8'))",
                         user.id());
+        // A day of them, packed into one value (D68).
+        ownerJdbc()
+                .update(
+                        "insert into app.hr_sample_day (user_id, date, samples, first_at, last_at)"
+                                + " values (?, current_date, decode('00', 'hex') || convert_to('p1|1796342400000:61', 'UTF8'), now(), now())",
+                        user.id());
         // The profile's height, kept on the account's own row.
         ownerJdbc()
                 .update(
@@ -125,6 +131,9 @@ class SealedEntriesIntegrationTest extends IntegrationTest {
         byte[] bpm =
                 ownerJdbc().queryForObject("select bpm from app.hr_sample where user_id = ?", byte[].class, user.id());
         assertThat(bpm[0]).isEqualTo((byte) 1);
+        byte[] packed = ownerJdbc()
+                .queryForObject("select samples from app.hr_sample_day where user_id = ?", byte[].class, user.id());
+        assertThat(packed[0]).isEqualTo((byte) 1);
         byte[] height =
                 ownerJdbc().queryForObject("select height_cm from app.app_user where id = ?", byte[].class, user.id());
         assertThat(height[0]).isEqualTo((byte) 1);
