@@ -27,6 +27,9 @@ on:
       task_models:
         description: "Put tasks on other models for the run, task=model pairs (e.g. briefing=claude-opus-5-5,nutritionist=claude-opus-5-5)"
         default: ""
+      repeats:
+        description: "For 'reports': times to run each case (a model's output varies from run to run)"
+        default: "1"
       max_spend:
         description: Most this run may spend, in A$
         default: "1.00"
@@ -73,6 +76,7 @@ jobs:
           MODELS: ${{ inputs.models }}
           RECORD: ${{ inputs.record }}
           TASK_MODELS: ${{ inputs.task_models }}
+          REPEATS: ${{ inputs.repeats }}
         run: |
           common=(-B -ntp -Djacoco.skip=true -Dspotbugs.skip=true -Dspotless.check.skip=true
             "-Drelentless.ai.task-models=$TASK_MODELS")
@@ -83,7 +87,8 @@ jobs:
             all-cases)
               ./mvnw "${common[@]}" test -Dtest=EvalRunnerTest -Drelentless.evals=true -Devals.models="$MODELS" ;;
             reports)
-              ./mvnw "${common[@]}" test -Dgroups=eval -DexcludedGroups=none -Dtest=ReportAdherenceEval ;;
+              ./mvnw "${common[@]}" test -Dgroups=eval -DexcludedGroups=none -Dtest=ReportAdherenceEval \
+                -Deval.repeats="$REPEATS" ;;
             record)
               if [ -z "$RECORD" ]; then echo "::error::Name the test classes to record." ; exit 1; fi
               # The recorded tests may fail: a live answer can differ from what the test expects.
