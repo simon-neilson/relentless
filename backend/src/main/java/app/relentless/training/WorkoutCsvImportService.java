@@ -20,6 +20,7 @@ import app.relentless.training.WorkoutCsvImportApi.WorkoutCsvExercise;
 import app.relentless.training.WorkoutCsvImportApi.WorkoutCsvExerciseSource;
 import app.relentless.training.WorkoutCsvImportApi.WorkoutCsvImportResult;
 import app.relentless.training.WorkoutCsvImportApi.WorkoutCsvWeightUnit;
+import app.relentless.user.WeightUnit;
 import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.Instant;
@@ -160,7 +161,7 @@ public class WorkoutCsvImportService {
             added += Objects.requireNonNull(transactions.execute(status -> {
                 rowLevelSecurity.bindUser(userId);
                 requireHealthDataConsent(userId);
-                return write(userId, part);
+                return write(userId, part, WeightUnit.valueOf(file.unit().name()));
             }));
         }
         return plan.result(false, file, added);
@@ -644,8 +645,8 @@ public class WorkoutCsvImportService {
 
     // --- Writing ---
 
-    /** Writes a part of the file's sessions and returns how many were added. */
-    private int write(UUID userId, List<Planned> part) {
+    /** Writes a part of the file's sessions, its weights typed in [unit], and returns how many were added. */
+    private int write(UUID userId, List<Planned> part, WeightUnit unit) {
         NameMatcher matcher =
                 new NameMatcher(exerciseRepository.findByUserIdAndArchivedAtIsNullOrderByNameAsc(userId), catalog);
         String bodyweightSource =
@@ -666,7 +667,7 @@ public class WorkoutCsvImportService {
             if (taken) {
                 continue;
             }
-            WorkoutSession session = session(userId, p, typeId, matcher, byFileName, bodyweightSource);
+            WorkoutSession session = session(userId, p, typeId, matcher, byFileName, bodyweightSource, unit);
             if (session != null) {
                 added.add(session);
                 here.add(session);
@@ -682,7 +683,8 @@ public class WorkoutCsvImportService {
             UUID typeId,
             NameMatcher matcher,
             Map<String, Exercise> byFileName,
-            String bodyweightSource) {
+            String bodyweightSource,
+            WeightUnit unit) {
         Workout w = p.workout();
         WorkoutSession session =
                 new WorkoutSession(UUID.randomUUID(), userId, sessionName(w.title()), p.start(), p.day());
@@ -757,16 +759,17 @@ public class WorkoutCsvImportService {
                     : null;
             int setNo = 1;
             for (Lift lift : d.lifts()) {
-                // The weight as written, in kilograms; none is an empty bar or your bodyweight alone.
-                // INTEGRATION(weight-units): also keep lift.amount() and the file's unit as the set's
-                // entered amount and unit, once set_entry has them.
+                // The weight as written, kept in the file's unit (FR-TRN-49), and counted in exact
+                // kilograms; none is an empty bar or your bodyweight alone.
+                BigDecimal typed = weight ? (lift.amount() == null ? BigDecimal.ZERO : lift.amount()) : null;
                 BigDecimal entered =
                         weight ? TrainingMaths.kg(lift.weightKg() == null ? BigDecimal.ZERO : lift.weightKg()) : null;
                 SetEntry set = new SetEntry(UUID.randomUUID(), userId, session.getId());
                 set.placeIn(we, setNo++);
                 set.record(
                         lift.kind(),
-                        entered,
+                        typed,
+                        unit,
                         entered == null ? null : TrainingMaths.kg(exercise.counted(entered, bodyweight)),
                         bodyweight,
                         exercise.getWeightRule(),
