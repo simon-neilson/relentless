@@ -73,6 +73,15 @@ public class Exercise extends AbstractEntity {
     @Column(nullable = false)
     private WeightUnit baseLoadUnit = WeightUnit.KG;
 
+    /** The bar it's loaded on, for the plate calculator (FR-TRN-20); null until set. */
+    @Sealed("exercise.bar_load")
+    private BigDecimal barLoad;
+
+    /** The unit {@link #barLoad} was set in. */
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private WeightUnit barLoadUnit = WeightUnit.KG;
+
     @Sealed("exercise.default_rest_s")
     @Column(name = "default_rest_s", nullable = false)
     private Integer defaultRestSeconds = 0;
@@ -191,6 +200,11 @@ public class Exercise extends AbstractEntity {
         return unit.from(baseLoad, baseLoadUnit, 2);
     }
 
+    /** The bar in {@code unit}, to 2 places; null until it's set (FR-TRN-20). */
+    public BigDecimal barLoadIn(WeightUnit unit) {
+        return unit.from(barLoad, barLoadUnit, 2);
+    }
+
     public int getDefaultRestSeconds() {
         return defaultRestSeconds;
     }
@@ -267,6 +281,12 @@ public class Exercise extends AbstractEntity {
         this.weightRule = weightRule;
         this.baseLoad = weightRule == WeightRule.BASE_PLUS ? ValueChecks.scaled(baseLoad, 2) : null;
         this.baseLoadUnit = unit;
+    }
+
+    /** The bar it's loaded on, in {@code unit}; null forgets it (FR-TRN-20). */
+    void setBarLoad(BigDecimal barLoad, WeightUnit unit) {
+        this.barLoad = ValueChecks.scaled(barLoad, 2);
+        this.barLoadUnit = unit;
     }
 
     /** The rule, with a fixed base in kg (the starter library's and the coach's are). */

@@ -4,6 +4,7 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:timezone/timezone.dart' as tz;
 
+import '../train/session_notice.dart';
 import 'notification_actions.dart';
 
 /// A reminder ready for Android: [ReminderSpec]'s text, with the instant of its
@@ -114,6 +115,9 @@ class LocalNotificationGateway implements NotificationGateway {
       settings: const InitializationSettings(
         android: AndroidInitializationSettings(_icon),
       ),
+      // The session's buttons that don't open the app (FR-TRN-10).
+      onDidReceiveBackgroundNotificationResponse:
+          notificationActionInBackground,
       onDidReceiveNotificationResponse: (response) {
         if (response.actionId case final action?) {
           notificationActions.add(action);

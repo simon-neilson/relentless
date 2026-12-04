@@ -98,6 +98,10 @@ public final class WorkoutApi {
      * @param targetMeters the same for a distance
      * @param targetCount the same for a count
      * @param notes the exercise's own note, pinned on its card in a session (FR-TRN-08); empty if none
+     * @param barLoad the bar it's loaded on, in {@code weightUnit}, for the plate calculator
+     *     (FR-TRN-20); null until set
+     * @param warmupSets how many of its first sets are warm-ups planned before the working sets
+     *     (FR-TRN-20); those still to do have the kind {@code WARMUP}
      */
     public record ExerciseView(
             UUID id,
@@ -129,7 +133,9 @@ public final class WorkoutApi {
             @Schema(nullable = true) BigDecimal targetMeters,
             @Schema(nullable = true) Integer targetCount,
             WeightUnit weightUnit,
-            String notes) {}
+            String notes,
+            @Schema(nullable = true) BigDecimal barLoad,
+            int warmupSets) {}
 
     /**
      * A set from last time; each quantity null when its exercise doesn't record it (FR-TRN-40).
@@ -153,6 +159,8 @@ public final class WorkoutApi {
      * One set row.
      *
      * @param id null while the set is still to do
+     * @param kind as logged; for a set still to do, {@code WARMUP} when it's a warm-up planned before the
+     *     working sets (FR-TRN-20), else null
      * @param restSeconds the rest after this set: as recorded once done, otherwise the rest after the
      *     same set last time, else the exercise's (FR-TRN-27)
      * @param last the same set last time ("98.2 × 7"); null if there wasn't one
@@ -516,6 +524,7 @@ public final class WorkoutApi {
     public record UpdateWorkoutExerciseRequest(
             UUID exerciseId,
             @Min(0) @Max(12) Integer plannedSets,
+            @Min(0) @Max(12) Integer warmupSets,
             @Min(1) @Max(100) Integer repMin,
             @Min(1) @Max(100) Integer repMax,
             @Min(0) @Max(900) Integer restSeconds,

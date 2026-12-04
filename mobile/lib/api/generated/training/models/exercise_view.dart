@@ -10,6 +10,7 @@ import 'set_view.dart';
 
 class ExerciseView {
   const ExerciseView({
+    this.barLoad,
     this.baseLoad,
     this.equipment,
     this.exerciseId,
@@ -36,6 +37,7 @@ class ExerciseView {
     this.unit,
     this.unplanned,
     this.volume,
+    this.warmupSets,
     this.weightRule,
     this.weightStep,
     this.weightStepLearned,
@@ -44,6 +46,7 @@ class ExerciseView {
   });
 
   factory ExerciseView.fromJson(Map<String, Object?> json) => ExerciseView(
+    barLoad: json.containsKey("barLoad") ? json["barLoad"] as num? : null,
     baseLoad: json.containsKey("baseLoad") ? json["baseLoad"] as num? : null,
     equipment: json.containsKey("equipment")
         ? ExerciseViewEquipment.fromJson(json["equipment"])
@@ -106,6 +109,9 @@ class ExerciseView {
     unit: json.containsKey("unit") ? json["unit"] as String? : null,
     unplanned: json.containsKey("unplanned") ? json["unplanned"] as bool : null,
     volume: json.containsKey("volume") ? json["volume"] as num : null,
+    warmupSets: json.containsKey("warmupSets")
+        ? json["warmupSets"] as int
+        : null,
     weightRule: json.containsKey("weightRule")
         ? ExerciseViewWeightRule.fromJson(json["weightRule"])
         : null,
@@ -123,6 +129,8 @@ class ExerciseView {
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     },
   );
+
+  final num? barLoad;
 
   final num? baseLoad;
 
@@ -176,6 +184,8 @@ class ExerciseView {
 
   final num? volume;
 
+  final int? warmupSets;
+
   final ExerciseViewWeightRule? weightRule;
 
   final num? weightStep;
@@ -185,6 +195,7 @@ class ExerciseView {
   final ExerciseViewWeightUnit? weightUnit;
 
   static const _knownKeys = <String>{
+    "barLoad",
     "baseLoad",
     "equipment",
     "exerciseId",
@@ -211,6 +222,7 @@ class ExerciseView {
     "unit",
     "unplanned",
     "volume",
+    "warmupSets",
     "weightRule",
     "weightStep",
     "weightStepLearned",
@@ -222,6 +234,7 @@ class ExerciseView {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
+    if (this.barLoad != null) "barLoad": this.barLoad,
     if (this.baseLoad != null) "baseLoad": this.baseLoad,
     if (this.equipment != null) "equipment": this.equipment?.toJson(),
     if (this.exerciseId != null) "exerciseId": this.exerciseId,
@@ -253,6 +266,7 @@ class ExerciseView {
     if (this.unit != null) "unit": this.unit,
     if (this.unplanned != null) "unplanned": this.unplanned,
     if (this.volume != null) "volume": this.volume,
+    if (this.warmupSets != null) "warmupSets": this.warmupSets,
     if (this.weightRule != null) "weightRule": this.weightRule?.toJson(),
     if (this.weightStep != null) "weightStep": this.weightStep,
     if (this.weightStepLearned != null)

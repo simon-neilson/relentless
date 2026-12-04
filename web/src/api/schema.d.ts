@@ -8198,6 +8198,7 @@ export interface components {
             aliases?: string[];
             /** Format: date-time */
             archivedAt?: string | null;
+            barLoad?: number | null;
             baseLoad?: number | null;
             catalogKey?: string | null;
             /** Format: int32 */
@@ -8335,6 +8336,7 @@ export interface components {
             volume?: number;
         };
         ExerciseView: {
+            barLoad?: number | null;
             baseLoad?: number | null;
             /** @enum {string} */
             equipment?: "MACHINE" | "CABLE" | "BARBELL" | "DUMBBELL" | "SMITH" | "BODYWEIGHT" | "OTHER";
@@ -8372,6 +8374,8 @@ export interface components {
             unit?: string | null;
             unplanned?: boolean;
             volume?: number;
+            /** Format: int32 */
+            warmupSets?: number;
             /** @enum {string} */
             weightRule?: "AS_SHOWN" | "DUMBBELL_PAIR" | "EACH_SIDE" | "BODYWEIGHT_MINUS" | "BODYWEIGHT_PLUS" | "BASE_PLUS";
             weightStep?: number;
@@ -11247,7 +11251,7 @@ export interface components {
             nullable?: boolean;
             overridden?: boolean;
             /** @enum {string} */
-            type?: "INTEGER" | "DECIMAL" | "BOOLEAN" | "CHOICE";
+            type?: "INTEGER" | "DECIMAL" | "BOOLEAN" | "CHOICE" | "NUMBERS" | "STEPS";
             /** @description The value in effect: the user's, or the default */
             value?: unknown;
         };
@@ -12010,6 +12014,7 @@ export interface components {
         };
         UpdateExerciseRequest: {
             aliases?: string[];
+            barLoad?: number | null;
             baseLoad?: number;
             /** Format: int32 */
             defaultRestSeconds?: number;
@@ -12143,6 +12148,8 @@ export interface components {
             repMin?: number;
             /** Format: int32 */
             restSeconds?: number;
+            /** Format: int32 */
+            warmupSets?: number;
         };
         UpdateWorkoutRequest: {
             /** Format: date-time */

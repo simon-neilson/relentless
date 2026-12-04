@@ -526,6 +526,8 @@ exercise.unit SEALED
 exercise.weight_unit READABLE
 exercise.weight_step_unit READABLE
 exercise.base_load_unit READABLE
+exercise.bar_load SEALED
+exercise.bar_load_unit READABLE
 
 # exercise_merge
 exercise_merge.id READABLE
@@ -1326,6 +1328,7 @@ workout_exercise.ord READABLE
 workout_exercise.exercise_id READABLE
 workout_exercise.template_exercise_id READABLE
 workout_exercise.planned_sets SEALED
+workout_exercise.warmup_sets SEALED
 workout_exercise.rep_min SEALED
 workout_exercise.rep_max SEALED
 workout_exercise.rest_s SEALED

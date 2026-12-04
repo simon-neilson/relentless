@@ -48,6 +48,10 @@ public class WorkoutExercise extends AbstractEntity {
     @Sealed("workout_exercise.rest_s")
     private Integer restSeconds;
 
+    /** Warm-ups planned before the working sets (FR-TRN-20); null is none. */
+    @Sealed("workout_exercise.warmup_sets")
+    private Integer warmupSets;
+
     @Column(nullable = false)
     private boolean supersetWithNext;
 
@@ -61,6 +65,9 @@ public class WorkoutExercise extends AbstractEntity {
         ValueChecks.between("lowest reps", ValueChecks.required("lowest reps", repMin), 1, 100);
         ValueChecks.between("highest reps", ValueChecks.required("highest reps", repMax), 1, 100);
         ValueChecks.between("rest", ValueChecks.required("rest", restSeconds), 0, 900);
+        if (warmupSets != null) {
+            ValueChecks.between("warm-up sets", warmupSets, 0, plannedSets);
+        }
         if (repMin > repMax) {
             throw new IllegalArgumentException("A record's lowest reps can't be above its highest");
         }
@@ -106,6 +113,15 @@ public class WorkoutExercise extends AbstractEntity {
 
     public int getRestSeconds() {
         return restSeconds;
+    }
+
+    /** How many of its first sets are warm-ups planned before the working sets (FR-TRN-20). */
+    public int getWarmupSets() {
+        return warmupSets == null ? 0 : warmupSets;
+    }
+
+    void setWarmupSets(int warmupSets) {
+        this.warmupSets = warmupSets == 0 ? null : warmupSets;
     }
 
     public boolean isSupersetWithNext() {

@@ -842,6 +842,89 @@ class LiveSessionController extends Notifier<LiveSessionState> {
     unawaited(sync());
   }
 
+  /// Sets the bar exercise [exerciseId] is loaded on, for the plate
+  /// calculator (FR-TRN-20), in the exercise's unit. Queued like a set.
+  void setBarLoad(String exerciseId, num bar) {
+    final view = state.view;
+    if (view == null) return;
+    final copy = Map<String, Object?>.from(view);
+    copy['exercises'] = [
+      for (final x
+          in (view['exercises'] as List? ?? const [])
+              .cast<Map<String, Object?>>())
+        x['exerciseId'] == exerciseId ? {...x, 'barLoad': bar} : x,
+    ];
+    _enqueue(
+      TrainingOp('PATCH', '/api/v1/exercises/$exerciseId', {'barLoad': bar}),
+    );
+    state = state.copyWith(view: copy);
+    _cache();
+    unawaited(sync());
+  }
+
+  /// Whether warm-ups can be added before the working sets of [exercise]
+  /// (FR-TRN-20): none of its sets is done yet, it has none planned, and
+  /// there's room for [count] more sets.
+  bool canAddWarmups(ExerciseView exercise, int count) =>
+      count > 0 &&
+      isWeightAndReps(quantitiesOf(exercise)) &&
+      (exercise.warmupSets ?? 0) == 0 &&
+      !(exercise.sets ?? const <SetView>[]).any((s) => s.done == true) &&
+      (exercise.sets?.length ?? 0) + count <= 12;
+
+  /// Adds [sets] as warm-ups before the working sets of the exercise on
+  /// screen (FR-TRN-20), each planned at its weight and reps, and opens the
+  /// first. The working sets keep their plans and stay lined up with last
+  /// time's.
+  bool addWarmups(List<({num load, int reps})> sets) {
+    final view = state.view;
+    final e = state.exercise;
+    final entryId = e?.id;
+    if (view == null || e == null || entryId == null) return false;
+    if (!canAddWarmups(e, sets.length)) return false;
+    final n = sets.length;
+    final copy = jsonDecode(jsonEncode(view)) as Map<String, Object?>;
+    final exercise = (copy['exercises']! as List)
+        .cast<Map<String, Object?>>()
+        .firstWhere((x) => x['id'] == entryId);
+    final planned = (exercise['plannedSets'] as int? ?? 0) + n;
+    final working = (exercise['sets']! as List).cast<Map<String, Object?>>();
+    exercise['sets'] = [
+      for (var i = 1; i <= n; i++)
+        {'setNo': i, 'done': false, 'kind': 'WARMUP', 'notes': ''},
+      for (final row in working) {...row, 'setNo': (row['setNo'] as int) + n},
+    ];
+    exercise['plannedSets'] = planned;
+    exercise['warmupSets'] = n;
+    OverviewMath.cascadeRests(exercise);
+    _enqueue(
+      TrainingOp('PATCH', '/api/v1/workouts/${view['id']}/exercises/$entryId', {
+        'plannedSets': planned,
+        'warmupSets': n,
+      }),
+    );
+    var plans = state.plans.shifted(entryId, n);
+    for (var i = 0; i < n; i++) {
+      plans = plans.change(
+        entryId,
+        i + 1,
+        load: sets[i].load,
+        reps: sets[i].reps,
+      );
+    }
+    _savePlans(plans);
+    state = _withDraft(
+      state.copyWith(
+        view: copy,
+        plans: plans,
+        currentSets: {...state.currentSets, entryId: 1},
+      ),
+    );
+    _cache();
+    unawaited(sync());
+    return true;
+  }
+
   /// Saves changes to the open set when it was already logged (FR-TRN-08):
   /// its weight, reps, kind and rest. Its time stays, no rest timer starts,
   /// and the screen goes back to the set you were up to.
@@ -1245,7 +1328,9 @@ class LiveSessionController extends Notifier<LiveSessionState> {
           : plan?.count ?? earlier?.count ?? e.targetCount,
       draftValue: row.done == true ? row.value : plan?.value ?? earlier?.value,
       touched: own?.hasFigures ?? false,
-      draftKind: row.done == true ? row.kind?.value ?? 'WORKING' : 'WORKING',
+      // A set still to do is a working set unless it's a warm-up planned
+      // before them (FR-TRN-20).
+      draftKind: row.kind?.value ?? 'WORKING',
       draftRpe: row.done == true ? row.rpe : null,
       clearRpe: row.done != true || row.rpe == null,
     );

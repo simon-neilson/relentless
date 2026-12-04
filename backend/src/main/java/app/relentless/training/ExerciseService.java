@@ -284,6 +284,9 @@ public class ExerciseService {
         if (request.weightStep() != null) {
             exercise.setWeightStep(request.weightStep(), unit);
         }
+        if (request.barLoad() != null) {
+            exercise.setBarLoad(request.barLoad(), unit);
+        }
         if (request.defaultRestSeconds() != null) {
             exercise.setDefaultRestSeconds(request.defaultRestSeconds());
         }
@@ -725,7 +728,8 @@ public class ExerciseService {
                 e.getUnit(),
                 e.getSessionTypeId(),
                 unit,
-                e.getWeightUnit());
+                e.getWeightUnit(),
+                e.barLoadIn(unit));
     }
 
     private static String cleanUnit(String unit) {

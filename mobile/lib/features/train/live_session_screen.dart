@@ -23,6 +23,7 @@ import 'rest_done_view.dart';
 import 'rest_pill.dart';
 import 'rest_timer.dart';
 import 'session_kinds_providers.dart';
+import 'session_notice_controller.dart';
 import 'session_prompts.dart';
 import 'set_feedback.dart';
 import 'set_quantities.dart';
@@ -65,6 +66,14 @@ class _LiveSessionScreenState extends ConsumerState<LiveSessionScreen> {
     _clock = Timer.periodic(const Duration(seconds: 1), (_) {
       if (mounted) setState(() {});
     });
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // The session on the lock screen and a watch, until it's finished or
+    // discarded (FR-TRN-10).
+    ref.read(sessionNoticeProvider).start(AppLocalizations.of(context));
   }
 
   @override
@@ -143,25 +152,12 @@ class _LiveSessionScreenState extends ConsumerState<LiveSessionScreen> {
   }
 
   /// Starts the rest before the next set, with its notification.
-  void _rest(RestCue cue) {
-    final l10n = AppLocalizations.of(context);
-    final controller = ref.read(liveSessionProvider.notifier);
-    ref
-        .read(restTimerProvider.notifier)
-        .start(
-          seconds: cue.seconds,
-          exerciseName: cue.exerciseName,
-          nextLabel: cue.nextLabel,
-          notificationTitle: l10n.trainNotificationTitle,
-          notificationBody: l10n.trainNotificationBody(
-            cue.nextLabel!,
-            cue.exerciseName,
-          ),
-          onLengthChanged: cue.setId == null
-              ? null
-              : (seconds) => controller.recordRest(cue.setId!, seconds),
-        );
-  }
+  void _rest(RestCue cue) => startRest(
+    ref.read(restTimerProvider.notifier),
+    ref.read(liveSessionProvider.notifier),
+    AppLocalizations.of(context),
+    cue,
+  );
 
   /// Sets the prompts its type shows while it runs, as notifications that
   /// come with the app closed too (FR-NOT-05). Once per session.
@@ -224,6 +220,7 @@ class _LiveSessionScreenState extends ConsumerState<LiveSessionScreen> {
     if (confirmed != true) return;
     try {
       await ref.read(liveSessionProvider.notifier).discard();
+      ref.read(sessionNoticeProvider).stop();
       ref.read(restTimerProvider.notifier).dismiss();
       ref.invalidate(nextSessionProvider);
       messenger
@@ -291,6 +288,7 @@ class _LiveSessionScreenState extends ConsumerState<LiveSessionScreen> {
                       ?t.key,
                   ]),
           );
+      ref.read(sessionNoticeProvider).stop();
       ref.read(restTimerProvider.notifier).dismiss();
       router.go(AppRoutes.trainSummary(finished.id!));
     } on Object catch (error) {
