@@ -824,6 +824,8 @@ measurement.conversation_id READABLE
 measurement.deleted_at READABLE
 measurement.created_at READABLE
 measurement.updated_at READABLE
+measurement.entered_num SEALED
+measurement.entered_unit READABLE
 
 # measurement_type
 measurement_type.id READABLE
