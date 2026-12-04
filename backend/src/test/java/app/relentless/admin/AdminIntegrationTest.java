@@ -112,7 +112,38 @@ class AdminIntegrationTest extends IntegrationTest {
             "week",
             "activeDays",
             "goalCheck",
-            "fromSavedChanges");
+            "fromSavedChanges",
+            // The headline: goal checks on 3 or more days in week 4 (FR-ADM-18).
+            "goalCheck3Week4",
+            "goalCheckDays",
+            // Problems, stripped of health data before they're kept (FR-ADM-15).
+            "problems",
+            "kind",
+            "client",
+            "build",
+            "screen",
+            "detail",
+            "stack",
+            "count",
+            "firstAt",
+            "lastAt",
+            // Something's off notes (FR-ADM-16): the one place the console shows words, which the person
+            // chose to send to the owner.
+            "notes",
+            "at",
+            "words",
+            // First run (FR-ADM-17): durations and counts.
+            "steps",
+            "reached",
+            "of",
+            "medianMinutes",
+            "beforeRecording",
+            "consentMinutes",
+            "deviceMinutes",
+            "goalSetMinutes",
+            "goalSeenMinutes",
+            "loggedMinutes",
+            "returnedDays");
 
     private final List<String> granted = new ArrayList<>();
 

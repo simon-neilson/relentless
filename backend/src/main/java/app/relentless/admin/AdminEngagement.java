@@ -56,6 +56,9 @@ class AdminEngagement {
     /** The goals function: a day that used it while a goal was set is a goal check (FR-ADM-05). */
     static final String GOALS = "goals";
 
+    /** The headline: goal checks on at least this many days in the fourth week (FR-ADM-18). */
+    static final int HEADLINE_DAYS = 3;
+
     /** The most weeks the retention grid shows. */
     static final int MAX_WEEKS = 26;
 
@@ -214,6 +217,7 @@ class AdminEngagement {
         int eligible = 0;
         int activeWeek4 = 0;
         int checkWeek4 = 0;
+        int check3Week4 = 0;
         for (Person person : people) {
             if (period.today().isBefore(person.joinedOn().plusDays(28))) {
                 continue;
@@ -224,8 +228,12 @@ class AdminEngagement {
             if (days.countIn(days.activeOf(person.key()), weekStart, weekEnd) > 0) {
                 activeWeek4++;
             }
-            if (days.countIn(days.checksOf(person.key()), weekStart, weekEnd) > 0) {
+            long checkDays = days.countIn(days.checksOf(person.key()), weekStart, weekEnd);
+            if (checkDays > 0) {
                 checkWeek4++;
+            }
+            if (checkDays >= HEADLINE_DAYS) {
+                check3Week4++;
             }
         }
 
@@ -254,7 +262,7 @@ class AdminEngagement {
                 active7,
                 active28,
                 stickiness,
-                new AdminRetentionSummary(eligible, activeWeek4, checkWeek4),
+                new AdminRetentionSummary(eligible, activeWeek4, checkWeek4, check3Week4),
                 new AdminAiSummary(
                         money(monthToDate), projected, perActivePerson, money(highest), budgets.ceilingAud()),
                 series);
@@ -388,6 +396,7 @@ class AdminEngagement {
                         w,
                         (int) days.countIn(days.activeOf(person.key()), weekStart, weekEnd),
                         days.countIn(days.checksOf(person.key()), weekStart, weekEnd) > 0,
+                        (int) days.countIn(days.checksOf(person.key()), weekStart, weekEnd),
                         days.countIn(days.savedOf(person.key()), weekStart, weekEnd) > 0));
             }
             rows.add(new AdminRetentionRow(person.key(), person.label(), person.joinedOn(), cells));

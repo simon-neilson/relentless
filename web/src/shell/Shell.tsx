@@ -1,6 +1,17 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router';
-import { Ellipsis, Goal, LayoutList, LogOut, Menu, Plus, ShieldCheck, Users, X } from 'lucide-react';
+import {
+  Ellipsis,
+  Goal,
+  LayoutList,
+  LogOut,
+  Menu,
+  MessageSquareWarning,
+  Plus,
+  ShieldCheck,
+  Users,
+  X,
+} from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { api, data } from '../api/client';
 import { session } from '../auth/session';
@@ -22,6 +33,8 @@ import { COMMAND_KEY } from './CommandInput';
 import { useGoalsLayout } from '../features/goals/data';
 import { useGoals } from '../features/today/data';
 import { isoDate, today } from '../lib/dates';
+import { setProblemSender } from '../problems/reporter';
+import { SomethingOffDialog } from './SomethingOff';
 import styles from './Shell.module.css';
 
 function useMe() {
@@ -35,6 +48,17 @@ function useMe() {
 /** The frame around every screen: the side navigation and the content (WEB.md §2, §3). */
 export function Shell() {
   const [navOpen, setNavOpen] = useState(false);
+  const [somethingOff, setSomethingOff] = useState(false);
+  const [thanks, setThanks] = useState(false);
+
+  // While someone is signed in, problems the page meets go to the server (FR-ADM-15).
+  useEffect(() => {
+    setProblemSender(async (problems) => {
+      const result = await api.POST('/api/v1/me/problems', { body: { build: __APP_VERSION__, problems } });
+      if (!result.response.ok) throw new Error(`The server answered ${result.response.status}`);
+    });
+    return () => setProblemSender(null);
+  }, []);
   const me = useMe();
   const panel = usePanel();
   const access = useAccess();
@@ -237,6 +261,31 @@ export function Shell() {
               </li>
             </ul>
           </>
+        )}
+        <ul className={styles.list}>
+          <li>
+            <button
+              type="button"
+              className={styles.item}
+              onClick={() => {
+                setThanks(false);
+                setSomethingOff(true);
+              }}
+            >
+              <MessageSquareWarning aria-hidden />
+              <span className={styles.text}>
+                {thanks ? 'Sent. Thanks for telling us.' : 'Something’s off?'}
+              </span>
+            </button>
+          </li>
+        </ul>
+        {somethingOff && (
+          <SomethingOffDialog
+            onClose={(sent) => {
+              setSomethingOff(false);
+              setThanks(sent);
+            }}
+          />
         )}
         <div className={styles.account}>
           <span className={styles.avatar} aria-hidden>

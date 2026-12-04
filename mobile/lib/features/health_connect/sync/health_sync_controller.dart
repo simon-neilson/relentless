@@ -12,6 +12,7 @@ import 'device_data_changed.dart';
 import 'device_days.dart';
 import 'health_sync.dart';
 import 'health_sync_source.dart';
+import 'session_writes.dart';
 import 'sync_backend.dart';
 import 'sync_types.dart';
 
@@ -145,6 +146,10 @@ class HealthSyncController extends Notifier<HealthSyncState> {
         );
       }
       state = state.copyWith(running: false, lastRun: run);
+      // Then finished sessions go the other way, if this phone writes them.
+      if (!todayOnly && run.outcome == SyncOutcome.done) {
+        await ref.read(sessionWritesOnProvider.notifier).write();
+      }
       if (run.created + run.updated + run.deleted > 0) {
         ref.read(deviceDataChangedProvider.notifier).changed();
       }

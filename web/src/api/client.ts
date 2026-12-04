@@ -6,6 +6,7 @@ import type { paths } from './schema';
 import { KEY_HEADER, pageKey } from '../auth/key';
 import { session } from '../auth/session';
 import { CLIENT_ID } from '../lib/client-id';
+import { REPORTS_PATH, reportProblem } from '../problems/reporter';
 
 /**
  * Adds the client header, the access token and, for a Private account, this page's copy of the key
@@ -14,8 +15,20 @@ import { CLIENT_ID } from '../lib/client-id';
  * unlock it, and the page asks to be unlocked (FR-KEY-06).
  */
 export async function authFetch(request: Request): Promise<Response> {
-  const response = await authorised(request);
+  const own = new URL(request.url, window.location.href).pathname === REPORTS_PATH;
+  let response: Response;
+  try {
+    response = await authorised(request);
+  } catch (error) {
+    // No answer at all: offline, or the server couldn't be reached (FR-ADM-15).
+    if (!own) reportProblem('request', { method: request.method, route: request.url, message: 'No answer' });
+    throw error;
+  }
   if (response.status === 423) pageKey.locked();
+  // Every failed request is a problem the owner should see, except a session that ended (FR-ADM-15).
+  if (!response.ok && response.status !== 401 && response.status !== 423 && !own) {
+    reportProblem('request', { method: request.method, route: request.url, status: response.status });
+  }
   return response;
 }
 

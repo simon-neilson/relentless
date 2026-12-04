@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../l10n/app_localizations.dart';
 import '../theme/tokens.g.dart';
+import 'stuck_watch.dart';
 
 /// Where a long task is up to, ready to show (NFR-UX-11, DESIGN.md §6
 /// "Task progress").
@@ -71,38 +72,43 @@ class TaskProgress extends StatelessWidget {
       ),
     );
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Semantics(
-          liveRegion: true,
-          child: Text(status.label, style: TokenText.label),
-        ),
-        const SizedBox(height: TokenSpace.s8),
-        Semantics(
-          label: status.label,
-          value: fraction == null
-              ? null
-              : l10n.taskPercent((fraction * 100).round()),
-          child: ExcludeSemantics(
-            child: fraction == null
-                ? bar(null)
-                : TweenAnimationBuilder<double>(
-                    tween: Tween(end: fraction),
-                    duration: MediaQuery.of(context).disableAnimations
-                        ? Duration.zero
-                        : TokenMotion.slow,
-                    curve: TokenMotion.ease,
-                    builder: (context, value, _) => bar(value),
-                  ),
+    // A long task still going after five minutes is reported (FR-ADM-15).
+    return StuckWatch(
+      what: 'task progress',
+      after: const Duration(minutes: 5),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Semantics(
+            liveRegion: true,
+            child: Text(status.label, style: TokenText.label),
           ),
-        ),
-        if (meta.isNotEmpty) ...[
-          const SizedBox(height: TokenSpace.s4),
-          Text(meta, style: muted),
+          const SizedBox(height: TokenSpace.s8),
+          Semantics(
+            label: status.label,
+            value: fraction == null
+                ? null
+                : l10n.taskPercent((fraction * 100).round()),
+            child: ExcludeSemantics(
+              child: fraction == null
+                  ? bar(null)
+                  : TweenAnimationBuilder<double>(
+                      tween: Tween(end: fraction),
+                      duration: MediaQuery.of(context).disableAnimations
+                          ? Duration.zero
+                          : TokenMotion.slow,
+                      curve: TokenMotion.ease,
+                      builder: (context, value, _) => bar(value),
+                    ),
+            ),
+          ),
+          if (meta.isNotEmpty) ...[
+            const SizedBox(height: TokenSpace.s4),
+            Text(meta, style: muted),
+          ],
         ],
-      ],
+      ),
     );
   }
 }

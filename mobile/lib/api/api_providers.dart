@@ -12,6 +12,7 @@ import 'api_config.dart';
 import 'auth_interceptor.dart';
 import 'generated/relentless_api.dart';
 import 'key_interceptor.dart';
+import 'problem_interceptor.dart';
 
 final tokenStoreProvider = Provider<TokenStore>(
   (ref) => TokenStore(const FlutterSecureStorage()),
@@ -26,6 +27,8 @@ final dioProvider = Provider<Dio>((ref) {
     onLocked: () => ref.read(keyLockProvider.notifier).locked(),
   );
   withReachability(ref, dio);
+  // Every failed request is a problem the owner should see (FR-ADM-15).
+  dio.interceptors.add(ProblemInterceptor());
   ref.onDispose(dio.close);
   return dio;
 });

@@ -5,6 +5,7 @@ class AdminRetentionWeek {
     this.activeDays,
     this.fromSavedChanges,
     this.goalCheck,
+    this.goalCheckDays,
     this.week,
     this.additionalProperties = const {},
   });
@@ -20,6 +21,9 @@ class AdminRetentionWeek {
         goalCheck: json.containsKey("goalCheck")
             ? json["goalCheck"] as bool
             : null,
+        goalCheckDays: json.containsKey("goalCheckDays")
+            ? json["goalCheckDays"] as int
+            : null,
         week: json.containsKey("week") ? json["week"] as int : null,
         additionalProperties: {
           for (final entry in json.entries)
@@ -33,12 +37,15 @@ class AdminRetentionWeek {
 
   final bool? goalCheck;
 
+  final int? goalCheckDays;
+
   final int? week;
 
   static const _knownKeys = <String>{
     "activeDays",
     "fromSavedChanges",
     "goalCheck",
+    "goalCheckDays",
     "week",
   };
 
@@ -51,6 +58,7 @@ class AdminRetentionWeek {
     if (this.fromSavedChanges != null)
       "fromSavedChanges": this.fromSavedChanges,
     if (this.goalCheck != null) "goalCheck": this.goalCheck,
+    if (this.goalCheckDays != null) "goalCheckDays": this.goalCheckDays,
     if (this.week != null) "week": this.week,
   };
 }

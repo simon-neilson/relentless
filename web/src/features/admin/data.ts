@@ -12,6 +12,11 @@ export type AiUsage = Schemas['AdminAiUsageResponse'];
 export type AiGroup = Schemas['AdminAiGroup'];
 export type AiFigures = Schemas['AdminAiFigures'];
 export type OwnAiProvider = Schemas['AdminOwnAiProvider'];
+export type ProblemsResponse = Schemas['AdminProblemsResponse'];
+export type Problem = Schemas['AdminProblem'];
+export type Note = Schemas['AdminNote'];
+export type FirstRun = Schemas['AdminFirstRunResponse'];
+export type FirstRunRow = Schemas['AdminFirstRunRow'];
 
 /** The console's preset periods (FR-ADM-10). */
 export type PeriodKey = 'week' | '4weeks' | 'month' | 'lastmonth';
@@ -80,6 +85,34 @@ export function useRetention() {
     queryKey: [...adminKeys.all, 'retention'],
     queryFn: async () => data(await api.GET('/api/v1/admin/retention')),
   });
+}
+
+/** Problems and Something's off notes in the period (FR-ADM-15, FR-ADM-16). */
+export function useProblems(period: Period) {
+  return useQuery({
+    queryKey: [...adminKeys.all, 'problems', period],
+    queryFn: async () => data(await api.GET('/api/v1/admin/problems', { params: { query: period } })),
+  });
+}
+
+/** The first-run funnel for people who joined in the last 90 days (FR-ADM-17). */
+export function useFirstRun() {
+  return useQuery({
+    queryKey: [...adminKeys.all, 'first-run'],
+    queryFn: async () => data(await api.GET('/api/v1/admin/first-run')),
+  });
+}
+
+/** 4 min, 2 h 5 min, 3 d: a time since joining. */
+export function minutesText(minutes: number | null | undefined): string {
+  if (minutes == null) return '–';
+  if (minutes < 60) return `${Math.max(0, Math.round(minutes))} min`;
+  if (minutes < 24 * 60) {
+    const h = Math.floor(minutes / 60);
+    const m = Math.round(minutes % 60);
+    return m ? `${h} h ${m} min` : `${h} h`;
+  }
+  return `${Math.round(minutes / (24 * 60))} d`;
 }
 
 export function useAiUsage(period: Period, by: Dimension, then: Dimension | null) {

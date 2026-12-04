@@ -111,7 +111,16 @@ abstract final class DeviceKeys {
   /// sends it nothing from Health Connect.
   static const demoAccount = 'account.demo';
 
+  /// This phone writes finished sessions to Health Connect (FR-DEV-13).
+  static const healthWriteSessions = 'healthConnect.writeSessions';
+
+  /// The sessions written to Health Connect, by id, with a fingerprint of
+  /// what was written: no figures.
+  static const healthWrittenSessions = 'healthConnect.writtenSessions';
+
   static const all = {
+    healthWriteSessions,
+    healthWrittenSessions,
     demoAccount,
     addWhatYouDoHidden,
     goalsLayout,

@@ -8,6 +8,7 @@ import 'features/ai/simulated_ai_banner.dart';
 import 'features/auth/demo_banner.dart';
 import 'features/key/unlock_key_screen.dart';
 import 'features/lock/lock_screen.dart';
+import 'features/problems/problem_providers.dart';
 import 'features/reminders/reminders.dart';
 import 'l10n/app_localizations.dart';
 import 'routing/app_router.dart';
@@ -22,6 +23,8 @@ class RelentlessApp extends ConsumerWidget {
     final router = ref.watch(routerProvider);
     // Kept alive and listening for as long as the app runs (FR-NOT-01).
     ref.watch(remindersProvider);
+    // Reports every problem the app meets, for as long as it runs (FR-ADM-15).
+    ref.watch(problemReporterProvider);
     return MaterialApp.router(
       onGenerateTitle: (context) => AppLocalizations.of(context).appTitle,
       theme: AppTheme.dark(),
