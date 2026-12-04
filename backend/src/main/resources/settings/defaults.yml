@@ -600,9 +600,10 @@ settings:
 
   - key: watch.enabled
     type: boolean
-    default: false
+    default: true
     description: >-
-      The phone's link to the watch app (FR-WATCH-12). Off until the watch app's slices are done
+      The phone's link to the watch app (FR-WATCH-12). On now the watch app's slices are done;
+      turning it off stops the phone talking to the watch
 
   - key: training.timerSound
     type: boolean
