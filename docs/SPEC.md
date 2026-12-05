@@ -2914,6 +2914,8 @@ Every user-owned table has `user_id`, `created_at` and `updated_at`. Tables with
 | `admin_grant` | user_id, granted_at (FR-ADM-01; written only by the operator's command, and removed to take the role away, with both audited) |
 | `feedback_actioner` | user_id, granted_at (FR-ADM-19, D71; whose reports may be actioned without the owner's yes; written only by the operator's command, both ways audited) |
 | `changeset` | id, user_id, origin, description, created_at, reverted_at, reverted_by |
+| `sync_change` | user_id, kind, record_id, parent_id, deleted, seq, changed_at: one note per record changed in the last 90 days, written by triggers on the records' tables and numbered as the change commits (§8.10) |
+| `sync_counter` | user_id, seq, swept_through: each person's change counter, and the highest number the nightly sweep removed (FR-SYNC-04) |
 | `entity_revision` | changeset_id, entity_type, entity_id, before (jsonb), after (jsonb) |
 | `override` | id, user_id, date, metric, mode (replace / add / exclude), value, reason, target_record_id |
 | `calc_profile` | id, user_id, params (jsonb), created_at, active |
@@ -2947,6 +2949,7 @@ REST under `/api/v1`, documented with OpenAPI.
 | Training | `/exercises` (list, create, edit, merge, archive), `POST /exercises/merges/{id}/undo`, `POST /exercises/duplicates/dismiss` (Not the same), `GET /training/reports/exercises` (each exercise's sessions, sets, first and last done, best set last time and heaviest, for the list and the merge comparison), `GET /training/reports/exercises/{id}` (an exercise's page, FR-TRN-47: records with the set that made each, and every session with its sets and their ids), `/exercises/catalog` (the starter library, and adding from it), `/muscles`, `/blocks` (create, edit, copy; a create can name the block it copies and start straight away), `/blocks/templates` (the splits, and a draft block from one), `GET /training/next`, `POST /workouts` (start), `PATCH /workouts/{id}`, `POST /workouts/{id}/sets`, `PATCH` / `DELETE /sets/{id}`, `POST /workouts/{id}/finish`, `GET /training/suggestions`, `GET /training/block-grid`, `GET /training/reports?by=exercise\|muscle\|group\|session` |
 | Device sync | `POST /sync/{hub}` (batches of records from the phone, idempotent; `hub` is `health-connect` or `healthkit`, with the same body), `GET /sync/status` (every hub), `DELETE /sync/{hub}` (delete what that hub imported) |
 | History | `GET /history?from&to`, `POST /changesets/{id}/undo`, `POST /revert` {scope, at, dryRun} |
+| Changes (§8.10) | `GET /sync/changes?since&limit` (what changed since a cursor: kind, id, parent, version, deleted; `more` to page on, `reset` to reload, FR-SYNC-03) |
 | Overrides | `GET` / `POST` / `DELETE /overrides` |
 | Calculations | `GET /stats/explain` (Show the working), `GET` / `POST /calc-profiles`, `POST /calc-profiles/preview` |
 | Library | `GET` / `POST` / `PATCH` / `DELETE /library/foods`, `/library/meals`, `/library/activities` |
@@ -3030,7 +3033,7 @@ Every app keeps changes waiting on the device (the gym's changes, the Log's mess
 - **FR-SYNC-06** (Must) **Old apps keep working.** Versions are optional on requests until every app in use sends them; then the minimum build (FR-UPD-02) is raised past that release and the server requires them.
 - **FR-SYNC-07** (Later) **A full database on the phone.** The contract is the first half of it: the changes check can later carry records' contents, kept in an encrypted database on the phone (SQLCipher, key in secure storage, deleted on sign-out), filled once and then topped up. Figures stay the engine's, on the server.
 
-Built so far: FR-SYNC-01. The rest follow in slices.
+Built so far: FR-SYNC-01, and FR-SYNC-03 and FR-SYNC-04 on the server, where a record's version is the number of its last change. The apps' use of the check, versions on the records themselves and conditional changes follow in slices.
 
 ---
 

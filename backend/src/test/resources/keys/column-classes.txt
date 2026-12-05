@@ -1282,6 +1282,24 @@ steps_by_hour.hours SEALED
 steps_by_hour.created_at READABLE
 steps_by_hour.updated_at READABLE
 
+# sync_change
+sync_change.user_id READABLE
+sync_change.kind READABLE
+sync_change.record_id READABLE
+sync_change.parent_id READABLE
+sync_change.deleted READABLE
+sync_change.seq READABLE
+sync_change.changed_at READABLE
+sync_change.created_at READABLE
+sync_change.updated_at READABLE
+
+# sync_counter
+sync_counter.user_id READABLE
+sync_counter.seq READABLE
+sync_counter.swept_through READABLE
+sync_counter.created_at READABLE
+sync_counter.updated_at READABLE
+
 # template_exercise
 template_exercise.id READABLE
 template_exercise.user_id READABLE

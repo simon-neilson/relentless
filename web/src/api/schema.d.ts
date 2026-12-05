@@ -5470,6 +5470,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/sync/changes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What changed since a cursor
+         * @description The person's records changed since the cursor, oldest first, each once: its kind, id, version and whether it was deleted, never its contents. Without since, nothing yet and the cursor to start from. With more, ask again from the cursor. With reset, reload what's shown, then ask from the cursor.
+         */
+        get: operations["getSyncChanges"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/sync/daily": {
         parameters: {
             query?: never;
@@ -11127,6 +11147,16 @@ export interface components {
             /** Format: date */
             weekStart?: string;
         };
+        RecordChange: {
+            deleted?: boolean;
+            /** Format: uuid */
+            id?: string;
+            kind?: string;
+            /** Format: uuid */
+            parentId?: string | null;
+            /** Format: int64 */
+            version?: number;
+        };
         RecordConsentsRequest: {
             decisions: components["schemas"]["ConsentDecision"][];
         };
@@ -12050,6 +12080,13 @@ export interface components {
             unchanged?: number;
             /** Format: int32 */
             updated?: number;
+        };
+        SyncChanges: {
+            changes?: components["schemas"]["RecordChange"][];
+            /** Format: int64 */
+            cursor?: number;
+            more?: boolean;
+            reset?: boolean;
         };
         /**
          * @description A phone's health hub (FR-DEV-12)
@@ -21015,6 +21052,29 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    getSyncChanges: {
+        parameters: {
+            query?: {
+                since?: number | null;
+                limit?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyncChanges"];
+                };
             };
         };
     };
