@@ -52,19 +52,6 @@ class _DayTimelineState extends State<DayTimeline> {
         ? entries
         : entries.where((e) => entryClassOf(e) == filter).toList();
 
-    Widget card(List<Entry> list) => GlassCard(
-      padding: const EdgeInsets.symmetric(
-        horizontal: TokenSpace.s16,
-        vertical: TokenSpace.s4,
-      ),
-      child: Column(
-        children: [
-          for (final entry in list)
-            EntryRow(entry: entry, onTap: () => widget.onEdit(entry)),
-        ],
-      ),
-    );
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -74,25 +61,7 @@ class _DayTimelineState extends State<DayTimeline> {
               child: SingleChildScrollView(
                 scrollDirection: Axis.horizontal,
                 child: Row(
-                  children: [
-                    _chip(
-                      label: l10n.dayFilterAll,
-                      count: entries.length,
-                      selected: filter == null,
-                      color: TokenColors.accentLight,
-                      onTap: () => setState(() => _filter = null),
-                    ),
-                    for (final c in _classOrder)
-                      if (counts[c]! > 0)
-                        _chip(
-                          label: _filterLabel(l10n, c),
-                          count: counts[c]!,
-                          selected: filter == c,
-                          color: c.color,
-                          onTap: () =>
-                              setState(() => _filter = filter == c ? null : c),
-                        ),
-                  ],
+                  children: [..._chips(l10n, entries.length, counts, filter)],
                 ),
               ),
             ),
@@ -109,32 +78,15 @@ class _DayTimelineState extends State<DayTimeline> {
         ),
         const SizedBox(height: TokenSpace.s8),
         if (!_grouped)
-          card(shown)
+          _card(shown)
         else
           for (final c in _classOrder)
             if (filter == null || filter == c)
               if (shown.where((e) => entryClassOf(e) == c).toList()
                   case final group when group.isNotEmpty) ...[
-                Row(
-                  children: [
-                    EntryClassBadge(
-                      entryClass: c,
-                      icon: _classIcon(c),
-                      size: 20,
-                    ),
-                    const SizedBox(width: TokenSpace.s8),
-                    Expanded(child: SectionLabel(c.label(l10n))),
-                    Text(
-                      _groupTotal(l10n, c, group),
-                      style: TokenText.caption.copyWith(
-                        color: TokenColors.textMuted,
-                        fontFeatures: const [FontFeature.tabularFigures()],
-                      ),
-                    ),
-                  ],
-                ),
+                _groupHeader(l10n, c, group),
                 const SizedBox(height: TokenSpace.s8),
-                card(group),
+                _card(group),
                 const SizedBox(height: TokenLayout.cardGap),
               ],
       ],
@@ -219,4 +171,57 @@ class _DayTimelineState extends State<DayTimeline> {
       EntryClass.other => l10n.dayGroupEntries(group.length),
     };
   }
+
+  List<Widget> _chips(
+    AppLocalizations l10n,
+    int all,
+    Map<EntryClass, int> counts,
+    EntryClass? filter,
+  ) => [
+    _chip(
+      label: l10n.dayFilterAll,
+      count: all,
+      selected: filter == null,
+      color: TokenColors.accentLight,
+      onTap: () => setState(() => _filter = null),
+    ),
+    for (final c in _classOrder)
+      if (counts[c]! > 0)
+        _chip(
+          label: _filterLabel(l10n, c),
+          count: counts[c]!,
+          selected: filter == c,
+          color: c.color,
+          onTap: () => setState(() => _filter = filter == c ? null : c),
+        ),
+  ];
+
+  Widget _groupHeader(AppLocalizations l10n, EntryClass c, List<Entry> group) =>
+      Row(
+        children: [
+          EntryClassBadge(entryClass: c, icon: _classIcon(c), size: 20),
+          const SizedBox(width: TokenSpace.s8),
+          Expanded(child: SectionLabel(c.label(l10n))),
+          Text(
+            _groupTotal(l10n, c, group),
+            style: TokenText.caption.copyWith(
+              color: TokenColors.textMuted,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
+          ),
+        ],
+      );
+
+  Widget _card(List<Entry> list) => GlassCard(
+    padding: const EdgeInsets.symmetric(
+      horizontal: TokenSpace.s16,
+      vertical: TokenSpace.s4,
+    ),
+    child: Column(
+      children: [
+        for (final entry in list)
+          EntryRow(entry: entry, onTap: () => widget.onEdit(entry)),
+      ],
+    ),
+  );
 }

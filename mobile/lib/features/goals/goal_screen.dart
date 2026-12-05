@@ -23,6 +23,7 @@ import '../today/today_data.dart';
 import '../trends/goals_section.dart';
 import '../trends/trends_data.dart';
 import 'goal_page_data.dart';
+import 'goal_projection.dart';
 
 /// A goal's page (FR-GOAL-16), in the Goals layout (D51): the headline, its
 /// chart, what's moving with it (FR-GOAL-17), the figures, the coach and
@@ -160,12 +161,7 @@ class _Headline extends StatelessWidget {
             container: true,
             label: [
               '$figure $shownUnit'.trim(),
-              goalStatusLabel(
-                l10n,
-                goal.status,
-                source: goal.source,
-                onDeficit: goal.onDeficit ?? false,
-              ),
+              goalProgressLabel(l10n, goal),
             ].join(', '),
             excludeSemantics: true,
             child: Row(
@@ -194,15 +190,7 @@ class _Headline extends StatelessWidget {
             spacing: TokenSpace.s8,
             runSpacing: TokenSpace.s8,
             children: [
-              _Chip(
-                label: goalStatusLabel(
-                  l10n,
-                  goal.status,
-                  source: goal.source,
-                  onDeficit: goal.onDeficit ?? false,
-                ),
-                colour: colour,
-              ),
+              _Chip(label: goalProgressLabel(l10n, goal), colour: colour),
               if (goal.target != null && !habit)
                 _Chip(
                   label: l10n.goalPageTargetChip(
@@ -289,6 +277,20 @@ class _GoalChartCardState extends ConsumerState<_GoalChartCard> {
         ),
   ];
 
+  /// The same days a year earlier, where there's data for them.
+  List<ChartPoint> _lastYear(List<ChartPoint> points) {
+    final window = yearEarlierWindow(
+      points.firstOrNull?.date,
+      points.lastOrNull?.date,
+    );
+    if (window == null) return const [];
+    return _points(
+      ref
+          .watch(metricTrendProvider((metric: widget.metric, window: window)))
+          .value,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -312,27 +314,17 @@ class _GoalChartCardState extends ConsumerState<_GoalChartCard> {
       );
     }
     final points = _points(t);
-    final lastYearWindow = yearEarlierWindow(
-      points.firstOrNull?.date,
-      points.lastOrNull?.date,
-    );
-    final lastYear = lastYearWindow == null
-        ? const <ChartPoint>[]
-        : _points(
-            ref
-                .watch(
-                  metricTrendProvider((
-                    metric: widget.metric,
-                    window: lastYearWindow,
-                  )),
-                )
-                .value,
-          );
+    final lastYear = _lastYear(points);
     final hasLastYear = lastYear.any((p) => p.value != null);
     final scrubbed = _scrubbed;
     // A deficit goal's figures are the balance flipped, so its target
     // doesn't sit on the balance's scale.
     final flipped = widget.metric == 'energy.balance';
+    // The rate shown, carried on to the goal's date when the range reaches
+    // it (Simon, 5 Dec 2026).
+    final projection = flipped
+        ? null
+        : GoalProjection.of(goal, points, widget.range);
     return GlassCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -351,7 +343,10 @@ class _GoalChartCardState extends ConsumerState<_GoalChartCard> {
           const SizedBox(height: TokenSpace.s8),
           GoalChart(
             key: ValueKey('goalChart-${widget.range.name}'),
-            points: points,
+            points: projection?.extend(points) ?? points,
+            projection: projection?.line(
+              l10n.goalAtThisRateLabel(_figure(projection.toValue)),
+            ),
             bars: !widget.metric.endsWith('.trend'),
             reveal: true,
             format: _figure,
@@ -365,6 +360,8 @@ class _GoalChartCardState extends ConsumerState<_GoalChartCard> {
               newLow: l10n.chartNewLow,
               newHigh: l10n.chartNewHigh,
               comparison: hasLastYear ? l10n.goalPageLastYear : null,
+              today: l10n.chartToday,
+              readingAndTrend: l10n.chartReadingAndTrend,
             ),
             semanticsLabel: l10n.metricChartSemantics(
               t.label ?? widget.metric,
@@ -373,10 +370,119 @@ class _GoalChartCardState extends ConsumerState<_GoalChartCard> {
             ),
             onScrub: (p) => setState(() => _scrubbed = p),
           ),
+          if (projection != null)
+            _AtThisRate(
+              goal: goal,
+              projection: projection,
+              unit: t.unit ?? goal.unit ?? '',
+              figure: _figure,
+            ),
         ],
       ),
     );
   }
+}
+
+/// Under a goal's chart: the key to its dashed line, and the rate in words,
+/// with where it lands on the goal's date when the chart reaches it.
+class _AtThisRate extends StatelessWidget {
+  const _AtThisRate({
+    required this.goal,
+    required this.projection,
+    required this.unit,
+    required this.figure,
+  });
+
+  final GoalProgress goal;
+  final GoalProjection projection;
+  final String unit;
+  final String Function(double) figure;
+
+  static final _date = DateFormat('d MMM', 'en_AU');
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final muted = TokenText.caption.copyWith(color: TokenColors.textMuted);
+    final p = projection;
+    final rate = StatsFormat.change(p.perWeek, places: 2);
+    final target = goal.target?.toDouble();
+    final start = (goal.start ?? goal.value)?.toDouble();
+    final words = !p.reachesDate
+        ? l10n.goalRateShown(
+            rate,
+            unit,
+            _date.format(DateTime.parse(goal.due!)),
+          )
+        : [
+            l10n.goalAtThisRate(
+              rate,
+              unit,
+              figure(p.toValue),
+              _date.format(p.to),
+            ),
+            if (target != null && start != null)
+              p.lands(target, start)
+                  ? l10n.goalAtThisRateReaches
+                  : l10n.goalAtThisRateShort(
+                      figure((p.toValue - target).abs()),
+                      unit,
+                      StatsFormat.change(goal.neededPerWeek, places: 2),
+                    ),
+          ].join(' ');
+    return Padding(
+      padding: const EdgeInsets.only(top: TokenSpace.s8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              SizedBox(
+                width: 18,
+                child: CustomPaint(
+                  painter: _DashKey(),
+                  size: const Size(18, 2),
+                ),
+              ),
+              const SizedBox(width: TokenSpace.s4),
+              Text(
+                p.reachesDate
+                    ? l10n.goalKeyAtThisRate
+                    : l10n.goalKeyStraightLine,
+                style: muted,
+              ),
+            ],
+          ),
+          const SizedBox(height: TokenSpace.s8),
+          Text(
+            words,
+            key: const ValueKey('goalAtThisRate'),
+            style: TokenText.bodyS,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The dashed line's swatch in the key.
+class _DashKey extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = TokenColors.textPrimary
+      ..strokeWidth = 2;
+    for (var x = 0.0; x < size.width; x += 8) {
+      canvas.drawLine(
+        Offset(x, size.height / 2),
+        Offset(x + 5 > size.width ? size.width : x + 5, size.height / 2),
+        paint,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_DashKey old) => false;
 }
 
 /// The pace corridor for a goal by a date (FR-GOAL-16), from today to its

@@ -12,6 +12,7 @@ import '../../ui/stat_line.dart';
 import '../stats/balance_words.dart';
 import '../stats/show_working.dart';
 import '../stats/stats_format.dart';
+import 'energy_budget.dart';
 import 'holding_steady.dart';
 import 'today_data.dart';
 
@@ -131,6 +132,22 @@ String balanceCaption(
   };
 }
 
+/// Whether the ring shows [balance] as a surplus the person isn't aiming for,
+/// in red: a surplus, unless they're holding steady (over level is still
+/// level's business, NFR-UX-12) or their target deficit is negative, so a
+/// surplus is the plan.
+bool isUnplannedSurplus(
+  DayResponse day,
+  num? balance, {
+  required bool holding,
+}) {
+  if (balance == null || balance <= 0 || holding) return false;
+  final budget = EnergyBudget.of(day);
+  return !(budget != null &&
+      budget.basis == BudgetBasis.deficit &&
+      budget.targetDeficit < 0);
+}
+
 /// Level, over or under, for someone holding steady (NFR-UX-12).
 String _levelCaption(
   AppLocalizations l10n,
@@ -219,6 +236,7 @@ class _RingAndLines extends StatelessWidget {
             holding: holding,
           ),
           semanticLabel: balanceSpoken(l10n, balance, holding: holding),
+          surplus: isUnplannedSurplus(day, balance, holding: holding),
           onTap: balance == null ? null : () => working('energy.balance'),
         ),
         const SizedBox(width: TokenSpace.s18),

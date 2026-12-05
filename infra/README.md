@@ -135,11 +135,11 @@ Then run it from GitHub: **Actions → Staging SVT → Run workflow** (on `main`
 
 Pull requests merge themselves (auto-merge, squash) once the required checks pass: Secret scan, Backend, Mobile, Web and Container image. A check that's skipped because its part of the repo didn't change counts as passing.
 
-**A pull request must be up to date with main to merge** (the "Protect main" ruleset requires the checks to have run on a branch that holds main's latest commit). So two pull requests that each pass on their own can't break main together, as two did on 5 Dec 2026. The repo is owned by a person, not an organisation, so GitHub's merge queue isn't available; instead, the [Up to date](../.github/workflows/up-to-date.yml) workflow runs whenever main moves. For every open pull request with auto-merge on, and every Dependabot one, it merges main into the branch (the "Update branch" button) and starts CI on the result, comparing with that commit of main so only the parts the pull request changes are checked. Its token can't start CI by pushing, so it starts CI by hand.
+**Each pull request is checked against the latest main before it merges**, so two that each pass on their own can't break main together, as two did on 5 Dec 2026. The repo is owned by a person, not an organisation, so GitHub's merge queue isn't available. Instead, the [Up to date](../.github/workflows/up-to-date.yml) workflow runs whenever main moves. For every open pull request with auto-merge on, and every Dependabot one, that is behind main, it starts CI with that commit of main. CI merges it into the branch inside the run, without pushing, checks only what the pull request changes, and reports on the pull request's head. Auto-merge waits for those checks, and a failure, including a conflict with main, stops the merge.
 
-- Pull requests waiting at the same time merge one after another, each tested again on the main before it. That costs some CI time, which is free on a public repo.
-- A pull request that conflicts with main isn't touched: whoever owns it merges main in and fixes it.
-- After the workflow updates a branch, the session that owns it finds its next push rejected: fetch the branch, merge it, and push again.
+- Nothing is pushed to the branch. A commit pushed by the workflow's bot holds a pull request from merging (5 Dec 2026), so the branch is never updated for you.
+- The ruleset doesn't require branches to be up to date, because nothing would update them; the run above does that job.
+- Pull requests waiting at the same time are each checked again whenever main moves. That costs some CI time, which is free on a public repo.
 - To run it by hand: **Actions, Up to date, Run workflow** on main.
 
 ## CI runners

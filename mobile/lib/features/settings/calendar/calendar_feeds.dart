@@ -262,21 +262,11 @@ class _CalendarFeedFormScreenState
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final adding = widget.feedId == null;
-    final feed = adding
-        ? null
-        : ref
-              .watch(calendarFeedsProvider)
-              .value
-              ?.feeds
-              ?.where((f) => f.id == widget.feedId)
-              .firstOrNull;
+    final feed = adding ? null : _feed();
     if (feed != null) _fill(feed);
     final categories = ref.watch(sessionCategoriesProvider).value ?? const [];
     final muted = TokenText.caption.copyWith(color: TokenColors.textMuted);
-    final ready =
-        !_busy &&
-        _name.text.trim().isNotEmpty &&
-        (!adding || _link.text.trim().isNotEmpty);
+    final ready = _ready(adding: adding);
     return _page(
       context,
       adding ? l10n.calendarFeedAdd : (feed?.name ?? l10n.calendarFeedsTitle),
@@ -287,94 +277,11 @@ class _CalendarFeedFormScreenState
             Text(calendarFeedStatus(l10n, feed), style: muted),
             const SizedBox(height: TokenSpace.s16),
           ],
-          GlassCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (adding) ...[
-                  TextField(
-                    key: const ValueKey('calendarFeed.link'),
-                    controller: _link,
-                    keyboardType: TextInputType.url,
-                    autocorrect: false,
-                    enableSuggestions: false,
-                    onChanged: (_) => setState(() {}),
-                    decoration: InputDecoration(
-                      labelText: l10n.calendarFeedLink,
-                      hintText: 'webcal:// or https://',
-                    ),
-                  ),
-                  const SizedBox(height: TokenSpace.s8),
-                  Text(l10n.calendarFeedLinkHint, style: muted),
-                  const SizedBox(height: TokenSpace.s16),
-                ],
-                TextField(
-                  key: const ValueKey('calendarFeed.name'),
-                  controller: _name,
-                  maxLength: 60,
-                  onChanged: (_) => setState(() {}),
-                  decoration: InputDecoration(
-                    labelText: l10n.calendarFeedName,
-                    hintText: l10n.calendarFeedNameHint,
-                  ),
-                ),
-                const SizedBox(height: TokenSpace.s8),
-                DropdownButtonFormField<String?>(
-                  key: const ValueKey('calendarFeed.category'),
-                  initialValue: categories.any((c) => c.id == _categoryId)
-                      ? _categoryId
-                      : null,
-                  decoration: InputDecoration(
-                    labelText: l10n.calendarFeedCategory,
-                  ),
-                  items: [
-                    DropdownMenuItem(
-                      value: null,
-                      child: Text(l10n.calendarFeedNoCategory),
-                    ),
-                    for (final c in categories)
-                      DropdownMenuItem(value: c.id, child: Text(c.name ?? '')),
-                  ],
-                  onChanged: (v) => setState(() => _categoryId = v),
-                ),
-              ],
-            ),
-          ),
+          _feedCard(l10n, categories, adding: adding, muted: muted),
           const SizedBox(height: TokenSpace.s16),
           SectionLabel(l10n.calendarFeedWhatComesIn),
           const SizedBox(height: TokenSpace.s8),
-          GlassCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                SwitchListTile(
-                  key: const ValueKey('calendarFeed.repeats'),
-                  contentPadding: EdgeInsets.zero,
-                  value: _leaveOutRepeats,
-                  title: Text(l10n.calendarFeedLeaveOutRepeats),
-                  subtitle: Text(l10n.calendarFeedLeaveOutRepeatsHint),
-                  onChanged: (v) => setState(() => _leaveOutRepeats = v),
-                ),
-                TextField(
-                  key: const ValueKey('calendarFeed.only'),
-                  controller: _only,
-                  decoration: InputDecoration(
-                    labelText: l10n.calendarFeedOnlyWords,
-                    hintText: l10n.calendarFeedOnlyWordsHint,
-                  ),
-                ),
-                const SizedBox(height: TokenSpace.s8),
-                TextField(
-                  key: const ValueKey('calendarFeed.leaveOut'),
-                  controller: _leaveOut,
-                  decoration: InputDecoration(
-                    labelText: l10n.calendarFeedLeaveOutWords,
-                    hintText: l10n.calendarFeedWordsHint,
-                  ),
-                ),
-              ],
-            ),
-          ),
+          _filtersCard(l10n),
           if (_error case final error?) ...[
             const SizedBox(height: TokenSpace.s16),
             ErrorMessage(error),
@@ -408,4 +315,106 @@ class _CalendarFeedFormScreenState
       ),
     );
   }
+
+  CalendarFeedView? _feed() => ref
+      .watch(calendarFeedsProvider)
+      .value
+      ?.feeds
+      ?.where((f) => f.id == widget.feedId)
+      .firstOrNull;
+
+  bool _ready({required bool adding}) =>
+      !_busy &&
+      _name.text.trim().isNotEmpty &&
+      (!adding || _link.text.trim().isNotEmpty);
+
+  Widget _feedCard(
+    AppLocalizations l10n,
+    List<SessionCategoryView> categories, {
+    required bool adding,
+    required TextStyle muted,
+  }) => GlassCard(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (adding) ...[
+          TextField(
+            key: const ValueKey('calendarFeed.link'),
+            controller: _link,
+            keyboardType: TextInputType.url,
+            autocorrect: false,
+            enableSuggestions: false,
+            onChanged: (_) => setState(() {}),
+            decoration: InputDecoration(
+              labelText: l10n.calendarFeedLink,
+              hintText: 'webcal:// or https://',
+            ),
+          ),
+          const SizedBox(height: TokenSpace.s8),
+          Text(l10n.calendarFeedLinkHint, style: muted),
+          const SizedBox(height: TokenSpace.s16),
+        ],
+        TextField(
+          key: const ValueKey('calendarFeed.name'),
+          controller: _name,
+          maxLength: 60,
+          onChanged: (_) => setState(() {}),
+          decoration: InputDecoration(
+            labelText: l10n.calendarFeedName,
+            hintText: l10n.calendarFeedNameHint,
+          ),
+        ),
+        const SizedBox(height: TokenSpace.s8),
+        DropdownButtonFormField<String?>(
+          key: const ValueKey('calendarFeed.category'),
+          initialValue: categories.any((c) => c.id == _categoryId)
+              ? _categoryId
+              : null,
+          decoration: InputDecoration(labelText: l10n.calendarFeedCategory),
+          items: [
+            DropdownMenuItem(
+              value: null,
+              child: Text(l10n.calendarFeedNoCategory),
+            ),
+            for (final c in categories)
+              DropdownMenuItem(value: c.id, child: Text(c.name ?? '')),
+          ],
+          onChanged: (v) => setState(() => _categoryId = v),
+        ),
+      ],
+    ),
+  );
+
+  Widget _filtersCard(AppLocalizations l10n) => GlassCard(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SwitchListTile(
+          key: const ValueKey('calendarFeed.repeats'),
+          contentPadding: EdgeInsets.zero,
+          value: _leaveOutRepeats,
+          title: Text(l10n.calendarFeedLeaveOutRepeats),
+          subtitle: Text(l10n.calendarFeedLeaveOutRepeatsHint),
+          onChanged: (v) => setState(() => _leaveOutRepeats = v),
+        ),
+        TextField(
+          key: const ValueKey('calendarFeed.only'),
+          controller: _only,
+          decoration: InputDecoration(
+            labelText: l10n.calendarFeedOnlyWords,
+            hintText: l10n.calendarFeedOnlyWordsHint,
+          ),
+        ),
+        const SizedBox(height: TokenSpace.s8),
+        TextField(
+          key: const ValueKey('calendarFeed.leaveOut'),
+          controller: _leaveOut,
+          decoration: InputDecoration(
+            labelText: l10n.calendarFeedLeaveOutWords,
+            hintText: l10n.calendarFeedWordsHint,
+          ),
+        ),
+      ],
+    ),
+  );
 }

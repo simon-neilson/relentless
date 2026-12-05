@@ -173,64 +173,14 @@ class MeasurementTypesScreen extends ConsumerWidget {
               AsyncData(:final value) => [
                 for (final type in value)
                   if (type.archivedAt == null) ...[
-                    _TypeCard(
-                      type: type,
-                      onConfirm: () => _change(
-                        context,
-                        ref,
-                        type,
-                        const UpdateMeasurementTypeRequest(confirm: true),
-                        l10n.measurementConfirmedToast(type.label ?? ''),
-                      ),
-                      onEdit: () => _edit(context, ref, type),
-                      onArchive: () => _change(
-                        context,
-                        ref,
-                        type,
-                        const UpdateMeasurementTypeRequest(archived: true),
-                        l10n.measurementArchivedToast(type.label ?? ''),
-                      ),
-                      onHistory: () => showAppSheet<void>(
-                        context: context,
-                        isScrollControlled: true,
-                        useSafeArea: true,
-                        builder: (_) => _VersionsSheet(type: type),
-                      ),
-                    ),
+                    _typeCard(context, ref, l10n, type),
                     const SizedBox(height: TokenLayout.cardGap),
                   ],
                 if (archived.isNotEmpty) ...[
                   const SizedBox(height: TokenSpace.s8),
                   SectionLabel(l10n.measurementArchived),
                   const SizedBox(height: TokenSpace.s8),
-                  GlassCard(
-                    padding: EdgeInsets.zero,
-                    child: Column(
-                      children: [
-                        for (final (index, type) in archived.indexed) ...[
-                          if (index > 0) const Divider(height: 1),
-                          ListTile(
-                            title: Text(type.label ?? ''),
-                            subtitle: (type.unit ?? '').isEmpty
-                                ? null
-                                : Text(type.unit!),
-                            trailing: TextButton(
-                              onPressed: () => _change(
-                                context,
-                                ref,
-                                type,
-                                const UpdateMeasurementTypeRequest(
-                                  archived: false,
-                                ),
-                                l10n.measurementRestoredToast(type.label ?? ''),
-                              ),
-                              child: Text(l10n.measurementRestore),
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
+                  _archivedCard(context, ref, l10n, archived),
                 ],
               ],
               AsyncError(:final error) when !all.isLoading => [
@@ -251,6 +201,66 @@ class MeasurementTypesScreen extends ConsumerWidget {
       ),
     );
   }
+
+  Widget _typeCard(
+    BuildContext context,
+    WidgetRef ref,
+    AppLocalizations l10n,
+    MeasurementTypeView type,
+  ) => _TypeCard(
+    type: type,
+    onConfirm: () => _change(
+      context,
+      ref,
+      type,
+      const UpdateMeasurementTypeRequest(confirm: true),
+      l10n.measurementConfirmedToast(type.label ?? ''),
+    ),
+    onEdit: () => _edit(context, ref, type),
+    onArchive: () => _change(
+      context,
+      ref,
+      type,
+      const UpdateMeasurementTypeRequest(archived: true),
+      l10n.measurementArchivedToast(type.label ?? ''),
+    ),
+    onHistory: () => showAppSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (_) => _VersionsSheet(type: type),
+    ),
+  );
+
+  Widget _archivedCard(
+    BuildContext context,
+    WidgetRef ref,
+    AppLocalizations l10n,
+    List<MeasurementTypeView> archived,
+  ) => GlassCard(
+    padding: EdgeInsets.zero,
+    child: Column(
+      children: [
+        for (final (index, type) in archived.indexed) ...[
+          if (index > 0) const Divider(height: 1),
+          ListTile(
+            title: Text(type.label ?? ''),
+            subtitle: (type.unit ?? '').isEmpty ? null : Text(type.unit!),
+            trailing: TextButton(
+              onPressed: () => _change(
+                context,
+                ref,
+                type,
+                const UpdateMeasurementTypeRequest(archived: false),
+                l10n.measurementRestoredToast(type.label ?? ''),
+              ),
+              child: Text(l10n.measurementRestore),
+            ),
+          ),
+        ],
+      ],
+    ),
+  );
 }
 
 class _TypeCard extends StatelessWidget {

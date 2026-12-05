@@ -655,10 +655,6 @@ class _BlockBuilderScreenState extends ConsumerState<BlockBuilderScreen> {
     final blocks = ref.watch(blocksProvider).value ?? const <BlockItem>[];
     // Kept loaded for the session menu's type (FR-TRN-39).
     ref.watch(sessionCategoriesProvider);
-    final copiedFromName =
-        _copiedFromName ??
-        blocks.where((b) => b.id == _copiedFrom).firstOrNull?.name;
-    final running = _blockId == null ? _running() : null;
     return ScreenBackground(
       child: Scaffold(
         backgroundColor: Colors.transparent,
@@ -669,25 +665,7 @@ class _BlockBuilderScreenState extends ConsumerState<BlockBuilderScreen> {
                 child: ListView(
                   padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
                   children: [
-                    _Heading(
-                      title: _blockId == null
-                          ? l10n.trainNewBlock
-                          : l10n.trainEditBlock,
-                      notes: [
-                        if (_fromCoach && _blockId == null)
-                          l10n.blockCoachBuiltWith,
-                        if (_copiedFrom != null)
-                          copiedFromName == null
-                              ? l10n.trainCopiedFrom
-                              : l10n.trainCopiedFromBlock(copiedFromName),
-                      ],
-                      link: _blockId == null
-                          ? l10n.trainChooseDifferentSplit
-                          : l10n.trainCopyAsNewBlock,
-                      onLink: _blockId == null
-                          ? () => setState(() => _choosing = true)
-                          : _copyAsNew,
-                    ),
+                    _heading(l10n, blocks),
                     const SizedBox(height: 10),
                     TextField(
                       controller: _name,
@@ -702,33 +680,7 @@ class _BlockBuilderScreenState extends ConsumerState<BlockBuilderScreen> {
                       onChanged: (weeks) => setState(() => _weeks = weeks),
                     ),
                     const SizedBox(height: 12),
-                    _SessionChips(
-                      names: [for (final s in _sessions) s.name],
-                      selected: _selected,
-                      onSelected: (i) => setState(() {
-                        _selected = i;
-                        _expanded = null;
-                      }),
-                      onMenu: _sessionMenu,
-                      onAdd: _sessions.length < 7 ? _addSession : null,
-                    ),
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: TextButton.icon(
-                        icon: const Icon(LucideIcons.ellipsis, size: 16),
-                        label: Text(l10n.trainSessionOptions(session.name)),
-                        onPressed: () => _sessionMenu(_selected),
-                      ),
-                    ),
-                    ClinicianPlanCard(
-                      sessionId: session.id,
-                      setBy: session.setBy,
-                      setOn: session.setOn,
-                      reviewOn: session.reviewOn,
-                      asks: _asksClinician(session),
-                      onEdit: () => _editPlan(session),
-                      onNo: () => setState(() => session.notClinician = true),
-                    ),
+                    ..._sessionControls(l10n, session),
                     _items(l10n, session),
                     const SizedBox(height: 8),
                     OutlinedButton.icon(
@@ -744,30 +696,93 @@ class _BlockBuilderScreenState extends ConsumerState<BlockBuilderScreen> {
                   ],
                 ),
               ),
-              if (running != null)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-                  child: _StartNowSwitch(
-                    value: _startNow,
-                    runningName: running.name ?? '',
-                    onChanged: (on) => setState(() => _startNow = on),
-                  ),
-                ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
-                child: GradientButton(
-                  label: l10n.trainSaveBlock(_sessions.length, _weeks),
-                  busy: _saving,
-                  onPressed: _sessions.any((s) => s.items.isNotEmpty)
-                      ? _save
-                      : null,
-                ),
-              ),
+              ..._bottom(l10n),
             ],
           ),
         ),
       ),
     );
+  }
+
+  /// The title, where the block came from, and a link to start over.
+  Widget _heading(AppLocalizations l10n, List<BlockItem> blocks) {
+    final copiedFromName =
+        _copiedFromName ??
+        blocks.where((b) => b.id == _copiedFrom).firstOrNull?.name;
+    return _Heading(
+      title: _blockId == null ? l10n.trainNewBlock : l10n.trainEditBlock,
+      notes: [
+        if (_fromCoach && _blockId == null) l10n.blockCoachBuiltWith,
+        if (_copiedFrom != null)
+          copiedFromName == null
+              ? l10n.trainCopiedFrom
+              : l10n.trainCopiedFromBlock(copiedFromName),
+      ],
+      link: _blockId == null
+          ? l10n.trainChooseDifferentSplit
+          : l10n.trainCopyAsNewBlock,
+      onLink: _blockId == null
+          ? () => setState(() => _choosing = true)
+          : _copyAsNew,
+    );
+  }
+
+  /// The sessions to pick from, the picked one's options and its plan.
+  List<Widget> _sessionControls(
+    AppLocalizations l10n,
+    PlannedSession session,
+  ) => [
+    _SessionChips(
+      names: [for (final s in _sessions) s.name],
+      selected: _selected,
+      onSelected: (i) => setState(() {
+        _selected = i;
+        _expanded = null;
+      }),
+      onMenu: _sessionMenu,
+      onAdd: _sessions.length < 7 ? _addSession : null,
+    ),
+    Align(
+      alignment: Alignment.centerLeft,
+      child: TextButton.icon(
+        icon: const Icon(LucideIcons.ellipsis, size: 16),
+        label: Text(l10n.trainSessionOptions(session.name)),
+        onPressed: () => _sessionMenu(_selected),
+      ),
+    ),
+    ClinicianPlanCard(
+      sessionId: session.id,
+      setBy: session.setBy,
+      setOn: session.setOn,
+      reviewOn: session.reviewOn,
+      asks: _asksClinician(session),
+      onEdit: () => _editPlan(session),
+      onNo: () => setState(() => session.notClinician = true),
+    ),
+  ];
+
+  /// Starting the block now, and saving it.
+  List<Widget> _bottom(AppLocalizations l10n) {
+    final running = _blockId == null ? _running() : null;
+    return [
+      if (running != null)
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+          child: _StartNowSwitch(
+            value: _startNow,
+            runningName: running.name ?? '',
+            onChanged: (on) => setState(() => _startNow = on),
+          ),
+        ),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
+        child: GradientButton(
+          label: l10n.trainSaveBlock(_sessions.length, _weeks),
+          busy: _saving,
+          onPressed: _sessions.any((s) => s.items.isNotEmpty) ? _save : null,
+        ),
+      ),
+    ];
   }
 
   /// The splits a new block can start from, and starting from scratch.
@@ -811,59 +826,10 @@ class _BlockBuilderScreenState extends ConsumerState<BlockBuilderScreen> {
               ),
               const SizedBox(height: 16),
               if (yours.isNotEmpty) ...[
-                SectionLabel(l10n.trainCopyOneOfYourBlocks),
-                const SizedBox(height: 4),
-                Text(l10n.trainCopyOneOfYourBlocksHint, style: muted),
-                const SizedBox(height: 12),
-                for (final b in yours)
-                  _StartCard(
-                    title: b.name ?? '',
-                    sessions: [
-                      for (final s in b.sessions ?? const <SessionItem>[])
-                        s.name ?? '',
-                    ],
-                    note: l10n.trainBlockCardDetail(
-                      b.weeks ?? 4,
-                      _statusText(b, l10n),
-                    ),
-                    busy: false,
-                    onTap: _drafting == null ? () => _copyFrom(b) : null,
-                  ),
+                ..._yourBlocks(l10n, yours, muted),
                 const SizedBox(height: 12),
               ],
-              SectionLabel(l10n.trainStartFromSplit),
-              const SizedBox(height: 4),
-              Text(l10n.trainStartFromSplitHint, style: muted),
-              const SizedBox(height: 12),
-              ...switch (templates) {
-                AsyncData(:final value) => [
-                  for (final t in value)
-                    _StartCard(
-                      title: t.name ?? '',
-                      sessions: [
-                        for (final s
-                            in t.sessions ?? const <SplitTemplateSession>[])
-                          s.name ?? '',
-                      ],
-                      note: t.description,
-                      busy: _drafting == t.key,
-                      onTap: _drafting == null ? () => _startFrom(t) : null,
-                    ),
-                ],
-                AsyncError(:final error) => [
-                  ErrorMessage(ApiProblem.from(error).message(l10n)),
-                  TextButton(
-                    onPressed: () => ref.invalidate(splitTemplatesProvider),
-                    child: Text(l10n.tryAgain),
-                  ),
-                ],
-                _ => [
-                  const Padding(
-                    padding: EdgeInsets.all(24),
-                    child: Center(child: CircularProgressIndicator()),
-                  ),
-                ],
-              },
+              ..._splits(l10n, templates, muted),
               const SizedBox(height: 8),
               OutlinedButton.icon(
                 icon: const Icon(LucideIcons.plus),
@@ -881,6 +847,68 @@ class _BlockBuilderScreenState extends ConsumerState<BlockBuilderScreen> {
       ),
     );
   }
+
+  /// Your blocks, each to copy.
+  List<Widget> _yourBlocks(
+    AppLocalizations l10n,
+    List<BlockItem> yours,
+    TextStyle muted,
+  ) => [
+    SectionLabel(l10n.trainCopyOneOfYourBlocks),
+    const SizedBox(height: 4),
+    Text(l10n.trainCopyOneOfYourBlocksHint, style: muted),
+    const SizedBox(height: 12),
+    for (final b in yours)
+      _StartCard(
+        title: b.name ?? '',
+        sessions: [
+          for (final s in b.sessions ?? const <SessionItem>[]) s.name ?? '',
+        ],
+        note: l10n.trainBlockCardDetail(b.weeks ?? 4, _statusText(b, l10n)),
+        busy: false,
+        onTap: _drafting == null ? () => _copyFrom(b) : null,
+      ),
+  ];
+
+  /// The splits a new block can start from.
+  List<Widget> _splits(
+    AppLocalizations l10n,
+    AsyncValue<List<SplitTemplateItem>> templates,
+    TextStyle muted,
+  ) => [
+    SectionLabel(l10n.trainStartFromSplit),
+    const SizedBox(height: 4),
+    Text(l10n.trainStartFromSplitHint, style: muted),
+    const SizedBox(height: 12),
+    ...switch (templates) {
+      AsyncData(:final value) => [
+        for (final t in value)
+          _StartCard(
+            title: t.name ?? '',
+            sessions: [
+              for (final s in t.sessions ?? const <SplitTemplateSession>[])
+                s.name ?? '',
+            ],
+            note: t.description,
+            busy: _drafting == t.key,
+            onTap: _drafting == null ? () => _startFrom(t) : null,
+          ),
+      ],
+      AsyncError(:final error) => [
+        ErrorMessage(ApiProblem.from(error).message(l10n)),
+        TextButton(
+          onPressed: () => ref.invalidate(splitTemplatesProvider),
+          child: Text(l10n.tryAgain),
+        ),
+      ],
+      _ => [
+        const Padding(
+          padding: EdgeInsets.all(24),
+          child: Center(child: CircularProgressIndicator()),
+        ),
+      ],
+    },
+  ];
 
   /// "running", "planned" or "finished 12 Oct".
   static String _statusText(BlockItem block, AppLocalizations l10n) =>

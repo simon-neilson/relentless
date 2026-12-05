@@ -60,6 +60,12 @@ ai_task_setting.overrides READABLE
 ai_task_setting.created_at READABLE
 ai_task_setting.updated_at READABLE
 
+# app_minimum_build (the oldest build of each app that still works, FR-UPD-02; not anyone's data)
+app_minimum_build.platform READABLE
+app_minimum_build.minimum_build READABLE
+app_minimum_build.set_by READABLE
+app_minimum_build.set_at READABLE
+
 # app_user
 app_user.id READABLE
 app_user.email READABLE

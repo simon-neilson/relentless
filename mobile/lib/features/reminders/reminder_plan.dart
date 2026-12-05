@@ -299,51 +299,58 @@ List<PlannedReminder> planReminders(
   final planned = <PlannedReminder>[];
   // By when each quiet period ends: what it held, in order.
   final holding = <int, List<ReminderSpec>>{};
-
-  PlannedReminder plan(ReminderSpec spec, int? weekday, {int? minuteOfDay}) =>
-      PlannedReminder(
-        // A built-in reminder every day keeps the id it always had.
-        id: weekday == null && spec.kind != ReminderKind.custom
-            ? spec.kind.notificationId
-            : plannedId(_block(spec), weekday),
-        channelId: 'reminders.${spec.channelKey}',
-        channelName: spec.channelName,
-        title: spec.title,
-        body: spec.body,
-        payload: spec.payload,
-        minuteOfDay: minuteOfDay ?? spec.minuteOfDay,
-        weekday: weekday,
-        showOnLockScreen: spec.showOnLockScreen,
-        repeats: spec.repeats,
-        skipToday: spec.skipToday,
-      );
-
   for (final spec in specs) {
-    if (!spec.repeats) {
-      if (!quiet.always) planned.add(plan(spec, null));
-      continue;
-    }
-    if (quiet.always) continue;
-    final days = spec.everyDay;
-    final free = <int>[];
-    for (final day in days) {
-      final until = quiet.heldUntil(minuteOfWeek(day, spec.minuteOfDay));
-      if (until == null) {
-        free.add(day);
-      } else {
-        (holding[until] ??= []).add(spec);
-      }
-    }
-    if (free.length == 7) {
-      planned.add(plan(spec, null));
+    planned.addAll(_planSpec(spec, quiet, holding));
+  }
+  return planned..addAll(_spreadHeld(_heldAtEnds(holding, held)));
+}
+
+PlannedReminder _plan(ReminderSpec spec, int? weekday, {int? minuteOfDay}) =>
+    PlannedReminder(
+      // A built-in reminder every day keeps the id it always had.
+      id: weekday == null && spec.kind != ReminderKind.custom
+          ? spec.kind.notificationId
+          : plannedId(_block(spec), weekday),
+      channelId: 'reminders.${spec.channelKey}',
+      channelName: spec.channelName,
+      title: spec.title,
+      body: spec.body,
+      payload: spec.payload,
+      minuteOfDay: minuteOfDay ?? spec.minuteOfDay,
+      weekday: weekday,
+      showOnLockScreen: spec.showOnLockScreen,
+      repeats: spec.repeats,
+      skipToday: spec.skipToday,
+    );
+
+/// One spec's notifications outside quiet hours; what falls in them goes in
+/// [holding], by when they end.
+List<PlannedReminder> _planSpec(
+  ReminderSpec spec,
+  QuietWeek quiet,
+  Map<int, List<ReminderSpec>> holding,
+) {
+  if (!spec.repeats) return [if (!quiet.always) _plan(spec, null)];
+  if (quiet.always) return const [];
+  final free = <int>[];
+  for (final day in spec.everyDay) {
+    final until = quiet.heldUntil(minuteOfWeek(day, spec.minuteOfDay));
+    if (until == null) {
+      free.add(day);
     } else {
-      for (final day in free) {
-        planned.add(plan(spec, day));
-      }
+      (holding[until] ??= []).add(spec);
     }
   }
+  if (free.length == 7) return [_plan(spec, null)];
+  return [for (final day in free) _plan(spec, day)];
+}
 
-  // What each quiet period held, at its end, the same on every day made one.
+/// What each quiet period held, at its end: the reminder itself if it held
+/// one, or a summary naming each.
+List<PlannedReminder> _heldAtEnds(
+  Map<int, List<ReminderSpec>> holding,
+  HeldWording? held,
+) {
   final heldOnes = <PlannedReminder>[];
   for (final until in holding.keys.toList()..sort()) {
     final weekday = until ~/ (24 * 60) + 1;
@@ -351,7 +358,7 @@ List<PlannedReminder> planReminders(
     final specs = holding[until]!;
     if (specs.length == 1 || held == null) {
       for (final spec in specs) {
-        heldOnes.add(plan(spec, weekday, minuteOfDay: minuteOfDay));
+        heldOnes.add(_plan(spec, weekday, minuteOfDay: minuteOfDay));
       }
       continue;
     }
@@ -370,6 +377,12 @@ List<PlannedReminder> planReminders(
       ),
     );
   }
+  return heldOnes;
+}
+
+/// The held notifications in their blocks, the same on every day made one.
+List<PlannedReminder> _spreadHeld(List<PlannedReminder> heldOnes) {
+  final planned = <PlannedReminder>[];
   final byKind = <String, List<PlannedReminder>>{};
   for (final one in heldOnes) {
     (byKind[one._sameness] ??= []).add(one);

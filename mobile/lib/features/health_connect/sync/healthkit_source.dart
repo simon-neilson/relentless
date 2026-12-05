@@ -271,29 +271,29 @@ class HealthKitSyncSource implements HealthSyncSource {
         readings: [for (final sample in theirs) reading(type, sample)],
       ),
       SyncKind.exercise => HcRecords(
-        exercises: [
-          for (final sample in theirs)
-            HcExercise(
-              id: sample.uuid,
-              start: sample.start,
-              end: sample.end,
-              exerciseType: sample.activity ?? 'OTHER',
-              distanceM: sample.distanceM,
-              origin: sample.source,
-              device: sample.device,
-            ),
-        ],
+        exercises: [for (final sample in theirs) _exercise(sample)],
       ),
       SyncKind.sleep => HcRecords(sleep: groupSleep(theirs)),
       SyncKind.heartRate => HcRecords(
         samples: [
-          for (final sample in theirs)
-            HcSample(sample.start, (sample.value ?? 0).round()),
+          for (final sample in theirs) HcSample(sample.start, _bpm(sample)),
         ],
         touched: [for (final sample in theirs) sample.start],
       ),
     };
   }
+
+  static HcExercise _exercise(HkSample sample) => HcExercise(
+    id: sample.uuid,
+    start: sample.start,
+    end: sample.end,
+    exerciseType: sample.activity ?? 'OTHER',
+    distanceM: sample.distanceM,
+    origin: sample.source,
+    device: sample.device,
+  );
+
+  static int _bpm(HkSample sample) => (sample.value ?? 0).round();
 
   /// A reading in the registry's units: Apple Health keeps oxygen saturation
   /// and body fat as fractions, and glucose arrives in mg/dL.
@@ -443,15 +443,7 @@ class HealthKitSyncSource implements HealthSyncSource {
         expired: false,
       );
     }
-    final DateTime from;
-    final DateTime to;
-    if (deleted.isNotEmpty) {
-      to = _clock();
-      from = to.subtract(const Duration(days: sleepMemoryDays));
-    } else {
-      from = theirs.map((s) => s.start).reduce((a, b) => a.isBefore(b) ? a : b);
-      to = theirs.map((s) => s.end).reduce((a, b) => a.isAfter(b) ? a : b);
-    }
+    final (from, to) = _regroupSpan(theirs, deleted);
     final around = groupSleep(
       await _samples(
         SyncType.sleep,
@@ -463,14 +455,7 @@ class HealthKitSyncSource implements HealthSyncSource {
       for (final session in around)
         if (session.end.isAfter(from) && session.start.isBefore(to)) session,
     ];
-    final ids = {for (final session in sessions) session.id};
-    final gone = [
-      for (final known in _sleepMemory.load())
-        if (!ids.contains(known.id) &&
-            known.end.isAfter(from) &&
-            known.start.isBefore(to))
-          known.id,
-    ];
+    final gone = _goneSleep(sessions, from, to);
     await _remember(sessions, gone);
     return HcChanges(
       records: HcRecords(sleep: sessions),
@@ -479,6 +464,34 @@ class HealthKitSyncSource implements HealthSyncSource {
       hasMore: more,
       expired: false,
     );
+  }
+
+  /// The span of nights to regroup: the samples' own, or the last
+  /// [sleepMemoryDays] when any were deleted.
+  (DateTime, DateTime) _regroupSpan(
+    List<HkSample> theirs,
+    List<String> deleted,
+  ) {
+    if (deleted.isNotEmpty) {
+      final to = _clock();
+      return (to.subtract(const Duration(days: sleepMemoryDays)), to);
+    }
+    return (
+      theirs.map((s) => s.start).reduce((a, b) => a.isBefore(b) ? a : b),
+      theirs.map((s) => s.end).reduce((a, b) => a.isAfter(b) ? a : b),
+    );
+  }
+
+  /// Sessions sent before, inside the span, that are no longer there.
+  List<String> _goneSleep(List<HcSleep> sessions, DateTime from, DateTime to) {
+    final ids = {for (final session in sessions) session.id};
+    return [
+      for (final known in _sleepMemory.load())
+        if (!ids.contains(known.id) &&
+            known.end.isAfter(from) &&
+            known.start.isBefore(to))
+          known.id,
+    ];
   }
 
   Future<void> _remember(List<HcSleep> sessions, List<String> gone) async {

@@ -154,6 +154,22 @@ function SectionView({
   const client = useQueryClient();
   const status = statusOf(section);
   const refresh = () => client.invalidateQueries({ queryKey: ['context'] });
+  // After new text is saved, the goals the section holds are looked at again (D78): changes wait
+  // on Today's Goals to confirm. It takes a few seconds, so the line under the view bar says so.
+  const checkGoals = useMutation({
+    mutationFn: async () =>
+      data(
+        await api.POST('/api/v1/context/sections/{sectionId}/targets/after-save', {
+          params: { path: { sectionId: section.id! } },
+        }),
+      ),
+    onSuccess: (found) => {
+      if (!found.checked) return;
+      void client.invalidateQueries({ queryKey: ['today', 'checks'] });
+      void client.invalidateQueries({ queryKey: ['day'] });
+      void refresh();
+    },
+  });
   const setStatus = useMutation({
     mutationFn: async (next: 'ACTIVE' | 'DRAFT') =>
       data(
@@ -207,7 +223,10 @@ function SectionView({
           />
         </div>
         {view === 'read' && <ReadView section={section} coverage={coverage} onEdit={() => onView('edit')} />}
-        {view === 'edit' && <EditView section={section} onDone={() => onView('read')} />}
+        <GoalCheck check={checkGoals} />
+        {view === 'edit' && (
+          <EditView section={section} onSaved={() => checkGoals.mutate()} onDone={() => onView('read')} />
+        )}
         {view === 'history' && <HistoryView section={section} />}
       </div>
     </div>
@@ -301,7 +320,40 @@ function humanise(key: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
-function EditView({ section, onDone }: { section: Section; onDone: () => void }) {
+/** What looking at the section's goals after a save found (D78). Nothing when it holds no goals. */
+function GoalCheck({
+  check,
+}: {
+  check: {
+    isPending: boolean;
+    isError: boolean;
+    error: unknown;
+    data?: { checked?: boolean; waiting?: number };
+  };
+}) {
+  if (check.isPending) return <p className="caption muted">Checking your goals for changes…</p>;
+  if (check.isError)
+    return <p className={styles.error}>Couldn’t check your goals for changes. {problemText(check.error)}</p>;
+  if (!check.data?.checked) return null;
+  const waiting = check.data.waiting ?? 0;
+  if (waiting === 0) return <p className="caption muted">Your goals already match what you wrote.</p>;
+  return (
+    <p className="caption">
+      {waiting === 1 ? '1 goal change' : `${waiting} goal changes`} to confirm on Today.{' '}
+      <NavLink to="/">Go to Today</NavLink>
+    </p>
+  );
+}
+
+function EditView({
+  section,
+  onSaved,
+  onDone,
+}: {
+  section: Section;
+  onSaved: () => void;
+  onDone: () => void;
+}) {
   const client = useQueryClient();
   const [title, setTitle] = useState(section.title ?? '');
   const [body, setBody] = useState(section.bodyMd ?? '');
@@ -321,6 +373,7 @@ function EditView({ section, onDone }: { section: Section; onDone: () => void })
     onSuccess: async () => {
       leave.allow();
       await client.invalidateQueries({ queryKey: ['context'] });
+      if (body !== (section.bodyMd ?? '')) onSaved();
       onDone();
     },
   });

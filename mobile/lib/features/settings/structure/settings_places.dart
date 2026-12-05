@@ -571,6 +571,13 @@ final settingPlaces = <SettingPlace>[
     (l) => l.settingsAlsoTour,
   ),
   SettingPlace(
+    'appVersion',
+    _help,
+    LucideIcons.download,
+    (l) => l.settingsAppVersion,
+    (l) => l.settingsAlsoAppVersion,
+  ),
+  SettingPlace(
     'advancedTools',
     _help,
     LucideIcons.wrench,

@@ -78,7 +78,8 @@ class UserIsolationIntegrationTest extends IntegrationTest {
             Map.entry("POST /api/v1/auth/web/browser", "signs in on the web with a browser ticket"),
             Map.entry("GET /api/v1/auth/demo", "lists the demo profiles, which are made up"),
             Map.entry("POST /api/v1/auth/demo", "opens a demo account"),
-            Map.entry("POST /api/v1/auth/web/demo", "opens a demo account on the web"));
+            Map.entry("POST /api/v1/auth/web/demo", "opens a demo account on the web"),
+            Map.entry("GET /api/v1/app/version", "says whether an app's build is up to date, before sign-in too"));
 
     /**
      * Operations the other user doesn't call: signing in and out is per account, not per record, and
@@ -101,6 +102,7 @@ class UserIsolationIntegrationTest extends IntegrationTest {
             "GET /api/v1/auth/demo",
             "POST /api/v1/auth/demo",
             "POST /api/v1/auth/web/demo",
+            "GET /api/v1/app/version",
             "GET /api/v1/auth/google/link",
             "POST /api/v1/auth/google/link",
             "GET /api/v1/auth/apple/link",

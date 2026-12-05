@@ -19,6 +19,7 @@ import '../../ui/screen_background.dart';
 import 'context_sections.dart';
 import 'markdown_editing.dart';
 import 'section_drafts.dart';
+import 'targets.dart';
 
 /// Writing a context section (FR-CTX-03, FR-CTX-10 editing): its title and its
 /// text as Markdown, with a bar for headings, lists, tables and dates. The
@@ -186,6 +187,20 @@ class _SectionEditorScreenState extends ConsumerState<SectionEditorScreen> {
         SnackBar(content: Text(l10n.coachEditorSaved(saved.version ?? 0))),
       );
       router.pop();
+      // Then look for changes to the goals the section holds (D78). It takes
+      // a few seconds, so it runs once the editor has closed, says what it
+      // found, and Today reloads.
+      if (_body.text != (_section!.bodyMd ?? '')) {
+        unawaited(
+          checkGoalsAfterSave(
+            _providers,
+            widget.sectionId,
+            messenger: messenger,
+            l10n: l10n,
+            router: router,
+          ),
+        );
+      }
     } on Object catch (error) {
       if (!mounted) return;
       setState(() {

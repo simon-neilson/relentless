@@ -48,22 +48,24 @@ const coachTasks = [
 
 /// What the app calls an AI task of SPEC §6.2. A key this build doesn't know
 /// is shown as it is.
-String taskLabel(AppLocalizations l10n, String task) => switch (task) {
-  'assistant' => l10n.coachTaskAssistant,
-  'photo' => l10n.coachTaskPhoto,
-  'nutritionist' => l10n.coachTaskNutritionist,
-  'backfill' => l10n.coachTaskBackfill,
-  'import_map' => l10n.coachTaskImportMap,
-  'interview' => l10n.coachTaskInterview,
-  'context_extract' => l10n.coachTaskContextExtract,
-  'briefing' => l10n.coachTaskBriefing,
-  'session_review' => l10n.coachTaskSessionReview,
-  'session_burn' => l10n.coachTaskSessionBurn,
-  'block_interview' => l10n.coachTaskBlockInterview,
-  'block_draft' => l10n.coachTaskBlockDraft,
-  'weekly_review' => l10n.coachTaskWeeklyReview,
-  'ask' => l10n.coachTaskAsk,
-  'working_suggest' => l10n.coachTaskWorkingSuggest,
-  'working_ask' => l10n.coachTaskWorkingAsk,
-  _ => task,
+String taskLabel(AppLocalizations l10n, String task) =>
+    _taskLabels(l10n)[task] ?? task;
+
+Map<String, String> _taskLabels(AppLocalizations l10n) => {
+  'assistant': l10n.coachTaskAssistant,
+  'photo': l10n.coachTaskPhoto,
+  'nutritionist': l10n.coachTaskNutritionist,
+  'backfill': l10n.coachTaskBackfill,
+  'import_map': l10n.coachTaskImportMap,
+  'interview': l10n.coachTaskInterview,
+  'context_extract': l10n.coachTaskContextExtract,
+  'briefing': l10n.coachTaskBriefing,
+  'session_review': l10n.coachTaskSessionReview,
+  'session_burn': l10n.coachTaskSessionBurn,
+  'block_interview': l10n.coachTaskBlockInterview,
+  'block_draft': l10n.coachTaskBlockDraft,
+  'weekly_review': l10n.coachTaskWeeklyReview,
+  'ask': l10n.coachTaskAsk,
+  'working_suggest': l10n.coachTaskWorkingSuggest,
+  'working_ask': l10n.coachTaskWorkingAsk,
 };

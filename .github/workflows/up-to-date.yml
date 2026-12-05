@@ -1,12 +1,13 @@
-# Keeps pull requests that are set to merge themselves up to date with main, so each one is
-# tested against the main it will land on (code review of 5 Dec 2026, second pass, concern 1).
+# Checks pull requests that are set to merge themselves against the latest main, so none merges
+# untested against what it lands on (code review of 5 Dec 2026, second pass, concern 1).
 #
-# main requires a pull request to be up to date before it merges. Whenever main moves, this
-# merges main into every open pull request that has auto-merge on (and Dependabot's), then runs
-# CI on the result. An update made with this workflow's token doesn't start CI by itself, so the
-# run is started here by hand, telling CI which commit of main to compare with so it still checks
-# only the parts the pull request changes. A pull request that conflicts with main is left for
-# whoever owns it. See infra/README.md, "Merging".
+# Whenever main moves, this starts CI by hand on every open pull request with auto-merge on (and
+# Dependabot's) that is behind main, giving it the commit of main to merge in. CI merges it into
+# the branch in the run itself, without pushing, and reports its checks on the pull request's
+# head, so auto-merge waits for them and a failure stops the merge. Nothing is pushed to a
+# branch: a commit made by this workflow's bot holds a pull request from merging. A pull request
+# that conflicts with main fails the run, and whoever owns it merges main in. See
+# infra/README.md, "Merging".
 
 name: Up to date
 
@@ -16,8 +17,8 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
-  pull-requests: write
+  contents: read
+  pull-requests: read
   actions: write
 
 # Only the newest main matters: a newer push replaces a run still going.
@@ -26,12 +27,12 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  update:
-    name: Update pull requests
+  check:
+    name: Check pull requests against main
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 10
     steps:
-      - name: Merge main into pull requests set to merge, and check them again
+      - name: Start CI on each pull request waiting to merge, merged with main
         env:
           GH_TOKEN: ${{ github.token }}
           # The job has no checkout, so gh is told the repo rather than reading it from git.
@@ -50,24 +51,13 @@ jobs:
           while IFS=$'\t' read -r -u 3 number branch head; do
             behind=$(gh api "repos/$REPO/compare/$main...$head" --jq .behind_by)
             if [ "$behind" = 0 ]; then
-              echo "- #$number is up to date." >> "$GITHUB_STEP_SUMMARY"; continue
+              echo "- #$number already holds the latest main." >> "$GITHUB_STEP_SUMMARY"; continue
             fi
-            if ! gh api -X PUT "repos/$REPO/pulls/$number/update-branch" \
-                -f expected_head_sha="$head" > /dev/null 2>update.err; then
-              echo "- #$number wasn't updated: $(head -c 200 update.err)" >> "$GITHUB_STEP_SUMMARY"
-              continue
+            # A branch from before this workflow has a ci.yml without the base input: it can't be
+            # checked merged with main, so it merges on its own checks, as before.
+            if gh workflow run ci.yml --ref "$branch" -f base="$main" 2>dispatch.err; then
+              echo "- #$number: $behind behind; started CI merged with main." >> "$GITHUB_STEP_SUMMARY"
+            else
+              echo "- #$number: couldn't start CI: $(head -c 200 dispatch.err)" >> "$GITHUB_STEP_SUMMARY"
             fi
-            # The update is made in the background: wait for the new head.
-            new="$head"
-            for _ in $(seq 1 30); do
-              new=$(gh api "repos/$REPO/pulls/$number" --jq .head.sha)
-              [ "$new" != "$head" ] && break
-              sleep 2
-            done
-            if [ "$new" = "$head" ]; then
-              echo "- #$number: the update didn't arrive in time; the next push to main tries again." >> "$GITHUB_STEP_SUMMARY"
-              continue
-            fi
-            gh workflow run ci.yml --ref "$branch" -f base="$main"
-            echo "- #$number: merged main ($behind behind) and started CI." >> "$GITHUB_STEP_SUMMARY"
           done 3< waiting.tsv

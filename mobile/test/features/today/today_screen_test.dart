@@ -11,6 +11,7 @@ import 'package:relentless/features/health_connect/sync/sync_types.dart';
 import 'package:relentless/features/health_connect/sync/health_sync_source.dart';
 import 'package:relentless/features/log/day_data.dart';
 import 'package:relentless/features/log/day_history_screen.dart';
+import 'package:relentless/features/today/goals_data.dart';
 import 'package:relentless/features/today/today_data.dart';
 import 'package:relentless/features/today/today_more_cards.dart';
 import 'package:relentless/features/today/today_screen.dart';
@@ -136,6 +137,21 @@ void main() {
 
     expect(backend.sentTo(stats).length, greaterThan(statsBefore));
     expect(backend.sentTo(day).length, greaterThan(dayBefore));
+  });
+
+  testWidgets("reloads the day's targets when a goal changes", (tester) async {
+    // Confirming or editing a goal changes the macro bars and the budget,
+    // which come with the day's figures.
+    final backend = await pumpToday(tester);
+    const stats = 'GET /api/v1/stats/days/2026-06-15';
+    final before = backend.sentTo(stats).length;
+
+    ProviderScope.containerOf(tester.element(find.byType(TodayScreen)))
+        .read(goalsChangedProvider.notifier)
+        .changed();
+    await tester.settle();
+
+    expect(backend.sentTo(stats).length, greaterThan(before));
   });
 
   testWidgets("opens the day's history and undo straight from Today", (

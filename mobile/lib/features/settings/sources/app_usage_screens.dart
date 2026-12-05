@@ -184,19 +184,9 @@ class _AppUsageAppsScreenState extends ConsumerState<AppUsageAppsScreen> {
     final l10n = AppLocalizations.of(context);
     final sources = ref.watch(sourcesProvider).value ?? const [];
     final source = sources.where((s) => s.key == widget.sourceKey).firstOrNull;
-    _chosen ??= source == null
-        ? null
-        : {
-            for (final item
-                in source.connection?.mapping ?? const <SourceMappingItem>[])
-              item.label: item.sessionTypeId,
-          };
+    _chosen ??= _mappingOf(source);
     final categories = ref.watch(sessionCategoriesProvider);
-    final types = [
-      for (final category in liveCategories(categories.value ?? const []))
-        for (final type in category.types ?? const <SessionTypeView>[])
-          if (type.archived != true && type.id != null) type,
-    ];
+    final types = _liveTypes(categories.value);
     return ScreenBackground(
       child: Scaffold(
         backgroundColor: Colors.transparent,
@@ -236,31 +226,7 @@ class _AppUsageAppsScreenState extends ConsumerState<AppUsageAppsScreen> {
                   ErrorMessage(_error!),
                 ],
                 const SizedBox(height: TokenSpace.s12),
-                for (final app in apps)
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: Text(app.name),
-                    trailing: DropdownButton<String?>(
-                      icon: const Icon(LucideIcons.chevronDown),
-                      style: TokenText.body,
-                      value: types.any((t) => t.id == _chosen![app.package])
-                          ? _chosen![app.package]
-                          : null,
-                      onChanged: types.isEmpty
-                          ? null
-                          : (id) => setState(() => _chosen![app.package] = id),
-                      items: [
-                        DropdownMenuItem<String?>(
-                          child: Text(l10n.sourceUsageNotRead),
-                        ),
-                        for (final type in types)
-                          DropdownMenuItem<String?>(
-                            value: type.id,
-                            child: Text(type.name ?? ''),
-                          ),
-                      ],
-                    ),
-                  ),
+                for (final app in apps) _appRow(l10n, app, types),
               ],
             );
           },
@@ -275,6 +241,20 @@ class _AppUsageAppsScreenState extends ConsumerState<AppUsageAppsScreen> {
       ),
     );
   }
+
+  static Map<String, String?>? _mappingOf(SourceView? source) => source == null
+      ? null
+      : {
+          for (final item
+              in source.connection?.mapping ?? const <SourceMappingItem>[])
+            item.label: item.sessionTypeId,
+        };
+
+  static List<SessionTypeView> _liveTypes(List<SessionCategoryView>? all) => [
+    for (final category in liveCategories(all ?? const []))
+      for (final type in category.types ?? const <SessionTypeView>[])
+        if (type.archived != true && type.id != null) type,
+  ];
 
   Future<void> _save(AppLocalizations l10n) async {
     final apps = await _apps;
@@ -319,4 +299,31 @@ class _AppUsageAppsScreenState extends ConsumerState<AppUsageAppsScreen> {
       }
     }
   }
+
+  Widget _appRow(
+    AppLocalizations l10n,
+    UsageApp app,
+    List<SessionTypeView> types,
+  ) => ListTile(
+    contentPadding: EdgeInsets.zero,
+    title: Text(app.name),
+    trailing: DropdownButton<String?>(
+      icon: const Icon(LucideIcons.chevronDown),
+      style: TokenText.body,
+      value: types.any((t) => t.id == _chosen![app.package])
+          ? _chosen![app.package]
+          : null,
+      onChanged: types.isEmpty
+          ? null
+          : (id) => setState(() => _chosen![app.package] = id),
+      items: [
+        DropdownMenuItem<String?>(child: Text(l10n.sourceUsageNotRead)),
+        for (final type in types)
+          DropdownMenuItem<String?>(
+            value: type.id,
+            child: Text(type.name ?? ''),
+          ),
+      ],
+    ),
+  );
 }

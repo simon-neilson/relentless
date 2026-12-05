@@ -155,6 +155,8 @@ class AppRoleGrantsIntegrationTest extends IntegrationTest {
             entry("working_suggestion", NO_DELETE),
             // Demo profiles (FR-ACC-12): shared by every demo account, kept by the app.
             entry("demo_profile", FULL),
+            // Each app's minimum build (FR-ADM-20): not anyone's data; set and cleared from the console.
+            entry("app_minimum_build", FULL),
             // The demo accounts' shared data key: made once, never changed.
             entry("demo_keyring", READ_APPEND),
             // Sharing with a manager (§4.26): the role is the operator's; the app changes only a

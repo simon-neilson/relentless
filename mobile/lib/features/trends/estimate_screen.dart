@@ -99,6 +99,19 @@ class EstimateScreen extends ConsumerWidget {
         _tiles(l10n, e, decimals),
         const SizedBox(height: TokenLayout.cardGap),
       ],
+      ..._explained(e, equation, decimals),
+      _sourceCard(l10n, equation),
+    ];
+  }
+
+  /// What may be muscle, what drove the change and how sure it is.
+  List<Widget> _explained(
+    EstimateResponse e,
+    EstimateEquation equation,
+    int decimals,
+  ) {
+    final latest = e.latest;
+    return [
       if (e.mayBeMuscle ?? false) ...[
         _MuscleCard(equation: equation, change: e.change),
         const SizedBox(height: TokenLayout.cardGap),
@@ -112,6 +125,12 @@ class EstimateScreen extends ConsumerWidget {
         _HowSure(equation: equation, latest: latest!, decimals: decimals),
         const SizedBox(height: TokenLayout.cardGap),
       ],
+    ];
+  }
+
+  /// Where the equation comes from, who it was made for, and that it isn't
+  /// a scan.
+  Widget _sourceCard(AppLocalizations l10n, EstimateEquation equation) =>
       GlassCard(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -141,9 +160,7 @@ class EstimateScreen extends ConsumerWidget {
             ),
           ],
         ),
-      ),
-    ];
-  }
+      );
 
   /// The latest estimate: its value and likely range, what it came from, any
   /// cautions and Show the working.
@@ -739,8 +756,27 @@ class EstimateChartPainter extends CustomPainter {
       for (final p in points) DateTime.parse(p.date!),
       for (final s in scans) DateTime.parse(s.date!),
     ]..sort();
-    final first = dates.first;
-    final span = math.max(1, dates.last.difference(first).inDays);
+    final scale = _scale(size, dates);
+    _paintGrid(canvas, size, scale);
+    _paintRange(canvas, scale);
+    _paintReferences(canvas, size, scale);
+    _paintEstimates(canvas, scale);
+    _paintScans(canvas, scale);
+
+    // First and last dates.
+    final day = DateFormat('d MMM');
+    _text(canvas, day.format(dates.first), Offset(_left, scale.h + 4));
+    if (dates.length > 1) {
+      _text(
+        canvas,
+        day.format(dates.last),
+        Offset(size.width, scale.h + 4),
+        alignRight: true,
+      );
+    }
+  }
+
+  _EstimateScale _scale(Size size, List<DateTime> dates) {
     final values = <double>[
       for (final p in points) ...[
         (p.value ?? 0).toDouble(),
@@ -755,42 +791,44 @@ class EstimateChartPainter extends CustomPainter {
     final pad = math.max((hi - lo) * 0.08, hi.abs() * 0.01 + 1e-6);
     lo -= pad;
     hi += pad;
-    final w = size.width - _left - 8;
-    final h = size.height - _bottom;
-    double x(DateTime d) =>
-        _left +
-        4 +
-        (points.length == 1 && scans.isEmpty
-            ? w / 2
-            : d.difference(first).inDays / span * w);
-    double y(double v) => h - (v - lo) / (hi - lo) * h;
+    return _EstimateScale(
+      first: dates.first,
+      span: math.max(1, dates.last.difference(dates.first).inDays),
+      lo: lo,
+      hi: hi,
+      w: size.width - _left - 8,
+      h: size.height - _bottom,
+      middle: points.length == 1 && scans.isEmpty,
+    );
+  }
 
-    // Grid and its labels.
+  /// Grid and its labels.
+  void _paintGrid(Canvas canvas, Size size, _EstimateScale s) {
     final grid = Paint()..color = TokenColors.chartGrid;
     for (var i = 0; i <= 4; i++) {
-      final v = lo + (hi - lo) * i / 4;
-      canvas.drawLine(Offset(_left, y(v)), Offset(size.width, y(v)), grid);
+      final v = s.lo + (s.hi - s.lo) * i / 4;
+      canvas.drawLine(Offset(_left, s.y(v)), Offset(size.width, s.y(v)), grid);
       _text(
         canvas,
         _number(v, decimals == 0 ? 0 : decimals),
-        Offset(0, y(v) - 7),
+        Offset(0, s.y(v) - 7),
       );
     }
+  }
 
-    // The likely range.
+  /// The likely range: a band, or a pill on its one day.
+  void _paintRange(Canvas canvas, _EstimateScale s) {
+    double x(EstimatePoint p) => s.x(DateTime.parse(p.date!));
     final banded = points.where((p) => p.low != null && p.high != null);
     if (banded.length > 1) {
       final band = Path();
       final list = banded.toList();
-      band.moveTo(
-        x(DateTime.parse(list.first.date!)),
-        y(list.first.high!.toDouble()),
-      );
+      band.moveTo(x(list.first), s.y(list.first.high!.toDouble()));
       for (final p in list.skip(1)) {
-        band.lineTo(x(DateTime.parse(p.date!)), y(p.high!.toDouble()));
+        band.lineTo(x(p), s.y(p.high!.toDouble()));
       }
       for (final p in list.reversed) {
-        band.lineTo(x(DateTime.parse(p.date!)), y(p.low!.toDouble()));
+        band.lineTo(x(p), s.y(p.low!.toDouble()));
       }
       band.close();
       canvas.drawPath(
@@ -799,25 +837,27 @@ class EstimateChartPainter extends CustomPainter {
       );
     } else if (banded.length == 1) {
       final p = banded.first;
-      final cx = x(DateTime.parse(p.date!));
+      final cx = x(p);
       canvas.drawRRect(
         RRect.fromLTRBR(
           cx - 6,
-          y(p.high!.toDouble()),
+          s.y(p.high!.toDouble()),
           cx + 6,
-          y(p.low!.toDouble()),
+          s.y(p.low!.toDouble()),
           const Radius.circular(6),
         ),
         Paint()..color = TokenColors.entryEstimated.withValues(alpha: 0.18),
       );
     }
+  }
 
-    // Reference lines, dashed and labelled.
+  /// Reference lines, dashed and labelled.
+  void _paintReferences(Canvas canvas, Size size, _EstimateScale s) {
     final reference = Paint()
       ..color = TokenColors.chartReference
       ..strokeWidth = 1;
     for (final line in lines) {
-      final ly = y((line.value ?? 0).toDouble());
+      final ly = s.y((line.value ?? 0).toDouble());
       for (var d = _left; d < size.width; d += 8) {
         canvas.drawLine(
           Offset(d, ly),
@@ -831,40 +871,40 @@ class EstimateChartPainter extends CustomPainter {
         Offset(_left + 4, ly - 15),
       );
     }
+  }
 
-    // The estimates.
+  /// The estimates, as a line with a dot on each day.
+  void _paintEstimates(Canvas canvas, _EstimateScale s) {
+    Offset at(EstimatePoint p) =>
+        Offset(s.x(DateTime.parse(p.date!)), s.y((p.value ?? 0).toDouble()));
     final stroke = Paint()
       ..color = TokenColors.accentLight
       ..strokeWidth = 2.5
       ..style = PaintingStyle.stroke;
     final path = Path();
     for (final (i, p) in points.indexed) {
-      final o = Offset(
-        x(DateTime.parse(p.date!)),
-        y((p.value ?? 0).toDouble()),
-      );
+      final o = at(p);
       i == 0 ? path.moveTo(o.dx, o.dy) : path.lineTo(o.dx, o.dy);
     }
     canvas.drawPath(path, stroke);
     for (final p in points) {
-      final o = Offset(
-        x(DateTime.parse(p.date!)),
-        y((p.value ?? 0).toDouble()),
-      );
+      final o = at(p);
       canvas
         ..drawCircle(o, 3.5, Paint()..color = TokenColors.bgBase)
         ..drawCircle(o, 3.5, stroke..strokeWidth = 2);
     }
+  }
 
-    // Scans, as hollow diamonds.
+  /// Scans, as hollow diamonds.
+  void _paintScans(Canvas canvas, _EstimateScale s) {
     final diamond = Paint()
       ..color = TokenColors.textPrimary
       ..strokeWidth = 1.8
       ..style = PaintingStyle.stroke;
-    for (final s in scans) {
+    for (final scan in scans) {
       final o = Offset(
-        x(DateTime.parse(s.date!)),
-        y((s.value ?? 0).toDouble()),
+        s.x(DateTime.parse(scan.date!)),
+        s.y((scan.value ?? 0).toDouble()),
       );
       canvas.drawPath(
         Path()
@@ -876,23 +916,45 @@ class EstimateChartPainter extends CustomPainter {
         diamond,
       );
     }
-
-    // First and last dates.
-    final day = DateFormat('d MMM');
-    _text(canvas, day.format(dates.first), Offset(_left, h + 4));
-    if (dates.length > 1) {
-      _text(
-        canvas,
-        day.format(dates.last),
-        Offset(size.width, h + 4),
-        alignRight: true,
-      );
-    }
   }
 
   @override
   bool shouldRepaint(EstimateChartPainter old) =>
       old.points != points || old.scans != scans || old.lines != lines;
+}
+
+/// Where an [EstimateChartPainter] puts a date and a value.
+class _EstimateScale {
+  const _EstimateScale({
+    required this.first,
+    required this.span,
+    required this.lo,
+    required this.hi,
+    required this.w,
+    required this.h,
+    required this.middle,
+  });
+
+  final DateTime first;
+
+  /// Days from the first date to the last, at least 1.
+  final int span;
+  final double lo;
+  final double hi;
+
+  /// The plot's width and height.
+  final double w;
+  final double h;
+
+  /// Whether the only point sits in the middle.
+  final bool middle;
+
+  double x(DateTime d) =>
+      EstimateChartPainter._left +
+      4 +
+      (middle ? w / 2 : d.difference(first).inDays / span * w);
+
+  double y(double v) => h - (v - lo) / (hi - lo) * h;
 }
 
 /// What's missing for an estimate: the measurements and where to take them,
@@ -903,18 +965,21 @@ class _Needs extends StatelessWidget {
   final EstimateEquation equation;
   final EstimateNeeds? needs;
 
+  /// The profile facts still to fill in, by name.
+  List<String> _profile(AppLocalizations l10n) => [
+    for (final field in needs?.profile ?? const <String>[])
+      switch (field) {
+        'sex' => l10n.estimateProfileSex,
+        'dateOfBirth' => l10n.estimateProfileDob,
+        'height' => l10n.estimateProfileHeight,
+        _ => field,
+      },
+  ];
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final profile = [
-      for (final field in needs?.profile ?? const <String>[])
-        switch (field) {
-          'sex' => l10n.estimateProfileSex,
-          'dateOfBirth' => l10n.estimateProfileDob,
-          'height' => l10n.estimateProfileHeight,
-          _ => field,
-        },
-    ];
+    final profile = _profile(l10n);
     final inputs = equation.inputs ?? const <EstimateInput>[];
     return GlassCard(
       child: Column(
@@ -933,48 +998,7 @@ class _Needs extends StatelessWidget {
                 l10n.estimateNeedsMeasure,
                 style: TokenText.bodyS.copyWith(fontWeight: FontWeight.w600),
               ),
-              for (final input in inputs)
-                Padding(
-                  padding: const EdgeInsets.only(top: TokenSpace.s10),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Icon(
-                        LucideIcons.ruler,
-                        size: 20,
-                        color: TokenColors.accentLight,
-                      ),
-                      const SizedBox(width: TokenSpace.s10),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              input.label ?? input.key ?? '',
-                              style: TokenText.bodyS.copyWith(
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                            if (input.site case final site?)
-                              Text(
-                                site,
-                                style: TokenText.caption.copyWith(
-                                  color: TokenColors.textMuted,
-                                ),
-                              ),
-                            if (input.purpose case final purpose?)
-                              Text(
-                                purpose,
-                                style: TokenText.caption.copyWith(
-                                  color: TokenColors.textMuted,
-                                ),
-                              ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
+              for (final input in inputs) _InputRow(input),
             ],
             if (needs?.noDayWithAll ?? false) ...[
               const SizedBox(height: TokenSpace.s10),
@@ -995,6 +1019,46 @@ class _Needs extends StatelessWidget {
               label: Text(l10n.estimateLogMeasurements),
             ),
           ],
+        ],
+      ),
+    );
+  }
+}
+
+/// A measurement to take: what it is, where on the body, and what for.
+class _InputRow extends StatelessWidget {
+  const _InputRow(this.input);
+
+  final EstimateInput input;
+
+  @override
+  Widget build(BuildContext context) {
+    final muted = TokenText.caption.copyWith(color: TokenColors.textMuted);
+    return Padding(
+      padding: const EdgeInsets.only(top: TokenSpace.s10),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Icon(
+            LucideIcons.ruler,
+            size: 20,
+            color: TokenColors.accentLight,
+          ),
+          const SizedBox(width: TokenSpace.s10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  input.label ?? input.key ?? '',
+                  style: TokenText.bodyS.copyWith(fontWeight: FontWeight.w600),
+                ),
+                if (input.site case final site?) Text(site, style: muted),
+                if (input.purpose case final purpose?)
+                  Text(purpose, style: muted),
+              ],
+            ),
+          ),
         ],
       ),
     );

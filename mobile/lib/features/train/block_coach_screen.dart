@@ -495,32 +495,13 @@ class _BlockCoachScreenState extends ConsumerState<BlockCoachScreen> {
     final groups = draft.groups ?? const <BlockInterviewGroupSets>[];
     return [
       if (changed.isNotEmpty) ...[
-        GlassCard(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              SectionLabel(l10n.blockCoachWhatChanged),
-              if ((draft.request ?? '').isNotEmpty) ...[
-                const SizedBox(height: TokenSpace.s4),
-                Text('“${draft.request}”', style: muted),
-              ],
-              const SizedBox(height: TokenSpace.s8),
-              for (final line in changed) Text(line, style: TokenText.bodyS),
-            ],
-          ),
-        ),
+        _changedCard(l10n, draft, changed, muted),
         const SizedBox(height: TokenLayout.cardGap),
       ],
       if ((draft.question ?? '').isNotEmpty) ...[
-        GlassCard(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              SectionLabel(l10n.blockCoachCoachAsks),
-              const SizedBox(height: TokenSpace.s8),
-              Text(draft.question!, style: TokenText.bodyS),
-            ],
-          ),
+        _ReviewCard(
+          label: l10n.blockCoachCoachAsks,
+          lines: [Text(draft.question!, style: TokenText.bodyS)],
         ),
         const SizedBox(height: TokenLayout.cardGap),
       ],
@@ -532,20 +513,16 @@ class _BlockCoachScreenState extends ConsumerState<BlockCoachScreen> {
       ),
       const SizedBox(height: TokenSpace.s16),
       if (why.isNotEmpty) ...[
-        GlassCard(
+        _ReviewCard(
           hero: true,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              SectionLabel(l10n.blockCoachWhy),
-              const SizedBox(height: TokenSpace.s8),
-              for (final line in why)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: TokenSpace.s4),
-                  child: Text(line, style: TokenText.bodyS),
-                ),
-            ],
-          ),
+          label: l10n.blockCoachWhy,
+          lines: [
+            for (final line in why)
+              Padding(
+                padding: const EdgeInsets.only(bottom: TokenSpace.s4),
+                child: Text(line, style: TokenText.bodyS),
+              ),
+          ],
         ),
         const SizedBox(height: TokenLayout.cardGap),
       ],
@@ -568,11 +545,41 @@ class _BlockCoachScreenState extends ConsumerState<BlockCoachScreen> {
     ];
   }
 
+  /// What a refinement changed, under what you asked for.
+  Widget _changedCard(
+    AppLocalizations l10n,
+    BlockInterviewViewDraft draft,
+    List<String> changed,
+    TextStyle muted,
+  ) => GlassCard(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SectionLabel(l10n.blockCoachWhatChanged),
+        if ((draft.request ?? '').isNotEmpty) ...[
+          const SizedBox(height: TokenSpace.s4),
+          Text('“${draft.request}”', style: muted),
+        ],
+        const SizedBox(height: TokenSpace.s8),
+        for (final line in changed) Text(line, style: TokenText.bodyS),
+      ],
+    ),
+  );
+
   /// The actions pinned at the bottom for the step on screen.
   Widget? _actions(AppLocalizations l10n) {
     final view = _view!;
-    if (_draftError != null) {
-      return BottomActionBar(
+    if (_draftError != null) return _errorActions(l10n, view);
+    return switch (_step) {
+      _Step.assumptions => _assumptionActions(l10n),
+      _Step.question => _questionActions(l10n),
+      _Step.review when view.draft == null => null,
+      _Step.review => _reviewActions(l10n),
+    };
+  }
+
+  Widget _errorActions(AppLocalizations l10n, BlockInterviewView view) =>
+      BottomActionBar(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -595,106 +602,126 @@ class _BlockCoachScreenState extends ConsumerState<BlockCoachScreen> {
           ],
         ),
       );
-    }
-    return switch (_step) {
-      _Step.assumptions => BottomActionBar(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            GradientButton(
-              label: _questions.isEmpty
-                  ? l10n.blockCoachBuildNow
-                  : l10n.blockCoachLooksRight,
-              busy: _busy,
-              onPressed: _afterAssumptions,
-            ),
-            if (_questions.isNotEmpty)
+
+  Widget _assumptionActions(AppLocalizations l10n) => BottomActionBar(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        GradientButton(
+          label: _questions.isEmpty
+              ? l10n.blockCoachBuildNow
+              : l10n.blockCoachLooksRight,
+          busy: _busy,
+          onPressed: _afterAssumptions,
+        ),
+        if (_questions.isNotEmpty)
+          TextButton(
+            onPressed: _busy ? null : _build,
+            child: Text(l10n.blockCoachBuildNow),
+          ),
+      ],
+    ),
+  );
+
+  Widget _questionActions(AppLocalizations l10n) => BottomActionBar(
+    child: ListenableBuilder(
+      listenable: _answer!,
+      builder: (context, _) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          GradientButton(
+            label: l10n.interviewNext,
+            busy: _busy,
+            onPressed: _answer!.toRequest() == null ? null : _next,
+          ),
+          Wrap(
+            alignment: WrapAlignment.center,
+            spacing: TokenSpace.s4,
+            children: [
+              TextButton(
+                onPressed: _busy ? null : _back,
+                child: Text(l10n.interviewBack),
+              ),
+              if (_questions[_question].optional == true)
+                TextButton(
+                  onPressed: _busy ? null : _skip,
+                  child: Text(l10n.blockCoachSkip),
+                ),
               TextButton(
                 onPressed: _busy ? null : _build,
                 child: Text(l10n.blockCoachBuildNow),
               ),
-          ],
-        ),
-      ),
-      _Step.question => BottomActionBar(
-        child: ListenableBuilder(
-          listenable: _answer!,
-          builder: (context, _) => Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              GradientButton(
-                label: l10n.interviewNext,
-                busy: _busy,
-                onPressed: _answer!.toRequest() == null ? null : _next,
-              ),
-              Wrap(
-                alignment: WrapAlignment.center,
-                spacing: TokenSpace.s4,
-                children: [
-                  TextButton(
-                    onPressed: _busy ? null : _back,
-                    child: Text(l10n.interviewBack),
-                  ),
-                  if (_questions[_question].optional == true)
-                    TextButton(
-                      onPressed: _busy ? null : _skip,
-                      child: Text(l10n.blockCoachSkip),
-                    ),
-                  TextButton(
-                    onPressed: _busy ? null : _build,
-                    child: Text(l10n.blockCoachBuildNow),
-                  ),
-                  TextButton(
-                    onPressed: context.pop,
-                    child: Text(l10n.blockCoachPause),
-                  ),
-                ],
+              TextButton(
+                onPressed: context.pop,
+                child: Text(l10n.blockCoachPause),
               ),
             ],
           ),
-        ),
+        ],
       ),
-      _Step.review when view.draft == null => null,
-      _Step.review => BottomActionBar(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+    ),
+  );
+
+  Widget _reviewActions(AppLocalizations l10n) => BottomActionBar(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        GradientButton(label: l10n.blockCoachUse, busy: _busy, onPressed: _use),
+        Row(
           children: [
-            GradientButton(
-              label: l10n.blockCoachUse,
-              busy: _busy,
-              onPressed: _use,
+            Expanded(
+              child: TextButton.icon(
+                icon: const Icon(LucideIcons.messageSquare, size: 16),
+                label: Text(l10n.blockCoachKeepRefining),
+                onPressed: _busy ? null : _refine,
+              ),
             ),
-            Row(
-              children: [
-                Expanded(
-                  child: TextButton.icon(
-                    icon: const Icon(LucideIcons.messageSquare, size: 16),
-                    label: Text(l10n.blockCoachKeepRefining),
-                    onPressed: _busy ? null : _refine,
-                  ),
-                ),
-                Expanded(
-                  child: TextButton.icon(
-                    icon: const Icon(LucideIcons.rotateCcw, size: 16),
-                    label: Text(l10n.blockCoachStartOver),
-                    onPressed: _busy
-                        ? null
-                        : () => setState(() => _step = _Step.assumptions),
-                  ),
-                ),
-              ],
+            Expanded(
+              child: TextButton.icon(
+                icon: const Icon(LucideIcons.rotateCcw, size: 16),
+                label: Text(l10n.blockCoachStartOver),
+                onPressed: _busy
+                    ? null
+                    : () => setState(() => _step = _Step.assumptions),
+              ),
             ),
           ],
         ),
-      ),
-    };
-  }
+      ],
+    ),
+  );
 
   /// After a failed refinement: back to the version that's still there.
   void _closeError() => setState(() {
     _draftError = null;
     _step = _Step.review;
   });
+}
+
+/// A card on the review: its label over its lines.
+class _ReviewCard extends StatelessWidget {
+  const _ReviewCard({
+    required this.label,
+    required this.lines,
+    this.hero = false,
+  });
+
+  final String label;
+  final List<Widget> lines;
+  final bool hero;
+
+  @override
+  Widget build(BuildContext context) => GlassCard(
+    hero: hero,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SectionLabel(label),
+        const SizedBox(height: TokenSpace.s8),
+        ...lines,
+      ],
+    ),
+  );
 }
 
 /// One of the coach's choices: what it's about, the answer, and where it
@@ -1012,78 +1039,81 @@ class _ItemInput extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final item = answer.item;
     return ListenableBuilder(
       listenable: answer,
       builder: (context, _) => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: switch (answer.type) {
           'single_choice' || 'multiple_choice' => [
-            Wrap(
-              spacing: TokenSpace.s8,
-              runSpacing: TokenSpace.s8,
-              children: [
-                for (final option
-                    in item.options ?? const <BlockInterviewOption>[])
-                  if (answer.type == 'single_choice')
-                    ChoiceChip(
-                      label: Text(option.label ?? ''),
-                      selected: answer.choices.contains(option.value),
-                      onSelected: enabled
-                          ? (_) => answer.toggle(option.value!)
-                          : null,
-                    )
-                  else
-                    FilterChip(
-                      label: Text(option.label ?? ''),
-                      selected: answer.choices.contains(option.value),
-                      onSelected: enabled
-                          ? (_) => answer.toggle(option.value!)
-                          : null,
-                    ),
-              ],
-            ),
+            _choices(),
             const SizedBox(height: TokenSpace.s12),
             _words(l10n.blockCoachTellCoach),
           ],
-          'yes_no' => [
-            Wrap(
-              spacing: TokenSpace.s8,
-              children: [
-                ChoiceChip(
-                  label: Text(l10n.interviewYes),
-                  selected: answer.yes == true,
-                  onSelected: enabled ? (_) => answer.setYes(true) : null,
-                ),
-                ChoiceChip(
-                  label: Text(l10n.interviewNo),
-                  selected: answer.yes == false,
-                  onSelected: enabled ? (_) => answer.setYes(false) : null,
-                ),
-              ],
-            ),
-          ],
-          'number' => [
-            TextField(
-              controller: answer.number,
-              enabled: enabled,
-              keyboardType: const TextInputType.numberWithOptions(
-                decimal: true,
-              ),
-              decoration: InputDecoration(
-                labelText: l10n.interviewYourAnswer,
-                suffixText: (item.unit ?? '').isEmpty ? null : item.unit,
-                helperText: item.min != null && item.max != null
-                    ? l10n.blockCoachRange(
-                        NumberFormat('0.##').format(item.min),
-                        NumberFormat('0.##').format(item.max),
-                      )
-                    : null,
-              ),
-            ),
-          ],
+          'yes_no' => [_yesNo(l10n)],
+          'number' => [_number(l10n)],
           _ => [_words(l10n.interviewYourAnswer)],
         },
+      ),
+    );
+  }
+
+  /// The options as chips: one to pick, or several.
+  Widget _choices() {
+    void Function(bool)? onSelected(BlockInterviewOption option) =>
+        enabled ? (_) => answer.toggle(option.value!) : null;
+    return Wrap(
+      spacing: TokenSpace.s8,
+      runSpacing: TokenSpace.s8,
+      children: [
+        for (final option
+            in answer.item.options ?? const <BlockInterviewOption>[])
+          if (answer.type == 'single_choice')
+            ChoiceChip(
+              label: Text(option.label ?? ''),
+              selected: answer.choices.contains(option.value),
+              onSelected: onSelected(option),
+            )
+          else
+            FilterChip(
+              label: Text(option.label ?? ''),
+              selected: answer.choices.contains(option.value),
+              onSelected: onSelected(option),
+            ),
+      ],
+    );
+  }
+
+  Widget _yesNo(AppLocalizations l10n) => Wrap(
+    spacing: TokenSpace.s8,
+    children: [
+      ChoiceChip(
+        label: Text(l10n.interviewYes),
+        selected: answer.yes == true,
+        onSelected: enabled ? (_) => answer.setYes(true) : null,
+      ),
+      ChoiceChip(
+        label: Text(l10n.interviewNo),
+        selected: answer.yes == false,
+        onSelected: enabled ? (_) => answer.setYes(false) : null,
+      ),
+    ],
+  );
+
+  Widget _number(AppLocalizations l10n) {
+    final item = answer.item;
+    return TextField(
+      controller: answer.number,
+      enabled: enabled,
+      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+      decoration: InputDecoration(
+        labelText: l10n.interviewYourAnswer,
+        suffixText: (item.unit ?? '').isEmpty ? null : item.unit,
+        helperText: item.min != null && item.max != null
+            ? l10n.blockCoachRange(
+                NumberFormat('0.##').format(item.min),
+                NumberFormat('0.##').format(item.max),
+              )
+            : null,
       ),
     );
   }

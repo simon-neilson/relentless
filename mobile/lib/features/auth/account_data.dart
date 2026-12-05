@@ -35,6 +35,8 @@ class AccountData {
   static const deviceLevel = {
     DeviceKeys.account,
     DeviceKeys.installStarted,
+    DeviceKeys.updateNeededBelow,
+    DeviceKeys.updateDismissed,
     DeviceKeys.tourSeen,
     DeviceKeys.notificationsAsked,
     DeviceKeys.restVibrate,

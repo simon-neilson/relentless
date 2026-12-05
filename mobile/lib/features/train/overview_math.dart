@@ -32,32 +32,12 @@ abstract final class OverviewMath {
     final copy = _deepCopy(view);
     final exercises = (copy['exercises'] as List).cast<Map<String, Object?>>();
     final exercise = exercises.firstWhere((e) => e['id'] == entryId);
-    final rule = WeightRule.parse(exercise['weightRule'] as String?);
     // Only a set of weight and reps has a weight counted and a volume
     // (FR-TRN-40); other sets carry their own figures.
     final kg = entered == null ? null : unit.toKg(entered);
-    // The exercise gives its fixed base in its own unit.
-    final base = exercise['baseLoad'] as num?;
-    final counted = kg == null
-        ? null
-        : rule.counted(
-                kg,
-                bodyweight: bodyweight,
-                base: base == null
-                    ? null
-                    : (WeightUnit.from(exercise['weightUnit']) ?? WeightUnit.kg)
-                          .toKg(base),
-              ) ??
-              kg.toDouble();
-    final sets = (exercise['sets'] as List).cast<Map<String, Object?>>();
-    var row = sets.where((s) => s['setNo'] == setNo).firstOrNull;
-    if (row == null) {
-      row = <String, Object?>{'setNo': setNo, 'notes': ''};
-      sets.add(row);
-      exercise['plannedSets'] = setNo;
-    }
-    final wasDone = row['done'] == true;
-    final wasCounting = wasDone && row['kind'] != 'WARMUP';
+    final counted = _counted(exercise, kg, bodyweight);
+    final row = _rowFor(exercise, setNo);
+    final wasCounting = row['done'] == true && row['kind'] != 'WARMUP';
     final oldVolume = wasCounting ? _volume(row) : 0;
     row
       ..['id'] = row['id'] ?? setId
@@ -79,33 +59,91 @@ abstract final class OverviewMath {
       ..['completedAt'] = at.toUtc().toIso8601String();
     cascadeRests(exercise);
     final counts = kind != 'WARMUP';
-    final weighted = counted != null && reps != null;
-    final newVolume = counts && weighted ? counted * reps : 0;
-    final last = row['last'] as Map<String, Object?>?;
-    row['volumeChange'] =
-        counts && weighted && last != null && last['loadCounted'] != null
-        ? newVolume - _volume(last)
-        : null;
+    final weighted = counts && counted != null && reps != null;
+    final newVolume = weighted ? counted * reps : 0;
+    row['volumeChange'] = weighted ? _volumeChange(row, newVolume) : null;
+    _addUp(
+      copy,
+      exercise,
+      oldVolume: oldVolume,
+      newVolume: newVolume,
+      sets: _setsCountedChange(counts: counts, wasCounting: wasCounting),
+    );
+    return copy;
+  }
 
+  /// The weight [kg] counts as under [exercise]'s rule (FR-TRN-41), with
+  /// the body's weight or the exercise's fixed base, which it gives in its
+  /// own unit.
+  static num? _counted(
+    Map<String, Object?> exercise,
+    num? kg,
+    num? bodyweight,
+  ) {
+    if (kg == null) return null;
+    final rule = WeightRule.parse(exercise['weightRule'] as String?);
+    final base = exercise['baseLoad'] as num?;
+    final unit = WeightUnit.from(exercise['weightUnit']) ?? WeightUnit.kg;
+    return rule.counted(
+          kg,
+          bodyweight: bodyweight,
+          base: base == null ? null : unit.toKg(base),
+        ) ??
+        kg.toDouble();
+  }
+
+  /// Set [setNo]'s row in [exercise], added when the set is new.
+  static Map<String, Object?> _rowFor(
+    Map<String, Object?> exercise,
+    int setNo,
+  ) {
+    final sets = (exercise['sets'] as List).cast<Map<String, Object?>>();
+    if (sets.where((s) => s['setNo'] == setNo).firstOrNull case final row?) {
+      return row;
+    }
+    final row = <String, Object?>{'setNo': setNo, 'notes': ''};
+    sets.add(row);
+    exercise['plannedSets'] = setNo;
+    return row;
+  }
+
+  /// A set's volume against the same set last time, or null with nothing
+  /// to compare.
+  static num? _volumeChange(Map<String, Object?> row, num volume) {
+    final last = row['last'] as Map<String, Object?>?;
+    return last != null && last['loadCounted'] != null
+        ? volume - _volume(last)
+        : null;
+  }
+
+  /// A set corrected into or out of a warm-up changes the sets counted.
+  static int _setsCountedChange({
+    required bool counts,
+    required bool wasCounting,
+  }) => counts == wasCounting ? 0 : (counts ? 1 : -1);
+
+  /// Swaps [oldVolume] for [newVolume] and adds [sets] in [exercise] and the
+  /// session [copy], and works out their pace again.
+  static void _addUp(
+    Map<String, Object?> copy,
+    Map<String, Object?> exercise, {
+    required num oldVolume,
+    required num newVolume,
+    required int sets,
+  }) {
     exercise['volume'] =
         (exercise['volume'] as num? ?? 0) - oldVolume + newVolume;
-    // A set corrected into or out of a warm-up changes the sets counted.
-    final change = counts && !wasCounting
-        ? 1
-        : !counts && wasCounting
-        ? -1
-        : 0;
-    if (change != 0) {
-      exercise['setsDone'] = (exercise['setsDone'] as int? ?? 0) + change;
-      copy['setsDone'] = (copy['setsDone'] as int? ?? 0) + change;
+    if (sets != 0) {
+      exercise['setsDone'] = (exercise['setsDone'] as int? ?? 0) + sets;
+      copy['setsDone'] = (copy['setsDone'] as int? ?? 0) + sets;
     }
+    final exercises = (copy['exercises'] as List).cast<Map<String, Object?>>();
     exercise['pace'] = _pace([exercise]);
     copy['volume'] = (copy['volume'] as num? ?? 0) - oldVolume + newVolume;
     copy['pace'] = _pace(exercises);
     final previous = copy['previousVolume'] as num?;
     copy['beatPrevious'] =
         previous != null && (copy['volume'] as num) > previous;
-    return copy;
   }
 
   /// A set's weight times its reps, or 0 for one without both.
