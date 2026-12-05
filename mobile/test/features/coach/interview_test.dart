@@ -138,6 +138,8 @@ void main() {
     await tester.skipSplash();
     await tester.tap(find.bySemanticsLabel('Profile'));
     await tester.pumpAndSettle();
+    await tester.tap(find.text('Coach & AI'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Your coach'));
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
@@ -514,6 +516,8 @@ void main() {
       await tester.skipSplash();
       await tester.tap(find.bySemanticsLabel('Profile'));
       await tester.pumpAndSettle();
+      await tester.tap(find.text('Coach & AI'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Your coach'));
       await tester.pumpAndSettle();
 
@@ -570,6 +574,8 @@ void main() {
       );
       await tester.skipSplash();
       await tester.tap(find.bySemanticsLabel('Profile'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Coach & AI'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Your coach'));
       await tester.pumpAndSettle();

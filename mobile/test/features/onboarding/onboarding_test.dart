@@ -239,9 +239,11 @@ void main() {
         expect(find.byType(AppShell), findsOneWidget);
 
         final router = GoRouter.of(tester.element(find.byType(AppShell)));
-        router.go(AppRoutes.settings);
+        router.go(AppRoutes.settingsCategory('devices'));
         await tester.settle();
         expect(find.text('Health Connect'), findsNothing);
+        router.go(AppRoutes.settingsCategory('privacy'));
+        await tester.settle();
         expect(find.text('Signed-in devices'), findsNothing);
 
         for (final route in [

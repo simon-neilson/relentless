@@ -133,7 +133,7 @@ void main() {
     await tester.skipSplash();
     await tester.tap(find.bySemanticsLabel('Profile'));
     await tester.pumpAndSettle();
-    await tester.tapText('Settings');
+    await tester.tapText('Apps & devices');
     await tester.tapText('Health Connect');
     expect(find.byType(HealthConnectScreen), findsOneWidget);
   }

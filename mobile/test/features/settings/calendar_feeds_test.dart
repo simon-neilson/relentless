@@ -44,7 +44,7 @@ void main() {
     await tester.skipSplash();
     await tester.tap(find.bySemanticsLabel('Profile'));
     await tester.settle();
-    await tester.tap(find.text('Settings'));
+    await tester.tap(find.text('Apps & devices'));
     await tester.settle();
     await tester.tapText('Connected sources');
     await tester.tapText('Calendar feeds');

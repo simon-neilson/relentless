@@ -112,6 +112,7 @@ void main() {
     await tester.tap(find.bySemanticsLabel('Profile'));
     await tester.settle();
     expect(find.byType(ProfileScreen), findsOneWidget);
+    await tester.tapText('Help & advanced');
     await tester.tapText("Something's off tab on every screen");
     expect(tab, findsNothing);
 

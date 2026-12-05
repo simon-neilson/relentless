@@ -1045,11 +1045,16 @@ class FakeBackend implements HttpClientAdapter {
     'consents': consents,
   };
 
+  /// Each setting's definition beyond its value (title, category, level,
+  /// type and so on, FR-SET-08 to FR-SET-10), by key. A key here and not in
+  /// the settings is served with a null value.
+  final Map<String, Map<String, Object?>> settingMeta = {};
+
   Map<String, Object?> _settingsBody() => {
     'version': 1,
     'settings': [
-      for (final MapEntry(:key, :value) in _settings.entries)
-        {'key': key, 'value': value},
+      for (final key in {..._settings.keys, ...settingMeta.keys})
+        {...?settingMeta[key], 'key': key, 'value': _settings[key]},
     ],
   };
 

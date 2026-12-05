@@ -2,7 +2,8 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:relentless/core/device_store.dart';
 import 'package:relentless/features/auth/sign_in_screen.dart';
-import 'package:relentless/features/settings/settings_screen.dart';
+import 'package:relentless/features/profile/profile_screen.dart';
+import 'package:relentless/features/settings/structure/category_screen.dart';
 import 'package:relentless/features/tour/tour_screen.dart';
 import 'package:relentless/features/train/rest_alerts.dart';
 import 'package:relentless/features/train/rest_buzz.dart';
@@ -19,6 +20,7 @@ void main() {
     FakeDeviceAuth? deviceAuth,
     FakeRestAlerts? alerts,
     SharedPreferencesWithCache? store,
+    String? category = 'Privacy & security',
   }) async {
     final backend = await tester.pumpApp(
       lockEnabled: true,
@@ -31,9 +33,13 @@ void main() {
     await tester.skipSplash();
     await tester.tap(find.bySemanticsLabel('Profile'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Settings'));
+    if (category == null) {
+      expect(find.byType(ProfileScreen), findsOneWidget);
+      return backend;
+    }
+    await tester.tap(find.text(category));
     await tester.pumpAndSettle();
-    expect(find.byType(SettingsScreen), findsOneWidget);
+    expect(find.byType(SettingsCategoryScreen), findsOneWidget);
     return backend;
   }
 
@@ -77,7 +83,12 @@ void main() {
     (tester) async {
       final alerts = FakeRestAlerts();
       final store = await phoneStorage();
-      await openSettings(tester, alerts: alerts, store: store);
+      await openSettings(
+        tester,
+        alerts: alerts,
+        store: store,
+        category: 'Sessions & training',
+      );
       await tester.tapText('Buzz pattern');
       // The sheet starts on the default.
       expect(find.text('Two firm pulses'), findsOneWidget);
@@ -104,7 +115,7 @@ void main() {
   testWidgets('signing out revokes the session and forgets the tokens', (
     tester,
   ) async {
-    final backend = await openSettings(tester);
+    final backend = await openSettings(tester, category: null);
 
     await tester.tapText('Sign out');
 
@@ -120,7 +131,7 @@ void main() {
   testWidgets(
     'the tour can be replayed, and Done comes back here (FR-ACC-09)',
     (tester) async {
-      await openSettings(tester);
+      await openSettings(tester, category: 'Help & advanced');
 
       await tester.tapText('Take the tour again');
       expect(find.byType(TourScreen), findsOneWidget);
@@ -132,7 +143,7 @@ void main() {
       await tester.tap(find.text('Done'));
       await tester.settle();
 
-      expect(find.byType(SettingsScreen), findsOneWidget);
+      expect(find.byType(SettingsCategoryScreen), findsOneWidget);
     },
   );
 }

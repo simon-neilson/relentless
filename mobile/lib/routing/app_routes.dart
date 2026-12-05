@@ -173,7 +173,24 @@ abstract final class AppRoutes {
     queryParameters: {'a': a, 'b': b},
   ).toString();
 
+  /// Profile and settings in one level (FR-SET-10): your name, Search
+  /// settings, the categories and Sign out.
   static const profile = '/profile';
+
+  /// One category of settings (FR-SET-10), by its name in the server's list
+  /// (`details`, `coach` and so on), landing on a control when [at] names
+  /// its anchor (FR-SET-08).
+  static String settingsCategory(String category, {String? at}) => Uri(
+    path: '$profile/settings/$category',
+    queryParameters: at == null ? null : {'at': at},
+  ).toString();
+
+  /// Search settings, full screen (FR-SET-08).
+  static const settingsSearch = '$profile/search';
+
+  /// Help & advanced → Every setting: the advanced ones (FR-SET-09).
+  static const everySetting = '$profile/every-setting';
+
   static const dataPrivacy = '/profile/data-privacy';
 
   /// Data & privacy → Sharing (FR-SHR-04), and Add a code, with a code to
@@ -186,6 +203,9 @@ abstract final class AppRoutes {
 
   /// What the AI costs, by task, and the monthly budget (FR-AI-05, FR-SET-04).
   static const usage = '/profile/usage';
+
+  /// The old Settings screen: now Profile, which holds every category
+  /// (FR-SET-10).
   static const settings = '/settings';
 
   /// Settings → Menu: your session categories in the bottom bar

@@ -208,6 +208,15 @@ extension AppHarness on WidgetTester {
   }
 
   /// Taps the splash to skip it and waits for what comes next.
+  /// Opens Profile from the avatar, then one category of settings by its
+  /// name, such as 'Privacy & security' (FR-SET-10).
+  Future<void> openSettingsCategory(String category) async {
+    await tap(find.bySemanticsLabel('Profile'));
+    await pumpAndSettle();
+    await tap(find.text(category));
+    await pumpAndSettle();
+  }
+
   Future<void> skipSplash() async {
     // Let start-up finish: it talks to the fake backend.
     await pump();

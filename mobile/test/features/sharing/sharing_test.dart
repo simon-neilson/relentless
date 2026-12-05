@@ -76,6 +76,7 @@ void main() {
     await tester.skipSplash();
     await tester.tap(find.bySemanticsLabel('Profile'));
     await tester.settle();
+    await tester.tapText('Privacy & security');
     await tester.tapText('Data & privacy');
     expect(find.byType(DataPrivacyScreen), findsOneWidget);
     return backend;

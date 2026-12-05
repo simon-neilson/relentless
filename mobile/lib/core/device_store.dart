@@ -151,7 +151,12 @@ abstract final class DeviceKeys {
   static const somethingOffTab = 'problems.somethingOffTab';
   static const somethingOffTabAt = 'problems.somethingOffTabAt';
 
+  /// The last few settings picked in Search settings, as ids only, never
+  /// what was typed (FR-SET-08).
+  static const settingsSearchRecent = 'settings.searchRecent';
+
   static const all = {
+    settingsSearchRecent,
     somethingOffTab,
     somethingOffTabAt,
     healthWriteSessions,

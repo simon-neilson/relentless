@@ -8993,5 +8993,190 @@
   "watchInstallStep4": "On the computer, with Android’s platform tools, run adb pair with that address and code. Then run adb connect with the address shown under Wireless debugging, and adb install relentless-watch.apk.",
   "watchInstallStep5": "Open Relentless on the watch. It finds this phone by itself. You can turn Wireless debugging off again.",
   "watchInstallCopy": "Copy the download link",
-  "watchInstallCopied": "Link copied"
+  "watchInstallCopied": "Link copied",
+  "settingNotSet": "Not set",
+  "settingOn": "On",
+  "settingOff": "Off",
+  "settingSheetNotANumber": "Enter a number",
+  "settingSheetNotNumbers": "Enter numbers with commas between them, such as 45, 35, 25",
+  "settingSheetNotSteps": "Enter steps such as 50% × 5, 70% × 3",
+  "settingSheetDefault": "Default: {value}",
+  "@settingSheetDefault": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "settingSheetRange": "From {min} to {max}",
+  "@settingSheetRange": {
+    "placeholders": {
+      "min": {
+        "type": "String"
+      },
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "settingSheetReset": "Back to the default",
+  "settingSheetDone": "Done",
+  "settingSheetNumbersHint": "Numbers with commas between them",
+  "settingSheetStepsHint": "Share of the weight × reps, such as 50% × 5, 70% × 3",
+  "settingsCatDetails": "Your details",
+  "settingsCatCoach": "Coach & AI",
+  "settingsCatNotifications": "Notifications",
+  "settingsCatTraining": "Sessions & training",
+  "settingsCatDevices": "Apps & devices",
+  "settingsCatPrivacy": "Privacy & security",
+  "settingsCatMoney": "Money",
+  "settingsCatHelp": "Help & advanced",
+  "settingsSumDetails": "{units} · week starts {day}",
+  "@settingsSumDetails": {
+    "placeholders": {
+      "units": {
+        "type": "String"
+      },
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsSumDetailsEmpty": "Name, units, height and birthday",
+  "settingsSumCoach": "Your coach knows {percent}%",
+  "@settingsSumCoach": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsSumCoachEmpty": "What your coach knows, and your own AI",
+  "settingsSumNotifications": "{count, plural, =0{All off} =1{1 on} other{{count} on}}",
+  "@settingsSumNotifications": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsSumNotificationsQuiet": "{count, plural, =0{All off} =1{1 on} other{{count} on}} · quiet hours set",
+  "@settingsSumNotificationsQuiet": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsSumTrainingBuzz": "Rest timer buzzes · menu and layout",
+  "settingsSumTrainingSilent": "Rest timer silent · menu and layout",
+  "settingsSumDevicesOn": "Health Connect on · sources and calendars",
+  "settingsSumDevicesOff": "Health Connect off · sources and calendars",
+  "settingsSumDevicesDemo": "The watch and how sessions arrive",
+  "settingsSumPrivacyLocked": "App lock on · your data and sharing",
+  "settingsSumPrivacyOpen": "App lock off · your data and sharing",
+  "settingsSumMoneyOn": "On · accounts and budgets",
+  "settingsSumMoneyOff": "Off",
+  "settingsSumHelpAdvanced": "Advanced tools on",
+  "settingsSumHelp": "Connection health, the tour, Something's off",
+  "settingsMore": "More",
+  "settingsDetailsRow": "About you",
+  "settingsDetailsRowBody": "Name, units, date of birth, sex and height",
+  "settingsWeekStart": "Week starts on",
+  "settingsWeekStartBody": "Weekly goals, totals and Your week start on this day",
+  "settingsCoachSection": "Coach",
+  "settingsHelpSection": "Help",
+  "settingsEverySetting": "Every setting",
+  "settingsEverySettingBody": "The engine's own settings, each with its default",
+  "settingsEverySettingIntro": "The settings behind the calculations and the coach. Most people never need them. Each one says what it does and can go back to its default.",
+  "settingsSessionKinds": "Your session categories",
+  "settingsSessionKindsBody": "Names, icons and what each one tracks",
+  "settingsTestingToolsBody": "Load and save made-up data sets",
+  "settingsMoneyOpen": "Open Money",
+  "settingsSearch": "Search settings",
+  "settingsSearchNothing": "Nothing in settings matches “{words}”.",
+  "@settingsSearchNothing": {
+    "placeholders": {
+      "words": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsSearchTellUs": "Tell us what you looked for",
+  "settingsSearchToldUs": "Looked for in settings: {words}",
+  "@settingsSearchToldUs": {
+    "description": "Fills in Something's off when a settings search finds nothing.",
+    "placeholders": {
+      "words": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsSearchUnavailable": "Not available right now",
+  "settingsSearchRecent": "Recent",
+  "settingsSearchTry": "Try",
+  "settingsSearchAlsoCalled": "Also called “{word}”",
+  "@settingsSearchAlsoCalled": {
+    "placeholders": {
+      "word": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsSearchOnPhone": "What you type stays on this phone.",
+  "settingsWhyAdvanced": "Shows with Show advanced tools on",
+  "settingsWhyAppLockOff": "Shows once App lock is on",
+  "settingsWhyWatch": "Shows once a watch is connected to this phone",
+  "settingsFixTurnOn": "Turn on",
+  "settingsFixShowMe": "Show me",
+  "settingsDarkMode": "Dark mode",
+  "settingsAnswerDarkMode": "Relentless is always dark, so there's nothing to switch.",
+  "settingsYourName": "Your name",
+  "settingsPlaceSession": "Your session category",
+  "settingsPlaceSource": "Connected source",
+  "settingsPlaceFeed": "Calendar feed",
+  "settingsPlaceReminder": "Your reminder",
+  "settingsPlacePerson": "Shares with you",
+  "settingsAlsoName": "preferred name, what to call me, nickname",
+  "settingsAlsoUnits": "metric, imperial, kilograms, pounds, kg, lb, miles, kilometres",
+  "settingsAlsoGymWeight": "pounds, kilograms, lb, kg, plates, barbell",
+  "settingsAlsoBodyWeight": "pounds, kilograms, lb, kg, stone, weigh-in, scale",
+  "settingsAlsoDob": "birthday, age, born",
+  "settingsAlsoSex": "gender, male, female",
+  "settingsAlsoHeight": "tall, centimetres, feet, inches, cm",
+  "settingsAlsoWeekStart": "first day of the week, monday, sunday, calendar",
+  "settingsAlsoYourCoach": "context, about me, coverage, what the coach knows, background",
+  "settingsAlsoOwnAi": "api key, model, provider, bring your own, openai, anthropic",
+  "settingsAlsoOwnReminders": "my reminders, custom reminders, alarms, nudges",
+  "settingsAlsoQuietHours": "do not disturb, sleep, silence, mute, night",
+  "settingsAlsoMenu": "bottom bar, tabs, navigation, buttons, categories in the menu",
+  "settingsAlsoGoalsLayout": "layout, home screen, new layout, goals tab",
+  "settingsAlsoRestVibrate": "vibration, buzz, haptics, rest timer, alert",
+  "settingsAlsoRestBuzz": "vibration pattern, buzz, haptics, rest timer",
+  "settingsAlsoSessionKinds": "session types, categories, activities, sports",
+  "settingsAlsoHealthConnect": "google fit, health data, steps, sleep, heart rate, sync, apple health",
+  "settingsAlsoSources": "integrations, connections, apps, import, sync",
+  "settingsAlsoCalendarFeeds": "calendar, ical, ics, school, events, dates",
+  "settingsAlsoWatch": "wear os, smartwatch, wrist",
+  "settingsAlsoAppLock": "fingerprint, face, pin, passcode, biometrics, security, lock",
+  "settingsAlsoLockAfter": "timeout, auto lock, lock delay",
+  "settingsAlsoYourKey": "encryption, private, zero knowledge, recovery",
+  "settingsAlsoDevices": "sessions, sign out everywhere, logged in, browsers, web",
+  "settingsAlsoDataPrivacy": "privacy, gdpr, data",
+  "settingsAlsoConsents": "agreements, terms, permissions, agreed",
+  "settingsAlsoExport": "download, backup, copy of my data, csv, json",
+  "settingsAlsoDelete": "close account, remove account, erase, cancel",
+  "settingsAlsoSharing": "trainer, coach, manager, physio, share, people",
+  "settingsAlsoMoney": "finance, budget, bank, spending",
+  "settingsAlsoConnectionHealth": "status, offline, server, sync, not working, diagnostics",
+  "settingsAlsoSomethingOff": "bug, problem, report, feedback, help, contact, support",
+  "settingsAlsoSomethingOffTab": "feedback tab, report tab, edge button",
+  "settingsAlsoTour": "tutorial, walkthrough, intro, help, onboarding",
+  "settingsAlsoAdvancedTools": "developer, debug, expert, power user",
+  "settingsAlsoCalculations": "formulas, bmr, tdee, maths, engine",
+  "settingsAlsoUsage": "ai cost, spend, tokens, budget used",
+  "settingsAlsoHcProbe": "health connect test, data types",
+  "settingsAlsoEverySetting": "all settings, advanced settings, engine settings",
+  "settingsAlsoTestingTools": "test data, sample data, made-up data",
+  "settingsAlsoDarkMode": "theme, light mode, night mode, colours"
 }

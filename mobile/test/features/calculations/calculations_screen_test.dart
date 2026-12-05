@@ -14,7 +14,7 @@ void main() {
     await tester.skipSplash();
     await tester.tap(find.bySemanticsLabel('Profile'));
     await tester.settle();
-    await tester.tapText('Settings');
+    await tester.tapText('Help & advanced');
     await tester.tapText('Calculations');
     expect(find.byType(CalculationsScreen), findsOneWidget);
     return backend;

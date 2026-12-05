@@ -105,7 +105,7 @@ Future<void> _openOwnAi(WidgetTester tester, FakeBackend backend) async {
   await tester.skipSplash();
   await tester.tap(find.bySemanticsLabel('Profile'));
   await tester.settle();
-  await tester.tap(find.text('Settings'));
+  await tester.tap(find.text('Coach & AI'));
   await tester.settle();
   await tester.tapText('Your own AI');
 }
@@ -120,7 +120,7 @@ void main() {
     await tester.skipSplash();
     await tester.tap(find.bySemanticsLabel('Profile'));
     await tester.settle();
-    await tester.tap(find.text('Settings'));
+    await tester.tap(find.text('Coach & AI'));
     await tester.settle();
     expect(find.text('Your own AI'), findsNothing);
   });

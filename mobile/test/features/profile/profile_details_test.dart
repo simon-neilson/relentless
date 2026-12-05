@@ -7,7 +7,7 @@ import 'package:relentless/core/device_store.dart';
 import 'package:relentless/features/consent/consent_screen.dart';
 import 'package:relentless/features/setup/setup_kinds_screen.dart';
 import 'package:relentless/features/profile/profile_details_screen.dart';
-import 'package:relentless/features/profile/profile_screen.dart';
+import 'package:relentless/features/settings/structure/category_screen.dart';
 import 'package:relentless/features/shell/app_shell.dart';
 
 import '../../helpers/app_harness.dart';
@@ -214,6 +214,8 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Your details'));
       await tester.pumpAndSettle();
+      await tester.tap(find.text('About you'));
+      await tester.pumpAndSettle();
       expect(find.byType(ProfileDetailsScreen), findsOneWidget);
       return backend;
     }
@@ -241,7 +243,7 @@ void main() {
 
       // Saved untouched, the height stays exactly as it was.
       await tester.tapText('Save');
-      expect(find.byType(ProfileScreen), findsOneWidget);
+      expect(find.byType(SettingsCategoryScreen), findsOneWidget);
       expect(find.byType(ProfileDetailsScreen), findsNothing);
       expect(sentProfile(backend), {
         'preferredName': 'Sam',
@@ -261,7 +263,7 @@ void main() {
       await tester.enterText(find.bySemanticsLabel('Height (cm)'), '181.5');
       await tester.tapText('Save');
 
-      expect(find.byType(ProfileScreen), findsOneWidget);
+      expect(find.byType(SettingsCategoryScreen), findsOneWidget);
       expect(backend.profile['sex'], 'MALE');
       expect(backend.profile['heightCm'], 181.5);
     });
