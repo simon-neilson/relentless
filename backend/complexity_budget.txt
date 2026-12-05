@@ -96,7 +96,6 @@ src/main/java/app/relentless/stats/RestingBurnPictures.java RestingBurnPictures:
 src/main/java/app/relentless/stats/RestingBurnWhy.java RestingBurnWhy::actualsWhy 25 72
 src/main/java/app/relentless/stats/StatsService.java StatsService::trend 20 93
 src/main/java/app/relentless/stats/Window.java Window::parse 20 51
-src/main/java/app/relentless/stats/source/EntryTables.java EntryTables::days 27 107
 src/main/java/app/relentless/stats/working/WorkingSuggestionsService.java WorkingSuggestionsService::check 16 45
 src/main/java/app/relentless/sync/HealthConnectTypes.java HealthConnectTypes::type 17 44
 src/main/java/app/relentless/sync/SyncIngestService.java SyncIngestService::day 19 101
@@ -109,7 +108,7 @@ src/main/java/app/relentless/training/ExerciseService.java ExerciseService::upda
 src/main/java/app/relentless/training/HistoryImportService.java HistoryImportService::check 17 48
 src/main/java/app/relentless/training/HistoryImportService.java HistoryImportService::write 18 95
 src/main/java/app/relentless/training/Records.java Records::forExercise 17 69
-src/main/java/app/relentless/training/ReportService.java ReportService::exerciseDetail 25 115
+src/main/java/app/relentless/training/ReportService.java ReportService::exerciseDetail 25 114
 src/main/java/app/relentless/training/ReportService.java ReportService::grid 28 136
 src/main/java/app/relentless/training/ReportService.java ReportService::muscles 17 91
 src/main/java/app/relentless/training/SessionBurns.java SessionBurns::prepare 17 99

@@ -33,7 +33,7 @@ class DaySummariesVersionTest {
             "sessions/SessionRegistry.java");
 
     /** What those files held when {@link DaySummaries#VERSION} was last looked at. */
-    private static final String CHECKED = "9c02ca95e9a9ccc31b21aa63bc61f1713def278e7705668e1884390fbf8c7a07";
+    private static final String CHECKED = "d9385e0118f9843441cb6787598090ba35f56e279b8aa26447ab1f070f2410e0";
 
     @Test
     void aChangeToHowDaysAreSummedSaysWhetherKeptDaysAreStale() throws IOException, NoSuchAlgorithmException {
