@@ -1,10 +1,7 @@
 package app.relentless.admin;
 
-import jakarta.servlet.FilterChain;
-import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -17,15 +14,16 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpMethod;
-import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
-import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.core.Authentication;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.AnonymousAuthenticationFilter;
-import org.springframework.web.filter.OncePerRequestFilter;
+import org.springframework.security.web.authentication.AuthenticationFilter;
+import org.springframework.security.web.authentication.preauth.PreAuthenticatedAuthenticationToken;
 
 /**
  * The investigator's key (SPEC FR-ADM-19, D70): the owner's investigation task reads the Problems
@@ -51,11 +49,16 @@ class InvestigatorSecurity {
     @Order(Ordered.HIGHEST_PRECEDENCE + 10)
     SecurityFilterChain investigatorRoutes(
             HttpSecurity http, @Value("${relentless.investigation.investigator-key:}") String key) throws Exception {
-        byte @Nullable [] expected = key.strip().length() >= MIN_KEY_LENGTH ? sha256(key.strip()) : null;
+        String configured = key.strip();
+        byte @Nullable [] expected = configured.length() >= MIN_KEY_LENGTH ? sha256(configured) : null;
+        AuthenticationFilter keyFilter = new AuthenticationFilter(new KeyCheck(expected), InvestigatorSecurity::keyOf);
+        keyFilter.setFailureHandler((request, response, e) -> response.sendError(HttpServletResponse.SC_NOT_FOUND));
+        keyFilter.setSuccessHandler((request, response, authentication) -> {});
+        // Nothing here is reached with a cookie, and only GET is allowed, so cross-site request
+        // forgery has nothing to forge; Spring's protection stays on regardless.
         return http.securityMatcher(PATHS)
-                .csrf(AbstractHttpConfigurer::disable)
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-                .addFilterBefore(new KeyFilter(expected), AnonymousAuthenticationFilter.class)
+                .addFilterBefore(keyFilter, AnonymousAuthenticationFilter.class)
                 .authorizeHttpRequests(requests -> requests.requestMatchers(HttpMethod.GET, PATHS)
                         .hasAuthority(AUTHORITY)
                         .anyRequest()
@@ -68,25 +71,31 @@ class InvestigatorSecurity {
                 .build();
     }
 
-    /** Signs the request in as the investigator when it carries the key. */
-    static final class KeyFilter extends OncePerRequestFilter {
+    /** The key a request carries, for {@link KeyCheck}; none when it carries none. */
+    private static @Nullable Authentication keyOf(HttpServletRequest request) {
+        String sent = request.getHeader(HEADER);
+        return sent == null ? null : new PreAuthenticatedAuthenticationToken("investigator", sent.strip());
+    }
+
+    /** Accepts the investigator's key, compared in constant time, and nothing else. */
+    static final class KeyCheck implements AuthenticationManager {
 
         private final byte @Nullable [] expected;
 
-        KeyFilter(byte @Nullable [] expected) {
+        KeyCheck(byte @Nullable [] expected) {
             this.expected = expected;
         }
 
         @Override
-        protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
-                throws ServletException, IOException {
-            String sent = request.getHeader(HEADER);
-            if (expected != null && sent != null && MessageDigest.isEqual(expected, sha256(sent.strip()))) {
-                SecurityContextHolder.getContext()
-                        .setAuthentication(UsernamePasswordAuthenticationToken.authenticated(
-                                "investigator", null, List.of(new SimpleGrantedAuthority(AUTHORITY))));
+        public Authentication authenticate(Authentication authentication) {
+            if (expected == null || !(authentication.getCredentials() instanceof String sent)) {
+                throw new BadCredentialsException("No investigator key is set");
             }
-            chain.doFilter(request, response);
+            if (!MessageDigest.isEqual(expected, sha256(sent))) {
+                throw new BadCredentialsException("Not the investigator's key");
+            }
+            return new PreAuthenticatedAuthenticationToken(
+                    "investigator", null, List.of(new SimpleGrantedAuthority(AUTHORITY)));
         }
     }
 
