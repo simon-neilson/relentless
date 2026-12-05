@@ -1,7 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart'
-    show Scrollable, Semantics, TextField, Icon;
-import 'package:lucide_icons_flutter/lucide_icons.dart';
+    show Scrollable, Semantics, TextField;
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:relentless/core/clock.dart';
 import 'package:relentless/features/sharing/people_data.dart';
