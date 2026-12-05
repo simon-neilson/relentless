@@ -23,12 +23,8 @@ class InProgress extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final interviews = CoachFeatures.interview
-        ? ref.watch(openInterviewsProvider).value ?? const <InterviewSummary>[]
-        : const <InterviewSummary>[];
-    final uploads = CoachFeatures.upload
-        ? ref.watch(openUploadsProvider).value ?? const <UploadView>[]
-        : const <UploadView>[];
+    final interviews = _interviews(ref);
+    final uploads = _uploads(ref);
     final suggestions =
         ref.watch(refreshSuggestionsProvider).value ?? const <Suggestion>[];
     if (interviews.isEmpty && uploads.isEmpty && suggestions.isEmpty) {
@@ -49,31 +45,7 @@ class InProgress extends ConsumerWidget {
         if (interviews.isNotEmpty || uploads.isNotEmpty) ...[
           SectionLabel(l10n.interviewOpenHeading),
           const SizedBox(height: TokenSpace.s8),
-          for (final interview in interviews) ...[
-            _Row(
-              icon: LucideIcons.messagesSquare,
-              title: interview.sectionTitle ?? '',
-              detail: interviewStatusLabel(l10n, interview),
-              onTap: () => open(
-                AppRoutes.coachInterview(
-                  interview.sectionId!,
-                  itemKey: interview.focusItemKey,
-                ),
-              ),
-            ),
-            const SizedBox(height: TokenSpace.s8),
-          ],
-          for (final upload in uploads) ...[
-            _Row(
-              icon: LucideIcons.fileUp,
-              title: (upload.fileName ?? '').isEmpty
-                  ? l10n.uploadPending
-                  : upload.fileName!,
-              detail: l10n.uploadPending,
-              onTap: () => open(AppRoutes.coachUpload(upload.id!)),
-            ),
-            const SizedBox(height: TokenSpace.s8),
-          ],
+          ..._openRows(l10n, interviews, uploads, open),
           const SizedBox(height: TokenSpace.s8),
         ],
         if (suggestions.isNotEmpty) ...[
@@ -94,6 +66,49 @@ class InProgress extends ConsumerWidget {
       ],
     );
   }
+
+  static List<InterviewSummary> _interviews(WidgetRef ref) =>
+      CoachFeatures.interview
+      ? ref.watch(openInterviewsProvider).value ?? const <InterviewSummary>[]
+      : const <InterviewSummary>[];
+
+  static List<UploadView> _uploads(WidgetRef ref) => CoachFeatures.upload
+      ? ref.watch(openUploadsProvider).value ?? const <UploadView>[]
+      : const <UploadView>[];
+
+  /// The interviews and uploads still open.
+  List<Widget> _openRows(
+    AppLocalizations l10n,
+    List<InterviewSummary> interviews,
+    List<UploadView> uploads,
+    Future<void> Function(String route) open,
+  ) => [
+    for (final interview in interviews) ...[
+      _Row(
+        icon: LucideIcons.messagesSquare,
+        title: interview.sectionTitle ?? '',
+        detail: interviewStatusLabel(l10n, interview),
+        onTap: () => open(
+          AppRoutes.coachInterview(
+            interview.sectionId!,
+            itemKey: interview.focusItemKey,
+          ),
+        ),
+      ),
+      const SizedBox(height: TokenSpace.s8),
+    ],
+    for (final upload in uploads) ...[
+      _Row(
+        icon: LucideIcons.fileUp,
+        title: (upload.fileName ?? '').isEmpty
+            ? l10n.uploadPending
+            : upload.fileName!,
+        detail: l10n.uploadPending,
+        onTap: () => open(AppRoutes.coachUpload(upload.id!)),
+      ),
+      const SizedBox(height: TokenSpace.s8),
+    ],
+  ];
 }
 
 class _Row extends StatelessWidget {

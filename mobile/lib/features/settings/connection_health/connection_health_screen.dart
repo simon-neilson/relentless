@@ -328,60 +328,18 @@ List<(String, List<HealthLine>)> healthSections(
         ),
       ],
     ),
-    (
-      l10n.healthSectionAi,
-      [
-        for (final (key, icon, name, role) in [
-          (
-            ServiceHealthKey.coach,
-            LucideIcons.sparkle,
-            l10n.healthCoach,
-            l10n.healthCoachRole,
-          ),
-          (
-            ServiceHealthKey.nutritionist,
-            LucideIcons.apple,
-            l10n.healthNutritionist,
-            l10n.healthNutritionistRole,
-          ),
-          (
-            ServiceHealthKey.logAssistant,
-            LucideIcons.messageCircle,
-            l10n.healthLogAssistant,
-            l10n.healthLogAssistantRole,
-          ),
-        ])
-          server(
-            key,
-            icon,
-            name,
-            (s) => _helper(l10n, s, icon, name, role, advanced: advanced),
-          ),
-        server(
-          ServiceHealthKey.aiBudget,
-          LucideIcons.wallet,
-          l10n.healthAiBudget,
-          (s) => _budget(l10n, s),
-        ),
-        // Only when one is connected (FR-OWN-05).
-        if (report.services[ServiceHealthKey.ownAi] case final own?)
-          _ownAi(l10n, own),
-      ],
-    ),
+    (l10n.healthSectionAi, _aiRows(l10n, report, server, advanced: advanced)),
     (
       l10n.healthSectionDevice,
-      [
-        // Only on a phone with a health hub (an iPhone has none yet).
-        if (deviceData) ...[
-          if (appleHealth)
-            _appleHealth(l10n, report.healthConnect)
-          else
-            _healthConnect(l10n, report.healthConnect),
-          _backgroundSync(l10n, report, now, server, appleHealth: appleHealth),
-        ],
-        if (report.waitingOnPhone case final count?)
-          _waiting(l10n, count, offline: offline),
-      ],
+      _deviceRows(
+        l10n,
+        report,
+        now,
+        server,
+        deviceData: deviceData,
+        appleHealth: appleHealth,
+        offline: offline,
+      ),
     ),
   ];
   // A section left with no rows isn't shown.
@@ -390,6 +348,80 @@ List<(String, List<HealthLine>)> healthSections(
       if (section.$2.isNotEmpty) section,
   ];
 }
+
+/// A row for a service behind the server, or why it wasn't checked.
+typedef _ServerRow = HealthLine Function(
+  ServiceHealthKey key,
+  IconData icon,
+  String name,
+  HealthLine Function(ServiceHealth s) describe,
+);
+
+/// The AI helpers, the AI budget and your own AI when one is connected.
+List<HealthLine> _aiRows(
+  AppLocalizations l10n,
+  HealthReport report,
+  _ServerRow server, {
+  required bool advanced,
+}) => [
+  for (final (key, icon, name, role) in [
+    (
+      ServiceHealthKey.coach,
+      LucideIcons.sparkle,
+      l10n.healthCoach,
+      l10n.healthCoachRole,
+    ),
+    (
+      ServiceHealthKey.nutritionist,
+      LucideIcons.apple,
+      l10n.healthNutritionist,
+      l10n.healthNutritionistRole,
+    ),
+    (
+      ServiceHealthKey.logAssistant,
+      LucideIcons.messageCircle,
+      l10n.healthLogAssistant,
+      l10n.healthLogAssistantRole,
+    ),
+  ])
+    server(
+      key,
+      icon,
+      name,
+      (s) => _helper(l10n, s, icon, name, role, advanced: advanced),
+    ),
+  server(
+    ServiceHealthKey.aiBudget,
+    LucideIcons.wallet,
+    l10n.healthAiBudget,
+    (s) => _budget(l10n, s),
+  ),
+  // Only when one is connected (FR-OWN-05).
+  if (report.services[ServiceHealthKey.ownAi] case final own?)
+    _ownAi(l10n, own),
+];
+
+/// This phone's health data, its sync and what's waiting on it.
+List<HealthLine> _deviceRows(
+  AppLocalizations l10n,
+  HealthReport report,
+  DateTime now,
+  _ServerRow server, {
+  required bool deviceData,
+  required bool appleHealth,
+  required bool offline,
+}) => [
+  // Only on a phone with a health hub (an iPhone has none yet).
+  if (deviceData) ...[
+    if (appleHealth)
+      _appleHealth(l10n, report.healthConnect)
+    else
+      _healthConnect(l10n, report.healthConnect),
+    _backgroundSync(l10n, report, now, server, appleHealth: appleHealth),
+  ],
+  if (report.waitingOnPhone case final count?)
+    _waiting(l10n, count, offline: offline),
+];
 
 HealthLine _connection(AppLocalizations l10n, ServerReach server) {
   const icon = LucideIcons.wifi;
@@ -778,13 +810,7 @@ HealthLine _backgroundSync(
   AppLocalizations l10n,
   HealthReport report,
   DateTime now,
-  HealthLine Function(
-    ServiceHealthKey,
-    IconData,
-    String,
-    HealthLine Function(ServiceHealth),
-  )
-  server, {
+  _ServerRow server, {
   bool appleHealth = false,
 }) {
   const icon = LucideIcons.refreshCw;
@@ -806,60 +832,13 @@ HealthLine _backgroundSync(
       if (isIgnored(s)) type.label(l10n),
   ];
   return server(ServiceHealthKey.deviceSync, icon, name, (s) {
-    final last = s.lastSyncedAt;
-    final when = last == null ? '' : healthWhen(l10n, last, now);
-    HealthAction? secondAction;
-    final (status, meaning, todo, action) = switch (s.reason) {
-      ServiceHealthReason.neverSynced => (
-        HealthStatus.attention,
-        l10n.healthSyncNever,
-        null,
-        HealthAction.syncNow,
-      ),
-      ServiceHealthReason.syncLate => (
-        HealthStatus.attention,
-        l10n.healthSyncLate(when),
-        l10n.healthSyncLateTodo,
-        HealthAction.syncNow,
-      ),
-      ServiceHealthReason.syncError => (
-        HealthStatus.attention,
-        l10n.healthSyncError(when),
-        l10n.healthSyncErrorTodo,
-        HealthAction.seeWhich,
-      ),
-      ServiceHealthReason.dataStale when quiet.isNotEmpty => (
-        HealthStatus.attention,
-        [for (final group in quiet) group.insight(l10n)].join('\n'),
-        l10n.healthSyncStaleTodo,
-        HealthAction.ignoreQuiet,
-      ),
-      ServiceHealthReason.dataStale => (
-        HealthStatus.attention,
-        l10n.healthSyncStale,
-        null,
-        HealthAction.seeWhich,
-      ),
-      ServiceHealthReason.databaseDown => (
-        HealthStatus.unknown,
-        l10n.healthDatabaseNeeded,
-        null,
-        null,
-      ),
-      _ => (
-        _status(s.state),
-        [
-          l10n.healthSyncOk(when),
-          if (ignored.isNotEmpty)
-            l10n.healthSyncIgnoring(joinNames(l10n, ignored)),
-        ].join(' '),
-        null,
-        null,
-      ),
-    };
-    if (action == HealthAction.ignoreQuiet) {
-      secondAction = HealthAction.seeWhich;
-    }
+    final (status, meaning, todo, action) = _syncState(
+      l10n,
+      s,
+      now,
+      quiet,
+      ignored,
+    );
     return HealthLine(
       icon: icon,
       name: name,
@@ -867,9 +846,71 @@ HealthLine _backgroundSync(
       meaning: meaning,
       todo: todo,
       action: action,
-      secondAction: secondAction,
+      secondAction: action == HealthAction.ignoreQuiet
+          ? HealthAction.seeWhich
+          : null,
     );
   });
+}
+
+/// The device sync row's status, words, what to do and its action.
+(HealthStatus, String, String?, HealthAction?) _syncState(
+  AppLocalizations l10n,
+  ServiceHealth s,
+  DateTime now,
+  List<QuietGroup> quiet,
+  List<String> ignored,
+) {
+  final last = s.lastSyncedAt;
+  final when = last == null ? '' : healthWhen(l10n, last, now);
+  return switch (s.reason) {
+    ServiceHealthReason.neverSynced => (
+      HealthStatus.attention,
+      l10n.healthSyncNever,
+      null,
+      HealthAction.syncNow,
+    ),
+    ServiceHealthReason.syncLate => (
+      HealthStatus.attention,
+      l10n.healthSyncLate(when),
+      l10n.healthSyncLateTodo,
+      HealthAction.syncNow,
+    ),
+    ServiceHealthReason.syncError => (
+      HealthStatus.attention,
+      l10n.healthSyncError(when),
+      l10n.healthSyncErrorTodo,
+      HealthAction.seeWhich,
+    ),
+    ServiceHealthReason.dataStale when quiet.isNotEmpty => (
+      HealthStatus.attention,
+      [for (final group in quiet) group.insight(l10n)].join('\n'),
+      l10n.healthSyncStaleTodo,
+      HealthAction.ignoreQuiet,
+    ),
+    ServiceHealthReason.dataStale => (
+      HealthStatus.attention,
+      l10n.healthSyncStale,
+      null,
+      HealthAction.seeWhich,
+    ),
+    ServiceHealthReason.databaseDown => (
+      HealthStatus.unknown,
+      l10n.healthDatabaseNeeded,
+      null,
+      null,
+    ),
+    _ => (
+      _status(s.state),
+      [
+        l10n.healthSyncOk(when),
+        if (ignored.isNotEmpty)
+          l10n.healthSyncIgnoring(joinNames(l10n, ignored)),
+      ].join(' '),
+      null,
+      null,
+    ),
+  };
 }
 
 HealthLine _waiting(

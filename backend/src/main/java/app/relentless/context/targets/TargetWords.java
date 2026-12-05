@@ -40,6 +40,32 @@ final class TargetWords {
         return name.substring(0, start) + plain(low) + " to " + plain(high) + name.substring(end);
     }
 
+    /**
+     * A goal's name after its figure was edited: a name that states the old figure once, such as
+     * "Target weight 95kg", states the new one ("Target weight 96kg"), so the name doesn't keep
+     * saying the old target. Any other name is left as it is.
+     */
+    static String following(String name, BigDecimal before, BigDecimal after) {
+        if (name == null || before == null || after == null || before.compareTo(after) == 0) {
+            return name;
+        }
+        Matcher m = NUMBER.matcher(name);
+        int start = -1;
+        int end = -1;
+        int count = 0;
+        while (m.find()) {
+            if (new BigDecimal(m.group()).compareTo(before) == 0) {
+                start = m.start();
+                end = m.end();
+                count++;
+            }
+        }
+        if (count != 1) {
+            return name;
+        }
+        return name.substring(0, start) + plain(after) + name.substring(end);
+    }
+
     static String summary(
             String name,
             TargetComparator comparator,

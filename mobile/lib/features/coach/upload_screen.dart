@@ -282,93 +282,105 @@ class _UploadScreenState extends ConsumerState<UploadScreen> {
             ),
             if (hasText) ...[
               const SizedBox(height: TokenSpace.s8),
-              Wrap(
-                spacing: TokenSpace.s8,
-                children: [
-                  ChoiceChip(
-                    label: Text(l10n.uploadAppend),
-                    selected: mode == ApplyRequestMode.append,
-                    onSelected: (_) => setState(
-                      () => _modes[position] = ApplyRequestMode.append,
-                    ),
-                  ),
-                  ChoiceChip(
-                    label: Text(l10n.uploadReplace),
-                    selected: mode == ApplyRequestMode.replace,
-                    onSelected: (_) => setState(
-                      () => _modes[position] = ApplyRequestMode.replace,
-                    ),
-                  ),
-                ],
-              ),
+              _modeChips(l10n, position, mode),
             ],
             const SizedBox(height: TokenSpace.s8),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.end,
-              children: [
-                TextButton(
-                  onPressed: _busy
-                      ? null
-                      : () => _run(
-                          () => _api
-                              .postContextUploadsByIdProposalsByPositionDismiss(
-                                id: upload.id!,
-                                position: position,
-                              ),
-                        ),
-                  child: Text(l10n.uploadDismiss),
-                ),
-                const SizedBox(width: TokenSpace.s8),
-                FilledButton(
-                  onPressed: _busy
-                      ? null
-                      : () => _run(
-                          () => _api
-                              .postContextUploadsByIdProposalsByPositionApply(
-                                id: upload.id!,
-                                position: position,
-                                body: ApplyRequest(
-                                  bodyMd: _bodyOf(p).text,
-                                  mode: mode,
-                                  activate: false,
-                                ),
-                              ),
-                        ),
-                  child: Text(l10n.uploadAccept),
-                ),
-              ],
-            ),
+            _pendingButtons(l10n, upload, p, mode),
           ] else ...[
-            Row(
-              children: [
-                Icon(
-                  p.decision == ProposalViewDecision.applied
-                      ? LucideIcons.circleCheck
-                      : LucideIcons.circleSlash,
-                  size: 18,
-                  color: TokenColors.textMuted,
-                ),
-                const SizedBox(width: TokenSpace.s8),
-                Expanded(
-                  child: Text(
-                    p.decision == ProposalViewDecision.applied
-                        ? l10n.uploadApplied
-                        : l10n.uploadDismissed,
-                    style: muted,
-                  ),
-                ),
-                if (p.decision == ProposalViewDecision.applied &&
-                    CoachFeatures.interview)
-                  TextButton(
-                    onPressed: () =>
-                        context.push(AppRoutes.coachInterview(p.sectionId!)),
-                    child: Text(l10n.uploadFillGaps),
-                  ),
-              ],
-            ),
+            _decided(l10n, p, muted),
           ],
         ],
       ),
     );
   }
+
+  Widget _modeChips(
+    AppLocalizations l10n,
+    int position,
+    ApplyRequestMode mode,
+  ) => Wrap(
+    spacing: TokenSpace.s8,
+    children: [
+      ChoiceChip(
+        label: Text(l10n.uploadAppend),
+        selected: mode == ApplyRequestMode.append,
+        onSelected: (_) =>
+            setState(() => _modes[position] = ApplyRequestMode.append),
+      ),
+      ChoiceChip(
+        label: Text(l10n.uploadReplace),
+        selected: mode == ApplyRequestMode.replace,
+        onSelected: (_) =>
+            setState(() => _modes[position] = ApplyRequestMode.replace),
+      ),
+    ],
+  );
+
+  Widget _pendingButtons(
+    AppLocalizations l10n,
+    UploadView upload,
+    ProposalView p,
+    ApplyRequestMode mode,
+  ) => Row(
+    mainAxisAlignment: MainAxisAlignment.end,
+    children: [
+      TextButton(
+        onPressed: _busy
+            ? null
+            : () => _run(
+                () => _api.postContextUploadsByIdProposalsByPositionDismiss(
+                  id: upload.id!,
+                  position: p.position!,
+                ),
+              ),
+        child: Text(l10n.uploadDismiss),
+      ),
+      const SizedBox(width: TokenSpace.s8),
+      FilledButton(
+        onPressed: _busy
+            ? null
+            : () => _run(
+                () => _api.postContextUploadsByIdProposalsByPositionApply(
+                  id: upload.id!,
+                  position: p.position!,
+                  body: ApplyRequest(
+                    bodyMd: _bodyOf(p).text,
+                    mode: mode,
+                    activate: false,
+                  ),
+                ),
+              ),
+        child: Text(l10n.uploadAccept),
+      ),
+    ],
+  );
+
+  Widget _decided(AppLocalizations l10n, ProposalView p, TextStyle muted) =>
+      Row(
+        children: [
+          Icon(
+            p.decision == ProposalViewDecision.applied
+                ? LucideIcons.circleCheck
+                : LucideIcons.circleSlash,
+            size: 18,
+            color: TokenColors.textMuted,
+          ),
+          const SizedBox(width: TokenSpace.s8),
+          Expanded(
+            child: Text(
+              p.decision == ProposalViewDecision.applied
+                  ? l10n.uploadApplied
+                  : l10n.uploadDismissed,
+              style: muted,
+            ),
+          ),
+          if (p.decision == ProposalViewDecision.applied &&
+              CoachFeatures.interview)
+            TextButton(
+              onPressed: () =>
+                  context.push(AppRoutes.coachInterview(p.sectionId!)),
+              child: Text(l10n.uploadFillGaps),
+            ),
+        ],
+      );
 }

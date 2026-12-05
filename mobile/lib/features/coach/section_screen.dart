@@ -178,68 +178,7 @@ class SectionScreen extends ConsumerWidget {
           ),
           title: Text(section?.title ?? ''),
           actions: [
-            if (section != null) ...[
-              // An empty section starts with the interview; writing it
-              // yourself is the quieter link under the text.
-              if (!section.isEmpty)
-                IconButton(
-                  icon: const Icon(LucideIcons.pencil),
-                  tooltip: l10n.coachSectionEdit,
-                  onPressed: () => _edit(context),
-                ),
-              IconButton(
-                icon: const Icon(LucideIcons.history),
-                tooltip: l10n.coachSectionHistory,
-                onPressed: () =>
-                    context.push(AppRoutes.coachSectionHistory(sectionId)),
-              ),
-              PopupMenuButton<VoidCallback>(
-                icon: const Icon(LucideIcons.ellipsisVertical),
-                tooltip: l10n.coachSectionMoreActions,
-                onSelected: (action) => action(),
-                itemBuilder: (_) {
-                  void setStatus(UpdateSectionRequestStatus status) => _save(
-                    context,
-                    ref,
-                    UpdateSectionRequest(
-                      expectedVersion: section.version ?? 1,
-                      status: status,
-                    ),
-                  );
-                  return [
-                    if (section.status != SectionStatus.active)
-                      PopupMenuItem(
-                        value: () =>
-                            setStatus(UpdateSectionRequestStatus.active),
-                        child: Text(l10n.coachSectionMakeActive),
-                      ),
-                    if (section.status != SectionStatus.draft)
-                      PopupMenuItem(
-                        value: () =>
-                            setStatus(UpdateSectionRequestStatus.draft),
-                        child: Text(l10n.coachSectionMakeDraft),
-                      ),
-                    if (section.status != SectionStatus.archived)
-                      PopupMenuItem(
-                        value: () =>
-                            setStatus(UpdateSectionRequestStatus.archived),
-                        child: Text(l10n.coachSectionArchive),
-                      ),
-                    if (!section.isEmpty)
-                      PopupMenuItem(
-                        value: () => clearSection(context, ref, section),
-                        child: Text(l10n.coachSectionClear),
-                      ),
-                    // Default sections can be archived, not deleted.
-                    if (section.custom ?? false)
-                      PopupMenuItem(
-                        value: () => _delete(context, ref, section),
-                        child: Text(l10n.coachSectionDelete),
-                      ),
-                  ];
-                },
-              ),
-            ],
+            if (section != null) ..._actions(context, ref, l10n, section),
           ],
         ),
         body: ListView(
@@ -275,6 +214,80 @@ class SectionScreen extends ConsumerWidget {
     );
   }
 
+  List<Widget> _actions(
+    BuildContext context,
+    WidgetRef ref,
+    AppLocalizations l10n,
+    Section section,
+  ) => [
+    // An empty section starts with the interview; writing it
+    // yourself is the quieter link under the text.
+    if (!section.isEmpty)
+      IconButton(
+        icon: const Icon(LucideIcons.pencil),
+        tooltip: l10n.coachSectionEdit,
+        onPressed: () => _edit(context),
+      ),
+    IconButton(
+      icon: const Icon(LucideIcons.history),
+      tooltip: l10n.coachSectionHistory,
+      onPressed: () => context.push(AppRoutes.coachSectionHistory(sectionId)),
+    ),
+    PopupMenuButton<VoidCallback>(
+      icon: const Icon(LucideIcons.ellipsisVertical),
+      tooltip: l10n.coachSectionMoreActions,
+      onSelected: (action) => action(),
+      itemBuilder: (_) => _moreItems(context, ref, l10n, section),
+    ),
+  ];
+
+  List<PopupMenuEntry<VoidCallback>> _moreItems(
+    BuildContext context,
+    WidgetRef ref,
+    AppLocalizations l10n,
+    Section section,
+  ) {
+    void setStatus(UpdateSectionRequestStatus status) => _save(
+      context,
+      ref,
+      UpdateSectionRequest(
+        expectedVersion: section.version ?? 1,
+        status: status,
+      ),
+    );
+    return [
+      if (section.status != SectionStatus.active)
+        PopupMenuItem(
+          value: () => setStatus(UpdateSectionRequestStatus.active),
+          child: Text(l10n.coachSectionMakeActive),
+        ),
+      if (section.status != SectionStatus.draft)
+        PopupMenuItem(
+          value: () => setStatus(UpdateSectionRequestStatus.draft),
+          child: Text(l10n.coachSectionMakeDraft),
+        ),
+      if (section.status != SectionStatus.archived)
+        PopupMenuItem(
+          value: () => setStatus(UpdateSectionRequestStatus.archived),
+          child: Text(l10n.coachSectionArchive),
+        ),
+      if (!section.isEmpty)
+        PopupMenuItem(
+          value: () => clearSection(context, ref, section),
+          child: Text(l10n.coachSectionClear),
+        ),
+      // Default sections can be archived, not deleted.
+      if (section.custom ?? false)
+        PopupMenuItem(
+          value: () => _delete(context, ref, section),
+          child: Text(l10n.coachSectionDelete),
+        ),
+    ];
+  }
+
+  static const _gap = SizedBox(height: TokenSpace.s10);
+  static final _muted = TokenText.bodyS.copyWith(color: TokenColors.textMuted);
+
   List<Widget> _reading(
     AppLocalizations l10n,
     Section section, {
@@ -285,9 +298,7 @@ class SectionScreen extends ConsumerWidget {
     required VoidCallback onChangeTasks,
     required VoidCallback onChangeDates,
   }) {
-    const gap = SizedBox(height: TokenSpace.s10);
     const sectionGap = SizedBox(height: TokenSpace.s24);
-    final muted = TokenText.bodyS.copyWith(color: TokenColors.textMuted);
     final covers = section.covers;
     final tasks = section.taskScope ?? const [];
 
@@ -310,105 +321,29 @@ class SectionScreen extends ConsumerWidget {
           ],
         ],
       ),
-      if (section.canMakeActive) ...[
-        gap,
-        GlassCard(
-          padding: const EdgeInsets.fromLTRB(
-            TokenSpace.s18,
-            TokenSpace.s8,
-            TokenSpace.s8,
-            TokenSpace.s8,
-          ),
-          child: Row(
-            children: [
-              Expanded(child: Text(l10n.coachSectionActiveHint, style: muted)),
-              TextButton.icon(
-                icon: const Icon(LucideIcons.circleCheck),
-                label: Text(l10n.coachSectionMakeActive),
-                onPressed: onMakeActive,
-              ),
-            ],
-          ),
-        ),
-      ],
-      gap,
-      if (coverage?.stale ?? false) ...[
-        GlassCard(
-          padding: const EdgeInsets.all(TokenSpace.s14),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const StaleFlag(),
-              const SizedBox(height: TokenSpace.s4),
-              Text(
-                l10n.coverageDueForReviewBody(
-                  coverage!.reviewIntervalDays ?? 0,
-                ),
-                style: TokenText.bodyS,
-              ),
-            ],
-          ),
-        ),
-        gap,
-      ],
-      if (hasDraft) ...[
-        GlassCard(
-          padding: const EdgeInsets.fromLTRB(
-            TokenSpace.s18,
-            TokenSpace.s12,
-            TokenSpace.s8,
-            TokenSpace.s12,
-          ),
-          child: Row(
-            children: [
-              Expanded(
-                child: Text(
-                  l10n.coachSectionDraftNotice,
-                  style: TokenText.bodyS,
-                ),
-              ),
-              TextButton(
-                onPressed: onEdit,
-                child: Text(l10n.coachSectionContinueEditing),
-              ),
-            ],
-          ),
-        ),
-        gap,
-      ],
+      ..._notices(
+        l10n,
+        section,
+        coverage: coverage,
+        hasDraft: hasDraft,
+        onMakeActive: onMakeActive,
+        onEdit: onEdit,
+      ),
       // The interview is the default way in, so on an empty section it comes
       // first (FR-CTX-03).
       if (CoachFeatures.interview && section.isEmpty) ...[
         InterviewCard(sectionId: sectionId, empty: true),
-        gap,
+        _gap,
       ],
-      GlassCard(
-        child: section.isEmpty
-            ? Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(l10n.coachSectionEmptyTitle, style: TokenText.title),
-                  const SizedBox(height: TokenSpace.s4),
-                  Text(l10n.coachSectionEmptyBody, style: muted),
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: TextButton(
-                      onPressed: onEdit,
-                      child: Text(l10n.coachSectionWriteYourself),
-                    ),
-                  ),
-                ],
-              )
-            : SelectionArea(child: MarkdownText(section.bodyMd!.trim())),
-      ),
+      _bodyCard(l10n, section, onEdit),
       if (CoachFeatures.interview && !section.isEmpty) ...[
-        gap,
+        _gap,
         InterviewCard(sectionId: sectionId, empty: false),
       ],
       if (covers != null) ...[
         sectionGap,
         SectionLabel(l10n.coachSectionCoversHeading),
-        gap,
+        _gap,
         Text(covers, style: TokenText.bodyS),
       ],
       sectionGap,
@@ -418,7 +353,7 @@ class SectionScreen extends ConsumerWidget {
         onAction: onChangeTasks,
       ),
       if (tasks.isEmpty)
-        Text(l10n.coachSectionUsedForNone, style: muted)
+        Text(l10n.coachSectionUsedForNone, style: _muted)
       else
         Wrap(
           spacing: TokenSpace.s8,
@@ -453,6 +388,101 @@ class SectionScreen extends ConsumerWidget {
       (null, null) => l10n.coachSectionDatesAlways,
     };
   }
+
+  List<Widget> _notices(
+    AppLocalizations l10n,
+    Section section, {
+    required SectionCoverage? coverage,
+    required bool hasDraft,
+    required VoidCallback onMakeActive,
+    required VoidCallback onEdit,
+  }) => [
+    if (section.canMakeActive) ...[
+      _gap,
+      GlassCard(
+        padding: const EdgeInsets.fromLTRB(
+          TokenSpace.s18,
+          TokenSpace.s8,
+          TokenSpace.s8,
+          TokenSpace.s8,
+        ),
+        child: Row(
+          children: [
+            Expanded(child: Text(l10n.coachSectionActiveHint, style: _muted)),
+            TextButton.icon(
+              icon: const Icon(LucideIcons.circleCheck),
+              label: Text(l10n.coachSectionMakeActive),
+              onPressed: onMakeActive,
+            ),
+          ],
+        ),
+      ),
+    ],
+    _gap,
+    if (coverage?.stale ?? false) ...[
+      GlassCard(
+        padding: const EdgeInsets.all(TokenSpace.s14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const StaleFlag(),
+            const SizedBox(height: TokenSpace.s4),
+            Text(
+              l10n.coverageDueForReviewBody(coverage!.reviewIntervalDays ?? 0),
+              style: TokenText.bodyS,
+            ),
+          ],
+        ),
+      ),
+      _gap,
+    ],
+    if (hasDraft) ...[
+      GlassCard(
+        padding: const EdgeInsets.fromLTRB(
+          TokenSpace.s18,
+          TokenSpace.s12,
+          TokenSpace.s8,
+          TokenSpace.s12,
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(l10n.coachSectionDraftNotice, style: TokenText.bodyS),
+            ),
+            TextButton(
+              onPressed: onEdit,
+              child: Text(l10n.coachSectionContinueEditing),
+            ),
+          ],
+        ),
+      ),
+      _gap,
+    ],
+  ];
+
+  Widget _bodyCard(
+    AppLocalizations l10n,
+    Section section,
+    VoidCallback onEdit,
+  ) => GlassCard(
+    child: section.isEmpty
+        ? Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(l10n.coachSectionEmptyTitle, style: TokenText.title),
+              const SizedBox(height: TokenSpace.s4),
+              Text(l10n.coachSectionEmptyBody, style: _muted),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton(
+                  onPressed: onEdit,
+                  child: Text(l10n.coachSectionWriteYourself),
+                ),
+              ),
+            ],
+          )
+        : SelectionArea(child: MarkdownText(section.bodyMd!.trim())),
+  );
 }
 
 /// A section label with a button at the end of its line.

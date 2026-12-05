@@ -3,9 +3,9 @@ import 'package:material_ui/material_ui.dart';
 import '../theme/tokens.g.dart';
 
 /// A 12 px bar with a solid `accent.light` fill over an outlined track, and a
-/// target marker that stands out on both (DESIGN.md §6). The bar's scale
-/// leaves room past the target, so going over it shows, and the part past the
-/// target is `accent.blue`.
+/// target marker that stands out on both (DESIGN.md §6). The track ends at the
+/// target, so reaching it fills the bar; once over, the scale leaves room past
+/// the value, and the part past the target is `accent.blue`.
 ///
 /// The fill is solid, not a gradient, so its end reads clearly as the value. The
 /// marker is a `text.primary` line edged in `bg.deep`, so it shows where it
@@ -25,11 +25,12 @@ class MacroBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final hasTarget = target != null && target! > 0;
-    // Room past the target, and past the value once it's over, so the end of
-    // the track always shows and an overshoot reads as one.
+    // The track ends at the target, so reaching it fills the bar. Once over,
+    // it runs to 110% of the value, so an overshoot reads as one past the
+    // marker.
     final scale = !hasTarget
         ? (value <= 0 ? 1.0 : value)
-        : [target! * 1.25, value * 1.1].reduce((a, b) => a > b ? a : b);
+        : (value > target! ? value * 1.1 : target!);
     final fill = (value / scale).clamp(0.0, 1.0);
     final targetAt = hasTarget ? (target! / scale).clamp(0.0, 1.0) : 1.0;
     return LayoutBuilder(

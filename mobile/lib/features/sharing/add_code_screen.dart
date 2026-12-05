@@ -117,8 +117,6 @@ class _AddCodeScreenState extends ConsumerState<AddCodeScreen> {
     final l10n = AppLocalizations.of(context);
     final preview = _preview;
     final asking = preview != null && preview.existingShareId == null;
-    final nothing = _chosen.isEmpty && !_body;
-
     return ScreenBackground(
       child: Scaffold(
         backgroundColor: Colors.transparent,
@@ -153,36 +151,45 @@ class _AddCodeScreenState extends ConsumerState<AddCodeScreen> {
           ],
         ),
         bottomNavigationBar: BottomActionBar(
-          child: switch ((preview, asking)) {
-            (null, _) => FilledButton(
-              onPressed: _busy || tidyCode(_code.text).isEmpty ? null : _look,
-              child: Text(l10n.sharingNext),
-            ),
-            (_, false) => FilledButton(
-              onPressed: context.pop,
-              child: Text(l10n.sharingDone),
-            ),
-            _ => Row(
-              children: [
-                Expanded(
-                  child: OutlinedButton(
-                    onPressed: _busy ? null : context.pop,
-                    child: Text(l10n.sharingNotNow),
-                  ),
-                ),
-                const SizedBox(width: TokenSpace.s12),
-                Expanded(
-                  child: FilledButton(
-                    onPressed: _busy || nothing ? null : _share,
-                    child: Text(l10n.sharingShare),
-                  ),
-                ),
-              ],
-            ),
-          },
+          child: _actions(l10n, preview, asking: asking),
         ),
       ),
     );
+  }
+
+  Widget _actions(
+    AppLocalizations l10n,
+    SharingPreview? preview, {
+    required bool asking,
+  }) {
+    final nothing = _chosen.isEmpty && !_body;
+    return switch ((preview, asking)) {
+      (null, _) => FilledButton(
+        onPressed: _busy || tidyCode(_code.text).isEmpty ? null : _look,
+        child: Text(l10n.sharingNext),
+      ),
+      (_, false) => FilledButton(
+        onPressed: context.pop,
+        child: Text(l10n.sharingDone),
+      ),
+      _ => Row(
+        children: [
+          Expanded(
+            child: OutlinedButton(
+              onPressed: _busy ? null : context.pop,
+              child: Text(l10n.sharingNotNow),
+            ),
+          ),
+          const SizedBox(width: TokenSpace.s12),
+          Expanded(
+            child: FilledButton(
+              onPressed: _busy || nothing ? null : _share,
+              child: Text(l10n.sharingShare),
+            ),
+          ),
+        ],
+      ),
+    };
   }
 
   List<Widget> _enter(AppLocalizations l10n) => [

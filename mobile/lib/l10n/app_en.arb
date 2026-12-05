@@ -770,6 +770,25 @@
       }
     }
   },
+  "goalChangesWaiting": "{count, plural, =1{1 goal change to confirm on Today} other{{count} goal changes to confirm on Today}}",
+  "@goalChangesWaiting": {
+    "description": "After saving a section of About you: changes to its goals found from the new text, waiting on Today's To check (D78).",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "goalChangesNone": "Your goals already match what you wrote",
+  "goalChangesShow": "Show",
+  "goalChangesFailed": "Couldn't check your goals for changes. {reason}",
+  "@goalChangesFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
   "coachEditorTitleLabel": "Title",
   "coachEditorBodyLabel": "What your coach should know",
   "coachEditorDraftRestored": "This is your unsaved draft.",
@@ -5748,6 +5767,15 @@
   "goalStatusToGo": "To go",
   "@goalStatusToGo": {
     "description": "Goal status: the day or week is still open, not reached yet."
+  },
+  "goalStatusAmountToGo": "{amount} to go",
+  "@goalStatusAmountToGo": {
+    "description": "Goal status while the day or week is still open: how much is left, such as \"1 to go\" or \"41 g to go\".",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
   },
   "goalStatusTooEarly": "Too early",
   "@goalStatusTooEarly": {

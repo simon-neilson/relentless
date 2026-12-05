@@ -96,116 +96,16 @@ class _ExerciseLibraryScreenState extends ConsumerState<ExerciseLibraryScreen> {
     Map<String, ExerciseSummary> summaries,
   ) {
     final l10n = AppLocalizations.of(context);
-    final q = _query.trim().toLowerCase();
-    bool inGroup(ExerciseItem e, String group) => (e.muscles ?? const []).any(
-      (m) => m.groupKey == group && m.role?.value == 'PRIMARY',
-    );
-    final shown = all.where((e) {
-      if (_group != null && !inGroup(e, _group!)) return false;
-      if (q.isEmpty) return true;
-      return (e.name ?? '').toLowerCase().contains(q) ||
-          (e.aliases ?? const []).any((a) => a.toLowerCase().contains(q));
-    }).toList();
-    int byName(ExerciseItem a, ExerciseItem b) =>
-        (a.name ?? '').toLowerCase().compareTo((b.name ?? '').toLowerCase());
-    String? lastDone(ExerciseItem e) => summaries[e.id]?.lastDone;
+    final shown = _shown(all);
+    final sections = _sections(l10n, shown, groups, summaries);
     final toReview = all.where((e) => e.reviewed == false).length;
-    // Each section: its label and its exercises, in the order chosen.
-    final sections = <(String, List<ExerciseItem>)>[];
-    switch (_order) {
-      case _Order.recent:
-        final done = shown.where((e) => lastDone(e) != null).toList()
-          ..sort((a, b) => lastDone(b)!.compareTo(lastDone(a)!));
-        final notYet = shown.where((e) => lastDone(e) == null).toList()
-          ..sort(byName);
-        if (done.isNotEmpty) sections.add((l10n.trainDoneLately, done));
-        if (notYet.isNotEmpty) sections.add((l10n.trainNotDoneYet, notYet));
-      case _Order.byMuscle:
-        final byGroup = <String, List<ExerciseItem>>{};
-        for (final e in shown) {
-          final primary = (e.muscles ?? const [])
-              .where((m) => m.role?.value == 'PRIMARY')
-              .firstOrNull;
-          byGroup.putIfAbsent(primary?.groupKey ?? '', () => []).add(e);
-        }
-        for (final key in [for (final g in groups) g.key ?? '', '']) {
-          if (byGroup[key] case final items?) {
-            sections.add((
-              key.isEmpty
-                  ? l10n.trainNoMuscles
-                  : groups.firstWhere((g) => g.key == key).name ?? key,
-              items,
-            ));
-          }
-        }
-      case _Order.az:
-        if (shown.isNotEmpty) sections.add(('', shown..sort(byName)));
-    }
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 24).clearSystemBar(context),
       children: [
-        TextField(
-          decoration: InputDecoration(
-            prefixIcon: const Icon(LucideIcons.search),
-            hintText: l10n.trainSearchExercises,
-          ),
-          onChanged: (text) => setState(() => _query = text),
-        ),
-        const SizedBox(height: 10),
-        Segmented<_Order>(
-          semanticLabel: l10n.trainSortLabel,
-          segments: [
-            (_Order.recent, l10n.trainSortRecent),
-            (_Order.byMuscle, l10n.trainSortByMuscle),
-            (_Order.az, l10n.trainSortAz),
-          ],
-          selected: _order,
-          onSelected: (order) => setState(() => _order = order),
-        ),
-        const SizedBox(height: 10),
-        SizedBox(
-          height: TokenLayout.minTouchTarget,
-          child: ListView(
-            scrollDirection: Axis.horizontal,
-            children: [
-              _FilterChip(
-                label: l10n.trainAllCount(all.length),
-                selected: _group == null,
-                onTap: () => setState(() => _group = null),
-              ),
-              for (final g in groups)
-                _FilterChip(
-                  label: g.name ?? '',
-                  selected: _group == g.key,
-                  onTap: () => setState(() => _group = g.key),
-                ),
-            ],
-          ),
-        ),
+        ..._controls(l10n, all.length, groups),
         if (toReview > 0) ...[
           const SizedBox(height: 10),
-          Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: TokenColors.selectedFill,
-              borderRadius: BorderRadius.circular(TokenRadius.tile),
-              border: Border.all(color: TokenColors.selectedLine),
-            ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    l10n.trainToReview(toReview),
-                    style: TokenText.bodyS.copyWith(fontSize: 13),
-                  ),
-                ),
-                TextButton(
-                  onPressed: () => setState(() => _query = ''),
-                  child: Text(l10n.trainReview),
-                ),
-              ],
-            ),
-          ),
+          _reviewBanner(l10n, toReview),
         ],
         for (final group
             in ref.watch(exerciseDuplicatesProvider).value ??
@@ -233,6 +133,144 @@ class _ExerciseLibraryScreenState extends ConsumerState<ExerciseLibraryScreen> {
       ],
     );
   }
+
+  /// The exercises in the chosen muscle group that match the search.
+  List<ExerciseItem> _shown(List<ExerciseItem> all) {
+    final q = _query.trim().toLowerCase();
+    bool inGroup(ExerciseItem e, String group) => (e.muscles ?? const []).any(
+      (m) => m.groupKey == group && m.role?.value == 'PRIMARY',
+    );
+    return all.where((e) {
+      if (_group != null && !inGroup(e, _group!)) return false;
+      if (q.isEmpty) return true;
+      return (e.name ?? '').toLowerCase().contains(q) ||
+          (e.aliases ?? const []).any((a) => a.toLowerCase().contains(q));
+    }).toList();
+  }
+
+  static int _byName(ExerciseItem a, ExerciseItem b) =>
+      (a.name ?? '').toLowerCase().compareTo((b.name ?? '').toLowerCase());
+
+  /// Each section: its label and its exercises, in the order chosen.
+  List<(String, List<ExerciseItem>)> _sections(
+    AppLocalizations l10n,
+    List<ExerciseItem> shown,
+    List<MuscleGroupItem> groups,
+    Map<String, ExerciseSummary> summaries,
+  ) => switch (_order) {
+    _Order.recent => _byRecent(l10n, shown, summaries),
+    _Order.byMuscle => _byMuscle(l10n, shown, groups),
+    _Order.az => [if (shown.isNotEmpty) ('', shown..sort(_byName))],
+  };
+
+  static List<(String, List<ExerciseItem>)> _byRecent(
+    AppLocalizations l10n,
+    List<ExerciseItem> shown,
+    Map<String, ExerciseSummary> summaries,
+  ) {
+    String? lastDone(ExerciseItem e) => summaries[e.id]?.lastDone;
+    final done = shown.where((e) => lastDone(e) != null).toList()
+      ..sort((a, b) => lastDone(b)!.compareTo(lastDone(a)!));
+    final notYet = shown.where((e) => lastDone(e) == null).toList()
+      ..sort(_byName);
+    return [
+      if (done.isNotEmpty) (l10n.trainDoneLately, done),
+      if (notYet.isNotEmpty) (l10n.trainNotDoneYet, notYet),
+    ];
+  }
+
+  static List<(String, List<ExerciseItem>)> _byMuscle(
+    AppLocalizations l10n,
+    List<ExerciseItem> shown,
+    List<MuscleGroupItem> groups,
+  ) {
+    final byGroup = <String, List<ExerciseItem>>{};
+    for (final e in shown) {
+      final primary = (e.muscles ?? const [])
+          .where((m) => m.role?.value == 'PRIMARY')
+          .firstOrNull;
+      byGroup.putIfAbsent(primary?.groupKey ?? '', () => []).add(e);
+    }
+    return [
+      for (final key in [for (final g in groups) g.key ?? '', ''])
+        if (byGroup[key] case final items?)
+          (
+            key.isEmpty
+                ? l10n.trainNoMuscles
+                : groups.firstWhere((g) => g.key == key).name ?? key,
+            items,
+          ),
+    ];
+  }
+
+  /// The search, the order and the muscle group filter.
+  List<Widget> _controls(
+    AppLocalizations l10n,
+    int count,
+    List<MuscleGroupItem> groups,
+  ) => [
+    TextField(
+      decoration: InputDecoration(
+        prefixIcon: const Icon(LucideIcons.search),
+        hintText: l10n.trainSearchExercises,
+      ),
+      onChanged: (text) => setState(() => _query = text),
+    ),
+    const SizedBox(height: 10),
+    Segmented<_Order>(
+      semanticLabel: l10n.trainSortLabel,
+      segments: [
+        (_Order.recent, l10n.trainSortRecent),
+        (_Order.byMuscle, l10n.trainSortByMuscle),
+        (_Order.az, l10n.trainSortAz),
+      ],
+      selected: _order,
+      onSelected: (order) => setState(() => _order = order),
+    ),
+    const SizedBox(height: 10),
+    SizedBox(
+      height: TokenLayout.minTouchTarget,
+      child: ListView(
+        scrollDirection: Axis.horizontal,
+        children: [
+          _FilterChip(
+            label: l10n.trainAllCount(count),
+            selected: _group == null,
+            onTap: () => setState(() => _group = null),
+          ),
+          for (final g in groups)
+            _FilterChip(
+              label: g.name ?? '',
+              selected: _group == g.key,
+              onTap: () => setState(() => _group = g.key),
+            ),
+        ],
+      ),
+    ),
+  ];
+
+  Widget _reviewBanner(AppLocalizations l10n, int toReview) => Container(
+    padding: const EdgeInsets.all(12),
+    decoration: BoxDecoration(
+      color: TokenColors.selectedFill,
+      borderRadius: BorderRadius.circular(TokenRadius.tile),
+      border: Border.all(color: TokenColors.selectedLine),
+    ),
+    child: Row(
+      children: [
+        Expanded(
+          child: Text(
+            l10n.trainToReview(toReview),
+            style: TokenText.bodyS.copyWith(fontSize: 13),
+          ),
+        ),
+        TextButton(
+          onPressed: () => setState(() => _query = ''),
+          child: Text(l10n.trainReview),
+        ),
+      ],
+    ),
+  );
 }
 
 class _FilterChip extends StatelessWidget {
@@ -267,37 +305,43 @@ class _ExerciseTile extends ConsumerWidget {
   /// Its history at a glance: last done, its best set that day, sessions.
   final ExerciseSummary? summary;
 
+  /// Equipment, muscles and how the weight counts.
+  String _detail(AppLocalizations l10n) {
+    final e = exercise;
+    final rule = WeightRule.parse(e.weightRule?.value);
+    final muscles = (e.muscles ?? const []).map((m) => m.name ?? '').join(', ');
+    return [
+      equipmentLabel(l10n, e.equipment?.value),
+      if (muscles.isNotEmpty) muscles,
+      if (rule != WeightRule.asShown) rule.title(l10n),
+    ].join(' · ');
+  }
+
+  /// Last done, its best set that day and the sessions, or not done yet.
+  String _history(AppLocalizations l10n) {
+    final s = summary;
+    if (s?.lastDone == null) return l10n.trainNotDoneYet;
+    return [
+      _day.format(DateTime.parse(s!.lastDone!)),
+      if (s.lastBest case final best?)
+        l10n.trainBestShort(
+          TrainFormat.set(best.loadEntered ?? best.loadCounted, best.reps),
+        ),
+      l10n.trainSessionsN(s.sessions ?? 0),
+    ].join(' · ');
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final e = exercise;
-    final rule = WeightRule.parse(e.weightRule?.value);
     final tile =
         equipmentKinds
             .where((k) => k.$1 == e.equipment?.value)
             .firstOrNull
             ?.$2 ??
         'OTH';
-    final muscles = (e.muscles ?? const []).map((m) => m.name ?? '').join(', ');
-    final detail = [
-      equipmentLabel(l10n, e.equipment?.value),
-      if (muscles.isNotEmpty) muscles,
-      if (rule != WeightRule.asShown) rule.title(l10n),
-    ].join(' · ');
-    final s = summary;
-    final history = s?.lastDone == null
-        ? l10n.trainNotDoneYet
-        : [
-            _day.format(DateTime.parse(s!.lastDone!)),
-            if (s.lastBest case final best?)
-              l10n.trainBestShort(
-                TrainFormat.set(
-                  best.loadEntered ?? best.loadCounted,
-                  best.reps,
-                ),
-              ),
-            l10n.trainSessionsN(s.sessions ?? 0),
-          ].join(' · ');
+    final caption = TokenText.caption.copyWith(fontSize: 12);
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: Material(
@@ -318,22 +362,7 @@ class _ExerciseTile extends ConsumerWidget {
             padding: const EdgeInsets.all(12),
             child: Row(
               children: [
-                Container(
-                  width: 44,
-                  height: 44,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: TokenColors.surfacePill,
-                    borderRadius: BorderRadius.circular(TokenRadius.chip),
-                  ),
-                  child: Text(
-                    tile,
-                    style: TokenText.label.copyWith(
-                      fontSize: 11,
-                      color: TokenColors.accentLight,
-                    ),
-                  ),
-                ),
+                _EquipmentBadge(tile),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
@@ -346,20 +375,16 @@ class _ExerciseTile extends ConsumerWidget {
                         ),
                       ),
                       Text(
-                        history,
-                        style: TokenText.caption.copyWith(
-                          fontSize: 12,
-                          color: s?.lastDone == null
+                        _history(l10n),
+                        style: caption.copyWith(
+                          color: summary?.lastDone == null
                               ? TokenColors.textMuted
                               : TokenColors.textPrimary,
                         ),
                       ),
                       Text(
-                        detail,
-                        style: TokenText.caption.copyWith(
-                          fontSize: 12,
-                          color: TokenColors.textMuted,
-                        ),
+                        _detail(l10n),
+                        style: caption.copyWith(color: TokenColors.textMuted),
                       ),
                     ],
                   ),
@@ -381,6 +406,31 @@ class _ExerciseTile extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// The equipment's short code in a pill, at the start of an exercise row.
+class _EquipmentBadge extends StatelessWidget {
+  const _EquipmentBadge(this.code);
+
+  final String code;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: 44,
+    height: 44,
+    alignment: Alignment.center,
+    decoration: BoxDecoration(
+      color: TokenColors.surfacePill,
+      borderRadius: BorderRadius.circular(TokenRadius.chip),
+    ),
+    child: Text(
+      code,
+      style: TokenText.label.copyWith(
+        fontSize: 11,
+        color: TokenColors.accentLight,
+      ),
+    ),
+  );
 }
 
 String equipmentLabel(AppLocalizations l10n, String? equipment) =>

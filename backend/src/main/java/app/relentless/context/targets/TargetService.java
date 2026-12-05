@@ -24,8 +24,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -49,8 +48,6 @@ import tools.jackson.databind.JsonNode;
 @Service
 public class TargetService {
 
-    private static final Logger log = LoggerFactory.getLogger(TargetService.class);
-
     private static final String TEXT_FIELD = "derived_target.text";
     private static final int MAX_PER_SECTION = 30;
 
@@ -64,6 +61,7 @@ public class TargetService {
     private final AuditService audit;
     private final TransactionTemplate transactions;
     private final Clock clock;
+    private final ApplicationEventPublisher events;
 
     TargetService(
             DerivedTargetRepository targets,
@@ -75,7 +73,8 @@ public class TargetService {
             FieldCipher cipher,
             AuditService audit,
             TransactionTemplate transactions,
-            Clock clock) {
+            Clock clock,
+            ApplicationEventPublisher events) {
         this.targets = targets;
         this.versions = versions;
         this.context = context;
@@ -86,6 +85,7 @@ public class TargetService {
         this.audit = audit;
         this.transactions = transactions;
         this.clock = clock;
+        this.events = events;
     }
 
     /** A proposal in words, as the app shows targets. */
@@ -350,6 +350,49 @@ public class TargetService {
         return true;
     }
 
+    /**
+     * A person's edit or answer, from the app: {@link #update}, and when an active goal's figure or
+     * date changed, {@link GoalEdited} so what hangs off the goal, such as its milestones, follows
+     * it within the same transaction. Answers the goal as it then stands.
+     */
+    @Transactional
+    public TargetsApi.Target edit(UUID userId, UUID targetId, TargetsApi.UpdateTargetRequest request) {
+        rowLevelSecurity.bindUser(userId);
+        DerivedTarget asked = load(userId, targetId);
+        // Confirming a change to a goal changes that goal (D78), so compare with it.
+        UUID goalId = asked.getStatus() == TargetStatus.PROPOSED && asked.getReplacesId() != null
+                ? asked.getReplacesId()
+                : targetId;
+        String before = targets.findById(goalId)
+                .filter(t -> t.getUserId().equals(userId) && t.getStatus() == TargetStatus.CONFIRMED)
+                .map(TargetService::measure)
+                .orElse(null);
+        TargetsApi.Target after = update(userId, targetId, request);
+        if (before != null
+                && after.status() == TargetStatus.CONFIRMED
+                && after.id().equals(goalId)
+                && !before.equals(measure(load(userId, goalId)))) {
+            events.publishEvent(new GoalEdited(userId, goalId));
+            return get(userId, goalId);
+        }
+        return after;
+    }
+
+    /** An active goal's figure, range or date was changed by the person. */
+    public record GoalEdited(UUID userId, UUID goalId) {}
+
+    /** What a goal aims at: its figure, range, cadence and date. */
+    private static String measure(DerivedTarget t) {
+        return String.join(
+                "|",
+                t.getMetric(),
+                String.valueOf(t.getComparator()),
+                String.valueOf(normal(t.getValue())),
+                String.valueOf(normal(t.getValueHigh())),
+                String.valueOf(t.getCadence()),
+                String.valueOf(t.getValidTo()));
+    }
+
     /** Edits a target, decides on it, or both, as a new version. */
     @Transactional
     public TargetsApi.Target update(UUID userId, UUID targetId, TargetsApi.UpdateTargetRequest request) {
@@ -366,8 +409,16 @@ public class TargetService {
                 ? null
                 : request.valueHigh() != null ? request.valueHigh() : target.getValueHigh();
         ContextApi.Validity validity = request.validity();
+        String newName = request.name() == null ? name : request.name().strip();
+        if (newName.equals(name)) {
+            // A name that states the old figure states the new one.
+            newName = TargetWords.following(newName, target.getValue(), value);
+            if (high != null) {
+                newName = TargetWords.following(newName, target.getValueHigh(), high);
+            }
+        }
         TargetProposal wanted = new TargetProposal(
-                request.name() == null ? name : request.name().strip(),
+                newName,
                 request.metric() == null ? target.getMetric() : request.metric(),
                 comparator,
                 value,
@@ -534,10 +585,12 @@ public class TargetService {
     /**
      * After a section's text is saved, asks for the targets it implies now (FR-CTX-06, D78): new ones
      * and changes to confirmed ones wait on To check for a tap. Only for a section in use that has
-     * targets already. Called after the save has committed; a failure here leaves the
-     * save as it was.
+     * had targets; any other asks nothing, and waits for Suggest. The app calls it once the save is
+     * done, so saving never waits on Claude, and it knows when the answer is in.
+     *
+     * @return whether the section was looked at, and how many of its suggestions now wait
      */
-    public void proposeAfterSave(UUID userId, UUID sectionId) {
+    public TargetsApi.GoalChangesResponse proposeAfterSave(UUID userId, UUID sectionId) {
         Boolean worth = transactions.execute(status -> {
             rowLevelSecurity.bindUser(userId);
             SectionRef section = context.refBound(userId, sectionId);
@@ -549,15 +602,13 @@ public class TargetService {
                     .isEmpty();
         });
         if (!Boolean.TRUE.equals(worth)) {
-            return;
+            return new TargetsApi.GoalChangesResponse(false, 0);
         }
-        try {
-            propose(userId, sectionId);
-        } catch (RuntimeException e) {
-            log.warn(
-                    "Targets weren't suggested after a section was saved: {}",
-                    e.getClass().getSimpleName());
-        }
+        TargetsApi.TargetsResponse found = propose(userId, sectionId);
+        int waiting = (int) found.targets().stream()
+                .filter(t -> t.status() == TargetStatus.PROPOSED)
+                .count();
+        return new TargetsApi.GoalChangesResponse(true, waiting);
     }
 
     /**

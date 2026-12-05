@@ -183,71 +183,12 @@ class TrainScreen extends ConsumerWidget {
     final blocks = usesBlocks(category);
     final under = next.value?.activeWorkoutId;
 
-    if (!blocks) {
-      return TabPage(
-        title: item?.name ?? l10n.tabTrain,
-        children: [
-          // A category can show a screen above its sessions (FR-MON-13).
-          if (category?.panel == moneyPanel) const MoneyPanel(),
-          if (under != null)
-            _UnderWay(workoutId: under)
-          else
-            _StartSession(
-              item: item!,
-              onStart: (typeId, name) =>
-                  _startFree(context, ref, name: name, typeId: typeId),
-            ),
-          GlassCard(
-            padding: EdgeInsets.zero,
-            child: Column(
-              children: [
-                _Link(
-                  LucideIcons.calendarDays,
-                  l10n.trainSessions,
-                  () => context.push(AppRoutes.trainSessions),
-                ),
-                _Link(
-                  LucideIcons.shapes,
-                  l10n.kindsTitle,
-                  () => context.push(AppRoutes.trainKinds),
-                ),
-              ],
-            ),
-          ),
-        ],
-      );
-    }
+    if (!blocks) return _simple(context, ref, l10n, item, category, under);
 
     return TabPage(
       title: item?.name ?? l10n.tabTrain,
       children: [
-        switch (next) {
-          AsyncData(:final value) when value.activeWorkoutId != null =>
-            _UnderWay(workoutId: value.activeWorkoutId!),
-          AsyncData(:final value) when value.sessionTemplateId != null =>
-            _NextSession(
-              next: value,
-              onStart: (templateId) =>
-                  _start(context, ref, templateId, value.weekNo),
-            ),
-          AsyncData(:final value) when value.blockComplete == true =>
-            _BlockComplete(
-              next: value,
-              onCopy: () => _copy(context, ref, value.blockId!),
-            ),
-          AsyncData() => const _NoBlock(),
-          AsyncError(:final error) => Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              ErrorMessage(ApiProblem.from(error).message(l10n)),
-              TextButton(
-                onPressed: () => ref.invalidate(nextSessionProvider),
-                child: Text(l10n.tryAgain),
-              ),
-            ],
-          ),
-          _ => const Center(child: CircularProgressIndicator()),
-        },
+        _next(context, ref, l10n, next),
         if (next case AsyncData(:final value)
             when value.activeWorkoutId == null)
           _QuickWorkout(
@@ -255,54 +196,134 @@ class TrainScreen extends ConsumerWidget {
             onStart: (name, typeId) =>
                 _startFree(context, ref, name: name, typeId: typeId),
           ),
-        GlassCard(
-          padding: EdgeInsets.zero,
-          child: Column(
-            children: [
-              _Link(
-                LucideIcons.calendarDays,
-                l10n.trainSessions,
-                () => context.push(AppRoutes.trainSessions),
-              ),
-              if (next.value?.blockId case final blockId?)
-                _Link(
-                  LucideIcons.layoutGrid,
-                  l10n.trainEditThisBlock,
-                  () async {
-                    await context.push(AppRoutes.trainBlock(blockId));
-                    ref.invalidate(nextSessionProvider);
-                  },
-                ),
-              _Link(LucideIcons.squarePlus, l10n.trainNewBlock, () async {
-                await context.push(AppRoutes.trainBlockNew);
-                ref.invalidate(nextSessionProvider);
-              }),
-              _Link(
-                LucideIcons.table,
-                l10n.trainBlockGrid,
-                () => context.push(AppRoutes.trainGrid),
-              ),
-              _Link(
-                LucideIcons.chartLine,
-                l10n.trainReports,
-                () => context.push(AppRoutes.trainReports),
-              ),
-              _Link(
-                LucideIcons.dumbbell,
-                l10n.trainExercises,
-                () => context.push(AppRoutes.trainLibrary),
-              ),
-              _Link(
-                LucideIcons.shapes,
-                l10n.kindsTitle,
-                () => context.push(AppRoutes.trainKinds),
-              ),
-            ],
-          ),
-        ),
+        _blockLinks(context, ref, l10n, next.value?.blockId),
       ],
     );
   }
+
+  /// A category without blocks: start a session, or see the one under way,
+  /// and its sessions and types.
+  Widget _simple(
+    BuildContext context,
+    WidgetRef ref,
+    AppLocalizations l10n,
+    SessionMenuItem? item,
+    SessionCategoryView? category,
+    String? under,
+  ) => TabPage(
+    title: item?.name ?? l10n.tabTrain,
+    children: [
+      // A category can show a screen above its sessions (FR-MON-13).
+      if (category?.panel == moneyPanel) const MoneyPanel(),
+      if (under != null)
+        _UnderWay(workoutId: under)
+      else
+        _StartSession(
+          item: item!,
+          onStart: (typeId, name) =>
+              _startFree(context, ref, name: name, typeId: typeId),
+        ),
+      GlassCard(
+        padding: EdgeInsets.zero,
+        child: Column(
+          children: [
+            _Link(
+              LucideIcons.calendarDays,
+              l10n.trainSessions,
+              () => context.push(AppRoutes.trainSessions),
+            ),
+            _Link(
+              LucideIcons.shapes,
+              l10n.kindsTitle,
+              () => context.push(AppRoutes.trainKinds),
+            ),
+          ],
+        ),
+      ),
+    ],
+  );
+
+  /// The session under way, the next one in the block, or what to do with
+  /// no block.
+  Widget _next(
+    BuildContext context,
+    WidgetRef ref,
+    AppLocalizations l10n,
+    AsyncValue<NextSession> next,
+  ) => switch (next) {
+    AsyncData(:final value) when value.activeWorkoutId != null => _UnderWay(
+      workoutId: value.activeWorkoutId!,
+    ),
+    AsyncData(:final value) when value.sessionTemplateId != null =>
+      _NextSession(
+        next: value,
+        onStart: (templateId) => _start(context, ref, templateId, value.weekNo),
+      ),
+    AsyncData(:final value) when value.blockComplete == true => _BlockComplete(
+      next: value,
+      onCopy: () => _copy(context, ref, value.blockId!),
+    ),
+    AsyncData() => const _NoBlock(),
+    AsyncError(:final error) => Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        ErrorMessage(ApiProblem.from(error).message(l10n)),
+        TextButton(
+          onPressed: () => ref.invalidate(nextSessionProvider),
+          child: Text(l10n.tryAgain),
+        ),
+      ],
+    ),
+    _ => const Center(child: CircularProgressIndicator()),
+  };
+
+  /// Sessions, the block and its grid, reports, exercises and types.
+  Widget _blockLinks(
+    BuildContext context,
+    WidgetRef ref,
+    AppLocalizations l10n,
+    String? blockId,
+  ) => GlassCard(
+    padding: EdgeInsets.zero,
+    child: Column(
+      children: [
+        _Link(
+          LucideIcons.calendarDays,
+          l10n.trainSessions,
+          () => context.push(AppRoutes.trainSessions),
+        ),
+        if (blockId != null)
+          _Link(LucideIcons.layoutGrid, l10n.trainEditThisBlock, () async {
+            await context.push(AppRoutes.trainBlock(blockId));
+            ref.invalidate(nextSessionProvider);
+          }),
+        _Link(LucideIcons.squarePlus, l10n.trainNewBlock, () async {
+          await context.push(AppRoutes.trainBlockNew);
+          ref.invalidate(nextSessionProvider);
+        }),
+        _Link(
+          LucideIcons.table,
+          l10n.trainBlockGrid,
+          () => context.push(AppRoutes.trainGrid),
+        ),
+        _Link(
+          LucideIcons.chartLine,
+          l10n.trainReports,
+          () => context.push(AppRoutes.trainReports),
+        ),
+        _Link(
+          LucideIcons.dumbbell,
+          l10n.trainExercises,
+          () => context.push(AppRoutes.trainLibrary),
+        ),
+        _Link(
+          LucideIcons.shapes,
+          l10n.kindsTitle,
+          () => context.push(AppRoutes.trainKinds),
+        ),
+      ],
+    ),
+  );
 }
 
 /// Start a session (FR-TRN-46): one of the category's main type, or another

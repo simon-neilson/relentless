@@ -46,9 +46,6 @@ class TargetsIntegrationTest extends IntegrationTest {
     @Autowired
     private TargetSource promptTargets;
 
-    @Autowired
-    private TargetService targetService;
-
     @Test
     void theCoachProposesTargetsFromASectionAndTheUserDecidesOnEach() {
         TestUser user = consentedUser(api);
@@ -162,7 +159,9 @@ class TargetsIntegrationTest extends IntegrationTest {
                    "unit": "kg", "cadence": "by_date", "validTo": "2027-02-28", "replaces": "T1",
                    "rationale": "Weight at most 95 kg by 2027-02-28."}
                 ]}""");
-        targetService.proposeAfterSave(user.id(), goals);
+        JsonNode checked = afterSave(user, goals);
+        assertThat(checked.get("checked").booleanValue()).isTrue();
+        assertThat(checked.get("waiting").intValue()).isEqualTo(1);
 
         // The confirmed goal went to Claude with its tag.
         assertThat(claude.lastRequest(user.id()).input()).contains("[T1] Target weight");
@@ -190,7 +189,7 @@ class TargetsIntegrationTest extends IntegrationTest {
         write(api, user, "nutrition", NUTRITION);
         UUID nutrition = sectionId(api, user, "nutrition");
 
-        targetService.proposeAfterSave(user.id(), nutrition);
+        assertThat(afterSave(user, nutrition).get("checked").booleanValue()).isFalse();
 
         assertThat(claude.requests(user.id())).isEmpty();
     }
@@ -405,6 +404,12 @@ class TargetsIntegrationTest extends IntegrationTest {
         MvcTestResult result = api.post(sectionTargets(sectionId) + "/propose", user.accessToken(), null);
         assertThat(result).hasStatusOk();
         return api.body(result).get("targets");
+    }
+
+    private JsonNode afterSave(TestUser user, UUID sectionId) {
+        MvcTestResult result = api.post(sectionTargets(sectionId) + "/after-save", user.accessToken(), null);
+        assertThat(result).hasStatusOk();
+        return api.body(result);
     }
 
     private JsonNode create(TestUser user, UUID sectionId, Map<String, Object> target) {

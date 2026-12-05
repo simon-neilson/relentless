@@ -32,22 +32,18 @@ class BriefingDigest {
     if (markdown == null || markdown.trim().isEmpty) {
       return const BriefingDigest(headline: null, topics: []);
     }
-    final source = CoachMarkdown.withoutReferences(markdown)
-        .split('\n')
-        .where((line) => !_chartLine.hasMatch(line))
-        .join('\n');
     List<md.Node>? callout;
     List<md.Node>? prose;
     final topics = <String>[];
-    for (final node in CoachMarkdown.blocks(source)) {
-      if (node is! md.Element) continue;
-      final children = node.children ?? const <md.Node>[];
+    final elements = CoachMarkdown.blocks(_words(markdown))
+        .whereType<md.Element>();
+    for (final node in elements) {
+      final children = _childrenOf(node);
+      if (_headings.contains(node.tag)) {
+        _addTopic(topics, node);
+        continue;
+      }
       switch (node.tag) {
-        case 'h1' || 'h2' || 'h3' || 'h4' || 'h5' || 'h6':
-          final topic = node.textContent.replaceFirst(_leadingSymbols, '');
-          if (topic.trim().isNotEmpty && topics.length < maxTopics) {
-            topics.add(topic.trim());
-          }
         case 'blockquote':
           callout ??= _firstInline(children);
         case 'p':
@@ -57,6 +53,21 @@ class BriefingDigest {
       }
     }
     return BriefingDigest(headline: callout ?? prose, topics: topics);
+  }
+
+  /// The briefing without its references and chart lines.
+  static String _words(String markdown) =>
+      CoachMarkdown.withoutReferences(markdown)
+          .split('\n')
+          .where((line) => !_chartLine.hasMatch(line))
+          .join('\n');
+
+  /// Adds a heading's words, without its emoji, while there is room.
+  static void _addTopic(List<String> topics, md.Element heading) {
+    final topic = heading.textContent.replaceFirst(_leadingSymbols, '');
+    if (topic.trim().isNotEmpty && topics.length < maxTopics) {
+      topics.add(topic.trim());
+    }
   }
 
   /// The first run of words inside a quote or list: its first paragraph,
@@ -79,6 +90,11 @@ class BriefingDigest {
     }
     return null;
   }
+
+  static List<md.Node> _childrenOf(md.Element node) =>
+      node.children ?? const <md.Node>[];
+
+  static const _headings = {'h1', 'h2', 'h3', 'h4', 'h5', 'h6'};
 
   static const _blockTags = {
     'p', 'ul', 'ol', 'li', 'pre', 'blockquote', 'table', 'hr', //

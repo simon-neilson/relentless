@@ -135,7 +135,12 @@ public class StatsTargets implements DerivedTargets {
     @Override
     public List<Target> activeOn(UUID userId, LocalDate date) {
         List<Target> drawn = new ArrayList<>();
-        for (TargetsApi.Target t : targets.confirmed(userId, date)) {
+        // The most recently changed first: where two goals aim at the same figure, such as protein
+        // from two sections, what the person said last is the one a single bar or budget uses.
+        List<TargetsApi.Target> confirmed = new ArrayList<>(targets.confirmed(userId, date));
+        confirmed.sort(java.util.Comparator.comparing(
+                TargetsApi.Target::updatedAt, java.util.Comparator.nullsLast(java.util.Comparator.reverseOrder())));
+        for (TargetsApi.Target t : confirmed) {
             if (t.cadence() == TargetCadence.WEEKLY || t.cadence() == TargetCadence.MONTHLY) {
                 continue;
             }

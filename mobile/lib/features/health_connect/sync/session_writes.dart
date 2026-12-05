@@ -11,6 +11,7 @@ import '../../../api/generated/relentless_api.dart';
 import '../../../core/clock.dart';
 import '../../../core/device_store.dart';
 import '../../train/session_kinds_providers.dart';
+import 'hc_records.dart';
 import 'health_sync_source.dart';
 import 'sync_types.dart';
 
@@ -215,45 +216,15 @@ class SessionWrites {
     var wrote = 0;
     var skipped = 0;
     for (final s in list) {
-      final id = s.id;
-      final start = s.startedAt;
-      final end = s.endedAt;
-      if (id == null ||
-          start == null ||
-          end == null ||
-          !end.isAfter(start) ||
-          s.status != WorkoutItemStatus.finished) {
-        continue;
-      }
-      final type = _typeOf(kinds, s.sessionTypeId);
-      if (type == null) {
-        skipped++;
-        continue;
-      }
-      final covered = others.any(
-        (e) => e.start.isBefore(end) && e.end.isAfter(start),
-      );
-      if (covered) {
-        skipped++;
-        continue;
-      }
-      kept.add(id);
-      final title = s.name;
-      final fingerprint =
-          '${type.name}|${title ?? ''}|${start.toUtc().toIso8601String()}|'
-          '${end.toUtc().toIso8601String()}';
-      if (written[id] == fingerprint) continue;
-      final ok = await sink.write(
-        clientRecordId: sessionRecordId(id),
-        version: now.millisecondsSinceEpoch.toDouble(),
-        type: type,
-        start: start,
-        end: end,
-        title: title,
-      );
-      if (ok) {
-        written[id] = fingerprint;
-        wrote++;
+      if (_window(s) case (final id, final start, final end)) {
+        final type = _typeOf(kinds, s.sessionTypeId);
+        // A session whose type isn't exercise, or that another app recorded.
+        if (type == null || _covered(others, start, end)) {
+          skipped++;
+          continue;
+        }
+        kept.add(id);
+        if (await _write(s, id, type, start, end, written, now)) wrote++;
       }
     }
 
@@ -268,6 +239,52 @@ class SessionWrites {
     }
     await _save(written);
     return (written: wrote, deleted: deleted, skipped: skipped);
+  }
+
+  /// A finished session's id, start and end; null for any other.
+  static (String, DateTime, DateTime)? _window(WorkoutItem s) {
+    final id = s.id;
+    final start = s.startedAt;
+    final end = s.endedAt;
+    if (id == null ||
+        start == null ||
+        end == null ||
+        !end.isAfter(start) ||
+        s.status != WorkoutItemStatus.finished) {
+      return null;
+    }
+    return (id, start, end);
+  }
+
+  static bool _covered(List<HcExercise> others, DateTime start, DateTime end) =>
+      others.any((e) => e.start.isBefore(end) && e.end.isAfter(start));
+
+  /// Writes a session unless it's unchanged since it was written; true when
+  /// it was written now.
+  Future<bool> _write(
+    WorkoutItem s,
+    String id,
+    HealthWorkoutActivityType type,
+    DateTime start,
+    DateTime end,
+    Map<String, String> written,
+    DateTime now,
+  ) async {
+    final title = s.name;
+    final fingerprint =
+        '${type.name}|${title ?? ''}|${start.toUtc().toIso8601String()}|'
+        '${end.toUtc().toIso8601String()}';
+    if (written[id] == fingerprint) return false;
+    final ok = await sink.write(
+      clientRecordId: sessionRecordId(id),
+      version: now.millisecondsSinceEpoch.toDouble(),
+      type: type,
+      start: start,
+      end: end,
+      title: title,
+    );
+    if (ok) written[id] = fingerprint;
+    return ok;
   }
 
   /// The workout type for a session of [typeId], or null when its type

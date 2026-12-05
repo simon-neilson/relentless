@@ -6,7 +6,9 @@ import '../theme/tokens.g.dart';
 import 'gradient_text.dart';
 
 /// The energy-balance ring (DESIGN.md §6): a 150 px ring with a 12 px gradient
-/// arc over the track, and the balance in Display XL gradient text inside.
+/// arc over the track, and the balance in Display XL gradient text inside. A
+/// surplus nobody aimed for ([surplus]) is `status.error` red, arc and figure,
+/// so it reads apart from a deficit at a glance.
 ///
 /// The arc animates from its previous value, never from zero after the first
 /// draw (DESIGN.md §4). Tapping it opens Show the working.
@@ -17,6 +19,7 @@ class EnergyRing extends StatelessWidget {
     required this.value,
     required this.caption,
     required this.semanticLabel,
+    this.surplus = false,
     this.onTap,
   });
 
@@ -30,7 +33,18 @@ class EnergyRing extends StatelessWidget {
   final String caption;
 
   final String semanticLabel;
+
+  /// The day is in a surplus the person isn't aiming for: red, not blue.
+  final bool surplus;
+
   final VoidCallback? onTap;
+
+  /// The surplus arc: `status.error`, lightening along the diagonal as the
+  /// brand gradient does.
+  static final List<Color> surplusColors = [
+    TokenColors.statusError,
+    Color.lerp(TokenColors.statusError, TokenColors.textPrimary, 0.45)!,
+  ];
 
   static const double size = 150;
   static const double stroke = 12;
@@ -52,13 +66,20 @@ class EnergyRing extends StatelessWidget {
             duration: reduceMotion ? Duration.zero : TokenMotion.slow,
             curve: TokenMotion.ease,
             builder: (context, animated, _) => CustomPaint(
-              painter: _RingPainter(animated),
+              painter: _RingPainter(animated, surplus: surplus),
               child: Center(
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     FittedBox(
-                      child: GradientText(value, style: TokenText.displayXL),
+                      child: surplus
+                          ? Text(
+                              value,
+                              style: TokenText.displayXL.copyWith(
+                                color: TokenColors.statusError,
+                              ),
+                            )
+                          : GradientText(value, style: TokenText.displayXL),
                     ),
                     Text(
                       caption,
@@ -78,9 +99,10 @@ class EnergyRing extends StatelessWidget {
 }
 
 class _RingPainter extends CustomPainter {
-  _RingPainter(this.fraction);
+  _RingPainter(this.fraction, {required this.surplus});
 
   final double fraction;
+  final bool surplus;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -99,12 +121,20 @@ class _RingPainter extends CustomPainter {
     );
     if (fraction <= 0) return;
     // Diagonal, as DESIGN.md §1 asks of the ring.
-    final gradient = const LinearGradient(
-      begin: Alignment.topLeft,
-      end: Alignment.bottomRight,
-      colors: TokenGradients.brandColors,
-      stops: TokenGradients.brandStops,
-    ).createShader(rect);
+    final gradient =
+        (surplus
+                ? LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: EnergyRing.surplusColors,
+                  )
+                : const LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: TokenGradients.brandColors,
+                    stops: TokenGradients.brandStops,
+                  ))
+            .createShader(rect);
     canvas.drawArc(
       arc,
       -math.pi / 2,
@@ -119,5 +149,6 @@ class _RingPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_RingPainter old) => old.fraction != fraction;
+  bool shouldRepaint(_RingPainter old) =>
+      old.fraction != fraction || old.surplus != surplus;
 }

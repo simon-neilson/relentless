@@ -299,7 +299,6 @@ class PlanRecordScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final record = ref.watch(planRecordProvider(templateId));
-    final muted = TokenText.caption.copyWith(color: TokenColors.textMuted);
     return ScreenBackground(
       child: Scaffold(
         backgroundColor: Colors.transparent,
@@ -322,61 +321,68 @@ class PlanRecordScreen extends ConsumerWidget {
           ],
         ),
         body: switch (record) {
-          AsyncData(:final value) => ListView(
-            padding: const EdgeInsets.fromLTRB(
-              TokenLayout.screenPaddingX,
-              TokenSpace.s8,
-              TokenLayout.screenPaddingX,
-              TokenSpace.s24,
-            ).clearSystemBar(context),
-            children: [
-              Text(value.name ?? '', style: TokenText.title),
-              const SizedBox(height: TokenSpace.s4),
-              Text(l10n.planSetBy(value.plan?.setBy ?? ''), style: muted),
-              if (value.plan?.setOn != null)
-                Text(l10n.planSetOn(planDay(value.plan!.setOn)), style: muted),
-              if (value.plan?.reviewOn != null)
-                Text(
-                  l10n.planReviewOn(planDay(value.plan!.reviewOn)),
-                  style: muted,
-                ),
-              const SizedBox(height: TokenSpace.s16),
-              SectionLabel(l10n.planPlanned),
-              for (final e in value.planned ?? const <TemplateExerciseItem>[])
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  dense: true,
-                  title: Text(e.exerciseName ?? ''),
-                  subtitle: Text(plannedLine(l10n, e)),
-                ),
-              const SizedBox(height: TokenSpace.s12),
-              SectionLabel(
-                value.since == null
-                    ? l10n.planDoneAll(value.sessions?.length ?? 0)
-                    : l10n.planDoneSince(
-                        value.sessions?.length ?? 0,
-                        planDay(value.since),
-                      ),
-              ),
-              if ((value.sessions ?? const []).isEmpty)
-                Padding(
-                  padding: const EdgeInsets.only(top: TokenSpace.s8),
-                  child: Text(l10n.planNothing, style: muted),
-                ),
-              for (final s in value.sessions ?? const <WorkoutView>[])
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: Text(planDay(s.occurredOn)),
-                  subtitle: Text(doneLines(l10n, s).join('\n')),
-                ),
-            ],
-          ),
+          AsyncData(:final value) => _record(context, l10n, value),
           AsyncError(:final error) => Center(
             child: ErrorMessage(ApiProblem.from(error).message(l10n)),
           ),
           _ => const Center(child: CircularProgressIndicator()),
         },
       ),
+    );
+  }
+
+  /// What was planned, and what was done since it was set or reviewed.
+  Widget _record(
+    BuildContext context,
+    AppLocalizations l10n,
+    PlanRecord value,
+  ) {
+    final muted = TokenText.caption.copyWith(color: TokenColors.textMuted);
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(
+        TokenLayout.screenPaddingX,
+        TokenSpace.s8,
+        TokenLayout.screenPaddingX,
+        TokenSpace.s24,
+      ).clearSystemBar(context),
+      children: [
+        Text(value.name ?? '', style: TokenText.title),
+        const SizedBox(height: TokenSpace.s4),
+        Text(l10n.planSetBy(value.plan?.setBy ?? ''), style: muted),
+        if (value.plan?.setOn != null)
+          Text(l10n.planSetOn(planDay(value.plan!.setOn)), style: muted),
+        if (value.plan?.reviewOn != null)
+          Text(l10n.planReviewOn(planDay(value.plan!.reviewOn)), style: muted),
+        const SizedBox(height: TokenSpace.s16),
+        SectionLabel(l10n.planPlanned),
+        for (final e in value.planned ?? const <TemplateExerciseItem>[])
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            dense: true,
+            title: Text(e.exerciseName ?? ''),
+            subtitle: Text(plannedLine(l10n, e)),
+          ),
+        const SizedBox(height: TokenSpace.s12),
+        SectionLabel(
+          value.since == null
+              ? l10n.planDoneAll(value.sessions?.length ?? 0)
+              : l10n.planDoneSince(
+                  value.sessions?.length ?? 0,
+                  planDay(value.since),
+                ),
+        ),
+        if ((value.sessions ?? const []).isEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: TokenSpace.s8),
+            child: Text(l10n.planNothing, style: muted),
+          ),
+        for (final s in value.sessions ?? const <WorkoutView>[])
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            title: Text(planDay(s.occurredOn)),
+            subtitle: Text(doneLines(l10n, s).join('\n')),
+          ),
+      ],
     );
   }
 }

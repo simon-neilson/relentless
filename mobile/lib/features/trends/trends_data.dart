@@ -9,6 +9,7 @@ import '../log/day_data.dart';
 import '../stats/body_units.dart';
 import '../train/weight_units.dart';
 import '../stats/stats_format.dart';
+import '../today/goals_data.dart';
 
 /// The chart periods (FR-TRD-02): 7, 30, 90 and 365 days, all time, or custom.
 enum TrendPeriod { days7, days30, days90, year, all, custom }
@@ -64,7 +65,9 @@ final bodyEnergyProvider = StreamProvider.autoDispose
     .family<ChartResponse, String>((ref, window) {
       ref
         ..watch(entriesChangedProvider)
-        ..watch(deviceDataChangedProvider);
+        ..watch(deviceDataChangedProvider)
+        // Target lines come from your goals.
+        ..watch(goalsChangedProvider);
       final stats = ref.watch(apiProvider).stats;
       final body = ref.watch(bodyWeightUnitProvider);
       return cachedThenFresh(
@@ -122,7 +125,9 @@ final metricTrendProvider = StreamProvider.autoDispose
     .family<TrendResponse, ({String metric, String window})>((ref, query) {
       ref
         ..watch(entriesChangedProvider)
-        ..watch(deviceDataChangedProvider);
+        ..watch(deviceDataChangedProvider)
+        // Target lines come from your goals.
+        ..watch(goalsChangedProvider);
       final stats = ref.watch(apiProvider).stats;
       final body = ref.watch(bodyWeightUnitProvider);
       return cachedThenFresh(
