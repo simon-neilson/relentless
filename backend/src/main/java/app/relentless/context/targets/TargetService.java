@@ -28,6 +28,7 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.ErrorResponseException;
@@ -121,6 +122,15 @@ public class TargetService {
     @Transactional
     public List<TargetsApi.Target> confirmed(UUID userId, LocalDate date) {
         rowLevelSecurity.bindUser(userId);
+        return confirmedBound(userId, date);
+    }
+
+    /**
+     * As {@link #confirmed}, under the binding the caller's transaction already has: the user's own,
+     * or a share a manager reads through (FR-SHR-07), which it never widens.
+     */
+    @Transactional(propagation = Propagation.MANDATORY, readOnly = true)
+    public List<TargetsApi.Target> confirmedBound(UUID userId, LocalDate date) {
         return listBound(userId, null, TargetStatus.CONFIRMED).stream()
                 .filter(t -> t.validFrom() == null || !t.validFrom().isAfter(date))
                 .filter(t -> t.validTo() == null || !t.validTo().isBefore(date) || t.cadence() == TargetCadence.BY_DATE)

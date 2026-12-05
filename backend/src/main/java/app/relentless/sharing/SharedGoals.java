@@ -84,7 +84,7 @@ class SharedGoals {
     Set<String> tapeKeys(PersonReader.Scope scope) {
         Set<String> keys = new HashSet<>();
         for (MeasurementTypesApi.MeasurementTypeView t :
-                measurementTypes.list(scope.personId()).types()) {
+                measurementTypes.listBound(scope.personId()).types()) {
             if (!t.sensitive()
                     && t.unit() != null
                     && TAPE_UNIT.equals(t.unit().strip().toLowerCase(Locale.ROOT))) {
