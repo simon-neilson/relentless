@@ -74,6 +74,7 @@ class WatchController(
     /** Does [op] on the watch, and sends it to the phone. */
     fun act(op: Op) {
         if (op is Op.Finish) finished = _state.value.view.session
+        if (op is Op.Discard) finished = null
         if (op is Op.Start) {
             finished = null
             startFailed = false

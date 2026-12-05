@@ -43,6 +43,8 @@ object SessionEngine {
         if (op is Op.Start) return if (view.session == null) view.copy(starting = true) else view
         val session = view.session ?: return view
         if (op is Op.Finish) return view.copy(finished = true, rest = null)
+        // Discarded: nothing runs any more, and nothing of it is shown.
+        if (op is Op.Discard) return WatchView(session = null, at = null)
         val entryId = when (op) {
             is Op.Log -> op.entryId
             is Op.Save -> op.entryId

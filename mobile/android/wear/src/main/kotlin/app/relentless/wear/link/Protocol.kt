@@ -308,6 +308,18 @@ sealed interface Op {
         override val v: Int = Protocol.VERSION,
     ) : Op
 
+    /**
+     * Discards the session and every set in it (FR-WATCH-07), after the watch has asked: the
+     * phone's own Discard session.
+     */
+    @Serializable
+    @SerialName("discard")
+    data class Discard(
+        override val id: String,
+        val workoutId: String,
+        override val v: Int = Protocol.VERSION,
+    ) : Op
+
     /** Finishes the session (FR-WATCH-07). */
     @Serializable
     @SerialName("finish")
