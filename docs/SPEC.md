@@ -3061,7 +3061,7 @@ Every app keeps changes waiting on the device (the gym's changes, the Log's mess
 - **FR-SYNC-06** (Must) **Old apps keep working.** Versions are optional on requests until every app in use sends them; then the minimum build (FR-UPD-02) is raised past that release and the server requires them.
 - **FR-SYNC-07** (Later) **A full database on the phone.** The contract is the first half of it: the changes check can later carry records' contents, kept in an encrypted database on the phone (SQLCipher, key in secure storage, deleted on sign-out), filled once and then topped up. Figures stay the engine's, on the server.
 
-Built so far: FR-SYNC-01, and FR-SYNC-03 and FR-SYNC-04 on the server, where a record's version is the number of its last change. The apps' use of the check, versions on the records themselves and conditional changes follow in slices.
+Built so far: FR-SYNC-01; FR-SYNC-03 and FR-SYNC-04 on the server, where a record's version is the number of its last change; and the phone's check (open, front, reconnect, queues empty; at most every 30 seconds otherwise), which reloads the screens and the session under way when something changed, and lets the session go if it was discarded elsewhere. The watch follows the phone's session. Versions on the records themselves, conditional changes and the web's check follow in slices.
 
 ---
 

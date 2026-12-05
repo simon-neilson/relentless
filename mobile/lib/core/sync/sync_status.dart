@@ -8,6 +8,7 @@ import '../../features/log/log_chat.dart';
 import '../../features/log/log_queue.dart';
 import '../../features/train/live_session.dart';
 import '../clock.dart';
+import 'change_check.dart';
 import 'connection.dart';
 
 /// What's waiting on the phone to sync, for the sync pill and sheet
@@ -86,10 +87,15 @@ class SyncRunner extends Notifier<DateTime?> {
   Future<void> syncNow() =>
       _running ??= _sync().whenComplete(() => _running = null);
 
+  /// With nothing waiting, asks what changed elsewhere (FR-SYNC-03). Right
+  /// after the phone's own changes have gone it asks [now].
+  Future<void> _checkChanges({bool now = false}) =>
+      ref.read(changeCheckProvider.notifier).check(now: now);
+
   Future<void> _sync() async {
     _retry?.cancel();
     final before = _waiting;
-    if (before == 0) return;
+    if (before == 0) return _checkChanges();
     await ref.read(liveSessionProvider.notifier).sync();
     if (!ref.mounted) return;
     if (ref.read(logQueueProvider).items.isNotEmpty) {
@@ -100,7 +106,7 @@ class SyncRunner extends Notifier<DateTime?> {
     if (after == 0) {
       _failures = 0;
       state = ref.read(clockProvider)();
-      return;
+      return _checkChanges(now: true);
     }
     // Something is still waiting: on the connection, the server, or an
     // answer to the coach's question. Try again later.
