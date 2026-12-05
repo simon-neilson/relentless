@@ -273,6 +273,10 @@
   "profileSkip": "Skip for now",
   "errorOffline": "Couldn't reach Relentless. Check your connection and try again.",
   "errorUnexpected": "Something went wrong. Try again.",
+  "syncChangedElsewhere": "Changed on another device, so that change wasn't saved. This shows what's saved now.",
+  "@syncChangedElsewhere": {
+    "description": "Shown once when a change waiting on the phone clashed with one made on another device first: the phone's change is let go and the saved version is shown."
+  },
   "tryAgain": "Try again",
   "tourSkip": "Skip",
   "tourNext": "Next",

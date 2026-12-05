@@ -160,6 +160,7 @@ CI runs these and checks formatting and generated code (`.github/workflows/ci.ym
   E2E_BASE_URL=http://localhost:8080 flutter test contract_test
   ```
 
+- **Complexity budget.** No function may go over CCN 15 or 100 lines of code unless [complexity_budget.txt](complexity_budget.txt) lists it, and a listed one may not grow ([tool/complexity_gate.py](../tool/complexity_gate.py), measured with lizard). When one fails, split the function: a long `build` into widgets, branchy logic into named pieces. The list only shrinks; `tool/complexity_gate.py --update` takes off the lines of functions now within the limits. CI runs it, and so does `tool/check.sh` when lizard is installed (`pipx install lizard==1.26.1`).
 - **What only a phone can check** (Health Connect, camera, notifications, voice) is on the phone checklist, [docs/PHONE-CHECKLIST.md](../docs/PHONE-CHECKLIST.md).
 
 ## Generated code
