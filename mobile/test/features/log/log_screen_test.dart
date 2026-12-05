@@ -527,7 +527,7 @@ void main() {
       expect(
         find.descendant(
           of: find.byKey(const ValueKey('favouriteCount')),
-          matching: find.text('1'),
+          matching: find.text('1 today'),
         ),
         findsOneWidget,
       );
@@ -542,7 +542,7 @@ void main() {
       expect(
         find.descendant(
           of: find.byKey(const ValueKey('favouriteCount')),
-          matching: find.text('2'),
+          matching: find.text('2 today'),
         ),
         findsOneWidget,
       );
