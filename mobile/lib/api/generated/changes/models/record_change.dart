@@ -2,27 +2,27 @@
 
 class RecordChange {
   const RecordChange({
-    this.deleted,
+    required this.deleted,
     this.id,
     this.kind,
     this.parentId,
-    this.version,
+    required this.version,
     this.additionalProperties = const {},
   });
 
   factory RecordChange.fromJson(Map<String, Object?> json) => RecordChange(
-    deleted: json.containsKey("deleted") ? json["deleted"] as bool : null,
+    deleted: json["deleted"] as bool,
     id: json.containsKey("id") ? json["id"] as String : null,
     kind: json.containsKey("kind") ? json["kind"] as String : null,
     parentId: json.containsKey("parentId") ? json["parentId"] as String? : null,
-    version: json.containsKey("version") ? json["version"] as int : null,
+    version: json["version"] as int,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     },
   );
 
-  final bool? deleted;
+  final bool deleted;
 
   final String? id;
 
@@ -30,7 +30,7 @@ class RecordChange {
 
   final String? parentId;
 
-  final int? version;
+  final int version;
 
   static const _knownKeys = <String>{
     "deleted",
@@ -45,10 +45,10 @@ class RecordChange {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.deleted != null) "deleted": this.deleted,
+    "deleted": this.deleted,
     if (this.id != null) "id": this.id,
     if (this.kind != null) "kind": this.kind,
     if (this.parentId != null) "parentId": this.parentId,
-    if (this.version != null) "version": this.version,
+    "version": this.version,
   };
 }

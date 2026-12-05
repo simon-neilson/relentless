@@ -1,5 +1,6 @@
 package app.relentless.training;
 
+import app.relentless.common.db.TransactionMemo;
 import app.relentless.sessions.SessionCatalog;
 import app.relentless.sessions.SessionRegistry;
 import app.relentless.settings.SettingsService;
@@ -166,7 +167,14 @@ class WorkoutOverview {
     private Inputs inputs(UUID userId, WorkoutSession session) {
         List<WorkoutExercise> wes = workoutExercises.findBySessionIdOrderByOrdAsc(session.getId());
         Set<UUID> exerciseIds = wes.stream().map(WorkoutExercise::getExerciseId).collect(Collectors.toSet());
-        WorkoutSession previous = previousOf(userId, session);
+        Before before = session.isFinished()
+                ? before(userId, session, exerciseIds)
+                // While a session runs, logging a set changes nothing before it, and each set asks for
+                // the overview twice (its suggestion, then the answer): read the past once.
+                : TransactionMemo.getUntilChanged(
+                        List.of("overview-before", userId, session.getId(), session.getStartedAt(), exerciseIds),
+                        () -> before(userId, session, exerciseIds));
+        WorkoutSession previous = before.previous();
         Map<UUID, TemplateExercise> templates = templateExercises
                 .findAllById(wes.stream()
                         .map(WorkoutExercise::getTemplateExerciseId)
@@ -181,9 +189,9 @@ class WorkoutOverview {
                 exercises.byId(userId, exerciseIds),
                 exercises.lookup(),
                 previous,
-                history.lastOccurrences(userId, exerciseIds, session.getStartedAt(), session.getId(), previous),
+                before.last(),
                 templates,
-                learn(userId, exerciseIds, session.getStartedAt(), session.getId()),
+                before.learnt(),
                 progression(userId),
                 settings.value(userId, "training.dropRepsThreshold").intValue(),
                 // Switched off during a session: the weight never steps down on its own.
@@ -191,6 +199,20 @@ class WorkoutOverview {
                         ? settings.value(userId, "training.fatigueRepDrop").intValue()
                         : 0,
                 gymUnits.gymDefault(userId));
+    }
+
+    /** What the overview reads from the sessions before this one. */
+    private record Before(
+            WorkoutSession previous,
+            Map<UUID, TrainingHistory.Occurrence> last,
+            Map<UUID, LearnedDefaults.Learned> learnt) {}
+
+    private Before before(UUID userId, WorkoutSession session, Set<UUID> exerciseIds) {
+        WorkoutSession previous = previousOf(userId, session);
+        return new Before(
+                previous,
+                history.lastOccurrences(userId, exerciseIds, session.getStartedAt(), session.getId(), previous),
+                learn(userId, exerciseIds, session.getStartedAt(), session.getId()));
     }
 
     /** The session-wide figures the cards add up as they're built. */
@@ -371,7 +393,7 @@ class WorkoutOverview {
             if (s == null) {
                 return new WorkoutApi.SetView(
                         n, null, false, planned, null, null, null, null, null, "", null, rest, last, change, suggested,
-                        null, null, null, null, null, null, null, null, restOff);
+                        null, null, null, null, null, null, null, null, restOff, null);
             }
             return new WorkoutApi.SetView(
                     n,
@@ -397,7 +419,8 @@ class WorkoutOverview {
                     s.loadEnteredOrNull() == null ? null : s.getEnteredUnit(),
                     s.getHeartRateAvg(),
                     s.getHeartRateMax(),
-                    restOff);
+                    restOff,
+                    s.getVersion());
         }
 
         /**

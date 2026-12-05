@@ -10,6 +10,7 @@ class LogSetRequest {
     this.count,
     this.distanceMeters,
     this.durationSeconds,
+    this.expectedVersion,
     this.heartRateAvg,
     this.heartRateMax,
     this.id,
@@ -40,6 +41,9 @@ class LogSetRequest {
         : null,
     durationSeconds: json.containsKey("durationSeconds")
         ? json["durationSeconds"] as int
+        : null,
+    expectedVersion: json.containsKey("expectedVersion")
+        ? json["expectedVersion"] as int?
         : null,
     heartRateAvg: json.containsKey("heartRateAvg")
         ? json["heartRateAvg"] as int?
@@ -85,6 +89,8 @@ class LogSetRequest {
 
   final int? durationSeconds;
 
+  final int? expectedVersion;
+
   final int? heartRateAvg;
 
   final int? heartRateMax;
@@ -119,6 +125,7 @@ class LogSetRequest {
     "count",
     "distanceMeters",
     "durationSeconds",
+    "expectedVersion",
     "heartRateAvg",
     "heartRateMax",
     "id",
@@ -146,6 +153,7 @@ class LogSetRequest {
     if (this.count != null) "count": this.count,
     if (this.distanceMeters != null) "distanceMeters": this.distanceMeters,
     if (this.durationSeconds != null) "durationSeconds": this.durationSeconds,
+    if (this.expectedVersion != null) "expectedVersion": this.expectedVersion,
     if (this.heartRateAvg != null) "heartRateAvg": this.heartRateAvg,
     if (this.heartRateMax != null) "heartRateMax": this.heartRateMax,
     if (this.id != null) "id": this.id,

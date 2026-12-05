@@ -439,6 +439,7 @@ class LiveSessionController extends Notifier<LiveSessionState> {
     try {
       run = await box.send(
         ref.read(dioProvider),
+        versions: setVersions(state.view),
         sent: (waiting) => state = state.copyWith(pending: waiting),
         refused: (problem) => state = state.copyWith(error: problem),
       );

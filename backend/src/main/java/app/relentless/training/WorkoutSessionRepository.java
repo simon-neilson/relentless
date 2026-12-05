@@ -68,4 +68,15 @@ interface WorkoutSessionRepository extends JpaRepository<WorkoutSession, UUID> {
             + " and s.coachKcal is not null and s.coachTotalKcal is not null and s.coachKcalFrom is null"
             + " and s.kcalStale = false and s.id <> :exclude order by s.startedAt desc")
     List<WorkoutSession> findBurnReferences(@Param("userId") UUID userId, @Param("exclude") UUID exclude);
+
+    /**
+     * For each finished session before {@code before} that a watch measured: its name, start, end and
+     * the watch's kcal. Only what a learned burn rate needs (SPEC §5.6), not whole sessions.
+     */
+    @Query("select s.name, s.startedAt, s.endedAt, s.watchKcal from WorkoutSession s"
+            + " where s.userId = :userId and s.status = app.relentless.training.WorkoutStatus.FINISHED"
+            + " and s.startedAt < :before and s.id <> :exclude"
+            + " and s.endedAt is not null and s.watchKcal is not null")
+    List<Object[]> watchedBefore(
+            @Param("userId") UUID userId, @Param("before") Instant before, @Param("exclude") UUID exclude);
 }

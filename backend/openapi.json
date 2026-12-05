@@ -4864,6 +4864,10 @@
       },
       "ChangesetView": {
         "properties": {
+          "changeCount": {
+            "format": "int32",
+            "type": "integer"
+          },
           "changes": {
             "items": {
               "$ref": "#/components/schemas/EntityChange"
@@ -4921,6 +4925,7 @@
           }
         },
         "required": [
+          "changeCount",
           "changes"
         ],
         "type": "object"
@@ -12582,6 +12587,13 @@
             "minimum": 0,
             "type": "integer"
           },
+          "expectedVersion": {
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
           "heartRateAvg": {
             "format": "int32",
             "maximum": 250,
@@ -18792,6 +18804,10 @@
             "type": "integer"
           }
         },
+        "required": [
+          "deleted",
+          "version"
+        ],
         "type": "object"
       },
       "RecordConsentsRequest": {
@@ -20618,6 +20634,13 @@
               "null"
             ]
           },
+          "version": {
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
           "volumeChange": {
             "type": [
               "number",
@@ -22201,6 +22224,12 @@
             "type": "boolean"
           }
         },
+        "required": [
+          "changes",
+          "cursor",
+          "more",
+          "reset"
+        ],
         "type": "object"
       },
       "SyncHub": {
@@ -23896,6 +23925,13 @@
             "maximum": 86400,
             "minimum": 0,
             "type": "integer"
+          },
+          "expectedVersion": {
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
           },
           "kind": {
             "enum": [
@@ -31414,7 +31450,7 @@
     },
     "/api/v1/history": {
       "get": {
-        "description": "With from (and optionally to), the changes that touched entries dated in that range. Without, the latest 100.",
+        "description": "With from (and optionally to), the changes that touched entries dated in that range. Without, the latest 100. With changes=false, each comes with its changeCount but not its changes, which GET /changesets/{id} has: far less to read for a long list.",
         "operationId": "getHistory",
         "parameters": [
           {
@@ -31433,6 +31469,15 @@
             "schema": {
               "format": "date",
               "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "changes",
+            "required": false,
+            "schema": {
+              "default": true,
+              "type": "boolean"
             }
           }
         ],
@@ -36353,6 +36398,7 @@
     },
     "/api/v1/sets/{id}": {
       "delete": {
+        "description": "With expectedVersion, a set changed since that version is kept and the answer is 409 CHANGED_ELSEWHERE (FR-SYNC-05).",
         "operationId": "deleteSet",
         "parameters": [
           {
@@ -36362,6 +36408,18 @@
             "schema": {
               "format": "uuid",
               "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "expectedVersion",
+            "required": false,
+            "schema": {
+              "format": "int64",
+              "type": [
+                "integer",
+                "null"
+              ]
             }
           }
         ],

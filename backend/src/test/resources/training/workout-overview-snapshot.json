@@ -78,7 +78,8 @@
         "enteredUnit" : "KG",
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : 0
       }, {
         "setNo" : 2,
         "id" : "id-8",
@@ -108,7 +109,8 @@
         "enteredUnit" : "KG",
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : 0
       }, {
         "setNo" : 3,
         "id" : "id-9",
@@ -138,7 +140,8 @@
         "enteredUnit" : "KG",
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : 0
       }, {
         "setNo" : 4,
         "id" : "id-10",
@@ -168,7 +171,8 @@
         "enteredUnit" : "KG",
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : 0
       } ],
       "records" : [ "WEIGHT", "REPS" ],
       "unit" : null,
@@ -236,7 +240,8 @@
         "enteredUnit" : "KG",
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : 0
       }, {
         "setNo" : 2,
         "id" : "id-14",
@@ -266,7 +271,8 @@
         "enteredUnit" : "KG",
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : 0
       }, {
         "setNo" : 3,
         "id" : "id-15",
@@ -296,7 +302,8 @@
         "enteredUnit" : "KG",
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : 0
       }, {
         "setNo" : 4,
         "id" : "id-16",
@@ -326,7 +333,8 @@
         "enteredUnit" : "KG",
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : 0
       } ],
       "records" : [ "WEIGHT", "REPS" ],
       "unit" : null,
@@ -394,7 +402,8 @@
         "enteredUnit" : "KG",
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : 0
       }, {
         "setNo" : 2,
         "id" : "id-20",
@@ -424,7 +433,8 @@
         "enteredUnit" : "KG",
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : 0
       }, {
         "setNo" : 3,
         "id" : "id-21",
@@ -454,7 +464,8 @@
         "enteredUnit" : "KG",
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : 0
       } ],
       "records" : [ "WEIGHT", "REPS" ],
       "unit" : null,
@@ -522,7 +533,8 @@
         "enteredUnit" : "KG",
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : 0
       }, {
         "setNo" : 2,
         "id" : "id-25",
@@ -552,7 +564,8 @@
         "enteredUnit" : "KG",
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : 0
       }, {
         "setNo" : 3,
         "id" : "id-26",
@@ -582,7 +595,8 @@
         "enteredUnit" : "KG",
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : 0
       }, {
         "setNo" : 4,
         "id" : "id-27",
@@ -612,7 +626,8 @@
         "enteredUnit" : "KG",
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : 0
       } ],
       "records" : [ "WEIGHT", "REPS" ],
       "unit" : null,
@@ -680,7 +695,8 @@
         "enteredUnit" : "KG",
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : 0
       }, {
         "setNo" : 2,
         "id" : "id-31",
@@ -710,7 +726,8 @@
         "enteredUnit" : "KG",
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : 0
       }, {
         "setNo" : 3,
         "id" : "id-32",
@@ -740,7 +757,8 @@
         "enteredUnit" : "KG",
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : 0
       } ],
       "records" : [ "WEIGHT", "REPS" ],
       "unit" : null,
@@ -943,7 +961,8 @@
         "enteredUnit" : "KG",
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : 0
       }, {
         "setNo" : 2,
         "id" : "id-37",
@@ -985,7 +1004,8 @@
         "enteredUnit" : "KG",
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : 0
       }, {
         "setNo" : 3,
         "id" : "id-38",
@@ -1027,7 +1047,8 @@
         "enteredUnit" : "KG",
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : 0
       }, {
         "setNo" : 4,
         "id" : "id-39",
@@ -1069,7 +1090,8 @@
         "enteredUnit" : "KG",
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : 0
       } ],
       "records" : [ "WEIGHT", "REPS" ],
       "unit" : null,
@@ -1197,7 +1219,8 @@
         "enteredUnit" : "KG",
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : 0
       }, {
         "setNo" : 2,
         "id" : "id-42",
@@ -1239,7 +1262,8 @@
         "enteredUnit" : "KG",
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : 0
       }, {
         "setNo" : 3,
         "id" : "id-43",
@@ -1281,7 +1305,8 @@
         "enteredUnit" : "KG",
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : 0
       }, {
         "setNo" : 4,
         "id" : "id-44",
@@ -1323,7 +1348,8 @@
         "enteredUnit" : "KG",
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : 0
       } ],
       "records" : [ "WEIGHT", "REPS" ],
       "unit" : null,
@@ -1439,7 +1465,8 @@
         "enteredUnit" : "KG",
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : 0
       }, {
         "setNo" : 2,
         "id" : "id-47",
@@ -1481,7 +1508,8 @@
         "enteredUnit" : "KG",
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : 0
       }, {
         "setNo" : 3,
         "id" : "id-48",
@@ -1523,7 +1551,8 @@
         "enteredUnit" : "KG",
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : 0
       } ],
       "records" : [ "WEIGHT", "REPS" ],
       "unit" : null,
@@ -1651,7 +1680,8 @@
         "enteredUnit" : "KG",
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : 0
       }, {
         "setNo" : 2,
         "id" : "id-51",
@@ -1693,7 +1723,8 @@
         "enteredUnit" : "KG",
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : 0
       }, {
         "setNo" : 3,
         "id" : "id-52",
@@ -1735,7 +1766,8 @@
         "enteredUnit" : "KG",
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : 0
       }, {
         "setNo" : 4,
         "id" : "id-53",
@@ -1777,7 +1809,8 @@
         "enteredUnit" : "KG",
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : 0
       } ],
       "records" : [ "WEIGHT", "REPS" ],
       "unit" : null,
@@ -1893,7 +1926,8 @@
         "enteredUnit" : "KG",
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : 0
       }, {
         "setNo" : 2,
         "id" : "id-56",
@@ -1935,7 +1969,8 @@
         "enteredUnit" : "KG",
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : 0
       }, {
         "setNo" : 3,
         "id" : "id-57",
@@ -1977,7 +2012,8 @@
         "enteredUnit" : "KG",
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : 0
       } ],
       "records" : [ "WEIGHT", "REPS" ],
       "unit" : null,
@@ -2261,7 +2297,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       }, {
         "setNo" : 2,
         "id" : null,
@@ -2303,7 +2340,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       }, {
         "setNo" : 3,
         "id" : null,
@@ -2345,7 +2383,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       }, {
         "setNo" : 4,
         "id" : null,
@@ -2387,7 +2426,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       } ],
       "records" : [ "WEIGHT", "REPS" ],
       "unit" : null,
@@ -2515,7 +2555,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       }, {
         "setNo" : 2,
         "id" : null,
@@ -2557,7 +2598,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       }, {
         "setNo" : 3,
         "id" : null,
@@ -2599,7 +2641,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       }, {
         "setNo" : 4,
         "id" : null,
@@ -2641,7 +2684,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       } ],
       "records" : [ "WEIGHT", "REPS" ],
       "unit" : null,
@@ -2757,7 +2801,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       }, {
         "setNo" : 2,
         "id" : null,
@@ -2799,7 +2844,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       }, {
         "setNo" : 3,
         "id" : null,
@@ -2841,7 +2887,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       } ],
       "records" : [ "WEIGHT", "REPS" ],
       "unit" : null,
@@ -2969,7 +3016,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       }, {
         "setNo" : 2,
         "id" : null,
@@ -3011,7 +3059,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       }, {
         "setNo" : 3,
         "id" : null,
@@ -3053,7 +3102,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       }, {
         "setNo" : 4,
         "id" : null,
@@ -3095,7 +3145,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       } ],
       "records" : [ "WEIGHT", "REPS" ],
       "unit" : null,
@@ -3211,7 +3262,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       }, {
         "setNo" : 2,
         "id" : null,
@@ -3253,7 +3305,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       }, {
         "setNo" : 3,
         "id" : null,
@@ -3295,7 +3348,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       } ],
       "records" : [ "WEIGHT", "REPS" ],
       "unit" : null,
@@ -3438,7 +3492,8 @@
         "enteredUnit" : "KG",
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : 0
       }, {
         "setNo" : 2,
         "id" : null,
@@ -3480,7 +3535,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       }, {
         "setNo" : 3,
         "id" : null,
@@ -3522,7 +3578,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       }, {
         "setNo" : 4,
         "id" : null,
@@ -3564,7 +3621,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       } ],
       "records" : [ "WEIGHT", "REPS" ],
       "unit" : null,
@@ -3692,7 +3750,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       }, {
         "setNo" : 2,
         "id" : null,
@@ -3734,7 +3793,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       }, {
         "setNo" : 3,
         "id" : null,
@@ -3776,7 +3836,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       }, {
         "setNo" : 4,
         "id" : null,
@@ -3818,7 +3879,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       } ],
       "records" : [ "WEIGHT", "REPS" ],
       "unit" : null,
@@ -3934,7 +3996,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       }, {
         "setNo" : 2,
         "id" : null,
@@ -3976,7 +4039,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       }, {
         "setNo" : 3,
         "id" : null,
@@ -4018,7 +4082,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       } ],
       "records" : [ "WEIGHT", "REPS" ],
       "unit" : null,
@@ -4146,7 +4211,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       }, {
         "setNo" : 2,
         "id" : null,
@@ -4188,7 +4254,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       }, {
         "setNo" : 3,
         "id" : null,
@@ -4230,7 +4297,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       }, {
         "setNo" : 4,
         "id" : null,
@@ -4272,7 +4340,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       } ],
       "records" : [ "WEIGHT", "REPS" ],
       "unit" : null,
@@ -4388,7 +4457,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       }, {
         "setNo" : 2,
         "id" : null,
@@ -4430,7 +4500,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       }, {
         "setNo" : 3,
         "id" : null,
@@ -4472,7 +4543,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       } ],
       "records" : [ "WEIGHT", "REPS" ],
       "unit" : null,
@@ -4615,7 +4687,8 @@
         "enteredUnit" : "KG",
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : 0
       }, {
         "setNo" : 2,
         "id" : "id-66",
@@ -4657,7 +4730,8 @@
         "enteredUnit" : "KG",
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : 0
       }, {
         "setNo" : 3,
         "id" : "id-67",
@@ -4699,7 +4773,8 @@
         "enteredUnit" : "KG",
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : 0
       }, {
         "setNo" : 4,
         "id" : null,
@@ -4741,7 +4816,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       } ],
       "records" : [ "WEIGHT", "REPS" ],
       "unit" : null,
@@ -4869,7 +4945,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       }, {
         "setNo" : 2,
         "id" : null,
@@ -4911,7 +4988,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       }, {
         "setNo" : 3,
         "id" : null,
@@ -4953,7 +5031,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       }, {
         "setNo" : 4,
         "id" : null,
@@ -4995,7 +5074,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       } ],
       "records" : [ "WEIGHT", "REPS" ],
       "unit" : null,
@@ -5111,7 +5191,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       }, {
         "setNo" : 2,
         "id" : null,
@@ -5153,7 +5234,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       }, {
         "setNo" : 3,
         "id" : null,
@@ -5195,7 +5277,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       } ],
       "records" : [ "WEIGHT", "REPS" ],
       "unit" : null,
@@ -5323,7 +5406,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       }, {
         "setNo" : 2,
         "id" : null,
@@ -5365,7 +5449,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       }, {
         "setNo" : 3,
         "id" : null,
@@ -5407,7 +5492,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       }, {
         "setNo" : 4,
         "id" : null,
@@ -5449,7 +5535,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       } ],
       "records" : [ "WEIGHT", "REPS" ],
       "unit" : null,
@@ -5565,7 +5652,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       }, {
         "setNo" : 2,
         "id" : null,
@@ -5607,7 +5695,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       }, {
         "setNo" : 3,
         "id" : null,
@@ -5649,7 +5738,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       } ],
       "records" : [ "WEIGHT", "REPS" ],
       "unit" : null,
@@ -5792,7 +5882,8 @@
         "enteredUnit" : "KG",
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : 0
       }, {
         "setNo" : 2,
         "id" : "id-66",
@@ -5834,7 +5925,8 @@
         "enteredUnit" : "KG",
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : 0
       }, {
         "setNo" : 3,
         "id" : "id-67",
@@ -5876,7 +5968,8 @@
         "enteredUnit" : "KG",
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : 0
       }, {
         "setNo" : 4,
         "id" : null,
@@ -5918,7 +6011,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       }, {
         "setNo" : 5,
         "id" : null,
@@ -5960,7 +6054,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       }, {
         "setNo" : 6,
         "id" : "id-68",
@@ -5990,7 +6085,8 @@
         "enteredUnit" : "KG",
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : 0
       } ],
       "records" : [ "WEIGHT", "REPS" ],
       "unit" : null,
@@ -6118,7 +6214,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       }, {
         "setNo" : 2,
         "id" : null,
@@ -6160,7 +6257,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       }, {
         "setNo" : 3,
         "id" : null,
@@ -6202,7 +6300,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       }, {
         "setNo" : 4,
         "id" : null,
@@ -6244,7 +6343,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       } ],
       "records" : [ "WEIGHT", "REPS" ],
       "unit" : null,
@@ -6360,7 +6460,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       }, {
         "setNo" : 2,
         "id" : null,
@@ -6402,7 +6503,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       }, {
         "setNo" : 3,
         "id" : null,
@@ -6444,7 +6546,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       } ],
       "records" : [ "WEIGHT", "REPS" ],
       "unit" : null,
@@ -6572,7 +6675,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       }, {
         "setNo" : 2,
         "id" : null,
@@ -6614,7 +6718,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       }, {
         "setNo" : 3,
         "id" : null,
@@ -6656,7 +6761,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       }, {
         "setNo" : 4,
         "id" : null,
@@ -6698,7 +6804,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       } ],
       "records" : [ "WEIGHT", "REPS" ],
       "unit" : null,
@@ -6814,7 +6921,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       }, {
         "setNo" : 2,
         "id" : null,
@@ -6856,7 +6964,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       }, {
         "setNo" : 3,
         "id" : null,
@@ -6898,7 +7007,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       } ],
       "records" : [ "WEIGHT", "REPS" ],
       "unit" : null,
@@ -7041,7 +7151,8 @@
         "enteredUnit" : "KG",
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : 0
       }, {
         "setNo" : 2,
         "id" : "id-66",
@@ -7083,7 +7194,8 @@
         "enteredUnit" : "KG",
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : 0
       }, {
         "setNo" : 3,
         "id" : "id-67",
@@ -7125,7 +7237,8 @@
         "enteredUnit" : "KG",
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : 0
       }, {
         "setNo" : 4,
         "id" : null,
@@ -7167,7 +7280,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       }, {
         "setNo" : 5,
         "id" : null,
@@ -7209,7 +7323,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       }, {
         "setNo" : 6,
         "id" : "id-68",
@@ -7239,7 +7354,8 @@
         "enteredUnit" : "KG",
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : 0
       } ],
       "records" : [ "WEIGHT", "REPS" ],
       "unit" : null,
@@ -7367,7 +7483,8 @@
         "enteredUnit" : "KG",
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : 0
       }, {
         "setNo" : 2,
         "id" : "id-70",
@@ -7409,7 +7526,8 @@
         "enteredUnit" : "KG",
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : 0
       }, {
         "setNo" : 3,
         "id" : null,
@@ -7451,7 +7569,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       }, {
         "setNo" : 4,
         "id" : null,
@@ -7493,7 +7612,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       } ],
       "records" : [ "WEIGHT", "REPS" ],
       "unit" : null,
@@ -7609,7 +7729,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       }, {
         "setNo" : 2,
         "id" : null,
@@ -7651,7 +7772,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       }, {
         "setNo" : 3,
         "id" : null,
@@ -7693,7 +7815,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       } ],
       "records" : [ "WEIGHT", "REPS" ],
       "unit" : null,
@@ -7821,7 +7944,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       }, {
         "setNo" : 2,
         "id" : null,
@@ -7863,7 +7987,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       }, {
         "setNo" : 3,
         "id" : null,
@@ -7905,7 +8030,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       }, {
         "setNo" : 4,
         "id" : null,
@@ -7947,7 +8073,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       } ],
       "records" : [ "WEIGHT", "REPS" ],
       "unit" : null,
@@ -8063,7 +8190,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       }, {
         "setNo" : 2,
         "id" : null,
@@ -8105,7 +8233,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       }, {
         "setNo" : 3,
         "id" : null,
@@ -8147,7 +8276,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       } ],
       "records" : [ "WEIGHT", "REPS" ],
       "unit" : null,
@@ -8290,7 +8420,8 @@
         "enteredUnit" : "KG",
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : 0
       }, {
         "setNo" : 2,
         "id" : "id-66",
@@ -8332,7 +8463,8 @@
         "enteredUnit" : "KG",
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : 0
       }, {
         "setNo" : 3,
         "id" : "id-67",
@@ -8374,7 +8506,8 @@
         "enteredUnit" : "KG",
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : 0
       }, {
         "setNo" : 4,
         "id" : null,
@@ -8416,7 +8549,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       }, {
         "setNo" : 5,
         "id" : null,
@@ -8458,7 +8592,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       }, {
         "setNo" : 6,
         "id" : "id-68",
@@ -8488,7 +8623,8 @@
         "enteredUnit" : "KG",
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : 0
       } ],
       "records" : [ "WEIGHT", "REPS" ],
       "unit" : null,
@@ -8616,7 +8752,8 @@
         "enteredUnit" : "KG",
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : 0
       }, {
         "setNo" : 2,
         "id" : "id-70",
@@ -8658,7 +8795,8 @@
         "enteredUnit" : "KG",
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : 0
       }, {
         "setNo" : 3,
         "id" : null,
@@ -8700,7 +8838,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       }, {
         "setNo" : 4,
         "id" : null,
@@ -8742,7 +8881,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       } ],
       "records" : [ "WEIGHT", "REPS" ],
       "unit" : null,
@@ -8810,7 +8950,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       }, {
         "setNo" : 2,
         "id" : null,
@@ -8840,7 +8981,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       } ],
       "records" : [ "WEIGHT", "REPS" ],
       "unit" : null,
@@ -8968,7 +9110,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       }, {
         "setNo" : 2,
         "id" : null,
@@ -9010,7 +9153,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       }, {
         "setNo" : 3,
         "id" : null,
@@ -9052,7 +9196,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       }, {
         "setNo" : 4,
         "id" : null,
@@ -9094,7 +9239,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       } ],
       "records" : [ "WEIGHT", "REPS" ],
       "unit" : null,
@@ -9210,7 +9356,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       }, {
         "setNo" : 2,
         "id" : null,
@@ -9252,7 +9399,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       }, {
         "setNo" : 3,
         "id" : null,
@@ -9294,7 +9442,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       } ],
       "records" : [ "WEIGHT", "REPS" ],
       "unit" : null,
@@ -9437,7 +9586,8 @@
         "enteredUnit" : "KG",
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : 0
       }, {
         "setNo" : 2,
         "id" : "id-66",
@@ -9479,7 +9629,8 @@
         "enteredUnit" : "KG",
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : 0
       }, {
         "setNo" : 3,
         "id" : "id-67",
@@ -9521,7 +9672,8 @@
         "enteredUnit" : "KG",
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : 0
       }, {
         "setNo" : 4,
         "id" : null,
@@ -9563,7 +9715,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       }, {
         "setNo" : 5,
         "id" : null,
@@ -9605,7 +9758,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       }, {
         "setNo" : 6,
         "id" : "id-68",
@@ -9635,7 +9789,8 @@
         "enteredUnit" : "KG",
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : 0
       } ],
       "records" : [ "WEIGHT", "REPS" ],
       "unit" : null,
@@ -9703,7 +9858,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       }, {
         "setNo" : 2,
         "id" : null,
@@ -9733,7 +9889,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       } ],
       "records" : [ "WEIGHT", "REPS" ],
       "unit" : null,
@@ -9861,7 +10018,8 @@
         "enteredUnit" : "KG",
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : 0
       }, {
         "setNo" : 2,
         "id" : "id-70",
@@ -9903,7 +10061,8 @@
         "enteredUnit" : "KG",
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : 0
       }, {
         "setNo" : 3,
         "id" : null,
@@ -9945,7 +10104,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       }, {
         "setNo" : 4,
         "id" : null,
@@ -9987,7 +10147,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       } ],
       "records" : [ "WEIGHT", "REPS" ],
       "unit" : null,
@@ -10055,7 +10216,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       }, {
         "setNo" : 2,
         "id" : null,
@@ -10085,7 +10247,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       } ],
       "records" : [ "WEIGHT", "REPS" ],
       "unit" : null,
@@ -10213,7 +10376,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       }, {
         "setNo" : 2,
         "id" : null,
@@ -10255,7 +10419,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       }, {
         "setNo" : 3,
         "id" : null,
@@ -10297,7 +10462,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       }, {
         "setNo" : 4,
         "id" : null,
@@ -10339,7 +10505,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       } ],
       "records" : [ "WEIGHT", "REPS" ],
       "unit" : null,
@@ -10455,7 +10622,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       }, {
         "setNo" : 2,
         "id" : null,
@@ -10497,7 +10665,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       }, {
         "setNo" : 3,
         "id" : null,
@@ -10539,7 +10708,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       } ],
       "records" : [ "WEIGHT", "REPS" ],
       "unit" : null,
@@ -10682,7 +10852,8 @@
         "enteredUnit" : "KG",
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : 0
       }, {
         "setNo" : 2,
         "id" : "id-66",
@@ -10724,7 +10895,8 @@
         "enteredUnit" : "KG",
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : 0
       }, {
         "setNo" : 3,
         "id" : "id-67",
@@ -10766,7 +10938,8 @@
         "enteredUnit" : "KG",
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : 1
       }, {
         "setNo" : 4,
         "id" : null,
@@ -10808,7 +10981,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       }, {
         "setNo" : 5,
         "id" : null,
@@ -10850,7 +11024,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       }, {
         "setNo" : 6,
         "id" : "id-68",
@@ -10880,7 +11055,8 @@
         "enteredUnit" : "KG",
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : 0
       } ],
       "records" : [ "WEIGHT", "REPS" ],
       "unit" : null,
@@ -10948,7 +11124,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       }, {
         "setNo" : 2,
         "id" : null,
@@ -10978,7 +11155,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       } ],
       "records" : [ "WEIGHT", "REPS" ],
       "unit" : null,
@@ -11106,7 +11284,8 @@
         "enteredUnit" : "KG",
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : 0
       }, {
         "setNo" : 2,
         "id" : "id-70",
@@ -11148,7 +11327,8 @@
         "enteredUnit" : "KG",
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : 0
       }, {
         "setNo" : 3,
         "id" : null,
@@ -11190,7 +11370,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       }, {
         "setNo" : 4,
         "id" : null,
@@ -11232,7 +11413,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       } ],
       "records" : [ "WEIGHT", "REPS" ],
       "unit" : null,
@@ -11300,7 +11482,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       }, {
         "setNo" : 2,
         "id" : null,
@@ -11330,7 +11513,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       } ],
       "records" : [ "WEIGHT", "REPS" ],
       "unit" : null,
@@ -11458,7 +11642,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       }, {
         "setNo" : 2,
         "id" : null,
@@ -11500,7 +11685,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       }, {
         "setNo" : 3,
         "id" : null,
@@ -11542,7 +11728,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       }, {
         "setNo" : 4,
         "id" : null,
@@ -11584,7 +11771,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       } ],
       "records" : [ "WEIGHT", "REPS" ],
       "unit" : null,
@@ -11700,7 +11888,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       }, {
         "setNo" : 2,
         "id" : null,
@@ -11742,7 +11931,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       }, {
         "setNo" : 3,
         "id" : null,
@@ -11784,7 +11974,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       } ],
       "records" : [ "WEIGHT", "REPS" ],
       "unit" : null,
@@ -11927,7 +12118,8 @@
         "enteredUnit" : "KG",
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : 0
       }, {
         "setNo" : 2,
         "id" : null,
@@ -11969,7 +12161,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       }, {
         "setNo" : 3,
         "id" : "id-67",
@@ -12011,7 +12204,8 @@
         "enteredUnit" : "KG",
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : 1
       }, {
         "setNo" : 4,
         "id" : null,
@@ -12053,7 +12247,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       }, {
         "setNo" : 5,
         "id" : null,
@@ -12095,7 +12290,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       }, {
         "setNo" : 6,
         "id" : "id-68",
@@ -12125,7 +12321,8 @@
         "enteredUnit" : "KG",
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : 0
       } ],
       "records" : [ "WEIGHT", "REPS" ],
       "unit" : null,
@@ -12193,7 +12390,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       }, {
         "setNo" : 2,
         "id" : null,
@@ -12223,7 +12421,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       } ],
       "records" : [ "WEIGHT", "REPS" ],
       "unit" : null,
@@ -12351,7 +12550,8 @@
         "enteredUnit" : "KG",
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : 0
       }, {
         "setNo" : 2,
         "id" : "id-70",
@@ -12393,7 +12593,8 @@
         "enteredUnit" : "KG",
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : 0
       }, {
         "setNo" : 3,
         "id" : null,
@@ -12435,7 +12636,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       }, {
         "setNo" : 4,
         "id" : null,
@@ -12477,7 +12679,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       } ],
       "records" : [ "WEIGHT", "REPS" ],
       "unit" : null,
@@ -12545,7 +12748,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       }, {
         "setNo" : 2,
         "id" : null,
@@ -12575,7 +12779,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       } ],
       "records" : [ "WEIGHT", "REPS" ],
       "unit" : null,
@@ -12703,7 +12908,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       }, {
         "setNo" : 2,
         "id" : null,
@@ -12745,7 +12951,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       }, {
         "setNo" : 3,
         "id" : null,
@@ -12787,7 +12994,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       }, {
         "setNo" : 4,
         "id" : null,
@@ -12829,7 +13037,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       } ],
       "records" : [ "WEIGHT", "REPS" ],
       "unit" : null,
@@ -12945,7 +13154,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       }, {
         "setNo" : 2,
         "id" : null,
@@ -12987,7 +13197,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       }, {
         "setNo" : 3,
         "id" : null,
@@ -13029,7 +13240,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       } ],
       "records" : [ "WEIGHT", "REPS" ],
       "unit" : null,
@@ -13172,7 +13384,8 @@
         "enteredUnit" : "KG",
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : 0
       }, {
         "setNo" : 2,
         "id" : null,
@@ -13214,7 +13427,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       }, {
         "setNo" : 3,
         "id" : "id-67",
@@ -13256,7 +13470,8 @@
         "enteredUnit" : "KG",
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : 1
       }, {
         "setNo" : 4,
         "id" : null,
@@ -13298,7 +13513,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       }, {
         "setNo" : 5,
         "id" : null,
@@ -13340,7 +13556,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       }, {
         "setNo" : 6,
         "id" : "id-68",
@@ -13370,7 +13587,8 @@
         "enteredUnit" : "KG",
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : 0
       } ],
       "records" : [ "WEIGHT", "REPS" ],
       "unit" : null,
@@ -13438,7 +13656,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       }, {
         "setNo" : 2,
         "id" : null,
@@ -13468,7 +13687,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       } ],
       "records" : [ "WEIGHT", "REPS" ],
       "unit" : null,
@@ -13596,7 +13816,8 @@
         "enteredUnit" : "KG",
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : 0
       }, {
         "setNo" : 2,
         "id" : "id-70",
@@ -13638,7 +13859,8 @@
         "enteredUnit" : "KG",
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : 0
       }, {
         "setNo" : 3,
         "id" : null,
@@ -13680,7 +13902,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       }, {
         "setNo" : 4,
         "id" : null,
@@ -13722,7 +13945,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       } ],
       "records" : [ "WEIGHT", "REPS" ],
       "unit" : null,
@@ -13790,7 +14014,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       }, {
         "setNo" : 2,
         "id" : null,
@@ -13820,7 +14045,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       } ],
       "records" : [ "WEIGHT", "REPS" ],
       "unit" : null,
@@ -13948,7 +14174,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       }, {
         "setNo" : 2,
         "id" : null,
@@ -13990,7 +14217,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       }, {
         "setNo" : 3,
         "id" : null,
@@ -14032,7 +14260,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       }, {
         "setNo" : 4,
         "id" : null,
@@ -14074,7 +14303,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       } ],
       "records" : [ "WEIGHT", "REPS" ],
       "unit" : null,
@@ -14190,7 +14420,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       }, {
         "setNo" : 2,
         "id" : null,
@@ -14232,7 +14463,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       }, {
         "setNo" : 3,
         "id" : null,
@@ -14274,7 +14506,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       } ],
       "records" : [ "WEIGHT", "REPS" ],
       "unit" : null,
@@ -14441,7 +14674,8 @@
         "enteredUnit" : "KG",
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : 0
       }, {
         "setNo" : 2,
         "id" : null,
@@ -14471,7 +14705,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       }, {
         "setNo" : 3,
         "id" : null,
@@ -14501,7 +14736,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       }, {
         "setNo" : 4,
         "id" : null,
@@ -14531,7 +14767,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       } ],
       "records" : [ "WEIGHT", "REPS" ],
       "unit" : null,
@@ -14599,7 +14836,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       }, {
         "setNo" : 2,
         "id" : null,
@@ -14629,7 +14867,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       }, {
         "setNo" : 3,
         "id" : null,
@@ -14659,7 +14898,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       }, {
         "setNo" : 4,
         "id" : null,
@@ -14689,7 +14929,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       } ],
       "records" : [ "WEIGHT", "REPS" ],
       "unit" : null,
@@ -14757,7 +14998,8 @@
         "enteredUnit" : "KG",
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : 0
       }, {
         "setNo" : 2,
         "id" : null,
@@ -14787,7 +15029,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       }, {
         "setNo" : 3,
         "id" : null,
@@ -14817,7 +15060,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       } ],
       "records" : [ "WEIGHT", "REPS" ],
       "unit" : null,
@@ -14912,7 +15156,8 @@
         "enteredUnit" : "KG",
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : 0
       }, {
         "setNo" : 2,
         "id" : null,
@@ -14942,7 +15187,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       }, {
         "setNo" : 3,
         "id" : null,
@@ -14972,7 +15218,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       }, {
         "setNo" : 4,
         "id" : null,
@@ -15002,7 +15249,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       } ],
       "records" : [ "WEIGHT", "REPS" ],
       "unit" : null,
@@ -15070,7 +15318,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       }, {
         "setNo" : 2,
         "id" : null,
@@ -15100,7 +15349,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       }, {
         "setNo" : 3,
         "id" : null,
@@ -15130,7 +15380,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       }, {
         "setNo" : 4,
         "id" : null,
@@ -15160,7 +15411,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       } ],
       "records" : [ "WEIGHT", "REPS" ],
       "unit" : null,
@@ -15228,7 +15480,8 @@
         "enteredUnit" : "KG",
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : 0
       }, {
         "setNo" : 2,
         "id" : null,
@@ -15258,7 +15511,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       }, {
         "setNo" : 3,
         "id" : null,
@@ -15288,7 +15542,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       } ],
       "records" : [ "WEIGHT", "REPS" ],
       "unit" : null,
@@ -15419,7 +15674,8 @@
         "enteredUnit" : "KG",
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : 0
       }, {
         "setNo" : 2,
         "id" : null,
@@ -15449,7 +15705,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       } ],
       "records" : [ "WEIGHT", "REPS" ],
       "unit" : null,
@@ -15512,7 +15769,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : 0
       } ],
       "records" : [ "TIME" ],
       "unit" : null,
@@ -15607,7 +15865,8 @@
         "enteredUnit" : "KG",
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : 0
       }, {
         "setNo" : 2,
         "id" : null,
@@ -15637,7 +15896,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : null
       } ],
       "records" : [ "WEIGHT", "REPS" ],
       "unit" : null,
@@ -15700,7 +15960,8 @@
         "enteredUnit" : null,
         "heartRateAvg" : null,
         "heartRateMax" : null,
-        "restOff" : false
+        "restOff" : false,
+        "version" : 0
       } ],
       "records" : [ "TIME" ],
       "unit" : null,
