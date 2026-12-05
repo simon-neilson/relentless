@@ -8,10 +8,11 @@
 #
 # It fixes what it safely can (Java and Dart formatting) and leaves those fixes for you to commit.
 # Then it checks:
-#   backend: compile, then SpotBugs with FindSecBugs (the analysis CI's `verify` runs)
+#   backend: compile, then SpotBugs with FindSecBugs (the analysis CI's `verify` runs), then the
+#            complexity budget (tool/complexity_gate.py)
 #   app:     generated design tokens, strings and API client are up to date, flutter analyze,
-#            then the complexity budget (tool/complexity_gate.py)
-#   web:     npm run check in web/ (types, lint, format, tests), once web/ exists
+#            then the complexity budget
+#   web:     npm run check in web/ (types, lint, format, tests), then the complexity budget
 #
 # It runs no tests: run the ones your change touches yourself, and leave the full suites to CI.
 # Heavy steps go through tool/heavy.sh, so parallel sessions on one machine share it politely.
@@ -56,6 +57,25 @@ fi
 
 failed=()
 
+# The complexity budget of one part (tool/complexity_gate.py): quiet when it passes, apart from a
+# reminder when listed functions can come off; the functions over budget when it fails.
+complexity() {
+  if ! command -v lizard >/dev/null && ! python3 -c 'import lizard' 2>/dev/null; then
+    echo "   Skipped the $1 complexity budget: pipx install lizard==1.26.1 to run it here (CI runs it)."
+    return 0
+  fi
+  local out
+  if out="$(python3 "$repo_root/tool/complexity_gate.py" "$1")"; then
+    if grep -q 'Within the limits now' <<<"$out"; then
+      echo "   Some functions in $1/complexity_budget.txt are within the limits now:" \
+        "tool/complexity_gate.py $1 --update takes their lines off."
+    fi
+  else
+    grep -A50 'Over budget' <<<"$out"
+    return 1
+  fi
+}
+
 if [[ "$backend" == true ]]; then
   echo "== Backend: formatting, compile, SpotBugs"
   # The backend needs Java 25; use it when it's installed but not the default.
@@ -68,7 +88,8 @@ if [[ "$backend" == true ]]; then
   (
     cd backend &&
       ./mvnw -B -q -ntp spotless:apply &&
-      "$heavy" ./mvnw -B -q -ntp compile spotbugs:check
+      "$heavy" ./mvnw -B -q -ntp compile spotbugs:check &&
+      complexity backend
   ) || failed+=("backend (see the SpotBugs or compile errors above)")
   if git diff --name-only -- backend/src | grep -q .; then
     echo "   Formatting may have been fixed in backend/src. Commit those changes."
@@ -91,20 +112,13 @@ if [[ "$mobile" == true ]]; then
           { dart format lib test tool >/dev/null && echo "   Dart formatting was fixed. Commit those changes."; }
       } &&
       "$heavy" flutter analyze &&
-      {
-        if command -v lizard >/dev/null || python3 -c 'import lizard' 2>/dev/null; then
-          python3 ../tool/complexity_gate.py >/dev/null ||
-            { python3 ../tool/complexity_gate.py | grep -A50 'Over budget'; false; }
-        else
-          echo "   Skipped the complexity budget: pipx install lizard==1.26.1 to run it here (CI runs it)."
-        fi
-      }
+      complexity mobile
   ) || failed+=("app (see above)")
 fi
 
 if [[ "$web" == true ]]; then
   echo "== Web: npm run check"
-  (cd web && npm run check) || failed+=("web (see above)")
+  (cd web && npm run check && complexity web) || failed+=("web (see above)")
 fi
 
 if ((${#failed[@]})); then
