@@ -2,6 +2,7 @@ import { lazy, Suspense } from 'react';
 import { createBrowserRouter, Navigate, Outlet, RouterProvider } from 'react-router';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AuthGate } from './auth/AuthGate';
+import { onSessionEnd } from './auth/session';
 import { ApiError } from './api/client';
 import { Shell } from './shell/Shell';
 import { NotFound } from './shell/NotFound';
@@ -51,6 +52,9 @@ const queryClient = new QueryClient({
     },
   },
 });
+
+// Nothing one account loaded is kept once its session ends, before anyone else can sign in.
+onSessionEnd(() => queryClient.clear());
 
 // A data router, so an editor can ask before unsaved changes are left behind (useLeaveGuard).
 const router = createBrowserRouter([

@@ -3,6 +3,7 @@
 // rather than repeated, and they go in batches. Reporting never throws, and at most 50 wait.
 
 import type { components } from '../api/schema';
+import { onSessionEnd } from '../auth/session';
 import { detailText, routeText, stackText } from './problemText';
 
 type Item = components['schemas']['ProblemReportItem'];
@@ -98,6 +99,9 @@ export function setProblemSender(send: Sender | null): void {
     timer = null;
   }
 }
+
+// Reports wait for the account they happened in: none is sent as whoever signs in next.
+onSessionEnd(() => waiting.clear());
 
 /** The problems waiting, for tests. */
 export function waitingProblems(): Item[] {

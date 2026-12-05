@@ -172,7 +172,12 @@ abstract final class DeviceKeys {
   /// last month, so a regrouped night can delete what's gone (IPHONE.md §3).
   static const healthKitSleep = 'healthKit.sleep';
 
+  /// The account whose data the phone holds, by its id, so another account
+  /// signing in never sees or sends it (`AccountData`).
+  static const account = 'account.id';
+
   static const all = {
+    account,
     installStarted,
     iosPreview,
     healthKitSleep,

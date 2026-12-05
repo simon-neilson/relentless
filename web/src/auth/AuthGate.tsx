@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useNavigate } from 'react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, data } from '../api/client';
 import { browserErrorMessage, takeBrowserReturn } from './browser';
@@ -14,9 +15,12 @@ export const LOCK_AFTER_MINUTES = 30;
 
 /** Shows sign-in until there's a session, and forgets everything loaded when it ends. */
 export function AuthGate({ children }: { children: ReactNode }) {
-  const { status, reason } = useSession();
+  const { status, reason, account } = useSession();
   const queries = useQueryClient();
+  const navigate = useNavigate();
   const [arrivalError, setArrivalError] = useState<string>();
+  // The account whose page this was, while it could still come back to it.
+  const resumable = useRef<string | undefined>(undefined);
 
   useEffect(() => {
     void begin().then(setArrivalError);
@@ -25,7 +29,21 @@ export function AuthGate({ children }: { children: ReactNode }) {
   useEffect(() => {
     // Nothing from a session outlives it (FR-WEB-11).
     if (status === 'signedOut') queries.clear();
-  }, [status, queries]);
+    // Signing out on purpose leaves the page: whoever signs in next starts at home.
+    if (status === 'signedOut' && reason === 'signedOut') {
+      resumable.current = undefined;
+      void navigate('/', { replace: true });
+    }
+    if (status === 'signedIn') {
+      // After the lock, or a session that ran out, the same account carries on where it was; a
+      // different one starts at home, with nothing of the first one's (FR-WEB-03).
+      if (resumable.current !== undefined && resumable.current !== account) {
+        queries.clear();
+        void navigate('/', { replace: true });
+      }
+      resumable.current = account;
+    }
+  }, [status, reason, account, queries, navigate]);
 
   if (status === 'checking') {
     return (

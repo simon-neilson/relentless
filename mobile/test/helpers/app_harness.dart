@@ -2,7 +2,6 @@ import 'dart:convert';
 
 import 'package:dio/dio.dart';
 import 'package:flutter/widgets.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -15,6 +14,7 @@ import 'package:relentless/features/startup/splash_screen.dart';
 import 'package:relentless/features/log/universal_input.dart';
 import 'package:relentless/features/problems/something_off_tab.dart';
 import 'package:relentless/core/device_timezone.dart';
+import 'package:relentless/features/auth/account_scope.dart';
 import 'package:relentless/features/auth/apple_sign_in.dart';
 import 'package:relentless/features/auth/browser_sign_in.dart';
 import 'package:relentless/features/auth/google_id_tokens.dart';
@@ -39,14 +39,22 @@ import 'fake_notifications.dart';
 import 'fake_session_prompts.dart';
 import 'fake_set_timer_notice.dart';
 
+/// The account a test is signed in to unless it says otherwise. Made up.
+const testAccount = '00000000-0000-4000-8000-00000000000a';
+
+/// An access token shaped like the server's, issued to [account]. Only its
+/// subject is ever read on the phone; the signature is made up.
+String fakeAccessToken({String account = testAccount, int serial = 0}) {
+  String part(Map<String, Object?> json) =>
+      base64Url.encode(utf8.encode(jsonEncode(json))).replaceAll('=', '');
+  return '${part({'alg': 'none'})}.${part({'sub': account, 'n': serial})}.sig';
+}
+
 /// Tokens as if someone signed in a moment ago.
-AuthTokens freshTokens({
-  String access = 'access-0',
-  String refresh = 'refresh-0',
-}) {
+AuthTokens freshTokens({String? access, String refresh = 'refresh-0'}) {
   final now = DateTime.now();
   return AuthTokens(
-    accessToken: access,
+    accessToken: access ?? fakeAccessToken(),
     accessExpiresAt: now.add(const Duration(minutes: 15)),
     refreshToken: refresh,
     refreshExpiresAt: now.add(const Duration(days: 30)),
@@ -187,7 +195,7 @@ extension AppHarness on WidgetTester {
       await phone.setBool(DeviceKeys.healthConnectConnected, true);
     }
     await pumpWidget(
-      ProviderScope(
+      AccountScope(
         overrides:
             fakeOverrides(
               store: phone,
