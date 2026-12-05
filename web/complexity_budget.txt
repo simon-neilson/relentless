@@ -1,0 +1,73 @@
+# Web functions over CCN 15 or 100 lines, with the figures each had when listed (code
+# review of 5 Dec 2026). tool/complexity_gate.py fails a new one, or a listed one that grows. The
+# list may only shrink: split a function rather than add or raise a line. When a function comes
+# within the limits, `tool/complexity_gate.py web --update` takes its line off.
+#
+#   path (under web/)  function  CCN  lines
+
+src/features/admin/AdminPage.tsx AdminPage 18 62
+src/features/admin/AdminViews.tsx OverviewView 16 49
+src/features/coach/CoachPage.tsx OutputView 21 53
+src/features/coach/CoachViews.tsx Briefing 18 53
+src/features/entries/EntryDetails.tsx EntryDetails 21 85
+src/features/entries/EntryDetails.tsx figures 21 34
+src/features/entries/entryClass.ts kindOf 19 29
+src/features/goals/GoalPage.tsx GoalChart 21 56
+src/features/imports/DraftReviewPage.tsx (anonymous) 19 55
+src/features/imports/DraftReviewPage.tsx DraftReviewPage 44 186
+src/features/imports/ImportPage.tsx ImportPage 54 181
+src/features/imports/ImportPage.tsx MappingForm 10 120
+src/features/library/LibraryTable.tsx LibraryTable 27 120
+src/features/log/LogConversation.tsx FoodAmountForm 16 72
+src/features/log/LogConversation.tsx LogItem 25 102
+src/features/log/chat.ts itemsFor 29 68
+src/features/log/chat.ts pathFor 18 32
+src/features/log/useLogChat.ts (anonymous) 23 64
+src/features/log/useLogChat.ts useLogChat 2 105
+src/features/metrics/WhatsComingInCard.tsx KeyMetricRow 19 43
+src/features/money/MoneyFile.tsx Draft 22 76
+src/features/money/MoneyFile.tsx MoneyFile 18 100
+src/features/money/MoneyPage.tsx Month 32 87
+src/features/money/MoneyPage.tsx Records 25 160
+src/features/photos/BodyPhotosPage.tsx BodyPhotosPage 29 133
+src/features/photos/PhotoDetails.tsx Figures 17 47
+src/features/recap/RecapPage.tsx Story 23 76
+src/features/recap/data.ts nextText 16 35
+src/features/recap/share.ts shareContent 30 81
+src/features/settings/DefaultMacrosCard.tsx DefaultMacrosCard 20 95
+src/features/settings/OwnAiCard.tsx ConnectForm 29 142
+src/features/settings/SettingsPage.tsx ProfileForm 16 125
+src/features/settings/data.ts parseList 17 31
+src/features/settings/settingsIndex.ts searchEntries 18 38
+src/features/sharing/PersonPage.tsx PersonPage 19 32
+src/features/today/Cards.tsx (anonymous) 18 41
+src/features/today/Cards.tsx CoachCard 19 53
+src/features/today/Cards.tsx EnergyCard 17 50
+src/features/today/Cards.tsx GoalRow 42 84
+src/features/today/budget.ts holdsWeight 20 26
+src/features/today/goalsLine.ts goalsLineItemText 19 38
+src/features/train/BlockBuilderPage.tsx BlockBuilderPage 23 97
+src/features/train/BlockBuilderPage.tsx Row 6 122
+src/features/train/BlockBuilderPage.tsx SessionCard 7 116
+src/features/train/ExercisePage.tsx ExercisePage 34 136
+src/features/train/SessionManage.tsx SessionManage 23 150
+src/features/train/SetEditor.tsx SetDialog 19 110
+src/features/train/SetEditor.tsx save 21 49
+src/features/train/TrainPage.tsx TrainPage 21 81
+src/features/train/WorkoutAppImport.tsx WorkoutAppImport 37 130
+src/features/train/WorkoutDetails.tsx WorkoutDetails 32 89
+src/features/train/builder.ts (anonymous) 16 15
+src/features/train/builder.ts apply 20 41
+src/features/train/format.ts setFigures 16 23
+src/features/trends/DayWorking.tsx (anonymous) 19 52
+src/features/trends/DayWorking.tsx Reading 22 103
+src/features/trends/DayWorking.tsx ReadingForm 19 81
+src/features/trends/EstimatesPage.tsx EstimateDetail 26 72
+src/features/trends/ExplanationView.tsx Words 25 36
+src/features/trends/TrendChart.tsx TrendChart 19 93
+src/features/trends/TrendWorking.tsx TrendWorking 16 67
+src/features/trends/TrendsPage.tsx TrendsPage 18 113
+src/problems/screenshot.ts copyElement 33 60
+src/shell/Shell.tsx Shell 21 169
+src/shell/SomethingOff.tsx SomethingOffDialog 18 93
+src/shell/useShortcuts.ts onKeyDown 16 29

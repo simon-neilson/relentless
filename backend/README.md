@@ -221,6 +221,8 @@ This runs everything CI runs on the backend:
 - **SpotBugs with FindSecBugs.** Accepted exceptions, each with its reason, are in [`spotbugs-exclude.xml`](spotbugs-exclude.xml).
 - **The OpenAPI spec check.** The code's spec must match the committed [`openapi.json`](openapi.json). See below.
 
+CI also runs the **complexity budget**, which `./mvnw verify` doesn't: no method in `src/main/java` may go over CCN 15 or 100 lines of code unless [complexity_budget.txt](complexity_budget.txt) lists it, and a listed one may not grow (`tool/complexity_gate.py backend`, measured with lizard). When one fails, split the method. The list only shrinks; `tool/complexity_gate.py backend --update` takes off the lines of methods now within the limits. `tool/check.sh` runs it too when lizard is installed (`pipx install lizard==1.26.1`).
+
 ### The OpenAPI spec
 
 [`openapi.json`](openapi.json) is the API contract, committed so that every API change shows up in review as a diff. Generate the Flutter client from this file too, rather than from a copy, so there's only one spec.

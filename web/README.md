@@ -26,6 +26,8 @@ The deploy workflow builds `web/` in its own job and the API's image carries the
 
 `npm run check` runs what CI runs: tokens, type check, ESLint, Prettier and Vitest. Run it before pushing.
 
+CI also runs the **complexity budget**: no function in `src/` (tests and the generated API types left out) may go over CCN 15 or 100 lines of code unless [complexity_budget.txt](complexity_budget.txt) lists it, and a listed one may not grow (`tool/complexity_gate.py web`, measured with lizard). When one fails, split it: a long component into smaller ones, branchy logic into named functions. The list only shrinks; `tool/complexity_gate.py web --update` takes off the lines of functions now within the limits. `tool/check.sh` runs it after `npm run check` when lizard is installed (`pipx install lizard==1.26.1`).
+
 ## Browser journeys
 
 `e2e/` holds Playwright journeys that run in a real browser against the end-to-end stack: the API with the `e2e` profile, a throwaway Postgres and simulated Claude (TEST-STRATEGY §5.4). CI's `image` job runs them against the image it builds, with `e2e/compose.yml`. To run them locally, build the web app and the API jar, start the local database (backend README), then:
