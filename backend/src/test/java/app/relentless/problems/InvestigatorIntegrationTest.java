@@ -68,6 +68,33 @@ class InvestigatorIntegrationTest extends IntegrationTest {
     }
 
     @Test
+    void onlyAnAdminsOrAPermittedPersonsReportsAreActionable() {
+        api.post("/api/v1/me/something-off", member.accessToken(), Map.of("screen", "/today", "words", "Member's"));
+        api.post("/api/v1/me/something-off", admin.accessToken(), Map.of("screen", "/today", "words", "Admin's"));
+
+        assertThat(actionable("Member's")).isFalse();
+        assertThat(actionable("Admin's")).isTrue();
+
+        ownerJdbc().queryForObject("select app.grant_feedback_actioner(?)", String.class, member.email());
+        try {
+            assertThat(actionable("Member's")).isTrue();
+        } finally {
+            ownerJdbc().queryForObject("select app.revoke_feedback_actioner(?)", String.class, member.email());
+        }
+        assertThat(actionable("Member's")).isFalse();
+    }
+
+    private boolean actionable(String words) {
+        for (JsonNode note :
+                api.body(investigator("/api/v1/investigator/problems", KEY)).get("notes")) {
+            if (note.get("words").stringValue().equals(words)) {
+                return note.get("actionable").booleanValue();
+            }
+        }
+        throw new AssertionError("No note with those words");
+    }
+
+    @Test
     void withoutTheKeyTheRoutesArentThere() {
         assertThat(investigator("/api/v1/investigator/problems", null)).hasStatus(HttpStatus.NOT_FOUND);
         assertThat(investigator("/api/v1/investigator/problems", KEY + "x")).hasStatus(HttpStatus.NOT_FOUND);

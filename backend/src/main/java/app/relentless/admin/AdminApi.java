@@ -224,6 +224,8 @@ public final class AdminApi {
      * @param detail a failed request's method, route and status, then the error's type and message
      * @param stack code locations
      * @param count how many times that day
+     * @param actionable whether the person who met it may have it fixed without the owner's yes: an
+     *     admin or someone given that permission, never a demo account (FR-ADM-19)
      */
     public record AdminProblem(
             String key,
@@ -237,7 +239,8 @@ public final class AdminApi {
             String stack,
             int count,
             Instant firstAt,
-            Instant lastAt) {}
+            Instant lastAt,
+            boolean actionable) {}
 
     /**
      * A Something's off note (FR-ADM-16): the only words the console shows, which the person chose to
@@ -247,6 +250,8 @@ public final class AdminApi {
      * @param problems the problems they met in the 10 minutes before
      * @param screenshotRef asks {@code /api/v1/admin/problems/screenshots/{ref}} for the screenshot
      *     sent with it; none when they took it out, or once it's been erased after 30 days
+     * @param actionable whether the person who sent it may have it fixed without the owner's yes
+     *     (FR-ADM-19)
      */
     public record AdminNote(
             String key,
@@ -257,7 +262,8 @@ public final class AdminApi {
             String screen,
             String words,
             List<AdminProblem> problems,
-            @Schema(nullable = true) @Nullable String screenshotRef) {}
+            @Schema(nullable = true) @Nullable String screenshotRef,
+            boolean actionable) {}
 
     /**
      * The first-run funnel (FR-ADM-17): of the people who joined in the period, how many reached each

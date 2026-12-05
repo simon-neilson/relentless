@@ -148,6 +148,8 @@ class AppRoleGrantsIntegrationTest extends IntegrationTest {
             entry("first_use", READ_APPEND),
             // When the investigation task was last poked (FR-ADM-19): reached only through its functions.
             entry("investigation_poke", Set.of()),
+            // Whose reports may be actioned without asking (FR-ADM-19): the operator's command only.
+            entry("feedback_actioner", Set.of()),
             // Coach suggestions per figure (FR-TRD-10): written over in place; gone with the account.
             entry("working_suggestion", NO_DELETE),
             // Demo profiles (FR-ACC-12): shared by every demo account, kept by the app.

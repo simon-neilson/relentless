@@ -305,6 +305,16 @@ docker run --rm -e DB_URL="$(gcloud secrets versions access latest --secret=db-u
 
 It prints `Member N is now an admin`. `app.revoke_admin('…')` takes the role away, and it works at once: the API checks the role in the database on every admin request, and each `admin_*` function checks it again. The console's figures come only from those functions, which return counts, tokens, durations and costs by label, never ids, emails or health data (FR-ADM-02).
 
+### Whose reports are actioned
+
+The investigation (SPEC FR-ADM-19, D71) fixes a report straight away only when its sender is an admin or has been given this permission; anyone else's is reviewed, and the fix waits for the owner's yes. Give it the same way as the admin role:
+
+```bash
+docker run --rm -e DB_URL="$(gcloud secrets versions access latest --secret=db-url-migrator --project=relentless-prod-4f56)" postgres:18-alpine sh -c 'psql "$DB_URL" -c "select app.grant_feedback_actioner('"'"'you@example.com'"'"')"'
+```
+
+`app.revoke_feedback_actioner('…')` takes it away. Both are audited. A demo account never has it.
+
 ### Managers
 
 A manager, such as a personal trainer, sees what people choose to share with them, read-only (SPEC §4.26). Like the admin role, nothing in the API or the apps can give it. There are two ways, and both are audited:
