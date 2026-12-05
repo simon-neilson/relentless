@@ -1,13 +1,15 @@
 package app.relentless.library;
 
+import app.relentless.common.crypto.Sealed;
+import app.relentless.common.crypto.ValueChecks;
 import app.relentless.common.persistence.AbstractEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.PrePersist;
+import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
 import java.time.Instant;
 import java.util.UUID;
-import org.hibernate.annotations.JdbcTypeCode;
-import org.hibernate.type.SqlTypes;
 
 /** An estimate the person confirmed, against the phrase they used (FR-FOOD-09). */
 @Entity
@@ -17,11 +19,14 @@ class EstimateCacheEntry extends AbstractEntity {
     @Column(nullable = false)
     private UUID userId;
 
+    // Encrypted with the person's key (SPEC FR-KEY-01), so EstimateCache finds a phrase in code.
+
+    @Sealed("estimate_cache.phrase_normalised")
     @Column(nullable = false)
     private String phraseNormalised;
 
     /** The entries logged for the phrase, as JSON. */
-    @JdbcTypeCode(SqlTypes.JSON)
+    @Sealed("estimate_cache.result")
     @Column(nullable = false)
     private String result;
 
@@ -30,12 +35,21 @@ class EstimateCacheEntry extends AbstractEntity {
     @Column(nullable = false)
     private Instant confirmedAt;
 
+    @Sealed("estimate_cache.hits")
     @Column(nullable = false)
-    private int hits;
+    private Integer hits = 0;
 
     private Instant lastHitAt;
 
     protected EstimateCacheEntry() {}
+
+    @PrePersist
+    @PreUpdate
+    void checkValues() {
+        ValueChecks.text("phrase", phraseNormalised, 1, 500);
+        ValueChecks.required("result", result);
+        ValueChecks.atLeast("hits", hits, 0);
+    }
 
     EstimateCacheEntry(UUID id, UUID userId, String phrase, String result, String model, Instant confirmedAt) {
         super(id);

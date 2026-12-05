@@ -15,6 +15,7 @@ import { useLeaveGuard } from '../../ui/useLeaveGuard';
 import { EntryBadge } from '../entries/EntryBadge';
 import { entryAmount } from '../entries/entryClass';
 import { problemText } from '../photos/data';
+import { useBodyUnit } from '../settings/bodyUnits';
 import {
   amountOf,
   asEntry,
@@ -509,6 +510,7 @@ interface TableProps {
 
 function DraftTable(props: TableProps) {
   const { days, shown, ticked, focus } = props;
+  const body = useBodyUnit();
   const focused = useRef<HTMLTableRowElement>(null);
   useEffect(() => {
     focused.current?.scrollIntoView?.({ block: 'nearest' });
@@ -597,7 +599,7 @@ function DraftTable(props: TableProps) {
                         </span>
                       </span>
                     </td>
-                    <td className={styles.num}>{entryAmount(asEntry(item, props.origin))}</td>
+                    <td className={styles.num}>{entryAmount(asEntry(item, props.origin), body)}</td>
                     <td>
                       <StatusChip tone={item.status === 'COMMITTED' ? 'good' : 'muted'}>
                         {STATUS[item.status ?? ''] ?? ''}

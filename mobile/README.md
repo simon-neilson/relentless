@@ -29,6 +29,7 @@ The Flutter app for Relentless (see [the spec](../docs/SPEC.md), §8.2). Android
 | `lib/features/trends/` | Trends: the body and energy chart (toggle lines, pinch to zoom, unlogged days shaded, reconstructed days and new lows marked), headline figures, and a chart for any other metric | FR-TRD-02 to FR-TRD-05 |
 | `lib/features/stats/` | Show the working, for any calculated figure, and number formatting | FR-TRD-06 |
 | `lib/features/calculations/` | Advanced → Calculations: every engine setting with its description, a before-and-after preview of the body and energy chart, saving, and switching back to earlier settings | FR-ENG-01, FR-ENG-02, FR-ENG-04 |
+| `lib/features/money/` | Money, when the person turns it on in Settings: the money month against the budget, money goals, spending by category against the usual month, accounts, the last 30 days of records, adding a typed record, and making or changing a budget; the Money panel on the Money session category's page, and Money in setup's What do you do? step | FR-MON-01, FR-MON-11, FR-MON-12, FR-MON-13 |
 
 State is managed with [Riverpod](https://riverpod.dev), without code generation. Icons are [Lucide](https://lucide.dev): 24 px outlines with a 2 px stroke, as DESIGN.md §7 asks.
 
@@ -94,12 +95,41 @@ Settings → **Health Connect**. **Connect** lists each data type that's on and 
 
 `HealthSync` (`sync/health_sync.dart`) does the work: the first sync of a type reads its history back to `sync.historyDays` (30 days without Health Connect's history permission), and later ones read only what changed since its changes token, which the server keeps. Steps, calories, distance and floors are sent as Health Connect's daily totals, never added up from records. Heart rate is summarised per day on the phone; raw samples go only for `sync.hrRawRetentionDays`. Each record carries a hash of its content as its version, so the server skips what hasn't changed. Tests run it against `FakeHealthSyncSource` (`test/helpers/fake_health_sync.dart`).
 
+### The watch app
+
+`android/wear` is the watch app (SPEC §4.27, §8.9): Kotlin and Compose for Wear OS, a Gradle build of its own beside the phone's. It has the phone's application id and is signed with the same key, which the Data Layer needs to join them. `tool/build_phone_apk.sh` builds it beside the phone's APK, and the Android APK workflow publishes it as `relentless-watch.apk`.
+
+Its copy of the set-flow rules (moving on, rests, changes carried forward, reps to beat last time) and the phone's are tested against the same cases in `test/fixtures/set_flow/`: `set_flow_cases_test.dart` here, `SetFlowCasesTest` there. Change a rule on one side and its case, and the other side's test fails until it follows.
+
+```sh
+cd android/wear
+ANDROID_HOME=<your Android SDK> ./gradlew testDebugUnitTest   # JVM tests, no emulator
+ANDROID_HOME=<your Android SDK> ./gradlew assembleDebug       # build/outputs/apk/debug
+```
+
+Its screens have screenshot tests rendered on the JVM with Robolectric (`ScreensTest`). CI renders them, so a screen that crashes fails; `./gradlew recordRoborazziDebug` writes the pictures to `src/test/screenshots/` to look at. Its colours are the design tokens, which `tool/generate_design_tokens.dart` writes for the watch too.
+
+The phone's link to it stays off behind the `watch.enabled` setting until its slices are done (FR-WATCH-12).
+
+### The iPhone app (M10)
+
+`ios/` is the same app for iPhone (SPEC §4.20, [docs/design/IPHONE.md](../docs/design/IPHONE.md)): iPhone only, iOS 17 or later, bundle ID `app.relentless`. It's built in slices before there's an iPhone to test on, so what can't be tested yet stays behind the `ios.preview` account setting (off; under Settings → Apps & devices with advanced tools on). Android is never changed by it.
+
+- **Where it differs.** Through providers, never `Platform.isIOS` inside a feature: `deviceHubProvider` says which health hub the phone has (Apple Health on iPhone only with `ios.preview` on), and `iosPreviewProvider` the switch.
+- **Keychain.** `secureStorage` keeps tokens and keys on this iPhone only, readable after the first unlock (FR-IOS-09). iOS keeps Keychain items when an app is deleted, so `clearKeychainOnFirstStart` empties them on the first start of an install.
+- **Sign-in.** Sign in with Apple uses Apple's own sheet (`apple_sign_in.dart`), once the server has it set up (`/auth/providers` says `apple`); before that the button doesn't show. Google needs the iPhone's own OAuth client: build with `--dart-define=GOOGLE_IOS_CLIENT_ID=<id>` beside `GOOGLE_SERVER_CLIENT_ID`, and write `ios/Flutter/Google.xcconfig` (git ignores it) with `GOOGLE_REVERSED_CLIENT_ID = com.googleusercontent.apps.<the id's first part>`, the URL scheme Google's sheet returns to. Without them Google says it isn't set up, as on Android. Settings → Sign-in methods links Google, Apple or Microsoft to the account in use, on both platforms.
+- **Apple Health.** `HealthKitSyncSource` is the sync engine's source on iPhone, so `HealthSync` runs unchanged. Swift (`ios/Runner/HealthKitChannel.swift`, channel `app.relentless/healthkit`) only reads: samples, anchored changes, Apple Health's own hourly and period totals, and the background wake-ups. The rules stay in Dart where the tests reach them (`test/features/iphone/apple_health_test.dart`, against a fake channel): sleep grouped per app into nights, fractions to percentages, glucose to mmol/L, a day's resting energy as its resting burn, and Apple Health's combined total as one more app for daily totals. When Apple Health has new data, Swift wakes a headless engine at `healthKitBackgroundSync` (in `background_sync.dart`) and gives it 25 seconds. Writing sessions back to Apple Health isn't built, so its switch is hidden on iPhone.
+- **Platform channels.** `ios/Runner/PlatformChannels.swift` answers the channels `MainActivity.kt` answers on Android, so the Dart is the same: `secure_window` covers body photo screens in the app switcher and while the screen is recorded or shared (iOS can't block screenshots, and the consent says so), and `vibrate` plays the rest buzz through Core Haptics. "Rest done" is a time-sensitive notification. iOS asks for notifications when the first reminder or rest alert needs them, not at launch. Gallery picks on iPhone pass an `imageQuality`, so HEIC comes back as JPEG with its metadata.
+- **CI.** The iPhone workflow (`.github/workflows/ios.yml`) builds it unsigned on GitHub's macOS runner for each pull request that changes the app. Signing and TestFlight come once there's an Apple Developer account (docs/SETUP.md §7).
+- **On a Mac with Xcode:** `flutter build ios --debug --no-codesign`, or `flutter run` on a simulator. The first build runs `pod install`, which adds the Pods to the Xcode project; commit that once it's built on a Mac.
+- **Icon and launch screen** come from `tool/gen_icons.sh` with the rest. The App Store refuses an icon with transparency, so `tool/flatten_png.dart` flattens it onto `bg.base`.
+
 ## How it fits together
 
 - **Reminders.** Alarms set on the phone with flutter_local_notifications; nothing is pushed. Their settings live on the server (`reminders.*`), with a copy on the phone. `ReminderScheduler` keeps what it scheduled, and the timezone it used, in shared preferences, so `TimezoneChangedReceiver.kt` can move them to a new timezone from a headless engine (`remindersBackground` in `main.dart`) without the app open. The plugin's boot receiver puts them back after a restart. From Android 14, exact alarms need "Alarms & reminders" allowed; without it reminders are inexact and Settings says so. Notifications are `private` on the lock screen unless the user opts in to details. The measurement and unlogged-day reminders are worked out from the API (`ReminderFacts`) when the reminders are scheduled, and again when the app comes back after 30 minutes or on a new day; offline, the last ones scheduled are kept. Your own reminders and quiet hours come from `/api/v1/reminders` at the same times, and after any log or tick, with a copy on the phone. `planReminders` turns them into notifications: one daily if a reminder comes every day and none of it is quiet, otherwise one weekly for each day; what quiet hours hold comes when they end, as itself if it's the only one, else as one notification naming them all. Ids keep to 9100–9999: the built-ins keep 9101–9104 when daily, and every reminder has a block of 8 (`plannedId`).
 - **Routing.** `lib/routing/app_router.dart` has every route and one redirect. Signed out, you see only the tour, sign-in and registration. Signed in without every consent, only the consent screen; then only the Quick profile, until it's saved or skipped. Screens never navigate after signing in or out: the redirect does it. Withdrawing health-data consent in Data & privacy brings the consent screen back; withdrawing AI processing doesn't, because the app keeps working without its AI features (FR-DATA-04).
 - **Start-up.** The splash waits for `appStartupProvider`, which reads the tokens, checks consent and the profile with the API and wakes it from a cold start, all while the animation plays.
-- **Tokens.** Access and refresh tokens live in Android's Keystore-backed secure storage. `AuthInterceptor` adds the access token to the calls the spec marks as secured, and renews it with the refresh token when it expires. Refresh tokens work once, so only one refresh runs at a time and other calls wait for it.
+- **Tokens.** Access and refresh tokens live in secure storage: Android's Keystore, or the iPhone's Keychain. `AuthInterceptor` adds the access token to the calls the spec marks as secured, and renews it with the refresh token when it expires. Refresh tokens work once, so only one refresh runs at a time and other calls wait for it.
 - **App lock.** It locks on a cold start, and when you come back after the timeout. The settings live on the server, with a copy on the phone so the lock works offline.
 
 ## Tests and checks
@@ -130,6 +160,7 @@ CI runs these and checks formatting and generated code (`.github/workflows/ci.ym
   E2E_BASE_URL=http://localhost:8080 flutter test contract_test
   ```
 
+- **Complexity budget.** No function may go over CCN 15 or 100 lines of code unless [complexity_budget.txt](complexity_budget.txt) lists it, and a listed one may not grow ([tool/complexity_gate.py](../tool/complexity_gate.py), measured with lizard). When one fails, split the function: a long `build` into widgets, branchy logic into named pieces. The list only shrinks; `tool/complexity_gate.py --update` takes off the lines of functions now within the limits. CI runs it, and so does `tool/check.sh` when lizard is installed (`pipx install lizard==1.26.1`).
 - **What only a phone can check** (Health Connect, camera, notifications, voice) is on the phone checklist, [docs/PHONE-CHECKLIST.md](../docs/PHONE-CHECKLIST.md).
 
 ## Generated code

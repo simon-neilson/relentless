@@ -132,6 +132,13 @@ class _UsageScreenState extends ConsumerState<UsageScreen> {
                     period: _periodLabel(l10n, _period),
                   ),
                 ],
+                if (value.ownAi?.isNotEmpty ?? false) ...[
+                  const SizedBox(height: TokenLayout.cardGap),
+                  _OwnAiCard(
+                    used: value.ownAi!,
+                    period: _periodLabel(l10n, _period),
+                  ),
+                ],
               ],
               AsyncError(:final error) => [
                 ErrorMessage(ApiProblem.from(error).message(l10n)),
@@ -440,6 +447,70 @@ class _SavingsCard extends StatelessWidget {
           const SizedBox(height: TokenSpace.s8),
           Text(
             l10n.usageSavedNote,
+            style: TokenText.caption.copyWith(color: TokenColors.textMuted),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Calls on the person's own AI, apart from Relentless's (FR-OWN-09): by
+/// provider and model, in tokens. No cost: prices are the provider's.
+class _OwnAiCard extends StatelessWidget {
+  const _OwnAiCard({required this.used, required this.period});
+
+  final List<OwnAiSpend> used;
+
+  /// The period shown, such as "November 2026".
+  final String period;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return GlassCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SectionLabel(l10n.usageOwnAiTitleIn(period)),
+          const SizedBox(height: TokenSpace.s8),
+          for (final row in used)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: TokenSpace.s8),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          (row.model ?? '').isEmpty
+                              ? row.providerLabel ?? row.provider ?? ''
+                              : '${row.providerLabel ?? row.provider} · ${row.model}',
+                          style: TokenText.body,
+                        ),
+                      ),
+                      Text(
+                        l10n.usageOwnAiCalls(row.calls ?? 0),
+                        style: TokenText.body,
+                      ),
+                    ],
+                  ),
+                  Text(
+                    l10n.usageOwnAiTokens(
+                      _tokens(row.inputTokens ?? 0),
+                      _tokens(row.outputTokens ?? 0),
+                    ),
+                    style: TokenText.bodyS.copyWith(
+                      color: TokenColors.textMuted,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          const SizedBox(height: TokenSpace.s8),
+          Text(
+            l10n.usageOwnAiNote,
             style: TokenText.caption.copyWith(color: TokenColors.textMuted),
           ),
         ],

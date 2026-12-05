@@ -168,5 +168,10 @@ describe('preview markers', () => {
     expect(screen.queryByText(/preview:/)).not.toBeInTheDocument();
     expect(settingValueText('trend.weightAlpha', 0.1)).toBe('10%');
     expect(settingValueText('bmr.holdToBand', true)).toBe('On');
+    expect(settingValueText('bmr.weighInSwingPct', 0.5)).toBe('0.5%');
+    expect(settingValueText('bmr.fastestChangePct', 1)).toBe('1%');
+    // One held in kcal says so: a bare 40 beside its name is a number of nothing.
+    expect(settingValueText('bmr.driftPerWeek', 40)).toBe('40 kcal');
+    expect(settingValueText('bmr.kcalPerKg', 7700)).toBe('7,700 kcal');
   });
 });

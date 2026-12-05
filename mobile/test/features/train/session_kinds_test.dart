@@ -92,7 +92,7 @@ Json _proposals() => {
       'type': {
         'name': 'Sight reading',
         'icon': 'book-open',
-        'setRecords': ['TIME'],
+        'setRecords': ['time'],
       },
       'session': {'date': '2026-12-01', 'minutes': 15},
       'reason': 'You mentioned it twice this week and nothing fits it.',

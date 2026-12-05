@@ -1,0 +1,400 @@
+/* Your week at a desk (FR-WEB-16, DESIGN.md §8 "Your week"): the verdict in a glass hero, then
+   the cards as a grid of glass panels, each with its hero figure. Never the error colour. */
+
+.layout {
+  container-type: inline-size;
+  display: grid;
+  gap: var(--card-gap);
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+}
+
+@container (min-width: 900px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr) minmax(240px, 300px);
+  }
+
+  .side {
+    position: sticky;
+    top: 16px;
+  }
+}
+
+.step {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--min-target);
+  min-height: var(--min-target);
+  color: var(--color-text-primary);
+  border-radius: var(--radius-pill);
+}
+
+.step:hover {
+  background: var(--color-surface-pill);
+}
+
+.hero {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-24);
+  align-items: center;
+  margin-bottom: var(--card-gap);
+  background:
+    radial-gradient(
+      circle at 15% 30%,
+      color-mix(in srgb, var(--color-status-good) 18%, transparent),
+      transparent 60%
+    ),
+    var(--color-surface-glass);
+}
+
+.verdict {
+  font-family: var(--type-display-l-font);
+  font-size: var(--type-display-l-size);
+  font-weight: var(--type-display-l-weight);
+  margin: var(--space-8) 0;
+}
+
+.next {
+  margin: var(--space-12) 0;
+}
+
+.actions {
+  display: flex;
+  gap: var(--space-12);
+  flex-wrap: wrap;
+}
+
+.primary {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--min-target);
+  padding: 0 var(--space-20);
+  border-radius: var(--radius-pill);
+  background: var(--gradient-brand);
+  color: var(--color-text-on-gradient);
+  font-weight: 600;
+  text-decoration: none;
+  box-shadow: var(--glow-action);
+}
+
+.grid {
+  container-type: inline-size;
+  display: grid;
+  gap: var(--card-gap);
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  align-items: start;
+}
+
+.panel {
+  min-width: 0;
+}
+
+.mood_good {
+  background:
+    radial-gradient(
+      circle at 20% 20%,
+      color-mix(in srgb, var(--color-status-good) 14%, transparent),
+      transparent 60%
+    ),
+    var(--color-surface-glass);
+}
+
+.mood_soft {
+  background:
+    radial-gradient(
+      circle at 20% 20%,
+      color-mix(in srgb, var(--color-status-behind) 8%, transparent),
+      transparent 60%
+    ),
+    var(--color-surface-glass);
+}
+
+.moments {
+  background:
+    radial-gradient(
+      circle at 20% 20%,
+      color-mix(in srgb, var(--color-accent-light) 14%, transparent),
+      transparent 60%
+    ),
+    var(--color-surface-glass);
+}
+
+.sessions {
+  background:
+    radial-gradient(
+      circle at 20% 20%,
+      color-mix(in srgb, var(--color-entry-out) 12%, transparent),
+      transparent 60%
+    ),
+    var(--color-surface-glass);
+}
+
+.figures {
+  background:
+    radial-gradient(
+      circle at 20% 20%,
+      color-mix(in srgb, var(--color-text-target) 12%, transparent),
+      transparent 60%
+    ),
+    var(--color-surface-glass);
+}
+
+/* Each panel's hero at about 40 px: the display L size. */
+.figure {
+  font-family: var(--type-display-l-font);
+  font-size: var(--type-display-l-size);
+  font-weight: var(--type-display-l-weight);
+  font-variant-numeric: tabular-nums;
+  margin: var(--space-12) 0 var(--space-4);
+}
+
+.sub {
+  margin: 0 0 var(--space-8);
+}
+
+.momentHero {
+  display: flex;
+  gap: var(--space-8);
+  align-items: center;
+  font-weight: 600;
+  margin: var(--space-12) 0;
+}
+
+.momentHero svg {
+  color: var(--color-accent-light);
+  flex: none;
+}
+
+.lines {
+  list-style: none;
+  padding: 0;
+  margin: var(--space-8) 0 0;
+  display: grid;
+  gap: var(--space-8);
+}
+
+.rows {
+  list-style: none;
+  padding: 0;
+  margin: var(--space-12) 0 0;
+  display: grid;
+  gap: var(--space-10);
+}
+
+.rows li {
+  display: flex;
+  gap: var(--space-10);
+  align-items: center;
+}
+
+.rows li > span:first-of-type {
+  flex: 1;
+}
+
+.rows svg {
+  color: var(--color-entry-out);
+  width: 18px;
+  height: 18px;
+}
+
+.rowFigure {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-8);
+  margin-top: var(--space-12);
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-8);
+  padding: var(--space-4) var(--space-12);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-pill);
+  border: 1px solid var(--color-border-glass);
+  font-size: var(--type-body-s-size);
+}
+
+.chip svg {
+  width: 16px;
+  height: 16px;
+}
+
+.chip_good svg {
+  color: var(--color-status-good);
+}
+
+.chip_soft svg {
+  color: var(--color-status-behind);
+}
+
+.chip_muted svg {
+  color: var(--color-text-muted);
+}
+
+.picture {
+  margin: var(--space-16) 0 0;
+}
+
+.weekdays {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  text-align: center;
+  font-size: var(--type-caption-size);
+  color: var(--color-text-muted);
+  margin-top: var(--space-8);
+}
+
+.dots {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  justify-items: center;
+}
+
+.dots span {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 1px solid var(--color-border-glass);
+}
+
+.dotOn {
+  background: var(--color-status-good);
+}
+
+.dotOff {
+  background: var(--color-surface-pill);
+}
+
+.dotNone {
+  background: transparent;
+  border-color: var(--color-surface-track) !important;
+}
+
+/* SVG paints. */
+.ring {
+  flex: none;
+}
+
+.track {
+  stroke: var(--color-surface-track);
+}
+
+.good {
+  stroke: var(--color-status-good);
+  fill: var(--color-status-good);
+}
+
+.soft {
+  stroke: var(--color-status-behind);
+  fill: var(--color-status-behind);
+}
+
+.muted {
+  stroke: var(--color-text-muted);
+  fill: var(--color-text-muted);
+  opacity: 0.5;
+}
+
+.mutedBar {
+  fill: var(--color-text-muted);
+  opacity: 0.5;
+}
+
+.dot {
+  fill: var(--color-surface-track);
+}
+
+.target {
+  stroke: var(--color-text-target);
+  stroke-width: 1.5;
+  stroke-dasharray: 5 5;
+}
+
+.line {
+  stroke: var(--color-accent-light);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.point {
+  fill: var(--color-text-primary);
+}
+
+.weeks {
+  list-style: none;
+  padding: 0;
+  margin: var(--space-8) 0 0;
+  display: grid;
+  gap: var(--space-4);
+}
+
+.weeks a {
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-8) var(--space-10);
+  border-radius: var(--radius-tile);
+  color: var(--color-text-primary);
+  text-decoration: none;
+}
+
+.weeks a:hover,
+.weeks a[aria-current='page'] {
+  background: var(--color-surface-pill);
+}
+
+/* Today's Your week card. */
+.today {
+  display: flex;
+  gap: var(--space-16);
+  align-items: center;
+  color: var(--color-text-primary);
+  text-decoration: none;
+}
+
+.today > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.todayVerdict {
+  font-family: var(--type-title-font);
+  font-weight: 600;
+  margin: var(--space-4) 0;
+}
+
+/* Share (FR-COACH-12). */
+.panelHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-8);
+}
+
+.panelHead p {
+  margin: 0;
+}
+
+.shareCanvas {
+  display: block;
+  width: min(360px, 100%);
+  aspect-ratio: 4 / 5;
+  height: auto;
+  border-radius: var(--radius-tile);
+  margin: 0 auto var(--space-12);
+}
+
+.shareToggle {
+  display: flex;
+  gap: var(--space-10);
+  align-items: flex-start;
+  margin-bottom: var(--space-12);
+}

@@ -35,7 +35,14 @@ void main() {
     final backend = FakeBackend()..serveLibrary();
     backend.handlers['POST /api/v1/workouts'] = (request) {
       final body = (request.body! as Map).cast<String, Object?>();
-      return FakeBackend.json(201, emptyWorkout(body['id']! as String));
+      final id = body['id']! as String;
+      // Opening it asks the server for it, as the session screen does.
+      backend.handlers['GET /api/v1/workouts/$id'] = (_) =>
+          FakeBackend.json(200, emptyWorkout(id));
+      // Taken; the phone's own copy stands until it next reads the session.
+      backend.handlers['POST /api/v1/workouts/$id/exercises'] = (_) =>
+          FakeBackend.json(201, <String, Object?>{});
+      return FakeBackend.json(201, emptyWorkout(id));
     };
     await tester.pumpApp(backend: backend);
     await tester.skipSplash();

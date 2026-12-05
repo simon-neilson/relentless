@@ -2,6 +2,7 @@
 
 import '../../coach/models/budget_status.dart';
 import 'cache_saving.dart';
+import 'own_ai_spend.dart';
 import 'task_spend.dart';
 import 'usage_month.dart';
 
@@ -11,6 +12,7 @@ class UsageResponse {
     this.cache,
     this.month,
     this.months,
+    this.ownAi,
     this.tasks,
     this.totalCostAud,
     this.additionalProperties = const {},
@@ -29,6 +31,11 @@ class UsageResponse {
     months: json.containsKey("months")
         ? (json["months"] as List<Object?>)
               .map((item) => UsageMonth.fromJson(item as Map<String, Object?>))
+              .toList()
+        : null,
+    ownAi: json.containsKey("ownAi")
+        ? (json["ownAi"] as List<Object?>)
+              .map((item) => OwnAiSpend.fromJson(item as Map<String, Object?>))
               .toList()
         : null,
     tasks: json.containsKey("tasks")
@@ -53,6 +60,8 @@ class UsageResponse {
 
   final List<UsageMonth>? months;
 
+  final List<OwnAiSpend>? ownAi;
+
   final List<TaskSpend>? tasks;
 
   final num? totalCostAud;
@@ -62,6 +71,7 @@ class UsageResponse {
     "cache",
     "month",
     "months",
+    "ownAi",
     "tasks",
     "totalCostAud",
   };
@@ -77,6 +87,8 @@ class UsageResponse {
     if (this.month != null) "month": this.month,
     if (this.months != null)
       "months": this.months?.map((item) => item.toJson()).toList(),
+    if (this.ownAi != null)
+      "ownAi": this.ownAi?.map((item) => item.toJson()).toList(),
     if (this.tasks != null)
       "tasks": this.tasks?.map((item) => item.toJson()).toList(),
     if (this.totalCostAud != null) "totalCostAud": this.totalCostAud,

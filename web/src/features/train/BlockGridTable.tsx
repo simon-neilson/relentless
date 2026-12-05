@@ -1,11 +1,13 @@
 import { useState, type CSSProperties, type ReactNode } from 'react';
 import { ArrowDown, ChevronDown, ChevronRight } from 'lucide-react';
 import type { BlockGrid, GridExercise } from '../../api/types';
+import { useNavigate } from 'react-router';
 import { usePanel } from '../../shell/panel';
-import { ExerciseDetails } from './ExerciseDetails';
-import { arrowPercent, percent, set, volume } from './format';
+import { exercisePath } from './exercisePath';
+import { arrowPercent, percent, set, volume, volumeText } from './format';
 import { exerciseCell, gridRows, initiallyOpen, sessionCell, shadeOf, weekNumbers } from './grid';
 import styles from './Train.module.css';
+import { symbol, typedOf, useGymUnit, volumeIn, type WeightUnit } from './units';
 import { WorkoutDetails } from './WorkoutDetails';
 
 interface Props {
@@ -16,13 +18,16 @@ interface Props {
  * The whole block on one screen (FR-TRN-16, FR-WEB-09): weeks across, sessions down with their
  * exercises under them, each cell's volume and change on the week before. The headers and the first
  * column stay put while the table scrolls. A session's cell opens that session in the panel, and an
- * exercise's name opens its history.
+ * exercise's name opens its history. Volumes show in the gym default, and sets as typed, with their
+ * unit when it isn't the default's (FR-TRN-49).
  */
 export function BlockGridTable({ grid }: Props) {
   const panel = usePanel();
-  const [open, setOpen] = useState(() => initiallyOpen(grid));
+  const navigate = useNavigate();
+  const [open, setOpen] = useState(() => initiallyOpen());
   const [sortWeek, setSortWeek] = useState<number | null>(null);
   const weeks = weekNumbers(grid);
+  const unit = useGymUnit();
 
   const toggle = (id: string) =>
     setOpen((current) => {
@@ -49,12 +54,10 @@ export function BlockGridTable({ grid }: Props) {
       label: title,
       content: <WorkoutDetails id={workoutId} />,
     });
-  const openExercise = (exercise: GridExercise) =>
-    panel.showDetails({
-      key: `exercise:${exercise.exerciseId}`,
-      label: exercise.name ?? 'Exercise',
-      content: <ExerciseDetails exerciseId={exercise.exerciseId!} />,
-    });
+  // An exercise opens its page, where every set can be changed (FR-TRN-47, D61).
+  const openExercise = (exercise: GridExercise) => {
+    if (exercise.exerciseId) void navigate(exercisePath(exercise.exerciseId));
+  };
 
   return (
     <div className={styles.gridScroll}>
@@ -110,6 +113,7 @@ export function BlockGridTable({ grid }: Props) {
                         : undefined;
                     const content = (
                       <Value
+                        unit={unit}
                         volume={cell?.volume}
                         change={live ? null : cell?.percentChange}
                         note={note}
@@ -122,7 +126,7 @@ export function BlockGridTable({ grid }: Props) {
                           <button
                             type="button"
                             className={styles.cellButton}
-                            aria-label={`${session.name}, week ${week}: ${volume(cell.volume)} kg, ${percent(cell.percentChange)}. Open the session`}
+                            aria-label={`${session.name}, week ${week}: ${volumeText(cell.volume, unit)}, ${percent(cell.percentChange)}. Open the session`}
                             onClick={() => openWorkout(cell.workoutId!, `${session.name} · week ${week}`)}
                           >
                             {content}
@@ -146,10 +150,16 @@ export function BlockGridTable({ grid }: Props) {
                 </th>
                 {weeks.map((week) => {
                   const cell = exerciseCell(exercise, week);
-                  const sets = (cell?.sets ?? []).map((s) => set(s.loadEntered, s.reps)).join(', ');
+                  const sets = (cell?.sets ?? [])
+                    .map((s) => {
+                      const typed = typedOf(s);
+                      return set(typed.amount, s.reps, typed.unit === unit ? undefined : symbol(typed.unit));
+                    })
+                    .join(', ');
                   return (
                     <Cell key={week} change={cell?.percentChange}>
                       <Value
+                        unit={unit}
                         volume={cell?.volume}
                         change={cell?.percentChange}
                         note={sets || undefined}
@@ -175,6 +185,7 @@ export function BlockGridTable({ grid }: Props) {
               return (
                 <Cell key={week} change={total?.percentChange}>
                   <Value
+                    unit={unit}
                     volume={total?.volume}
                     change={total?.percentChange}
                     note={`${total?.sessionsDone ?? 0} of ${total?.sessionsPlanned ?? 0}`}
@@ -201,12 +212,15 @@ function Cell({ change, children }: { change: number | null | undefined; childre
 }
 
 function Value({
+  unit,
   volume: kg,
   change,
   note,
   strong,
   sets,
 }: {
+  unit: WeightUnit;
+  /** In kg, shown in [unit]. */
   volume: number | null | undefined;
   change: number | null | undefined;
   note?: string;
@@ -216,7 +230,7 @@ function Value({
   const tone = change == null || change === 0 ? '' : change > 0 ? styles.upText : styles.downText;
   return (
     <span className={styles.value}>
-      <span className={strong ? styles.strong : undefined}>{volume(kg)}</span>
+      <span className={strong ? styles.strong : undefined}>{volume(volumeIn(kg, unit))}</span>
       {change != null && <span className={`${styles.change} ${tone}`}>{arrowPercent(change)}</span>}
       {note && (change == null || sets) && (
         <span className={styles.note} title={note}>

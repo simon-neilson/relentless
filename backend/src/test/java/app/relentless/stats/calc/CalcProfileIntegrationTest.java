@@ -27,7 +27,7 @@ class CalcProfileIntegrationTest extends IntegrationTest {
 
         JsonNode response = get(user, "/api/v1/calc-profiles");
 
-        assertThat(response.get("settings")).hasSize(20);
+        assertThat(response.get("settings")).hasSize(28);
         for (JsonNode setting : response.get("settings")) {
             assertThat(setting.get("description").stringValue())
                     .as(setting.get("key").stringValue())
@@ -76,24 +76,25 @@ class CalcProfileIntegrationTest extends IntegrationTest {
     void thePreviewShowsOldAndNewSideBySideWithoutSaving() {
         TestUser user = api.registerUser();
         entries.loadSheetFixture(user.id());
-        // Without the hold, trusting every week's sum fully drags the estimate down.
-        api.patch("/api/v1/settings", user.accessToken(), Map.of("bmr.startKcal", 2200, "bmr.holdToBand", false));
+        api.patch("/api/v1/settings", user.accessToken(), Map.of("bmr.startKcal", 2200));
 
+        // Letting days that say something far from the figure count in full drags the estimate down:
+        // the fixture's last weeks are sparsely logged.
         JsonNode preview = api.body(api.post(
                 "/api/v1/calc-profiles/preview",
                 user.accessToken(),
-                Map.of("changes", Map.of("bmr.minCoverage", 0), "window", "range:2026-06-01..2026-08-08")));
+                Map.of("changes", Map.of("bmr.holdToBand", false), "window", "range:2026-06-01..2026-08-08")));
 
         JsonNode current = preview.get("current");
         JsonNode proposed = preview.get("proposed");
         assertThat(current.get("days")).hasSize(proposed.get("days").size());
         assertThat(proposed.get("paramsHash").stringValue())
                 .isNotEqualTo(current.get("paramsHash").stringValue());
-        assertThat(proposed.get("params").get("bmr.minCoverage").doubleValue()).isZero();
+        assertThat(proposed.get("params").get("bmr.holdToBand").booleanValue()).isFalse();
         double oldBmr = current.get("summary").get("bmr").doubleValue();
         double newBmr = proposed.get("summary").get("bmr").doubleValue();
-        assertThat(newBmr).isLessThan(oldBmr - 400);
-        assertThat(setting(user, "bmr.minCoverage").get("overridden").booleanValue())
+        assertThat(newBmr).isLessThan(oldBmr - 100);
+        assertThat(setting(user, "bmr.holdToBand").get("overridden").booleanValue())
                 .isFalse();
         assertThat(get(user, "/api/v1/calc-profiles").get("history")).hasSize(1); // only the startKcal change
     }
@@ -116,10 +117,14 @@ class CalcProfileIntegrationTest extends IntegrationTest {
         JsonNode figure = preview.get("figure");
         assertThat(figure.get("figure").stringValue()).isEqualTo("bmr.estimate");
         assertThat(figure.get("date").stringValue()).isEqualTo("2026-08-08");
-        assertThat(figure.get("workingNow").get("bmr").get("estimate").doubleValue())
+        assertThat(figure.get("workingNow").get("value").doubleValue())
                 .isCloseTo(figure.get("now").doubleValue(), org.assertj.core.data.Offset.offset(1.0));
-        assertThat(figure.get("workingProposed").get("bmr").get("estimate").doubleValue())
+        assertThat(figure.get("workingProposed").get("value").doubleValue())
                 .isCloseTo(figure.get("proposed").doubleValue(), org.assertj.core.data.Offset.offset(1.0));
+        // Each sheet is the whole answer for its own setting: the figure, why, and what to do.
+        assertThat(figure.get("workingProposed").get("bmr").get("why")).hasSize(2);
+        assertThat(figure.get("workingProposed").get("bmr").get("next").stringValue())
+                .isNotBlank();
         // The preview skips the look-back reruns.
         assertThat(figure.get("workingNow").get("bmr").get("lookBack")).isEmpty();
         assertThat(figure.get("days")).isNotEmpty().hasSizeLessThanOrEqualTo(28);
@@ -135,7 +140,7 @@ class CalcProfileIntegrationTest extends IntegrationTest {
     @Test
     void aNullInThePreviewTriesTheDefault() {
         TestUser user = api.registerUser();
-        api.patch("/api/v1/settings", user.accessToken(), Map.of("bmr.windowDays", 28));
+        api.patch("/api/v1/settings", user.accessToken(), Map.of("bmr.windowDays", 14));
         Map<String, Object> changes = new HashMap<>();
         changes.put("bmr.windowDays", null);
 
@@ -143,7 +148,7 @@ class CalcProfileIntegrationTest extends IntegrationTest {
                 api.body(api.post("/api/v1/calc-profiles/preview", user.accessToken(), Map.of("changes", changes)));
 
         assertThat(preview.get("proposed").get("params").get("bmr.windowDays").intValue())
-                .isEqualTo(21);
+                .isEqualTo(28);
     }
 
     @Test

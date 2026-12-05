@@ -19,6 +19,7 @@ import '../../health_connect/sync/quiet_types.dart';
 import '../../health_connect/sync/quiet_types_card.dart';
 import '../advanced_tools.dart';
 import 'connection_health.dart';
+import '../../health_connect/device_hub.dart';
 
 /// A row's status, in words with an icon (DESIGN `StatusChip`).
 enum HealthStatus { working, slow, attention, down, off, offline, unknown }
@@ -41,6 +42,9 @@ enum HealthAction {
 
   /// Warn about it again.
   warnAgain,
+
+  /// Open Your own AI (FR-OWN-05).
+  openOwnAi,
 }
 
 /// One row of the screen (DESIGN `HealthRow`).
@@ -101,6 +105,8 @@ class _ConnectionHealthScreenState
             report,
             now: DateTime.now(),
             advanced: ref.watch(advancedToolsProvider),
+            deviceData: ref.watch(deviceHubProvider) != null,
+            appleHealth: ref.watch(deviceHubProvider) == DeviceHub.appleHealth,
           );
 
     return ScreenBackground(
@@ -162,6 +168,8 @@ class _ConnectionHealthScreenState
         await context.push(AppRoutes.healthConnect);
       case HealthAction.openUsage:
         await context.push(AppRoutes.usage);
+      case HealthAction.openOwnAi:
+        await context.push(AppRoutes.ownAi);
       case HealthAction.reviewConsent:
         await context.push(AppRoutes.dataPrivacy);
       case HealthAction.syncNow:
@@ -261,6 +269,8 @@ List<(String, List<HealthLine>)> healthSections(
   HealthReport report, {
   required DateTime now,
   bool advanced = true,
+  bool deviceData = true,
+  bool appleHealth = false,
 }) {
   final offline = report.server.reach == Reach.offline;
   final missing = report.detailsMissing;
@@ -290,7 +300,7 @@ List<(String, List<HealthLine>)> healthSections(
       report.services[ServiceHealthKey.database]?.state ==
       ServiceHealthState.down;
 
-  return [
+  final sections = [
     (
       l10n.healthSectionPhone,
       [_connection(l10n, report.server), _signIn(l10n, report)],
@@ -353,17 +363,31 @@ List<(String, List<HealthLine>)> healthSections(
           l10n.healthAiBudget,
           (s) => _budget(l10n, s),
         ),
+        // Only when one is connected (FR-OWN-05).
+        if (report.services[ServiceHealthKey.ownAi] case final own?)
+          _ownAi(l10n, own),
       ],
     ),
     (
       l10n.healthSectionDevice,
       [
-        _healthConnect(l10n, report.healthConnect),
-        _backgroundSync(l10n, report, now, server),
+        // Only on a phone with a health hub (an iPhone has none yet).
+        if (deviceData) ...[
+          if (appleHealth)
+            _appleHealth(l10n, report.healthConnect)
+          else
+            _healthConnect(l10n, report.healthConnect),
+          _backgroundSync(l10n, report, now, server, appleHealth: appleHealth),
+        ],
         if (report.waitingOnPhone case final count?)
           _waiting(l10n, count, offline: offline),
       ],
     ),
+  ];
+  // A section left with no rows isn't shown.
+  return [
+    for (final section in sections)
+      if (section.$2.isNotEmpty) section,
   ];
 }
 
@@ -633,10 +657,66 @@ HealthLine _budget(AppLocalizations l10n, ServiceHealth s) {
   );
 }
 
+/// Your own AI, from its last calls: it's never called just to check, since
+/// that would cost on the person's own account (FR-OWN-05).
+HealthLine _ownAi(AppLocalizations l10n, ServiceHealth s) {
+  final provider = s.model ?? '';
+  final failing = s.state == ServiceHealthState.attention;
+  final why = switch (s.reason) {
+    ServiceHealthReason.keyRejected => l10n.ownAiFailureKey,
+    ServiceHealthReason.modelUnavailable => l10n.ownAiFailureModel,
+    ServiceHealthReason.busy => l10n.ownAiFailureBusy,
+    ServiceHealthReason.unreachable => l10n.ownAiFailureUnavailable,
+    _ => l10n.ownAiFailureOther,
+  };
+  return HealthLine(
+    icon: LucideIcons.sparkles,
+    name: l10n.healthOwnAi,
+    status: _status(s.state),
+    meaning: failing
+        ? l10n.healthOwnAiFailing(provider, why)
+        : s.lastOkAt == null
+        ? l10n.healthOwnAiNoCalls(provider)
+        : l10n.healthOwnAiOk(provider),
+    todo: failing ? l10n.healthOwnAiTodo : null,
+    action: HealthAction.openOwnAi,
+  );
+}
+
 /// A date the API writes as 2026-12-01, as "1 Dec".
 String _date(String? iso) {
   final parsed = iso == null ? null : DateTime.tryParse(iso);
   return parsed == null ? '' : DateFormat('d MMM').format(parsed);
+}
+
+/// Apple Health's row on iPhone (FR-IOS-04): iOS has no background permission
+/// to check, and decides itself when data comes in the background, which is a
+/// fact, not a fault.
+HealthLine _appleHealth(AppLocalizations l10n, PhoneHealthConnect hc) {
+  HealthLine line(
+    HealthStatus status,
+    String meaning, [
+    HealthAction? action,
+  ]) => HealthLine(
+    icon: LucideIcons.heartPulse,
+    name: l10n.syncTitleApple,
+    status: status,
+    meaning: meaning,
+    action: action,
+  );
+  return switch (hc.availability) {
+    null => line(HealthStatus.unknown, l10n.healthHcUnknown),
+    HealthConnectAvailability.available when !hc.connected => line(
+      HealthStatus.off,
+      l10n.healthAppleNotConnected,
+      HealthAction.connect,
+    ),
+    HealthConnectAvailability.available => line(
+      HealthStatus.working,
+      l10n.healthAppleOk,
+    ),
+    _ => line(HealthStatus.off, l10n.syncAppleUnavailable),
+  };
 }
 
 HealthLine _healthConnect(AppLocalizations l10n, PhoneHealthConnect hc) {
@@ -704,8 +784,9 @@ HealthLine _backgroundSync(
     String,
     HealthLine Function(ServiceHealth),
   )
-  server,
-) {
+  server, {
+  bool appleHealth = false,
+}) {
   const icon = LucideIcons.refreshCw;
   final name = l10n.healthBackgroundSync;
   if (!report.healthConnect.connected) {
@@ -713,7 +794,9 @@ HealthLine _backgroundSync(
       icon: icon,
       name: name,
       status: HealthStatus.off,
-      meaning: l10n.healthSyncNeedsHc,
+      meaning: appleHealth
+          ? l10n.healthSyncNeedsAppleHealth
+          : l10n.healthSyncNeedsHc,
     );
   }
   final syncTypes = report.syncTypes ?? const <TypeAndStatus>[];
@@ -968,6 +1051,7 @@ class _HealthRow extends StatelessWidget {
         HealthAction.connect => l10n.healthActionConnect,
         HealthAction.setUp => l10n.healthActionSetUp,
         HealthAction.openUsage => l10n.healthActionOpenUsage,
+        HealthAction.openOwnAi => l10n.healthActionOpenOwnAi,
         HealthAction.reviewConsent => l10n.healthActionReviewConsent,
         HealthAction.syncNow => l10n.healthActionSyncNow,
         HealthAction.seeWhich => l10n.healthActionSeeWhich,

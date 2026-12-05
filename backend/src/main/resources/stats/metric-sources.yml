@@ -1,0 +1,175 @@
+# The source map (SPEC §4.28, FR-MET-01): what can feed each stats metric (§5.5), so each metric's
+# state for a person (Coming in, Late, No source or Ignored, FR-MET-02) is worked out from data and
+# never per metric in code. Loaded and checked at start-up by MetricSourceMap.
+#
+# Each entry has:
+#   match       a metric's name, or a family ending in .* (sleep.*). An exact name wins over a
+#               family, and a longer family over a shorter one. A metric no entry matches is fed by
+#               the person's own logging.
+#   devices     device data types that feed it, by their key in sync/health-connect-types.yml. A
+#               measurement metric (measurement.<key>) is also fed by any device type whose
+#               measurementType is its key, so a new device measurement needs no entry here.
+#   logged      true when the person's own logging (chat, a form, a photo, an import) can feed it
+#   from        other metrics it's worked out from, for a figure such as the day's balance
+#   needs       all (the default) or any: whether every metric in from is needed, or one is enough
+#   always      true for counts of what was done (sessions, workouts, training): a week with none
+#               is a real none (FR-TRN-45), so these are always Coming in and never Late
+#   group       a group whose use decides the metric's state, instead of its own rhythm (below)
+#   key         its place among the key metrics (FR-MET-05), 1 first, for a metric that's one
+#   plausible   the range a day's figure or a reading can be (FR-MET-06): min, max, or both, in the
+#               metric's own unit as the stats service reports it
+#   about       a short line on what it is and what usually records it
+#
+# A group is in use while its probe metric has data in the last N days (N from the named setting),
+# or an active goal measures a metric of the group. Its metrics are Coming in while it's in use and
+# have no source otherwise; they're never Late, so nobody is chased to log (FR-TRD-12).
+
+version: 1
+
+groups:
+  food:
+    probe: intake.kcal
+    recentSetting: today.foodRecentDays
+
+metrics:
+  # Activity
+  - match: activity.steps
+    devices: [steps]
+    logged: true
+    key: 1
+    plausible: { min: 0, max: 100000 }
+    about: "Counted by your phone or watch"
+
+  - match: activity.activeKcal
+    devices: [totalCalories, activeCalories, steps, exercise]
+    logged: true
+    plausible: { min: 0, max: 10000 }
+    about: "Worked out from your steps, workouts and what your devices measure"
+
+  - match: energy.steps
+    from: [activity.steps]
+
+  - match: energy.workouts
+    from: [activity.activeKcal]
+
+  - match: energy.other
+    from: [activity.activeKcal]
+
+  - match: activity.activeMinutes
+    devices: [steps]
+    about: "From your phone or watch's steps through the day"
+
+  - match: activity.activeHours
+    devices: [steps]
+    about: "From your phone or watch's steps through the day"
+
+  - match: activity.longestStillHours
+    devices: [steps]
+    about: "From your phone or watch's steps through the day"
+
+  # What was done: a none is a real none.
+  - match: workouts.count
+    devices: [exercise]
+    logged: true
+    always: true
+    key: 6
+    about: "Sessions you log and workouts your watch records"
+
+  - match: gym.days
+    always: true
+
+  - match: runs.*
+    always: true
+
+  - match: sport.minutes
+    always: true
+
+  - match: sessions.*
+    always: true
+
+  - match: training.*
+    always: true
+
+  # Food and drink
+  - match: intake.*
+    logged: true
+    group: food
+
+  - match: alcohol.*
+    logged: true
+    group: food
+
+  - match: meals.*
+    logged: true
+    group: food
+
+  # Energy
+  - match: bmr.*
+    from: [intake.kcal, measurement.weight]
+    group: food
+
+  - match: energy.out
+    from: [bmr.estimate, activity.activeKcal]
+    needs: any
+
+  - match: energy.balance
+    from: [intake.kcal, energy.out]
+    group: food
+
+  - match: energy.balanceSmoothed
+    from: [intake.kcal, energy.out]
+    group: food
+
+  # Body. Every measurement.<key> is fed by logging and by the device type with that measurementType.
+  - match: measurement.*
+    logged: true
+    about: "Logged by you, or from a smart device"
+
+  - match: measurement.weight
+    logged: true
+    key: 5
+    plausible: { min: 20, max: 400 }
+    about: "From your scales, or logged by you"
+
+  - match: measurement.waist
+    logged: true
+    plausible: { min: 30, max: 250 }
+    about: "Measured and logged by you"
+
+  - match: measurement.resting_hr
+    logged: true
+    plausible: { min: 25, max: 130 }
+
+  # Heart
+  - match: heart.*
+    devices: [heartRate]
+    plausible: { min: 25, max: 230 }
+    about: "From your watch or ring"
+
+  - match: heart.resting
+    devices: [restingHeartRate, heartRate]
+    key: 3
+    plausible: { min: 25, max: 130 }
+    about: "From your watch or ring, worked out while you rest"
+
+  - match: heart.avg
+    devices: [heartRate]
+    key: 4
+    plausible: { min: 25, max: 200 }
+    about: "From your watch or ring"
+
+  # Sleep
+  - match: sleep.*
+    devices: [sleep]
+    about: "From your watch, ring or phone"
+
+  - match: sleep.duration
+    devices: [sleep]
+    key: 2
+    plausible: { min: 0, max: 20 }
+    about: "From your watch, ring or phone"
+
+  # Money (§4.25): from the accounts you bring in.
+  - match: money.*
+    logged: true
+    about: "From your bank files or feeds"

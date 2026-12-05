@@ -40,7 +40,7 @@ class WorkingSuggestionsIntegrationTest extends IntegrationTest {
 
     @Test
     void onlyAllowedChangesAreShownEachWithWhatItDoesAndTheyreKept() {
-        TestUser user = user();
+        TestUser user = user("windowed");
         claude.enqueue("working/suggestions");
 
         JsonNode first = get(user, SUGGESTIONS);
@@ -57,7 +57,11 @@ class WorkingSuggestionsIntegrationTest extends IntegrationTest {
         assertThat(first.get("notes")).hasSize(1);
         // The prompt has the card, the ranges and the working; the task's own settings are used.
         String sent = claude.requests().get(0).messages().get(0).content().toString();
-        assertThat(sent).contains("<calculation_card", "Can't tell:", "bmr.windowDays (Days it looks back): now 7");
+        assertThat(sent)
+                .contains("<calculation_card", "Can't tell:", "bmr.windowDays (Days it looks back): now 7")
+                // The card and the settings are the chosen method's own.
+                .contains("worked out by the earlier method", "bmr.smoothingBeta (How fast it moves each day)")
+                .doesNotContain("bmr.weighInSwingPct");
         assertThat(claude.requests().get(0).model().asString()).isEqualTo("claude-opus-5-5");
         // Nothing has changed, so opening the card again doesn't write them again.
         assertThat(get(user, SUGGESTIONS).get("suggestions")).hasSize(2);
@@ -67,8 +71,26 @@ class WorkingSuggestionsIntegrationTest extends IntegrationTest {
     }
 
     @Test
+    void aSettingTheMethodInUseDoesntReadIsNeverSuggested() {
+        TestUser user = user("evidence");
+        claude.enqueue("working/suggestions");
+
+        JsonNode first = get(user, SUGGESTIONS);
+
+        // The default method works out how far the figure moves from the data itself, so how fast it
+        // moves each day isn't its to change: that suggestion is dropped with the rest.
+        assertThat(first.get("suggestions").findValuesAsString("key")).containsExactly("bmr.windowDays");
+        String sent = claude.requests().get(0).messages().get(0).content().toString();
+        assertThat(sent)
+                .contains("how your weight changed between your weigh-ins")
+                .contains("Your weight trend, an average that can sit behind your weigh-ins")
+                .contains("bmr.weighInSwingPct (How much a weigh-in swings from day to day)")
+                .doesNotContain("bmr.smoothingBeta", "bmr.minCoverage", "bmr.weightReconstructed");
+    }
+
+    @Test
     void notNowHidesASuggestionUntilTheSettingsChange() {
-        TestUser user = user();
+        TestUser user = user("windowed");
         claude.enqueue("working/suggestions");
         get(user, SUGGESTIONS);
 
@@ -93,11 +115,11 @@ class WorkingSuggestionsIntegrationTest extends IntegrationTest {
         TestUser noConsent = api.registerUser();
         assertThat(get(noConsent, SUGGESTIONS).get("status").stringValue()).isEqualTo("OFF");
 
-        TestUser paused = user();
+        TestUser paused = user("evidence");
         budget.paused.add(paused.id());
         assertThat(get(paused, SUGGESTIONS).get("status").stringValue()).isEqualTo("PAUSED");
 
-        TestUser off = user();
+        TestUser off = user("evidence");
         api.patch("/api/v1/ai/tasks/working_suggest", off.accessToken(), Map.of("enabled", false));
         assertThat(get(off, SUGGESTIONS).get("status").stringValue()).isEqualTo("OFF");
         assertThat(claude.requests()).isEmpty();
@@ -105,15 +127,19 @@ class WorkingSuggestionsIntegrationTest extends IntegrationTest {
 
     @Test
     void anAggregateHasNoSuggestions() {
-        TestUser user = user();
+        TestUser user = user("evidence");
         assertThat(api.get("/api/v1/stats/working/suggestions?figure=aggregate", user.accessToken()))
                 .hasStatus(HttpStatus.BAD_REQUEST);
     }
 
-    private TestUser user() {
+    /** A user with the sheet-shaped fixture, on one resting burn method: each has its own card and settings. */
+    private TestUser user(String method) {
         TestUser user = Consents.consentedUser(api);
         entries.loadSheetFixture(user.id());
-        api.patch("/api/v1/settings", user.accessToken(), Map.of("bmr.startKcal", 2200, "bmr.windowDays", 7));
+        api.patch(
+                "/api/v1/settings",
+                user.accessToken(),
+                Map.of("bmr.startKcal", 2200, "bmr.windowDays", 7, "bmr.method", method));
         return user;
     }
 

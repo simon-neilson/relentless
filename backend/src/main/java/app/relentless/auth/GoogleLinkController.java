@@ -1,5 +1,6 @@
 package app.relentless.auth;
 
+import app.relentless.common.demo.DemoUsers;
 import app.relentless.common.web.CurrentUser;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -20,15 +21,18 @@ import org.springframework.web.bind.annotation.RestController;
 class GoogleLinkController {
 
     private final GoogleSignInService google;
+    private final DemoUsers demoUsers;
 
-    GoogleLinkController(GoogleSignInService google) {
+    GoogleLinkController(GoogleSignInService google, DemoUsers demoUsers) {
+        this.demoUsers = demoUsers;
         this.google = google;
     }
 
     @GetMapping
     @Operation(summary = "Whether your account is linked to a Google account")
     GoogleLinkStatus googleLinkStatus(CurrentUser user) {
-        return new GoogleLinkStatus(google.isLinked(user.id()));
+        // A demo account is never linked, and never asked to be (FR-ACC-12).
+        return new GoogleLinkStatus(google.isLinked(user.id()) || demoUsers.isDemo(user.id()));
     }
 
     @PostMapping
@@ -41,6 +45,6 @@ class GoogleLinkController {
         google.link(user.id(), request.idToken(), http.getRemoteAddr());
     }
 
-    /** @param linked whether the account signs in with Google */
+    /** @param linked whether the account signs in with Google; true for a demo account, which can't link */
     record GoogleLinkStatus(boolean linked) {}
 }

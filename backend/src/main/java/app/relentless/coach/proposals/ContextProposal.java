@@ -1,5 +1,6 @@
 package app.relentless.coach.proposals;
 
+import app.relentless.common.crypto.Sealed;
 import app.relentless.common.persistence.AbstractEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -22,10 +23,10 @@ class ContextProposal extends AbstractEntity {
 
     private int baseVersion;
 
-    @Column(nullable = false)
+    @Sealed("context_proposal.body_md")
     private String bodyMd;
 
-    @Column(nullable = false)
+    @Sealed("context_proposal.reason")
     private String reason;
 
     @Enumerated(EnumType.STRING)

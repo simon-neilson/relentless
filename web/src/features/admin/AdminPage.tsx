@@ -1,20 +1,26 @@
 import { useMemo } from 'react';
 import { useSearchParams } from 'react-router';
 import { Lock } from 'lucide-react';
+import { Button } from '../../ui/Button';
 import { Page } from '../../ui/Page';
 import { Segmented } from '../../ui/Segmented';
 import { NotFound } from '../../shell/NotFound';
 import { AiView, EngagementView, OverviewView, PeopleTable } from './AdminViews';
+import { DemoProfilesView } from './DemoProfilesView';
+import { FirstRunView, ProblemsView } from './ProblemsView';
 import { periodOf, useAccess, type Dimension, type PeriodKey } from './data';
 import styles from './Admin.module.css';
 
-type View = 'overview' | 'people' | 'engagement' | 'ai';
+type View = 'overview' | 'people' | 'engagement' | 'ai' | 'problems' | 'firstrun' | 'demo';
 
 const VIEWS: { value: View; label: string }[] = [
   { value: 'overview', label: 'Overview' },
   { value: 'people', label: 'People' },
   { value: 'engagement', label: 'Engagement' },
   { value: 'ai', label: 'AI usage' },
+  { value: 'problems', label: 'Problems' },
+  { value: 'firstrun', label: 'First run' },
+  { value: 'demo', label: 'Demo accounts' },
 ];
 
 const PERIODS: { value: PeriodKey; label: string }[] = [
@@ -61,9 +67,20 @@ export default function AdminPage() {
     setParams(next, { replace: true });
   }
 
-  // Everyone else sees what the server gives them: nothing here.
   if (access.isPending) return null;
-  if (!access.data?.admin) return <NotFound />;
+  // A check that failed, say while the server was starting, isn't an answer: offer to ask again.
+  if (access.isError) {
+    return (
+      <Page title="Admin console">
+        <p className="muted">The admin console couldn’t be opened. Check your connection and try again.</p>
+        <p>
+          <Button onClick={() => void access.refetch()}>Try again</Button>
+        </p>
+      </Page>
+    );
+  }
+  // Everyone else sees what the server gives them: nothing here.
+  if (!access.data.admin) return <NotFound />;
 
   return (
     <Page
@@ -78,7 +95,7 @@ export default function AdminPage() {
       <div className={styles.stack}>
         <div className={styles.bar}>
           <Segmented label="View" segments={VIEWS} value={view} onChange={(v) => set({ view: v })} />
-          {view !== 'people' && (
+          {view !== 'people' && view !== 'demo' && view !== 'firstrun' && (
             <Segmented
               label="Period"
               size="small"
@@ -90,6 +107,9 @@ export default function AdminPage() {
         </div>
         {view === 'overview' && <OverviewView period={period} />}
         {view === 'people' && <PeopleTable />}
+        {view === 'demo' && <DemoProfilesView />}
+        {view === 'problems' && <ProblemsView period={period} />}
+        {view === 'firstrun' && <FirstRunView />}
         {view === 'engagement' && <EngagementView period={period} />}
         {view === 'ai' && (
           <AiView

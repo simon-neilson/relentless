@@ -131,6 +131,59 @@ export function numberProblem(setting: Setting, raw: string): string | null {
   return null;
 }
 
+/** A step of a ramp setting: a share of a weight, 0 for the empty bar, and its reps. */
+export type RampStep = { percent: number; reps: number };
+
+/** A list setting as text: "25, 20, 15" for numbers, "bar × 10, 50% × 5" for steps. */
+export function listText(setting: Setting, value: unknown): string {
+  if (!Array.isArray(value)) return '';
+  if (setting.type === 'STEPS') {
+    return (value as RampStep[])
+      .map((s) => `${s.percent === 0 ? 'bar' : `${s.percent}%`} × ${s.reps}`)
+      .join(', ');
+  }
+  return value.map(String).join(', ');
+}
+
+/**
+ * Reads a list setting typed as text, as {@link listText} writes it: the list, or the problem with
+ * it. Each number is checked against the setting's range.
+ */
+export function parseList(
+  setting: Setting,
+  raw: string,
+): { value: number[] | RampStep[] } | { problem: string } {
+  const parts = raw
+    .split(',')
+    .map((p) => p.trim())
+    .filter((p) => p !== '');
+  const inRange = (n: number) =>
+    Number.isFinite(n) &&
+    (setting.min == null || n >= setting.min) &&
+    (setting.max == null || n <= setting.max);
+  if (parts.length > 20) return { problem: 'At most 20.' };
+  if (setting.type === 'STEPS') {
+    const steps: RampStep[] = [];
+    for (const part of parts) {
+      const match = /^(bar|\d+(?:\.\d+)?\s*%)\s*[×x*]\s*(\d+)$/i.exec(part);
+      const [, share = '', count = ''] = match ?? [];
+      if (!match) return { problem: 'Write each as 50% × 5, or bar × 10.' };
+      const percent = /^bar$/i.test(share) ? 0 : Number(share.replace('%', ''));
+      const reps = Number(count);
+      if (!inRange(percent))
+        return { problem: `Each share from ${setting.min ?? 0}% to ${setting.max ?? 100}%.` };
+      if (reps < 1 || reps > 100) return { problem: 'Reps from 1 to 100.' };
+      steps.push({ percent, reps });
+    }
+    return { value: steps };
+  }
+  const numbers = parts.map(Number);
+  if (numbers.some((n) => !inRange(n))) {
+    return { problem: `Numbers from ${setting.min ?? 0} to ${setting.max ?? '∞'}.` };
+  }
+  return { value: numbers };
+}
+
 const relative = new Intl.RelativeTimeFormat('en-AU', { numeric: 'auto' });
 const shortDate = new Intl.DateTimeFormat('en-AU', { day: 'numeric', month: 'short' });
 

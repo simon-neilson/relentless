@@ -7,6 +7,10 @@ import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../auth/demo_account.dart';
+import '../goals/goal_page_data.dart';
+import '../goals/to_check.dart';
+import '../shell/goals_layout.dart';
 import '../../api/api_problem.dart';
 import '../../api/generated/relentless_api.dart';
 import '../../l10n/app_localizations.dart';
@@ -15,18 +19,24 @@ import '../../ui/sync_pill.dart';
 import '../log/log_queue.dart';
 import '../../ui/error_message.dart';
 import '../../ui/glass_card.dart';
+import '../../ui/motion.dart';
 import '../../ui/section_label.dart';
 import '../../routing/app_routes.dart';
 import '../health_connect/sync/health_connect_screen.dart';
 import '../health_connect/sync/health_sync.dart';
 import '../health_connect/sync/health_sync_controller.dart';
 import '../health_connect/sync/sync_types.dart';
+import '../recap/recap_data.dart';
+import '../recap/recap_today_card.dart';
 import '../shell/tab_page.dart';
 import 'budget_card.dart';
 import 'add_what_you_do_card.dart';
+import 'coming_up_card.dart';
+import '../settings/calendar/calendar_feeds.dart';
 import 'getting_started_card.dart';
 import 'today_more_cards.dart';
 import 'goals_card.dart';
+import 'milestone_moment.dart';
 import 'goals_data.dart';
 import 'holding_steady.dart';
 import 'metric_tiles.dart';
@@ -34,6 +44,7 @@ import 'today_data.dart';
 import 'today_energy_card.dart';
 import 'today_macros_card.dart';
 import 'today_timeline.dart';
+import '../health_connect/device_hub.dart';
 
 /// Today (FR-TRD-01, SPEC §7.4): the energy ring with energy in, active burn,
 /// Estimated BMR and the balance; the calories left in the day's budget
@@ -62,7 +73,13 @@ class TodayScreen extends ConsumerWidget {
     // A sync from anywhere (a tap on steps, opening the app) brings in new
     // device figures, so the day's stats are read again once it finishes.
     final layout = ref.watch(todayLayoutProvider).value;
-    final cards = shownTodayCards(layout);
+    // Your week takes its place only while it shows, so the hero card stays
+    // the first one on screen (FR-COACH-11).
+    final recapShows = ref.watch(recapOnTodayProvider);
+    final cards = [
+      for (final key in shownTodayCards(layout))
+        if (key != recapTodayCard || recapShows) key,
+    ];
     final metrics = todayMetrics(layout);
     final tiles = (date: date, metrics: metrics.join(','));
     ref.listen(healthSyncProvider.select((s) => s.running), (was, now) {
@@ -96,6 +113,7 @@ class TodayScreen extends ConsumerWidget {
           ref.invalidate(dayStatsProvider(date));
           ref.invalidate(dayEntriesProvider(date));
           ref.invalidate(goalsProvider(date));
+          ref.invalidate(comingUpProvider);
           ref.invalidate(dayTilesProvider(tiles));
           await ref.read(dayStatsProvider(date).future);
         },
@@ -146,20 +164,47 @@ class TodayScreen extends ConsumerWidget {
   }) {
     final date = apiDate(day);
     final holding = isHoldingSteady(value, goals: goals?.goals);
+    final goalsLayout = ref.watch(goalsLayoutProvider);
+    final goalsCard = _goalsCard(
+      goals,
+      cards,
+      date,
+      isToday: !isPast,
+      changedFirst: goalsLayout,
+    );
+    // One hero a screen (DESIGN.md §2): with the goal hero up, the first
+    // standard card is a plain one.
+    final heroFree = goalsCard is! GoalsCard || goalsCard.goals.isEmpty;
     return [
       // Only for someone new, until they're set up.
       if (!isPast && ref.watch(gettingStartedProvider))
         const GettingStartedCard(),
       if (!isPast && ref.watch(showAddWhatYouDoProvider))
         const AddWhatYouDoCard(),
-      ?_goalsCard(goals, cards, date),
+      // A milestone reached plays its moment once, above the goals.
+      if (goals?.goals case final all? when !isPast && all.isNotEmpty)
+        MilestoneMomentCard(goals: all, day: day),
+      ?goalsCard,
+      // What's waiting on an answer, under Your goals (FR-TRD-16). In the
+      // standard layout too, once something is waiting, so a goal suggested
+      // from Your coach gets its tap (D78) without adding a gap otherwise.
+      if (!isPast &&
+          (goalsLayout ||
+              (ref.watch(todayChecksProvider(date)).value?.items?.isNotEmpty ??
+                  false)))
+        ToCheckCard(date: date),
+      // Dates from your calendars, never sessions (FR-SRC-08). Only there
+      // when something is coming up, so it adds no gap otherwise.
+      if (!isPast &&
+          (ref.watch(comingUpProvider).value?.items?.isNotEmpty ?? false))
+        const ComingUpCard(),
       for (final key in cards)
         ...switch (key) {
           'energy' => [
             EnergyCard(
               day: value,
               date: day,
-              hero: cards.firstOrNull == 'energy',
+              hero: heroFree && cards.firstOrNull == 'energy',
               holding: holding,
             ),
             if (ref.watch(logQueueProvider).items.length case final waiting
@@ -170,7 +215,7 @@ class TodayScreen extends ConsumerWidget {
             BudgetCard(
               day: value,
               partial: value.partial ?? false,
-              hero: cards.firstOrNull == 'budget',
+              hero: heroFree && cards.firstOrNull == 'budget',
               holding: holding,
             ),
           ],
@@ -181,9 +226,12 @@ class TodayScreen extends ConsumerWidget {
               metrics: metrics,
               refreshingSteps: syncing,
               onStepsTap: () => _refreshSteps(context, ref),
+              showNormal: goalsLayout,
             ),
           ],
           'timeline' => [TodayTimeline(entries: entries, date: date)],
+          // Last week's story, for the first days of a week (FR-COACH-11).
+          'recap' when !isPast => [const RecapTodayCard()],
           // The coach and the next session are about today.
           'coach' when !isPast => [const CoachLineCard()],
           'session' when !isPast => [const NextSessionCard()],
@@ -195,7 +243,13 @@ class TodayScreen extends ConsumerWidget {
 
   /// Your goals, less any hidden from Today or already covered by a standard
   /// card shown; null until they load, or when every goal is left out.
-  Widget? _goalsCard(GoalsResponse? goals, List<String> shown, String date) {
+  Widget? _goalsCard(
+    GoalsResponse? goals,
+    List<String> shown,
+    String date, {
+    required bool isToday,
+    bool changedFirst = false,
+  }) {
     if (goals == null) return null;
     final list = [
       for (final goal in goals.goals ?? const <GoalProgress>[])
@@ -211,12 +265,19 @@ class TodayScreen extends ConsumerWidget {
       date: date,
       openGoal: openGoal,
       line: goals.line,
+      isToday: isToday,
+      changedFirst: changedFirst,
+      // The day's first look at its goals plays the entrance, once.
+      reveal: list.isNotEmpty && Entrances.firstTime('today-goals-$date'),
     );
   }
 }
 
 /// Tapping steps reads Health Connect again, and says why when it can't.
 Future<void> _refreshSteps(BuildContext context, WidgetRef ref) async {
+  // A demo account's steps come from its made-up sources, not this phone
+  // (FR-ACC-12).
+  if (ref.read(demoAccountProvider)) return;
   final l10n = AppLocalizations.of(context);
   unawaited(HapticFeedback.selectionClick());
   final messenger = ScaffoldMessenger.of(context);
@@ -235,6 +296,8 @@ Future<void> _refreshSteps(BuildContext context, WidgetRef ref) async {
       );
   }
 
+  // A phone without a health hub (an iPhone, for now) has nothing to read.
+  if (ref.read(deviceHubProvider) == null) return;
   final sync = ref.read(healthSyncProvider);
   if (!sync.connected) {
     tell(l10n.stepsConnectHealthConnect, setUp: true);

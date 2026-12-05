@@ -1,17 +1,25 @@
-import { useMemo, useState, type FormEvent, type KeyboardEvent } from 'react';
-import { Download, Monitor, RotateCcw, Search, Smartphone } from 'lucide-react';
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type FormEvent,
+  type KeyboardEvent,
+  type ReactNode,
+} from 'react';
+import { useSearchParams } from 'react-router';
+import { Download, Monitor, RotateCcw, Smartphone } from 'lucide-react';
 import { Button } from '../../ui/Button';
 import { GlassCard } from '../../ui/GlassCard';
 import { Page } from '../../ui/Page';
 import { Segmented } from '../../ui/Segmented';
 import { StatusChip } from '../../ui/StatusChip';
-import { readPref, writePref } from '../../lib/prefs';
 import {
   deviceLine,
   downloadExport,
-  groupOf,
+  listText,
   numberProblem,
-  searchSettings,
+  parseList,
   useDevices,
   useProfile,
   useSaveProfile,
@@ -22,18 +30,23 @@ import {
   type ProfileChanges,
   type Setting,
 } from './data';
+import { useIsDemo } from '../../auth/demo';
+import { CalendarFeedsCard } from './CalendarFeedsCard';
+import { DefaultMacrosCard } from './DefaultMacrosCard';
+import { MenuCard } from './MenuCard';
+import { WhatsComingInCard } from '../metrics/WhatsComingInCard';
+import { OwnAiCard } from './OwnAiCard';
+import { YourKeyCard } from './YourKeyCard';
+import { SharingCard } from '../sharing/SharingCard';
+import { SettingsSearch } from './SettingsSearch';
+import {
+  advancedSettings,
+  CATEGORY_LABELS,
+  moreSettings,
+  WEB_CATEGORIES,
+  type CategoryId,
+} from './settingsIndex';
 import styles from './Settings.module.css';
-
-/** The settings that matter day to day, in the order they're asked about, with plain names. */
-const EVERYDAY: { key: string; label: string }[] = [
-  { key: 'day.cutoffHour', label: 'Late-night entries count to the day before until' },
-  { key: 'feedback.postLog', label: 'A word from the coach after each log' },
-  { key: 'photos.retention', label: 'Keep food photos' },
-  { key: 'bodyPhotos.coachCanSee', label: 'Your coach can see body photos' },
-  { key: 'bodyPhotos.purgeAfterDays', label: 'Erase deleted body photos after (days)' },
-  { key: 'ai.monthlyBudgetAud', label: 'Monthly AI budget (A$)' },
-  { key: 'web.lockAfterMinutes', label: 'Lock the web after this many minutes away' },
-];
 
 const CHOICE_LABELS: Record<string, Record<string, string>> = {
   'photos.retention': { none: 'Not kept', '30d': 'For 30 days', forever: 'Kept' },
@@ -60,6 +73,7 @@ export function formatValue(setting: Setting, value: unknown): string {
   if (setting.type === 'BOOLEAN') return value ? 'On' : 'Off';
   if (setting.key === 'day.cutoffHour') return hourLabel(Number(value));
   if (setting.type === 'CHOICE') return CHOICE_LABELS[setting.key ?? '']?.[String(value)] ?? String(value);
+  if (setting.type === 'NUMBERS' || setting.type === 'STEPS') return listText(setting, value) || 'None';
   return String(value);
 }
 
@@ -75,21 +89,159 @@ function timeZones(current: string): string[] {
 }
 
 /**
- * Settings (WEB.md §4 "Everything else", FR-SET-01, FR-SET-02, FR-WEB-04): a reading page, one
- * column at the reading width. About you, the everyday settings, signed-in devices, your data, and
- * every setting in a searchable table.
+ * Settings (WEB.md §4 "Everything else", FR-SET-01, FR-SET-02, FR-SET-08 to FR-SET-10, FR-WEB-04):
+ * the phone's categories as a list beside the page, with Search settings above it (`/` reaches it),
+ * and the chosen category's cards: at most a few sections, then More, its everyday settings. A
+ * search result opens its category at the control, which glows (`?at=`).
  */
 export default function SettingsPage() {
+  const [params, setParams] = useSearchParams();
+  const asked = params.get('c');
+  const category = WEB_CATEGORIES.find((c) => c.id === asked)?.id ?? 'details';
+  const choose = (id: CategoryId) => setParams({ c: id }, { replace: true });
   return (
     <Page title="Settings">
-      <div className={styles.column}>
-        <AboutYou />
-        <Everyday />
-        <Devices />
-        <YourData />
-        <EverySetting />
+      <div className={styles.layout}>
+        <nav className={styles.nav} aria-label="Settings categories">
+          <SettingsSearch />
+          <ul className={styles.categories}>
+            {WEB_CATEGORIES.map((c) => (
+              <li key={c.id}>
+                <button
+                  type="button"
+                  className={styles.category}
+                  aria-current={c.id === category ? 'page' : undefined}
+                  onClick={() => choose(c.id)}
+                >
+                  {c.label}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </nav>
+        <div className={styles.column}>
+          <h2 className={styles.pageTitle}>{CATEGORY_LABELS[category]}</h2>
+          <CategoryCards category={category} />
+        </div>
       </div>
     </Page>
+  );
+}
+
+/** A category's cards, then More (FR-SET-09). */
+function CategoryCards({ category }: { category: CategoryId }) {
+  // A demo account can't connect its own AI, change its key or sign other people out (FR-ACC-12).
+  const demo = useIsDemo();
+  switch (category) {
+    case 'details':
+      return (
+        <>
+          <AboutYou />
+          <Anchor id="defaultMacros">
+            <DefaultMacrosCard />
+          </Anchor>
+          <More category="details" />
+        </>
+      );
+    case 'coach':
+      return (
+        <>
+          {!demo && (
+            <Anchor id="ownAi">
+              <OwnAiCard />
+            </Anchor>
+          )}
+          <More category="coach" />
+        </>
+      );
+    case 'training':
+      return (
+        <>
+          <Anchor id="menu">
+            <MenuCard />
+          </Anchor>
+          <More category="training" />
+          <p className="caption muted">Your sessions and training are set up on the phone.</p>
+        </>
+      );
+    case 'devices':
+      return (
+        <>
+          {!demo && (
+            <Anchor id="calendarFeeds">
+              <CalendarFeedsCard />
+            </Anchor>
+          )}
+          <Anchor id="whatsComingIn">
+            <WhatsComingInCard />
+          </Anchor>
+          <More category="devices" />
+          <p className="caption muted">
+            Health Connect, connected sources and the watch are set on the phone.
+          </p>
+        </>
+      );
+    case 'privacy':
+      return (
+        <>
+          {!demo && (
+            <Anchor id="yourKey">
+              <YourKeyCard />
+            </Anchor>
+          )}
+          {!demo && (
+            <Anchor id="signedInDevices">
+              <Devices />
+            </Anchor>
+          )}
+          {!demo && (
+            <Anchor id="sharing">
+              <SharingCard />
+            </Anchor>
+          )}
+          <Anchor id="export">
+            <YourData />
+          </Anchor>
+          <More category="privacy" />
+        </>
+      );
+    default:
+      return (
+        <>
+          <Anchor id="everySetting">
+            <EverySetting />
+          </Anchor>
+          <More category="help" />
+        </>
+      );
+  }
+}
+
+/** The anchor named by `?at=`, or null. */
+function useLanding(): string | null {
+  return useSearchParams()[0].get('at');
+}
+
+/**
+ * A control a search result can land on (FR-SET-08): opened with `?at=` its id, the page scrolls to
+ * it and it glows for about 1.5 seconds, or shows a still edge when motion is reduced.
+ */
+export function Anchor({ id, children, as = 'div' }: { id: string; children: ReactNode; as?: 'div' | 'li' }) {
+  const ref = useRef<HTMLElement>(null);
+  const landed = useLanding() === id;
+  useEffect(() => {
+    if (landed) ref.current?.scrollIntoView?.({ block: 'center' });
+  }, [landed]);
+  const Tag = as;
+  return (
+    <Tag
+      ref={ref as never}
+      id={`at-${id}`}
+      data-anchor={id}
+      className={landed ? `${styles.anchor} ${styles.glow}` : styles.anchor}
+    >
+      {children}
+    </Tag>
   );
 }
 
@@ -111,6 +263,10 @@ function AboutYou() {
 interface ProfileDraft {
   preferredName: string;
   units: NonNullable<Profile['units']>;
+  /** The unit gym weights are typed in, unless an exercise has its own (FR-TRN-49). */
+  gymWeightUnit: 'KG' | 'LB';
+  /** The unit weigh-ins, the weight trend and weight goals show in (FR-MEAS-02). */
+  bodyWeightUnit: 'KG' | 'LB';
   weekStart: NonNullable<Profile['weekStart']>;
   timezone: string;
   heightCm: string;
@@ -122,6 +278,8 @@ function draftOf(profile: Profile): ProfileDraft {
   return {
     preferredName: profile.preferredName ?? '',
     units: profile.units ?? 'METRIC',
+    gymWeightUnit: profile.gymWeightUnit ?? 'KG',
+    bodyWeightUnit: profile.bodyWeightUnit ?? 'KG',
     weekStart: profile.weekStart ?? 'MONDAY',
     timezone: profile.timezone ?? 'UTC',
     heightCm: profile.heightCm == null ? '' : String(profile.heightCm),
@@ -136,6 +294,8 @@ export function profileChanges(before: ProfileDraft, after: ProfileDraft): Profi
   const name = after.preferredName.trim();
   if (name && name !== before.preferredName.trim()) changes.preferredName = name;
   if (after.units !== before.units) changes.units = after.units;
+  if (after.gymWeightUnit !== before.gymWeightUnit) changes.gymWeightUnit = after.gymWeightUnit;
+  if (after.bodyWeightUnit !== before.bodyWeightUnit) changes.bodyWeightUnit = after.bodyWeightUnit;
   if (after.weekStart !== before.weekStart) changes.weekStart = after.weekStart;
   if (after.timezone !== before.timezone) changes.timezone = after.timezone;
   if (after.heightCm.trim() && after.heightCm !== before.heightCm) changes.heightCm = Number(after.heightCm);
@@ -164,94 +324,142 @@ function ProfileForm({ profile, save }: { profile: Profile; save: ReturnType<typ
 
   return (
     <form className={styles.form} onSubmit={submit}>
-      <label className={styles.field}>
-        <span className="label">Name</span>
-        <input
-          className={styles.input}
-          value={draft.preferredName}
-          maxLength={50}
-          placeholder="What the coach calls you"
-          onChange={(e) => set('preferredName', e.target.value)}
-        />
-      </label>
-      <div className={styles.field}>
-        <span className="label">Units</span>
-        <Segmented
-          label="Units"
-          size="small"
-          segments={[
-            { value: 'METRIC', label: 'Metric' },
-            { value: 'IMPERIAL', label: 'Imperial' },
-          ]}
-          value={draft.units}
-          onChange={(value) => set('units', value)}
-        />
-      </div>
-      <label className={styles.field}>
-        <span className="label">Week starts on</span>
-        <select
-          className={styles.input}
-          value={draft.weekStart}
-          onChange={(e) => set('weekStart', e.target.value as ProfileDraft['weekStart'])}
-        >
-          {WEEKDAYS.map((day) => (
-            <option key={day} value={day}>
-              {titleCase(day)}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label className={styles.field}>
-        <span className="label">Time zone</span>
-        <select
-          className={styles.input}
-          value={draft.timezone}
-          onChange={(e) => set('timezone', e.target.value)}
-        >
-          {timeZones(draft.timezone).map((zone) => (
-            <option key={zone} value={zone}>
-              {zone.replace(/_/g, ' ')}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label className={styles.field}>
-        <span className="label">Height (cm)</span>
-        <input
-          className={styles.input}
-          inputMode="decimal"
-          value={draft.heightCm}
-          aria-invalid={heightProblem ? true : undefined}
-          aria-describedby={heightProblem ? 'height-problem' : undefined}
-          onChange={(e) => set('heightCm', e.target.value)}
-        />
-        {heightProblem && (
-          <span id="height-problem" className={styles.problem}>
-            {heightProblem}
+      <Anchor id="details.name">
+        <label className={styles.field}>
+          <span className="label">Name</span>
+          <input
+            className={styles.input}
+            value={draft.preferredName}
+            maxLength={50}
+            placeholder="What the coach calls you"
+            onChange={(e) => set('preferredName', e.target.value)}
+          />
+        </label>
+      </Anchor>
+      <Anchor id="details.units">
+        <div className={styles.field}>
+          <span className="label">Units</span>
+          <Segmented
+            label="Units"
+            size="small"
+            segments={[
+              { value: 'METRIC', label: 'Metric' },
+              { value: 'IMPERIAL', label: 'Imperial' },
+            ]}
+            value={draft.units}
+            onChange={(value) => set('units', value)}
+          />
+        </div>
+      </Anchor>
+      <Anchor id="details.gymWeight">
+        <div className={styles.field}>
+          <span className="label">Gym weights</span>
+          <Segmented
+            label="Gym weights"
+            size="small"
+            segments={[
+              { value: 'KG', label: 'kg' },
+              { value: 'LB', label: 'lb' },
+            ]}
+            value={draft.gymWeightUnit}
+            onChange={(value) => set('gymWeightUnit', value)}
+          />
+          <span className="caption muted">
+            What new sets are typed in. An exercise can have its own, for a machine stacked in pounds.
           </span>
-        )}
-      </label>
-      <label className={styles.field}>
-        <span className="label">Date of birth</span>
-        <input
-          className={styles.input}
-          type="date"
-          value={draft.dob}
-          onChange={(e) => set('dob', e.target.value)}
-        />
-      </label>
-      <label className={styles.field}>
-        <span className="label">Sex, for the energy maths</span>
-        <select
-          className={styles.input}
-          value={draft.sex}
-          onChange={(e) => set('sex', e.target.value as ProfileDraft['sex'])}
-        >
-          {draft.sex === '' && <option value="">Not set</option>}
-          <option value="FEMALE">Female</option>
-          <option value="MALE">Male</option>
-        </select>
-      </label>
+        </div>
+      </Anchor>
+      <Anchor id="details.bodyWeight">
+        <div className={styles.field}>
+          <span className="label">Body weight</span>
+          <Segmented
+            label="Body weight"
+            size="small"
+            segments={[
+              { value: 'KG', label: 'kg' },
+              { value: 'LB', label: 'lb' },
+            ]}
+            value={draft.bodyWeightUnit}
+            onChange={(value) => set('bodyWeightUnit', value)}
+          />
+          <span className="caption muted">Weigh-ins, your trend and weight goals show in this unit.</span>
+        </div>
+      </Anchor>
+      <Anchor id="details.weekStart">
+        <label className={styles.field}>
+          <span className="label">Week starts on</span>
+          <select
+            className={styles.input}
+            value={draft.weekStart}
+            onChange={(e) => set('weekStart', e.target.value as ProfileDraft['weekStart'])}
+          >
+            {WEEKDAYS.map((day) => (
+              <option key={day} value={day}>
+                {titleCase(day)}
+              </option>
+            ))}
+          </select>
+        </label>
+      </Anchor>
+      <Anchor id="details.timezone">
+        <label className={styles.field}>
+          <span className="label">Time zone</span>
+          <select
+            className={styles.input}
+            value={draft.timezone}
+            onChange={(e) => set('timezone', e.target.value)}
+          >
+            {timeZones(draft.timezone).map((zone) => (
+              <option key={zone} value={zone}>
+                {zone.replace(/_/g, ' ')}
+              </option>
+            ))}
+          </select>
+        </label>
+      </Anchor>
+      <Anchor id="details.height">
+        <label className={styles.field}>
+          <span className="label">Height (cm)</span>
+          <input
+            className={styles.input}
+            inputMode="decimal"
+            value={draft.heightCm}
+            aria-invalid={heightProblem ? true : undefined}
+            aria-describedby={heightProblem ? 'height-problem' : undefined}
+            onChange={(e) => set('heightCm', e.target.value)}
+          />
+          {heightProblem && (
+            <span id="height-problem" className={styles.problem}>
+              {heightProblem}
+            </span>
+          )}
+        </label>
+      </Anchor>
+      <Anchor id="details.dob">
+        <label className={styles.field}>
+          <span className="label">Date of birth</span>
+          <input
+            className={styles.input}
+            type="date"
+            value={draft.dob}
+            onChange={(e) => set('dob', e.target.value)}
+          />
+        </label>
+      </Anchor>
+      <Anchor id="details.sex">
+        <label className={styles.field}>
+          <span className="label">Sex, for the energy maths</span>
+          <select
+            className={styles.input}
+            value={draft.sex}
+            onChange={(e) => set('sex', e.target.value as ProfileDraft['sex'])}
+          >
+            {draft.sex === '' && <option value="">Not set</option>}
+            <option value="FEMALE">Female</option>
+            <option value="MALE">Male</option>
+          </select>
+        </label>
+      </Anchor>
       <div className={styles.formActions}>
         {save.isError && <span className={styles.problem}>That couldn’t be saved. Try again.</span>}
         {save.isSuccess && !dirty && (
@@ -270,33 +478,34 @@ function ProfileForm({ profile, save }: { profile: Profile; save: ReturnType<typ
   );
 }
 
-function Everyday() {
+/**
+ * More: the category's everyday settings that have no card of their own (FR-SET-09), each named
+ * and described by the server, so a new one shows here by itself.
+ */
+function More({ category, empty }: { category: CategoryId; empty?: string }) {
   const settings = useSettings();
-  const byKey = new Map((settings.data?.settings ?? []).map((s) => [s.key, s]));
+  const list = moreSettings(settings.data?.settings ?? [], category);
+  if (!list.length) return empty && settings.data ? <p className="muted">{empty}</p> : null;
   return (
-    <GlassCard className={styles.card} aria-labelledby="everyday-title">
-      <h2 id="everyday-title" className={styles.cardTitle}>
-        Your day and the coach
-      </h2>
-      {settings.isPending && <p className="muted">Loading…</p>}
-      {settings.isError && <p className="muted">Your settings couldn’t load.</p>}
+    <GlassCard className={styles.card} aria-labelledby={`more-${category}`}>
+      <h3 id={`more-${category}`} className={styles.cardTitle}>
+        More
+      </h3>
       <ul className={styles.rows}>
-        {EVERYDAY.map(({ key, label }) => {
-          const setting = byKey.get(key);
-          return setting ? (
-            <li key={key} className={styles.row}>
+        {list.map((setting) => (
+          <Anchor key={setting.key} id={`setting.${setting.key}`} as="li">
+            <div className={styles.row}>
               <div className={styles.rowText}>
-                <span className={styles.rowLabel} id={`setting-${key}`}>
-                  {label}
+                <span className={styles.rowLabel} id={`setting-${setting.key}`}>
+                  {setting.title ?? setting.key}
                 </span>
                 <span className="caption muted">{plainDescription(setting.description)}</span>
               </div>
-              <SettingControl setting={setting} labelledBy={`setting-${key}`} />
-            </li>
-          ) : null;
-        })}
+              <SettingControl setting={setting} labelledBy={`setting-${setting.key}`} />
+            </div>
+          </Anchor>
+        ))}
       </ul>
-      <p className="caption muted">Reminders, the app lock and the camera are set on the phone.</p>
     </GlassCard>
   );
 }
@@ -344,6 +553,15 @@ function SettingControl({ setting, labelledBy }: { setting: Setting; labelledBy:
           </option>
         ))}
       </select>
+    );
+  } else if (setting.type === 'NUMBERS' || setting.type === 'STEPS') {
+    control = (
+      <ListSetting
+        key={JSON.stringify(setting.value)}
+        setting={setting}
+        labelledBy={labelledBy}
+        onCommit={commit}
+      />
     );
   } else {
     control = (
@@ -401,6 +619,44 @@ function NumberSetting({
       <input
         className={`${styles.input} ${styles.number}`}
         inputMode={setting.type === 'INTEGER' ? 'numeric' : 'decimal'}
+        aria-labelledby={labelledBy}
+        aria-invalid={problem ? true : undefined}
+        value={raw}
+        onChange={(e) => setRaw(e.target.value)}
+        onBlur={commit}
+        onKeyDown={onKeyDown}
+      />
+      {problem && <span className={styles.problem}>{problem}</span>}
+    </span>
+  );
+}
+
+/** A list setting typed as text, such as your plates or a warm-up ramp, saved on Enter or leaving it. */
+function ListSetting({
+  setting,
+  labelledBy,
+  onCommit,
+}: {
+  setting: Setting;
+  labelledBy: string;
+  onCommit: (value: unknown) => void;
+}) {
+  const shown = listText(setting, setting.value);
+  const [raw, setRaw] = useState(shown);
+  const parsed = parseList(setting, raw);
+  const problem = 'problem' in parsed ? parsed.problem : null;
+  const commit = () => {
+    if ('problem' in parsed || raw === shown) return;
+    onCommit(parsed.value);
+  };
+  const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (event.key === 'Enter') commit();
+    if (event.key === 'Escape') setRaw(shown);
+  };
+  return (
+    <span className={styles.numberWrap}>
+      <input
+        className={styles.input}
         aria-labelledby={labelledBy}
         aria-invalid={problem ? true : undefined}
         value={raw}
@@ -528,91 +784,81 @@ function YourData() {
   );
 }
 
-const OPEN_PREF = 'settings.everyOpen';
-
+/**
+ * Every setting (FR-SET-09): the advanced ones, the engine's parameters and the rest, each with its
+ * default, by category. Search settings above finds them.
+ */
 function EverySetting() {
-  const [open, setOpen] = useState(() => readPref(OPEN_PREF, false));
-  const [query, setQuery] = useState('');
   const settings = useSettings();
-  const all = settings.data?.settings ?? [];
-  const found = searchSettings(all, query);
+  const all = advancedSettings(settings.data?.settings ?? []);
   const groups = new Map<string, Setting[]>();
-  for (const s of found) {
-    const group = groupOf(s.key ?? '');
+  for (const s of all) {
+    const group = CATEGORY_LABELS[(s.category?.toLowerCase() ?? 'help') as CategoryId];
     groups.set(group, [...(groups.get(group) ?? []), s]);
   }
-  const toggle = () => {
-    setOpen(!open);
-    writePref(OPEN_PREF, !open);
-  };
 
   return (
     <GlassCard className={styles.card} aria-labelledby="every-title">
       <header className={styles.cardHead}>
         <div className={styles.grow}>
-          <h2 id="every-title" className={styles.cardTitle}>
+          <h3 id="every-title" className={styles.cardTitle}>
             Every setting
-          </h2>
+          </h3>
           <p className="muted">The engine’s parameters and the rest, each with its default.</p>
         </div>
-        <Button variant="ghost" aria-expanded={open} aria-controls="every-settings" onClick={toggle}>
-          {open ? 'Hide' : `Show all ${all.length || ''}`.trim()}
-        </Button>
       </header>
-      {open && (
-        <div id="every-settings" className={styles.every}>
-          <label className={styles.search}>
-            <Search aria-hidden />
-            <input
-              type="search"
-              placeholder="Search settings"
-              aria-label="Search settings"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-            />
-          </label>
-          {found.length === 0 && <p className="muted">No setting matches that.</p>}
-          {found.length > 0 && (
-            <table className={styles.table}>
-              <colgroup>
-                <col />
-                <col className={styles.defaultCol} />
-                <col className={styles.valueCol} />
-              </colgroup>
-              <thead>
-                <tr>
-                  <th scope="col">Setting</th>
-                  <th scope="col">Default</th>
-                  <th scope="col">Value</th>
-                </tr>
-              </thead>
-              {[...groups].map(([group, list]) => (
-                <tbody key={group}>
-                  <tr>
-                    <th scope="rowgroup" colSpan={3} className={`label ${styles.group}`}>
-                      {groupLabel(group)}
-                    </th>
-                  </tr>
-                  {list.map((s) => (
-                    <tr key={s.key}>
-                      <td>
-                        <span className={styles.rowLabel} id={`every-${s.key}`}>
-                          {plainDescription(s.description) || s.key}
-                        </span>
-                        <code className={styles.key}>{s.key}</code>
-                      </td>
-                      <td className="muted">{formatValue(s, s.defaultValue)}</td>
-                      <td>
-                        <SettingControl setting={s} labelledBy={`every-${s.key}`} />
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
+      {settings.isPending && <p className="muted">Loading…</p>}
+      {all.length > 0 && (
+        <table className={styles.table}>
+          <colgroup>
+            <col />
+            <col className={styles.defaultCol} />
+            <col className={styles.valueCol} />
+          </colgroup>
+          <thead>
+            <tr>
+              <th scope="col">Setting</th>
+              <th scope="col">Default</th>
+              <th scope="col">Value</th>
+            </tr>
+          </thead>
+          {[...groups].map(([group, list]) => (
+            <tbody key={group}>
+              <tr>
+                <th scope="rowgroup" colSpan={3} className={`label ${styles.group}`}>
+                  {group}
+                </th>
+              </tr>
+              {list.map((s) => (
+                <EveryRow key={s.key} setting={s} />
               ))}
-            </table>
-          )}
-        </div>
+            </tbody>
+          ))}
+        </table>
       )}
     </GlassCard>
+  );
+}
+
+function EveryRow({ setting: s }: { setting: Setting }) {
+  const ref = useRef<HTMLTableRowElement>(null);
+  const landed = useLanding() === `setting.${s.key}`;
+  useEffect(() => {
+    if (landed) ref.current?.scrollIntoView?.({ block: 'center' });
+  }, [landed]);
+  return (
+    <tr ref={ref} data-anchor={`setting.${s.key}`} className={landed ? styles.glow : undefined}>
+      <td>
+        <span className={styles.rowLabel} id={`every-${s.key}`}>
+          {s.title ?? (plainDescription(s.description) || s.key)}
+        </span>
+        <span className="caption muted">{plainDescription(s.description)}</span>
+        <code className={styles.key}>{s.key}</code>
+      </td>
+      <td className="muted">{formatValue(s, s.defaultValue)}</td>
+      <td>
+        <SettingControl setting={s} labelledBy={`every-${s.key}`} />
+      </td>
+    </tr>
   );
 }

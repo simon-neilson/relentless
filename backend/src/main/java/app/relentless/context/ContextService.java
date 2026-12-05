@@ -1,6 +1,7 @@
 package app.relentless.context;
 
 import app.relentless.common.crypto.FieldCipher;
+import app.relentless.common.crypto.SealedValues;
 import app.relentless.common.db.RowLevelSecurity;
 import app.relentless.consent.ConsentKind;
 import app.relentless.consent.ConsentService;
@@ -37,6 +38,9 @@ public class ContextService {
     /** The name sensitive bodies are encrypted under; see {@link FieldCipher}. */
     private static final String BODY_FIELD = "context_section.body_md";
 
+    /** The title's sealed column: plain SQL adds the default sections (FR-KEY-01). */
+    private static final String TITLE_FIELD = "context_section.title";
+
     private static final int MAX_SECTIONS = 50;
     private static final String CUSTOM_TYPE_PREFIX = "custom_";
 
@@ -45,9 +49,18 @@ public class ContextService {
     private final SectionTemplates templates;
     private final RowLevelSecurity rowLevelSecurity;
     private final FieldCipher cipher;
+    private final SealedValues sealed;
     private final ConsentService consents;
     private final AuditService audit;
     private final Clock clock;
+
+    private final org.springframework.context.ApplicationEventPublisher events;
+
+    /**
+     * A section's text was changed by the person (FR-CTX-06, D78). Listeners that call Claude act
+     * after the change commits.
+     */
+    public record SectionTextSaved(UUID userId, UUID sectionId) {}
 
     ContextService(
             ContextSectionRepository sections,
@@ -55,14 +68,18 @@ public class ContextService {
             SectionTemplates templates,
             RowLevelSecurity rowLevelSecurity,
             FieldCipher cipher,
+            SealedValues sealed,
             ConsentService consents,
             AuditService audit,
-            Clock clock) {
+            Clock clock,
+            org.springframework.context.ApplicationEventPublisher events) {
+        this.events = events;
         this.sections = sections;
         this.versions = versions;
         this.templates = templates;
         this.rowLevelSecurity = rowLevelSecurity;
         this.cipher = cipher;
+        this.sealed = sealed;
         this.consents = consents;
         this.audit = audit;
         this.clock = clock;
@@ -284,7 +301,11 @@ public class ContextService {
                 request.taskScope() == null
                         ? section.getTaskScope()
                         : request.taskScope().stream().distinct().toList());
-        return change(section, body, wanted, AuditAction.CONTEXT_SECTION_UPDATED, ChangedBy.USER);
+        ContextApi.Section saved = change(section, body, wanted, AuditAction.CONTEXT_SECTION_UPDATED, ChangedBy.USER);
+        if (!wanted.body().equals(body)) {
+            events.publishEvent(new SectionTextSaved(userId, sectionId));
+        }
+        return saved;
     }
 
     /**
@@ -503,7 +524,11 @@ public class ContextService {
                 .toList();
         for (SectionTemplate template : missing) {
             sections.insertIfMissing(
-                    UUID.randomUUID(), userId, template.type(), template.title(), String.join(",", template.tasks()));
+                    UUID.randomUUID(),
+                    userId,
+                    template.type(),
+                    sealed.seal(userId, TITLE_FIELD, template.title()),
+                    String.join(",", template.tasks()));
         }
         return !missing.isEmpty();
     }

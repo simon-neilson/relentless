@@ -1,6 +1,7 @@
 // The block grid's working (FR-TRN-16), kept apart from the table so it can be tested.
 
 import type { BlockGrid, BlockGridSession, GridExercise } from '../../api/types';
+import { volumeIn, type WeightUnit } from './units';
 
 export type GridRow =
   | { kind: 'session'; session: BlockGridSession; open: boolean }
@@ -44,14 +45,17 @@ export function shadeOf(
     : { tone: 'down', strength: clamp(0.06 + size / 120, 0.06, 0.28) };
 }
 
-/** The session templates whose rows start open: the first, as on the phone. */
-export function initiallyOpen(grid: BlockGrid | undefined): Set<string> {
-  const first = grid?.sessions?.[0]?.sessionTemplateId;
-  return new Set(first ? [first] : []);
+/**
+ * The session templates whose rows start open: none on the web, so the whole block is in view at
+ * once and a session opens out on a click.
+ */
+export function initiallyOpen(): Set<string> {
+  return new Set();
 }
 
-/** The grid as rows of text, for the clipboard or a CSV file (FR-WEB-10). */
-export function gridToDelimited(grid: BlockGrid, separator: '\t' | ','): string {
+/** The grid as rows of text, for the clipboard or a CSV file (FR-WEB-10), its volumes in [unit]. */
+export function gridToDelimited(grid: BlockGrid, separator: '\t' | ',', unit: WeightUnit = 'KG'): string {
+  const roundOrBlank = (kg: number | null | undefined) => roundIn(volumeIn(kg, unit));
   const weeks = weekNumbers(grid);
   const quote = (text: string) =>
     separator === ',' && /[",\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
@@ -80,7 +84,7 @@ export function gridToDelimited(grid: BlockGrid, separator: '\t' | ','): string 
   return lines.join('\n');
 }
 
-function roundOrBlank(value: number | null | undefined): number | null {
+function roundIn(value: number | null | undefined): number | null {
   return value == null ? null : Math.round(value);
 }
 

@@ -7,13 +7,18 @@ import '../../l10n/app_localizations.dart';
 import '../../theme/tokens.g.dart';
 import '../../ui/bottom_insets.dart';
 import '../../ui/markdown_text.dart';
+import '../train/weight_units.dart';
 import 'entry_class.dart';
 import 'entry_view.dart';
 
 /// What a message saved, in one line: the food's energy and macros, then
 /// anything else's amount, like "430 kcal · P 5 g · C 40 g · F 28 g" or
 /// "101.4 kg". Empty when there's nothing to sum.
-String macroSummary(AppLocalizations l10n, List<Entry> entries) {
+String macroSummary(
+  AppLocalizations l10n,
+  List<Entry> entries, {
+  WeightUnit body = WeightUnit.kg,
+}) {
   num? kcal, protein, carbs, fat;
   num? add(num? total, num? value) =>
       value == null ? total : (total ?? 0) + value;
@@ -26,7 +31,7 @@ String macroSummary(AppLocalizations l10n, List<Entry> entries) {
       carbs = add(carbs, food?.carbsG);
       fat = add(fat, food?.fatG);
     } else {
-      final amount = entryAmount(l10n, entry);
+      final amount = entryAmount(l10n, entry, body: body);
       if (amount.isNotEmpty) others.add(amount);
     }
   }

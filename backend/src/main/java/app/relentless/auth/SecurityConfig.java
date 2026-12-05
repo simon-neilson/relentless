@@ -26,15 +26,29 @@ class SecurityConfig {
                 // Clients send bearer tokens, never cookies, so cross-site request forgery doesn't apply.
                 .csrf(AbstractHttpConfigurer::disable)
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-                .authorizeHttpRequests(requests -> requests.requestMatchers("/api/v1/auth/google/link")
+                .authorizeHttpRequests(requests -> requests.requestMatchers(
+                                "/api/v1/auth/google/link",
+                                "/api/v1/auth/apple/link",
+                                "/api/v1/auth/browser/link",
+                                "/api/v1/auth/methods")
                         .authenticated()
                         .requestMatchers(HttpMethod.POST, "/api/v1/auth/**")
+                        .permitAll()
+                        // Sign-in through the browser starts with a plain link (D59).
+                        .requestMatchers(
+                                HttpMethod.GET,
+                                "/api/v1/auth/providers",
+                                "/api/v1/auth/browser/*/start",
+                                "/api/v1/auth/demo")
                         .permitAll()
                         .requestMatchers("/actuator/health", "/actuator/health/**")
                         .permitAll()
                         .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html")
                         .permitAll()
                         .requestMatchers("/error")
+                        .permitAll()
+                        // Which phone app may use this address's passkeys (FR-KEY-03).
+                        .requestMatchers(HttpMethod.GET, "/.well-known/assetlinks.json")
                         .permitAll()
                         .anyRequest()
                         .authenticated())

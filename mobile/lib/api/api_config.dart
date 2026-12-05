@@ -21,6 +21,18 @@ abstract final class ApiConfig {
   /// For calls that wait on Claude, such as an interview step or reading an
   /// upload: the server allows up to three minutes for these.
   static const aiReceiveTimeout = Duration(minutes: 3);
+
+  /// For a turn with the coach in Log: a message, photos or an answer. The
+  /// server gives a turn up to its task's time limit (two minutes or more,
+  /// as each user sets it), and Cloud Run ends any request at five minutes,
+  /// so the app waits as long as that. Giving up sooner made a message the
+  /// coach was still working on look as if it had failed.
+  static const turnReceiveTimeout = Duration(minutes: 5);
+
+  /// For opening a demo: one nobody has opened since an update is built on
+  /// the spot, which can take a minute or two, and Cloud Run ends any request
+  /// at five minutes.
+  static const demoReceiveTimeout = Duration(minutes: 5);
 }
 
 /// Request options for a call that waits on Claude.

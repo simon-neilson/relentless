@@ -1,6 +1,7 @@
 package app.relentless.sync;
 
 import app.relentless.common.db.RowLevelSecurity;
+import app.relentless.common.db.TransactionMemo;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -76,6 +77,12 @@ public class DeviceSummaryService {
     // read them with false (DeviceMetrics).
     @Transactional(propagation = Propagation.MANDATORY, readOnly = true)
     public SyncApi.DeviceDailySummaries dailyBound(UUID userId, LocalDate from, LocalDate to, boolean forCoach) {
+        // Each heart.* and sleep.* metric reads the same days, often several in one request.
+        return TransactionMemo.get(
+                List.of("device-daily", userId, from, to, forCoach), () -> read(userId, from, to, forCoach));
+    }
+
+    private SyncApi.DeviceDailySummaries read(UUID userId, LocalDate from, LocalDate to, boolean forCoach) {
         if (to.isBefore(from) || from.plusDays(MAX_DAYS).isBefore(to)) {
             throw new ErrorResponseException(
                     HttpStatus.BAD_REQUEST,
@@ -83,7 +90,7 @@ public class DeviceSummaryService {
                             HttpStatus.BAD_REQUEST, "A range runs forwards, for at most a year."),
                     null);
         }
-        Set<String> enabled = SyncStatusService.enabledKeys(types, states.findByUserId(userId));
+        Set<String> enabled = SyncStatusService.enabledKeysAcrossHubs(types, states.findByUserId(userId));
         boolean sleepShown = shown("sleep", enabled, forCoach);
         boolean heartShown = shown("heartRate", enabled, forCoach);
         boolean stepsShown = shown("steps", enabled, forCoach);

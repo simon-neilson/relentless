@@ -14,15 +14,18 @@ functions:
   - { id: measurements, label: Measurements }
   - { id: training, label: Training }
   - { id: goals, label: Goals }
+  - { id: your_week, label: Your week }
   - { id: trends, label: Trends }
   - { id: coach, label: Coach }
   - { id: your_coach, label: Your coach }
   - { id: body_photos, label: Body photos }
+  - { id: money, label: Money }
   - { id: imports, label: Imports and back-fill }
   - { id: history, label: History }
   - { id: device_data, label: Device data }
   - { id: sources, label: Connected sources }
   - { id: settings, label: Settings and account }
+  - { id: sharing, label: Sharing with a manager }
   - { id: admin, label: Admin console }
 
 routes:
@@ -30,10 +33,17 @@ routes:
   - { route: "/api/v1/auth/**", function: settings, active: false }
   - { route: "/api/v1/sync/**", function: device_data, active: false }
   - { route: "/api/v1/admin/**", function: admin, active: false }
+  - { route: "/api/v1/investigator/**", function: admin, active: false }
   - { route: "GET /api/v1/me/access", function: admin, active: false }
+  # Problems the apps report on their own (FR-ADM-15): counted, never the person's doing.
+  - { route: "/api/v1/me/problems", function: settings, active: false }
 
   # Seeing goals' progress: a goal check (FR-ADM-05).
   - { route: "/api/v1/goals/**", function: goals }
+  # Money (SPEC §4.25): accounts, records, categories, bank files and the month's figures.
+  - { route: "/api/v1/money/**", function: money }
+  # Your week, a week told as a story (FR-COACH-11).
+  - { route: "/api/v1/recap/**", function: your_week }
   - { route: "/api/v1/today/**", function: today }
   - { route: "/api/v1/stats/days/**", function: today }
   - { route: "/api/v1/days/gaps", function: imports }
@@ -43,6 +53,10 @@ routes:
   - { route: "/api/v1/imports/**", function: imports }
   - { route: "/api/v1/estimates/**", function: imports }
   - { route: "/api/v1/me/dataset/**", function: imports }
+  # Sharing with a manager (SPEC §4.26): the person's Sharing, and a manager's profile and People.
+  - { route: "/api/v1/me/shares/**", function: sharing }
+  - { route: "/api/v1/me/manager/**", function: sharing }
+  - { route: "/api/v1/people/**", function: sharing }
   - { route: "/api/v1/training/history/import", function: imports }
   - { route: "/api/v1/exercises/import", function: imports }
   - { route: "/api/v1/progress/**", function: imports }
@@ -82,6 +96,11 @@ routes:
   - { route: "/api/v1/revert", function: history }
 
   - { route: "/api/v1/sources/**", function: sources }
+  # Calendar feeds are a connected source (FR-SRC-08); what they bring in shows on Today.
+  - { route: "/api/v1/calendar-feeds/**", function: sources }
+  - { route: "/api/v1/coming-up/**", function: today }
+  # Where each metric comes from, and whether it is arriving (§4.28).
+  - { route: "/api/v1/metrics/**", function: sources }
 
   - { route: "/api/v1/me/**", function: settings }
   - { route: "/api/v1/settings/**", function: settings }

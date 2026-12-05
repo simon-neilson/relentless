@@ -45,6 +45,17 @@ class SessionEnergy {
                 .orElse(null);
     }
 
+    /** The key of the person's session type {@code typeId}, as entries name it. */
+    Optional<String> typeKey(UUID userId, UUID typeId) {
+        if (typeId == null) {
+            return Optional.empty();
+        }
+        return registries.registry(userId).types().stream()
+                .filter(t -> typeId.equals(t.id()))
+                .findFirst()
+                .map(SessionRegistry.Type::key);
+    }
+
     /**
      * The prompts a running session of {@code typeId} shows (FR-NOT-05): the type's own, or its
      * category's. None for a type that isn't the person's.

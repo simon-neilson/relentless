@@ -17,6 +17,7 @@ class FoodItemView {
     this.name,
     this.proteinG,
     this.provenance,
+    this.serveSize,
     this.servingNote,
     this.sugarG,
     this.useCount,
@@ -50,6 +51,7 @@ class FoodItemView {
     provenance: json.containsKey("provenance")
         ? FoodItemViewProvenance.fromJson(json["provenance"])
         : null,
+    serveSize: json.containsKey("serveSize") ? json["serveSize"] as num? : null,
     servingNote: json.containsKey("servingNote")
         ? json["servingNote"] as String?
         : null,
@@ -85,6 +87,8 @@ class FoodItemView {
 
   final FoodItemViewProvenance? provenance;
 
+  final num? serveSize;
+
   final String? servingNote;
 
   final num? sugarG;
@@ -104,6 +108,7 @@ class FoodItemView {
     "name",
     "proteinG",
     "provenance",
+    "serveSize",
     "servingNote",
     "sugarG",
     "useCount",
@@ -128,6 +133,7 @@ class FoodItemView {
     if (this.name != null) "name": this.name,
     if (this.proteinG != null) "proteinG": this.proteinG,
     if (this.provenance != null) "provenance": this.provenance?.toJson(),
+    if (this.serveSize != null) "serveSize": this.serveSize,
     if (this.servingNote != null) "servingNote": this.servingNote,
     if (this.sugarG != null) "sugarG": this.sugarG,
     if (this.useCount != null) "useCount": this.useCount,

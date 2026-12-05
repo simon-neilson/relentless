@@ -1,8 +1,10 @@
 package app.relentless.sessions;
 
+import app.relentless.common.crypto.SealedValues;
 import app.relentless.privacy.ExportContributor;
 import jakarta.persistence.EntityManager;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -16,9 +18,11 @@ import org.springframework.stereotype.Component;
 class SessionTotalExportContributor implements ExportContributor {
 
     private final EntityManager entityManager;
+    private final SealedValues sealed;
 
-    SessionTotalExportContributor(EntityManager entityManager) {
+    SessionTotalExportContributor(EntityManager entityManager, SealedValues sealed) {
         this.entityManager = entityManager;
+        this.sealed = sealed;
     }
 
     @Override
@@ -35,7 +39,7 @@ class SessionTotalExportContributor implements ExportContributor {
                         from {h-schema}session_total t
                         join {h-schema}session_type st on st.id = t.session_type_id
                         where t.user_id = :user
-                        order by t.occurred_on, st.key, t.name
+                        order by t.occurred_on, st.key
                         """)
                 .setParameter("user", userId)
                 .getResultList();
@@ -45,15 +49,19 @@ class SessionTotalExportContributor implements ExportContributor {
             Map<String, Object> total = new LinkedHashMap<>();
             total.put("type", row[0]);
             total.put("date", String.valueOf(row[1]));
-            total.put("total", row[2]);
-            total.put("value", row[3]);
-            total.put("unit", row[4]);
+            total.put("total", sealed.text(userId, SessionColumns.TOTAL_NAME, row[2]));
+            total.put("value", sealed.decimal(userId, SessionColumns.TOTAL_VALUE, row[3]));
+            total.put("unit", sealed.text(userId, SessionColumns.TOTAL_UNIT, row[4]));
             total.put("source", row[5]);
             total.put("provenance", row[6]);
             total.put("sessionEntryId", row[7] == null ? null : row[7].toString());
             total.put("readAt", String.valueOf(row[8]));
             out.add(total);
         }
+        // By day, type and then total, as the database ordered them before the names were encrypted.
+        out.sort(Comparator.comparing((Map<String, Object> t) -> (String) t.get("date"))
+                .thenComparing(t -> (String) t.get("type"))
+                .thenComparing(t -> (String) t.get("total")));
         return out;
     }
 }

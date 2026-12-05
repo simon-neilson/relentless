@@ -22,7 +22,9 @@ void main() {
     await tester.skipSplash();
     await tester.tap(find.bySemanticsLabel('Profile'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Your coach'));
+    await tester.tap(find.text('Coach & AI'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('About you'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Goals & phases'));
     await tester.pumpAndSettle();

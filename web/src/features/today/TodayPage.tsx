@@ -7,6 +7,7 @@ import { IconButton } from '../../ui/IconButton';
 import { Page } from '../../ui/Page';
 import { useTodaysBriefing } from '../coach/data';
 import { isHoldingSteady } from './budget';
+import { GoalsToConfirmCard } from './GoalsToConfirmCard';
 import { BudgetCard, CoachCard, EnergyCard, GoalsCard, MacrosCard, MetricsCard } from './Cards';
 import {
   shownCards,
@@ -17,6 +18,9 @@ import {
   useTiles,
   useTodayLayout,
 } from './data';
+import { useMetricStates } from '../metrics/states';
+import { RecapTodayCard } from '../recap/RecapTodayCard';
+import { ComingUpCard } from './ComingUpCard';
 import { Timeline } from './Timeline';
 import styles from './Today.module.css';
 
@@ -66,6 +70,8 @@ export default function TodayPage() {
   const goals = useGoals(date);
   const metrics = todayMetrics(layout.data);
   const tiles = useTiles(date, metrics);
+  // Where each tile's figure comes from, and whether it's arriving (FR-MET-03, FR-MET-04).
+  const states = useMetricStates(metrics);
   const briefing = useTodaysBriefing();
 
   const cards = shownCards(layout.data);
@@ -105,7 +111,13 @@ export default function TodayPage() {
               The day’s figures couldn’t be loaded. They’ll show once Relentless is reachable.
             </p>
           )}
-          {showGoals && <GoalsCard goals={goalsShown} date={date} line={goals.data?.line} />}
+          {showGoals && (
+            <GoalsCard key={date} goals={goalsShown} date={date} line={goals.data?.line} isToday={isToday} />
+          )}
+          {/* Goals suggested from About you, waiting for a tap (FR-TRD-16, D78). */}
+          {isToday && <GoalsToConfirmCard date={date} />}
+          {/* Dates from your calendars, never sessions (FR-SRC-08). */}
+          {isToday && <ComingUpCard />}
           {cards.map((key) => {
             switch (key) {
               case 'budget':
@@ -114,13 +126,24 @@ export default function TodayPage() {
                 return value ? <EnergyCard key={key} day={value} share={share} holding={holding} /> : null;
               case 'macros':
                 return value ? <MacrosCard key={key} day={value} /> : null;
+              case 'recap':
+                // Last week's story, for the first days of a week (FR-COACH-11).
+                return isToday ? <RecapTodayCard key={key} /> : null;
               case 'coach':
                 return isToday ? (
                   <CoachCard key={key} briefing={briefing.data} failed={briefing.isError} />
                 ) : null;
               case 'metrics':
                 return metrics.length > 0 ? (
-                  <MetricsCard key={key} tiles={tiles.data?.tiles ?? []} loading={tiles.isPending} />
+                  <MetricsCard
+                    key={key}
+                    tiles={tiles.data?.tiles ?? []}
+                    loading={tiles.isPending}
+                    states={states.data?.byMetric}
+                    hub={states.data?.hub}
+                    date={date}
+                    isToday={isToday}
+                  />
                 ) : null;
               default:
                 return null;

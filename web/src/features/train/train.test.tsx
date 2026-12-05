@@ -2,13 +2,27 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
+import { MemoryRouter } from 'react-router';
 import { describe, expect, it } from 'vitest';
 import type { BlockGrid, BlockItem, WorkoutItem } from '../../api/types';
 import { PanelProvider } from '../../shell/panel';
 import { BlockGridTable } from './BlockGridTable';
-import { arrowPercent, load, percent, set, volume } from './format';
+import {
+  arrowPercent,
+  clock,
+  effort,
+  isWeightAndReps,
+  load,
+  percent,
+  set,
+  setFigures,
+  toRpe,
+  volume,
+  withEffort,
+} from './format';
 import { gridRows, gridToDelimited, initiallyOpen, shadeOf } from './grid';
 import { changeOf, sortWorkouts } from './SessionsTable';
+import { recordsWeight, type SessionCategoriesResponse } from './sessionMenu';
 import { sortedBlocks } from './TrainPage';
 
 // Made-up figures.
@@ -70,7 +84,9 @@ const grid = {
 function wrap(children: ReactNode) {
   return (
     <QueryClientProvider client={new QueryClient()}>
-      <PanelProvider>{children}</PanelProvider>
+      <MemoryRouter>
+        <PanelProvider>{children}</PanelProvider>
+      </MemoryRouter>
     </QueryClientProvider>
   );
 }
@@ -90,8 +106,14 @@ describe('training figures', () => {
 });
 
 describe('block grid', () => {
+  it('starts with every session closed, so the whole block is in view', () => {
+    const rows = gridRows(grid, initiallyOpen());
+    expect(rows.every((r) => r.kind === 'session')).toBe(true);
+  });
+
   it('lists open sessions with their exercises under them', () => {
-    const rows = gridRows(grid, initiallyOpen(grid));
+    const first = grid.sessions?.[0]?.sessionTemplateId ?? '';
+    const rows = gridRows(grid, new Set([first]));
     expect(rows.map((r) => (r.kind === 'session' ? r.session.name : r.exercise.name))).toEqual([
       'Push',
       'Bench press',
@@ -124,6 +146,9 @@ describe('block grid', () => {
     expect(within(table).getByRole('columnheader', { name: /week 3/i })).toBeInTheDocument();
     expect(within(table).getByText('live · 40%')).toBeInTheDocument();
     expect(within(table).getAllByText('not done').length).toBeGreaterThan(0);
+    // Every session starts closed; opening one shows its exercises.
+    expect(within(table).queryByText('80 × 8')).not.toBeInTheDocument();
+    await user.click(within(table).getByRole('button', { name: 'Push' }));
     expect(within(table).getByText('80 × 8')).toBeInTheDocument();
 
     const names = () =>
@@ -169,6 +194,50 @@ describe('sessions and blocks', () => {
     expect(sortWorkouts(workouts, 'date', true).map((w) => w.id)).toEqual(['c', 'b', 'a']);
     expect(sortWorkouts(workouts, 'change', true).map((w) => w.id)).toEqual(['a', 'c', 'b']);
     expect(sortWorkouts(workouts, 'change', false).map((w) => w.id)).toEqual(['c', 'a', 'b']);
+  });
+
+  // A made-up catalog: one type that records weight, one that records time.
+  const catalog = {
+    categories: [
+      { id: 'c1', types: [{ id: 'lift', setRecords: ['weight', 'reps'] }] },
+      { id: 'c2', types: [{ id: 'timed', setRecords: ['time'] }] },
+    ],
+  } as SessionCategoriesResponse;
+
+  it('counts kg only for sessions whose type records weight', () => {
+    expect(recordsWeight(catalog, 'lift')).toBe(true);
+    expect(recordsWeight(catalog, 'timed')).toBe(false);
+    // Unknown, or before types load: as every session was.
+    expect(recordsWeight(catalog, 'other')).toBe(true);
+    expect(recordsWeight(undefined, 'timed')).toBe(true);
+    const timed = { ...workouts[0]!, sessionTypeId: 'timed', volume: 0, previousVolume: 0 } as WorkoutItem;
+    expect(changeOf(timed, catalog)).toBeNull();
+  });
+
+  it('shows a set as its exercise records it', () => {
+    expect(setFigures(['WEIGHT', 'REPS'], { loadEntered: 60, reps: 8 })).toBe('60 × 8');
+    expect(setFigures([], { loadEntered: 60, reps: 8 })).toBe('60 × 8');
+    expect(setFigures(['TIME'], { durationSeconds: 45 })).toBe('0:45');
+    expect(setFigures(['DISTANCE', 'TIME'], { distanceMeters: 400, durationSeconds: 95 })).toBe(
+      '400 m · 1:35',
+    );
+    expect(setFigures(['COUNT', 'TIME'], { count: 12, durationSeconds: 3725 })).toBe('1:02:05 · 12');
+    expect(setFigures(['NUMBER'], { value: 7 }, 'points')).toBe('7 points');
+    expect(setFigures(['DONE'], {})).toBe('Done');
+    expect(clock(null)).toBe('–');
+    expect(isWeightAndReps(['TIME'])).toBe(false);
+    expect(isWeightAndReps(undefined)).toBe(true);
+  });
+
+  it('shows effort as RPE or reps left, one measure stored as RPE (FR-TRN-12)', () => {
+    expect(toRpe(2, 'rir')).toBe(8);
+    expect(toRpe(8.5, 'rpe')).toBe(8.5);
+    expect(effort(8, 'rpe')).toBe('@ 8');
+    expect(effort(7.5, 'rpe')).toBe('@ 7.5');
+    expect(effort(8, 'rir')).toBe('2 RIR');
+    expect(effort(null, 'rir')).toBe('');
+    expect(withEffort('100 × 8', 9, 'rpe')).toBe('100 × 8 · @ 9');
+    expect(withEffort('100 × 8', undefined, 'rpe')).toBe('100 × 8');
   });
 
   it('puts the running block first, then planned, then finished', () => {

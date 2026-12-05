@@ -12,7 +12,6 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.ArrayList;
-import java.util.EnumSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -32,6 +31,8 @@ import org.springframework.transaction.annotation.Transactional;
  */
 @Service
 public class DayService {
+
+    private static final EntryService.DayLog NOTHING_LOGGED = new EntryService.DayLog(false, false);
 
     private final DayRepository days;
     private final EntryService entries;
@@ -142,18 +143,17 @@ public class DayService {
      */
     @Transactional(propagation = Propagation.MANDATORY)
     public Map<LocalDate, DayStatus> statuses(UUID userId, LocalDate from, LocalDate to) {
-        // Only food and activity decide a day's status, so measurements, which a watch can send by the
-        // thousand, aren't read.
-        Map<LocalDate, List<Entry>> byDay =
-                entries.entriesBound(userId, from, to, EnumSet.of(EntryKind.FOOD, EntryKind.ACTIVITY), false).stream()
-                        .collect(Collectors.groupingBy(Entry::occurredOn));
+        // Only food and activity decide a day's status, and only by counts, so the database sends
+        // those rather than every entry: the engine asks for months at a time, on most screens.
+        Map<LocalDate, EntryService.DayLog> logs = entries.dayLogsBound(userId, from, to);
         Map<LocalDate, Day> stored = storedDays(userId, from, to);
         Settings s = settings(userId);
         Map<LocalDate, DayStatus> result = new LinkedHashMap<>();
         for (LocalDate d = from; !d.isAfter(to); d = d.plusDays(1)) {
+            EntryService.DayLog log = logs.getOrDefault(d, NOTHING_LOGGED);
             result.put(
                     d,
-                    status(d, Optional.ofNullable(stored.get(d)), byDay.getOrDefault(d, List.of()), s)
+                    status(d, Optional.ofNullable(stored.get(d)), log.logged(), log.reconstructedOnly(), s)
                             .status());
         }
         return result;
@@ -193,6 +193,18 @@ public class DayService {
 
     private static Status status(LocalDate date, Optional<Day> stored, List<Entry> dayEntries, Settings s) {
         boolean logged = dayEntries.stream().anyMatch(e -> e.kind() != EntryKind.MEASUREMENT);
+        List<Entry> food =
+                dayEntries.stream().filter(e -> e.kind() == EntryKind.FOOD).toList();
+        boolean reconstructed =
+                !food.isEmpty() && food.stream().allMatch(e -> e.provenance() == Provenance.RECONSTRUCTED);
+        return status(date, stored, logged, reconstructed, s);
+    }
+
+    /**
+     * A day's status from whether anything was logged and whether all its food was reconstructed.
+     */
+    private static Status status(
+            LocalDate date, Optional<Day> stored, boolean logged, boolean reconstructed, Settings s) {
         Instant autoClose = DayClock.autoCloseAt(date, s.zone(), s.cutoffHour());
         Instant closedAt;
         boolean auto = false;
@@ -207,10 +219,6 @@ public class DayService {
         if (closedAt == null) {
             return new Status(logged ? DayStatus.OPEN : DayStatus.UNLOGGED, null, false);
         }
-        List<Entry> food =
-                dayEntries.stream().filter(e -> e.kind() == EntryKind.FOOD).toList();
-        boolean reconstructed =
-                !food.isEmpty() && food.stream().allMatch(e -> e.provenance() == Provenance.RECONSTRUCTED);
         return new Status(reconstructed ? DayStatus.RECONSTRUCTED : DayStatus.CLOSED, closedAt, auto);
     }
 

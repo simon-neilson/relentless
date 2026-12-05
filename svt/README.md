@@ -35,3 +35,8 @@ k6 run -e TEST=load -e USERS=5 -e DURATION=2m svt/k6/day.js
 - `k6/lib.js`: signing in, the synthetic users and their history.
 - `k6/day.js`: the day, the four tests and their thresholds, and the exactly-once count.
 - `sample.sh`, `check.py`: memory and pool samples, and the checks that need the whole run.
+
+## Tier 2: staging
+
+`.github/workflows/staging.yml` runs `k6/day.js` against the private staging service on Cloud Run with `TIER=2` (only errors and duplicates pass or fail it, because the runner is far from Sydney) and `GATE_TOKEN`, an identity token sent as `X-Serverless-Authorization` so the app's own `Authorization` header is untouched. `cloudrun.py` then reads what Cloud Run measured: latency p50, p95 and p99, the most instances at once and answers by status code, and waits for the service to scale to zero for the cold start test. Setting staging up: infra/README.md, "Staging".
+

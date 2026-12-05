@@ -177,14 +177,11 @@ class BackfillIntegrationTest extends IntegrationTest {
                 .hasStatus(HttpStatus.CREATED);
         // The watch and phone had every day, the gap's too.
         for (int back = 45; back >= 1; back--) {
-            ownerJdbc()
-                    .update(
-                            "insert into app.activity_entry (id, user_id, occurred_on, type, description, steps,"
-                                    + " active_kcal, source, provenance, confidence) values (?, ?, ?, 'device_day',"
-                                    + " 'Watch', 6000, 30, 'HEALTH_CONNECT', 'PRECISE', 1)",
-                            java.util.UUID.randomUUID(),
-                            user.id(),
-                            today.minusDays(back));
+            app.relentless.support.WaitingValues.insertActivity(
+                    ownerJdbc(),
+                    user.id(),
+                    today.minusDays(back),
+                    Map.of("type", "device_day", "description", "Watch", "steps", 6000, "active_kcal", 30));
         }
 
         JsonNode history = api.body(api.get("/api/v1/estimates/history", user.accessToken()));

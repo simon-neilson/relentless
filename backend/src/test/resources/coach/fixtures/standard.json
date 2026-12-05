@@ -99,5 +99,30 @@
                  {"name": "Cable tricep pulldowns", "volume": 681, "changePercent": 8.0}
                ],
                "activeKcal": 512, "kcalSource": "Galaxy Watch"}
+  },
+  {
+    "tool": "get_trend",
+    "match": {"metric": "weight.trend", "window": {"days": 7}},
+    "result": {"metric": "weight.trend", "label": "Trend weight", "unit": "kg", "window": {"spec": "last:7", "from": "2026-11-22", "to": "2026-11-28", "days": 7}, "latest": 97.4, "change": -0.6, "slopePerWeek": -0.6, "lowest": 97.4, "highest": 98.0, "coverage": 0.86, "provenanceMix": {"precise": 1.0, "estimated": 0.0, "reconstructed": 0.0}, "daysUsed": 6, "available": true, "series": [], "restartedOn": null, "confidence": {"tier": "FIRM", "readings": 6, "note": "Based on 6 weigh-ins"}}
+  },
+  {
+    "tool": "get_trend",
+    "match": {"metric": "weight.trend", "window": {"days": 28}},
+    "result": {"metric": "weight.trend", "label": "Trend weight", "unit": "kg", "window": {"spec": "last:28", "from": "2026-11-01", "to": "2026-11-28", "days": 28}, "latest": 97.4, "change": -2.1, "slopePerWeek": -0.5, "lowest": 97.4, "highest": 99.5, "coverage": 0.86, "provenanceMix": {"precise": 1.0, "estimated": 0.0, "reconstructed": 0.0}, "daysUsed": 24, "available": true, "series": [], "restartedOn": null, "confidence": {"tier": "FIRM", "readings": 24, "note": "Based on 24 weigh-ins"}}
+  },
+  {
+    "tool": "get_trend",
+    "match": {"metric": "weight.trend"},
+    "result": {"metric": "weight.trend", "label": "Trend weight", "unit": "kg", "window": {"spec": "last:28", "from": "2026-11-01", "to": "2026-11-28", "days": 28}, "latest": 97.4, "change": -2.1, "slopePerWeek": -0.5, "lowest": 97.4, "highest": 99.5, "coverage": 0.86, "provenanceMix": {"precise": 1.0, "estimated": 0.0, "reconstructed": 0.0}, "daysUsed": 24, "available": true, "series": [], "restartedOn": null, "confidence": {"tier": "FIRM", "readings": 24, "note": "Based on 24 weigh-ins"}}
+  },
+  {
+    "tool": "get_day",
+    "match": {"date": "2026-11-28"},
+    "result": {"date": "2026-11-28", "status": "closed", "totals": {"kcal": 2140, "proteinG": 176, "carbsG": 190, "fatG": 72, "sugarG": 48, "fibreG": 31, "alcoholStd": 0, "activeKcal": 610, "steps": 9840, "foodCount": 5}, "entries": [{"id": "e1", "kind": "food", "description": "Oats with whey and berries", "kcal": 520, "proteinG": 42}, {"id": "e2", "kind": "food", "description": "Chicken and rice bowl", "kcal": 640, "proteinG": 55}, {"id": "e3", "kind": "food", "description": "Greek yoghurt", "kcal": 180, "proteinG": 20}, {"id": "e4", "kind": "food", "description": "Steak, potatoes and salad", "kcal": 720, "proteinG": 54}, {"id": "e5", "kind": "food", "description": "Flat white", "kcal": 80, "proteinG": 5}, {"id": "e6", "kind": "measurement", "description": "Weight 97.3 kg"}], "device": null}
+  },
+  {
+    "tool": "get_day",
+    "match": {"date": "2026-11-29"},
+    "result": {"date": "2026-11-29", "status": "open", "totals": {"kcal": 1240, "proteinG": 98, "carbsG": 118, "fatG": 38, "sugarG": 22, "fibreG": 14, "alcoholStd": 0, "activeKcal": 420, "steps": 6210, "foodCount": 3}, "entries": [{"id": "e7", "kind": "food", "description": "Oats with whey and berries", "kcal": 520, "proteinG": 42}, {"id": "e8", "kind": "food", "description": "Chicken burrito bowl", "kcal": 640, "proteinG": 51}, {"id": "e9", "kind": "food", "description": "Flat white", "kcal": 80, "proteinG": 5}], "device": null}
   }
 ]

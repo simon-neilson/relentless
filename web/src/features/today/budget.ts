@@ -1,11 +1,13 @@
-// Today's calorie budget and the words for holding steady. The same sums as the phone's
-// EnergyBudget and holding_steady.dart (FR-TRD-07, NFR-UX-12, SPEC §5.4):
+// Today's calorie budget and the words for holding steady (FR-TRD-07, NFR-UX-12, SPEC §5.4).
+// The server works the budget out and sends it with the day (D74); the web shows it and never
+// sums it, so it agrees with the phone and the coach. The cases in testdata/calorie_budget.json
+// pin the sums:
 //
 //   burn   = Estimated BMR for the whole day + active burn so far
 //   budget = burn − target deficit
 //   left   = budget − eaten
 
-import type { DayResponse, GoalProgress, TargetView } from '../../api/types';
+import type { CalorieBudget, DayResponse, GoalProgress } from '../../api/types';
 import { whole } from '../../lib/format';
 
 export type BudgetBasis = 'deficit' | 'intakeLimit';
@@ -27,48 +29,44 @@ export interface EnergyBudget {
   status: BudgetStatus;
 }
 
-const CEILINGS = ['atMost', 'about'];
+const BASES: Record<NonNullable<CalorieBudget['basis']>, BudgetBasis> = {
+  DEFICIT: 'deficit',
+  INTAKE_LIMIT: 'intakeLimit',
+};
 
-/** The target deficit from a daily balance target that caps the balance ("at most −500"). */
-export function targetDeficitOf(targets: readonly TargetView[]): number | null {
-  for (const metric of ['energy.balance', 'energy.balanceSmoothed']) {
-    const target = targets.find((t) => t.metric === metric && CEILINGS.includes(t.comparator ?? ''));
-    if (target?.value != null) return -target.value;
-  }
-  return null;
-}
+const STATUSES: Record<NonNullable<CalorieBudget['status']>, BudgetStatus> = {
+  ON_TRACK: 'onTrack',
+  BEHIND: 'behind',
+  OVER: 'over',
+};
 
-/** A daily calorie limit: an intake.kcal target of at most, or about. */
-export function intakeLimitOf(targets: readonly TargetView[]): number | null {
-  const target = targets.find((t) => t.metric === 'intake.kcal' && CEILINGS.includes(t.comparator ?? ''));
-  return target?.value ?? null;
-}
-
-/** The day's budget, or null with no Estimated BMR or no target deficit or limit. */
+/** The day's budget as the server sent it, or null with none (no Estimated BMR, no target). */
 export function energyBudget(day: DayResponse): EnergyBudget | null {
-  const burn = day.out;
-  if (burn == null) return null;
-  const eaten = day.intake?.kcal ?? 0;
-  const targets = day.targets ?? [];
-  const deficit = targetDeficitOf(targets);
-  if (deficit != null) return make(burn, deficit, burn - deficit, eaten, 'deficit');
-  const limit = intakeLimitOf(targets);
-  if (limit != null) return make(burn, burn - limit, limit, eaten, 'intakeLimit');
-  return null;
-}
-
-function make(
-  burn: number,
-  targetDeficit: number,
-  budget: number,
-  eaten: number,
-  basis: BudgetBasis,
-): EnergyBudget {
-  const left = budget - eaten;
-  const scale = targetDeficit > 0 ? targetDeficit : burn * 0.1;
-  const severity = left >= 0 ? 0 : scale <= 0 ? 1 : Math.min(1, -left / scale);
-  const status: BudgetStatus = left >= 0 ? 'onTrack' : severity < 1 ? 'behind' : 'over';
-  return { burn, targetDeficit, budget, eaten, basis, left, deficit: burn - eaten, severity, status };
+  const sent = day.budget;
+  if (sent?.basis == null || sent.status == null) return null;
+  const { burn, targetDeficit, budget, eaten, left, deficit, severity } = sent;
+  if (
+    burn == null ||
+    targetDeficit == null ||
+    budget == null ||
+    eaten == null ||
+    left == null ||
+    deficit == null ||
+    severity == null
+  ) {
+    return null;
+  }
+  return {
+    burn,
+    targetDeficit,
+    budget,
+    eaten,
+    basis: BASES[sent.basis],
+    left,
+    deficit,
+    severity,
+    status: STATUSES[sent.status],
+  };
 }
 
 /**
@@ -76,8 +74,8 @@ function make(
  * saying otherwise. Only the words change, never the sums.
  */
 export function isHoldingSteady(day: DayResponse, goals: readonly GoalProgress[] | undefined): boolean {
-  const deficit = targetDeficitOf(day.targets ?? []);
-  if (deficit != null) return Math.round(deficit) === 0;
+  const budget = energyBudget(day);
+  if (budget?.basis === 'deficit') return Math.round(budget.targetDeficit) === 0;
   return holdsWeight(goals);
 }
 
@@ -102,7 +100,7 @@ export function holdsWeight(goals: readonly GoalProgress[] | undefined): boolean
     if (goal.cadence === 'BY_DATE') {
       const start = goal.start ?? null;
       if (start != null && start >= low && start <= high) return true;
-    } else if (goal.cadence !== 'WEEKLY') {
+    } else if (goal.cadence !== 'WEEKLY' && goal.cadence !== 'MONTHLY') {
       return true;
     }
   }

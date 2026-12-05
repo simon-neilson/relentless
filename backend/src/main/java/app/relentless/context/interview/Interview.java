@@ -1,10 +1,14 @@
 package app.relentless.context.interview;
 
+import app.relentless.common.crypto.Sealed;
+import app.relentless.common.crypto.ValueChecks;
 import app.relentless.common.persistence.AbstractEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
+import jakarta.persistence.PrePersist;
+import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
 import jakarta.persistence.Version;
 import java.util.UUID;
@@ -29,7 +33,7 @@ public class Interview extends AbstractEntity {
 
     private String focusItemKey;
 
-    @Column(nullable = false)
+    @Sealed("interview.state")
     private String state;
 
     @Column(nullable = false)
@@ -40,6 +44,13 @@ public class Interview extends AbstractEntity {
     private int version;
 
     protected Interview() {}
+
+    /** What the database checked before these values were encrypted (FR-KEY-01). */
+    @PrePersist
+    @PreUpdate
+    void checkValues() {
+        ValueChecks.required("state", state);
+    }
 
     Interview(UUID id, UUID userId, UUID sectionId, String focusItemKey) {
         super(id);

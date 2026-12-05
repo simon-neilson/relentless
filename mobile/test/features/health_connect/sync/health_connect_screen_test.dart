@@ -1,6 +1,11 @@
 import 'package:dio/dio.dart';
 import 'package:material_ui/material_ui.dart'
-    show LinearProgressIndicator, Scrollable, SwitchListTile, TextField;
+    show
+        LinearProgressIndicator,
+        Scrollable,
+        SwitchListTile,
+        TextField,
+        ValueKey;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:relentless/features/health_connect/health_connect_gateway.dart';
 import 'package:relentless/features/health_connect/sync/background_sync.dart';
@@ -64,6 +69,7 @@ void main() {
     'app': 'com.sec.android.app.shealth',
     'firstArrivedAt': '2026-09-01T00:00:00Z',
     'lastArrivedAt': last,
+    'name': 'Galaxy Watch',
   };
 
   /// Serves the sync endpoints, keeping what the app sends. [days] are M4's
@@ -133,15 +139,34 @@ void main() {
     await tester.skipSplash();
     await tester.tap(find.bySemanticsLabel('Profile'));
     await tester.pumpAndSettle();
-    await tester.tapText('Settings');
+    await tester.tapText('Apps & devices');
     await tester.tapText('Health Connect');
     expect(find.byType(HealthConnectScreen), findsOneWidget);
+  }
+
+  /// Back to the top of the screen's list, where the sync's outcome shows.
+  Future<void> toTop(WidgetTester tester) async {
+    await tester.drag(find.byType(Scrollable).last, const Offset(0, 3000));
+    await tester.pumpAndSettle();
   }
 
   List<RequestOptions> sent(FakeBackend backend, String key) => [
     for (final r in backend.requests)
       if (r.key == key) r.options,
   ];
+
+  testWidgets('stays connected when asking for history fails after reading '
+      'was allowed', (tester) async {
+    health.historyFails = true;
+    final backend = withSync([type('steps'), type('sleep')]);
+    await open(tester, backend);
+
+    await tester.tapText('Connect Health Connect');
+    await tester.pumpAndSettle();
+
+    expect(find.text('Sync now'), findsOneWidget);
+    expect(scheduler.scheduled, const Duration(minutes: 60));
+  });
 
   testWidgets('explains each type it wants, then asks for just those', (
     tester,
@@ -266,6 +291,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(sent(backend, 'DELETE /api/v1/sync/ignored/sleep'), hasLength(1));
+    await toTop(tester);
     expect(find.textContaining("Sleep hasn't come in since"), findsOneWidget);
   });
 
@@ -276,6 +302,7 @@ void main() {
     await open(tester, backend, connected: true);
 
     await tester.tapText('Sync now');
+    await toTop(tester);
 
     expect(
       find.text(
@@ -365,6 +392,43 @@ void main() {
     final posts = sent(backend, 'POST /api/v1/sync/health-connect');
     expect(posts, hasLength(1));
     expect(posts.single.data, contains('"externalId":"w-1"'));
+  });
+
+  testWidgets(
+    'a phone that lost its note of the connection connects again when Health '
+    'Connect still lets it read',
+    (tester) async {
+      final backend = withSync([
+        type('weight'),
+      ], synced: '2026-11-28T21:00:00Z');
+      await tester.pumpApp(
+        backend: backend,
+        overrides: [
+          healthSyncSourceProvider.overrideWithValue(health),
+          backgroundSyncSchedulerProvider.overrideWithValue(scheduler),
+        ],
+      );
+      await tester.skipSplash();
+
+      expect(sent(backend, 'POST /api/v1/sync/health-connect'), hasLength(1));
+      expect(scheduler.scheduled, isNotNull);
+    },
+  );
+
+  testWidgets('a phone never connected, or whose permissions were taken '
+      'back, stays off', (tester) async {
+    final backend = withSync([type('weight')], synced: '2026-11-28T21:00:00Z');
+    health.readable.clear();
+    await tester.pumpApp(
+      backend: backend,
+      overrides: [
+        healthSyncSourceProvider.overrideWithValue(health),
+        backgroundSyncSchedulerProvider.overrideWithValue(scheduler),
+      ],
+    );
+    await tester.skipSplash();
+
+    expect(sent(backend, 'POST /api/v1/sync/health-connect'), isEmpty);
   });
 
   Map<String, Object?> value(
@@ -461,5 +525,76 @@ void main() {
 
     expect(sent(backend, 'DELETE /api/v1/overrides/o-1'), hasLength(1));
     expect(find.text("Removed. The watch's value is back."), findsOneWidget);
+  });
+
+  testWidgets('What\'s coming in shows each key metric with a tick, or what '
+      'is missing and its one fix (FR-MET-05)', (tester) async {
+    final backend = withSync([
+      type('steps', count: 40),
+      type('sleep', count: 0),
+    ], synced: '2026-11-28T21:00:00Z');
+    backend.stats.metricStates.addAll({
+      'activity.steps': {
+        'label': 'Steps',
+        'lastDevice': 'Galaxy Watch',
+        'types': [
+          {'key': 'steps', 'health': 'OK'},
+        ],
+        'logged': false,
+      },
+      'sleep.duration': {
+        'label': 'Sleep',
+        'state': 'NO_SOURCE',
+        'cause': 'NOT_ALLOWED',
+        'types': [
+          {'key': 'sleep', 'health': 'ERROR', 'error': 'not_permitted'},
+        ],
+        'logged': false,
+      },
+      'heart.resting': {
+        'label': 'Resting heart rate',
+        'state': 'NO_SOURCE',
+        'cause': 'NEVER',
+        'types': [
+          {'key': 'restingHeartRate', 'health': 'NO_DATA'},
+        ],
+        'logged': false,
+      },
+    });
+    backend.handlers['PUT /api/v1/metrics/heart.resting/not-tracked'] = (
+      request,
+    ) => FakeBackend.json(200, {'metric': 'heart.resting'});
+    await open(tester, backend, connected: true);
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('keyMetric-heart.resting')),
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
+    expect(find.text('1 of 3'), findsOneWidget);
+    expect(
+      find.text('From Galaxy Watch through Health Connect'),
+      findsOneWidget,
+    );
+    expect(
+      find.text('Allow Sleep in Health Connect to bring it in.'),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.byKey(const ValueKey('keyMetricFix-sleep.duration')));
+    await tester.pumpAndSettle();
+    expect(health.asked, [SyncType.sleep]);
+
+    await tester.tap(
+      find.byKey(const ValueKey('keyMetricNotTracked-heart.resting')),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      (backend
+              .sentTo('PUT /api/v1/metrics/heart.resting/not-tracked')
+              .single
+              .body!
+          as Map)['notTracked'],
+      true,
+    );
   });
 }

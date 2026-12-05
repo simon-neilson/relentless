@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { authFetch } from './client';
 import { resetSessionForTests, session } from '../auth/session';
+import { resetProblemsForTests, waitingProblems } from '../problems/reporter';
 
 const token = (accessToken: string) =>
   new Response(JSON.stringify({ accessToken, tokenType: 'Bearer', expiresIn: 900 }), { status: 200 });
@@ -10,6 +11,7 @@ describe('calling the API', () => {
 
   beforeEach(async () => {
     resetSessionForTests();
+    resetProblemsForTests();
     vi.stubGlobal('fetch', fetchMock);
     fetchMock.mockResolvedValueOnce(token('first'));
     await session.restore();
@@ -51,5 +53,20 @@ describe('calling the API', () => {
     await authFetch(new Request('http://localhost/api/v1/me'));
 
     expect(session.getState()).toEqual({ status: 'signedOut', reason: 'expired' });
+  });
+
+  it('reports a failed request, but not a 404 that means "you have none"', async () => {
+    fetchMock
+      .mockResolvedValueOnce(new Response(null, { status: 404 }))
+      .mockResolvedValueOnce(new Response(null, { status: 404 }))
+      .mockResolvedValueOnce(new Response(null, { status: 404 }))
+      .mockResolvedValueOnce(new Response(null, { status: 404 }));
+
+    await authFetch(new Request('http://localhost/api/v1/me/manager'));
+    await authFetch(new Request('http://localhost/api/v1/me/shares'));
+    await authFetch(new Request('http://localhost/api/v1/money/settings'));
+    await authFetch(new Request('http://localhost/api/v1/goals'));
+
+    expect(waitingProblems().map((p) => p.route)).toEqual(['/api/v1/goals']);
   });
 });

@@ -160,6 +160,16 @@
   flex-wrap: wrap;
 }
 
+.viewBody {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+}
+
+.viewBar {
+  align-self: flex-start;
+}
+
 .sectionHead p {
   margin: 2px 0 0;
 }

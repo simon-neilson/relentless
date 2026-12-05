@@ -1,9 +1,32 @@
+/* The stop's size and gap match the app's (BrandGeometry.wordmarkStopSize and
+   wordmarkStopGap in mobile/lib/ui/brand_geometry.dart). */
 .wordmark {
+  --stop-size: 0.24em;
+  --stop-gap: 0.04em;
   font-family: var(--font-display);
   font-weight: 700;
-  letter-spacing: 0.22em;
+  white-space: nowrap;
+}
+
+.word {
+  letter-spacing: var(--type-wordmark-tracking);
   background: var(--gradient-brand);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
+}
+
+/* Tracking follows every letter, the last one too. The last letter's is the gap before the stop
+   instead. */
+.last {
+  letter-spacing: var(--stop-gap);
+}
+
+/* An empty inline block sits on the baseline by its bottom edge. */
+.stop {
+  display: inline-block;
+  width: var(--stop-size);
+  height: var(--stop-size);
+  border-radius: 50%;
+  background: var(--color-accent-blue);
 }

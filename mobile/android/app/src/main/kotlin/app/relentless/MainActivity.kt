@@ -17,8 +17,13 @@ import io.flutter.plugin.common.MethodChannel
 // A FragmentActivity, because the biometric prompt (local_auth) and Health Connect's
 // permission screen both need one.
 class MainActivity : FlutterFragmentActivity() {
+    private var watchLink: WatchLink? = null
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        // The link to the watch app (WatchLink.kt, SPEC §8.9).
+        watchLink = WatchLink(applicationContext, flutterEngine.dartExecutor.binaryMessenger).also { it.start() }
+
         // Opens Health Connect's own settings, where you choose what Samsung Health shares
         // (SETUP.md §4). The health plugin has no call for this.
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "app.relentless/health_connect")
@@ -73,6 +78,12 @@ class MainActivity : FlutterFragmentActivity() {
                     ?.map { it.toLong() }?.toLongArray()
                 result.success(timings != null && buzz(timings))
             }
+    }
+
+    override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
+        watchLink?.stop()
+        watchLink = null
+        super.cleanUpFlutterEngine(flutterEngine)
     }
 
     private fun buzz(timings: LongArray): Boolean {

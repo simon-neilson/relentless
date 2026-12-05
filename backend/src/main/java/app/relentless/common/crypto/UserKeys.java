@@ -28,17 +28,25 @@ public class UserKeys {
     private final DataKeys dataKeys;
     private final SealedValues values;
     private final SealingBackfill sealing;
+    private final KeyInbox inbox;
     private final SecureRandom random = new SecureRandom();
 
-    UserKeys(DataKeyCopyRepository copies, DataKeys dataKeys, SealedValues values, SealingBackfill sealing) {
+    UserKeys(
+            DataKeyCopyRepository copies,
+            DataKeys dataKeys,
+            SealedValues values,
+            SealingBackfill sealing,
+            KeyInbox inbox) {
         this.copies = copies;
         this.dataKeys = dataKeys;
         this.values = values;
         this.sealing = sealing;
+        this.inbox = inbox;
     }
 
     /** One copy, as Settings lists it. */
-    public record CopyView(UUID id, KeyCopyKind kind, String label, Instant createdAt, Instant lastUsedAt) {}
+    public record CopyView(
+            UUID id, KeyCopyKind kind, String label, String credentialId, Instant createdAt, Instant lastUsedAt) {}
 
     /** Standard while the account has a KMS copy (or no key yet); Private otherwise. */
     public enum Custody {
@@ -47,6 +55,10 @@ public class UserKeys {
     }
 
     public Custody custody(UUID userId) {
+        return custodyOf(copies, userId);
+    }
+
+    static Custody custodyOf(DataKeyCopyRepository copies, UUID userId) {
         if (copies.findByUserIdAndKind(userId, KeyCopyKind.KMS).isPresent() || !copies.existsByUserId(userId)) {
             return Custody.STANDARD;
         }
@@ -55,7 +67,8 @@ public class UserKeys {
 
     public List<CopyView> copies(UUID userId) {
         return copies.findByUserIdOrderByCreatedAt(userId).stream()
-                .map(c -> new CopyView(c.getId(), c.getKind(), c.getLabel(), c.getCreatedAt(), c.getLastUsedAt()))
+                .map(c -> new CopyView(
+                        c.getId(), c.getKind(), c.getLabel(), c.getCredentialId(), c.getCreatedAt(), c.getLastUsedAt()))
                 .toList();
     }
 
@@ -86,7 +99,24 @@ public class UserKeys {
                 kind == KeyCopyKind.PASSKEY ? credentialId : null,
                 kind == KeyCopyKind.DEVICE ? sessionId : null));
         copies.flush();
-        return new CopyView(copy.getId(), kind, label, copy.getCreatedAt(), null);
+        return new CopyView(copy.getId(), kind, label, copy.getCredentialId(), copy.getCreatedAt(), null);
+    }
+
+    /**
+     * A new device's own copy, made for it by an unlocked device (FR-KEY-05): a random secret, tied
+     * to the new device's session. Returns what its {@code X-Relentless-Key} header carries, {@code
+     * <copy id>.<secret>}, for sealing to the new device only.
+     *
+     * @throws KeyLockedException when the approving request can't unlock the key
+     */
+    public String approvedDeviceCopy(UUID userId, String label, UUID sessionId) {
+        byte[] secret = new byte[32];
+        random.nextBytes(secret);
+        CopyView copy = addCopy(userId, KeyCopyKind.DEVICE, label, secret, null, sessionId);
+        String header = copy.id() + "."
+                + java.util.Base64.getUrlEncoder().withoutPadding().encodeToString(secret);
+        java.util.Arrays.fill(secret, (byte) 0);
+        return header;
     }
 
     /**
@@ -165,6 +195,8 @@ public class UserKeys {
         }
         // Encrypted while the KMS copy can still open the key, then the copy goes (FR-KEY-02).
         sealing.sealAll(userId);
+        // So what arrives while no one's there can wait, sealed, for the next unlock (FR-KEY-07).
+        inbox.ensureKeyPair(userId);
         all.stream().filter(c -> c.getKind() == KeyCopyKind.KMS).forEach(copies::delete);
         copies.flush();
         dataKeys.forget(userId);
@@ -178,6 +210,8 @@ public class UserKeys {
         SecretKey key = dataKeys.forUser(userId);
         copies.save(dataKeys.kmsCopy(userId, UUID.randomUUID(), key));
         copies.flush();
+        // A Standard account's records never wait.
+        inbox.foldWaiting(userId);
     }
 
     /** Removes the device copies tied to a session that has ended (FR-KEY-03). */

@@ -19,7 +19,9 @@ import org.junit.jupiter.api.Test;
 /** Estimated BMR, {@code windowed} (SPEC §5.3), against hand-worked numbers. */
 class WindowedBmrTest {
 
-    private static final EngineParams PARAMS = TestParams.with("bmr.startKcal", 2200);
+    /** The cases here are laid out for a look-back of 21 days, so they say so. */
+    private static final EngineParams PARAMS = TestParams.with("bmr.startKcal", 2200, "bmr.windowDays", 21);
+
     private final WindowedBmr bmr = new WindowedBmr();
 
     @Test
@@ -36,7 +38,7 @@ class WindowedBmrTest {
         assertThat(point.windowFrom()).isEqualTo(day(1));
         assertThat(point.daysUsed()).isEqualTo(21);
         assertThat(point.coverage()).isCloseTo(1, within(1e-9));
-        assertThat(point.trendChange()).isCloseTo(-1.2, within(1e-9));
+        assertThat(point.weightChange()).isCloseTo(-1.2, within(1e-9));
         assertThat(point.impliedBalance()).isCloseTo(-440, within(1e-9));
         assertThat(point.observed()).isCloseTo(2040, within(1e-9));
         assertThat(point.lambda()).isEqualTo(1);
@@ -126,8 +128,8 @@ class WindowedBmrTest {
         // Weigh-ins from day 11: 10 days, 1 kg down. Implied = 7,700 × −1 ÷ 10 = −770.
         BmrPoint point = pointOn(day(21), days, linearTrend(11, 21, 101, 100), PARAMS);
 
-        assertThat(point.trendFrom()).isEqualTo(day(11));
-        assertThat(point.trendSpanDays()).isEqualTo(10);
+        assertThat(point.periodFrom()).isEqualTo(day(11));
+        assertThat(point.periodDays()).isEqualTo(10);
         assertThat(point.observed()).isCloseTo(2770, within(1e-9));
     }
 
@@ -209,9 +211,9 @@ class WindowedBmrTest {
 
         BmrPoint point = bmr.estimate(inputs, PARAMS).get(day(21));
 
-        assertThat(point.trendFrom()).isEqualTo(day(15));
-        assertThat(point.trendChange()).isCloseTo(0, within(1e-9));
-        assertThat(point.trendSpanDays()).isEqualTo(6);
+        assertThat(point.periodFrom()).isEqualTo(day(15));
+        assertThat(point.weightChange()).isCloseTo(0, within(1e-9));
+        assertThat(point.periodDays()).isEqualTo(6);
     }
 
     @Test
@@ -220,7 +222,7 @@ class WindowedBmrTest {
         for (int n = 1; n <= 5; n++) {
             days.add(closed(n, 2000, 0));
         }
-        BmrPoint point = pointOn(day(21), days, linearTrend(0, 21, 100, 100), TestParams.defaults());
+        BmrPoint point = pointOn(day(21), days, linearTrend(0, 21, 100, 100), TestParams.with("bmr.windowDays", 21));
 
         assertThat(point.prior()).isNull();
         assertThat(point.lambda()).isEqualTo(1);

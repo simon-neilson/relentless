@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../api/api_providers.dart';
 import '../../api/generated/relentless_api.dart';
+import 'set_quantities.dart';
 
 /// Your session categories with their types, archived ones too, their
 /// metrics, older names for them, and which one attendance shows
@@ -116,4 +117,41 @@ bool isSessionCount(SessionCategoriesResponse? catalog, String metric) {
   final meaning = sessionMetricMeaning(catalog, metric);
   return meaning.startsWith('sessions.') &&
       (meaning.endsWith('.count') || meaning.endsWith('.days'));
+}
+
+/// Whether sessions of [type] are weights (FR-TRN-40): its sets record a
+/// weight, so the session is counted in volume, in kg, with sets against
+/// last time. A session with no type is one, as every session was before
+/// types (FR-TRN-39). The server names quantities in lower case, so case
+/// doesn't count.
+bool recordsWeight(SessionTypeView? type) =>
+    type == null ||
+    (type.setRecords ?? const <String>[]).any(
+      (r) => r.toUpperCase() == 'WEIGHT',
+    );
+
+/// Whether the session of [typeId] is weights, as [recordsWeight]: null
+/// while your types are loading, and true when they can't be had, so a
+/// session shows as it always did.
+bool? sessionRecordsWeight(
+  AsyncValue<List<SessionCategoryView>> categories,
+  String? typeId,
+) {
+  if (typeId == null) return true;
+  if (categories.value case final value?) {
+    return recordsWeight(kindOf(value, typeId)?.type);
+  }
+  return categories.hasError ? true : null;
+}
+
+/// Whether [workout] shows as weights (FR-TRN-40): an exercise in it
+/// records weight and reps, or its type's sets record a weight. Null while
+/// your types are loading.
+bool? showsWeights(
+  WorkoutView workout,
+  AsyncValue<List<SessionCategoryView>> categories,
+) {
+  final exercises = workout.exercises ?? const <ExerciseView>[];
+  if (exercises.any((e) => isWeightAndReps(quantitiesOf(e)))) return true;
+  return sessionRecordsWeight(categories, workout.sessionTypeId);
 }

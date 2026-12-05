@@ -86,7 +86,16 @@ class EntriesIntegrationTest extends IntegrationTest {
                 .get(0);
         assertThat(weight.get("measurement").get("value").decimalValue()).isEqualByComparingTo("99.79");
         assertThat(weight.get("measurement").get("unit").stringValue()).isEqualTo("kg");
+        // The figure as typed is kept with its unit (FR-MEAS-02, D63).
+        assertThat(weight.get("measurement").get("entered").decimalValue()).isEqualByComparingTo("220");
+        assertThat(weight.get("measurement").get("enteredUnit").stringValue()).isEqualTo("lb");
         assertThat(weight.get("provenance").isNull()).isTrue();
+        JsonNode inKg = api.body(log(user, measurement("weight", 99.5, "kg")))
+                .get("entries")
+                .get(0)
+                .get("measurement");
+        assertThat(inKg.get("entered").isNull()).isTrue();
+        assertThat(inKg.get("enteredUnit").isNull()).isTrue();
 
         Map<String, Object> estimated = Map.of(
                 "kind",
@@ -126,15 +135,19 @@ class EntriesIntegrationTest extends IntegrationTest {
                         user.id());
         assertThat(row.get("value_num")).isNull();
         assertThat(row.get("value_encrypted")).isEqualTo(true);
-        assertThat((String) row.get("value_text")).doesNotContain("128");
-        String revisions = ownerJdbc()
-                .queryForObject(
-                        // Without the type's id, a random UUID that can hold the digits.
-                        "select string_agg((after - 'typeId')::text, '') from app.entity_revision"
-                                + " where user_id = ?",
-                        String.class,
+        assertThat(new String((byte[]) row.get("value_text"), java.nio.charset.StandardCharsets.ISO_8859_1))
+                .doesNotContain("128");
+        // The history's states are sealed too, so the value can't be read from them either.
+        List<byte[]> revisions = ownerJdbc()
+                .queryForList(
+                        "select after from app.entity_revision where user_id = ? and after is not null",
+                        byte[].class,
                         user.id());
-        assertThat(revisions).doesNotContain("128");
+        assertThat(revisions).isNotEmpty().allSatisfy(after -> {
+            assertThat(after[0]).isIn((byte) 1, (byte) 2);
+            assertThat(new String(after, java.nio.charset.StandardCharsets.ISO_8859_1))
+                    .doesNotContain("128");
+        });
 
         assertThat(entries(user).get(0).get("measurement").get("value").decimalValue())
                 .isEqualByComparingTo("128");
@@ -293,23 +306,34 @@ class EntriesIntegrationTest extends IntegrationTest {
     @Test
     void aTypeOfYourOwnCanBeAddedAndLogged() {
         TestUser user = Consents.consentedUser(api);
-        assertThat(api.post(
-                        "/api/v1/measurement-types",
-                        user.accessToken(),
-                        Map.of(
-                                "key",
-                                "calf",
-                                "label",
-                                "Calf",
-                                "unit",
-                                "cm",
-                                "valueKind",
-                                "NUMBER",
-                                "definition",
-                                Map.of("what", "Widest part of the calf", "how", "", "timing", "", "equipment", ""))))
-                .hasStatus(HttpStatus.CREATED);
+        MvcTestResult created = api.post(
+                "/api/v1/measurement-types",
+                user.accessToken(),
+                Map.of(
+                        "key",
+                        "calf",
+                        "label",
+                        "Calf",
+                        "unit",
+                        "cm",
+                        "valueKind",
+                        "NUMBER",
+                        "definition",
+                        Map.of("what", "Widest part of the calf", "how", "", "timing", "", "equipment", "")));
+        assertThat(created).hasStatus(HttpStatus.CREATED);
+        // Its key is random, so the type's id doesn't show its name, and its words are encrypted
+        // with the person's key (SPEC FR-KEY-01).
+        String key = api.body(created).get("key").stringValue();
+        assertThat(key).startsWith("m_").doesNotContain("calf");
+        byte[] label = ownerJdbc()
+                .queryForObject(
+                        "select label from app.measurement_type where user_id = ? and key = ?",
+                        byte[].class,
+                        user.id(),
+                        key);
+        assertThat(label[0]).isIn((byte) 1, (byte) 2);
 
-        assertThat(log(user, measurement("calf", 41.5, null))).hasStatus(HttpStatus.CREATED);
+        assertThat(log(user, measurement(key, 41.5, null))).hasStatus(HttpStatus.CREATED);
     }
 
     // --- Helpers ---

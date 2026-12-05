@@ -55,6 +55,20 @@ void main() {
       'Weight: 0.3 kg above the line to 1 June.',
     );
     expect(
+      goalsLineItemText(
+        l10n,
+        item('SHORT_THIS_WEEK', name: 'Train', amount: 1, unit: 'sessions'),
+      ),
+      'Train: 1 session to go this week.',
+    );
+    expect(
+      goalsLineItemText(
+        l10n,
+        item('SHORT_THIS_WEEK', name: 'Train', amount: 2, unit: 'sessions'),
+      ),
+      'Train: 2 sessions to go this week.',
+    );
+    expect(
       goalsLineItemText(l10n, item('TICK_TODAY', name: 'Stretch')),
       'Stretch: not ticked yet today.',
     );

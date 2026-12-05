@@ -1,0 +1,284 @@
+{
+  "about": "Changes to sets ahead carry forward (FR-TRN-08): a set left alone takes each figure from the nearest set before it that was changed by hand, until a set already done; a change carries only to sets of its kind, so a warm-up's never reaches a working set. plans holds the sets changed by hand, by set number; expect is the plan in effect for setNo, or null for none.",
+  "cases": [
+    {
+      "name": "a set changed by hand is planned as changed",
+      "exercise": {
+        "id": "entry-a",
+        "sets": [
+          {
+            "setNo": 1,
+            "done": false
+          },
+          {
+            "setNo": 2,
+            "done": false
+          }
+        ]
+      },
+      "plans": {
+        "1": {
+          "load": 60,
+          "reps": 8
+        }
+      },
+      "setNo": 1,
+      "expect": {
+        "load": 60,
+        "reps": 8
+      }
+    },
+    {
+      "name": "a change carries forward to the sets after it",
+      "exercise": {
+        "id": "entry-a",
+        "sets": [
+          {
+            "setNo": 1,
+            "done": false
+          },
+          {
+            "setNo": 2,
+            "done": false
+          },
+          {
+            "setNo": 3,
+            "done": false
+          }
+        ]
+      },
+      "plans": {
+        "1": {
+          "load": 60,
+          "reps": 8
+        }
+      },
+      "setNo": 3,
+      "expect": {
+        "load": 60,
+        "reps": 8
+      }
+    },
+    {
+      "name": "each figure carries from the nearest change before",
+      "exercise": {
+        "id": "entry-a",
+        "sets": [
+          {
+            "setNo": 1,
+            "done": false
+          },
+          {
+            "setNo": 2,
+            "done": false
+          },
+          {
+            "setNo": 3,
+            "done": false
+          }
+        ]
+      },
+      "plans": {
+        "1": {
+          "load": 60,
+          "reps": 8
+        },
+        "2": {
+          "reps": 6
+        }
+      },
+      "setNo": 3,
+      "expect": {
+        "load": 60,
+        "reps": 6
+      }
+    },
+    {
+      "name": "a set before any change has no plan",
+      "exercise": {
+        "id": "entry-a",
+        "sets": [
+          {
+            "setNo": 1,
+            "done": false
+          },
+          {
+            "setNo": 2,
+            "done": false
+          },
+          {
+            "setNo": 3,
+            "done": false
+          }
+        ]
+      },
+      "plans": {
+        "2": {
+          "load": 60
+        }
+      },
+      "setNo": 1,
+      "expect": null
+    },
+    {
+      "name": "a done set has no plan",
+      "exercise": {
+        "id": "entry-a",
+        "sets": [
+          {
+            "setNo": 1,
+            "done": true
+          },
+          {
+            "setNo": 2,
+            "done": false
+          }
+        ]
+      },
+      "plans": {
+        "1": {
+          "load": 60
+        }
+      },
+      "setNo": 1,
+      "expect": null
+    },
+    {
+      "name": "a change stops at a done set",
+      "exercise": {
+        "id": "entry-a",
+        "sets": [
+          {
+            "setNo": 1,
+            "done": false
+          },
+          {
+            "setNo": 2,
+            "done": true
+          },
+          {
+            "setNo": 3,
+            "done": false
+          }
+        ]
+      },
+      "plans": {
+        "1": {
+          "load": 60
+        }
+      },
+      "setNo": 3,
+      "expect": null
+    },
+    {
+      "name": "a warm-up change never reaches a working set",
+      "exercise": {
+        "id": "entry-a",
+        "sets": [
+          {
+            "setNo": 1,
+            "done": false,
+            "kind": "WARMUP"
+          },
+          {
+            "setNo": 2,
+            "done": false
+          }
+        ]
+      },
+      "plans": {
+        "1": {
+          "load": 20,
+          "reps": 10
+        }
+      },
+      "setNo": 2,
+      "expect": null
+    },
+    {
+      "name": "a working change never reaches back to a warm-up",
+      "exercise": {
+        "id": "entry-a",
+        "sets": [
+          {
+            "setNo": 1,
+            "done": false,
+            "kind": "WARMUP"
+          },
+          {
+            "setNo": 2,
+            "done": false,
+            "kind": "WARMUP"
+          },
+          {
+            "setNo": 3,
+            "done": false
+          }
+        ]
+      },
+      "plans": {
+        "1": {
+          "load": 20
+        }
+      },
+      "setNo": 2,
+      "expect": {
+        "load": 20
+      }
+    },
+    {
+      "name": "the rest carries forward too",
+      "exercise": {
+        "id": "entry-a",
+        "sets": [
+          {
+            "setNo": 1,
+            "done": false
+          },
+          {
+            "setNo": 2,
+            "done": false
+          }
+        ]
+      },
+      "plans": {
+        "1": {
+          "rest": 150
+        }
+      },
+      "setNo": 2,
+      "expect": {
+        "rest": 150
+      }
+    },
+    {
+      "name": "a distance, count and value carry forward",
+      "exercise": {
+        "id": "entry-a",
+        "sets": [
+          {
+            "setNo": 1,
+            "done": false
+          },
+          {
+            "setNo": 2,
+            "done": false
+          }
+        ]
+      },
+      "plans": {
+        "1": {
+          "meters": 400,
+          "count": 12,
+          "value": 3.5
+        }
+      },
+      "setNo": 2,
+      "expect": {
+        "meters": 400,
+        "count": 12,
+        "value": 3.5
+      }
+    }
+  ]
+}

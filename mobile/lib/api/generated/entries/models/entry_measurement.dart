@@ -5,6 +5,8 @@ import 'entry_measurement_value_kind.dart';
 class EntryMeasurement {
   const EntryMeasurement({
     this.definitionVersion,
+    this.entered,
+    this.enteredUnit,
     this.label,
     this.note,
     this.text,
@@ -20,6 +22,10 @@ class EntryMeasurement {
       EntryMeasurement(
         definitionVersion: json.containsKey("definitionVersion")
             ? json["definitionVersion"] as int
+            : null,
+        entered: json.containsKey("entered") ? json["entered"] as num? : null,
+        enteredUnit: json.containsKey("enteredUnit")
+            ? json["enteredUnit"] as String?
             : null,
         label: json.containsKey("label") ? json["label"] as String : null,
         note: json.containsKey("note") ? json["note"] as String? : null,
@@ -39,6 +45,10 @@ class EntryMeasurement {
 
   final int? definitionVersion;
 
+  final num? entered;
+
+  final String? enteredUnit;
+
   final String? label;
 
   final String? note;
@@ -57,6 +67,8 @@ class EntryMeasurement {
 
   static const _knownKeys = <String>{
     "definitionVersion",
+    "entered",
+    "enteredUnit",
     "label",
     "note",
     "text",
@@ -74,6 +86,8 @@ class EntryMeasurement {
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     if (this.definitionVersion != null)
       "definitionVersion": this.definitionVersion,
+    if (this.entered != null) "entered": this.entered,
+    if (this.enteredUnit != null) "enteredUnit": this.enteredUnit,
     if (this.label != null) "label": this.label,
     if (this.note != null) "note": this.note,
     if (this.text != null) "text": this.text,

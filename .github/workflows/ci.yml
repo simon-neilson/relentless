@@ -3,13 +3,19 @@
 # To save Actions minutes, each job runs only when its part of the repo changed, and draft pull
 # requests aren't checked until they're marked ready. The secret scan always runs, and works out
 # which parts changed. A job that's skipped shows as skipped, which counts as passing. Running the
-# workflow by hand checks everything.
+# workflow by hand checks everything, unless it's given a commit of main to compare with, as the
+# Up to date workflow does when it merges main into a pull request (infra/README.md, "Merging").
 name: CI
 
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
   workflow_dispatch:
+    inputs:
+      base:
+        description: "Commit of main to compare with, to check only what changed (empty checks everything)"
+        required: false
+        default: ""
 
 permissions:
   contents: read
@@ -33,6 +39,7 @@ jobs:
       backend: ${{ steps.changes.outputs.backend }}
       mobile: ${{ steps.changes.outputs.mobile }}
       android: ${{ steps.changes.outputs.android }}
+      wear: ${{ steps.changes.outputs.wear }}
       web: ${{ steps.changes.outputs.web }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -50,7 +57,7 @@ jobs:
       - name: Work out what changed
         id: changes
         env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha || inputs.base }}
         run: |
           if [ -z "$BASE_SHA" ]; then
             files="(run by hand)"
@@ -61,19 +68,26 @@ jobs:
             if printf '%s\n' "$files" | grep -qx '.github/workflows/ci.yml'; then all=true; fi
           fi
           changed() { [ "$all" = true ] || printf '%s\n' "$files" | grep -qE "$1"; }
+          # Changed files matching $1, leaving out those matching $2.
+          changed_but() { [ "$all" = true ] || printf '%s\n' "$files" | grep -E "$1" | grep -qvE "$2"; }
           # The app's theme, icons and API client are generated from docs/design and openapi.json.
-          backend=false; mobile=false; android=false; web=false
-          if changed '^backend/'; then backend=true; fi
-          if changed '^(mobile/|docs/design/|backend/openapi\.json$)'; then mobile=true; fi
-          if changed '^mobile/(android/|pubspec\.(yaml|lock)$)'; then android=true; fi
-          if changed '^(web/|docs/design/tokens\.json$|backend/openapi\.json$)'; then web=true; fi
+          # testdata/ holds cases that the server, the app and the web all run (SPEC D74).
+          backend=false; mobile=false; android=false; wear=false; web=false
+          if changed '^(backend/|testdata/)'; then backend=true; fi
+          if changed '^(mobile/|docs/design/|backend/openapi\.json$|testdata/)'; then mobile=true; fi
+          # The watch app is a Gradle build of its own, so it doesn't rebuild the phone's APK.
+          if changed_but '^mobile/(android/|pubspec\.(yaml|lock)$)' '^mobile/android/wear/'; then android=true; fi
+          # The watch app, and the set-flow cases its rules share with the phone's (SPEC §8.9).
+          if changed '^mobile/(android/wear/|test/fixtures/set_flow/)'; then wear=true; fi
+          if changed '^(web/|docs/design/tokens\.json$|backend/openapi\.json$|testdata/)'; then web=true; fi
           {
             echo "backend=$backend"
             echo "mobile=$mobile"
             echo "android=$android"
+            echo "wear=$wear"
             echo "web=$web"
           } >> "$GITHUB_OUTPUT"
-          echo "backend=$backend mobile=$mobile android=$android web=$web"
+          echo "backend=$backend mobile=$mobile android=$android wear=$wear web=$web"
 
   backend:
     name: Backend
@@ -102,8 +116,8 @@ jobs:
       - name: Build, test and analyse
         run: ./mvnw -B -ntp verify -Dspotless.check.skip=true
 
-      # At least 80% line coverage in engine, stats and ai (SPEC NFR-MAINT-01), from the report
-      # verify just wrote. The table goes in the job summary.
+      # Every package held to its line and branch floor in tool/coverage_floors.txt, from the
+      # report verify just wrote (SPEC NFR-MAINT-01). The table goes in the job summary.
       - name: Coverage gate
         run: python3 ../tool/coverage_gate.py target/site/jacoco/jacoco.csv
 
@@ -142,9 +156,10 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      # Gradle needs a JDK for the APK build. Only then: the Gradle cache is about 1.7 GB to restore.
+      # Gradle needs a JDK for the APK build and the watch app. Only then: the Gradle cache is about
+      # 1.7 GB to restore.
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
-        if: ${{ needs.secrets.outputs.android == 'true' }}
+        if: ${{ needs.secrets.outputs.android == 'true' || needs.secrets.outputs.wear == 'true' }}
         with:
           distribution: temurin
           java-version: "21"
@@ -154,7 +169,15 @@ jobs:
             mobile/android/app/build.gradle.kts
             mobile/android/gradle.properties
             mobile/android/gradle/wrapper/gradle-wrapper.properties
+            mobile/android/wear/*.gradle.kts
+            mobile/android/wear/gradle/wrapper/gradle-wrapper.properties
             mobile/pubspec.lock
+
+      # The watch app's rules and protocol (SPEC §8.9): JVM tests, no emulator, then a debug build.
+      - name: Test the watch app
+        if: ${{ needs.secrets.outputs.wear == 'true' }}
+        working-directory: mobile/android/wear
+        run: ../../../tool/retry_on_download_error.sh ./gradlew --no-daemon testDebugUnitTest assembleDebug
 
       - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
@@ -179,6 +202,17 @@ jobs:
 
       - name: Analyse
         run: flutter analyze
+
+      # No function over CCN 15 or 100 lines unless mobile/complexity_budget.txt lists it, and no
+      # listed one grows (code review of 5 Dec 2026). Takes a few seconds.
+      - name: Complexity budget
+        run: |
+          if command -v pipx >/dev/null; then
+            pipx install lizard==1.26.1 >/dev/null
+          else
+            python3 -m pip install --user --quiet lizard==1.26.1
+          fi
+          python3 ../tool/complexity_gate.py
 
       # Unit, widget and golden tests. Goldens are rendered on Linux, so on a macOS runner (fonts
       # render differently) they're skipped and only the other tests run. One test file per core:

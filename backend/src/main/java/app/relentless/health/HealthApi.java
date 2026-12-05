@@ -20,7 +20,7 @@ public final class HealthApi {
      *
      * @param checkedAt when the server put this together
      * @param services in a stable order: database, encryption, AI service, the AI helpers, the AI
-     *     budget, then device sync
+     *     budget, device sync, then your own AI when one is connected
      */
     public record ConnectionHealth(Instant checkedAt, List<ServiceHealth> services) {}
 
@@ -29,10 +29,14 @@ public final class HealthApi {
      *
      * @param reason why it isn't {@code OK}, or why it's {@code OFF}; null when OK or SLOW
      * @param latencyMs how long the check took, for services that were reached
-     * @param model the model's name, such as "Claude Opus 5.5", for the AI helpers
+     * @param model the model's name, such as "Claude Opus 5.5", for the AI helpers; for your own AI,
+     *     its provider, such as "OpenAI"
      * @param lastSyncedAt for device sync, when the server last received a sync from the phone
      * @param percentUsed for the AI budget, this month's spend as a whole percentage; can pass 100
      * @param resetsOn for the AI budget, the first day of next month, when a paused budget resumes
+     * @param lastOkAt for your own AI, its last call that worked (FR-OWN-05)
+     * @param lastFailureAt for your own AI, its last call that failed, with the reason when it's the
+     *     latest
      */
     public record ServiceHealth(
             ServiceKey key,
@@ -42,18 +46,22 @@ public final class HealthApi {
             @Schema(nullable = true) String model,
             @Schema(nullable = true) Instant lastSyncedAt,
             @Schema(nullable = true) Integer percentUsed,
-            @Schema(nullable = true) LocalDate resetsOn) {
+            @Schema(nullable = true) LocalDate resetsOn,
+            @Schema(nullable = true) Instant lastOkAt,
+            @Schema(nullable = true) Instant lastFailureAt) {
 
         static ServiceHealth of(ServiceKey key, ServiceState state, HealthReason reason) {
-            return new ServiceHealth(key, state, reason, null, null, null, null, null);
+            return new ServiceHealth(key, state, reason, null, null, null, null, null, null, null);
         }
 
         ServiceHealth withLatency(Integer ms) {
-            return new ServiceHealth(key, state, reason, ms, model, lastSyncedAt, percentUsed, resetsOn);
+            return new ServiceHealth(
+                    key, state, reason, ms, model, lastSyncedAt, percentUsed, resetsOn, lastOkAt, lastFailureAt);
         }
 
         ServiceHealth withModel(String name) {
-            return new ServiceHealth(key, state, reason, latencyMs, name, lastSyncedAt, percentUsed, resetsOn);
+            return new ServiceHealth(
+                    key, state, reason, latencyMs, name, lastSyncedAt, percentUsed, resetsOn, lastOkAt, lastFailureAt);
         }
     }
 
@@ -74,7 +82,12 @@ public final class HealthApi {
         /** The monthly AI budget (FR-SET-04). */
         AI_BUDGET,
         /** Health Connect data arriving from the phone (FR-DEV-07). */
-        DEVICE_SYNC
+        DEVICE_SYNC,
+        /**
+         * Your own AI (SPEC §4.24), from its last calls. Never called just to check, since calls cost
+         * on your own account.
+         */
+        OWN_AI
     }
 
     /** Where a service stands. */
@@ -97,11 +110,11 @@ public final class HealthApi {
         NOT_CONFIGURED,
         /** It didn't answer in time. */
         UNREACHABLE,
-        /** Anthropic refused the server's API key. */
+        /** Anthropic refused the server's API key; for your own AI, your provider refused your key. */
         KEY_REJECTED,
-        /** Anthropic doesn't offer the model this helper is set to. */
+        /** Anthropic, or your own AI's provider, doesn't offer the model this is set to. */
         MODEL_UNAVAILABLE,
-        /** Anthropic is busy or rate-limiting for now. */
+        /** Anthropic, or your own AI's provider, is busy or rate-limiting for now. */
         BUSY,
         /** It answered with an error. */
         FAILED,

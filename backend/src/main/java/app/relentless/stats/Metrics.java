@@ -1,5 +1,6 @@
 package app.relentless.stats;
 
+import app.relentless.common.db.TransactionMemo;
 import app.relentless.engine.DayInput;
 import app.relentless.engine.DayResult;
 import app.relentless.engine.DayStatus;
@@ -34,6 +35,7 @@ import java.util.function.BiPredicate;
 import java.util.function.Function;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
 
 /**
@@ -45,7 +47,7 @@ import org.springframework.stereotype.Component;
 public class Metrics {
 
     private static final Pattern MEASUREMENT = Pattern.compile("measurement\\.([a-z][a-zA-Z0-9_]{0,39})(\\.trend)?");
-    private static final List<String> PROVIDED_PREFIXES = List.of("heart.", "sleep.", "training.");
+    private static final List<String> PROVIDED_PREFIXES = List.of("heart.", "sleep.", "training.", "money.");
     private static final Pattern ESTIMATE = Pattern.compile("estimate\\.([a-z][a-zA-Z0-9]{0,39})");
     private static final Pattern SESSIONS = Pattern.compile("sessions(\\.[a-z][a-z0-9_]{0,39}){2,3}");
 
@@ -133,6 +135,14 @@ public class Metrics {
         return metric.equals("weight.trend") || (metric.startsWith("measurement.") && metric.endsWith(".trend"));
     }
 
+    /**
+     * Whether the metric's values stop at the last day its figures are complete for, such as
+     * money's (FR-MON-09): days after its last value are unknown, never nothing.
+     */
+    public boolean stopsWhereComplete(String metric) {
+        return providers.stream().anyMatch(p -> p.supports(metric) && p.stopsWhereComplete(metric));
+    }
+
     /** The equation behind an estimate metric ({@code estimate.<key>}, FR-MEAS-06), if it is one. */
     public static Optional<EstimateCatalog.Equation> estimate(String metric) {
         Matcher matcher = ESTIMATE.matcher(metric);
@@ -153,7 +163,6 @@ public class Metrics {
         if (!isKnown(metric)) {
             throw new InvalidWindowException("Unknown metric " + metric);
         }
-        EngineParams params = snapshot.params();
         Nutrient nutrient = NUTRIENTS.get(metric);
         if (nutrient != null) {
             return intake(
@@ -165,6 +174,16 @@ public class Metrics {
                     to,
                     n -> nutrient.read().apply(n));
         }
+        MetricSeries named = activity(metric, snapshot, from, to);
+        if (named == null) {
+            named = engineFigures(metric, snapshot, from, to);
+        }
+        return named != null ? named : open(metric, snapshot, from, to);
+    }
+
+    /** Drinking, active burn and its categories, steps, meals and movement; null for any other metric. */
+    private @Nullable MetricSeries activity(String metric, Snapshot snapshot, LocalDate from, LocalDate to) {
+        EngineParams params = snapshot.params();
         return switch (metric) {
             case "alcohol.days" ->
                 intake(
@@ -217,6 +236,13 @@ public class Metrics {
                             day.steps(), s.activeHourSteps(), wake, Math.min(bed, hours.completed()));
                     return still == null ? null : still.doubleValue();
                 });
+            default -> null;
+        };
+    }
+
+    /** The energy model's own figures for each day; null for any other metric. */
+    private @Nullable MetricSeries engineFigures(String metric, Snapshot snapshot, LocalDate from, LocalDate to) {
+        return switch (metric) {
             case "bmr.estimate" ->
                 engine(
                         metric,
@@ -242,28 +268,34 @@ public class Metrics {
                 engine(metric, "Energy balance", "kcal", true, snapshot, from, to, DayResult::balance);
             case "energy.balanceSmoothed" ->
                 engine(metric, "Smoothed deficit", "kcal", false, snapshot, from, to, DayResult::balanceSmoothed);
-            default -> {
-                Optional<SessionMetric> session = snapshot.sessions().metric(metric);
-                if (session.isPresent()) {
-                    yield session(session.get(), snapshot, from, to);
-                }
-                if (isSession(metric)) {
-                    // Not one of this person's categories or types, or one they no longer have.
-                    yield new MetricSeries(metric, metric, null, true, false, List.of(), Map.of());
-                }
-                Optional<EstimateCatalog.Equation> equation = estimate(metric);
-                if (equation.isPresent()) {
-                    yield estimate(metric, equation.get(), snapshot, from, to);
-                }
-                Optional<String> key = measurementKey(metric);
-                if (key.isPresent()) {
-                    yield isTrend(metric)
-                            ? trend(metric, key.get(), snapshot, from, to)
-                            : measurement(metric, key.get(), snapshot, from, to);
-                }
-                yield provided(metric, snapshot, from, to);
-            }
+            default -> null;
         };
+    }
+
+    /**
+     * The metrics held as data rather than named here: session categories and types, estimates,
+     * measurements and their trends, and anything a connected source provides.
+     */
+    private MetricSeries open(String metric, Snapshot snapshot, LocalDate from, LocalDate to) {
+        Optional<SessionMetric> session = snapshot.sessions().metric(metric);
+        if (session.isPresent()) {
+            return session(session.get(), snapshot, from, to);
+        }
+        if (isSession(metric)) {
+            // Not one of this person's categories or types, or one they no longer have.
+            return new MetricSeries(metric, metric, null, true, false, List.of(), Map.of());
+        }
+        Optional<EstimateCatalog.Equation> equation = estimate(metric);
+        if (equation.isPresent()) {
+            return estimate(metric, equation.get(), snapshot, from, to);
+        }
+        Optional<String> key = measurementKey(metric);
+        if (key.isPresent()) {
+            return isTrend(metric)
+                    ? trend(metric, key.get(), snapshot, from, to)
+                    : measurement(metric, key.get(), snapshot, from, to);
+        }
+        return provided(metric, snapshot, from, to);
     }
 
     /**
@@ -656,6 +688,24 @@ public class Metrics {
                 EstimateCatalog.standard().weightDays());
     }
 
+    /**
+     * The dates a measurement's trend started again from fresh readings (§5.2): a change of
+     * definition, a reading after a long gap, or readings well away from an old trend.
+     */
+    public java.util.NavigableSet<LocalDate> trendRestarts(String key, Snapshot snapshot) {
+        java.util.NavigableSet<LocalDate> restarts =
+                new java.util.TreeSet<>(model.trendLine(snapshot.readings(key), snapshot.today(), snapshot.params())
+                        .restarts());
+        Reading last = null;
+        for (Reading reading : Reading.firstPerDay(snapshot.readings(key))) {
+            if (last != null && last.definitionGroup() != reading.definitionGroup()) {
+                restarts.add(reading.date());
+            }
+            last = reading;
+        }
+        return restarts;
+    }
+
     private MetricSeries trend(String metric, String key, Snapshot snapshot, LocalDate from, LocalDate to) {
         List<Reading> readings = Reading.firstPerDay(snapshot.readings(key));
         // Weight's trend is already on the timeline; other types use the same trend settings (§5.2).
@@ -691,7 +741,11 @@ public class Metrics {
         for (MetricProvider provider : providers) {
             if (provider.supports(metric)) {
                 MetricInfo info = provider.info(metric);
-                List<DailyValue> values = provider.daily(snapshot.userId(), metric, from, to);
+                // A request often asks for the same series more than once (a goal's progress, its
+                // metric's state, its label), and a provider reads the database every time.
+                List<DailyValue> values = new ArrayList<>(TransactionMemo.get(
+                        List.of("metric-daily", snapshot.userId(), metric, from, to),
+                        () -> List.copyOf(provider.daily(snapshot.userId(), metric, from, to))));
                 Map<LocalDate, Double> weights = new LinkedHashMap<>();
                 for (DailyValue value : values) {
                     if (!value.partial()) {

@@ -19,6 +19,20 @@ abstract final class AppRoutes {
   static const log = '/log';
   static const train = '/train';
   static const trends = '/trends';
+  static const goals = '/goals';
+
+  /// People, a manager's section (FR-SHR-06): the list, a person's page, and
+  /// a session or exercise of theirs.
+  static const people = '/people';
+
+  /// Where a manager-only account can go (FR-SHR-01): People, Profile and
+  /// Settings, and a code's link.
+  static const managerOnly = [people, profile, settings, '/share'];
+  static String person(String shareId) => '$people/$shareId';
+  static String personSession(String shareId, String sessionId) =>
+      '$people/$shareId/sessions/$sessionId';
+  static String personExercise(String shareId, String exerciseId) =>
+      '$people/$shareId/exercises/$exerciseId';
   static const coach = '/coach';
 
   /// The Coach tab's screens (SPEC §4.9): a question, a review, an answer,
@@ -45,7 +59,13 @@ abstract final class AppRoutes {
   /// A new exercise that starts as a copy of another one.
   static String trainExerciseCopyOf(String id) =>
       '$trainExerciseNew?copyOf=${Uri.encodeQueryComponent(id)}';
-  static String trainExercise(String id) => '/training/exercises/$id';
+
+  /// An exercise's page (FR-TRN-47): its id, name or an alias.
+  static String trainExercise(String exercise) =>
+      '/training/exercises/${Uri.encodeComponent(exercise)}';
+
+  /// An exercise's settings form.
+  static String trainExerciseEdit(String id) => '/training/exercises/$id/edit';
   static const trainBlockNew = '/training/blocks/new';
 
   /// Building a block with the coach (FR-TRN-31), carrying on with the
@@ -57,6 +77,9 @@ abstract final class AppRoutes {
 
   /// Your sessions, filtered by date (FR-TRN-25).
   static const trainSessions = '/training/sessions';
+
+  /// Bringing sessions in from another workout app's CSV export (FR-TRN-50).
+  static const trainImport = '/training/import';
 
   /// A finished session opened from Sessions, to view and fix it.
   static String trainSessionView(String id) => '/training/sessions/$id';
@@ -72,16 +95,28 @@ abstract final class AppRoutes {
   static const trainGrid = '/training/grid';
   static const trainReports = '/training/reports';
 
-  /// The reports, open on one exercise's history: its id, name or an alias.
+  /// One exercise's history: its page, by id, name or an alias.
   static String trainExerciseHistory(String exercise) =>
-      '$trainReports?exercise=${Uri.encodeQueryComponent(exercise)}';
+      trainExercise(exercise);
 
   /// Edit Today: goals' order and which show, and the standard cards
   /// (FR-GOAL-06).
   static const editToday = '$today/edit';
 
+  /// Your week (FR-COACH-11): the last week that has ended, or the week
+  /// holding [start], told as a story, full screen.
+  static String recap({String? start}) => start == null
+      ? '/your-week'
+      : Uri(path: '/your-week', queryParameters: {'start': start}).toString();
+
+  /// Earlier weeks: every week with a story, newest first.
+  static const recapWeeks = '/your-week/earlier';
+
   /// Edit Today, opened at the Metrics card's tiles (FR-TRD-09).
   static const editTodayMetrics = '$editToday?at=metrics';
+
+  /// A goal's page, in the Goals layout (FR-GOAL-16).
+  static String goal(String id) => '/goal/$id';
 
   /// One metric's chart, under Trends (FR-TRD-02).
   static String trendsMetric(String metric) => '$trends/metric/$metric';
@@ -142,16 +177,51 @@ abstract final class AppRoutes {
     queryParameters: {'a': a, 'b': b},
   ).toString();
 
+  /// Profile and settings in one level (FR-SET-10): your name, Search
+  /// settings, the categories and Sign out.
   static const profile = '/profile';
+
+  /// One category of settings (FR-SET-10), by its name in the server's list
+  /// (`details`, `coach` and so on), landing on a control when [at] names
+  /// its anchor (FR-SET-08).
+  static String settingsCategory(String category, {String? at}) => Uri(
+    path: '$profile/settings/$category',
+    queryParameters: at == null ? null : {'at': at},
+  ).toString();
+
+  /// Search settings, full screen (FR-SET-08).
+  static const settingsSearch = '$profile/search';
+
+  /// Help & advanced → Every setting: the advanced ones (FR-SET-09).
+  static const everySetting = '$profile/every-setting';
+
   static const dataPrivacy = '/profile/data-privacy';
+
+  /// Data & privacy → Sharing (FR-SHR-04), and Add a code, with a code to
+  /// look up straight away (FR-SHR-02).
+  static const sharing = '$dataPrivacy/sharing';
+
+  /// A manager's code link, `/share/{code}` (FR-SHR-02): opened on the
+  /// phone (Android App Links), it goes to Add a code with the code.
+  static const shareLink = '/share/:code';
+  static String sharingAdd([String? code]) => Uri(
+    path: '$sharing/add',
+    queryParameters: code == null ? null : {'code': code},
+  ).toString();
 
   /// What the AI costs, by task, and the monthly budget (FR-AI-05, FR-SET-04).
   static const usage = '/profile/usage';
+
+  /// The old Settings screen: now Profile, which holds every category
+  /// (FR-SET-10).
   static const settings = '/settings';
 
   /// Settings → Menu: your session categories in the bottom bar
   /// (FR-TRN-46).
   static const settingsMenu = '/settings/menu';
+
+  /// Settings → Watch (FR-WATCH-11).
+  static const watchSettings = '/settings/watch';
 
   /// Advanced → Calculations (SPEC §5.8).
   static const calculations = '/settings/calculations';
@@ -183,11 +253,28 @@ abstract final class AppRoutes {
   static String source(String key) => '$sources/$key';
   static String sourceApps(String key) => '$sources/$key/apps';
 
+  /// Calendar feeds: calendars whose dates show as Coming up (FR-SRC-08).
+  static const calendarFeeds = '/settings/calendar-feeds';
+  static const calendarFeedAdd = '$calendarFeeds/add';
+  static String calendarFeed(String id) => '$calendarFeeds/$id';
+
   /// Connection health: the server, what's behind it, and sync (FR-SET-05).
   static const connectionHealth = '/settings/connection-health';
 
+  /// The Money screen (FR-MON-12), once Money is on.
+  static const money = '/money';
+
+  /// Settings → AI → Your own AI (FR-OWN-11).
+  static const ownAi = '/settings/own-ai';
+
+  /// Settings → Your key: who can unlock the account's data (SPEC §4.23).
+  static const yourKey = '/settings/your-key';
+
   /// The phones and browsers signed in to the account (FR-WEB-04).
   static const signedInDevices = '/settings/devices';
+
+  /// Settings → Sign-in methods (FR-IOS-02).
+  static const signInMethods = '/settings/sign-in-methods';
 
   /// The M2 Health Connect probe (SPEC §4.14).
   static const healthConnectProbe = '/health-connect-probe';
@@ -212,12 +299,33 @@ abstract final class AppRoutes {
 
   /// The only routes someone who isn't signed in can see.
   static const signedOut = {welcome, signIn, register};
+
+  /// What a demo account can't use (FR-ACC-12): linking a sign-in, connecting
+  /// devices, sources or its own AI, taking in files or photos, and signing
+  /// others out. A route that starts with one of these goes to Today.
+  static const notInDemo = {
+    linkGoogle,
+    healthConnect,
+    healthConnectProbe,
+    sources,
+    calendarFeeds,
+    ownAi,
+    signedInDevices,
+    signInMethods,
+    yourKey,
+    bodyPhotos,
+    logImports,
+    coachUploadNew,
+  };
 }
 
 /// What [AppRoutes.logStart] asks the Log tab to start.
 abstract final class LogStart {
   static const measurement = 'measurement';
   static const backfill = 'backfill';
+
+  /// The camera, for a photo to log, from Add's Photo (FR-NLI-11).
+  static const photo = 'photo';
 
   /// A habit to tick, from a reminder of the user's own (FR-NOT-03).
   static const habit = 'habit';

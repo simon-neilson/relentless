@@ -79,6 +79,7 @@ class BlockBuilderIntegrationTest extends IntegrationTest {
         bench.put("repMin", 6);
         bench.put("repMax", 10);
         bench.put("supersetWithNext", true);
+        bench.put("restAfter", false);
         Map<String, Object> flies =
                 Map.of("exerciseId", f.id("Cable flies flat"), "sets", 3, "repMin", 8, "repMax", 12);
         JsonNode edited = api.body(api.put(
@@ -109,6 +110,9 @@ class BlockBuilderIntegrationTest extends IntegrationTest {
         assertThat(items.get(1).get("sets").intValue()).isEqualTo(5);
         assertThat(items.get(1).get("supersetWithNext").booleanValue()).isTrue();
         assertThat(items.get(1).get("restSeconds").intValue()).isEqualTo(90);
+        // "Rest after each set" is kept, and on when left out (FR-TRN-05).
+        assertThat(items.get(1).get("restAfter").booleanValue()).isFalse();
+        assertThat(items.get(0).get("restAfter").booleanValue()).isTrue();
     }
 
     @Test

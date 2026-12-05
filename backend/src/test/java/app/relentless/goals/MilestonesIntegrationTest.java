@@ -136,6 +136,207 @@ class MilestonesIntegrationTest extends IntegrationTest {
         assertThat(refused.get("milestones").size()).isZero();
     }
 
+    @Test
+    void aReachedGoalIsKeptAsOngoingOrRaisedToANewTarget() {
+        TestUser user = consentedUser(api);
+        LocalDate today = today();
+        weighIns(user, today, 56, 106.0, -0.2);
+        write(api, user, "goals_phases", "Get my weight under 99 kg.");
+        UUID section = sectionId(api, user, "goals_phases");
+        String id = create(user, section, "weight_kg", "AT_MOST", 99, "BY_DATE", today.plusWeeks(10));
+        started(user, id, today.minusDays(50));
+
+        JsonNode reached = goal(user, today, id);
+        assertThat(reached.get("status").stringValue()).isEqualTo("DONE");
+        assertThat(strings(reached.get("actions"))).containsExactly("KEEP", "RAISE", "RETIRE");
+
+        JsonNode raised = find(
+                answer(
+                        user,
+                        id,
+                        Map.of(
+                                "action",
+                                "RAISE",
+                                "target",
+                                92,
+                                "due",
+                                today.plusWeeks(16).toString())),
+                id);
+        assertThat(raised.get("target").doubleValue()).isEqualTo(92.0);
+        assertThat(raised.get("due").stringValue())
+                .isEqualTo(today.plusWeeks(16).toString());
+        assertThat(raised.get("canBreakDown").booleanValue()).isTrue();
+        assertThat(strings(raised.get("actions"))).isEmpty();
+
+        String other = create(user, section, "weight_kg", "AT_MOST", 100, "BY_DATE", today.plusWeeks(10));
+        started(user, other, today.minusDays(50));
+        JsonNode kept = find(answer(user, other, Map.of("action", "KEEP")), other);
+        assertThat(kept.get("cadence").stringValue()).isEqualTo("ONGOING");
+        assertThat(kept.get("due").isNull()).isTrue();
+        assertThat(strings(kept.get("actions"))).isEmpty();
+    }
+
+    @Test
+    void aGoalWhoseDatePassedMovesItsDateOrRetiresAndComesBack() {
+        TestUser user = consentedUser(api);
+        LocalDate today = today();
+        weighIns(user, today, 56, 106.0, -0.07);
+        write(api, user, "goals_phases", "Get my weight down to 90 kg.");
+        UUID section = sectionId(api, user, "goals_phases");
+        String id = create(user, section, "weight_kg", "AT_MOST", 90, "BY_DATE", today.minusDays(3));
+
+        assertThat(strings(goal(user, today, id).get("actions"))).containsExactly("MOVE_DATE", "KEEP_GOING", "RETIRE");
+        String due = today.plusWeeks(30).toString();
+        JsonNode moved = find(answer(user, id, Map.of("action", "MOVE_DATE", "due", due)), id);
+        assertThat(moved.get("due").stringValue()).isEqualTo(due);
+        assertThat(strings(moved.get("actions"))).isEmpty();
+
+        JsonNode afterRetire = answer(user, id, Map.of("action", "RETIRE"));
+        assertThat(afterRetire.findValuesAsString("id")).doesNotContain(id);
+        JsonNode back = answer(user, id, Map.of("action", "REACTIVATE"));
+        assertThat(back.findValuesAsString("id")).contains(id);
+    }
+
+    @Test
+    void aPausedGoalIsNotJudgedAndResumingCanMoveItsDateAndOpenMilestonesBack() {
+        TestUser user = consentedUser(api);
+        LocalDate today = today();
+        weighIns(user, today, 56, 106.0, -0.07);
+        write(api, user, "goals_phases", "Get my weight down to 95 kg.");
+        UUID section = sectionId(api, user, "goals_phases");
+        LocalDate due = today.plusWeeks(20);
+        String id = create(user, section, "weight_kg", "AT_MOST", 95, "BY_DATE", due);
+        ok(api.put(
+                "/api/v1/goals/" + id + "/milestones",
+                user.accessToken(),
+                Map.of(
+                        "milestones",
+                        List.of(Map.of("value", 99.0, "due", today.plusWeeks(8).toString())))));
+
+        JsonNode paused = find(answer(user, id, Map.of("action", "PAUSE")), id);
+        assertThat(paused.get("status").stringValue()).isEqualTo("PAUSED");
+        assertThat(paused.get("pausedOn").stringValue()).isEqualTo(today.toString());
+        assertThat(strings(paused.get("actions"))).isEmpty();
+
+        // Paused today, so there's nothing to move back: the dates hold.
+        JsonNode resumed = find(answer(user, id, Map.of("action", "RESUME", "shift", true)), id);
+        assertThat(resumed.get("status").stringValue()).isNotEqualTo("PAUSED");
+        assertThat(resumed.get("pausedOn").isNull()).isTrue();
+        assertThat(resumed.get("due").stringValue()).isEqualTo(due.toString());
+
+        assertThat(api.post("/api/v1/goals/" + id + "/lifecycle", user.accessToken(), Map.of("action", "RESUME")))
+                .hasStatus(HttpStatus.BAD_REQUEST);
+    }
+
+    @Test
+    void aRetiredGoalIsListedUnderPastGoalsOnlyForItsOwner() {
+        TestUser user = consentedUser(api);
+        LocalDate today = today();
+        weighIns(user, today, 56, 106.0, -0.07);
+        write(api, user, "goals_phases", "Get my weight down to 90 kg.");
+        UUID section = sectionId(api, user, "goals_phases");
+        String id = create(user, section, "weight_kg", "AT_MOST", 90, "BY_DATE", today.plusWeeks(20));
+
+        assertThat(api.body(ok(api.get("/api/v1/goals/past", user.accessToken())))
+                        .get("goals"))
+                .isEmpty();
+        answer(user, id, Map.of("action", "RETIRE"));
+
+        JsonNode past =
+                api.body(ok(api.get("/api/v1/goals/past", user.accessToken()))).get("goals");
+        assertThat(past).hasSize(1);
+        assertThat(past.get(0).get("goal").get("id").stringValue()).isEqualTo(id);
+        assertThat(past.get(0).get("retiredOn").stringValue()).isEqualTo(today.toString());
+
+        TestUser other = consentedUser(api);
+        assertThat(api.body(ok(api.get("/api/v1/goals/past", other.accessToken())))
+                        .get("goals"))
+                .isEmpty();
+    }
+
+    @Test
+    void toCheckListsAGoalWhoseDatePassedUntilItIsAnswered() {
+        TestUser user = consentedUser(api);
+        LocalDate today = today();
+        assertThat(checks(user, today)).isEmpty();
+        weighIns(user, today, 56, 106.0, -0.07);
+        write(api, user, "goals_phases", "Get my weight down to 90 kg.");
+        UUID section = sectionId(api, user, "goals_phases");
+        String id = create(user, section, "weight_kg", "AT_MOST", 90, "BY_DATE", today.minusDays(3));
+
+        JsonNode items = checks(user, today);
+        assertThat(items).hasSize(1);
+        assertThat(items.get(0).get("kind").stringValue()).isEqualTo("GOAL_DATE_PASSED");
+        assertThat(items.get(0).get("since").stringValue())
+                .isEqualTo(today.minusDays(2).toString());
+        assertThat(items.get(0).get("goal").get("id").stringValue()).isEqualTo(id);
+        assertThat(strings(items.get(0).get("actions"))).containsExactly("MOVE_DATE", "KEEP_GOING", "RETIRE");
+
+        answer(user, id, Map.of("action", "KEEP_GOING"));
+        assertThat(checks(user, today)).isEmpty();
+
+        TestUser other = consentedUser(api);
+        assertThat(checks(other, today)).isEmpty();
+    }
+
+    private JsonNode checks(TestUser user, LocalDate date) {
+        return api.body(ok(api.get("/api/v1/today/checks?date=" + date, user.accessToken())))
+                .get("items");
+    }
+
+    @Test
+    void aPassedByMilestoneIsOfferedARePlanThatKeepsItAsItWas() {
+        TestUser user = consentedUser(api);
+        LocalDate today = today();
+        weighIns(user, today, 56, 106.0, -0.07);
+        write(api, user, "goals_phases", "Get my weight down to 95 kg.");
+        UUID section = sectionId(api, user, "goals_phases");
+        String id = create(user, section, "weight_kg", "AT_MOST", 95, "BY_DATE", today.plusWeeks(20));
+        List<Map<String, Object>> milestones = List.of(
+                Map.of("value", 100.0, "due", today.minusDays(5).toString()),
+                Map.of("value", 99.0, "due", today.plusWeeks(6).toString()),
+                Map.of("value", 97.0, "due", today.plusWeeks(12).toString()));
+        ok(api.put("/api/v1/goals/" + id + "/milestones", user.accessToken(), Map.of("milestones", milestones)));
+
+        JsonNode before = goal(user, today, id);
+        assertThat(before.get("milestones").get("items").get(0).get("state").stringValue())
+                .isEqualTo("PASSED");
+        assertThat(strings(before.get("actions"))).containsExactly("REPLAN");
+
+        JsonNode after = find(answer(user, id, Map.of("action", "REPLAN")), id);
+        JsonNode items = after.get("milestones").get("items");
+        assertThat(items.get(0).get("value").doubleValue()).isEqualTo(100.0);
+        assertThat(items.get(0).get("state").stringValue()).isEqualTo("PASSED");
+        // The open ones now step down from today's figure, about 102, so the next is higher than before.
+        assertThat(items.get(1).get("value").doubleValue()).isGreaterThan(99.0);
+        assertThat(items.get(2).get("value").doubleValue())
+                .isBetween(
+                        items.get(3).get("value").doubleValue(),
+                        items.get(1).get("value").doubleValue());
+    }
+
+    private JsonNode answer(TestUser user, String id, Map<String, Object> body) {
+        return api.body(ok(api.post("/api/v1/goals/" + id + "/lifecycle", user.accessToken(), body)))
+                .get("goals");
+    }
+
+    /** Starts a goal on an earlier day, as if it had been set then. */
+    private void started(TestUser user, String id, LocalDate from) {
+        JsonNode target = api.body(ok(api.get("/api/v1/context/targets/" + id, user.accessToken())));
+        Map<String, Object> body = new HashMap<>();
+        body.put("expectedVersion", target.get("version").intValue());
+        body.put(
+                "validity",
+                Map.of("from", from.toString(), "to", target.get("validTo").stringValue()));
+        ok(api.patch("/api/v1/context/targets/" + id, user.accessToken(), body));
+    }
+
+    private static List<String> strings(JsonNode array) {
+        List<String> found = new ArrayList<>();
+        array.forEach(n -> found.add(n.stringValue()));
+        return found;
+    }
+
     private void weighIns(TestUser user, LocalDate today, int days, double first, double perDay) {
         List<Map<String, Object>> entries = new ArrayList<>();
         for (int d = days; d >= 0; d -= 2) {

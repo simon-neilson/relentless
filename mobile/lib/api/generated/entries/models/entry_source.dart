@@ -8,6 +8,7 @@ enum EntrySource {
   backfill("BACKFILL"),
   estimate("ESTIMATE"),
   healthConnect("HEALTH_CONNECT"),
+  appleHealth("APPLE_HEALTH"),
   workout("WORKOUT"),
   source("SOURCE");
 

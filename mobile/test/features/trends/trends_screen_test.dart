@@ -1,16 +1,24 @@
-import 'package:material_ui/material_ui.dart' show ListTile, Scrollable;
+import 'dart:async';
+
+import 'package:material_ui/material_ui.dart'
+    show ListTile, Scrollable, ValueKey;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:relentless/features/trends/trends_screen.dart';
+import 'package:relentless/routing/app_routes.dart';
+import 'package:relentless/ui/goal_chart.dart';
 import 'package:relentless/features/stats/show_working.dart';
 import 'package:relentless/features/trends/body_energy_chart.dart';
 import 'package:relentless/features/trends/metric_screen.dart';
 
 import '../../helpers/app_harness.dart';
+import '../../helpers/fake_backend.dart';
 
 /// Trends (FR-TRD-02 to FR-TRD-05), laid out like the design canvas, with made-up figures.
 void main() {
-  Future<void> openTrends(WidgetTester tester) async {
+  Future<void> openTrends(WidgetTester tester, {FakeBackend? backend}) async {
     tester.usePhoneScreen();
-    await tester.pumpApp();
+    await tester.pumpApp(backend: backend);
     await tester.skipSplash();
     await tester.tap(find.bySemanticsLabel('Trends, tab 4 of 5'));
     await tester.settle();
@@ -28,7 +36,9 @@ void main() {
     expect(find.text('89.7 cm', findRichText: true), findsOneWidget);
     expect(find.textContaining('Food logged on 71% of days'), findsOneWidget);
     expect(find.textContaining('◆ filled in later'), findsOneWidget);
-    expect(find.text('Leaning on your starting estimate'), findsOneWidget);
+    // The few words under resting burn are the server's, the same as on its
+    // Show the working sheet.
+    expect(find.text('Rough estimate'), findsOneWidget);
   });
 
   testWidgets('the chart starts with weight, and every line can be toggled', (
@@ -89,6 +99,29 @@ void main() {
     expect(find.textContaining('No data from this source yet'), findsOneWidget);
   });
 
+  testWidgets('a smoothed line says it is smoothed, draws as a line and '
+      'shows how', (tester) async {
+    await openTrends(tester);
+    unawaited(
+      GoRouter.of(tester.element(find.byType(TrendsScreen)))
+          .push(AppRoutes.trendsMetric('weight.trend')),
+    );
+    await tester.settle();
+
+    expect(find.byType(MetricScreen), findsOneWidget);
+    expect(find.text('Latest, smoothed'), findsWidgets);
+    expect(find.text('Latest trend'), findsNothing);
+    expect(
+      find.byKey(const ValueKey('metricSmoothedExplained')),
+      findsOneWidget,
+    );
+    expect(tester.widget<GoalChart>(find.byType(GoalChart)).bars, isFalse);
+
+    await tester.tap(find.text('Latest, smoothed').last);
+    await tester.settle();
+    expect(find.byType(WorkingPanel), findsOneWidget);
+  });
+
   testWidgets('more charts lists only those with data in the period', (
     tester,
   ) async {
@@ -116,5 +149,65 @@ void main() {
       find.widgetWithText(ListTile, 'Heart rate', skipOffstage: false),
       findsNothing,
     );
+  });
+
+  testWidgets('a chart with no source goes under Past data, a late one gets '
+      'the (!), and its page says where it comes from (FR-MET-01, FR-MET-03)', (
+    tester,
+  ) async {
+    final backend = FakeBackend();
+    backend.stats.metricStates.addAll({
+      'sleep.duration': {'state': 'NO_SOURCE', 'cause': 'GONE'},
+      'activity.steps': {
+        'label': 'Steps',
+        'state': 'LATE',
+        'cause': 'STOPPED',
+        'lastOn': '2026-06-12',
+        'lastDevice': 'Pixel Watch 3',
+        'types': [
+          {'key': 'steps', 'health': 'STALE', 'ignored': false},
+        ],
+        'logged': false,
+      },
+    });
+    await openTrends(tester, backend: backend);
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('pastData')),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.byKey(const ValueKey('chart-sleep.duration')), findsNothing);
+    expect(
+      find.byKey(const ValueKey('late-activity.steps'), skipOffstage: false),
+      findsOneWidget,
+    );
+    await Scrollable.ensureVisible(
+      tester.element(find.byKey(const ValueKey('pastData'))),
+      alignment: 0.5,
+    );
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('pastData')));
+    await tester.settle();
+    expect(
+      find.byKey(const ValueKey('chart-sleep.duration'), skipOffstage: false),
+      findsOneWidget,
+    );
+
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('chart-activity.steps')),
+      -300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(find.text('Steps').last);
+    await tester.settle();
+    expect(find.byType(MetricScreen), findsOneWidget);
+    expect(
+      find.text(
+        'Nothing new for Steps since 12 Jun. It last came from Pixel '
+        'Watch 3.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.byKey(const ValueKey('metricLate')), findsOneWidget);
   });
 }

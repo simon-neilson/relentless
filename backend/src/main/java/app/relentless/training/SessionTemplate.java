@@ -1,5 +1,7 @@
 package app.relentless.training;
 
+import app.relentless.common.crypto.Sealed;
+import app.relentless.common.crypto.ValueChecks;
 import app.relentless.common.persistence.AbstractEntity;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
@@ -7,6 +9,8 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.OrderBy;
+import jakarta.persistence.PrePersist;
+import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -27,6 +31,7 @@ public class SessionTemplate extends AbstractEntity {
     @Column(nullable = false)
     private int ord;
 
+    @Sealed("session_template.name")
     @Column(nullable = false)
     private String name;
 
@@ -47,6 +52,12 @@ public class SessionTemplate extends AbstractEntity {
     private List<TemplateExercise> exercises = new ArrayList<>();
 
     protected SessionTemplate() {}
+
+    @PrePersist
+    @PreUpdate
+    void checkValues() {
+        ValueChecks.text("name", name, 1, 40);
+    }
 
     SessionTemplate(UUID id, UUID userId) {
         super(id);

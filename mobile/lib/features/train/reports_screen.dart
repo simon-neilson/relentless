@@ -19,29 +19,11 @@ import '../../ui/screen_background.dart';
 import '../../ui/section_label.dart';
 import '../../ui/segmented.dart';
 import '../../ui/stat_line.dart';
-import '../../ui/term_help.dart';
 import 'body_map.dart';
 import 'report_widgets.dart';
+import 'set_edit_sheet.dart';
 import 'train_format.dart';
-
-/// The exercises with a history to report: a counted set in a finished
-/// session. Others have nothing to show, so they aren't offered.
-final _loggedExercisesProvider = FutureProvider.autoDispose<List<ExerciseItem>>(
-  (ref) async =>
-      (await ref.watch(apiProvider).training.getExercises(logged: true))
-          .exercises ??
-      const [],
-  retry: (_, _) => null,
-);
-
-final _exerciseReportProvider = FutureProvider.autoDispose
-    .family<ExerciseReport, String>(
-      (ref, id) => ref
-          .watch(apiProvider)
-          .training
-          .getTrainingReportsExercisesByExerciseId(exerciseId: id),
-      retry: (_, _) => null,
-    );
+import 'weight_units.dart';
 
 final _muscleReportProvider = FutureProvider.autoDispose
     .family<MuscleReport, (String, int)>(
@@ -58,14 +40,11 @@ final _sessionReportProvider = FutureProvider.autoDispose<SessionReport>(
   retry: (_, _) => null,
 );
 
-/// Training reports (FR-TRN-17 to FR-TRN-19): by exercise, by muscle or group
-/// with the body map, and by session and block.
+/// Training reports (FR-TRN-18, FR-TRN-19): by muscle or group with the
+/// body map, and by session and block. An exercise's history is its own page
+/// (FR-TRN-47).
 class ReportsScreen extends StatefulWidget {
-  const ReportsScreen({super.key, this.exercise});
-
-  /// The exercise to show first: its id, name or an alias, as the coach's
-  /// `navigate` gives it (FR-NLI-02). The first exercise if none matches.
-  final String? exercise;
+  const ReportsScreen({super.key});
 
   @override
   State<ReportsScreen> createState() => _ReportsScreenState();
@@ -73,19 +52,12 @@ class ReportsScreen extends StatefulWidget {
 
 class _ReportsScreenState extends State<ReportsScreen>
     with SingleTickerProviderStateMixin {
-  late final _tabs = TabController(length: 3, vsync: this);
-  late String? _exercise = widget.exercise;
+  late final _tabs = TabController(length: 2, vsync: this);
 
   @override
   void dispose() {
     _tabs.dispose();
     super.dispose();
-  }
-
-  /// Opens the Exercise tab on [id], as a stall's "See history" does.
-  void _showExercise(String id) {
-    setState(() => _exercise = id);
-    _tabs.animateTo(0);
   }
 
   @override
@@ -104,7 +76,6 @@ class _ReportsScreenState extends State<ReportsScreen>
           bottom: TabBar(
             controller: _tabs,
             tabs: [
-              Tab(text: l10n.trainByExerciseTab),
               Tab(text: l10n.trainByMuscleTab),
               Tab(text: l10n.trainBySessionTab),
             ],
@@ -113,12 +84,10 @@ class _ReportsScreenState extends State<ReportsScreen>
         body: TabBarView(
           controller: _tabs,
           children: [
-            _ExerciseTab(
-              wanted: _exercise,
-              onChanged: (id) => setState(() => _exercise = id),
-            ),
             const _MuscleTab(),
-            _SessionTab(onShowExercise: _showExercise),
+            _SessionTab(
+              onShowExercise: (id) => context.push(AppRoutes.trainExercise(id)),
+            ),
           ],
         ),
       ),
@@ -161,352 +130,6 @@ final _day = DateFormat('d MMM');
 
 String _date(String? iso) =>
     iso == null ? '' : _day.format(DateTime.parse(iso));
-
-// --- By exercise (FR-TRN-17) ---
-
-class _ExerciseTab extends ConsumerWidget {
-  const _ExerciseTab({required this.wanted, required this.onChanged});
-
-  /// The exercise asked for: an id, name or alias.
-  final String? wanted;
-  final ValueChanged<String> onChanged;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = AppLocalizations.of(context);
-    final exercises = ref.watch(_loggedExercisesProvider);
-    return _async(
-      context,
-      exercises,
-      () => ref.invalidate(_loggedExercisesProvider),
-      (all) {
-        if (all.isEmpty) {
-          return Center(child: Text(l10n.trainNoHistory, style: reportMuted));
-        }
-        final id = matching(all, wanted)?.id ?? all.first.id!;
-        final report = ref.watch(_exerciseReportProvider(id));
-        return ListView(
-          padding: _listPadding(context),
-          children: [
-            DropdownButtonFormField<String>(
-              key: ValueKey(id),
-              initialValue: id,
-              isExpanded: true,
-              decoration: InputDecoration(labelText: l10n.trainExercise),
-              items: [
-                for (final e in all)
-                  DropdownMenuItem(
-                    value: e.id,
-                    child: Text(e.name ?? '', overflow: TextOverflow.ellipsis),
-                  ),
-              ],
-              onChanged: (v) {
-                if (v != null) onChanged(v);
-              },
-            ),
-            const SizedBox(height: TokenSpace.s12),
-            _async(
-              context,
-              report,
-              () => ref.invalidate(_exerciseReportProvider(id)),
-              (r) => _ExerciseReportView(r),
-            ),
-          ],
-        );
-      },
-    );
-  }
-}
-
-class _ExerciseReportView extends StatelessWidget {
-  const _ExerciseReportView(this.report);
-
-  final ExerciseReport report;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final history = report.history ?? const <ExerciseSession>[];
-    if (history.isEmpty) return Text(l10n.trainNoHistory, style: reportMuted);
-    final records = report.records;
-    final stalled = report.stallWeeks ?? 0;
-    final latest = history.last;
-    final reps = records?.mostRepsAtLoad ?? const <RepsAtLoad>[];
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        GlassCard(
-          hero: true,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: StatLine(
-                      label: l10n.trainBestE1rm,
-                      value: TrainFormat.load(records?.bestE1rm),
-                      unit: l10n.trainKg,
-                      onTap: () => showTermHelp(
-                        context,
-                        term: l10n.trainE1rm,
-                        meaning: l10n.termE1rmMeaning,
-                      ),
-                    ),
-                  ),
-                  Expanded(
-                    child: StatLine(
-                      label: l10n.trainHeaviest,
-                      value: TrainFormat.load(records?.heaviestLoad),
-                      unit: l10n.trainKg,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: TokenSpace.s12),
-              StatLine(
-                label: l10n.trainBestVolume,
-                value: TrainFormat.volume(records?.bestVolume),
-                unit: l10n.trainKg,
-                onTap: () => showTermHelp(
-                  context,
-                  term: l10n.trainVolume,
-                  meaning: l10n.termVolumeMeaning,
-                ),
-              ),
-              const SizedBox(height: TokenSpace.s14),
-              if (stalled > 0)
-                StatusPill(
-                  icon: LucideIcons.hourglass,
-                  text: l10n.trainStalledFor(stalled),
-                  colour: TokenColors.statusWarning,
-                )
-              else
-                StatusPill(
-                  icon: LucideIcons.trendingUp,
-                  text: l10n.trainImproving,
-                  colour: TokenColors.accentLight,
-                ),
-            ],
-          ),
-        ),
-        _gap,
-        ReportCard(
-          label: l10n.trainOverTime,
-          children: [
-            SizedBox(
-              height: 150,
-              child: Semantics(
-                label: l10n.trainChartSemantics(history.length),
-                child: CustomPaint(
-                  painter: _LinesPainter([
-                    [for (final h in history) h.bestE1rm?.toDouble()],
-                    [for (final h in history) h.volume?.toDouble()],
-                  ]),
-                ),
-              ),
-            ),
-            const SizedBox(height: TokenSpace.s4),
-            Row(
-              children: [
-                Text(_date(history.first.occurredOn), style: reportMuted),
-                const Spacer(),
-                if (history.length > 1)
-                  Text(_date(latest.occurredOn), style: reportMuted),
-              ],
-            ),
-            const SizedBox(height: TokenSpace.s10),
-            Wrap(
-              spacing: TokenSpace.s16,
-              runSpacing: TokenSpace.s4,
-              children: [
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const _Key(color: TokenColors.textPrimary),
-                    const SizedBox(width: 6),
-                    TermHelp(
-                      term: l10n.trainE1rm,
-                      meaning: l10n.termE1rmMeaning,
-                      style: reportMuted,
-                    ),
-                    Text(
-                      ' ${TrainFormat.load(latest.bestE1rm)} ${l10n.trainKg}',
-                      style: reportMuted.copyWith(
-                        color: TokenColors.textPrimary,
-                      ),
-                    ),
-                  ],
-                ),
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const _Key(color: TokenColors.accentLight, dashed: true),
-                    const SizedBox(width: 6),
-                    Text(l10n.trainVolume, style: reportMuted),
-                    Text(
-                      ' ${TrainFormat.volume(latest.volume)} ${l10n.trainKg}',
-                      style: reportMuted.copyWith(
-                        color: TokenColors.textPrimary,
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ],
-        ),
-        if (reps.isNotEmpty) ...[
-          _gap,
-          ReportCard(
-            label: l10n.trainMostRepsLabel,
-            children: [
-              Wrap(
-                spacing: TokenSpace.s8,
-                runSpacing: TokenSpace.s8,
-                children: [
-                  for (final m in reps.take(6))
-                    _SetPill(
-                      TrainFormat.set(m.load, m.reps),
-                      note: _date(m.occurredOn),
-                    ),
-                ],
-              ),
-            ],
-          ),
-        ],
-        _gap,
-        ReportCard(
-          label: l10n.trainHistory,
-          trailing: l10n.trainKg,
-          children: [
-            for (final (i, h) in history.reversed.indexed) ...[
-              if (i > 0) const ReportDivider(),
-              _HistoryRow(
-                session: h,
-                previous: history.length - 2 - i >= 0
-                    ? history[history.length - 2 - i]
-                    : null,
-              ),
-            ],
-          ],
-        ),
-      ],
-    );
-  }
-}
-
-/// One session's work on the exercise: the date, the session and its week,
-/// the sets, and the volume with its change on the time before.
-class _HistoryRow extends StatelessWidget {
-  const _HistoryRow({required this.session, this.previous});
-
-  final ExerciseSession session;
-  final ExerciseSession? previous;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final h = session;
-    final on = h.occurredOn == null ? null : DateTime.parse(h.occurredOn!);
-    final before = previous?.volume;
-    final change = before == null || before == 0 || h.volume == null
-        ? null
-        : (h.volume! - before) / before * 100;
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: TokenSpace.s10),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SizedBox(
-            width: 40,
-            child: Column(
-              children: [
-                Text(
-                  on == null ? '' : DateFormat('d').format(on),
-                  style: TokenText.title.copyWith(height: 1.1),
-                ),
-                Text(
-                  on == null ? '' : DateFormat('MMM').format(on).toUpperCase(),
-                  style: TokenText.label.copyWith(
-                    fontSize: 10,
-                    color: TokenColors.textMuted,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: TokenSpace.s12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  [
-                    h.sessionName ?? '',
-                    if (h.weekNo != null) l10n.trainWeekShort(h.weekNo!),
-                  ].join(' · '),
-                  style: reportFigure,
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  (h.sets ?? const <GridSet>[])
-                      .map((s) => TrainFormat.set(s.loadEntered, s.reps))
-                      .join('  ·  '),
-                  style: reportMuted,
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: TokenSpace.s8),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Text(TrainFormat.volume(h.volume), style: reportFigure),
-              if (change != null)
-                Text(
-                  changeText(change),
-                  style: reportMuted.copyWith(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w600,
-                    color: changeColour(change),
-                  ),
-                ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// A set as a pill, "98.2 × 8", with a muted note such as its date.
-class _SetPill extends StatelessWidget {
-  const _SetPill(this.text, {this.note});
-
-  final String text;
-  final String? note;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-    decoration: BoxDecoration(
-      color: TokenColors.surfacePill,
-      borderRadius: BorderRadius.circular(TokenRadius.chip),
-      border: Border.all(color: TokenColors.borderGlass),
-    ),
-    child: Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(text, style: reportFigure),
-        if (note != null && note!.isNotEmpty)
-          Text(note!, style: reportMuted.copyWith(fontSize: 11)),
-      ],
-    ),
-  );
-}
 
 // --- By muscle and group (FR-TRN-18) ---
 
@@ -598,7 +221,9 @@ class _MuscleTabState extends ConsumerState<_MuscleTab> {
               : (rows.first.averageWeeklyVolume ?? 0).toDouble();
           return ReportCard(
             label: l10n.trainWeeklyAverage,
-            note: l10n.trainWeeklyAverageNote,
+            note: l10n.trainWeeklyAverageNote(
+              ref.watch(gymWeightUnitProvider).symbol(l10n),
+            ),
             children: [
               if (rows.isEmpty) Text(l10n.trainNoHistory, style: reportMuted),
               for (final r in rows)
@@ -618,7 +243,11 @@ class _MuscleTabState extends ConsumerState<_MuscleTab> {
                           Text(
                             l10n.trainSetsAndVolume(
                               TrainFormat.load(r.averageWeeklySets),
-                              TrainFormat.volume(r.averageWeeklyVolume),
+                              WeightFormat.volume(
+                                r.averageWeeklyVolume,
+                                ref.watch(gymWeightUnitProvider),
+                              ),
+                              ref.watch(gymWeightUnitProvider).symbol(l10n),
                             ),
                             style: reportFigure,
                           ),
@@ -687,7 +316,7 @@ class _SessionTab extends ConsumerWidget {
 
 /// The block at a glance: its name, the week it's in, sessions done against
 /// the plan week by week, and its volume against the last block.
-class _BlockCard extends StatelessWidget {
+class _BlockCard extends ConsumerWidget {
   const _BlockCard({
     required this.report,
     required this.weeks,
@@ -699,8 +328,10 @@ class _BlockCard extends StatelessWidget {
   final int current;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
+    // Volumes show in the gym-weights default (FR-TRN-49).
+    final unit = ref.watch(gymWeightUnitProvider);
     final r = report;
     final done = r.sessionsDone ?? 0;
     final planned = r.sessionsPlanned ?? 0;
@@ -802,8 +433,8 @@ class _BlockCard extends StatelessWidget {
               Expanded(
                 child: StatLine(
                   label: l10n.trainBlockVolumeLabel,
-                  value: TrainFormat.volume(r.blockVolume),
-                  unit: l10n.trainKg,
+                  value: WeightFormat.volume(r.blockVolume, unit),
+                  unit: unit.symbol(l10n),
                 ),
               ),
               Expanded(
@@ -811,8 +442,8 @@ class _BlockCard extends StatelessWidget {
                   label: l10n.trainPerSession,
                   value: done == 0
                       ? '–'
-                      : TrainFormat.volume((r.blockVolume ?? 0) / done),
-                  unit: l10n.trainKg,
+                      : WeightFormat.volume((r.blockVolume ?? 0) / done, unit),
+                  unit: unit.symbol(l10n),
                 ),
               ),
             ],
@@ -831,7 +462,8 @@ class _BlockCard extends StatelessWidget {
                 l10n.trainBlockSoFar(
                   ((r.blockVolume ?? 0) * 100 / previous).round(),
                   r.previousBlockName ?? '',
-                  TrainFormat.volume(previous),
+                  WeightFormat.volume(previous, unit),
+                  unit.symbol(l10n),
                 ),
                 style: reportMuted,
               ),
@@ -845,7 +477,7 @@ class _BlockCard extends StatelessWidget {
 /// Each session type down, the block's weeks across: a bar for each week's
 /// volume against the session's best week, the volume and its change on the
 /// same session the week before.
-class _SessionWeeksCard extends StatelessWidget {
+class _SessionWeeksCard extends ConsumerWidget {
   const _SessionWeeksCard({
     required this.sessions,
     required this.weeks,
@@ -860,8 +492,10 @@ class _SessionWeeksCard extends StatelessWidget {
   static const _minColumn = 60.0;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
+    // Volumes show in the gym-weights default (FR-TRN-49).
+    final unit = ref.watch(gymWeightUnitProvider);
     final router = GoRouter.maybeOf(context);
     // Only sessions done at least once.
     final shown = sessions
@@ -879,7 +513,7 @@ class _SessionWeeksCard extends StatelessWidget {
 
     return ReportCard(
       label: l10n.trainSessionsByWeek,
-      note: l10n.trainSessionsByWeekNote,
+      note: l10n.trainSessionsByWeekNote(unit.symbol(l10n)),
       children: [
         if (shown.isEmpty) Text(l10n.trainNoHistory, style: reportMuted),
         if (shown.isNotEmpty)
@@ -940,7 +574,7 @@ class _SessionWeeksCard extends StatelessWidget {
                   (t, s) => t + (at(s, w)?.volume ?? 0),
                 );
                 return Text(
-                  w > current || sum == 0 ? '' : TrainFormat.volume(sum),
+                  w > current || sum == 0 ? '' : WeightFormat.volume(sum, unit),
                   textAlign: TextAlign.center,
                   style: reportFigure.copyWith(fontSize: 12),
                 );
@@ -1028,7 +662,7 @@ enum _Pending { missed, toDo, later }
 /// One session in one week: a bar against the session's best week, then the
 /// volume and its change. An empty week before this one says "missed", this
 /// week "to do", and later weeks show only the bar's track.
-class _WeekCell extends StatelessWidget {
+class _WeekCell extends ConsumerWidget {
   const _WeekCell({
     required this.week,
     required this.top,
@@ -1045,8 +679,10 @@ class _WeekCell extends StatelessWidget {
   static const _barMax = 30.0;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
+    // Volumes show in the gym-weights default (FR-TRN-49).
+    final unit = ref.watch(gymWeightUnitProvider);
     final volume = week?.volume;
     final change = week?.percentChange;
     final bar = volume == null || top == 0
@@ -1059,7 +695,7 @@ class _WeekCell extends StatelessWidget {
           FittedBox(
             fit: BoxFit.scaleDown,
             child: Text(
-              TrainFormat.volume(volume),
+              WeightFormat.volume(volume, unit),
               style: reportFigure.copyWith(fontSize: 12),
             ),
           ),
@@ -1099,8 +735,9 @@ class _WeekCell extends StatelessWidget {
           ? l10n.trainWeekNotDone(week?.week ?? 0)
           : l10n.trainWeekVolume(
               week?.week ?? 0,
-              TrainFormat.volume(volume),
+              WeightFormat.volume(volume, unit),
               change == null ? '' : TrainFormat.percent(change),
+              unit.symbol(l10n),
             ),
       excludeSemantics: true,
       child: SizedBox(
@@ -1173,38 +810,73 @@ class _StallsCard extends StatelessWidget {
   }
 }
 
-class _StallTile extends StatelessWidget {
+class _StallTile extends ConsumerWidget {
   const _StallTile({required this.stall, required this.onShowExercise});
 
   final Stall stall;
   final ValueChanged<String> onShowExercise;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final s = stall;
     final best = s.best;
     final latest = s.latest;
     final target = s.target;
     final router = GoRouter.maybeOf(context);
-    Widget fact(String label, num? load, int? reps, num? e1rm, String? on) =>
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(label, style: reportMuted.copyWith(fontSize: 11)),
-              const SizedBox(height: 2),
-              Text(
-                l10n.trainStallTargetSet(TrainFormat.load(load), reps ?? 0),
-                style: reportFigure,
+    // A set shows as typed, in its own unit (FR-TRN-49).
+    String typedSet(Map<String, Object?> set, int? reps) {
+      final typed = typedOf(set);
+      return l10n.trainStallTargetSet(
+        TrainFormat.load(typed.amount),
+        reps ?? 0,
+        typed.unit.symbol(l10n),
+      );
+    }
+
+    Widget fact(
+      String label,
+      Map<String, Object?> set,
+      int? reps,
+      num? e1rm,
+      String? on,
+      String? setId,
+      String? workoutId,
+    ) => Expanded(
+      child: InkWell(
+        borderRadius: BorderRadius.circular(TokenRadius.chip),
+        // Every set shown opens its editor (FR-TRN-48).
+        onTap: setId == null || workoutId == null
+            ? null
+            : () async {
+                final changed = await openSetEditor(
+                  context,
+                  ref,
+                  workoutId: workoutId,
+                  setId: setId,
+                  onOpenSession: () =>
+                      context.push(AppRoutes.trainSessionView(workoutId)),
+                );
+                if (changed) ref.invalidate(_sessionReportProvider);
+              },
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(label, style: reportMuted.copyWith(fontSize: 11)),
+            const SizedBox(height: 2),
+            Text(typedSet(set, reps), style: reportFigure),
+            Text(
+              l10n.trainStallSetDetail(
+                WeightFormat.volume(e1rm, typedOf(set).unit),
+                _date(on),
+                typedOf(set).unit.symbol(l10n),
               ),
-              Text(
-                l10n.trainStallSetDetail(TrainFormat.volume(e1rm), _date(on)),
-                style: reportMuted.copyWith(fontSize: 11),
-              ),
-            ],
-          ),
-        );
+              style: reportMuted.copyWith(fontSize: 11),
+            ),
+          ],
+        ),
+      ),
+    );
     return Container(
       padding: const EdgeInsets.fromLTRB(14, 12, 14, 4),
       decoration: BoxDecoration(
@@ -1240,18 +912,22 @@ class _StallTile extends StatelessWidget {
                 if (best != null)
                   fact(
                     l10n.trainStallBest,
-                    best.loadEntered,
+                    best.toJson(),
                     best.reps,
                     best.e1rm,
                     best.occurredOn,
+                    best.setId,
+                    best.workoutId,
                   ),
                 if (latest != null)
                   fact(
                     l10n.trainStallLatest,
-                    latest.loadEntered,
+                    latest.toJson(),
                     latest.reps,
                     latest.e1rm,
                     latest.occurredOn,
+                    latest.setId,
+                    latest.workoutId,
                   ),
               ],
             ),
@@ -1273,10 +949,7 @@ class _StallTile extends StatelessWidget {
                       style: reportMuted,
                       children: [
                         TextSpan(
-                          text: l10n.trainStallTargetSet(
-                            TrainFormat.load(target.loadEntered),
-                            target.reps ?? 0,
-                          ),
+                          text: typedSet(target.toJson(), target.reps),
                           style: reportFigure.copyWith(
                             color: TokenColors.textTarget,
                           ),
@@ -1305,18 +978,10 @@ class _StallTile extends StatelessWidget {
                       l10n.trainStallQuestion(
                         s.name ?? '',
                         s.weeks ?? 0,
-                        best == null
-                            ? '–'
-                            : l10n.trainStallTargetSet(
-                                TrainFormat.load(best.loadEntered),
-                                best.reps ?? 0,
-                              ),
+                        best == null ? '–' : typedSet(best.toJson(), best.reps),
                         latest == null
                             ? '–'
-                            : l10n.trainStallTargetSet(
-                                TrainFormat.load(latest.loadEntered),
-                                latest.reps ?? 0,
-                              ),
+                            : typedSet(latest.toJson(), latest.reps),
                       ),
                     ),
                   ),
@@ -1329,116 +994,4 @@ class _StallTile extends StatelessWidget {
       ),
     );
   }
-}
-
-class _Key extends StatelessWidget {
-  const _Key({required this.color, this.dashed = false});
-
-  final Color color;
-  final bool dashed;
-
-  @override
-  Widget build(BuildContext context) => SizedBox(
-    width: 18,
-    height: 3,
-    child: dashed
-        ? Row(
-            children: [
-              for (var i = 0; i < 3; i++)
-                Expanded(
-                  child: Container(
-                    margin: const EdgeInsets.only(right: 2),
-                    color: color,
-                  ),
-                ),
-            ],
-          )
-        : ColoredBox(color: color),
-  );
-}
-
-/// Two series over the sessions, each scaled to its own range: e1RM solid,
-/// volume dashed (DESIGN.md §1: lines differ by dash, not just colour).
-class _LinesPainter extends CustomPainter {
-  _LinesPainter(this.series);
-
-  final List<List<double?>> series;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final grid = Paint()..color = TokenColors.chartGrid;
-    for (var i = 0; i <= 3; i++) {
-      canvas.drawLine(
-        Offset(0, size.height * i / 3),
-        Offset(size.width, size.height * i / 3),
-        grid,
-      );
-    }
-    for (final (index, values) in series.indexed) {
-      final known = values.whereType<double>();
-      if (known.isEmpty) continue;
-      final lo = known.reduce((a, b) => a < b ? a : b);
-      final hi = known.reduce((a, b) => a > b ? a : b);
-      final span = hi - lo == 0 ? 1 : hi - lo;
-      final points = <Offset>[
-        for (final (i, v) in values.indexed)
-          if (v != null)
-            Offset(
-              values.length == 1
-                  ? size.width / 2
-                  : size.width * i / (values.length - 1),
-              size.height - 6 - (size.height - 12) * (v - lo) / span,
-            ),
-      ];
-      final paint = Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = index == 0 ? 2.5 : 2
-        ..color = index == 0
-            ? TokenColors.textPrimary
-            : TokenColors.accentLight;
-      for (var i = 1; i < points.length; i++) {
-        if (index == 1) {
-          _dashed(canvas, points[i - 1], points[i], paint);
-        } else {
-          canvas.drawLine(points[i - 1], points[i], paint);
-        }
-      }
-      for (final p in points) {
-        canvas.drawCircle(p, 2.5, paint..style = PaintingStyle.fill);
-        paint.style = PaintingStyle.stroke;
-      }
-    }
-  }
-
-  static void _dashed(Canvas canvas, Offset a, Offset b, Paint paint) {
-    final length = (b - a).distance;
-    final direction = (b - a) / length;
-    for (var d = 0.0; d < length; d += 10) {
-      canvas.drawLine(
-        a + direction * d,
-        a + direction * (d + 6 > length ? length : d + 6),
-        paint,
-      );
-    }
-  }
-
-  @override
-  bool shouldRepaint(_LinesPainter old) => old.series != series;
-}
-
-/// The exercise [wanted] names: by id, or by name or alias in any case.
-@visibleForTesting
-ExerciseItem? matching(List<ExerciseItem> all, String? wanted) {
-  final key = wanted?.trim().toLowerCase();
-  if (key == null || key.isEmpty) return null;
-  for (final exercise in all) {
-    if (exercise.id == wanted) return exercise;
-  }
-  for (final exercise in all) {
-    if (exercise.name?.toLowerCase() == key ||
-        (exercise.aliases ?? const []).any((a) => a.toLowerCase() == key)) {
-      return exercise;
-    }
-  }
-  return null;
 }

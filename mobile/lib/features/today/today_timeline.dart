@@ -12,7 +12,8 @@ import '../../ui/section_label.dart';
 import '../../routing/app_routes.dart';
 import '../stats/stats_format.dart';
 
-/// The day's entries in time order on Today, with the day's history and undo.
+/// The day's entries on Today: all-day ones grouped apart, then the rest in
+/// time order (FR-TRD-18), with the day's history and undo.
 class TodayTimeline extends StatelessWidget {
   const TodayTimeline({super.key, required this.entries, required this.date});
 
@@ -52,8 +53,41 @@ class TodayTimeline extends StatelessWidget {
               l10n.timelineEmpty,
               style: TokenText.bodyS.copyWith(color: TokenColors.textMuted),
             )
-          else
-            for (final entry in list) _EntryRow(entry: entry),
+          else ...[
+            // All-day entries (a day's steps, a weigh-in with no time) in
+            // their own group above the timed ones (FR-TRD-18).
+            for (final (title, group) in [
+              (
+                l10n.timelineAllDay,
+                [
+                  for (final e in list)
+                    if (e.time == null) e,
+                ],
+              ),
+              (
+                l10n.timelineByTime,
+                [
+                  for (final e in list)
+                    if (e.time != null) e,
+                ],
+              ),
+            ])
+              if (group.isNotEmpty) ...[
+                Padding(
+                  padding: const EdgeInsets.only(top: TokenSpace.s8),
+                  child: Semantics(
+                    header: true,
+                    child: Text(
+                      title,
+                      style: TokenText.caption.copyWith(
+                        color: TokenColors.textMuted,
+                      ),
+                    ),
+                  ),
+                ),
+                for (final entry in group) _EntryRow(entry: entry),
+              ],
+          ],
         ],
       ),
     );

@@ -185,6 +185,9 @@ public final class EntriesApi {
      * A measurement as stored and shown.
      *
      * @param definitionVersion the version of the type's definition it was taken under (FR-MEAS-05)
+     * @param entered the figure as typed, when it was typed in another unit than {@code unit}, such
+     *     as a weigh-in in lb (FR-MEAS-02); null otherwise
+     * @param enteredUnit that unit, such as {@code lb}; null with {@code entered}
      */
     public record MeasurementView(
             String typeKey,
@@ -195,7 +198,9 @@ public final class EntriesApi {
             @Schema(nullable = true) BigDecimal value2,
             @Schema(nullable = true) String text,
             @Schema(nullable = true) String note,
-            int definitionVersion) {}
+            int definitionVersion,
+            @Schema(nullable = true) BigDecimal entered,
+            @Schema(nullable = true) String enteredUnit) {}
 
     /**
      * @param activeKcal null when its session burns no energy (FR-TRN-41)

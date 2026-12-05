@@ -35,9 +35,10 @@ class RowLevelSecurityIntegrationTest extends IntegrationTest {
             "external_ref",
             "sleep_session",
             "hr_daily",
-            "hr_sample",
+            "hr_sample_day",
             "health_sync_state",
-            "steps_by_hour");
+            "steps_by_hour",
+            "device_day_hub");
 
     /** Connects as the app role, like the app itself. */
     @Autowired
@@ -140,7 +141,7 @@ class RowLevelSecurityIntegrationTest extends IntegrationTest {
         assertThatThrownBy(() -> transaction.executeWithoutResult(status -> {
                     rowLevelSecurity.bindUser(alice.id());
                     appJdbc.update(
-                            "insert into setting (id, user_id, key, value) values (?, ?, 'undo.seconds', '5')",
+                            "insert into setting (id, user_id, key, value) values (?, ?, 'sync.hrRawRetentionDays', '5')",
                             UUID.randomUUID(),
                             bob.id());
                 }))

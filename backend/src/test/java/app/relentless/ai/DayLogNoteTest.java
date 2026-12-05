@@ -14,11 +14,14 @@ import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
-/** The log day's entries in the assistant's turn note, so it can update one (FR-FOOD-10). */
+/**
+ * The log day's entries in the assistant's turn note, so it can update one (FR-FOOD-10), and those
+ * removed, so it doesn't go by what the conversation said about them.
+ */
 class DayLogNoteTest {
 
     private static final LocalDate DAY = LocalDate.of(2026, 12, 1);
-    private final PromptAssembler prompts = new PromptAssembler(null, null, null);
+    private final PromptAssembler prompts = new PromptAssembler(null, null, null, null);
 
     @Test
     void listsFoodAndHandLoggedActivityWithIds() {
@@ -29,20 +32,50 @@ class DayLogNoteTest {
                 List.of(
                         food(chips, "80 g potato chips <crunchy>", false),
                         activity(walk, "Walk", EntrySource.CHAT),
-                        activity(UUID.randomUUID(), "Steps", EntrySource.HEALTH_CONNECT),
-                        food(UUID.randomUUID(), "Deleted toast", true)));
+                        activity(UUID.randomUUID(), "Steps", EntrySource.HEALTH_CONNECT)));
 
         assertThat(note)
                 .contains("<day_log date=\"2026-12-01\">")
+                .contains(PromptAssembler.DAY_LOG_NOW)
                 .contains("13:05 snack | 80 g potato chips &lt;crunchy&gt; | 80 g | 430 kcal | id " + chips)
                 .contains("activity | Walk | 30 min | id " + walk)
                 .doesNotContain("Steps")
-                .doesNotContain("Deleted toast");
+                .doesNotContain("<removed>");
     }
 
     @Test
-    void nothingWhenTheDayIsEmpty() {
-        assertThat(prompts.dayLog(DAY, List.of())).isEmpty();
+    void removedEntriesAreListedApartSoNothingIsTiedToThem() {
+        UUID toast = UUID.randomUUID();
+        UUID shake = UUID.randomUUID();
+        String note = prompts.dayLog(
+                DAY, List.of(food(toast, "2 slices toast", false), food(shake, "Shake with ice cream", true)));
+
+        String current = note.substring(0, note.indexOf("<removed>"));
+        String removed = note.substring(note.indexOf("<removed>"), note.indexOf("</removed>"));
+        assertThat(current).contains("2 slices toast").doesNotContain("Shake with ice cream");
+        assertThat(removed)
+                .contains(PromptAssembler.REMOVED_NOW)
+                .contains("Shake with ice cream | 80 g | 430 kcal | id " + shake);
+    }
+
+    @Test
+    void anEmptyDayStillSaysSoAndListsWhatWasRemoved() {
+        UUID shake = UUID.randomUUID();
+        String note = prompts.dayLog(DAY, List.of(food(shake, "Shake with ice cream", true)));
+
+        assertThat(note)
+                .contains(PromptAssembler.DAY_LOG_NOW)
+                .contains("Nothing logged yet.")
+                .contains("<removed>")
+                .contains("id " + shake)
+                .endsWith("</day_log>");
+    }
+
+    @Test
+    void anEmptyDayWithNothingRemovedSaysNothingIsLogged() {
+        assertThat(prompts.dayLog(DAY, List.of()))
+                .contains("Nothing logged yet.")
+                .doesNotContain("<removed>");
     }
 
     private static EntriesApi.Entry food(UUID id, String description, boolean deleted) {

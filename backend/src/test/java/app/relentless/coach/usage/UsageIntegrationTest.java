@@ -284,6 +284,40 @@ class UsageIntegrationTest extends IntegrationTest {
     }
 
     @Test
+    void callsOnTheirOwnAiAreCountedApartAndCostNothing() {
+        TestUser user = api.registerUser();
+        record(user, "ask", new TokenUsage(1_000, 1_000, 0, 0));
+        ledger.record(
+                user.id(),
+                UsageRecord.ok(
+                        "ask",
+                        "own:made-up/made-up-large",
+                        new TokenUsage(4_000, 500, 0, 0),
+                        Duration.ZERO,
+                        Instant.now()));
+        ledger.record(
+                user.id(),
+                UsageRecord.ok(
+                        "briefing",
+                        "own:made-up/made-up-large",
+                        new TokenUsage(6_000, 700, 0, 0),
+                        Duration.ZERO,
+                        Instant.now()));
+
+        JsonNode usage = api.body(api.get(USAGE, user.accessToken()));
+
+        assertThat(usage.get("tasks")).hasSize(1);
+        assertThat(usage.get("tasks").get(0).get("calls").longValue()).isEqualTo(1);
+        JsonNode own = usage.get("ownAi");
+        assertThat(own).hasSize(1);
+        assertThat(own.get(0).get("provider").stringValue()).isEqualTo("made-up");
+        assertThat(own.get(0).get("model").stringValue()).isEqualTo("made-up-large");
+        assertThat(own.get(0).get("calls").longValue()).isEqualTo(2);
+        assertThat(own.get(0).get("inputTokens").longValue()).isEqualTo(10_000);
+        assertThat(own.get(0).get("outputTokens").longValue()).isEqualTo(1_200);
+    }
+
+    @Test
     void oneUserNeverSeesAnothersUsage() {
         TestUser spender = api.registerUser();
         TestUser other = api.registerUser();

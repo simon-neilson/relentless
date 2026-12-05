@@ -1,0 +1,82 @@
+# The providers a person can connect as their own AI (SPEC §4.24, FR-OWN-01). Adding a provider
+# that speaks one of the three formats is a change to this file, not to code. Raise `version` when
+# this file changes.
+#
+# format:   anthropic-messages | openai-responses | openai-chat
+# baseUrl:  the provider's API address; null when the person gives it (FR-OWN-07)
+# key:      required | optional
+# effort:   how the task's effort is passed: native (Anthropic's own), reasoning (OpenAI-style
+#           reasoning effort: low, medium, high) or none
+# documents: it reads PDFs
+# schemaDrop: JSON Schema keywords removed from tool and answer schemas before sending
+# suggested: the models filled in for each tier (FR-OWN-02). Starting points only: the person can
+#           pick from the provider's own list. Checked against the providers' docs on 3 Dec 2026.
+
+version: 1
+
+providers:
+  - id: anthropic
+    label: Anthropic
+    family: Claude
+    format: anthropic-messages
+    baseUrl: https://api.anthropic.com
+    key: required
+    keyUrl: https://console.anthropic.com/settings/keys
+    effort: native
+    documents: true
+    schemaDrop: []
+    suggested: {quick: claude-haiku-5-5, everyday: claude-sonnet-5-5, strongest: claude-opus-5-5}
+
+  - id: openai
+    label: OpenAI
+    family: GPT
+    format: openai-responses
+    baseUrl: https://api.openai.com/v1
+    key: required
+    keyUrl: https://platform.openai.com/api-keys
+    effort: reasoning
+    documents: true
+    schemaDrop: []
+    suggested: {quick: gpt-5.6-luna, everyday: gpt-5.6-terra, strongest: gpt-5.6-sol}
+
+  # xAI recommends its Responses API; Chat Completions is legacy there. Grok 4 models reason on
+  # their own and refuse a reasoning effort, so none is sent.
+  - id: xai
+    label: xAI
+    family: Grok
+    format: openai-responses
+    baseUrl: https://api.x.ai/v1
+    key: required
+    keyUrl: https://console.x.ai
+    effort: none
+    documents: false
+    schemaDrop: []
+    suggested: {quick: grok-4.1-fast-reasoning, everyday: grok-4.3, strongest: grok-4.3}
+
+  # Gemini through Google's OpenAI compatibility layer, which carries each function call's thought
+  # signature in extra_content (FR-OWN-10). The -latest aliases follow Google's newest models.
+  - id: google
+    label: Google
+    family: Gemini
+    format: openai-chat
+    baseUrl: https://generativelanguage.googleapis.com/v1beta/openai
+    key: required
+    keyUrl: https://aistudio.google.com/apikey
+    effort: reasoning
+    documents: false
+    schemaDrop: [additionalProperties]
+    suggested: {quick: gemini-flash-lite-latest, everyday: gemini-flash-latest, strongest: gemini-pro-latest}
+
+  # Any server that speaks the OpenAI Chat Completions API: Ollama, vLLM, LM Studio or a hosted
+  # open-weight service. The person gives its https address, ending in /v1, and a key if it needs one.
+  - id: self-hosted
+    label: Self-hosted or other
+    family: Open-weight
+    format: openai-chat
+    baseUrl: null
+    key: optional
+    keyUrl: null
+    effort: none
+    documents: false
+    schemaDrop: []
+    suggested: {quick: "", everyday: "", strongest: ""}

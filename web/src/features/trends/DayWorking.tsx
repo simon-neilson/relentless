@@ -1,13 +1,15 @@
-import { useState, type FormEvent } from 'react';
+import { useState, type FormEvent, type ReactNode } from 'react';
+import { useNavigate } from 'react-router';
 import { EyeOff, Pencil, Plus, RotateCcw, Trash2 } from 'lucide-react';
 import type { Entry } from '../../api/types';
-import { formatTime } from '../../lib/dates';
+import { formatTime, isoDate, today } from '../../lib/dates';
 import { figureText } from '../../lib/figures';
-import { usePanel } from '../../shell/panel';
 import { Button } from '../../ui/Button';
 import { GlassCard } from '../../ui/GlassCard';
 import { SOURCE_LABEL } from '../entries/entryClass';
-import { workingFigure } from './catalog';
+import { bodyUnit, bodyValue, readingIn, useBodyUnit } from '../settings/bodyUnits';
+import type { WeightUnit } from '../train/units';
+import { RESTING_BURN, workingFigure } from './catalog';
 import { useExplanation, useMeasurementTypes, useTrends } from './data';
 import {
   isFoodMetric,
@@ -78,15 +80,23 @@ export function DayWorking({
         const unit = trend?.unit ?? null;
         const key = measurementKey(m.metric);
         const device = overrideMetric(m.metric);
+        const resting = m.metric === RESTING_BURN;
         return (
           <GlassCard key={m.metric} className={styles.workingCard}>
             <p className="muted">{key ? `${m.label} reading` : m.label}</p>
             {trends[index]?.isPending ? (
               <p className="muted">Loading…</p>
             ) : point?.value != null ? (
-              <p className={styles.workingFigure}>{figureText(m.metric, point.value, unit)}</p>
+              <p className={styles.workingFigure}>
+                {figureText(m.metric, point.value, unit)}
+                {resting && ' a day'}
+              </p>
             ) : (
-              <p>No {key ? 'reading' : 'data'} that day</p>
+              // Today isn't "that day", and what it's missing may still come.
+              <p>
+                No {key ? 'reading' : resting ? 'figure' : 'data'}{' '}
+                {iso === isoDate(today()) ? 'yet' : 'that day'}
+              </p>
             )}
             {key && point?.trend != null && (
               <p className="muted">
@@ -99,18 +109,24 @@ export function DayWorking({
               <DeviceFigure iso={iso} metric={device} label={m.label} />
             ) : isFoodMetric(m.metric) ? (
               <FoodEntries iso={iso} />
-            ) : (
-              <p className="muted caption">
-                Worked out from your other data, so it changes when they do. It can’t be changed here.
-              </p>
-            )}
+            ) : null}
             {key ? (
               <details className={styles.explanation}>
                 <summary>How the trend is worked out</summary>
                 <TrendWorking metric={m.metric} figure={workingFigure(m.metric)!} date={iso} unit={unit} />
               </details>
             ) : (
-              <Working figure={workingFigure(m.metric)} date={iso} />
+              <Working
+                figure={workingFigure(m.metric)}
+                date={iso}
+                caption={
+                  device || isFoodMetric(m.metric) || resting ? null : (
+                    <p className="muted caption">
+                      Worked out from your other data, so it changes when they do. It can’t be changed here.
+                    </p>
+                  )
+                }
+              />
             )}
           </GlassCard>
         );
@@ -119,12 +135,30 @@ export function DayWorking({
   );
 }
 
-function Working({ figure, date }: { figure: string | null; date: string }) {
+/**
+ * A figure's working, under the line that says where the figure comes from. How sure the figure is,
+ * where its working says, goes above that line, next to the figure.
+ */
+function Working({ figure, date, caption }: { figure: string | null; date: string; caption: ReactNode }) {
   const explanation = useExplanation(figure, date);
-  if (!figure) return null;
-  if (explanation.isPending) return <p className="muted">Working it out…</p>;
-  if (explanation.isError) return <p className="muted">The working couldn’t be loaded.</p>;
-  return <ExplanationView explanation={explanation.data} />;
+  if (!figure) return caption;
+  if (explanation.isPending) {
+    return (
+      <>
+        {caption}
+        <p className="muted">Working it out…</p>
+      </>
+    );
+  }
+  if (explanation.isError) {
+    return (
+      <>
+        {caption}
+        <p className="muted">The working couldn’t be loaded.</p>
+      </>
+    );
+  }
+  return <ExplanationView explanation={explanation.data} caption={caption} />;
 }
 
 /** The last change made here, with Undo, as the phone's toast (FR-HIST-02). */
@@ -171,7 +205,9 @@ function Readings({
   const types = useMeasurementTypes();
   const type = types.data?.types?.find((t) => t.key === typeKey);
   const pair = type?.valueKind === 'PAIR';
-  const unit = type?.unit ?? null;
+  // A weight is typed in the body-weight unit (FR-MEAS-02).
+  const body = useBodyUnit();
+  const unit = bodyUnit(type?.unit ?? null, body);
   const add = useAddReading(iso, typeKey);
   const [adding, setAdding] = useState(false);
   const change = useLastChange();
@@ -180,7 +216,14 @@ function Readings({
     (e) => e.kind === 'MEASUREMENT' && e.measurement?.typeKey === typeKey,
   );
   // The reading the day's figure came from: the first that matches it (SPEC §5.2).
-  const counted = readings.find((r) => !r.excluded && r.measurement?.value === dayValue)?.id;
+  // The day's figure is in the body-weight unit, so the reading is compared in it too.
+  const counted = readings.find(
+    (r) =>
+      !r.excluded &&
+      r.measurement?.value != null &&
+      dayValue != null &&
+      Math.abs(bodyValue(r.measurement.value, r.measurement.unit, body) - dayValue) < 1e-6,
+  )?.id;
 
   return (
     <div className={styles.readings}>
@@ -196,6 +239,7 @@ function Readings({
               pair={pair}
               counted={entry.id === counted && readings.length > 1}
               exclusion={overrides.data?.find((o) => o.targetEntryId === entry.id && o.mode === 'EXCLUDE')}
+              body={body}
               onChange={change.done}
             />
           ))}
@@ -210,7 +254,7 @@ function Readings({
           failed={add.isError}
           onCancel={() => setAdding(false)}
           onSubmit={(input) =>
-            add.mutate(input, {
+            add.mutate(unit === type?.unit ? input : { ...input, unit }, {
               onSuccess: (id) => {
                 setAdding(false);
                 change.done('Reading added.')(id);
@@ -234,6 +278,7 @@ function Reading({
   pair,
   counted,
   exclusion,
+  body,
   onChange,
 }: {
   entry: Entry;
@@ -241,6 +286,7 @@ function Reading({
   pair: boolean;
   counted: boolean;
   exclusion: OverrideView | undefined;
+  body: WeightUnit;
   onChange: (text: string) => (changesetId: string) => void;
 }) {
   const [mode, setMode] = useState<'view' | 'edit' | 'leaveOut'>('view');
@@ -250,7 +296,11 @@ function Reading({
   const bringBack = useRemoveCorrection();
   const m = entry.measurement!;
   const synced = isSynced(entry);
-  const value = pair ? `${m.value ?? '–'}/${m.value2 ?? '–'} ${m.unit}` : `${m.value ?? '–'} ${m.unit}`;
+  // A weight as typed, or in the body-weight unit (FR-MEAS-02).
+  const reading = readingIn(m, body);
+  const value = pair
+    ? `${m.value ?? '–'}/${m.value2 ?? '–'} ${m.unit}`
+    : `${reading.value ?? '–'} ${reading.unit ?? ''}`.trim();
   const about = [formatTime(entry.time), SOURCE_LABEL[entry.source ?? ''] ?? null]
     .filter(Boolean)
     .join(' · ');
@@ -261,9 +311,9 @@ function Reading({
         <ReadingForm
           title="Change this reading"
           pair={pair}
-          unit={m.unit ?? null}
+          unit={reading.unit}
           initial={{
-            value: m.value ?? 0,
+            value: (pair ? m.value : reading.value) ?? 0,
             value2: m.value2,
             time: entry.time?.slice(0, 5) ?? null,
             note: m.note,
@@ -273,7 +323,7 @@ function Reading({
           onCancel={() => setMode('view')}
           onSubmit={(input) =>
             update.mutate(
-              { id: entry.id!, input },
+              { id: entry.id!, input: reading.unit === m.unit ? input : { ...input, unit: reading.unit } },
               {
                 onSuccess: (id) => {
                   setMode('view');
@@ -610,7 +660,7 @@ function DeviceFigure({ iso, metric, label }: { iso: string; metric: OverrideMet
 function FoodEntries({ iso }: { iso: string }) {
   const entries = useDayEntries(iso);
   const remove = useDeleteEntry();
-  const panel = usePanel();
+  const navigate = useNavigate();
   const change = useLastChange();
   const food = (entries.data ?? []).filter((e) => e.kind === 'FOOD');
   return (
@@ -643,7 +693,8 @@ function FoodEntries({ iso }: { iso: string }) {
           ))}
         </ul>
       )}
-      <Button icon={<Plus aria-hidden />} onClick={() => panel.ask()}>
+      {/* The Log page for that day, so what's logged goes to it (FR-NLI-04). */}
+      <Button icon={<Plus aria-hidden />} onClick={() => void navigate(`/log?day=${iso}`)}>
         Log food with the coach
       </Button>
       {change.view}

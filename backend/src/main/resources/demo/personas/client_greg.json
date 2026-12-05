@@ -1,0 +1,868 @@
+{
+  "key": "client_greg",
+  "name": "Greg, 54",
+  "summary": "New to the gym: full body three mornings a week, losing weight and bringing his blood pressure down. Logs food on and off.",
+  "position": 4,
+  "seed": 6404,
+  "historyDays": 91,
+  "profile": {
+    "preferredName": "Greg",
+    "ageYears": 54,
+    "sex": "MALE",
+    "heightCm": 176,
+    "units": "METRIC",
+    "weekStart": "MONDAY"
+  },
+  "sections": [
+    {
+      "type": "profile",
+      "bodyMd": "Made-up demo person. Accountant, mostly at a desk. Started at the gym with Marco three months ago after his GP raised his blood pressure. Walks most evenings."
+    },
+    {
+      "type": "goals_phases",
+      "bodyMd": "Phase: steady weight loss, about half a kilo a week, while learning the lifts.\n\n- Reach 95 kg in ten weeks.\n- Train 3 times a week.\n- 9,000 steps a day.\n- Under 2,100 kcal a day.\n- Resting heart rate at 68 or under.\n- No alcohol on weeknights.\n\nWhy: his GP wants his blood pressure down, and he wants to keep up with his kids.",
+      "targets": [
+        {
+          "name": "Reach 95 kg",
+          "metric": "measurement.weight",
+          "comparator": "AT_MOST",
+          "value": 95,
+          "unit": "kg",
+          "cadence": "BY_DATE",
+          "rationale": "About a third of a kilo a week.",
+          "origin": "USER",
+          "validTo": "+70d"
+        },
+        {
+          "name": "Train 3 times a week",
+          "metric": "sessions.workout.count",
+          "comparator": "AT_LEAST",
+          "value": 3,
+          "unit": "sessions",
+          "cadence": "WEEKLY",
+          "rationale": "Monday, Wednesday, Friday mornings.",
+          "origin": "USER"
+        },
+        {
+          "name": "Walk 9,000 steps a day",
+          "metric": "activity.steps",
+          "comparator": "AT_LEAST",
+          "value": 9000,
+          "unit": "steps",
+          "cadence": "DAILY",
+          "rationale": "The evening walk does most of it.",
+          "origin": "USER"
+        },
+        {
+          "name": "Under 2,100 kcal a day",
+          "metric": "intake.kcal",
+          "comparator": "AT_MOST",
+          "value": 2100,
+          "unit": "kcal",
+          "cadence": "DAILY",
+          "rationale": "About 500 under his burn.",
+          "origin": "COACH"
+        },
+        {
+          "name": "Resting heart rate 68 or under",
+          "metric": "heart.resting",
+          "comparator": "AT_MOST",
+          "value": 68,
+          "unit": "bpm",
+          "cadence": "ONGOING",
+          "rationale": "A sign the fitness is coming back.",
+          "origin": "USER"
+        },
+        {
+          "name": "No alcohol on weeknights",
+          "metric": "habit.dry_weeknights",
+          "comparator": "AT_LEAST",
+          "value": 4,
+          "unit": "days",
+          "cadence": "WEEKLY",
+          "rationale": "Weekends only.",
+          "origin": "USER"
+        },
+        {
+          "name": "Walk 12,000 steps a day",
+          "metric": "activity.steps",
+          "comparator": "AT_LEAST",
+          "value": 12000,
+          "unit": "steps",
+          "cadence": "DAILY",
+          "rationale": "Too much to start with.",
+          "origin": "USER"
+        }
+      ]
+    },
+    {
+      "type": "health_medical",
+      "bodyMd": "Made-up for the demo. High blood pressure, on a low daily dose of a blood pressure tablet in the morning (made-up). GP check every three months; cleared for gym training. Stop and get help for chest pain, dizziness or unusual breathlessness. Takes readings with a home cuff."
+    },
+    {
+      "type": "training",
+      "bodyMd": "Full body three times a week, Monday, Wednesday and Friday at 7 am, about an hour, machines and dumbbells while he learns. Adds weight when he gets the top of the range on every set. No lighter weeks yet. Chest press has stalled."
+    },
+    {
+      "type": "nutrition",
+      "bodyMd": "Aims for 2,000 kcal and plenty of protein. Logs some days and forgets others, mostly weekends. Likes a takeaway on Fridays."
+    },
+    {
+      "type": "lifestyle_social",
+      "bodyMd": "Two or three beers on Friday and Saturday. Busy weekends with the kids' sport."
+    },
+    {
+      "type": "events",
+      "bodyMd": "- -65d to -61d: a bad flu, no gym and barely walked.\n- GP check-up in three weeks."
+    },
+    {
+      "type": "coach_persona",
+      "bodyMd": "Plain and encouraging. Keep it simple. Explain the lifts when he asks."
+    },
+    {
+      "type": "logging_style",
+      "bodyMd": "Logs sets on his phone with Marco's help. Food when he remembers: estimate generously."
+    },
+    {
+      "type": "reports",
+      "bodyMd": "Daily briefing: blood pressure trend and steps. Weekly review on Sunday: weight, sessions and what to try next week."
+    }
+  ],
+  "device": {
+    "origin": "app.relentless.demo.watch",
+    "model": "Demo watch",
+    "steps": {
+      "start": 6800,
+      "end": 9000,
+      "noise": 1600
+    },
+    "weekendFactor": 1.1,
+    "sleepHours": {
+      "start": 6.6,
+      "end": 7.0,
+      "noise": 0.5
+    },
+    "bedtime": "22:45",
+    "restingHeartRate": {
+      "start": 72,
+      "end": 66,
+      "noise": 1.5
+    },
+    "weight": {
+      "kg": {
+        "start": 104.5,
+        "end": 97.8,
+        "noise": 0.5
+      },
+      "perWeek": 6,
+      "fromScale": true,
+      "time": "06:15"
+    },
+    "heartRate": {
+      "start": 80,
+      "end": 75,
+      "noise": 2.5
+    },
+    "floors": {
+      "start": 5,
+      "end": 7,
+      "noise": 2
+    },
+    "readings": [
+      {
+        "type": "heartRateVariability",
+        "value": {
+          "start": 28,
+          "end": 34,
+          "noise": 4
+        },
+        "perWeek": 6.5,
+        "times": [
+          "03:30"
+        ]
+      },
+      {
+        "type": "oxygenSaturation",
+        "value": {
+          "start": 95.5,
+          "end": 96,
+          "noise": 0.8
+        },
+        "perWeek": 6,
+        "times": [
+          "04:00"
+        ]
+      },
+      {
+        "type": "respiratoryRate",
+        "value": {
+          "start": 16,
+          "end": 15.4,
+          "noise": 0.6
+        },
+        "perWeek": 6.5,
+        "times": [
+          "04:10"
+        ]
+      },
+      {
+        "type": "bodyTemperature",
+        "value": {
+          "start": 36.4,
+          "end": 36.4,
+          "noise": 0.15
+        },
+        "perWeek": 6.5,
+        "times": [
+          "04:20"
+        ]
+      },
+      {
+        "type": "vo2Max",
+        "value": {
+          "start": 31,
+          "end": 33.5,
+          "noise": 0.4
+        },
+        "perWeek": 1,
+        "times": [
+          "08:30"
+        ]
+      },
+      {
+        "type": "bodyFat",
+        "value": {
+          "start": 31.0,
+          "end": 28.6,
+          "noise": 0.4
+        },
+        "perWeek": 6,
+        "times": [
+          "06:16"
+        ],
+        "model": "Smart scale"
+      },
+      {
+        "type": "leanMass",
+        "value": {
+          "start": 72.1,
+          "end": 69.8,
+          "noise": 0.4
+        },
+        "perWeek": 6,
+        "times": [
+          "06:16"
+        ],
+        "model": "Smart scale"
+      },
+      {
+        "type": "basalMetabolicRate",
+        "value": {
+          "start": 1930,
+          "end": 1885,
+          "noise": 12
+        },
+        "perWeek": 6,
+        "times": [
+          "06:16"
+        ],
+        "model": "Smart scale"
+      },
+      {
+        "type": "bloodPressure",
+        "value": {
+          "start": 138,
+          "end": 129,
+          "noise": 4
+        },
+        "value2": {
+          "start": 88,
+          "end": 82,
+          "noise": 3
+        },
+        "perWeek": 5,
+        "times": [
+          "06:45"
+        ],
+        "model": "Blood pressure cuff"
+      }
+    ]
+  },
+  "readings": [
+    {
+      "typeKey": "waist",
+      "value": {
+        "start": 113,
+        "end": 106.8,
+        "noise": 0.4
+      },
+      "everyDays": 7,
+      "time": "06:20"
+    },
+    {
+      "typeKey": "hip",
+      "value": {
+        "start": 110,
+        "end": 106.5,
+        "noise": 0.4
+      },
+      "everyDays": 14,
+      "time": "06:21"
+    },
+    {
+      "typeKey": "chest",
+      "value": {
+        "start": 114,
+        "end": 110.5,
+        "noise": 0.5
+      },
+      "everyDays": 28,
+      "time": "06:22"
+    },
+    {
+      "typeKey": "neck",
+      "value": {
+        "start": 43,
+        "end": 41.6,
+        "noise": 0.2
+      },
+      "everyDays": 28,
+      "time": "06:23"
+    }
+  ],
+  "food": {
+    "daysLogged": 0.55,
+    "times": {
+      "breakfast": "08:00",
+      "lunch": "12:30",
+      "dinner": "18:30",
+      "snacks": [
+        "15:00"
+      ]
+    },
+    "breakfast": [
+      {
+        "name": "Porridge with banana",
+        "kcal": 380,
+        "proteinG": 12,
+        "carbsG": 66,
+        "fatG": 8
+      },
+      {
+        "name": "Scrambled eggs on toast",
+        "kcal": 420,
+        "proteinG": 24,
+        "carbsG": 32,
+        "fatG": 20
+      }
+    ],
+    "lunch": [
+      {
+        "name": "Ham and salad sandwich",
+        "kcal": 480,
+        "proteinG": 26,
+        "carbsG": 50,
+        "fatG": 18
+      },
+      {
+        "name": "Leftover chicken casserole",
+        "kcal": 520,
+        "proteinG": 38,
+        "carbsG": 40,
+        "fatG": 20
+      }
+    ],
+    "dinner": [
+      {
+        "name": "Grilled chicken and vegetables",
+        "kcal": 560,
+        "proteinG": 46,
+        "carbsG": 36,
+        "fatG": 22
+      },
+      {
+        "name": "Fish and chips",
+        "kcal": 980,
+        "proteinG": 34,
+        "carbsG": 96,
+        "fatG": 50
+      },
+      {
+        "name": "Spaghetti bolognese",
+        "kcal": 720,
+        "proteinG": 38,
+        "carbsG": 86,
+        "fatG": 22
+      }
+    ],
+    "snacks": [
+      {
+        "name": "An apple",
+        "kcal": 80,
+        "proteinG": 0,
+        "carbsG": 21,
+        "fatG": 0
+      },
+      {
+        "name": "Two biscuits",
+        "kcal": 160,
+        "proteinG": 2,
+        "carbsG": 22,
+        "fatG": 7
+      }
+    ],
+    "snacksPerDay": {
+      "min": 0,
+      "max": 2
+    },
+    "drinks": {
+      "items": [
+        {
+          "name": "Pint of beer",
+          "kcal": 210,
+          "proteinG": 2,
+          "carbsG": 17,
+          "fatG": 0,
+          "alcoholStd": 2.2
+        }
+      ],
+      "days": [
+        "FRIDAY",
+        "SATURDAY"
+      ],
+      "perDay": {
+        "min": 1,
+        "max": 3
+      },
+      "time": "18:00"
+    }
+  },
+  "activities": [
+    {
+      "word": "walk",
+      "title": "Evening walk",
+      "fromWatch": true,
+      "exerciseType": "WALKING",
+      "days": [
+        "MONDAY",
+        "TUESDAY",
+        "WEDNESDAY",
+        "THURSDAY",
+        "FRIDAY",
+        "SATURDAY",
+        "SUNDAY"
+      ],
+      "chance": 0.7,
+      "time": "17:45",
+      "minutes": {
+        "min": 30,
+        "max": 50
+      },
+      "distanceKm": {
+        "min": 2.5,
+        "max": 4.5
+      },
+      "activeKcal": {
+        "min": 120,
+        "max": 230
+      }
+    }
+  ],
+  "training": {
+    "startTime": "07:00",
+    "sessionMinutes": 60,
+    "missChance": 0.1,
+    "deloadEvery": 0,
+    "watch": true,
+    "increment": 2.5,
+    "blocks": [
+      {
+        "name": "Getting started",
+        "weeks": 8,
+        "days": [
+          "MONDAY",
+          "WEDNESDAY",
+          "FRIDAY"
+        ],
+        "sessions": [
+          {
+            "name": "Full body A",
+            "exercises": [
+              {
+                "catalogKey": "goblet_squat",
+                "name": "Goblet Squat",
+                "sets": 3,
+                "repMin": 8,
+                "repMax": 12,
+                "start": 16,
+                "step": 1
+              },
+              {
+                "catalogKey": "machine_chest_press",
+                "name": "Machine Chest Press",
+                "sets": 3,
+                "repMin": 8,
+                "repMax": 12,
+                "start": 40,
+                "step": 1.25
+              },
+              {
+                "catalogKey": "lat_pulldown",
+                "name": "Lat Pulldown",
+                "sets": 3,
+                "repMin": 8,
+                "repMax": 12,
+                "start": 45,
+                "step": 1.25
+              },
+              {
+                "catalogKey": "lying_leg_curl",
+                "name": "Lying Leg Curl",
+                "sets": 2,
+                "repMin": 10,
+                "repMax": 12,
+                "start": 25,
+                "step": 1.25
+              },
+              {
+                "catalogKey": "cable_crunch",
+                "name": "Cable Crunch",
+                "sets": 2,
+                "repMin": 12,
+                "repMax": 15,
+                "start": 20,
+                "step": 1
+              }
+            ]
+          },
+          {
+            "name": "Full body B",
+            "exercises": [
+              {
+                "catalogKey": "leg_press",
+                "name": "Leg Press",
+                "sets": 3,
+                "repMin": 10,
+                "repMax": 12,
+                "start": 100,
+                "step": 5
+              },
+              {
+                "catalogKey": "dumbbell_bench_press",
+                "name": "Dumbbell Bench Press",
+                "sets": 3,
+                "repMin": 8,
+                "repMax": 12,
+                "start": 18,
+                "step": 1
+              },
+              {
+                "catalogKey": "seated_cable_row",
+                "name": "Seated Cable Row",
+                "sets": 3,
+                "repMin": 10,
+                "repMax": 12,
+                "start": 45,
+                "step": 1.25
+              },
+              {
+                "catalogKey": "dumbbell_shoulder_press",
+                "name": "Seated Dumbbell Shoulder Press",
+                "sets": 2,
+                "repMin": 10,
+                "repMax": 12,
+                "start": 10,
+                "step": 0.5
+              },
+              {
+                "catalogKey": "leg_extension",
+                "name": "Leg Extension",
+                "sets": 2,
+                "repMin": 12,
+                "repMax": 15,
+                "start": 30,
+                "step": 1.25
+              }
+            ]
+          },
+          {
+            "name": "Full body C",
+            "exercises": [
+              {
+                "catalogKey": "trap_bar_deadlift",
+                "name": "Trap Bar Deadlift",
+                "sets": 3,
+                "repMin": 6,
+                "repMax": 8,
+                "start": 80,
+                "step": 2.5
+              },
+              {
+                "catalogKey": "incline_machine_press",
+                "name": "Incline Machine Press",
+                "sets": 3,
+                "repMin": 10,
+                "repMax": 12,
+                "start": 35,
+                "step": 1.25
+              },
+              {
+                "catalogKey": "machine_row",
+                "name": "Machine Row",
+                "sets": 3,
+                "repMin": 10,
+                "repMax": 12,
+                "start": 45,
+                "step": 1.25
+              },
+              {
+                "catalogKey": "walking_lunge",
+                "name": "Walking Lunge",
+                "sets": 2,
+                "repMin": 10,
+                "repMax": 12,
+                "start": 10,
+                "step": 0.5
+              },
+              {
+                "catalogKey": "face_pull",
+                "name": "Face Pull",
+                "sets": 2,
+                "repMin": 12,
+                "repMax": 15,
+                "start": 15,
+                "step": 0.5
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Building up",
+        "weeks": 12,
+        "days": [
+          "MONDAY",
+          "WEDNESDAY",
+          "FRIDAY"
+        ],
+        "sessions": [
+          {
+            "name": "Full body A",
+            "exercises": [
+              {
+                "catalogKey": "goblet_squat",
+                "name": "Goblet Squat",
+                "sets": 3,
+                "repMin": 8,
+                "repMax": 12,
+                "start": 23.0,
+                "step": 1
+              },
+              {
+                "catalogKey": "machine_chest_press",
+                "name": "Machine Chest Press",
+                "sets": 3,
+                "repMin": 8,
+                "repMax": 12,
+                "start": 48.75,
+                "step": 0
+              },
+              {
+                "catalogKey": "lat_pulldown",
+                "name": "Lat Pulldown",
+                "sets": 3,
+                "repMin": 8,
+                "repMax": 12,
+                "start": 53.75,
+                "step": 1.25
+              },
+              {
+                "catalogKey": "lying_leg_curl",
+                "name": "Lying Leg Curl",
+                "sets": 2,
+                "repMin": 10,
+                "repMax": 12,
+                "start": 33.75,
+                "step": 1.25
+              },
+              {
+                "catalogKey": "cable_crunch",
+                "name": "Cable Crunch",
+                "sets": 2,
+                "repMin": 12,
+                "repMax": 15,
+                "start": 27.0,
+                "step": 1
+              }
+            ]
+          },
+          {
+            "name": "Full body B",
+            "exercises": [
+              {
+                "catalogKey": "leg_press",
+                "name": "Leg Press",
+                "sets": 3,
+                "repMin": 10,
+                "repMax": 12,
+                "start": 135.0,
+                "step": 5
+              },
+              {
+                "catalogKey": "dumbbell_bench_press",
+                "name": "Dumbbell Bench Press",
+                "sets": 3,
+                "repMin": 8,
+                "repMax": 12,
+                "start": 25.0,
+                "step": 1
+              },
+              {
+                "catalogKey": "seated_cable_row",
+                "name": "Seated Cable Row",
+                "sets": 3,
+                "repMin": 10,
+                "repMax": 12,
+                "start": 53.75,
+                "step": 1.25
+              },
+              {
+                "catalogKey": "dumbbell_shoulder_press",
+                "name": "Seated Dumbbell Shoulder Press",
+                "sets": 2,
+                "repMin": 10,
+                "repMax": 12,
+                "start": 13.5,
+                "step": 0.5
+              },
+              {
+                "catalogKey": "leg_extension",
+                "name": "Leg Extension",
+                "sets": 2,
+                "repMin": 12,
+                "repMax": 15,
+                "start": 38.75,
+                "step": 1.25
+              }
+            ]
+          },
+          {
+            "name": "Full body C",
+            "exercises": [
+              {
+                "catalogKey": "trap_bar_deadlift",
+                "name": "Trap Bar Deadlift",
+                "sets": 3,
+                "repMin": 6,
+                "repMax": 8,
+                "start": 97.5,
+                "step": 2.5
+              },
+              {
+                "catalogKey": "incline_machine_press",
+                "name": "Incline Machine Press",
+                "sets": 3,
+                "repMin": 10,
+                "repMax": 12,
+                "start": 43.75,
+                "step": 1.25
+              },
+              {
+                "catalogKey": "machine_row",
+                "name": "Machine Row",
+                "sets": 3,
+                "repMin": 10,
+                "repMax": 12,
+                "start": 53.75,
+                "step": 1.25
+              },
+              {
+                "catalogKey": "walking_lunge",
+                "name": "Walking Lunge",
+                "sets": 2,
+                "repMin": 10,
+                "repMax": 12,
+                "start": 13.5,
+                "step": 0.5
+              },
+              {
+                "catalogKey": "face_pull",
+                "name": "Face Pull",
+                "sets": 2,
+                "repMin": 12,
+                "repMax": 15,
+                "start": 18.5,
+                "step": 0.5
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "milestones": [
+    "Reach 95 kg"
+  ],
+  "habits": [
+    {
+      "goal": "No alcohol on weeknights",
+      "chance": 0.72
+    }
+  ],
+  "goalActions": [
+    {
+      "goal": "Walk 12,000 steps a day",
+      "action": "RETIRE"
+    }
+  ],
+  "breaks": [
+    {
+      "from": -65,
+      "days": 5,
+      "stepsFactor": 0.35
+    }
+  ],
+  "reminders": [
+    {
+      "name": "Blood pressure reading",
+      "days": [
+        "MONDAY",
+        "TUESDAY",
+        "WEDNESDAY",
+        "THURSDAY",
+        "FRIDAY",
+        "SATURDAY",
+        "SUNDAY"
+      ],
+      "time": "06:40"
+    },
+    {
+      "name": "Evening walk",
+      "days": [
+        "MONDAY",
+        "TUESDAY",
+        "WEDNESDAY",
+        "THURSDAY",
+        "FRIDAY",
+        "SATURDAY",
+        "SUNDAY"
+      ],
+      "time": "17:30"
+    }
+  ],
+  "quietHours": [
+    {
+      "days": [
+        "MONDAY",
+        "TUESDAY",
+        "WEDNESDAY",
+        "THURSDAY",
+        "FRIDAY",
+        "SATURDAY",
+        "SUNDAY"
+      ],
+      "start": "22:30",
+      "end": "06:00"
+    }
+  ]
+}

@@ -8,6 +8,7 @@ class UpdateWorkoutExerciseRequest {
     this.repMax,
     this.repMin,
     this.restSeconds,
+    this.warmupSets,
     this.additionalProperties = const {},
   });
 
@@ -24,6 +25,9 @@ class UpdateWorkoutExerciseRequest {
         repMin: json.containsKey("repMin") ? json["repMin"] as int : null,
         restSeconds: json.containsKey("restSeconds")
             ? json["restSeconds"] as int
+            : null,
+        warmupSets: json.containsKey("warmupSets")
+            ? json["warmupSets"] as int
             : null,
         additionalProperties: {
           for (final entry in json.entries)
@@ -43,6 +47,8 @@ class UpdateWorkoutExerciseRequest {
 
   final int? restSeconds;
 
+  final int? warmupSets;
+
   static const _knownKeys = <String>{
     "exerciseId",
     "ord",
@@ -50,6 +56,7 @@ class UpdateWorkoutExerciseRequest {
     "repMax",
     "repMin",
     "restSeconds",
+    "warmupSets",
   };
 
   final Map<String, Object?> additionalProperties;
@@ -63,5 +70,6 @@ class UpdateWorkoutExerciseRequest {
     if (this.repMax != null) "repMax": this.repMax,
     if (this.repMin != null) "repMin": this.repMin,
     if (this.restSeconds != null) "restSeconds": this.restSeconds,
+    if (this.warmupSets != null) "warmupSets": this.warmupSets,
   };
 }

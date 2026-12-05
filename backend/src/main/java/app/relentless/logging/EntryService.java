@@ -373,6 +373,89 @@ public class EntryService {
     }
 
     /**
+     * What a day's status needs from its food and activity (SPEC §5.1): whether anything was logged,
+     * and whether every food entry was reconstructed afterwards.
+     */
+    public record DayLog(boolean logged, boolean reconstructedOnly) {}
+
+    /**
+     * Each day in a range with live food or activity, as counts read in the database rather than the
+     * entries themselves, for callers bound to the user. Days with neither are left out.
+     */
+    @Transactional(propagation = Propagation.MANDATORY, readOnly = true)
+    public Map<LocalDate, DayLog> dayLogsBound(UUID userId, LocalDate from, LocalDate to) {
+        Map<LocalDate, DayLog> logs = new HashMap<>();
+        for (Object[] row : foods.countsByDay(userId, from, to, Provenance.RECONSTRUCTED)) {
+            long count = ((Number) row[1]).longValue();
+            long reconstructed = row[2] == null ? 0 : ((Number) row[2]).longValue();
+            logs.put((LocalDate) row[0], new DayLog(count > 0, count > 0 && reconstructed == count));
+        }
+        for (LocalDate day : activities.daysWithEntries(userId, from, to)) {
+            logs.putIfAbsent(day, new DayLog(true, false));
+        }
+        return logs;
+    }
+
+    /** An activity's day, source, steps and active calories: what effective figures are made of. */
+    public record ActivityFigures(
+            UUID id, LocalDate occurredOn, EntrySource source, Integer steps, BigDecimal activeKcal) {}
+
+    /**
+     * {@link ActivityFigures} for each live activity in a range, for callers bound to the user. As
+     * the day shows them: a session whose type burns no energy has no active calories.
+     */
+    @Transactional(propagation = Propagation.MANDATORY, readOnly = true)
+    public List<ActivityFigures> activityFiguresBound(UUID userId, LocalDate from, LocalDate to) {
+        List<Object[]> rows = activities.figuresInRange(userId, from, to);
+        if (rows.isEmpty()) {
+            return List.of();
+        }
+        SessionRegistry registry = sessionTypes.registry(userId);
+        return rows.stream()
+                .map(row -> {
+                    EntrySource source = (EntrySource) row[2];
+                    String type = (String) row[6];
+                    boolean burns = DEVICE_DAY.equals(type)
+                            || registry.resolve((UUID) row[5], type, source.isDevice(), source == EntrySource.WORKOUT)
+                                    .map(SessionRegistry.Type::burns)
+                                    .orElse(true);
+                    return new ActivityFigures(
+                            (UUID) row[0],
+                            (LocalDate) row[1],
+                            source,
+                            (Integer) row[3],
+                            burns ? (BigDecimal) row[4] : null);
+                })
+                .toList();
+    }
+
+    /**
+     * The live measurements of one type dated in a range, in time order, for callers bound to the
+     * user. As {@link #entriesBound} with only that type, but it reads only that type's rows: a watch
+     * can send other measurements by the thousand, and every row read is paid for in database
+     * transfer.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public List<Entry> measurementsBound(UUID userId, String typeKey, LocalDate from, LocalDate to) {
+        Optional<MeasurementType> type = typeRepository.findByUserIdAndKey(userId, typeKey);
+        if (type.isEmpty()) {
+            return List.of();
+        }
+        Context context = context(userId);
+        boolean[] sensitiveRead = new boolean[1];
+        List<Entry> entries = measurements.findOfTypeInRange(userId, type.get().getId(), from, to).stream()
+                .map(e -> view(context, stored(e), sensitiveRead))
+                .sorted(Comparator.comparing(Entry::occurredOn)
+                        .thenComparing(Entry::time, Comparator.nullsLast(Comparator.naturalOrder()))
+                        .thenComparing(Entry::createdAt))
+                .toList();
+        if (sensitiveRead[0]) {
+            audit.record(userId, AuditActor.USER, AuditAction.SENSITIVE_MEASUREMENT_READ, "measurement", null);
+        }
+        return entries;
+    }
+
+    /**
      * The day the user started using the app: when they first recorded an entry, of any kind and
      * deleted or not, on the day clock (SPEC §5.1). It goes by when the entry was made, not the day
      * it's for, so back-dated entries never move it earlier. Empty until they've recorded one. Gap
@@ -533,6 +616,8 @@ public class EntryService {
                     meta.sourceApp(),
                     meta.sourceDevice(),
                     meta.conversationId(),
+                    null,
+                    null,
                     null);
         }
         return new Measurement.State(
@@ -549,11 +634,21 @@ public class EntryService {
                 meta.sourceApp(),
                 meta.sourceDevice(),
                 meta.conversationId(),
-                null);
+                null,
+                value.entered(),
+                value.enteredUnit());
     }
 
-    /** A measurement's value in the type's own unit. */
-    record Value(BigDecimal value, BigDecimal value2, String text) {}
+    /**
+     * A measurement's value in the type's own unit, and the figure as typed when it was typed in
+     * another, such as a weigh-in in lb (FR-MEAS-02). Older values have no typed figure.
+     */
+    record Value(BigDecimal value, BigDecimal value2, String text, BigDecimal entered, String enteredUnit) {
+
+        Value(BigDecimal value, BigDecimal value2, String text) {
+            this(value, value2, text, null, null);
+        }
+    }
 
     private Value value(MeasurementType type, MeasurementFields m, String where) {
         String unit = m.unit() == null || m.unit().isBlank() ? type.getUnit() : m.unit();
@@ -566,7 +661,12 @@ public class EntryService {
                 if (m.value() == null) {
                     throw Problems.badRequest(where + type.getLabel() + " needs a value.");
                 }
-                yield new Value(UnitConversion.convert(m.value(), unit, type.getUnit()), null, null);
+                yield new Value(
+                        UnitConversion.convert(m.value(), unit, type.getUnit()),
+                        null,
+                        null,
+                        ownUnit ? null : m.value(),
+                        ownUnit ? null : UnitConversion.normalise(unit));
             }
             case PAIR -> {
                 if (m.value() == null || m.value2() == null) {
@@ -699,7 +799,9 @@ public class EntryService {
                                 s.sourceApp(),
                                 s.sourceDevice(),
                                 s.conversationId(),
-                                null));
+                                null,
+                                s.enteredNum(),
+                                s.enteredUnit()));
         return stored(entry);
     }
 
@@ -757,7 +859,9 @@ public class EntryService {
                 fresh.sourceApp(),
                 fresh.sourceDevice(),
                 fresh.conversationId(),
-                null);
+                null,
+                fresh.enteredNum(),
+                fresh.enteredUnit());
     }
 
     /** The new moment: a new time, the old time moved to a new day, or cleared. */
@@ -929,7 +1033,9 @@ public class EntryService {
                                 Numbers.plain(v.value2()),
                                 v.text(),
                                 s.note(),
-                                s.definitionVersion()));
+                                s.definitionVersion(),
+                                Numbers.plain(v.entered()),
+                                v.enteredUnit()));
             }
             default -> throw new IllegalStateException();
         };
@@ -942,7 +1048,7 @@ public class EntryService {
     /** A measurement's value in the clear. */
     Value plainValue(UUID userId, Measurement.State s) {
         if (!s.valueEncrypted()) {
-            return new Value(s.valueNum(), s.valueNum2(), s.valueText());
+            return new Value(s.valueNum(), s.valueNum2(), s.valueText(), s.enteredNum(), s.enteredUnit());
         }
         return json.readValue(cipher.decrypt(userId, VALUE_FIELD, s.valueText()), Value.class);
     }
@@ -958,11 +1064,7 @@ public class EntryService {
         Optional<SessionRegistry.Type> type = DEVICE_DAY.equals(s.type())
                 ? Optional.empty()
                 : context.sessions()
-                        .resolve(
-                                e.sessionTypeId(),
-                                s.type(),
-                                s.source() == EntrySource.HEALTH_CONNECT,
-                                s.source() == EntrySource.WORKOUT);
+                        .resolve(e.sessionTypeId(), s.type(), s.source().isDevice(), s.source() == EntrySource.WORKOUT);
         boolean burns = type.map(SessionRegistry.Type::burns).orElse(true);
         return new EntriesApi.ActivityView(
                 s.type(),
@@ -1068,7 +1170,7 @@ public class EntryService {
         return switch (source) {
             case CHAT, PHOTO -> Provenance.ESTIMATED;
             case BACKFILL, ESTIMATE -> Provenance.RECONSTRUCTED;
-            case FORM, IMPORT, HEALTH_CONNECT, WORKOUT, SOURCE -> Provenance.PRECISE;
+            case FORM, IMPORT, HEALTH_CONNECT, APPLE_HEALTH, WORKOUT, SOURCE -> Provenance.PRECISE;
         };
     }
 

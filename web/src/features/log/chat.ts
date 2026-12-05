@@ -16,6 +16,8 @@ export type ChatItem =
       failed?: string;
       /** A message in a photo conversation can't be sent again on its own. */
       canRetry?: boolean;
+      /** Said while the coach was still working on the last one: it goes next. */
+      waiting?: boolean;
     }
   | { kind: 'photos'; key: number; urls: string[]; text?: string; failed?: string }
   | { kind: 'coach'; key: number; text: string }
@@ -255,8 +257,9 @@ export function pathFor(screen: string, params: Record<string, string>): string 
     case 'today':
       return '/';
     case 'day':
-    case 'log':
       return date ? `/?day=${encodeURIComponent(date)}` : '/';
+    case 'log':
+      return date ? `/log?day=${encodeURIComponent(date)}` : '/log';
     case 'train':
       return '/train';
     case 'trends':
@@ -283,10 +286,10 @@ export function pathFor(screen: string, params: Record<string, string>): string 
 
 /**
  * What's on screen, sent with a message so "add a latte" goes to the day being looked at
- * (FR-NLI-04): Today's day when it shows an earlier one, otherwise today.
+ * (FR-NLI-04): the day Today or the Log page shows when it's an earlier one, otherwise today.
  */
 export function screenOf(pathname: string, search: string, today: string): Record<string, string> {
-  const day = pathname === '/' ? new URLSearchParams(search).get('day') : null;
+  const day = pathname === '/' || pathname === '/log' ? new URLSearchParams(search).get('day') : null;
   return { screen: 'log', date: day && /^\d{4}-\d{2}-\d{2}$/.test(day) ? day : today };
 }
 

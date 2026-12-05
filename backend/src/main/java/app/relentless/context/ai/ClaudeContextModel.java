@@ -1,8 +1,10 @@
 package app.relentless.context.ai;
 
+import app.relentless.ai.AiCall;
+import app.relentless.ai.AiGateway;
 import app.relentless.ai.AiSettingsService;
 import app.relentless.ai.BudgetGuard;
-import app.relentless.ai.ClaudeGateway;
+import app.relentless.ai.PersonalAi;
 import app.relentless.ai.TaskSettings;
 import app.relentless.ai.usage.UsageLedger;
 import app.relentless.ai.usage.UsageRecord;
@@ -45,7 +47,7 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * Asks Claude through the AI core's {@link ClaudeGateway} (SPEC §6.1), with the answer held to a JSON
+ * Asks Claude through the AI core's {@link AiGateway} (SPEC §6.1), with the answer held to a JSON
  * schema by structured outputs (§6.4). Each task's model, effort, escalation model, output length
  * and timeout are the user's task settings (FR-AI-01), the monthly budget is checked first
  * (FR-SET-04), and every call goes in the usage ledger (§6.8).
@@ -63,7 +65,7 @@ class ClaudeContextModel implements ContextModel {
 
     private static final Logger log = LoggerFactory.getLogger(ClaudeContextModel.class);
 
-    private final ClaudeGateway gateway;
+    private final AiGateway gateway;
     private final AiSettingsService settings;
     private final ConsentService consents;
     private final RowLevelSecurity rowLevelSecurity;
@@ -73,7 +75,7 @@ class ClaudeContextModel implements ContextModel {
     private final UsageLedger ledger;
 
     ClaudeContextModel(
-            ClaudeGateway gateway,
+            AiGateway gateway,
             AiSettingsService settings,
             ConsentService consents,
             RowLevelSecurity rowLevelSecurity,
@@ -115,7 +117,10 @@ class ClaudeContextModel implements ContextModel {
         Message response;
         long started = System.nanoTime();
         try {
-            response = gateway.create(params(request, task, model), Duration.ofSeconds(task.timeoutSeconds()));
+            response = gateway.create(
+                    new AiCall(request.userId(), task.task()),
+                    params(request, task, model),
+                    Duration.ofSeconds(task.timeoutSeconds()));
         } catch (UnauthorizedException e) {
             log.error("Claude rejected the API key for a {} request", request.task());
             throw unavailable();
@@ -142,7 +147,7 @@ class ClaudeContextModel implements ContextModel {
         ledger.record(new UsageRecord(
                 request.userId(),
                 request.task(),
-                model,
+                PersonalAi.recordedModel(model, response),
                 null,
                 response.usage().inputTokens(),
                 response.usage().outputTokens(),

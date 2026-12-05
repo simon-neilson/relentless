@@ -5,14 +5,18 @@
 // Run it from mobile/ after changing tokens.json. It writes:
 //   lib/theme/tokens.g.dart                            Dart constants for the theme and widgets
 //   android/app/src/main/res/values/tokens_colors.xml  colours for the launcher icon and system splash
+//   android/wear/src/main/res/values/tokens_colors.xml the same, for the watch app's theme
 //
-// CI runs it and fails if either file changes, so the generated code always matches tokens.json.
+// CI runs it and fails if any of them changes, so the generated code always matches tokens.json.
 import 'dart:convert';
 import 'dart:io';
 
 const _tokensPath = '../docs/design/tokens.json';
 const _dartPath = 'lib/theme/tokens.g.dart';
 const _androidPath = 'android/app/src/main/res/values/tokens_colors.xml';
+
+/// The watch app's copy of the same colours (SPEC §8.9).
+const _wearPath = 'android/wear/src/main/res/values/tokens_colors.xml';
 
 void main() {
   final tokens =
@@ -26,7 +30,8 @@ void main() {
   }
 
   File(_androidPath).writeAsStringSync(_androidColors(tokens));
-  stdout.writeln('Wrote $_dartPath and $_androidPath');
+  File(_wearPath).writeAsStringSync(_androidColors(tokens));
+  stdout.writeln('Wrote $_dartPath, $_androidPath and $_wearPath');
 }
 
 /// A colour token: either "#RRGGBB" or {"value": "#RRGGBB", "opacity": 0.05, ...}.

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { GlassCard } from '../../ui/GlassCard';
 import { Button } from '../../ui/Button';
 import { StatusChip } from '../../ui/StatusChip';
@@ -43,9 +43,8 @@ export function AddPhotos({
   const remove = useRemovePhoto();
   const started = useRef(false);
 
-  useEffect(() => {
-    if (started.current) return;
-    started.current = true;
+  // Runs once for the batch it was given.
+  const run = useEffectEvent(() => {
     const set = (index: number, row: Row) => setRows((all) => all.map((r, i) => (i === index ? row : r)));
     void (async () => {
       onRunning(true);
@@ -70,8 +69,11 @@ export function AddPhotos({
       onRunning(false);
       onFinished();
     })();
-    // Runs once for the batch it was given.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+  });
+  useEffect(() => {
+    if (started.current) return;
+    started.current = true;
+    run();
   }, []);
 
   const done = rows.filter((r) => r.state !== 'waiting' && r.state !== 'working').length;

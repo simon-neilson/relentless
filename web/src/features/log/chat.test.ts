@@ -191,6 +191,7 @@ describe('the rest of the model', () => {
 
   it('opens the screens the web has, and none it hasn’t', () => {
     expect(pathFor('day', { date: '2025-03-03' })).toBe('/?day=2025-03-03');
+    expect(pathFor('log', { date: '2025-03-03' })).toBe('/log?day=2025-03-03');
     expect(pathFor('drafts', { id: 'd1' })).toBe('/you/imports/drafts/d1');
     expect(pathFor('exercise_history', {})).toBeNull();
   });
@@ -202,6 +203,7 @@ describe('the rest of the model', () => {
       date: '2025-03-10',
     });
     expect(screenOf('/', '?day=nonsense', '2025-03-10').date).toBe('2025-03-10');
+    expect(screenOf('/log', '?day=2025-03-04', '2025-03-10').date).toBe('2025-03-04');
   });
 
   it('reads a confirmation’s preview', () => {

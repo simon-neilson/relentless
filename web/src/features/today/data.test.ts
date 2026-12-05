@@ -3,7 +3,7 @@ import { shownCards } from './data';
 
 describe('shownCards (FR-TRD-12)', () => {
   it('holds the food cards back until the layout loads', () => {
-    expect(shownCards(undefined)).toEqual(['coach', 'metrics', 'session', 'timeline']);
+    expect(shownCards(undefined)).toEqual(['recap', 'coach', 'metrics', 'session', 'timeline']);
   });
 
   it('follows the server once it has loaded', () => {
@@ -17,6 +17,6 @@ describe('shownCards (FR-TRD-12)', () => {
       metrics: [],
       foodInUse: false,
     };
-    expect(shownCards(layout)).toEqual(['coach', 'macros', 'metrics', 'session', 'timeline']);
+    expect(shownCards(layout)).toEqual(['recap', 'coach', 'macros', 'metrics', 'session', 'timeline']);
   });
 });

@@ -15,7 +15,9 @@ void main() {
     await tester.skipSplash();
     await tester.tap(find.bySemanticsLabel('Profile'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Your coach'));
+    await tester.tap(find.text('Coach & AI'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('About you'));
     await tester.pumpAndSettle();
     return fake;
   }
@@ -316,16 +318,22 @@ void main() {
     await tester.tap(find.bySemanticsLabel('Profile'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Your coach knows 0% of what it needs'), findsOneWidget);
+    expect(find.text('Tell your coach about yourself'), findsOneWidget);
 
-    await tester.tap(find.text('Your coach'));
+    await tester.tap(find.text('Coach & AI'));
+    await tester.pumpAndSettle();
+    expect(find.text('Your coach knows 0% of what it needs'), findsOneWidget);
+    await tester.tap(find.text('About you'));
     await tester.pumpAndSettle();
     for (final item in backend.checklists.values.expand((items) => items)) {
       item['status'] = 'COVERED';
     }
     await tester.tap(find.byTooltip('Back'));
     await tester.pumpAndSettle();
-
     expect(find.text('Your coach knows 100% of what it needs'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Back'));
+    await tester.pumpAndSettle();
+    expect(find.text('Your coach has everything it needs'), findsOneWidget);
   });
 }

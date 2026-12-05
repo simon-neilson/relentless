@@ -10,4 +10,12 @@ public interface BudgetGuard {
 
     /** Throws an {@link org.springframework.web.ErrorResponseException} when the user's AI use is paused. */
     void check(UUID userId);
+
+    /**
+     * As {@link #check}, for a call about to run on Relentless's AI even though the person has their
+     * own (FR-OWN-04): {@link #check} lets someone with their own AI through, since it costs nothing.
+     */
+    default void checkRelentless(UUID userId) {
+        check(userId);
+    }
 }

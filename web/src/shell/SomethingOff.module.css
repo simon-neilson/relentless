@@ -1,0 +1,71 @@
+/* Something's off? (FR-ADM-16): the screenshot that goes with the note. */
+
+.picture {
+  display: flex;
+  gap: var(--space-12);
+  align-items: flex-start;
+  margin-top: var(--space-12);
+}
+
+.thumb {
+  flex: none;
+  padding: 0;
+  border: 1px solid var(--color-border-glass);
+  border-radius: var(--radius-chip);
+  background: var(--color-surface-glass);
+  overflow: hidden;
+  cursor: zoom-in;
+}
+
+.thumb img {
+  display: block;
+  width: 132px;
+  height: auto;
+  max-height: 132px;
+  object-fit: contain;
+}
+
+.waiting {
+  flex: none;
+  width: 132px;
+  padding: var(--space-12);
+  border: 1px dashed var(--color-border-glass);
+  border-radius: var(--radius-chip);
+  font-size: var(--type-caption-size);
+}
+
+.about {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-8);
+}
+
+.removed {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-12);
+  margin-top: var(--space-12);
+}
+
+.full {
+  position: fixed;
+  inset: var(--space-16);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-8);
+  padding: var(--space-12);
+  border: 1px solid var(--color-border-glass);
+  border-radius: var(--radius-card);
+  background: var(--color-bg-deep);
+  z-index: 1;
+}
+
+.full img {
+  min-height: 0;
+  max-width: 100%;
+  flex: 1;
+  object-fit: contain;
+}

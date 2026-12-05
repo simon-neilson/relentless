@@ -7,6 +7,7 @@ import app.relentless.consent.ConsentService;
 import app.relentless.history.Changeset;
 import app.relentless.history.ChangesetService;
 import app.relentless.logging.EntriesApi.Entry;
+import app.relentless.logging.EntryService.ActivityFigures;
 import app.relentless.logging.OverridesApi.EffectiveDay;
 import app.relentless.logging.OverridesApi.EffectiveValue;
 import app.relentless.logging.OverridesApi.OverrideRequest;
@@ -176,31 +177,30 @@ public class OverrideService {
     @Transactional(propagation = Propagation.MANDATORY)
     public List<EffectiveDay> effectiveBound(UUID userId, LocalDate from, LocalDate to) {
         String kcalSource = settings.value(userId, "activity.activeKcalSource").asString();
-        Map<LocalDate, List<Entry>> byDay =
-                entries.entriesBound(userId, from, to, Set.of(EntryKind.ACTIVITY), false).stream()
-                        .filter(e -> !e.excluded())
-                        .collect(Collectors.groupingBy(Entry::occurredOn));
+        // Only the figures, not whole entries: the engine asks for the person's whole history.
+        Set<UUID> excluded = overrides.excludedEntryIds(userId);
+        Map<LocalDate, List<ActivityFigures>> byDay = entries.activityFiguresBound(userId, from, to).stream()
+                .filter(e -> !excluded.contains(e.id()))
+                .collect(Collectors.groupingBy(ActivityFigures::occurredOn));
         Map<LocalDate, List<EntryOverride>> overridesByDay =
                 overrides.findByUserIdAndDateBetweenAndDeletedAtIsNullOrderByCreatedAtAsc(userId, from, to).stream()
                         .filter(o -> o.state().targetEntryId() == null)
                         .collect(Collectors.groupingBy(o -> o.state().date()));
         List<EffectiveDay> days = new ArrayList<>();
         for (LocalDate d = from; !d.isAfter(to); d = d.plusDays(1)) {
-            List<Entry> activity = byDay.getOrDefault(d, List.of());
+            List<ActivityFigures> activity = byDay.getOrDefault(d, List.of());
             List<EntryOverride> dayOverrides = overridesByDay.getOrDefault(d, List.of());
             days.add(new EffectiveDay(
                     d,
                     effectiveValue(
                             activity,
-                            e -> e.activity().steps() == null
-                                    ? null
-                                    : BigDecimal.valueOf(e.activity().steps()),
+                            e -> e.steps() == null ? null : BigDecimal.valueOf(e.steps()),
                             "deviceWhenAvailable",
                             dayOverrides,
                             OverrideMetric.STEPS),
                     effectiveValue(
                             activity,
-                            e -> e.activity().activeKcal(),
+                            ActivityFigures::activeKcal,
                             kcalSource,
                             dayOverrides,
                             OverrideMetric.ACTIVE_KCAL)));
@@ -215,18 +215,18 @@ public class OverrideService {
     }
 
     private static EffectiveValue effectiveValue(
-            List<Entry> activity,
-            Function<Entry, BigDecimal> figure,
+            List<ActivityFigures> activity,
+            Function<ActivityFigures, BigDecimal> figure,
             String source,
             List<EntryOverride> dayOverrides,
             OverrideMetric metric) {
-        BigDecimal device = sum(activity.stream().filter(e -> e.source() == EntrySource.HEALTH_CONNECT), figure);
+        BigDecimal device = sum(activity.stream().filter(e -> e.source().isDevice()), figure);
         // A backfilled estimate stands in for activity nothing recorded (FR-BACK-08): once the
         // device has the day, even synced later, the estimate steps aside rather than counting twice.
-        boolean deviceDay = activity.stream().anyMatch(e -> e.source() == EntrySource.HEALTH_CONNECT);
+        boolean deviceDay = activity.stream().anyMatch(e -> e.source().isDevice());
         BigDecimal logged = sum(
                 activity.stream()
-                        .filter(e -> e.source() != EntrySource.HEALTH_CONNECT)
+                        .filter(e -> !e.source().isDevice())
                         .filter(e -> !deviceDay || e.source() != EntrySource.ESTIMATE),
                 figure);
         BigDecimal value = switch (source) {
@@ -251,7 +251,8 @@ public class OverrideService {
         return new EffectiveValue(Numbers.plain(value), Numbers.plain(device), Numbers.plain(logged), overridden);
     }
 
-    private static BigDecimal sum(java.util.stream.Stream<Entry> entries, Function<Entry, BigDecimal> figure) {
+    private static BigDecimal sum(
+            java.util.stream.Stream<ActivityFigures> entries, Function<ActivityFigures, BigDecimal> figure) {
         return entries.map(figure)
                 .filter(java.util.Objects::nonNull)
                 .reduce(BigDecimal::add)

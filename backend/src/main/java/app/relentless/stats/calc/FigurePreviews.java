@@ -8,6 +8,7 @@ import app.relentless.stats.Metrics;
 import app.relentless.stats.ResolvedWindow;
 import app.relentless.stats.Snapshot;
 import app.relentless.stats.StatsApi;
+import app.relentless.stats.WorkingUnits;
 import app.relentless.stats.calc.CalcProfileApi.FigurePreview;
 import app.relentless.stats.calc.CalcProfileApi.FigurePreviewDay;
 import app.relentless.stats.calc.CalcProfileApi.PreviewMove;
@@ -57,6 +58,9 @@ public class FigurePreviews {
         Map<LocalDate, Double> newByDay = byDay(after);
         boolean bmr = figure.startsWith("bmr.");
 
+        // A weight in the body-weight unit (FR-MEAS-02), as the working says it.
+        String unit = WorkingUnits.shownUnit(before.unit());
+        java.util.function.UnaryOperator<Double> shown = v -> WorkingUnits.shown(v, before.unit());
         List<FigurePreviewDay> days = new ArrayList<>();
         for (LocalDate d = window.from(); !d.isAfter(window.to()); d = d.plusDays(1)) {
             Double now = nowByDay.get(d);
@@ -65,12 +69,17 @@ public class FigurePreviews {
                 continue;
             }
             days.add(new FigurePreviewDay(
-                    d, round(now), round(next), bmr && flagged(current, d), bmr && flagged(proposed, d)));
+                    d,
+                    shown.apply(round(now)),
+                    shown.apply(round(next)),
+                    bmr && flagged(current, d),
+                    bmr && flagged(proposed, d)));
         }
 
         List<PreviewMove> moves = new ArrayList<>();
-        moves.add(new PreviewMove("average", before.unit(), round(average(before)), round(average(after))));
-        moves.add(new PreviewMove("swing", before.unit(), round(swing(before)), round(swing(after))));
+        moves.add(new PreviewMove(
+                "average", unit, shown.apply(round(average(before))), shown.apply(round(average(after)))));
+        moves.add(new PreviewMove("swing", unit, shown.apply(round(swing(before))), shown.apply(round(swing(after)))));
         if (bmr) {
             moves.add(new PreviewMove(
                     "flagged",
@@ -93,11 +102,11 @@ public class FigurePreviews {
                 figure,
                 day,
                 before.label(),
-                before.unit(),
-                round(valueOn(current, metric, day)),
-                round(valueOn(proposed, metric, day)),
-                explainer.explainPreview(userId, current, figure, day),
-                explainer.explainPreview(userId, proposed, figure, day),
+                unit,
+                shown.apply(round(valueOn(current, metric, day))),
+                shown.apply(round(valueOn(proposed, metric, day))),
+                WorkingUnits.shown(explainer.explainPreview(userId, current, figure, day)),
+                WorkingUnits.shown(explainer.explainPreview(userId, proposed, figure, day)),
                 days,
                 moves);
     }

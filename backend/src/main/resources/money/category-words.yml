@@ -1,0 +1,25 @@
+# Starter words (SPEC FR-MON-05, step 2): plain words in a cleaned bank description that point to a
+# starter category. A match is only a suggestion, shown unconfirmed until the person confirms it or
+# sets a rule; it never overrides a rule. Words, not business names: a word matches whole, in any
+# case, and a phrase matches as written. Each key is a starter's key in spending-categories.yml, and
+# a person who has archived that category gets no suggestion from it.
+
+version: 1
+
+words:
+  groceries: [supermarket, grocer, grocery, groceries, greengrocer, butcher, fruit market, deli]
+  eating_out: [cafe, café, coffee, restaurant, bistro, takeaway, pizza, sushi, burger, bakery, bar, pub, kebab, dumpling, noodle]
+  transport: [fuel, petrol, parking, toll, tolls, taxi, rideshare, train, tram, bus, ferry, transit, car wash, rego, mechanic]
+  home: [hardware, rent, strata, furniture, plumber, electrician, locksmith, garden, nursery]
+  bills: [electricity, energy, gas, water, internet, broadband, mobile, phone, insurance, council, rates, subscription]
+  health: [pharmacy, chemist, doctor, medical, dental, dentist, physio, optometrist, hospital, pathology, gym, fitness]
+  shopping: [clothing, shoes, apparel, department store, electronics, books, homewares]
+  fun: [cinema, movies, theatre, concert, tickets, games, streaming, music, bowling, museum]
+  travel: [airline, airlines, flight, hotel, motel, airport, accommodation, hostel, travel]
+  gifts: [donation, charity, florist, flowers, gift]
+  education: [school, university, tafe, tuition, course, textbook]
+  kids: [childcare, daycare, kindergarten, toys, babysitter]
+  pets: [vet, veterinary, pet, petstore]
+  fees: [fee, fees, interest charged, account fee, atm fee, late fee, overdrawn]
+  income: [salary, wages, payroll, pay, dividend, interest paid, interest credit, tax refund]
+  transfers: [transfer, internal transfer, tfr, osko, bpay]

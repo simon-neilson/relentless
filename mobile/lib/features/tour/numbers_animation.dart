@@ -100,7 +100,7 @@ class _NumbersAnimationState extends State<NumbersAnimation>
               height: 200,
               semanticLabel: '',
               labels: ChartLabels(
-                leftUnit: l10n.chartLeftUnit,
+                leftUnit: l10n.chartLeftUnit(l10n.trainKg),
                 rightUnit: l10n.kcal,
                 startBmr: l10n.startBmr,
               ),

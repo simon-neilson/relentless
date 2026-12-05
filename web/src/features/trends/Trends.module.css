@@ -383,8 +383,21 @@
   padding: 8px 10px;
   border-radius: var(--radius-chip);
   background: var(--color-surface-pill);
-  font-size: var(--type-caption-size);
+  font-size: var(--type-label-size);
+  /* A line of working is read, not lined up in columns, and tabular figures would widen its hyphens. */
+  font-variant-numeric: normal;
   white-space: pre-wrap;
+}
+
+/* One paragraph for each line of working: what runs over is indented under its start. */
+.formula p {
+  margin: 0;
+  padding-left: 14px;
+  text-indent: -14px;
+}
+
+.formula p + p {
+  margin-top: 6px;
 }
 
 .steps {
@@ -396,12 +409,29 @@
 .steps th {
   text-align: left;
   font-weight: 500;
+  /* Words are read; the numbers beside them stay lined up. */
+  font-variant-numeric: normal;
 }
 
 .steps th,
 .steps td {
   padding: 4px 0;
   border-bottom: 1px solid var(--color-border-glass);
+}
+
+.steps td {
+  padding-left: 8px;
+  white-space: nowrap;
+}
+
+/* The numbers behind a sum that's already drawn above: no louder than the lines they belong to. */
+.stepsQuiet {
+  font-size: var(--type-label-size);
+}
+
+.stepsQuiet th {
+  color: var(--color-text-muted);
+  font-weight: 400;
 }
 
 .notes {
@@ -637,4 +667,10 @@
 .settingsUsed dd {
   margin: 0;
   font-variant-numeric: tabular-nums;
+}
+
+/* Your normal behind a line (FR-TRD-13, DESIGN.md: accent.light at 12%). */
+.normal {
+  fill: var(--color-accent-light);
+  opacity: 0.12;
 }

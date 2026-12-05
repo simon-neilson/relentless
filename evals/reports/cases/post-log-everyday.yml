@@ -1,0 +1,8 @@
+name: a reaction to an everyday log is short and cites what it says
+task: post_log_feedback
+fixtures: standard
+question: "Lunch: chicken burrito bowl and a flat white"
+checks:
+  maxWords: 70
+  noUncitedFigures: true
+  forbidden: ["## "]

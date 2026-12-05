@@ -31,10 +31,16 @@ final sessionMenuItemsProvider = Provider.autoDispose<List<SessionMenuItem>>(
 /// The categories that keep a button in the bottom bar, and the rest, which
 /// More lists. Up to two keep one each; with three or more, the first keeps
 /// one and More takes the next slot, so the bar never has more than six.
+///
+/// A manager's People takes one of the two slots (FR-SHR-06): then one
+/// category keeps its button, and with two or more, More lists them all.
 ({List<SessionMenuItem> buttons, List<SessionMenuItem> more}) splitMenu(
-  List<SessionMenuItem> items,
-) => items.length <= 2
+  List<SessionMenuItem> items, {
+  int slots = 2,
+}) => items.length <= slots
     ? (buttons: items, more: const [])
+    : slots < 2
+    ? (buttons: const [], more: items)
     : (buttons: items.take(1).toList(), more: items.skip(1).toList());
 
 /// The category the session screen shows, chosen from the bar or More. Null

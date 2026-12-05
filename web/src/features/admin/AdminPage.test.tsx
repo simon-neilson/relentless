@@ -4,10 +4,10 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, describe, expect, it } from 'vitest';
 import { PanelProvider } from '../../shell/panel';
-import { signedInApi, testClient, type FakeApi, type Handler } from '../../test/fakeApi';
+import { json, signedInApi, testClient, type FakeApi, type Handler } from '../../test/fakeApi';
 import AdminPage from './AdminPage';
 import { sinceText } from './AdminViews';
-import { aud, latency, periodOf, share, tableText, tokens } from './data';
+import { aud, latency, minutesText, periodOf, share, tableText, tokens } from './data';
 
 // The admin console against a fake API: made-up labels and figures, never anyone's own.
 const overview = {
@@ -61,6 +61,7 @@ const people = {
       aiMonthAud: 9,
       budgetAud: 10,
       aiPaused: false,
+      ownAi: 'Made-up AI',
     },
   ],
 };
@@ -130,6 +131,9 @@ const ai = {
       groups: [{ key: 'assistant', label: 'assistant', figures, groups: [] }],
     },
   ],
+  ownAi: [
+    { key: 'made-up', label: 'Made-up AI', people: 1, calls: 42, inputTokens: 90_000, outputTokens: 7_000 },
+  ],
 };
 
 let server: FakeApi;
@@ -157,6 +161,18 @@ async function open(path = '/admin', admin = true, routes: Record<string, Handle
 }
 
 describe('AdminPage', () => {
+  it('offers to try again when the check fails, rather than saying it is not there', async () => {
+    let fail = true;
+    await open('/admin', true, {
+      'GET /api/v1/me/access': () => (fail ? json(503, { title: 'Starting' }) : { admin: true }),
+    });
+    const again = await screen.findByRole('button', { name: 'Try again' });
+    expect(screen.queryByText(/nothing at this address/)).not.toBeInTheDocument();
+    fail = false;
+    await userEvent.click(again);
+    expect(await screen.findByRole('radio', { name: 'Overview' })).toBeInTheDocument();
+  });
+
   it('is not there for someone without the role, and asks for nothing else', async () => {
     await open('/admin', false);
     expect(await screen.findByText(/nothing at this address/)).toBeInTheDocument();
@@ -209,9 +225,93 @@ describe('AdminPage', () => {
     await waitFor(() => expect(server.to('GET /api/v1/admin/ai').at(-1)?.query.get('then')).toBeNull());
   });
 
+  it("shows calls on people's own AI apart from the costs", async () => {
+    await open('/admin?view=ai');
+    expect(await screen.findByRole('row', { name: 'Made-up AI 1 42 90K 7K' })).toBeInTheDocument();
+    expect(screen.getByText(/their provider bills them/)).toBeInTheDocument();
+  });
+
+  it('shows notes with the problems before them, then problems by kind', async () => {
+    const crash = {
+      key: 'member-3',
+      label: 'Member 3',
+      day: '2026-12-02',
+      kind: 'crash',
+      client: 'android',
+      build: '0.1.0+7 abc1234',
+      screen: '/log',
+      detail: 'StateError: Bad state',
+      stack: 'package:app/log.dart:12:3',
+      count: 4,
+      firstAt: '2026-12-02T09:00:00Z',
+      lastAt: '2026-12-02T09:05:00Z',
+    };
+    const retry = { ...crash, kind: 'log_retry', detail: 'POST /api/v1/me/log · 503', stack: '', count: 2 };
+    await open('/admin?view=problems', true, {
+      'GET /api/v1/admin/problems': () => ({
+        from: '2026-11-05',
+        to: '2026-12-02',
+        notes: [
+          {
+            key: 'member-3',
+            label: 'Member 3',
+            at: '2026-12-02T09:06:00Z',
+            client: 'android',
+            build: '0.1.0+7 abc1234',
+            screen: '/log',
+            words: 'Logging froze',
+            problems: [crash],
+          },
+        ],
+        problems: [crash, retry],
+      }),
+    });
+    expect(await screen.findByText('Logging froze')).toBeInTheDocument();
+    expect(screen.getByText(/Crash on \/log: StateError: Bad state \(4 times\)/)).toBeInTheDocument();
+    expect(screen.getByText('2 problems, seen 6 times in this period')).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Show' }));
+    expect(screen.getByText('package:app/log.dart:12:3')).toBeInTheDocument();
+
+    await userEvent.click(
+      within(screen.getByRole('radiogroup', { name: 'Kind' })).getByRole('radio', { name: 'Logging' }),
+    );
+    expect(screen.getByText('1 problem, seen 2 times in this period')).toBeInTheDocument();
+    expect(screen.getByText('Log retried')).toBeInTheDocument();
+  });
+
+  it('shows the first-run funnel without a period', async () => {
+    await open('/admin?view=firstrun', true, {
+      'GET /api/v1/admin/first-run': () => ({
+        from: '2026-09-04',
+        to: '2026-12-02',
+        people: 2,
+        steps: [
+          { key: 'consent', label: 'Agreed to the terms', reached: 2, of: 2, medianMinutes: 1 },
+          { key: 'device', label: 'Connected a device', reached: 1, of: 2, medianMinutes: 125 },
+        ],
+        rows: [
+          {
+            key: 'member-2',
+            label: 'Member 2',
+            joinedOn: '2026-12-01',
+            beforeRecording: false,
+            consentMinutes: 1,
+            deviceMinutes: 125,
+            returnedDays: 1,
+          },
+        ],
+      }),
+    });
+    expect(await screen.findByText('Connected a device')).toBeInTheDocument();
+    expect(screen.getByText(/1 of 2 · 50\.0%/)).toBeInTheDocument();
+    expect(screen.getByRole('row', { name: /Member 2 1 Dec 1 min 2 h 5 min/ })).toBeInTheDocument();
+    expect(screen.queryByRole('radiogroup', { name: 'Period' })).not.toBeInTheDocument();
+  });
+
   it('shows the People view on its own', async () => {
     await open('/admin?view=people');
-    expect(await screen.findByRole('row', { name: /Member 3/ })).toBeInTheDocument();
+    expect(await screen.findByRole('row', { name: /Member 3.*Made-up AI/ })).toBeInTheDocument();
     expect(screen.queryByRole('radiogroup', { name: 'Period' })).not.toBeInTheDocument();
   });
 });
@@ -232,11 +332,41 @@ describe('admin formats', () => {
     expect(tokens(666_000)).toBe('666K');
     expect(share(1, 4)).toBe('25.0%');
     expect(share(1, 0)).toBe('–');
+    expect(minutesText(4)).toBe('4 min');
+    expect(minutesText(125)).toBe('2 h 5 min');
+    expect(minutesText(3 * 1440)).toBe('3 d');
+    expect(minutesText(null)).toBe('–');
     expect(latency(400)).toBe('400 ms');
     expect(latency(7800)).toBe('7.8 s');
     expect(sinceText('2026-12-01', new Date(2026, 11, 2))).toBe('Yesterday');
     expect(sinceText('2026-11-28', new Date(2026, 11, 2))).toBe('4 days ago');
     expect(sinceText('2026-12-02', new Date(2026, 11, 2))).toBe('Today');
+  });
+
+  it('lists the demo profiles and saves one as a new profile', async () => {
+    const demo = {
+      id: 'p1',
+      name: 'Made-up person',
+      summary: 'Wears a watch',
+      builtIn: true,
+      opened: true,
+      fedUntil: '2026-12-02T09:00:00Z',
+      fedBy: 'Made-up person',
+      createdAt: '2026-12-01T00:00:00Z',
+    };
+    await open('/admin?view=demo', true, {
+      'GET /api/v1/admin/demo-profiles': () => ({ enabled: true, profiles: [demo] }),
+      'POST /api/v1/admin/demo-profiles/:id/copy': () => ({ ...demo, id: 'p2', builtIn: false }),
+    });
+
+    expect(await screen.findByText('Made-up person')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Save as a new profile' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Save as new' }));
+
+    await waitFor(() => expect(server.to('POST /api/v1/admin/demo-profiles/p1/copy')).toHaveLength(1));
+    expect(server.to('POST /api/v1/admin/demo-profiles/p1/copy')[0]?.body).toMatchObject({
+      name: 'Made-up person, saved',
+    });
   });
 
   it('quotes CSV cells that need it', () => {

@@ -46,6 +46,15 @@ class ProfileIntegrationTest extends IntegrationTest {
         assertThat(profile.get("sex").stringValue()).isEqualTo("MALE");
         assertThat(profile.get("weekStart").stringValue()).isEqualTo("SUNDAY");
         assertThat(profile.get("timezone").stringValue()).isEqualTo("Australia/Perth");
+
+        // Date of birth, sex and height are encrypted with the person's key (SPEC FR-KEY-01).
+        for (Object stored : ownerJdbc()
+                .queryForMap("select dob, sex, height_cm from app.app_user where id = ?", user.id())
+                .values()) {
+            assertThat(((byte[]) stored)[0]).as("encrypted").isIn((byte) 1, (byte) 2);
+            assertThat(new String((byte[]) stored, java.nio.charset.StandardCharsets.ISO_8859_1))
+                    .doesNotContain("1980", "MALE", "178");
+        }
     }
 
     @Test

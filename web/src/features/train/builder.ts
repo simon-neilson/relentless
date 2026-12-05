@@ -33,6 +33,8 @@ export interface BuilderItem {
   rest: number | null;
   startLoad: number | null;
   superset: boolean;
+  /** "Rest after each set": the default for its sets' Rest tick (FR-TRN-05). */
+  restAfter: boolean;
   notes: string;
 }
 
@@ -101,6 +103,7 @@ export function fromBlock(
       rest: e.restIsDefault ? null : (e.restSeconds ?? null),
       startLoad: e.startLoad ?? null,
       superset: e.supersetWithNext ?? false,
+      restAfter: e.restAfter ?? true,
       notes: e.notes ?? '',
     })),
   }));
@@ -133,6 +136,7 @@ export function fromDraft(draft: BlockDraft, fallbackName: string): BuilderState
       rest: e.restSeconds ?? null,
       startLoad: null,
       superset: false,
+      restAfter: true,
       notes: '',
     })),
   }));
@@ -301,6 +305,7 @@ function addExercise(state: BuilderState, action: Act<'addExercise'>): BuilderSt
     rest: null,
     startLoad: null,
     superset: false,
+    restAfter: true,
     notes: '',
   };
   return withSession(state, target.key, (s) => ({ ...s, items: insertAt(s.items, action.to.index, item) }));
@@ -407,6 +412,7 @@ export function toRequest(state: BuilderState, anotherRunning: boolean): SaveBlo
         ...(item.rest != null ? { restSeconds: item.rest } : {}),
         ...(item.startLoad != null ? { startLoad: item.startLoad } : {}),
         ...(item.superset ? { supersetWithNext: true } : {}),
+        ...(item.restAfter ? {} : { restAfter: false }),
         ...(item.notes ? { notes: item.notes } : {}),
       })),
     })),

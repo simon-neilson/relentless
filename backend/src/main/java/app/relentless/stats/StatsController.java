@@ -24,11 +24,31 @@ class StatsController {
     private final StatsService stats;
     private final Explainer explainer;
     private final EstimateService estimates;
+    private final YourNormal normal;
+    private final WorkingUnits units;
 
-    StatsController(StatsService stats, Explainer explainer, EstimateService estimates) {
+    StatsController(
+            StatsService stats, Explainer explainer, EstimateService estimates, YourNormal normal, WorkingUnits units) {
         this.stats = stats;
         this.explainer = explainer;
         this.estimates = estimates;
+        this.normal = normal;
+        this.units = units;
+    }
+
+    @GetMapping("/stats/normal")
+    @Operation(
+            operationId = "getNormals",
+            summary = "Your normal for each metric on a day (FR-TRD-13)",
+            description = "The middle half (25th to 75th percentile) of the person's own daily figures over the"
+                    + " stats.normalDays days before the date, for each metric with data on at least"
+                    + " stats.normalMinDays of them. Others are left out. At most 20.")
+    StatsApi.MetricNormals normals(
+            CurrentUser user,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
+            @Parameter(description = "Such as activity.steps, sleep.duration or heart.resting") @RequestParam
+                    List<String> metrics) {
+        return normal.normals(user.id(), date, metrics);
     }
 
     @GetMapping("/stats")
@@ -89,7 +109,10 @@ class StatsController {
             @RequestParam(required = false) String metric,
             @Parameter(description = WINDOW_HELP) @RequestParam(required = false) String window,
             @RequestParam(required = false) String aggregation) {
-        return explainer.explain(user.id(), figure, date, metric, window, aggregation);
+        // In the person's body-weight unit (FR-MEAS-02); worked out in kg.
+        return units.in(
+                user.id(),
+                () -> WorkingUnits.shown(explainer.explain(user.id(), figure, date, metric, window, aggregation)));
     }
 
     @GetMapping("/trends")

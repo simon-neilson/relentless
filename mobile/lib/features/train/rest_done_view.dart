@@ -1,15 +1,16 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../../theme/tokens.g.dart';
 import '../../ui/gradient_button.dart';
-import '../../ui/gradient_text.dart';
-import 'rest_pill.dart';
 import 'rest_timer.dart';
 
-/// "Rest done · Go" (FR-TRN-10): a gradient pulse across the screen, the next
-/// set to beat, and +30 s or start it. With reduced motion, no pulse.
+/// "Rest over" (FR-TRN-10): the screen's edge flares twice, with the buzz,
+/// and the next set's target zooms in large, with last week's to beat, and
+/// +30 s or start it. With reduced motion, it shows still.
 class RestDoneOverlay extends ConsumerWidget {
   const RestDoneOverlay({super.key, this.lastWeek});
 
@@ -36,25 +37,35 @@ class _RestDone extends ConsumerStatefulWidget {
 
 class _RestDoneState extends ConsumerState<_RestDone>
     with SingleTickerProviderStateMixin {
-  late final _pulse = AnimationController(
+  // Played once as it shows: the zoom, then two flares of the edge.
+  late final _arrive = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 1400),
+    duration: const Duration(milliseconds: 1100),
   );
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     if (MediaQuery.disableAnimationsOf(context)) {
-      _pulse.stop();
-    } else if (!_pulse.isAnimating) {
-      _pulse.repeat();
+      _arrive.value = 1;
+    } else if (_arrive.value == 0 && !_arrive.isAnimating) {
+      unawaited(_arrive.forward());
     }
   }
 
   @override
   void dispose() {
-    _pulse.dispose();
+    _arrive.dispose();
     super.dispose();
+  }
+
+  /// The edge's flare at [t], 0 to 1: two quick pulses.
+  static double _flare(double t) {
+    for (final start in const [0.0, 0.4]) {
+      final x = (t - start) / 0.4;
+      if (x >= 0 && x < 1) return x < 0.25 ? x / 0.25 : (1 - x) / 0.75;
+    }
+    return 0;
   }
 
   @override
@@ -63,7 +74,13 @@ class _RestDoneState extends ConsumerState<_RestDone>
     final rest = ref.watch(restTimerProvider);
     if (rest == null || !rest.done) return const SizedBox.shrink();
     final timer = ref.read(restTimerProvider.notifier);
-    final reduced = MediaQuery.disableAnimationsOf(context);
+    final setNo = rest.nextSetNo;
+    final big = rest.nextLabel == null
+        ? l10n.trainRestOver
+        : rest.nextFigures ??
+              (setNo == null
+                  ? l10n.trainSetLabel(rest.nextLabel!)
+                  : l10n.trainSetLabel('$setNo'));
 
     return SizedBox.expand(
       child: Semantics(
@@ -71,130 +88,116 @@ class _RestDoneState extends ConsumerState<_RestDone>
         label: l10n.trainRestDoneSemantics,
         child: Container(
           decoration: const BoxDecoration(gradient: TokenGradients.screen),
-          child: SafeArea(
-            child: Stack(
-              alignment: Alignment.center,
-              children: [
-                if (!reduced)
-                  AnimatedBuilder(
-                    animation: _pulse,
-                    builder: (context, _) {
-                      final t = Curves.easeOut.transform(_pulse.value);
-                      return Opacity(
-                        opacity: (1 - t) * 0.8,
-                        child: Transform.scale(
-                          scale: 0.85 + t * 0.4,
-                          child: Container(
-                            width: 260,
-                            height: 260,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              border: Border.all(
-                                color: const Color(0xB3C8DEFF),
-                                width: 3,
-                              ),
-                            ),
+          child: AnimatedBuilder(
+            animation: _arrive,
+            builder: (context, child) {
+              final flare = _flare(_arrive.value);
+              return DecoratedBox(
+                position: DecorationPosition.foreground,
+                decoration: BoxDecoration(
+                  border: flare == 0
+                      ? null
+                      : Border.all(
+                          color: TokenColors.accentLight.withValues(
+                            alpha: 0.4 + 0.6 * flare,
                           ),
+                          width: 14 * flare,
                         ),
-                      );
-                    },
-                  ),
-                Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: TokenLayout.screenPaddingX,
-                  ),
-                  child: Column(
-                    children: [
-                      const SizedBox(height: TokenSpace.s28),
-                      Text(
-                        rest.exerciseName,
-                        textAlign: TextAlign.center,
-                        style: TokenText.bodyS.copyWith(
-                          color: TokenColors.textMuted,
-                        ),
-                      ),
-                      const Spacer(),
-                      SizedBox.square(
-                        dimension: 220,
-                        child: CustomPaint(
-                          painter: RestRingPainter(1, stroke: 14),
-                          child: Center(
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Text(
-                                  l10n.trainRestDone.toUpperCase(),
-                                  style: TokenText.label.copyWith(
-                                    color: TokenColors.textMuted,
-                                  ),
-                                ),
-                                GradientText(
-                                  l10n.trainRestGo,
-                                  style: TokenText.displayXL.copyWith(
-                                    fontSize: 44,
-                                  ),
-                                ),
-                                Text(
-                                  l10n.trainRestComplete(rest.total.inSeconds),
-                                  style: TokenText.bodyS.copyWith(
-                                    color: TokenColors.textMuted,
-                                  ),
-                                ),
-                              ],
-                            ),
+                ),
+                child: child,
+              );
+            },
+            child: SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: TokenLayout.screenPaddingX,
+                ),
+                child: Column(
+                  children: [
+                    const Spacer(),
+                    ScaleTransition(
+                      scale: Tween<double>(begin: 1.5, end: 1).animate(
+                        CurvedAnimation(
+                          parent: _arrive,
+                          curve: const Interval(
+                            0,
+                            0.4,
+                            curve: Curves.easeOutBack,
                           ),
                         ),
                       ),
-                      const SizedBox(height: TokenSpace.s28),
-                      if (rest.nextLabel != null) ...[
-                        Text(
-                          l10n.trainNextUp,
-                          style: TokenText.bodyS.copyWith(
-                            color: TokenColors.textMuted,
-                          ),
-                        ),
-                        const SizedBox(height: TokenSpace.s4),
-                        Text(
-                          l10n.trainSetLabel(rest.nextLabel!),
-                          textAlign: TextAlign.center,
-                          style: TokenText.displayM.copyWith(fontSize: 24),
-                        ),
-                        if (widget.lastWeek != null) ...[
-                          const SizedBox(height: TokenSpace.s4),
+                      child: Column(
+                        children: [
                           Text(
-                            l10n.trainBeatIt(widget.lastWeek!),
+                            setNo == null
+                                ? rest.exerciseName
+                                : l10n.trainRestOverSet(
+                                    rest.exerciseName,
+                                    setNo,
+                                  ),
+                            textAlign: TextAlign.center,
                             style: TokenText.bodyS.copyWith(
                               color: TokenColors.textMuted,
                             ),
                           ),
-                        ],
-                      ],
-                      const Spacer(),
-                      Row(
-                        children: [
-                          SizedBox(
-                            height: 52,
-                            child: OutlinedButton(
-                              onPressed: () => timer.adjust(30),
-                              child: Text(l10n.trainRestPlus30),
+                          const SizedBox(height: TokenSpace.s8),
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              big,
+                              maxLines: 1,
+                              style: TokenText.displayHero.copyWith(
+                                fontSize: 88,
+                                color: TokenColors.textTarget,
+                              ),
                             ),
                           ),
-                          const SizedBox(width: TokenSpace.s10),
-                          Expanded(
-                            child: GradientButton(
-                              label: rest.nextLabel == null
-                                  ? l10n.trainBackToSession
-                                  : l10n.trainStartNextSet,
-                              onPressed: timer.dismiss,
+                          const SizedBox(height: TokenSpace.s8),
+                          Text(
+                            l10n.trainRestOver.toUpperCase(),
+                            style: TokenText.label.copyWith(
+                              color: TokenColors.accentLight,
+                              fontSize: 15,
                             ),
                           ),
+                          if (widget.lastWeek != null &&
+                              rest.nextLabel != null) ...[
+                            const SizedBox(height: TokenSpace.s16),
+                            Text(
+                              l10n.trainBeatIt(widget.lastWeek!),
+                              style: TokenText.bodyS.copyWith(
+                                color: TokenColors.textMuted,
+                              ),
+                            ),
+                          ],
                         ],
                       ),
-                      const SizedBox(height: TokenSpace.s24),
-                    ],
-                  ),
+                    ),
+                    const Spacer(),
+                    Row(
+                      children: [
+                        SizedBox(
+                          height: 52,
+                          child: OutlinedButton(
+                            onPressed: () => timer.adjust(30),
+                            child: Text(l10n.trainRestPlus30),
+                          ),
+                        ),
+                        const SizedBox(width: TokenSpace.s10),
+                        Expanded(
+                          child: GradientButton(
+                            label: rest.nextLabel == null
+                                ? l10n.trainBackToSession
+                                : l10n.trainStartNextSet,
+                            onPressed: timer.dismiss,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: TokenSpace.s24),
+                  ],
                 ),
-              ],
+              ),
             ),
           ),
         ),
