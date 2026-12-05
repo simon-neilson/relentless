@@ -2570,6 +2570,8 @@
   "logUndoneLabel": "Undone",
   "logLoggedFavourite": "Logged {name}",
   "@logLoggedFavourite": {"placeholders": {"name": {"type": "String"}}},
+  "logFavouriteToday": "{count} today",
+  "@logFavouriteToday": {"description": "On a food chip in Log: how many serves of it the day's entry holds, so it reads as a total and not an amount waiting to be added (D76).", "placeholders": {"count": {"type": "String"}}},
   "logFoodAmountGrams": "Grams",
   "logFoodAmountMillilitres": "Millilitres",
   "logFoodAmountPieces": "How many",
