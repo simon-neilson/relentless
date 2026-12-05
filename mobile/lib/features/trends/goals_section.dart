@@ -95,7 +95,7 @@ class _GoalTrend extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final colour = goalStatusColour(goal.status, goal.severity);
-    final status = goalStatusLabel(l10n, goal.status);
+    final status = goalStatusLabel(l10n, goal.status, source: goal.source);
     final (:hits, :total) = goalHits(goal);
     final hitText = switch (goal.cadence) {
       GoalProgressCadence.daily => l10n.trendsGoalsHitDays(hits, total),

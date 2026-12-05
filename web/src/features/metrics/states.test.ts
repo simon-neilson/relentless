@@ -65,3 +65,21 @@ describe('metric states', () => {
     ).toEqual({ arrived: 2, total: 3 });
   });
 });
+
+describe('goals held by their metric’s source (FR-MET-07)', () => {
+  it('says waiting for data and paused in words', async () => {
+    const { goalHoldLine, goalStatusWord } = await import('../today/Cards');
+    const view: MetricStateView = {
+      metric: 'sleep.duration',
+      label: 'Sleep',
+      cause: 'NEVER',
+      types: [{ key: 'sleep' }],
+    };
+    const waiting = { status: 'NO_DATA', source: { hold: 'WAITING_FOR_DATA', metric: view } } as const;
+    expect(goalStatusWord(waiting)).toBe('Waiting for data');
+    expect(goalHoldLine(waiting)).toMatch(/^Waiting for data\. Nothing yet/);
+    const paused = { status: 'PAUSED', source: { hold: 'PAUSED', metric: view } } as const;
+    expect(goalStatusWord(paused)).toBe('Paused');
+    expect(goalHoldLine(paused)).toMatch(/^Paused: Sleep stopped coming in/);
+  });
+});

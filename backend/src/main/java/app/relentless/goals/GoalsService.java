@@ -11,6 +11,9 @@ import app.relentless.context.targets.TargetsApi;
 import app.relentless.goals.GoalsApi.GoalKind;
 import app.relentless.goals.GoalsApi.GoalProgress;
 import app.relentless.goals.GoalsApi.GoalsResponse;
+import app.relentless.metrics.MetricStateService;
+import app.relentless.metrics.MetricStatesApi.MetricAvailability;
+import app.relentless.metrics.MetricStatesApi.MetricStateView;
 import app.relentless.money.MoneyService;
 import app.relentless.settings.SettingsService;
 import app.relentless.stats.MetricSeries;
@@ -22,6 +25,7 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.TreeMap;
@@ -57,6 +61,7 @@ public class GoalsService {
     private final GoalPauses pauses;
     private final MoneyService money;
     private final List<GoalParts> partSources;
+    private final ObjectProvider<MetricStateService> metricStates;
 
     GoalsService(
             TargetService targets,
@@ -70,7 +75,8 @@ public class GoalsService {
             ObjectProvider<TodayLayouts> layouts,
             GoalPauses pauses,
             MoneyService money,
-            List<GoalParts> partSources) {
+            List<GoalParts> partSources,
+            ObjectProvider<MetricStateService> metricStates) {
         this.targets = targets;
         this.loader = loader;
         this.metrics = metrics;
@@ -83,6 +89,7 @@ public class GoalsService {
         this.pauses = pauses;
         this.money = money;
         this.partSources = List.copyOf(partSources);
+        this.metricStates = metricStates;
     }
 
     /** Every goal that applies on the date, in the user's order, with how it's going that day. */
@@ -107,6 +114,17 @@ public class GoalsService {
             UUID id = goal.target().id();
             found.add(judge(userId, goal, snapshot, date, plans.get(id), minWeeks, paused.get(id)));
         }
+        // Each goal's metric's source (FR-MET-07): waiting for data, paused by itself, or Late.
+        Map<String, MetricStateView> sources = metricStates
+                .getObject()
+                .forGoals(
+                        userId,
+                        snapshot,
+                        found.stream()
+                                .map(GoalProgress::metric)
+                                .filter(Objects::nonNull)
+                                .toList());
+        found.replaceAll(g -> g.metric() == null ? g : held(g, sources.get(g.metric()), date));
         return new GoalsResponse(date, found, TodayLines.of(found));
     }
 
@@ -534,6 +552,38 @@ public class GoalsService {
                         })
                         .toList(),
                 p.pausedOn());
+    }
+
+    /**
+     * The goal as its metric's source holds it on {@code date} (FR-MET-07). A metric that has never
+     * had data and has no source waits for data: never judged, so never Behind. One that had data and
+     * lost its source (gone quiet past {@code metrics.goneAfterDays}, switched off, not allowed or
+     * ignored) is paused by itself from the day it went Late, and resumes by itself when data comes
+     * back, as its state does. A Late one is judged as usual and carries the (!). A goal the person
+     * paused stays as it is.
+     */
+    static GoalProgress held(GoalProgress g, MetricStateView view, LocalDate date) {
+        if (view == null || g.pausedOn() != null || view.state() == MetricAvailability.COMING_IN) {
+            return g;
+        }
+        if (view.state() == MetricAvailability.LATE) {
+            return g.held(g.status(), g.actions(), new GoalsApi.GoalSource(GoalsApi.GoalSourceHold.LATE, view, null));
+        }
+        if (view.lastOn() == null) {
+            return g.held(
+                    GoalsApi.GoalStatus.NO_DATA,
+                    List.of(),
+                    new GoalsApi.GoalSource(GoalsApi.GoalSourceHold.WAITING_FOR_DATA, view, null));
+        }
+        LocalDate since = view.lateOn() != null ? view.lateOn() : view.lastOn().plusDays(1);
+        if (date.isBefore(since)) {
+            // A day before it stopped: judged on what came in then.
+            return g;
+        }
+        return g.held(
+                GoalsApi.GoalStatus.PAUSED,
+                List.of(),
+                new GoalsApi.GoalSource(GoalsApi.GoalSourceHold.PAUSED, view, since));
     }
 
     /**

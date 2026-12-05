@@ -11,7 +11,7 @@ import { GlassCard } from '../../ui/GlassCard';
 import { Page } from '../../ui/Page';
 import { Segmented } from '../../ui/Segmented';
 import { StatusChip } from '../../ui/StatusChip';
-import { GOAL_STATUS, goalTone } from '../today/Cards';
+import { goalStatusWord, goalTone } from '../today/Cards';
 import { useTrends } from '../trends/data';
 import { pointsOf, type Series } from '../trends/series';
 import { TrendChart } from '../trends/TrendChart';
@@ -104,7 +104,7 @@ function Headline({ goal }: { goal: GoalProgress }) {
       )}
       <div className={styles.chips}>
         <StatusChip tone={goalTone(goal.status)} severity={goal.severity ?? 0}>
-          {GOAL_STATUS[goal.status ?? ''] ?? MISSING}
+          {goalStatusWord(goal)}
         </StatusChip>
         {goal.status === 'PAUSED' && goal.pausedOn && (
           <span className="muted">Paused since {shortDate.format(parseIsoDate(goal.pausedOn)!)}</span>
