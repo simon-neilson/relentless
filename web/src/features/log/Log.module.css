@@ -311,6 +311,43 @@
   list-style: none;
 }
 
+.amount {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0 18px 10px;
+  font-size: var(--type-body-s-size);
+}
+
+.amount label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.amountField {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.amountField input {
+  width: 7ch;
+  height: 32px;
+  padding: 0 10px;
+  border-radius: var(--radius-chip);
+  border: 1px solid var(--color-border-glass);
+  background: var(--color-surface-pill);
+  color: inherit;
+  font: inherit;
+}
+
+.amountField input:focus {
+  outline: 2px solid var(--color-accent-light);
+  outline-offset: 1px;
+}
+
 .favourites li {
   min-width: 0;
   max-width: 100%;

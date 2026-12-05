@@ -36,4 +36,33 @@ class AgentLoopDescribeTest {
     void anyOtherFailureGivesItsClass() {
         assertThat(AgentLoop.describe(new AnthropicIoException("timed out"))).isEqualTo("AnthropicIoException");
     }
+
+    @Test
+    void aDroppedOrOverloadedCallIsWorthAskingAgainAndARefusedRequestIsNot() {
+        assertThat(AgentLoop.passing(new AnthropicIoException("reset"))).isTrue();
+        assertThat(AgentLoop.passing(new IllegalStateException("stream ended early")))
+                .isTrue();
+        assertThat(AgentLoop.passing(com.anthropic.errors.InternalServerException.builder()
+                        .statusCode(529)
+                        .headers(Headers.builder().build())
+                        .body(JsonValue.from(Map.of()))
+                        .build()))
+                .isTrue();
+        assertThat(AgentLoop.passing(BadRequestException.builder()
+                        .headers(Headers.builder().build())
+                        .body(JsonValue.from(Map.of()))
+                        .build()))
+                .isFalse();
+    }
+
+    @Test
+    void theCauseNamesTheFailureAndErrorTypeOnly() {
+        BadRequestException e = BadRequestException.builder()
+                .headers(Headers.builder().build())
+                .body(JsonValue.from(Map.of(
+                        "type", "error", "error", Map.of("type", "invalid_request_error", "message", "quoting"))))
+                .build();
+
+        assertThat(AgentLoop.cause(e)).isEqualTo("BadRequestException · invalid_request_error");
+    }
 }

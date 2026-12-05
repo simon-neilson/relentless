@@ -10,10 +10,12 @@ import { isHoldingSteady } from './budget';
 import { BudgetCard, CoachCard, EnergyCard, GoalsCard, MacrosCard, MetricsCard } from './Cards';
 import {
   shownCards,
+  syncTypeOf,
   todayMetrics,
   useDayEntries,
   useDayStats,
   useGoals,
+  useSyncStatus,
   useTiles,
   useTodayLayout,
 } from './data';
@@ -68,6 +70,10 @@ export default function TodayPage() {
   const goals = useGoals(date);
   const metrics = todayMetrics(layout.data);
   const tiles = useTiles(date, metrics);
+  // Only asked for when a tile synced from the phone is empty, to say why.
+  const sync = useSyncStatus(
+    (tiles.data?.tiles ?? []).some((tile) => tile.value == null && syncTypeOf(tile.metric) !== null),
+  );
   const briefing = useTodaysBriefing();
 
   const cards = shownCards(layout.data);
@@ -129,7 +135,12 @@ export default function TodayPage() {
                 ) : null;
               case 'metrics':
                 return metrics.length > 0 ? (
-                  <MetricsCard key={key} tiles={tiles.data?.tiles ?? []} loading={tiles.isPending} />
+                  <MetricsCard
+                    key={key}
+                    tiles={tiles.data?.tiles ?? []}
+                    loading={tiles.isPending}
+                    sync={sync.data}
+                  />
                 ) : null;
               default:
                 return null;

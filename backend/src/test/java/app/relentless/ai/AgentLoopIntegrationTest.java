@@ -398,6 +398,50 @@ class AgentLoopIntegrationTest extends IntegrationTest {
     }
 
     @Test
+    void aCallCutOffPartWayIsAskedAgainAndTheTurnCarriesOn() {
+        TestUser user = Consents.consentedUser(api);
+        String conversation = start(user);
+        claude.enqueueFailure(new com.anthropic.errors.AnthropicIoException("stream cut off"))
+                .enqueue("log_tool_use", "logged_reply");
+
+        JsonNode turn = send(user, conversation, "a flat white");
+
+        assertThat(types(turn.get("events"))).containsExactly("APPLIED", "TEXT", "DONE");
+        // Asked again on the same model, and the entry logged once.
+        assertThat(claude.requests()).hasSize(3);
+        assertThat(body(claude.requests().get(1)).get("model").stringValue()).isEqualTo("claude-haiku-5-5");
+        assertThat(ownerJdbc()
+                        .queryForObject(
+                                "select count(*) from app.problem_report where user_id = ?", Long.class, user.id()))
+                .isZero();
+    }
+
+    @Test
+    void aCallThatKeepsFailingTriesTheEscalationModelThenIsRecordedAsAProblem() {
+        TestUser user = Consents.consentedUser(api);
+        String conversation = start(user);
+        for (int i = 0; i < 3; i++) {
+            claude.enqueueFailure(new com.anthropic.errors.AnthropicIoException("unreachable"));
+        }
+
+        JsonNode turn = send(user, conversation, "a flat white");
+
+        JsonNode events = turn.get("events");
+        assertThat(types(events)).contains("ERROR").endsWith("DONE");
+        assertThat(claude.requests()).hasSize(3);
+        assertThat(body(claude.requests().get(2)).get("model").stringValue()).isEqualTo("claude-sonnet-5-5");
+        // The owner sees what failed, and nothing that was said.
+        List<Map<String, Object>> problems = ownerJdbc()
+                .queryForList("select kind, screen, detail from app.problem_report where user_id = ?", user.id());
+        assertThat(problems).hasSize(1);
+        assertThat(problems.get(0).get("kind")).isEqualTo("server");
+        assertThat(problems.get(0).get("screen")).isEqualTo("ai/assistant");
+        assertThat((String) problems.get(0).get("detail"))
+                .isEqualTo("AI turn failed · AnthropicIoException")
+                .doesNotContain("flat white");
+    }
+
+    @Test
     void theStreamSendsEachEventAsItHappens() throws Exception {
         TestUser user = Consents.consentedUser(api);
         String conversation = start(user);

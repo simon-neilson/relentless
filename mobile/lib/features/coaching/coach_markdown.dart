@@ -440,16 +440,27 @@ abstract final class _Renderer {
       content = Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(child: titleText),
-              if (statusCell != null) ...[
-                const SizedBox(width: TokenSpace.s8),
-                _StatusChip(statusCell.textContent),
+          // A short status ("✅ Met") sits beside the title. A longer one
+          // goes under it, so it never squeezes the title into a sliver.
+          if (statusCell != null &&
+              !_StatusChip.fitsBeside(statusCell.textContent)) ...[
+            titleText,
+            const SizedBox(height: TokenSpace.s4),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: _StatusChip(statusCell.textContent),
+            ),
+          ] else
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(child: titleText),
+                if (statusCell != null) ...[
+                  const SizedBox(width: TokenSpace.s8),
+                  _StatusChip(statusCell.textContent),
+                ],
               ],
-            ],
-          ),
+            ),
           for (final (index, cell) in details)
             if (cell.textContent.trim().isNotEmpty)
               Padding(
@@ -545,6 +556,12 @@ class _StatusChip extends StatelessWidget {
   const _StatusChip(this.text);
 
   final String text;
+
+  /// The longest status, in characters, that sits beside a row's title.
+  static const _besideMax = 16;
+
+  /// Whether [text] is short enough to sit beside a row's title.
+  static bool fitsBeside(String text) => text.trim().runes.length <= _besideMax;
 
   @override
   Widget build(BuildContext context) {

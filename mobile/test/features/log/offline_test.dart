@@ -206,6 +206,41 @@ void main() {
     expect((sent.last.body! as Map)['time'], isNotNull);
   });
 
+  testWidgets('a food measured by volume asks how much, offline too', (
+    tester,
+  ) async {
+    final log = await openLog(
+      tester,
+      prepare: (log) => log.addFoodChip('Latte', kcal: 60, basis: 'PER_100ML'),
+    );
+    final chipId = log.chipFoods.single['id']! as String;
+    final path = 'POST /api/v1/library/foods/$chipId/log';
+    final served = log.backend.handlers[path]!;
+    log.backend.handlers[path] = (_) =>
+        throw const SocketException('No connection');
+
+    await tester.tap(find.text('Latte'));
+    await tester.settle();
+    expect(find.text('How much Latte?'), findsOneWidget);
+    expect(log.backend.sentTo(path), isEmpty);
+    await tester.enterText(find.byKey(const ValueKey('foodAmount')), '250');
+    await tester.pump();
+    await tester.tap(find.text('Log it'));
+    await tester.settle();
+
+    expect(find.text('Logged 250 ml Latte'), findsOneWidget);
+
+    // Kept on the phone with its amount, which goes when it's sent.
+    log.backend.handlers[path] = served;
+    await tester.tap(find.text('Offline · 1 on phone'));
+    await tester.settle();
+    await tester.tap(find.text('Sync now'));
+    await tester.settle();
+
+    final body = log.backend.sentTo(path).last.body! as Map;
+    expect((body['quantity'], body['unit']), (250, 'ml'));
+  });
+
   testWidgets('a waiting message the server refuses shows as failed', (
     tester,
   ) async {

@@ -365,7 +365,7 @@ class _QuickLogSheetState extends ConsumerState<QuickLogSheet> {
       await _chat.logFavourite(
         favourite,
         ref.read(logDateProvider),
-        l10n.logLoggedFavourite(favourite.name),
+        l10n.logLoggedFavourite(favourite.described),
       );
     } on Object catch (error) {
       final context = _scaffold.currentContext;

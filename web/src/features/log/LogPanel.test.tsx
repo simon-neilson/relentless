@@ -239,6 +239,30 @@ describe('the Log panel', () => {
     expect(server.to('POST /api/v1/library/foods/f1/log')[0]!.body).toEqual({ occurredOn: '2025-03-03' });
   });
 
+  it('asks how much of a food measured by volume before logging it', async () => {
+    await open({
+      'GET /api/v1/library/chips': () => ({
+        meals: [],
+        foods: [{ id: 'f2', name: 'Latte', basis: 'PER_100ML' }],
+        activities: [],
+      }),
+      'POST /api/v1/library/foods/:id/log': () => ({ changesetId: 'c4', entries: [] }),
+    });
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole('button', { name: 'Latte' }));
+    expect(server.to('POST /api/v1/library/foods/f2/log')).toHaveLength(0);
+    await user.type(screen.getByRole('textbox', { name: /How much Latte/ }), '250');
+    await user.click(screen.getByRole('button', { name: 'Log it' }));
+
+    expect(await screen.findByText('Logged 250 ml Latte')).toBeInTheDocument();
+    expect(server.to('POST /api/v1/library/foods/f2/log')[0]!.body).toEqual({
+      occurredOn: '2025-03-03',
+      quantity: 250,
+      unit: 'ml',
+    });
+  });
+
   it('sends photos in a photo conversation and offers the draft it proposes', async () => {
     await open({
       'POST /api/v1/conversations': (call) =>

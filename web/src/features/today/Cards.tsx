@@ -3,7 +3,14 @@ import { useState, type CSSProperties } from 'react';
 
 import { ArrowRight, Check, CircleAlert, CircleCheck, Flame, Sparkles, TriangleAlert } from 'lucide-react';
 import { api } from '../../api/client';
-import type { DayResponse, DayTile, GoalProgress, TodayBriefing, TodayLine } from '../../api/types';
+import type {
+  DayResponse,
+  DayTile,
+  GoalProgress,
+  SyncStatus,
+  TodayBriefing,
+  TodayLine,
+} from '../../api/types';
 import { formatClock } from '../../lib/dates';
 import { figureOf } from '../../lib/figures';
 import { MISSING, oneDp, whole } from '../../lib/format';
@@ -16,7 +23,7 @@ import { StatusChip, type Tone } from '../../ui/StatusChip';
 import { CoachMarkdown } from '../coach/CoachMarkdown';
 import { digest } from '../coach/markdown';
 import { energyBudget, levelInWords, type EnergyBudget } from './budget';
-import { dayKeys } from './data';
+import { dayKeys, emptyTileReason, syncTypeOf } from './data';
 import { goalsLineParts } from './goalsLine';
 import { milestoneReachedText, milestoneText } from './milestones';
 import { MilestoneTrack } from './MilestoneTrack';
@@ -638,8 +645,19 @@ function tileNote(tile: DayTile): string | null {
   return null;
 }
 
-/** Your metrics (FR-TRD-09): the day's figure for each chosen metric. */
-export function MetricsCard({ tiles, loading }: { tiles: DayTile[]; loading: boolean }) {
+/**
+ * Your metrics (FR-TRD-09): the day's figure for each chosen metric. A tile that only the phone
+ * syncs, such as sleep, says why it's empty when syncing is the reason ([sync]).
+ */
+export function MetricsCard({
+  tiles,
+  loading,
+  sync,
+}: {
+  tiles: DayTile[];
+  loading: boolean;
+  sync?: SyncStatus;
+}) {
   return (
     <GlassCard className={`${styles.card} ${styles.wide}`} aria-labelledby="metrics-title">
       <h2 id="metrics-title">Your metrics</h2>
@@ -649,7 +667,10 @@ export function MetricsCard({ tiles, loading }: { tiles: DayTile[]; loading: boo
         <ul className={styles.tiles}>
           {tiles.map((tile) => {
             const figure = tileFigure(tile.metric ?? '', tile.value, tile.unit);
-            const note = tileNote(tile);
+            const note =
+              tile.value == null
+                ? (emptyTileReason(syncTypeOf(tile.metric), sync) ?? tileNote(tile))
+                : tileNote(tile);
             return (
               <li key={tile.metric} className={styles.tile}>
                 <p className="label">{tile.label}</p>

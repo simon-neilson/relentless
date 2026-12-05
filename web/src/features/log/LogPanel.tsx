@@ -282,34 +282,95 @@ const ICONS = { meal: UtensilsCrossed, food: Star, activity: Activity } as const
 function Favourites({ chat }: { chat: LogChat }) {
   const favourites = useFavourites();
   const [logging, setLogging] = useState<string | null>(null);
+  // A food measured by weight or volume asks how much before it logs.
+  const [asking, setAsking] = useState<Favourite | null>(null);
   // The most used, in two rows at most on a wide panel; the rest are in Libraries.
   const list = (favourites.data ?? []).slice(0, MAX_FAVOURITES);
   if (!list.length) return null;
-  const log = async (favourite: Favourite) => {
+  const log = async (favourite: Favourite, amount?: number) => {
+    setAsking(null);
     setLogging(favourite.id);
-    await chat.logOne(favourite);
+    await chat.logOne(favourite, amount);
     setLogging(null);
   };
   return (
-    <ul className={styles.favourites} aria-label="Favourites">
-      {list.map((favourite) => {
-        const Icon = ICONS[favourite.kind];
-        return (
-          <li key={`${favourite.kind}-${favourite.id}`}>
-            <button
-              type="button"
-              className={styles.chip}
-              disabled={logging !== null}
-              title={`Log ${favourite.name}`}
-              onClick={() => void log(favourite)}
-            >
-              <Icon aria-hidden />
-              {favourite.name}
-            </button>
-          </li>
-        );
-      })}
-    </ul>
+    <>
+      <ul className={styles.favourites} aria-label="Favourites">
+        {list.map((favourite) => {
+          const Icon = ICONS[favourite.kind];
+          return (
+            <li key={`${favourite.kind}-${favourite.id}`}>
+              <button
+                type="button"
+                className={styles.chip}
+                disabled={logging !== null}
+                aria-expanded={favourite.unit ? asking?.id === favourite.id : undefined}
+                title={`Log ${favourite.name}`}
+                onClick={() => (favourite.unit ? setAsking(favourite) : void log(favourite))}
+              >
+                <Icon aria-hidden />
+                {favourite.name}
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+      {asking && (
+        <FoodAmount
+          key={asking.id}
+          food={asking}
+          onLog={(amount) => void log(asking, amount)}
+          onCancel={() => setAsking(null)}
+        />
+      )}
+    </>
+  );
+}
+
+/** How much of a library food measured by weight or volume to log (FR-FOOD-09). */
+function FoodAmount({
+  food,
+  onLog,
+  onCancel,
+}: {
+  food: Favourite;
+  onLog: (amount: number) => void;
+  onCancel: () => void;
+}) {
+  const [typed, setTyped] = useState('');
+  const amount = Number(typed.trim().replace(',', '.'));
+  const valid = typed.trim() !== '' && Number.isFinite(amount) && amount > 0 && amount <= 100_000;
+  return (
+    <form
+      className={styles.amount}
+      aria-label={`How much ${food.name}`}
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (valid) onLog(amount);
+      }}
+      onKeyDown={(event) => {
+        if (event.key === 'Escape') onCancel();
+      }}
+    >
+      <label>
+        How much {food.name}?
+        <span className={styles.amountField}>
+          <input
+            autoFocus
+            inputMode="decimal"
+            value={typed}
+            onChange={(event) => setTyped(event.target.value)}
+          />
+          {food.unit}
+        </span>
+      </label>
+      <Button type="submit" variant="primary" disabled={!valid}>
+        Log it
+      </Button>
+      <Button variant="ghost" onClick={onCancel}>
+        Cancel
+      </Button>
+    </form>
   );
 }
 

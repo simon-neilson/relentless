@@ -126,6 +126,7 @@ class MetricScreen extends ConsumerWidget {
           )
         : null;
     final lastDate = series.isEmpty ? null : DateTime.parse(series.last.date!);
+    final (:lowest, :highest) = lowestAndHighest(t);
     return [
       _MetricChart(
         key: ValueKey('metricChart-$metric-${range.window}'),
@@ -168,12 +169,12 @@ class MetricScreen extends ConsumerWidget {
           ),
           MetricTile(
             label: l10n.metricLowest,
-            value: StatsFormat.inUnit(t.lowest, unit),
+            value: StatsFormat.inUnit(lowest, unit),
             unit: unit,
           ),
           MetricTile(
             label: l10n.metricHighest,
-            value: StatsFormat.inUnit(t.highest, unit),
+            value: StatsFormat.inUnit(highest, unit),
             unit: unit,
           ),
           if (perWeek != null)
@@ -194,6 +195,23 @@ class MetricScreen extends ConsumerWidget {
       ),
     ];
   }
+}
+
+/// The Lowest and Highest tiles' figures: of the days' own figures, the bars
+/// and dots the chart draws and marks as a new low or high, so the highest
+/// bar is the Highest. With no day's figure in the window, the trend's.
+({double? lowest, double? highest}) lowestAndHighest(TrendResponse t) {
+  final figures = [
+    for (final p in t.series ?? const <TrendPoint>[])
+      if (p.value case final value?) value.toDouble(),
+  ];
+  if (figures.isEmpty) {
+    return (lowest: t.lowest?.toDouble(), highest: t.highest?.toDouble());
+  }
+  return (
+    lowest: figures.reduce((a, b) => a < b ? a : b),
+    highest: figures.reduce((a, b) => a > b ? a : b),
+  );
 }
 
 /// The metric's chart with its headline: the latest trend, or the day
