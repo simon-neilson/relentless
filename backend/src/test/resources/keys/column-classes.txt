@@ -1222,6 +1222,7 @@ set_entry.entered_unit READABLE
 set_entry.entered_amount SEALED
 set_entry.heart_rate_avg SEALED
 set_entry.heart_rate_max SEALED
+set_entry.rest_off READABLE
 
 # setting
 setting.id READABLE
@@ -1280,6 +1281,7 @@ template_exercise.rep_max SEALED
 template_exercise.rest_s SEALED
 template_exercise.start_load SEALED
 template_exercise.superset_with_next READABLE
+template_exercise.rest_after READABLE
 template_exercise.notes SEALED
 template_exercise.created_at READABLE
 template_exercise.updated_at READABLE
@@ -1346,6 +1348,7 @@ workout_exercise.rep_min SEALED
 workout_exercise.rep_max SEALED
 workout_exercise.rest_s SEALED
 workout_exercise.superset_with_next READABLE
+workout_exercise.rest_after READABLE
 workout_exercise.created_at READABLE
 workout_exercise.updated_at READABLE
 
