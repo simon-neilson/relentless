@@ -90,23 +90,7 @@ class _RestDoneState extends ConsumerState<_RestDone>
           decoration: const BoxDecoration(gradient: TokenGradients.screen),
           child: AnimatedBuilder(
             animation: _arrive,
-            builder: (context, child) {
-              final flare = _flare(_arrive.value);
-              return DecoratedBox(
-                position: DecorationPosition.foreground,
-                decoration: BoxDecoration(
-                  border: flare == 0
-                      ? null
-                      : Border.all(
-                          color: TokenColors.accentLight.withValues(
-                            alpha: 0.4 + 0.6 * flare,
-                          ),
-                          width: 14 * flare,
-                        ),
-                ),
-                child: child,
-              );
-            },
+            builder: _flared,
             child: SafeArea(
               child: Padding(
                 padding: const EdgeInsets.symmetric(
@@ -115,85 +99,9 @@ class _RestDoneState extends ConsumerState<_RestDone>
                 child: Column(
                   children: [
                     const Spacer(),
-                    ScaleTransition(
-                      scale: Tween<double>(begin: 1.5, end: 1).animate(
-                        CurvedAnimation(
-                          parent: _arrive,
-                          curve: const Interval(
-                            0,
-                            0.4,
-                            curve: Curves.easeOutBack,
-                          ),
-                        ),
-                      ),
-                      child: Column(
-                        children: [
-                          Text(
-                            setNo == null
-                                ? rest.exerciseName
-                                : l10n.trainRestOverSet(
-                                    rest.exerciseName,
-                                    setNo,
-                                  ),
-                            textAlign: TextAlign.center,
-                            style: TokenText.bodyS.copyWith(
-                              color: TokenColors.textMuted,
-                            ),
-                          ),
-                          const SizedBox(height: TokenSpace.s8),
-                          FittedBox(
-                            fit: BoxFit.scaleDown,
-                            child: Text(
-                              big,
-                              maxLines: 1,
-                              style: TokenText.displayHero.copyWith(
-                                fontSize: 88,
-                                color: TokenColors.textTarget,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: TokenSpace.s8),
-                          Text(
-                            l10n.trainRestOver.toUpperCase(),
-                            style: TokenText.label.copyWith(
-                              color: TokenColors.accentLight,
-                              fontSize: 15,
-                            ),
-                          ),
-                          if (widget.lastWeek != null &&
-                              rest.nextLabel != null) ...[
-                            const SizedBox(height: TokenSpace.s16),
-                            Text(
-                              l10n.trainBeatIt(widget.lastWeek!),
-                              style: TokenText.bodyS.copyWith(
-                                color: TokenColors.textMuted,
-                              ),
-                            ),
-                          ],
-                        ],
-                      ),
-                    ),
+                    _next(l10n, rest, big),
                     const Spacer(),
-                    Row(
-                      children: [
-                        SizedBox(
-                          height: 52,
-                          child: OutlinedButton(
-                            onPressed: () => timer.adjust(30),
-                            child: Text(l10n.trainRestPlus30),
-                          ),
-                        ),
-                        const SizedBox(width: TokenSpace.s10),
-                        Expanded(
-                          child: GradientButton(
-                            label: rest.nextLabel == null
-                                ? l10n.trainBackToSession
-                                : l10n.trainStartNextSet,
-                            onPressed: timer.dismiss,
-                          ),
-                        ),
-                      ],
-                    ),
+                    _buttons(l10n, rest, timer),
                     const SizedBox(height: TokenSpace.s24),
                   ],
                 ),
@@ -202,6 +110,104 @@ class _RestDoneState extends ConsumerState<_RestDone>
           ),
         ),
       ),
+    );
+  }
+
+  /// The edge flaring as the view arrives.
+  Widget _flared(BuildContext context, Widget? child) {
+    final flare = _flare(_arrive.value);
+    return DecoratedBox(
+      position: DecorationPosition.foreground,
+      decoration: BoxDecoration(
+        border: flare == 0
+            ? null
+            : Border.all(
+                color: TokenColors.accentLight.withValues(
+                  alpha: 0.4 + 0.6 * flare,
+                ),
+                width: 14 * flare,
+              ),
+      ),
+      child: child,
+    );
+  }
+
+  /// What's next: the exercise and set, its figures, and last week's to beat.
+  Widget _next(AppLocalizations l10n, RestState rest, String big) {
+    final setNo = rest.nextSetNo;
+    return ScaleTransition(
+      scale: Tween<double>(begin: 1.5, end: 1).animate(
+        CurvedAnimation(
+          parent: _arrive,
+          curve: const Interval(0, 0.4, curve: Curves.easeOutBack),
+        ),
+      ),
+      child: Column(
+        children: [
+          Text(
+            setNo == null
+                ? rest.exerciseName
+                : l10n.trainRestOverSet(rest.exerciseName, setNo),
+            textAlign: TextAlign.center,
+            style: TokenText.bodyS.copyWith(color: TokenColors.textMuted),
+          ),
+          const SizedBox(height: TokenSpace.s8),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              big,
+              maxLines: 1,
+              style: TokenText.displayHero.copyWith(
+                fontSize: 88,
+                color: TokenColors.textTarget,
+              ),
+            ),
+          ),
+          const SizedBox(height: TokenSpace.s8),
+          Text(
+            l10n.trainRestOver.toUpperCase(),
+            style: TokenText.label.copyWith(
+              color: TokenColors.accentLight,
+              fontSize: 15,
+            ),
+          ),
+          if (widget.lastWeek != null && rest.nextLabel != null) ...[
+            const SizedBox(height: TokenSpace.s16),
+            Text(
+              l10n.trainBeatIt(widget.lastWeek!),
+              style: TokenText.bodyS.copyWith(color: TokenColors.textMuted),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  /// Thirty seconds more, or on to the next set.
+  Widget _buttons(
+    AppLocalizations l10n,
+    RestState rest,
+    RestTimerController timer,
+  ) {
+    return Row(
+      children: [
+        SizedBox(
+          height: 52,
+          child: OutlinedButton(
+            onPressed: () => timer.adjust(30),
+            child: Text(l10n.trainRestPlus30),
+          ),
+        ),
+        const SizedBox(width: TokenSpace.s10),
+        Expanded(
+          child: GradientButton(
+            label: rest.nextLabel == null
+                ? l10n.trainBackToSession
+                : l10n.trainStartNextSet,
+            onPressed: timer.dismiss,
+          ),
+        ),
+      ],
     );
   }
 }

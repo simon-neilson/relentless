@@ -15,9 +15,4 @@ lib/features/sharing/person_screen.dart 122
 lib/features/shell/app_shell.dart 127
 lib/features/stats/metric_states.dart 129
 lib/features/stats/whats_coming_in.dart 121
-lib/features/train/live_exercise_card.dart 200
-lib/features/train/live_exercise_card.dart 126
-lib/features/train/planned_exercise_card.dart 208
-lib/features/train/plates_sheet.dart 177
-lib/features/train/rest_done_view.dart 134
 lib/ui/moments.dart 156
