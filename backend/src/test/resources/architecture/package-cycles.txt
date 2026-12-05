@@ -10,5 +10,4 @@ logging sessions
 metrics sync
 privacy user
 sessions stats
-stats sync
 sync training

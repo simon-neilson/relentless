@@ -5,7 +5,6 @@ import app.relentless.sync.SyncApi.MeasurementRecord;
 import app.relentless.sync.SyncBatch.BmrReading;
 import app.relentless.sync.seams.DeviceMeasurement;
 import app.relentless.sync.seams.DeviceProvenance;
-import app.relentless.sync.seams.EntryReader;
 import app.relentless.sync.seams.LoggedMeasurement;
 import java.time.Duration;
 import java.util.Comparator;
@@ -29,12 +28,15 @@ class MeasurementIngest {
     private static final String RESTING_HR_TYPE = "restingHeartRate";
 
     private final ExternalRefRepository refs;
-    private final EntryReader entryReader;
+    private final LoggedEntries entryReader;
     private final HeartRateIngest heartRate;
     private final SettingsService settings;
 
     MeasurementIngest(
-            ExternalRefRepository refs, EntryReader entryReader, HeartRateIngest heartRate, SettingsService settings) {
+            ExternalRefRepository refs,
+            LoggedEntries entryReader,
+            HeartRateIngest heartRate,
+            SettingsService settings) {
         this.refs = refs;
         this.entryReader = entryReader;
         this.heartRate = heartRate;
