@@ -131,6 +131,17 @@ It creates the `staging` Neon branch schema-only (no data is copied), gives both
 
 Then run it from GitHub: **Actions → Staging SVT → Run workflow** (on `main`). It deploys the commit's image to staging, runs a short load of synthetic users, reads Cloud Run's own latency and instance figures for the run, waits for staging to scale to zero, then times ten requests from cold (NFR-PERF-03). The results are in the run's summary.
 
+## Merging
+
+Pull requests merge themselves (auto-merge, squash) once the required checks pass: Secret scan, Backend, Mobile, Web and Container image. A check that's skipped because its part of the repo didn't change counts as passing.
+
+**A pull request must be up to date with main to merge** (the "Protect main" ruleset requires the checks to have run on a branch that holds main's latest commit). So two pull requests that each pass on their own can't break main together, as two did on 5 Dec 2026. The repo is owned by a person, not an organisation, so GitHub's merge queue isn't available; instead, the [Up to date](../.github/workflows/up-to-date.yml) workflow runs whenever main moves. For every open pull request with auto-merge on, and every Dependabot one, it merges main into the branch (the "Update branch" button) and starts CI on the result, comparing with that commit of main so only the parts the pull request changes are checked. Its token can't start CI by pushing, so it starts CI by hand.
+
+- Pull requests waiting at the same time merge one after another, each tested again on the main before it. That costs some CI time, which is free on a public repo.
+- A pull request that conflicts with main isn't touched: whoever owns it merges main in and fixes it.
+- After the workflow updates a branch, the session that owns it finds its next push rejected: fetch the branch, merge it, and push again.
+- To run it by hand: **Actions, Up to date, Run workflow** on main.
+
 ## CI runners
 
 The CI workflow runs where the repo variable `CI_RUNS_ON` says. It holds a JSON label or list of labels; without it, CI uses GitHub's `ubuntu-latest`. Deploy, Android APK and the nightly backup always use GitHub's runners, whatever the variable says.
