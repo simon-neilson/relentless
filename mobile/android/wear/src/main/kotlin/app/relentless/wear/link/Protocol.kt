@@ -239,6 +239,22 @@ sealed interface Op {
         override val v: Int = Protocol.VERSION,
     ) : Op
 
+    /** Changes a set already logged (FR-TRN-08): its figures, saved as on the phone. */
+    @Serializable
+    @SerialName("fix")
+    data class Fix(
+        override val id: String,
+        val entryId: String,
+        val setNo: Int,
+        val enteredAmount: Double? = null,
+        val reps: Int? = null,
+        val durationSeconds: Int? = null,
+        val distanceMeters: Double? = null,
+        val count: Int? = null,
+        val value: Double? = null,
+        override val v: Int = Protocol.VERSION,
+    ) : Op
+
     /** Adds a set to an exercise, or does its last set again (FR-TRN-08). */
     @Serializable
     @SerialName("addSet")

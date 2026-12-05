@@ -138,6 +138,46 @@ void main() {
     expect(logged(), isEmpty);
   });
 
+  test('a set already logged, changed on the watch, is saved as an '
+      'edit', () async {
+    // Set 2 was logged on the phone.
+    final setId = session().workout!.exercises!.first.sets!
+        .firstWhere((s) => s.setNo == 2)
+        .id!;
+    final ack = await ops().apply({
+      'v': 1,
+      'op': 'fix',
+      'id': 'op-f1',
+      'entryId': 'entry-0',
+      'setNo': 2,
+      'enteredAmount': 77.5,
+      'reps': 5,
+    });
+    expect(ack['ok'], true);
+    final row = session().workout!.exercises!.first.sets!.firstWhere(
+      (s) => s.setNo == 2,
+    );
+    expect(row.reps, 5);
+    await container.read(liveSessionProvider.notifier).sync();
+    final patch = backend.requests
+        .where((r) => r.key == 'PATCH /api/v1/sets/$setId')
+        .single
+        .body!;
+    expect(patch, containsPair('reps', 5));
+  });
+
+  test('a set not logged yet is not fixed from the watch', () async {
+    final ack = await ops().apply({
+      'v': 1,
+      'op': 'fix',
+      'id': 'op-f2',
+      'entryId': 'entry-0',
+      'setNo': 3,
+      'reps': 5,
+    });
+    expect(ack['problem'], 'unknown-set');
+  });
+
   test('a set ahead changed on the watch carries forward', () async {
     final ack = await ops().apply({
       'v': 1,

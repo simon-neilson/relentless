@@ -61,7 +61,7 @@ fun RestScreen(
                 .fillMaxSize()
                 .padding(padding)
                 .onRotaryScrollEvent { event ->
-                    val clicks = bezel.of(event.verticalScrollPixels)
+                    val clicks = bezel.of(event.verticalScrollPixels, event.uptimeMillis)
                     if (clicks != 0) {
                         onChange(clicks * 15)
                         haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)

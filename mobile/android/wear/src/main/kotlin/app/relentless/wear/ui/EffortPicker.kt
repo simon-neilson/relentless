@@ -69,7 +69,7 @@ fun EffortPicker(scale: EffortScale, onPick: (Double) -> Unit, onClose: () -> Un
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
             .onRotaryScrollEvent { event ->
-                val clicks = bezel.of(event.verticalScrollPixels)
+                val clicks = bezel.of(event.verticalScrollPixels, event.uptimeMillis)
                 if (clicks != 0) {
                     index = (index + clicks).coerceIn(0, scale.choices.lastIndex)
                     touchedAt++

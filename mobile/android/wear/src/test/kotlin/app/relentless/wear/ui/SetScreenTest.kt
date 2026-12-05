@@ -1,11 +1,16 @@
 package app.relentless.wear.ui
 
-import androidx.compose.ui.test.junit4.v2.createComposeRule
+import android.view.ViewConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performRotaryScrollInput
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeDown
+import androidx.compose.ui.test.swipeUp
 import androidx.wear.compose.material3.AppScaffold
 import app.relentless.wear.link.Exercise
 import app.relentless.wear.link.Place
@@ -22,9 +27,11 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 /**
- * Weight and reps change by touch on every watch (FR-WATCH-04): − and + move the ringed figure, and
- * tapping the ringed figure opens the number pad, whether or not a bezel turns. Made-up figures.
+ * Changing a set's figures on the watch (FR-WATCH-04): a click of the bezel is one step, a rep or
+ * the weight step, and the number pad shows the figure as it is and closes without changing it.
+ * Made-up figures.
  */
+@OptIn(ExperimentalTestApi::class)
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], qualifiers = "w227dp-h227dp-small-notlong-round-watch-xhdpi-keyshidden-nonav")
 class SetScreenTest {
@@ -33,32 +40,62 @@ class SetScreenTest {
 
     private val exercise = Exercise(id = "entry-a", name = "Press", weightUnit = "KG", sets = listOf(SetRow(setNo = 1)))
     private var logged: Figures? = null
+    private var click = 0f
 
-    private fun show() = rule.setContent {
+    private val swiped = mutableListOf<Int>()
+
+    private fun show(set: SetRow = exercise.sets[0], target: Figures = Figures(load = 60.0, reps = 8)) = rule.setContent {
+        click = ViewConfiguration.get(LocalContext.current).scaledVerticalScrollFactor
         RelentlessTheme {
             AppScaffold {
-                SetScreen(exercise, exercise.sets[0], Figures(load = 60.0, reps = 8), chip = null, onDone = { logged = it })
+                SetScreen(exercise, set, target, chip = null, onDone = { logged = it }, onSwipe = { swiped += it })
             }
         }
     }
 
     @Test
-    fun minusAndPlusMoveTheRingedFigure() {
+    fun swipingUpOpensTheNextSetAndDownThePrevious() {
         show()
-        rule.onNodeWithText("+").performClick()
-        rule.onNodeWithText("+").performClick()
-        // A tap rings reps; − takes one off.
-        rule.onNodeWithText("8").performClick()
-        rule.onNodeWithText("−").performClick()
-        rule.onNodeWithText("Done").performClick()
-        assertEquals(65.0, logged!!.load!!, 1e-9)
-        assertEquals(7, logged!!.reps)
+        // Across the middle of the screen, over the figures.
+        rule.onRoot().performTouchInput { swipeUp(startY = centerY + 70f, endY = centerY - 70f) }
+        rule.onRoot().performTouchInput { swipeDown(startY = centerY - 70f, endY = centerY + 70f) }
+        assertEquals(listOf(1, -1), swiped)
     }
 
     @Test
-    fun tappingTheRingedFigureOpensThePad() {
+    fun aLoggedSetChangedSaysSave() {
+        show(SetRow(setNo = 1, done = true, enteredAmount = 60.0, reps = 8), Figures(load = 60.0, reps = 8))
+        rule.onNodeWithText("Logged").assertExists()
+        turn(1)
+        rule.onNodeWithText("Save").performClick()
+        assertEquals(62.5, logged!!.load!!, 1e-9)
+    }
+
+    private fun turn(clicks: Int) = repeat(kotlin.math.abs(clicks)) {
+        rule.onRoot().performRotaryScrollInput {
+            // Clicks of a bezel come apart in time.
+            advanceEventTime(200)
+            rotateToScrollVertically(if (clicks > 0) click else -click)
+        }
+    }
+
+    @Test
+    fun eachClickOfTheBezelIsOneStep() {
+        show()
+        turn(2)
+        // A tap rings reps: each click is one rep.
+        rule.onNodeWithText("8").performClick()
+        turn(-3)
+        rule.onNodeWithText("Done").performClick()
+        assertEquals(65.0, logged!!.load!!, 1e-9)
+        assertEquals(5, logged!!.reps)
+    }
+
+    @Test
+    fun tappingTheRingedFigureOpensThePadWithTheFigureAsItIs() {
         show()
         rule.onNodeWithText("60").performClick()
+        rule.onNodeWithText("Now 60 kg").assertExists()
         rule.onNodeWithText("7").performClick()
         rule.onNodeWithText("2").performClick()
         rule.onNodeWithText("OK").performClick()
@@ -67,11 +104,20 @@ class SetScreenTest {
         assertEquals(8, logged!!.reps)
     }
 
+    @Test
+    fun theCrossClosesThePadLeavingTheFigure() {
+        show()
+        rule.onNodeWithText("60").performClick()
+        rule.onNodeWithText("9").performClick()
+        rule.onNodeWithText("✕").performClick()
+        rule.onNodeWithText("Done").performClick()
+        assertEquals(60.0, logged!!.load!!, 1e-9)
+    }
+
     /**
      * In the app the set shares a pager with the exercises list: the bezel turns the set's figure,
      * not the list on the page out of view.
      */
-    @OptIn(ExperimentalTestApi::class)
     @Test
     fun theBezelTurnsTheFigureOnTheSetInView() {
         val session = Session(id = "w-1", exercises = listOf(exercise.copy(sets = listOf(SetRow(setNo = 1), SetRow(setNo = 2)))), at = Place(0, 1))
@@ -84,10 +130,13 @@ class SetScreenTest {
             override fun addSet(exercise: Int, again: Boolean) {}
             override fun finish() {}
         }
-        rule.setContent { WatchApp(WatchState(WatchView(session, Place(0, 1))), phoneNear = true, actions = actions) }
+        rule.setContent {
+            click = ViewConfiguration.get(LocalContext.current).scaledVerticalScrollFactor
+            WatchApp(WatchState(WatchView(session, Place(0, 1))), phoneNear = true, actions = actions)
+        }
         rule.waitForIdle()
-        rule.onRoot().performRotaryScrollInput { rotateToScrollVertically(90f) }
+        turn(3)
         rule.onNodeWithText("Done").performClick()
-        assertEquals(3, ((logged!!.load ?: 0.0) / 2.5).toInt())
+        assertEquals(7.5, logged!!.load ?: 0.0, 1e-9)
     }
 }

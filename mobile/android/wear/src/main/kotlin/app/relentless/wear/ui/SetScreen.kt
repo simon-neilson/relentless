@@ -1,8 +1,9 @@
 package app.relentless.wear.ui
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
@@ -21,13 +22,19 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.rotary.onRotaryScrollEvent
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -74,11 +81,12 @@ fun step(figures: Figures, field: Field, clicks: Int, exercise: Exercise): Figur
 
 /**
  * One set (FR-WATCH-03): the exercise, which set of how many, last time's same set, and its figures
- * large, in the target colour until touched. − and + move the ringed figure on every watch, since
- * a touch bezel can be switched off or missing; a bezel or crown that turns moves it too. A tap
- * rings another figure, tapping the ringed one (or pressing and holding any) opens the number pad,
- * and Done at the bottom edge logs it as shown. A timed set has a timer: it counts down to its
- * time and buzzes ([onTimerEnd]), or counts up when it has none.
+ * large, in the target colour until touched. A click of the bezel or crown moves the ringed figure
+ * one step (a rep, or the exercise's weight step), and a faint arc at the right edge says so. A
+ * swipe up opens the exercise's next set and a swipe down its previous one ([onSwipe] +1 or −1),
+ * with a dot for each of its sets at the left edge; a set already logged can be changed and saved. A tap rings another figure; tapping the ringed one, or pressing and holding any, opens the
+ * number pad. Done at the bottom edge logs the set as shown. A timed set has a timer: it counts
+ * down to its time and buzzes ([onTimerEnd]), or counts up when it has none.
  */
 @Composable
 fun SetScreen(
@@ -91,10 +99,11 @@ fun SetScreen(
     onTimerEnd: () -> Unit = {},
     clock: () -> Long = System::currentTimeMillis,
     timerStartedAt: Long? = null,
+    onSwipe: (Int) -> Unit = {},
 ) {
     val fields = remember(exercise.id) { fieldsOf(exercise) }
     var figures by remember(exercise.id, set.setNo, target) { mutableStateOf(target) }
-    var touched by remember(exercise.id, set.setNo) { mutableStateOf(false) }
+    var touched by remember(exercise.id, set.setNo, target) { mutableStateOf(false) }
     var ringed by remember(exercise.id, set.setNo) { mutableStateOf(fields.firstOrNull()) }
     var pad by remember(exercise.id, set.setNo) { mutableStateOf<Field?>(null) }
     // The timer: when it started, and the time it aims for, if any.
@@ -124,6 +133,7 @@ fun SetScreen(
         return figures
     }
     val haptics = LocalHapticFeedback.current
+    val swipe by rememberUpdatedState(onSwipe)
     val focus = remember { FocusRequester() }
     val bezel = rememberBezelClicks()
     // The bezel turns what has focus: take it on showing, and again whenever the watch's window
@@ -139,6 +149,8 @@ fun SetScreen(
 
     ScreenScaffold { padding ->
         Box(Modifier.fillMaxSize()) {
+            if (ringed != null && Field.TIME !in fields) BezelCue()
+            SetDots(exercise, set.setNo, Modifier.align(Alignment.CenterStart).padding(start = 5.dp))
             Column(
                 modifier = Modifier
                     .fillMaxSize()
@@ -146,13 +158,30 @@ fun SetScreen(
                     .padding(start = 12.dp, end = 12.dp, bottom = 36.dp)
                     .onRotaryScrollEvent { event ->
                         val field = ringed ?: return@onRotaryScrollEvent false
-                        val clicks = bezel.of(event.verticalScrollPixels)
+                        val clicks = bezel.of(event.verticalScrollPixels, event.uptimeMillis)
                         if (clicks != 0) {
                             figures = step(figures, field, clicks, exercise)
                             touched = true
                             haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
                         }
                         true
+                    }
+                    .pointerInput(exercise.id, set.setNo) {
+                        // Up for the next set, down for the one before.
+                        var dragged = 0f
+                        val far = SWIPE_DP.dp.toPx()
+                        detectVerticalDragGestures(
+                            onDragStart = { dragged = 0f },
+                            onDragEnd = {
+                                when {
+                                    dragged < -far -> swipe(1)
+                                    dragged > far -> swipe(-1)
+                                }
+                            },
+                        ) { change, amount ->
+                            dragged += amount
+                            change.consume()
+                        }
                     }
                     .focusRequester(focus)
                     // Only the page in view takes the bezel (see WatchApp).
@@ -181,18 +210,11 @@ fun SetScreen(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                // − and + either side move the ringed figure, on every watch.
-                val stepping = ringed != null && Field.TIME !in fields
-                fun stepBy(clicks: Int) {
-                    figures = step(figures, ringed ?: return, clicks, exercise)
-                    touched = true
-                }
                 Row(
                     modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
                     horizontalArrangement = Arrangement.SpaceEvenly,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    if (stepping) StepButton(stringResource(R.string.minus)) { stepBy(-1) }
                     fields.forEach { field ->
                         FigureBox(
                             text = figureText(field, shown),
@@ -224,7 +246,6 @@ fun SetScreen(
                             Text(stringResource(if (elapsed != null) R.string.stop else R.string.start))
                         }
                     }
-                    if (stepping) StepButton(stringResource(R.string.plus)) { stepBy(1) }
                 }
                 if (!touched && !set.done && elapsed == null) {
                     Text(
@@ -253,17 +274,31 @@ fun SetScreen(
                 modifier = Modifier.align(Alignment.BottomCenter),
                 buttonSize = EdgeButtonSize.Small,
             ) {
-                Text(stringResource(if (set.done) R.string.logged else R.string.done))
+                Text(
+                    stringResource(
+                        when {
+                            !set.done -> R.string.done
+                            touched -> R.string.save
+                            else -> R.string.logged
+                        },
+                    ),
+                )
             }
             pad?.let { field ->
-                NumberPad(field, padLabel(field, exercise)) { text ->
-                    val typed = Typing.typed(figures, field, text)
-                    if (typed != figures) {
-                        figures = typed
-                        touched = true
-                    }
-                    pad = null
-                }
+                NumberPad(
+                    field,
+                    padLabel(field, exercise),
+                    current = if (field == Field.TIME) "${figures.seconds ?: "–"}" else figureText(field, figures),
+                    onDone = { text ->
+                        val typed = Typing.typed(figures, field, text)
+                        if (typed != figures) {
+                            figures = typed
+                            touched = true
+                        }
+                        pad = null
+                    },
+                    onCancel = { pad = null },
+                )
             }
         }
     }
@@ -273,20 +308,49 @@ fun SetScreen(
 private fun padLabel(field: Field, exercise: Exercise) =
     if (field == Field.TIME) stringResource(R.string.seconds_label) else labelOf(field, exercise)
 
-/** − or + beside the figures: a round button, big enough for a fingertip. */
+/** A faint arc at the right edge, where the bezel turns: it moves the ringed figure. */
 @Composable
-private fun StepButton(text: String, onClick: () -> Unit) {
-    Box(
-        modifier = Modifier
-            .size(34.dp)
-            .clip(CircleShape)
-            .background(MaterialTheme.colorScheme.surfaceContainer)
-            .clickable(onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(text, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
+private fun BezelCue() {
+    val color = MaterialTheme.colorScheme.primary.copy(alpha = 0.4f)
+    Canvas(Modifier.fillMaxSize()) {
+        val stroke = 3.dp.toPx()
+        val inset = stroke / 2 + 2.dp.toPx()
+        drawArc(
+            color = color,
+            startAngle = -22f,
+            sweepAngle = 44f,
+            useCenter = false,
+            topLeft = Offset(inset, inset),
+            size = Size(size.width - 2 * inset, size.height - 2 * inset),
+            style = Stroke(width = stroke, cap = StrokeCap.Round),
+        )
     }
 }
+
+/** How far a swipe goes to open another set. */
+private const val SWIPE_DP = 24
+
+/**
+ * A dot for each set of the exercise, down the left edge: the open one bright, those logged
+ * quieter, the rest faint. A cue that a swipe up or down opens another.
+ */
+@Composable
+private fun SetDots(exercise: Exercise, open: Int, modifier: Modifier) {
+    if (exercise.sets.size < 2) return
+    val colors = MaterialTheme.colorScheme
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        exercise.sets.take(MAX_DOTS).forEach { s ->
+            val color = when {
+                s.setNo == open -> colors.primary
+                s.done -> colors.onSurfaceVariant
+                else -> colors.outlineVariant
+            }
+            Box(Modifier.size(if (s.setNo == open) 6.dp else 5.dp).clip(CircleShape).background(color))
+        }
+    }
+}
+
+private const val MAX_DOTS = 10
 
 @Composable
 private fun FigureBox(

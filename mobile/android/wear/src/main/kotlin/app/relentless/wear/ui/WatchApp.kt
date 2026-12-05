@@ -64,6 +64,9 @@ interface WatchActions {
     /** The finished session's summary was closed. */
     fun closeFinished() {}
 
+    /** Opens set [setNo] of exercise [exercise]: a swipe up or down on the set (FR-WATCH-03). */
+    fun goTo(exercise: Int, setNo: Int) {}
+
     /** The person stopped waiting for the phone to start a session. */
     fun cancelStart() {}
 
@@ -198,6 +201,10 @@ fun WatchApp(
                                             heartRate = heart.live,
                                             onTimerEnd = actions::timerEnded,
                                             clock = clock,
+                                            onSwipe = { by ->
+                                                val i = exercise.sets.indexOfFirst { it.setNo == set.setNo }
+                                                exercise.sets.getOrNull(i + by)?.let { actions.goTo(at.exercise, it.setNo) }
+                                            },
                                         )
                                     }
                                 }

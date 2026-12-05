@@ -298,6 +298,13 @@ class WatchOps {
           heartRateMax: _int(op['heartRateMax']),
         );
         return logged == null ? _ack(id, problem: 'not-ready') : _ack(id);
+      case 'fix':
+        // A set already logged, changed on the watch: saved as the phone's
+        // own edit of a logged set (FR-TRN-08).
+        if (row!.done != true) return _ack(id, problem: 'unknown-set');
+        _session.goTo(place);
+        _figures(op);
+        return _session.saveSet() ? _ack(id) : _ack(id, problem: 'not-ready');
       case 'save':
         if (row!.done == true) return _ack(id, problem: 'logged-already');
         _session.goTo(place);

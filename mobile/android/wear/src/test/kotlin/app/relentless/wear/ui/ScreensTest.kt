@@ -174,7 +174,7 @@ class ScreensTest {
 
     @Test
     fun theNumberPad() = shot("10_number_pad") {
-        RelentlessTheme { AppScaffold { NumberPad(Field.WEIGHT, "kg") {} } }
+        RelentlessTheme { AppScaffold { NumberPad(Field.WEIGHT, "kg", current = "62.5", onDone = {}, onCancel = {}) } }
     }
 
     @Test
@@ -183,7 +183,7 @@ class ScreensTest {
     }
 
     @Test
-    fun everyWatchGetsMinusAndPlus() = shot("12_step_buttons") {
+    fun theBezelCueBesideTheRingedFigure() = shot("12_bezel_cue") {
         WatchApp(WatchState(WatchView(session, Place(0, 3))), phoneNear = true, actions = actions, clock = { t0 })
     }
 
