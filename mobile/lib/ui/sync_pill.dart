@@ -150,7 +150,6 @@ class _SyncSheet extends ConsumerWidget {
     final status = ref.watch(pendingSyncProvider);
     final queue = ref.watch(logQueueProvider);
     final now = ref.read(clockProvider)();
-    final muted = TokenText.bodyS.copyWith(color: TokenColors.textMuted);
     String when(DateTime at) {
       final local = at.toLocal();
       final time = DateFormat('h:mm a').format(local).toLowerCase();
@@ -184,31 +183,14 @@ class _SyncSheet extends ConsumerWidget {
               style: TokenText.title,
             ),
             const SizedBox(height: TokenSpace.s8),
-            Text(l10n.syncSheetExplain, style: muted),
+            Text(l10n.syncSheetExplain, style: _muted),
             const SizedBox(height: TokenSpace.s12),
             for (final log in queue.items)
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: Icon(switch (log.kind) {
-                  QueuedKind.message => LucideIcons.messageSquare,
-                  QueuedKind.photos => LucideIcons.camera,
-                  QueuedKind.favourite => LucideIcons.star,
-                }, color: TokenColors.textMuted),
-                title: Text(
-                  switch (log.kind) {
-                    QueuedKind.photos when (log.text ?? '').isEmpty =>
-                      l10n.syncSheetPhotos(log.photoCount),
-                    _ => log.text ?? '',
-                  },
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                subtitle: Text(
-                  queue.sendingId == log.id
-                      ? l10n.syncQueuedSending
-                      : when(log.saidAt),
-                  style: muted,
-                ),
+              _logTile(
+                l10n,
+                log,
+                sending: queue.sendingId == log.id,
+                when: when,
               ),
             if (status.workoutChanges > 0)
               ListTile(
@@ -218,34 +200,70 @@ class _SyncSheet extends ConsumerWidget {
                   color: TokenColors.textMuted,
                 ),
                 title: Text(l10n.syncSheetWorkout(status.workoutChanges)),
-                subtitle: Text(l10n.syncSheetWorkoutNote, style: muted),
+                subtitle: Text(l10n.syncSheetWorkoutNote, style: _muted),
               ),
             const SizedBox(height: TokenSpace.s12),
             if (status.waiting > 0)
               Align(
                 alignment: AlignmentDirectional.centerStart,
-                child: OutlinedButton.icon(
-                  icon: status.syncing
-                      ? const SizedBox.square(
-                          dimension: 16,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : const Icon(LucideIcons.refreshCw, size: 16),
-                  label: Text(l10n.syncSheetSyncNow),
-                  onPressed: status.syncing
-                      ? null
-                      : () {
-                          // The pill shows how it goes.
-                          Navigator.of(context).pop();
-                          unawaited(
-                            ref.read(syncRunnerProvider.notifier).syncNow(),
-                          );
-                        },
-                ),
+                child: _syncNow(context, ref, l10n, status),
               ),
           ],
         ),
       ),
     );
   }
+
+  static final _muted = TokenText.bodyS.copyWith(color: TokenColors.textMuted);
+
+  /// One log waiting to send: what it is, and when it was said.
+  static Widget _logTile(
+    AppLocalizations l10n,
+    QueuedLog log, {
+    required bool sending,
+    required String Function(DateTime at) when,
+  }) => ListTile(
+    contentPadding: EdgeInsets.zero,
+    leading: Icon(switch (log.kind) {
+      QueuedKind.message => LucideIcons.messageSquare,
+      QueuedKind.photos => LucideIcons.camera,
+      QueuedKind.favourite => LucideIcons.star,
+    }, color: TokenColors.textMuted),
+    title: Text(
+      switch (log.kind) {
+        QueuedKind.photos when (log.text ?? '').isEmpty => l10n.syncSheetPhotos(
+          log.photoCount,
+        ),
+        _ => log.text ?? '',
+      },
+      maxLines: 2,
+      overflow: TextOverflow.ellipsis,
+    ),
+    subtitle: Text(
+      sending ? l10n.syncQueuedSending : when(log.saidAt),
+      style: _muted,
+    ),
+  );
+
+  static Widget _syncNow(
+    BuildContext context,
+    WidgetRef ref,
+    AppLocalizations l10n,
+    PendingSync status,
+  ) => OutlinedButton.icon(
+    icon: status.syncing
+        ? const SizedBox.square(
+            dimension: 16,
+            child: CircularProgressIndicator(strokeWidth: 2),
+          )
+        : const Icon(LucideIcons.refreshCw, size: 16),
+    label: Text(l10n.syncSheetSyncNow),
+    onPressed: status.syncing
+        ? null
+        : () {
+            // The pill shows how it goes.
+            Navigator.of(context).pop();
+            unawaited(ref.read(syncRunnerProvider.notifier).syncNow());
+          },
+  );
 }

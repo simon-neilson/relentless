@@ -214,39 +214,42 @@ class RecapCardView extends StatelessWidget {
     RecapGoal goal,
     bool animate,
   ) {
+    final (hero, sub, picture, line) = _goalFigure(l10n, goal, animate);
+    return _Layout(
+      label: goal.name ?? '',
+      hero: hero,
+      sub: sub,
+      picture: picture,
+      line: line,
+      chips: _goalChips(l10n, goal),
+      action: goal.id == null || forImage
+          ? null
+          : TextButton(
+              onPressed: () => context.push(AppRoutes.todayGoal(goal.id!)),
+              child: Text(l10n.recapOpenGoal),
+            ),
+    );
+  }
+
+  /// The goal's figure as its kind shows it: the hero, the line under it,
+  /// its picture, and where it stands against its line.
+  (Widget, String, Widget?, String?) _goalFigure(
+    AppLocalizations l10n,
+    RecapGoal goal,
+    bool animate,
+  ) {
     final unit = goal.unit ?? '';
     final days = goal.days ?? const <RecapDay>[];
-    final target = recapTarget(
-      l10n,
-      comparator: goal.comparator?.value ?? 'AT_LEAST',
-      target: goal.target,
-      targetHigh: goal.targetHigh,
-      unit: unit,
-    );
-    final met = goal.daysMet ?? 0;
-    final judged = goal.daysJudged ?? 0;
-    final (
-      Widget hero,
-      String sub,
-      Widget? picture,
-      String? line,
-    ) = switch (goal.figure) {
+    final target = _target(l10n, goal, unit);
+    return switch (goal.figure) {
       RecapGoalFigure.daysMet => (
-        _Hero(
-          value: met,
-          text: l10n.recapOfTotal('$met', '$judged'),
-          animate: animate,
-        ),
+        _daysHero(l10n, goal, animate),
         l10n.recapDaysMetSub(target),
         RecapDayBars(days: days, target: goal.target, play: animate),
         null,
       ),
       RecapGoalFigure.daysTicked => (
-        _Hero(
-          value: met,
-          text: l10n.recapOfTotal('$met', '$judged'),
-          animate: animate,
-        ),
+        _daysHero(l10n, goal, animate),
         l10n.recapDaysTickedSub,
         RecapDayDots(days: days),
         null,
@@ -271,20 +274,8 @@ class RecapCardView extends StatelessWidget {
         RecapDayBars(days: days, play: animate),
         null,
       ),
-      RecapGoalFigure.changeByDate || RecapGoalFigure.changeOngoing => (
-        _Hero(
-          value: goal.change ?? 0,
-          text: goal.change == null
-              ? StatsFormat.missing
-              : StatsFormat.change(goal.change),
-          animate: false,
-        ),
-        l10n.recapChangeSub(unit).trim(),
-        RecapLevelLine(days: days, play: animate),
-        goal.figure == RecapGoalFigure.changeByDate
-            ? _lineText(l10n, goal)
-            : null,
-      ),
+      RecapGoalFigure.changeByDate ||
+      RecapGoalFigure.changeOngoing => _changeFigure(l10n, goal, animate),
       RecapGoalFigure.noData || null => (
         const _Hero(value: 0, text: StatsFormat.missing, animate: false),
         l10n.recapNoDataSub,
@@ -292,39 +283,70 @@ class RecapCardView extends StatelessWidget {
         null,
       ),
     };
-    final streak = goal.streak ?? 0;
-    return _Layout(
-      label: goal.name ?? '',
-      hero: hero,
-      sub: sub,
-      picture: picture,
-      line: line,
-      chips: [
-        _Chip(
-          icon: recapWentWell(goal.status)
-              ? LucideIcons.circleCheck
-              : recapJudged(goal.status)
-              ? LucideIcons.circleDashed
-              : LucideIcons.circleMinus,
-          text: recapStatusWord(l10n, goal.status),
-          colour: recapStatusColour(goal.status),
-        ),
-        if (streak >= 3)
-          _Chip(
-            icon: LucideIcons.flame,
-            text: goal.cadence == RecapGoalCadence.weekly
-                ? l10n.recapStreakWeeks(streak)
-                : l10n.recapStreakDays(streak),
-            colour: TokenColors.accentLight,
-          ),
-      ],
-      action: goal.id == null || forImage
-          ? null
-          : TextButton(
-              onPressed: () => context.push(AppRoutes.todayGoal(goal.id!)),
-              child: Text(l10n.recapOpenGoal),
-            ),
+  }
+
+  /// The goal's target in words.
+  static String _target(AppLocalizations l10n, RecapGoal goal, String unit) =>
+      recapTarget(
+        l10n,
+        comparator: goal.comparator?.value ?? 'AT_LEAST',
+        target: goal.target,
+        targetHigh: goal.targetHigh,
+        unit: unit,
+      );
+
+  /// Days met, of the days judged.
+  static Widget _daysHero(AppLocalizations l10n, RecapGoal goal, bool animate) {
+    final met = goal.daysMet ?? 0;
+    final judged = goal.daysJudged ?? 0;
+    return _Hero(
+      value: met,
+      text: l10n.recapOfTotal('$met', '$judged'),
+      animate: animate,
     );
+  }
+
+  /// A change goal: how far it moved, its level line, and, with a date,
+  /// where it stands against its line.
+  (Widget, String, Widget?, String?) _changeFigure(
+    AppLocalizations l10n,
+    RecapGoal goal,
+    bool animate,
+  ) => (
+    _Hero(
+      value: goal.change ?? 0,
+      text: goal.change == null
+          ? StatsFormat.missing
+          : StatsFormat.change(goal.change),
+      animate: false,
+    ),
+    l10n.recapChangeSub(goal.unit ?? '').trim(),
+    RecapLevelLine(days: goal.days ?? const <RecapDay>[], play: animate),
+    goal.figure == RecapGoalFigure.changeByDate ? _lineText(l10n, goal) : null,
+  );
+
+  /// How the goal went, and its streak once it's three long.
+  List<Widget> _goalChips(AppLocalizations l10n, RecapGoal goal) {
+    final streak = goal.streak ?? 0;
+    return [
+      _Chip(
+        icon: recapWentWell(goal.status)
+            ? LucideIcons.circleCheck
+            : recapJudged(goal.status)
+            ? LucideIcons.circleDashed
+            : LucideIcons.circleMinus,
+        text: recapStatusWord(l10n, goal.status),
+        colour: recapStatusColour(goal.status),
+      ),
+      if (streak >= 3)
+        _Chip(
+          icon: LucideIcons.flame,
+          text: goal.cadence == RecapGoalCadence.weekly
+              ? l10n.recapStreakWeeks(streak)
+              : l10n.recapStreakDays(streak),
+          colour: TokenColors.accentLight,
+        ),
+    ];
   }
 
   String? _lineText(AppLocalizations l10n, RecapGoal goal) {

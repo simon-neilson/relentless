@@ -110,36 +110,11 @@ class _BodyPhotoResultScreenState extends ConsumerState<BodyPhotoResultScreen> {
     final l10n = AppLocalizations.of(context);
     final problems = widget.preview.problems ?? const <BodyPhotoProblem>[];
     final changes = widget.preview.changes ?? const <BodyPhotoChange>[];
-    final save = problems.isEmpty
-        ? GradientButton(
-            label: l10n.bodyPhotoSave,
-            busy: _saving,
-            onPressed: _save,
-          )
-        : null;
     return SecureWindow(
       child: ScreenBackground(
         child: Scaffold(
           backgroundColor: Colors.transparent,
-          appBar: AppBar(
-            leading: IconButton(
-              icon: const Icon(LucideIcons.x),
-              tooltip: l10n.bodyPhotoRetake,
-              onPressed: () => Navigator.of(context).pop(false),
-            ),
-            title: Text(
-              l10n.bodyPhotoResultTitle(
-                poseLabel(
-                  l10n,
-                  // A photo that clearly shows the other pose is measured
-                  // as that one.
-                  widget.preview.pose == null
-                      ? widget.pose
-                      : BodyPose.of(widget.preview.pose!.value),
-                ),
-              ),
-            ),
-          ),
+          appBar: _appBar(l10n),
           body: ListView(
             padding: const EdgeInsets.fromLTRB(
               TokenLayout.screenPaddingX,
@@ -165,125 +140,139 @@ class _BodyPhotoResultScreenState extends ConsumerState<BodyPhotoResultScreen> {
               ),
               if (problems.isNotEmpty) ...[
                 const SizedBox(height: TokenLayout.cardGap),
-                GlassCard(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      SectionLabel(l10n.bodyPhotoProblemsTitle),
-                      const SizedBox(height: TokenSpace.s8),
-                      for (final problem in problems)
-                        Padding(
-                          padding: const EdgeInsets.symmetric(
-                            vertical: TokenSpace.s4,
-                          ),
-                          child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const Icon(
-                                LucideIcons.triangleAlert,
-                                size: 18,
-                                color: TokenColors.statusWarning,
-                              ),
-                              const SizedBox(width: TokenSpace.s10),
-                              Expanded(
-                                child: Text(
-                                  problem.advice ?? '',
-                                  style: TokenText.body,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
+                _section(l10n.bodyPhotoProblemsTitle, [
+                  for (final problem in problems) _problem(problem),
+                ]),
               ],
               if (changes.isNotEmpty) ...[
                 const SizedBox(height: TokenLayout.cardGap),
-                GlassCard(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      SectionLabel(l10n.bodyPhotoSinceLast),
-                      const SizedBox(height: TokenSpace.s8),
-                      ChangesTable(changes: changes),
-                    ],
-                  ),
-                ),
+                _section(l10n.bodyPhotoSinceLast, [
+                  ChangesTable(changes: changes),
+                ]),
               ],
               const SizedBox(height: TokenLayout.cardGap),
-              GlassCard(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    SectionLabel(l10n.bodyPhotoFigures),
-                    const SizedBox(height: TokenSpace.s8),
-                    LevelsTable(
-                      levels: widget.preview.levels ?? const <BodyPhotoLevel>[],
-                    ),
-                  ],
+              _section(l10n.bodyPhotoFigures, [
+                LevelsTable(
+                  levels: widget.preview.levels ?? const <BodyPhotoLevel>[],
                 ),
-              ),
+              ]),
               const SizedBox(height: TokenLayout.cardGap),
-              Row(
-                children: [
-                  const Icon(LucideIcons.calendar, size: 18),
-                  const SizedBox(width: TokenSpace.s8),
-                  Expanded(
-                    child: Text(photoDay(apiDay(_day)), style: TokenText.body),
-                  ),
-                  TextButton(
-                    onPressed: _saving ? null : _pickDay,
-                    child: Text(l10n.bodyPhotoChangeDate),
-                  ),
-                ],
-              ),
-              TextField(
-                controller: _note,
-                maxLength: 500,
-                decoration: InputDecoration(labelText: l10n.bodyPhotoNote),
-              ),
-              if (_error != null) ...[
-                Text(
-                  _error!,
-                  style: TokenText.bodyS.copyWith(
-                    color: TokenColors.statusError,
-                  ),
-                ),
-                const SizedBox(height: TokenSpace.s8),
-              ],
+              ..._dayAndNote(l10n),
               const SizedBox(height: TokenSpace.s12),
-              if (save != null) ...[
-                save,
-                const SizedBox(height: TokenSpace.s8),
-                TextButton(
-                  onPressed: _saving
-                      ? null
-                      : () => Navigator.of(context).pop(false),
-                  child: Text(l10n.bodyPhotoRetake),
-                ),
-              ] else ...[
-                GradientButton(
-                  label: l10n.bodyPhotoRetake,
-                  onPressed: _saving
-                      ? null
-                      : () => Navigator.of(context).pop(false),
-                ),
-                const SizedBox(height: TokenSpace.s8),
-                TextButton(
-                  onPressed: _saving ? null : _save,
-                  child: _saving
-                      ? const SizedBox.square(
-                          dimension: 18,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : Text(l10n.bodyPhotoSaveAnyway),
-                ),
-              ],
+              ..._actions(l10n, saveFirst: problems.isEmpty),
             ],
           ),
         ),
       ),
     );
+  }
+
+  AppBar _appBar(AppLocalizations l10n) => AppBar(
+    leading: IconButton(
+      icon: const Icon(LucideIcons.x),
+      tooltip: l10n.bodyPhotoRetake,
+      onPressed: () => Navigator.of(context).pop(false),
+    ),
+    title: Text(
+      l10n.bodyPhotoResultTitle(
+        poseLabel(
+          l10n,
+          // A photo that clearly shows the other pose is measured
+          // as that one.
+          widget.preview.pose == null
+              ? widget.pose
+              : BodyPose.of(widget.preview.pose!.value),
+        ),
+      ),
+    ),
+  );
+
+  static Widget _section(String label, List<Widget> children) => GlassCard(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SectionLabel(label),
+        const SizedBox(height: TokenSpace.s8),
+        ...children,
+      ],
+    ),
+  );
+
+  static Widget _problem(BodyPhotoProblem problem) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: TokenSpace.s4),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Icon(
+          LucideIcons.triangleAlert,
+          size: 18,
+          color: TokenColors.statusWarning,
+        ),
+        const SizedBox(width: TokenSpace.s10),
+        Expanded(child: Text(problem.advice ?? '', style: TokenText.body)),
+      ],
+    ),
+  );
+
+  /// The day it's saved on, the note, and why saving failed.
+  List<Widget> _dayAndNote(AppLocalizations l10n) => [
+    Row(
+      children: [
+        const Icon(LucideIcons.calendar, size: 18),
+        const SizedBox(width: TokenSpace.s8),
+        Expanded(child: Text(photoDay(apiDay(_day)), style: TokenText.body)),
+        TextButton(
+          onPressed: _saving ? null : _pickDay,
+          child: Text(l10n.bodyPhotoChangeDate),
+        ),
+      ],
+    ),
+    TextField(
+      controller: _note,
+      maxLength: 500,
+      decoration: InputDecoration(labelText: l10n.bodyPhotoNote),
+    ),
+    if (_error != null) ...[
+      Text(
+        _error!,
+        style: TokenText.bodyS.copyWith(color: TokenColors.statusError),
+      ),
+      const SizedBox(height: TokenSpace.s8),
+    ],
+  ];
+
+  /// Save, then retake; with problems, retake comes first and saving is
+  /// the quiet choice.
+  List<Widget> _actions(AppLocalizations l10n, {required bool saveFirst}) {
+    void retake() => Navigator.of(context).pop(false);
+    return saveFirst
+        ? [
+            GradientButton(
+              label: l10n.bodyPhotoSave,
+              busy: _saving,
+              onPressed: _save,
+            ),
+            const SizedBox(height: TokenSpace.s8),
+            TextButton(
+              onPressed: _saving ? null : retake,
+              child: Text(l10n.bodyPhotoRetake),
+            ),
+          ]
+        : [
+            GradientButton(
+              label: l10n.bodyPhotoRetake,
+              onPressed: _saving ? null : retake,
+            ),
+            const SizedBox(height: TokenSpace.s8),
+            TextButton(
+              onPressed: _saving ? null : _save,
+              child: _saving
+                  ? const SizedBox.square(
+                      dimension: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : Text(l10n.bodyPhotoSaveAnyway),
+            ),
+          ];
   }
 }

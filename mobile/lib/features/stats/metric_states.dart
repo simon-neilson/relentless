@@ -303,34 +303,7 @@ class _MetricStateSheetState extends ConsumerState<_MetricStateSheet> {
     final l10n = AppLocalizations.of(context);
     final name = view.label ?? view.metric ?? '';
     final wrong = widget.wrongValue != null;
-    final connected = ref.watch(healthSyncProvider).connected;
-    final muted = TokenText.bodyS.copyWith(color: TokenColors.textMuted);
-    final sync = ref.read(healthSyncProvider.notifier);
-
-    final (String label, Future<void> Function())? fix = wrong
-        ? (
-            l10n.metricSeeWhere,
-            () async => context.push(AppRoutes.trendsMetric(view.metric!)),
-          )
-        : switch (view.cause) {
-            MetricStateViewCause.notAllowed when _types.isNotEmpty => (
-              l10n.metricAllowIn(widget.hub),
-              () => sync.allow(_types),
-            ),
-            MetricStateViewCause.notLogged => (
-              l10n.metricLogIt,
-              () async => context.go(AppRoutes.log),
-            ),
-            _ when !connected && _types.isNotEmpty => (
-              l10n.metricOpenHub(widget.hub),
-              () async => context.push(AppRoutes.healthConnect),
-            ),
-            _ when _types.isNotEmpty => (
-              l10n.syncNow,
-              () async => sync.syncNow(),
-            ),
-            _ => null,
-          };
+    final fix = _fix(l10n, wrong: wrong);
 
     return SafeArea(
       child: Padding(
@@ -358,77 +331,118 @@ class _MetricStateSheetState extends ConsumerState<_MetricStateSheet> {
                 ),
               ],
             ),
-            const SizedBox(height: TokenSpace.s12),
-            Text(
-              wrong
-                  ? l10n.metricLooksWrongLine(
-                      widget.wrongFigure ?? '${widget.wrongValue}',
-                      name,
-                    )
-                  : metricLateLine(l10n, view, hub: widget.hub),
-              style: TokenText.body,
-            ),
-            const SizedBox(height: TokenSpace.s10),
-            Text(metricSourceLine(l10n, view, hub: widget.hub), style: muted),
-            if (!wrong) ...[
-              const SizedBox(height: TokenSpace.s10),
-              Text(l10n.metricLateMeans, style: muted),
-              if (view.hiddenOn != null) ...[
-                const SizedBox(height: TokenSpace.s10),
-                Text(
-                  l10n.metricLateHiddenOn(_day(view.hiddenOn)),
-                  style: muted,
-                ),
-              ],
-            ],
+            ..._explain(l10n, name, wrong: wrong),
             BottomActionBar(
               padding: const EdgeInsets.only(
                 top: TokenSpace.s16,
                 bottom: TokenSpace.s12,
               ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  if (fix != null)
-                    FilledButton(
-                      key: const ValueKey('metricFix'),
-                      onPressed: _busy ? null : () => _run(fix.$2),
-                      child: Text(fix.$1),
-                    ),
-                  if (!wrong) ...[
-                    const SizedBox(height: TokenSpace.s8),
-                    OutlinedButton(
-                      key: const ValueKey('metricIgnore'),
-                      onPressed: _busy
-                          ? null
-                          : () => _run(() async {
-                              await ref
-                                  .read(apiProvider)
-                                  .metricStates
-                                  .postMetricsIgnored(
-                                    body: IgnoreMetricRequest(
-                                      metric: view.metric!,
-                                    ),
-                                  );
-                              ref
-                                  .read(metricChoicesChangedProvider.notifier)
-                                  .changed();
-                            }),
-                      child: Text(l10n.metricIgnore),
-                    ),
-                  ],
-                  // INTEGRATION(metrics): Leave it out (FR-MET-06) needs an
-                  // override that keeps one reading or day out of goals, the
-                  // coach and averages; until then See where it came from
-                  // opens its page.
-                ],
-              ),
+              child: _actions(l10n, fix, wrong: wrong),
             ),
           ],
         ),
       ),
     );
   }
+
+  static final _muted = TokenText.bodyS.copyWith(color: TokenColors.textMuted);
+
+  /// The one thing that would bring the metric back, as a button.
+  (String, Future<void> Function())? _fix(
+    AppLocalizations l10n, {
+    required bool wrong,
+  }) {
+    final connected = ref.watch(healthSyncProvider).connected;
+    final sync = ref.read(healthSyncProvider.notifier);
+    return wrong
+        ? (
+            l10n.metricSeeWhere,
+            () async => context.push(AppRoutes.trendsMetric(view.metric!)),
+          )
+        : switch (view.cause) {
+            MetricStateViewCause.notAllowed when _types.isNotEmpty => (
+              l10n.metricAllowIn(widget.hub),
+              () => sync.allow(_types),
+            ),
+            MetricStateViewCause.notLogged => (
+              l10n.metricLogIt,
+              () async => context.go(AppRoutes.log),
+            ),
+            _ when !connected && _types.isNotEmpty => (
+              l10n.metricOpenHub(widget.hub),
+              () async => context.push(AppRoutes.healthConnect),
+            ),
+            _ when _types.isNotEmpty => (
+              l10n.syncNow,
+              () async => sync.syncNow(),
+            ),
+            _ => null,
+          };
+  }
+
+  /// What's wrong, where the metric comes from, and what being late means.
+  List<Widget> _explain(
+    AppLocalizations l10n,
+    String name, {
+    required bool wrong,
+  }) => [
+    const SizedBox(height: TokenSpace.s12),
+    Text(
+      wrong
+          ? l10n.metricLooksWrongLine(
+              widget.wrongFigure ?? '${widget.wrongValue}',
+              name,
+            )
+          : metricLateLine(l10n, view, hub: widget.hub),
+      style: TokenText.body,
+    ),
+    const SizedBox(height: TokenSpace.s10),
+    Text(metricSourceLine(l10n, view, hub: widget.hub), style: _muted),
+    if (!wrong) ...[
+      const SizedBox(height: TokenSpace.s10),
+      Text(l10n.metricLateMeans, style: _muted),
+      if (view.hiddenOn != null) ...[
+        const SizedBox(height: TokenSpace.s10),
+        Text(l10n.metricLateHiddenOn(_day(view.hiddenOn)), style: _muted),
+      ],
+    ],
+  ];
+
+  Future<void> _ignore() async {
+    await ref
+        .read(apiProvider)
+        .metricStates
+        .postMetricsIgnored(body: IgnoreMetricRequest(metric: view.metric!));
+    ref.read(metricChoicesChangedProvider.notifier).changed();
+  }
+
+  Widget _actions(
+    AppLocalizations l10n,
+    (String, Future<void> Function())? fix, {
+    required bool wrong,
+  }) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      if (fix != null)
+        FilledButton(
+          key: const ValueKey('metricFix'),
+          onPressed: _busy ? null : () => _run(fix.$2),
+          child: Text(fix.$1),
+        ),
+      if (!wrong) ...[
+        const SizedBox(height: TokenSpace.s8),
+        OutlinedButton(
+          key: const ValueKey('metricIgnore'),
+          onPressed: _busy ? null : () => _run(_ignore),
+          child: Text(l10n.metricIgnore),
+        ),
+      ],
+      // INTEGRATION(metrics): Leave it out (FR-MET-06) needs an
+      // override that keeps one reading or day out of goals, the
+      // coach and averages; until then See where it came from
+      // opens its page.
+    ],
+  );
 }
 
 /// Who sent a metric's newest data: the device where the hub names one, else
