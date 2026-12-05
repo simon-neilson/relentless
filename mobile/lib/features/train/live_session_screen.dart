@@ -267,7 +267,9 @@ class _LiveSessionScreenState extends ConsumerState<LiveSessionScreen> {
     final minutes = started == null
         ? 0
         : ref.read(clockProvider)().difference(started).inMinutes;
-    final confirmed = await showDialog<bool>(
+    // Finish is where people go to end a session, so it offers to discard
+    // it too, which still asks first.
+    final choice = await showDialog<_FinishChoice>(
       context: context,
       builder: (context) => AlertDialog(
         title: Text(l10n.trainFinishTitle),
@@ -283,17 +285,27 @@ class _LiveSessionScreenState extends ConsumerState<LiveSessionScreen> {
         ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
+            key: const ValueKey('trainFinishDiscard'),
+            onPressed: () => Navigator.of(context).pop(_FinishChoice.discard),
+            child: Text(
+              l10n.trainFinishDiscardInstead,
+              style: const TextStyle(color: TokenColors.statusError),
+            ),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(_FinishChoice.cancel),
             child: Text(l10n.cancel),
           ),
           TextButton(
-            onPressed: () => Navigator.of(context).pop(true),
+            onPressed: () => Navigator.of(context).pop(_FinishChoice.finish),
             child: Text(l10n.trainFinish),
           ),
         ],
       ),
     );
-    if (confirmed != true) return;
+    if (!mounted) return;
+    if (choice == _FinishChoice.discard) return _discard();
+    if (choice != _FinishChoice.finish) return;
     try {
       final finished = await ref
           .read(liveSessionProvider.notifier)
@@ -769,3 +781,6 @@ class _RoundButton extends StatelessWidget {
     );
   }
 }
+
+/// What the Finish dialog was answered with.
+enum _FinishChoice { finish, discard, cancel }

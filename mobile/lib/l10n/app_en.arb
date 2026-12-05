@@ -6189,6 +6189,8 @@
   "trainDiscardTitle": "Discard this session?",
   "trainDiscardBody": "It won't be kept: nothing of it goes on your log or your figures. To keep it, finish it instead.",
   "trainDiscard": "Discard",
+  "trainFinishDiscardInstead": "Discard instead",
+  "@trainFinishDiscardInstead": {"description": "In the Finish dialog: ends the session without keeping it, after asking."},
   "trainSessionDiscarded": "Session discarded",
   "trainSessionMore": "More for this session",
   "trainTimedHint": "Timed from when you started until you finish.",
