@@ -19,12 +19,5 @@ lib/features/train/live_exercise_card.dart 200
 lib/features/train/live_exercise_card.dart 126
 lib/features/train/planned_exercise_card.dart 208
 lib/features/train/plates_sheet.dart 177
-lib/features/train/reports_screen.dart 130
-lib/features/train/reports_screen.dart 143
-lib/features/train/reports_screen.dart 161
-lib/features/train/reports_screen.dart 176
 lib/features/train/rest_done_view.dart 134
-lib/features/train/sessions_screen.dart 139
-lib/features/train/set_edit_sheet.dart 189
-lib/features/train/train_screen.dart 143
 lib/ui/moments.dart 156
