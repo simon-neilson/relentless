@@ -16,9 +16,19 @@ Each part is off on its own: no pokes without the fire URL and token, and no inv
 
 The repository is public. A report's words, its screenshot, the screen's figures, the person's label and anything about their health never go into GitHub (issues, pull requests, commits, comments), the repository, logs or project memory. A pull request describes the fault in the code: "the Today ring throws when a day has no food entries", never "Member 3 said their ring was blank after lunch". The owner reads the report itself in the task's summary, which is private to them.
 
+## Reports already covered
+
+A report is often fixed before a run reaches it: the owner may have raised it in a project thread, or an earlier run fixed it. A run opens work only for reports that nothing covers yet. Before investigating a note or a problem, it checks, in this order:
+
+1. **The ledger.** `/mnt/project-files/investigator/handled.md`, in the owner's project files (private, never in the repository), lists every report a run has dealt with, one line each: its `at` (a note) or `firstAt` (a problem), its kind and screen, and the pull request or thread that covered it, or "waiting for the owner's yes". It holds no note words, figures or labels. A report already listed is skipped, unless the line says it is still waiting and a later run is asked to chase it.
+2. **Fixes since the report.** Pull requests merged after the report's time (`git log --since=<time> origin/main`) and open pull requests, and the project's threads active since then whose titles name the screen or say Something's off (`list_threads` with `since`, then `read_thread`). A fix there that names the same screen and fault covers the report.
+3. **Current main.** Where neither settles it, check the fault against `main` as it is now: the code path, or a test that would reproduce it. If it no longer happens, the report is covered; find the pull request that changed it (`git log -S` or `git log -L` on the lines) and name it.
+
+A covered report gets one line in the summary ("already fixed by PR 437") and nothing else. Every report the run deals with, covered or not, goes in the ledger before the run ends, so the next run and the daily sweep skip it.
+
 ## The task's prompt
 
-The scheduled task is created with `create_new_session_on_fire`, a daily sweep at 7:40 PM Melbourne that catches anything a poke missed, push notifications on, and this prompt:
+The scheduled task is created with `create_new_session_on_fire`, a daily sweep at 7:40 PM Melbourne (the owner has since moved it to 7:30 PM) that catches anything a poke missed, push notifications on, and this prompt. The prompt sends each run to this page first, so the rules above apply without recreating the task:
 
 ```text
 You investigate problem reports for Relentless (github.com/simon-neilson/relentless), the owner's
