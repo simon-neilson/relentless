@@ -70,96 +70,8 @@ class _BudgetCardState extends State<BudgetCard> {
     final colour = budgetColour(budget);
     final left = budget.left;
     final holding = widget.holding;
-    final (statusText, icon) = switch (budget.status) {
-      DayBudgetStatus.onTrack => (l10n.budgetOnTrack, LucideIcons.circleCheck),
-      // There's no target deficit to fall behind when holding steady.
-      DayBudgetStatus.behind => (
-        holding ? l10n.budgetHoldingBehind : l10n.budgetBehind,
-        LucideIcons.triangleAlert,
-      ),
-      DayBudgetStatus.over => (l10n.budgetOver, LucideIcons.circleAlert),
-    };
+    final (statusText, icon) = _status(l10n, budget);
     final amount = StatsFormat.whole(left.abs());
-    final unit = left < 0
-        ? l10n.budgetKcalOver
-        : widget.partial
-        ? l10n.budgetKcalLeft
-        : l10n.budgetKcalUnder;
-    final deficit = budget.deficit;
-    // Holding steady: the day against level, as a balance (surplus positive).
-    final deficitText = holding
-        ? (widget.partial
-              ? l10n.budgetOnCourseLevel(levelInWords(l10n, -deficit))
-              : l10n.budgetDayLevel(levelInWords(l10n, -deficit)))
-        : widget.partial
-        ? (deficit >= 0
-              ? l10n.budgetOnCourseDeficit(StatsFormat.whole(deficit))
-              : l10n.budgetOnCourseSurplus(StatsFormat.whole(-deficit)))
-        : (deficit >= 0
-              ? l10n.budgetDayDeficit(StatsFormat.whole(deficit))
-              : l10n.budgetDaySurplus(StatsFormat.whole(-deficit)));
-    final target = budget.basis == BudgetBasis.intakeLimit
-        ? l10n.budgetFromLimit(StatsFormat.whole(budget.budget))
-        : holding
-        ? l10n.budgetHolding
-        : l10n.budgetTargetDeficit(StatsFormat.whole(budget.targetDeficit));
-
-    final summary = Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            SectionLabel(l10n.budgetTitle),
-            const SizedBox(width: TokenSpace.s4),
-            AnimatedRotation(
-              turns: _open ? 0.5 : 0,
-              duration: MediaQuery.of(context).disableAnimations
-                  ? Duration.zero
-                  : TokenMotion.fast,
-              child: const Icon(
-                LucideIcons.chevronDown,
-                size: 16,
-                color: TokenColors.textMuted,
-              ),
-            ),
-            const Spacer(),
-            _StatusChip(text: statusText, icon: icon, colour: colour),
-          ],
-        ),
-        const SizedBox(height: TokenSpace.s8),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.baseline,
-          textBaseline: TextBaseline.alphabetic,
-          children: [
-            Text(
-              amount,
-              key: const ValueKey('budgetLeft'),
-              style: TokenText.displayL.copyWith(color: colour),
-            ),
-            const SizedBox(width: TokenSpace.s8),
-            Text(
-              unit,
-              style: TokenText.bodyS.copyWith(color: TokenColors.textMuted),
-            ),
-          ],
-        ),
-        const SizedBox(height: TokenSpace.s10),
-        _BudgetBar(budget: budget, colour: colour),
-        const SizedBox(height: TokenSpace.s10),
-        Text(
-          l10n.budgetLine(
-            StatsFormat.whole(budget.budget),
-            StatsFormat.whole(budget.eaten),
-          ),
-          style: TokenText.bodyS.copyWith(color: TokenColors.textPrimary),
-        ),
-        const SizedBox(height: 2),
-        Text(
-          '$target · $deficitText',
-          style: TokenText.caption.copyWith(color: TokenColors.textMuted),
-        ),
-      ],
-    );
 
     return GlassCard(
       hero: widget.hero,
@@ -185,7 +97,16 @@ class _BudgetCardState extends State<BudgetCard> {
               key: const ValueKey('budgetCard'),
               onTap: () => setState(() => _open = !_open),
               borderRadius: BorderRadius.circular(TokenRadius.chip),
-              child: ExcludeSemantics(child: summary),
+              child: ExcludeSemantics(
+                child: _summary(
+                  l10n,
+                  budget,
+                  colour: colour,
+                  statusText: statusText,
+                  icon: icon,
+                  amount: amount,
+                ),
+              ),
             ),
           ),
           AnimatedSize(
@@ -208,6 +129,116 @@ class _BudgetCardState extends State<BudgetCard> {
         ],
       ),
     );
+  }
+
+  Widget _summary(
+    AppLocalizations l10n,
+    EnergyBudget budget, {
+    required Color colour,
+    required String statusText,
+    required IconData icon,
+    required String amount,
+  }) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Row(
+        children: [
+          SectionLabel(l10n.budgetTitle),
+          const SizedBox(width: TokenSpace.s4),
+          AnimatedRotation(
+            turns: _open ? 0.5 : 0,
+            duration: MediaQuery.of(context).disableAnimations
+                ? Duration.zero
+                : TokenMotion.fast,
+            child: const Icon(
+              LucideIcons.chevronDown,
+              size: 16,
+              color: TokenColors.textMuted,
+            ),
+          ),
+          const Spacer(),
+          _StatusChip(text: statusText, icon: icon, colour: colour),
+        ],
+      ),
+      const SizedBox(height: TokenSpace.s8),
+      Row(
+        crossAxisAlignment: CrossAxisAlignment.baseline,
+        textBaseline: TextBaseline.alphabetic,
+        children: [
+          Text(
+            amount,
+            key: const ValueKey('budgetLeft'),
+            style: TokenText.displayL.copyWith(color: colour),
+          ),
+          const SizedBox(width: TokenSpace.s8),
+          Text(
+            _unit(l10n, budget.left),
+            style: TokenText.bodyS.copyWith(color: TokenColors.textMuted),
+          ),
+        ],
+      ),
+      const SizedBox(height: TokenSpace.s10),
+      _BudgetBar(budget: budget, colour: colour),
+      const SizedBox(height: TokenSpace.s10),
+      Text(
+        l10n.budgetLine(
+          StatsFormat.whole(budget.budget),
+          StatsFormat.whole(budget.eaten),
+        ),
+        style: TokenText.bodyS.copyWith(color: TokenColors.textPrimary),
+      ),
+      const SizedBox(height: 2),
+      Text(
+        '${_target(l10n, budget)} · ${_deficitText(l10n, budget.deficit)}',
+        style: TokenText.caption.copyWith(color: TokenColors.textMuted),
+      ),
+    ],
+  );
+
+  (String, IconData) _status(AppLocalizations l10n, EnergyBudget budget) =>
+      switch (budget.status) {
+        DayBudgetStatus.onTrack => (
+          l10n.budgetOnTrack,
+          LucideIcons.circleCheck,
+        ),
+        // There's no target deficit to fall behind when holding steady.
+        DayBudgetStatus.behind => (
+          widget.holding ? l10n.budgetHoldingBehind : l10n.budgetBehind,
+          LucideIcons.triangleAlert,
+        ),
+        DayBudgetStatus.over => (l10n.budgetOver, LucideIcons.circleAlert),
+      };
+
+  String _unit(AppLocalizations l10n, num left) {
+    if (left < 0) return l10n.budgetKcalOver;
+    return widget.partial ? l10n.budgetKcalLeft : l10n.budgetKcalUnder;
+  }
+
+  String _deficitText(AppLocalizations l10n, num deficit) {
+    // Holding steady: the day against level, as a balance (surplus positive).
+    if (widget.holding) {
+      final level = levelInWords(l10n, -deficit);
+      return widget.partial
+          ? l10n.budgetOnCourseLevel(level)
+          : l10n.budgetDayLevel(level);
+    }
+    if (widget.partial) {
+      return deficit >= 0
+          ? l10n.budgetOnCourseDeficit(StatsFormat.whole(deficit))
+          : l10n.budgetOnCourseSurplus(StatsFormat.whole(-deficit));
+    }
+    return deficit >= 0
+        ? l10n.budgetDayDeficit(StatsFormat.whole(deficit))
+        : l10n.budgetDaySurplus(StatsFormat.whole(-deficit));
+  }
+
+  String _target(AppLocalizations l10n, EnergyBudget budget) {
+    if (budget.basis == BudgetBasis.intakeLimit) {
+      return l10n.budgetFromLimit(StatsFormat.whole(budget.budget));
+    }
+    return widget.holding
+        ? l10n.budgetHolding
+        : l10n.budgetTargetDeficit(StatsFormat.whole(budget.targetDeficit));
   }
 }
 

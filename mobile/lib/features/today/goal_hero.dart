@@ -39,10 +39,6 @@ class GoalHero extends StatelessWidget {
     final total = goals.length;
     final good = goals.where((g) => goalIsGood(g.status)).length;
     final said = goalsLineSpan(l10n, line, goals: goals);
-    final heroStyle = TokenText.displayHero.copyWith(
-      color: TokenColors.textPrimary,
-      height: 1,
-    );
     return LightSweep(
       play: reveal,
       delay: const Duration(milliseconds: 500),
@@ -56,66 +52,9 @@ class GoalHero extends StatelessWidget {
           children: [
             Row(
               children: [
-                GoalRing(
-                  reveal: reveal,
-                  semanticsLabel: l10n.goalHeroA11y(good, total),
-                  onClosed: Haptics.tick,
-                  segments: [
-                    for (final g in goals)
-                      GoalRingSegment(
-                        progress: (g.progress ?? 0).toDouble(),
-                        colour: goalStatusColour(g.status, g.severity),
-                      ),
-                  ],
-                  center: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        l10n.goalHeroRing(good, total),
-                        style: TokenText.displayL.copyWith(height: 1),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        l10n.goalHeroRingOnTrack,
-                        style: TokenText.caption.copyWith(
-                          color: TokenColors.textMuted,
-                          fontSize: 11,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
+                _ring(l10n, good, total),
                 const SizedBox(width: TokenSpace.s16),
-                Expanded(
-                  // The ring says it for screen readers.
-                  child: ExcludeSemantics(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        FittedBox(
-                          fit: BoxFit.scaleDown,
-                          alignment: Alignment.centerLeft,
-                          child: AnimatedFigure(
-                            key: const ValueKey('goalHeroCount'),
-                            value: good,
-                            revealFrom: reveal ? 0 : null,
-                            format: (v) => l10n.goalHeroCount(v.round(), total),
-                            style: heroStyle,
-                          ),
-                        ),
-                        const SizedBox(height: TokenSpace.s4),
-                        Text(
-                          isToday
-                              ? l10n.goalHeroCaptionToday(total)
-                              : l10n.goalHeroCaption(total),
-                          style: TokenText.bodyS.copyWith(
-                            color: TokenColors.textMuted,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
+                _count(l10n, good, total),
               ],
             ),
             // INTEGRATION(goals): each figure in the line opens its Show the
@@ -138,4 +77,66 @@ class GoalHero extends StatelessWidget {
       ),
     );
   }
+
+  Widget _ring(AppLocalizations l10n, int good, int total) => GoalRing(
+    reveal: reveal,
+    semanticsLabel: l10n.goalHeroA11y(good, total),
+    onClosed: Haptics.tick,
+    segments: [
+      for (final g in goals)
+        GoalRingSegment(
+          progress: (g.progress ?? 0).toDouble(),
+          colour: goalStatusColour(g.status, g.severity),
+        ),
+    ],
+    center: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          l10n.goalHeroRing(good, total),
+          style: TokenText.displayL.copyWith(height: 1),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          l10n.goalHeroRingOnTrack,
+          style: TokenText.caption.copyWith(
+            color: TokenColors.textMuted,
+            fontSize: 11,
+          ),
+        ),
+      ],
+    ),
+  );
+
+  Widget _count(AppLocalizations l10n, int good, int total) => Expanded(
+    // The ring says it for screen readers.
+    child: ExcludeSemantics(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: AnimatedFigure(
+              key: const ValueKey('goalHeroCount'),
+              value: good,
+              revealFrom: reveal ? 0 : null,
+              format: (v) => l10n.goalHeroCount(v.round(), total),
+              style: TokenText.displayHero.copyWith(
+                color: TokenColors.textPrimary,
+                height: 1,
+              ),
+            ),
+          ),
+          const SizedBox(height: TokenSpace.s4),
+          Text(
+            isToday
+                ? l10n.goalHeroCaptionToday(total)
+                : l10n.goalHeroCaption(total),
+            style: TokenText.bodyS.copyWith(color: TokenColors.textMuted),
+          ),
+        ],
+      ),
+    ),
+  );
 }

@@ -18,7 +18,6 @@ import '../stats/metric_states.dart';
 import '../stats/show_working.dart';
 import '../stats/stats_format.dart';
 import '../train/session_kinds_providers.dart';
-import '../trends/trends_data.dart';
 import 'goals_data.dart';
 import 'today_more_cards.dart';
 import '../stats/body_units.dart';
@@ -384,36 +383,6 @@ class MetricsCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final tiles = ref
-        .watch(dayTilesProvider((date: date, metrics: metrics.join(','))))
-        .value;
-    final byMetric = {
-      for (final tile in tiles?.tiles ?? const <DayTile>[]) tile.metric: tile,
-    };
-    // Session figures are named by the server, on the tile.
-    final names = {
-      for (final m in todayMetricCatalog(l10n, const [])) m.metric: m.label,
-    };
-    final normalList = showNormal
-        ? ref
-                  .watch(
-                    normalsProvider((date: date, metrics: metrics.join(','))),
-                  )
-                  .value
-                  ?.normals ??
-              const <MetricNormal>[]
-        : const <MetricNormal>[];
-    final normals = {
-      for (final normal in normalList.map(yourNormal).nonNulls)
-        normal.metric: normal,
-    };
-    final goals = showNormal
-        ? ref.watch(goalsProvider(date)).value?.goals ?? const <GoalProgress>[]
-        : const <GoalProgress>[];
-    final on = ApiDate.parse(date);
-    final weeklyActiveMinutes =
-        ref.watch(weeklyActiveMinutesProvider).value ??
-        defaultWeeklyActiveMinutes;
     // A tile with no source, or ignored, is left off and stays in the
     // layout, back when its data is (FR-MET-03). Unknown states show.
     final states = statesOf(ref, metrics);
@@ -421,104 +390,97 @@ class MetricsCard extends ConsumerWidget {
       for (final m in metrics)
         if (showMetric(states, m)) m,
     ];
-    final hub = ref.watch(metricHubProvider);
-    final body = ref.watch(bodyWeightUnitProvider);
+    final tiles = _MetricTiles(
+      context: context,
+      l10n: l10n,
+      byMetric: _tilesByMetric(ref),
+      names: {
+        // Session figures are named by the server, on the tile.
+        for (final m in todayMetricCatalog(l10n, const [])) m.metric: m.label,
+      },
+      normals: _normals(ref),
+      goals: _goals(ref),
+      on: ApiDate.parse(date),
+      weeklyActiveMinutes:
+          ref.watch(weeklyActiveMinutesProvider).value ??
+          defaultWeeklyActiveMinutes,
+      states: states,
+      hub: ref.watch(metricHubProvider),
+      body: ref.watch(bodyWeightUnitProvider),
+      refreshingSteps: refreshingSteps,
+      onStepsTap: onStepsTap,
+    );
 
-    Widget tile(String metric) {
-      final t = byMetric[metric];
-      final figure = tileFigure(l10n, metric, t?.value, t?.unit);
-      final isMeasurement = metric.startsWith('measurement.');
-      final trendFigure = isMeasurement && t?.trend != null
-          ? StatsFormat.oneDp(t!.trend)
-          : null;
-      final String? note = switch (metric) {
-        'activity.steps' when refreshingSteps => l10n.stepsRefreshing,
-        _ when trendFigure != null => l10n.trendNote(trendFigure),
-        // A count of sessions, of any category or type, by the week.
-        _ when t?.average7 != null && t?.unit == 'sessions' =>
-          l10n.todayMetricsPerWeek(StatsFormat.oneDp(t!.average7! * 7)),
-        // The week's active minutes against the guideline's 150, or
-        // the user's own figure (FR-ACT-06).
-        'activity.activeMinutes' when t?.average7 != null =>
-          l10n.todayMetricsActiveWeek(
-            StatsFormat.whole(t!.average7! * 7),
-            StatsFormat.whole(weeklyActiveMinutes),
+    return Column(
+      key: const ValueKey('metricsCard'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _header(context, l10n),
+        ..._rows(shownMetrics, tiles.tile),
+        if (shownMetrics.isEmpty && metrics.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: TokenSpace.s4),
+            child: Text(
+              l10n.todayMetricsNoneComingIn,
+              style: TokenText.bodyS.copyWith(color: TokenColors.textMuted),
+            ),
           ),
-        _ when !isMeasurement && t?.average7 != null =>
-          l10n.todayMetricsAverage(
-            tileFigure(l10n, metric, t!.average7, t.unit).value,
-          ),
-        _ => null,
-      };
-      final VoidCallback? onTap = switch (metric) {
-        'activity.steps' => onStepsTap,
-        _ when isMeasurement =>
-          t?.trend == null
-              ? null
-              : () => showWorking(
-                  context,
-                  workingFor(
-                    metric == 'measurement.weight'
-                        ? 'weight.trend'
-                        : '$metric.trend',
-                    on: on,
-                  ),
-                ),
-        _ => () => context.push(AppRoutes.trendsMetric(metric)),
-      };
-      final normal = normals[metric];
-      final shown = t?.value?.toDouble();
-      final band = normal == null || shown == null || refreshingSteps
-          ? null
-          : NormalBand(
-              key: ValueKey('normal-$metric'),
-              low: normal.low,
-              high: normal.high,
-              value: shown,
-              from: normal.lowest,
-              to: normal.highest,
-              wrongSide: normalWrongSide(normal, shown, goals),
-              semanticsLabel: normalSemantics(l10n, metric, normal, shown),
-            );
-      // The (!): late, or a figure outside what's possible (FR-MET-04,
-      // FR-MET-06). The range is in kg where the tile shows lb.
-      final state = states?[metric];
-      final inLb =
-          t?.unit != null &&
-          t?.unit == BodyUnits.unit('kg', body) &&
-          t?.unit != 'kg';
-      final scale = inLb ? BodyUnits.value(1, 'kg', body) ?? 1 : 1;
-      final wrong =
-          state != null &&
-          !refreshingSteps &&
-          state.looksWrong(t?.value == null ? null : t!.value! / scale);
-      final badge = state == null || !(state.isLate || wrong)
-          ? null
-          : MetricLateBadge(
-              key: ValueKey('late-$metric'),
-              size: 18,
-              onTap: () => showMetricStateSheet(
-                context,
-                state,
-                hub: hub,
-                wrongValue: wrong ? t?.value : null,
-                wrongFigure: wrong
-                    ? [figure.value, ?figure.unit].join(' ')
-                    : null,
-              ),
-            );
-      return MetricTile(
-        key: ValueKey('tile-$metric'),
-        label: names[metric] ?? t?.label ?? metric,
-        value: figure.value,
-        unit: figure.unit,
-        note: note,
-        footer: band,
-        badge: badge,
-        onTap: onTap,
-      );
-    }
+      ],
+    );
+  }
 
+  Map<String?, DayTile> _tilesByMetric(WidgetRef ref) {
+    final tiles = ref
+        .watch(dayTilesProvider((date: date, metrics: metrics.join(','))))
+        .value;
+    return {
+      for (final tile in tiles?.tiles ?? const <DayTile>[]) tile.metric: tile,
+    };
+  }
+
+  Map<String, YourNormal> _normals(WidgetRef ref) {
+    if (!showNormal) return const {};
+    final normalList =
+        ref
+            .watch(normalsProvider((date: date, metrics: metrics.join(','))))
+            .value
+            ?.normals ??
+        const <MetricNormal>[];
+    return {
+      for (final normal in normalList.map(yourNormal).nonNulls)
+        normal.metric: normal,
+    };
+  }
+
+  List<GoalProgress> _goals(WidgetRef ref) {
+    if (!showNormal) return const <GoalProgress>[];
+    return ref.watch(goalsProvider(date)).value?.goals ??
+        const <GoalProgress>[];
+  }
+
+  Widget _header(BuildContext context, AppLocalizations l10n) => Row(
+    children: [
+      const SizedBox(width: TokenSpace.s4),
+      Expanded(child: SectionLabel(l10n.todayCardMetrics)),
+      IconButton(
+        key: const ValueKey('editMetrics'),
+        tooltip: l10n.todayMetricsEdit,
+        visualDensity: VisualDensity.compact,
+        icon: const Icon(
+          LucideIcons.slidersHorizontal,
+          size: 16,
+          color: TokenColors.textMuted,
+        ),
+        onPressed: () => context.push(AppRoutes.editTodayMetrics),
+      ),
+    ],
+  );
+
+  /// The tiles three to a row, the last row padded with gaps.
+  static List<Widget> _rows(
+    List<String> shownMetrics,
+    Widget Function(String metric) tile,
+  ) {
     final rows = <Widget>[];
     for (var i = 0; i < shownMetrics.length; i += 3) {
       final row = shownMetrics.skip(i).take(3).toList();
@@ -539,185 +501,148 @@ class MetricsCard extends ConsumerWidget {
         ),
       );
     }
-
-    return Column(
-      key: const ValueKey('metricsCard'),
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Row(
-          children: [
-            const SizedBox(width: TokenSpace.s4),
-            Expanded(child: SectionLabel(l10n.todayCardMetrics)),
-            IconButton(
-              key: const ValueKey('editMetrics'),
-              tooltip: l10n.todayMetricsEdit,
-              visualDensity: VisualDensity.compact,
-              icon: const Icon(
-                LucideIcons.slidersHorizontal,
-                size: 16,
-                color: TokenColors.textMuted,
-              ),
-              onPressed: () => context.push(AppRoutes.editTodayMetrics),
-            ),
-          ],
-        ),
-        ...rows,
-        if (shownMetrics.isEmpty && metrics.isNotEmpty)
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: TokenSpace.s4),
-            child: Text(
-              l10n.todayMetricsNoneComingIn,
-              style: TokenText.bodyS.copyWith(color: TokenColors.textMuted),
-            ),
-          ),
-      ],
-    );
+    return rows;
   }
 }
 
-/// The list Add a metric opens (FR-TRD-09, FR-MET-03): every metric not on
-/// the card yet that has a source, by group, and the rest under Needs a
-/// source with how to connect it. Picking one closes it with that metric;
-/// picking one that needs a source opens where to connect it.
-class AddMetricSheet extends ConsumerWidget {
-  const AddMetricSheet({super.key, required this.chosen});
+/// Builds the Metrics card's tiles from what the card watched: each tile's
+/// figure, its note, where a tap goes, your normal and the (!) badge.
+class _MetricTiles {
+  const _MetricTiles({
+    required this.context,
+    required this.l10n,
+    required this.byMetric,
+    required this.names,
+    required this.normals,
+    required this.goals,
+    required this.on,
+    required this.weeklyActiveMinutes,
+    required this.states,
+    required this.hub,
+    required this.body,
+    required this.refreshingSteps,
+    required this.onStepsTap,
+  });
 
-  /// The metrics already on the card, left out of the list.
-  final List<String> chosen;
+  final BuildContext context;
+  final AppLocalizations l10n;
+  final Map<String?, DayTile> byMetric;
+  final Map<String, String> names;
+  final Map<String, YourNormal> normals;
+  final List<GoalProgress> goals;
+  final DateTime on;
+  final int weeklyActiveMinutes;
+  final Map<String, MetricStateView>? states;
+  final String hub;
+  final WeightUnit body;
+  final bool refreshingSteps;
+  final VoidCallback onStepsTap;
 
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = AppLocalizations.of(context);
-    final types = ref.watch(measurementTypesProvider).value ?? const [];
-    final sessions = ref.watch(sessionCatalogProvider).value;
-    final candidates = [
-      for (final m in todayMetricCatalog(l10n, types, sessions: sessions))
-        if (!chosen.contains(m.metric)) m,
-    ];
-    final hub = ref.watch(metricHubProvider);
-    // Which have a source; if that can't be checked, all of them are listed
-    // as having one, so a failed check never buries one.
-    final checked = ref.watch(
-      metricStatesProvider([for (final m in candidates) m.metric].join(',')),
+  Widget tile(String metric) {
+    final t = byMetric[metric];
+    final figure = tileFigure(l10n, metric, t?.value, t?.unit);
+    return MetricTile(
+      key: ValueKey('tile-$metric'),
+      label: names[metric] ?? t?.label ?? metric,
+      value: figure.value,
+      unit: figure.unit,
+      note: _note(metric, t),
+      footer: _band(metric, t),
+      badge: _badge(metric, t, figure),
+      onTap: _onTap(metric, t),
     );
-    final states = switch (checked) {
-      AsyncValue(:final value?) => {
-        for (final s in value.states ?? const <MetricStateView>[])
-          if (s.metric != null) s.metric!: s,
-      },
-      AsyncError() => const <String, MetricStateView>{},
+  }
+
+  String? _note(String metric, DayTile? t) {
+    final isMeasurement = metric.startsWith('measurement.');
+    final trendFigure = isMeasurement && t?.trend != null
+        ? StatsFormat.oneDp(t!.trend)
+        : null;
+    return switch (metric) {
+      'activity.steps' when refreshingSteps => l10n.stepsRefreshing,
+      _ when trendFigure != null => l10n.trendNote(trendFigure),
+      // A count of sessions, of any category or type, by the week.
+      _ when t?.average7 != null && t?.unit == 'sessions' =>
+        l10n.todayMetricsPerWeek(StatsFormat.oneDp(t!.average7! * 7)),
+      // The week's active minutes against the guideline's 150, or
+      // the user's own figure (FR-ACT-06).
+      'activity.activeMinutes' when t?.average7 != null =>
+        l10n.todayMetricsActiveWeek(
+          StatsFormat.whole(t!.average7! * 7),
+          StatsFormat.whole(weeklyActiveMinutes),
+        ),
+      _ when !isMeasurement && t?.average7 != null => l10n.todayMetricsAverage(
+        tileFigure(l10n, metric, t!.average7, t.unit).value,
+      ),
       _ => null,
     };
-    final ready = candidates.isEmpty || states != null;
+  }
 
-    Widget row(TodayMetric m) {
-      final state = states?[m.metric];
-      final needs = state != null && !state.shown;
-      return ListTile(
-        key: ValueKey('pickMetric-${m.metric}'),
-        contentPadding: EdgeInsets.zero,
-        title: Text(
-          m.label,
-          style: TokenText.body.copyWith(
-            color: needs ? TokenColors.textMuted : null,
-          ),
-        ),
-        subtitle: needs
-            ? Text(
-                metricNoSourceLine(l10n, state, hub: hub),
-                style: TokenText.caption.copyWith(color: TokenColors.textMuted),
-              )
-            : null,
-        trailing: Icon(
-          needs ? LucideIcons.plugZap : LucideIcons.plus,
-          size: 18,
-          color: needs ? TokenColors.textMuted : TokenColors.accentLight,
-        ),
-        onTap: needs
-            ? () {
-                final router = GoRouter.of(context);
-                Navigator.of(context).pop();
-                openMetricSource(router, state);
-              }
-            : () => Navigator.of(context).pop(m.metric),
-      );
-    }
-
-    final children = <Widget>[];
-    if (ready) {
-      bool hasSource(TodayMetric m) => states?[m.metric]?.shown ?? true;
-      for (final group in MetricGroup.values) {
-        final inGroup = [
-          for (final m in candidates)
-            if (m.group == group && hasSource(m)) m,
-        ];
-        if (inGroup.isEmpty) continue;
-        children
-          ..add(const SizedBox(height: TokenSpace.s12))
-          ..add(SectionLabel(metricGroupName(l10n, group)))
-          ..addAll([for (final m in inGroup) row(m)]);
-      }
-      final needing = [
-        for (final m in candidates)
-          if (!hasSource(m)) m,
-      ];
-      if (needing.isNotEmpty) {
-        children
-          ..add(const SizedBox(height: TokenSpace.s16))
-          ..add(SectionLabel(l10n.addMetricNeedsSource))
-          ..addAll([for (final m in needing) row(m)]);
-      }
-      if (candidates.isEmpty) {
-        children.add(
-          Padding(
-            padding: const EdgeInsets.only(top: TokenSpace.s12),
-            child: Text(
-              l10n.addMetricNone,
-              style: TokenText.bodyS.copyWith(color: TokenColors.textMuted),
-            ),
-          ),
-        );
-      }
-    }
-
-    return ConstrainedBox(
-      constraints: BoxConstraints(
-        maxHeight: MediaQuery.sizeOf(context).height * 0.8,
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              TokenLayout.screenPaddingX,
-              TokenSpace.s16,
-              TokenLayout.screenPaddingX,
-              0,
-            ),
-            child: Text(l10n.addMetricTitle, style: TokenText.displayM),
-          ),
-          if (!ready)
-            const Padding(
-              padding: EdgeInsets.all(TokenSpace.s24),
-              child: Center(child: CircularProgressIndicator()),
-            )
-          else
-            Flexible(
-              child: ListView(
-                key: const ValueKey('addMetricList'),
-                shrinkWrap: true,
-                padding: const EdgeInsets.fromLTRB(
-                  TokenLayout.screenPaddingX,
-                  0,
-                  TokenLayout.screenPaddingX,
-                  TokenSpace.s16,
-                ),
-                children: children,
+  VoidCallback? _onTap(String metric, DayTile? t) => switch (metric) {
+    'activity.steps' => onStepsTap,
+    _ when metric.startsWith('measurement.') =>
+      t?.trend == null
+          ? null
+          : () => showWorking(
+              context,
+              workingFor(
+                metric == 'measurement.weight'
+                    ? 'weight.trend'
+                    : '$metric.trend',
+                on: on,
               ),
             ),
-        ],
+    _ => () => context.push(AppRoutes.trendsMetric(metric)),
+  };
+
+  Widget? _band(String metric, DayTile? t) {
+    final normal = normals[metric];
+    final shown = t?.value?.toDouble();
+    if (normal == null || shown == null || refreshingSteps) return null;
+    return NormalBand(
+      key: ValueKey('normal-$metric'),
+      low: normal.low,
+      high: normal.high,
+      value: shown,
+      from: normal.lowest,
+      to: normal.highest,
+      wrongSide: normalWrongSide(normal, shown, goals),
+      semanticsLabel: normalSemantics(l10n, metric, normal, shown),
+    );
+  }
+
+  /// The (!): late, or a figure outside what's possible (FR-MET-04,
+  /// FR-MET-06). The range is in kg where the tile shows lb.
+  Widget? _badge(
+    String metric,
+    DayTile? t,
+    ({String value, String? unit}) figure,
+  ) {
+    final state = states?[metric];
+    if (state == null) return null;
+    final wrong = !refreshingSteps && state.looksWrong(_inKg(t));
+    if (!(state.isLate || wrong)) return null;
+    return MetricLateBadge(
+      key: ValueKey('late-$metric'),
+      size: 18,
+      onTap: () => showMetricStateSheet(
+        context,
+        state,
+        hub: hub,
+        wrongValue: wrong ? t?.value : null,
+        wrongFigure: wrong ? [figure.value, ?figure.unit].join(' ') : null,
       ),
     );
+  }
+
+  /// The tile's figure in kg where the tile shows lb, as the state's range is.
+  num? _inKg(DayTile? t) {
+    final value = t?.value;
+    if (value == null) return null;
+    final unit = t?.unit;
+    final inLb =
+        unit != null && unit == BodyUnits.unit('kg', body) && unit != 'kg';
+    final scale = inLb ? BodyUnits.value(1, 'kg', body) ?? 1 : 1;
+    return value / scale;
   }
 }

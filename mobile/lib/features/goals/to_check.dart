@@ -104,64 +104,6 @@ class _Item extends ConsumerWidget {
     final goal = item.goal == null
         ? null
         : GoalProgress.fromJson(item.goal!.toJson());
-    final name = goal?.name ?? '';
-    final text = switch (item.kind) {
-      TodayCheckKind.goalReached => l10n.toCheckGoalReached(name),
-      TodayCheckKind.goalDatePassed => l10n.toCheckGoalDatePassed(name),
-      TodayCheckKind.milestonePassed => l10n.toCheckMilestonePassed(name),
-      TodayCheckKind.draft => l10n.toCheckDraft(item.title ?? ''),
-      TodayCheckKind.goalToConfirm => switch (item.replaces?.summary) {
-        final was? => l10n.toCheckGoalChanged(item.target?.summary ?? '', was),
-        null => l10n.toCheckGoalNew(
-          item.target?.summary ?? '',
-          item.target?.sectionTitle ?? '',
-        ),
-      },
-      _ => l10n.toCheckCoach(
-        item.day == null ? '' : _day.format(ApiDate.parse(item.day!)),
-      ),
-    };
-    final buttons = <Widget>[
-      if (goal != null)
-        for (final action in item.actions ?? const <TodayCheckActionsItem>[])
-          TextButton(
-            key: ValueKey('toCheck-${item.key}-${action.value}'),
-            onPressed: () => answerGoal(
-              context,
-              ref,
-              goal,
-              GoalProgressActionsItem.fromJson(action.value),
-            ),
-            child: Text(
-              GoalActions.label(
-                l10n,
-                GoalProgressActionsItem.fromJson(action.value),
-              ),
-            ),
-          ),
-      if (item.draftId case final id?)
-        TextButton(
-          key: ValueKey('toCheck-${item.key}-review'),
-          onPressed: () => context.push(AppRoutes.logDraft(id)),
-          child: Text(l10n.toCheckReview),
-        ),
-      if (item.target case TodayCheckTarget(:final id?, :final version))
-        for (final (answer, label) in [
-          (UpdateTargetRequestStatus.confirmed, l10n.toCheckConfirm),
-          (UpdateTargetRequestStatus.rejected, l10n.toCheckNoThanks),
-        ])
-          TextButton(
-            key: ValueKey('toCheck-${item.key}-${answer.value}'),
-            onPressed: () => _decide(context, ref, id, version ?? 1, answer),
-            child: Text(label),
-          ),
-      if (item.kind == TodayCheckKind.coachQuestion && item.day != null)
-        TextButton(
-          key: ValueKey('toCheck-${item.key}-answer'),
-          onPressed: () => context.push(AppRoutes.logDay(item.day!)),
-          child: Text(l10n.toCheckAnswer),
-        ),
-    ];
     return Padding(
       key: ValueKey('toCheck-${item.key}'),
       padding: const EdgeInsets.only(top: TokenSpace.s10),
@@ -176,11 +118,79 @@ class _Item extends ConsumerWidget {
               ),
               _ => null,
             },
-            child: Text(text, style: TokenText.bodyS),
+            child: Text(_text(l10n, goal?.name ?? ''), style: TokenText.bodyS),
           ),
-          Wrap(spacing: TokenSpace.s4, children: buttons),
+          Wrap(
+            spacing: TokenSpace.s4,
+            children: _buttons(context, ref, l10n, goal),
+          ),
         ],
       ),
+    );
+  }
+
+  String _text(AppLocalizations l10n, String name) => switch (item.kind) {
+    TodayCheckKind.goalReached => l10n.toCheckGoalReached(name),
+    TodayCheckKind.goalDatePassed => l10n.toCheckGoalDatePassed(name),
+    TodayCheckKind.milestonePassed => l10n.toCheckMilestonePassed(name),
+    TodayCheckKind.draft => l10n.toCheckDraft(item.title ?? ''),
+    TodayCheckKind.goalToConfirm => switch (item.replaces?.summary) {
+      final was? => l10n.toCheckGoalChanged(item.target?.summary ?? '', was),
+      null => l10n.toCheckGoalNew(
+        item.target?.summary ?? '',
+        item.target?.sectionTitle ?? '',
+      ),
+    },
+    _ => l10n.toCheckCoach(
+      item.day == null ? '' : _day.format(ApiDate.parse(item.day!)),
+    ),
+  };
+
+  List<Widget> _buttons(
+    BuildContext context,
+    WidgetRef ref,
+    AppLocalizations l10n,
+    GoalProgress? goal,
+  ) => [
+    if (goal != null)
+      for (final action in item.actions ?? const <TodayCheckActionsItem>[])
+        _goalButton(context, ref, l10n, goal, action),
+    if (item.draftId case final id?)
+      TextButton(
+        key: ValueKey('toCheck-${item.key}-review'),
+        onPressed: () => context.push(AppRoutes.logDraft(id)),
+        child: Text(l10n.toCheckReview),
+      ),
+    if (item.target case TodayCheckTarget(:final id?, :final version))
+      for (final (answer, label) in [
+        (UpdateTargetRequestStatus.confirmed, l10n.toCheckConfirm),
+        (UpdateTargetRequestStatus.rejected, l10n.toCheckNoThanks),
+      ])
+        TextButton(
+          key: ValueKey('toCheck-${item.key}-${answer.value}'),
+          onPressed: () => _decide(context, ref, id, version ?? 1, answer),
+          child: Text(label),
+        ),
+    if (item.kind == TodayCheckKind.coachQuestion && item.day != null)
+      TextButton(
+        key: ValueKey('toCheck-${item.key}-answer'),
+        onPressed: () => context.push(AppRoutes.logDay(item.day!)),
+        child: Text(l10n.toCheckAnswer),
+      ),
+  ];
+
+  Widget _goalButton(
+    BuildContext context,
+    WidgetRef ref,
+    AppLocalizations l10n,
+    GoalProgress goal,
+    TodayCheckActionsItem action,
+  ) {
+    final answer = GoalProgressActionsItem.fromJson(action.value);
+    return TextButton(
+      key: ValueKey('toCheck-${item.key}-${action.value}'),
+      onPressed: () => answerGoal(context, ref, goal, answer),
+      child: Text(GoalActions.label(l10n, answer)),
     );
   }
 }
