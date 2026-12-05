@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { RotateCcw } from 'lucide-react';
-import { api } from '../../api/client';
+import { api, CHANGED_ELSEWHERE } from '../../api/client';
 import { Button } from '../../ui/Button';
 import { problemText } from '../photos/data';
 import { useSaveSetting } from '../settings/data';
@@ -56,10 +56,6 @@ interface Change {
   /** Left out when there's nothing to undo: a change refused because of one made elsewhere. */
   undo?: () => Promise<void>;
 }
-
-/** What a set change refused because the set changed on another device says (FR-SYNC-05). */
-export const CHANGED_ELSEWHERE =
-  'Changed on another device, so that change wasn’t saved. This shows what’s saved now.';
 
 /** A set change the server didn't take, with its status and reason. */
 class SetProblem extends Error {

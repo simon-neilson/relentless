@@ -12,6 +12,7 @@ class EntryPatch {
     this.clearTime,
     this.confidence,
     this.description,
+    this.expectedVersion,
     this.food,
     this.measurement,
     this.occurredOn,
@@ -43,6 +44,9 @@ class EntryPatch {
         : null,
     description: json.containsKey("description")
         ? json["description"] as String?
+        : null,
+    expectedVersion: json.containsKey("expectedVersion")
+        ? json["expectedVersion"] as int?
         : null,
     food: json.containsKey("food")
         ? json["food"] == null
@@ -81,6 +85,8 @@ class EntryPatch {
 
   final String? description;
 
+  final int? expectedVersion;
+
   final EntryPatchFood? food;
 
   final EntryPatchMeasurement? measurement;
@@ -97,6 +103,7 @@ class EntryPatch {
     "clearTime",
     "confidence",
     "description",
+    "expectedVersion",
     "food",
     "measurement",
     "occurredOn",
@@ -115,6 +122,7 @@ class EntryPatch {
     if (this.clearTime != null) "clearTime": this.clearTime,
     if (this.confidence != null) "confidence": this.confidence,
     if (this.description != null) "description": this.description,
+    if (this.expectedVersion != null) "expectedVersion": this.expectedVersion,
     if (this.food != null) "food": this.food?.toJson(),
     if (this.measurement != null) "measurement": this.measurement?.toJson(),
     if (this.occurredOn != null) "occurredOn": this.occurredOn,

@@ -18,6 +18,7 @@ import java.util.Optional;
 import java.util.UUID;
 import java.util.function.IntConsumer;
 import java.util.stream.Collectors;
+import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 import tools.jackson.databind.JsonNode;
@@ -104,6 +105,7 @@ class EntryChanges {
             if (loaded.deleted()) {
                 throw Problems.conflict("That entry has been deleted. Restore it first.");
             }
+            Problems.requireVersion(loaded.version(), e.getValue().expectedVersion());
             JsonNode before = loaded.state();
             EntryStore.Stored after = patching.apply(context, loaded, e.getValue());
             changesets.record(changeset, loaded.type(), loaded.id(), before, after.state());
@@ -112,7 +114,15 @@ class EntryChanges {
         if (meta.description() == null) {
             changesets.describe(changeset, "Changed " + names(changed));
         }
+        store.flush();
         return views.result(context, changeset.getId(), changed);
+    }
+
+    /** Refuses a change to entry {@code id} made from an older version than it's at (FR-SYNC-05). */
+    void requireVersion(UUID userId, UUID id, @Nullable Long expected) {
+        if (expected != null) {
+            Problems.requireVersion(store.load(userId, id).version(), expected);
+        }
     }
 
     ChangeResult setDeleted(UUID userId, List<UUID> entryIds, ChangeMeta meta, boolean delete) {
@@ -148,6 +158,7 @@ class EntryChanges {
         if (meta.description() == null) {
             changesets.describe(changeset, (delete ? "Deleted " : "Restored ") + names(changed));
         }
+        store.flush();
         return views.result(context, changeset.getId(), changed);
     }
 

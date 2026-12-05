@@ -12,6 +12,8 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.UUID;
+import org.hibernate.annotations.Generated;
+import org.hibernate.generator.EventType;
 
 /**
  * A measured value (FR-MEAS-01 to FR-MEAS-05). Values of a sensitive type are encrypted: {@code
@@ -20,6 +22,14 @@ import java.util.UUID;
 @Entity
 @Table(name = "measurement")
 class Measurement extends AbstractEntity {
+
+    /**
+     * Raised by the database on every change (FR-SYNC-02), and read back after each write, so a change
+     * made from an older copy can be refused (FR-SYNC-05). The history doesn't keep it.
+     */
+    @Generated(event = {EventType.INSERT, EventType.UPDATE})
+    @Column(insertable = false, updatable = false)
+    private long version;
 
     /** Everything about the value that the history keeps, as stored (FR-HIST-01). */
     record State(
@@ -157,6 +167,11 @@ class Measurement extends AbstractEntity {
 
     UUID getTypeId() {
         return typeId;
+    }
+
+    /** The entry's version, which the database raises with every change (FR-SYNC-02). */
+    long getVersion() {
+        return version;
     }
 
     boolean isDeleted() {

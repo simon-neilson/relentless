@@ -14,11 +14,21 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import org.hibernate.annotations.Generated;
+import org.hibernate.generator.EventType;
 
 /** A food or drink item eaten on a day (FR-FOOD-01 to FR-FOOD-07). */
 @Entity
 @Table(name = "food_entry")
 class FoodEntry extends AbstractEntity {
+
+    /**
+     * Raised by the database on every change (FR-SYNC-02), and read back after each write, so a change
+     * made from an older copy can be refused (FR-SYNC-05). The history doesn't keep it.
+     */
+    @Generated(event = {EventType.INSERT, EventType.UPDATE})
+    @Column(insertable = false, updatable = false)
+    private long version;
 
     /** Everything about the entry that the history keeps (FR-HIST-01). */
     record State(
@@ -198,6 +208,11 @@ class FoodEntry extends AbstractEntity {
 
     UUID getUserId() {
         return userId;
+    }
+
+    /** The entry's version, which the database raises with every change (FR-SYNC-02). */
+    long getVersion() {
+        return version;
     }
 
     boolean isDeleted() {

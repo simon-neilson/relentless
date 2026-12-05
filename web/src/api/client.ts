@@ -91,3 +91,21 @@ export class ApiError extends Error {
     super(`The server answered ${status}`);
   }
 }
+
+/** What a change refused because it was made from an older copy says (FR-SYNC-05). */
+export const CHANGED_ELSEWHERE =
+  'Changed on another device, so that change wasn’t saved. This shows what’s saved now.';
+
+/** Whether a change was refused because what it changed moved on, on another device, first (FR-SYNC-05). */
+export function changedElsewhere(error: unknown): boolean {
+  return (
+    error instanceof ApiError &&
+    error.status === 409 &&
+    (error.body as { reason?: string } | null | undefined)?.reason === 'CHANGED_ELSEWHERE'
+  );
+}
+
+/** What a failed change says: that another device changed it first (FR-SYNC-05), or {@code otherwise}. */
+export function failure(error: unknown, otherwise: string): string {
+  return changedElsewhere(error) ? CHANGED_ELSEWHERE : otherwise;
+}

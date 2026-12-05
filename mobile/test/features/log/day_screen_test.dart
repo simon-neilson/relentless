@@ -98,6 +98,7 @@ void main() {
       expect(log.backend.sentTo('PATCH /api/v1/entries/$id').single.body, {
         'description': 'Large banana',
         'food': {'kcal': 130},
+        'expectedVersion': 0,
       });
       expect(find.text('Large banana'), findsOneWidget);
       expect(find.text('250 kcal'), findsOneWidget);
@@ -124,6 +125,7 @@ void main() {
 
       expect(log.backend.sentTo('PATCH /api/v1/entries/$id').single.body, {
         'occurredOn': '2026-11-28',
+        'expectedVersion': 0,
       });
     });
 
@@ -178,6 +180,7 @@ void main() {
 
       expect(log.backend.sentTo('PATCH /api/v1/entries/$id').single.body, {
         'food': {'mealSlot': 'BREAKFAST'},
+        'expectedVersion': 0,
       });
     });
 

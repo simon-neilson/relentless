@@ -2504,7 +2504,10 @@ export interface paths {
         get: operations["getEntry"];
         put?: never;
         post?: never;
-        /** Delete an entry; it can be restored */
+        /**
+         * Delete an entry; it can be restored
+         * @description With expectedVersion, an entry changed since that version is kept and the answer is 409 CHANGED_ELSEWHERE (FR-SYNC-05).
+         */
         delete: operations["deleteEntry"];
         options?: never;
         head?: never;
@@ -8452,6 +8455,8 @@ export interface components {
             source?: "CHAT" | "PHOTO" | "FORM" | "IMPORT" | "BACKFILL" | "ESTIMATE" | "HEALTH_CONNECT" | "APPLE_HEALTH" | "WORKOUT" | "SOURCE";
             /** Format: time-local */
             time?: string | null;
+            /** Format: int64 */
+            version?: number | null;
         };
         EntryChangeResult: {
             /** Format: uuid */
@@ -8482,6 +8487,8 @@ export interface components {
             clearTime?: boolean | null;
             confidence?: number | null;
             description?: string | null;
+            /** Format: int64 */
+            expectedVersion?: number | null;
             food?: components["schemas"]["FoodFields"];
             measurement?: components["schemas"]["MeasurementFields"];
             /** Format: date */
@@ -16717,7 +16724,9 @@ export interface operations {
     };
     deleteEntry: {
         parameters: {
-            query?: never;
+            query?: {
+                expectedVersion?: number | null;
+            };
             header?: {
                 "Idempotency-Key"?: string;
             };

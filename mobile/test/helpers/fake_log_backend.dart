@@ -506,6 +506,7 @@ class FakeLogBackend {
       'deleted': false,
       'excluded': false,
       'createdAt': '2026-11-29T01:00:00Z',
+      'version': 0,
     };
     entries[id] = entry;
     _serveEntry(entry);
@@ -517,6 +518,8 @@ class FakeLogBackend {
     backend.handlers['GET $path'] = (_) => FakeBackend.json(200, entry);
     backend.handlers['PATCH $path'] = (request) {
       final patch = request.body! as Json;
+      if (_stale(entry, patch['expectedVersion'])) return _changedElsewhere();
+      entry['version'] = (entry['version']! as int) + 1;
       for (final key in ['description', 'time', 'occurredOn', 'provenance']) {
         if (patch[key] != null) entry[key] = patch[key];
       }
@@ -530,7 +533,10 @@ class FakeLogBackend {
       }
       return _changed([entry]);
     };
-    backend.handlers['DELETE $path'] = (_) {
+    backend.handlers['DELETE $path'] = (request) {
+      final expected = request.options.queryParameters['expectedVersion'];
+      if (_stale(entry, expected)) return _changedElsewhere();
+      entry['version'] = (entry['version']! as int) + 1;
       entry['deleted'] = true;
       return _changed([entry], deleting: true);
     };
@@ -539,6 +545,17 @@ class FakeLogBackend {
       return _changed([entry]);
     };
   }
+
+  /// Whether a change made from [expected] is refused, because [entry] has
+  /// moved on since (FR-SYNC-05). No version isn't checked.
+  bool _stale(Json entry, Object? expected) =>
+      expected != null && expected != entry['version'];
+
+  ResponseBody _changedElsewhere() => FakeBackend.problem(
+    409,
+    'Changed on another device',
+    reason: 'CHANGED_ELSEWHERE',
+  );
 
   /// An EntryChangeResult for [touched], as a new changeset.
   ResponseBody _changed(

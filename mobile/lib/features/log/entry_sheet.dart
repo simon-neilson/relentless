@@ -15,6 +15,7 @@ import '../../ui/bottom_insets.dart';
 import '../../ui/error_message.dart';
 import '../../ui/gradient_button.dart';
 import '../../ui/section_label.dart';
+import 'day_data.dart';
 import 'entry_view.dart';
 import 'library_screen.dart'
     show libraryFoodsProvider, librarySuggestionsProvider;
@@ -135,11 +136,13 @@ class _EntrySheetState extends ConsumerState<EntrySheet> {
   }
 
   Future<void> _save() async {
-    final patch = _patch();
-    if (patch.toJson().isEmpty) {
+    if (_patch().toJson().isEmpty) {
       Navigator.of(context).pop();
       return;
     }
+    // Changed on another device since this copy: refused, and said so
+    // (FR-SYNC-05).
+    final patch = _patch(expectedVersion: _entry.version);
     await _run(
       () => ref
           .read(apiProvider)
@@ -149,8 +152,9 @@ class _EntrySheetState extends ConsumerState<EntrySheet> {
     );
   }
 
-  /// What the form changed; empty when nothing did.
-  EntryPatch _patch() {
+  /// What the form changed; empty when nothing did and no
+  /// [expectedVersion] is given.
+  EntryPatch _patch({int? expectedVersion}) {
     final description = _description.text.trim();
     final amount = num.tryParse(_amount.text.trim());
     final amountChanged = amount != null && amount != _currentAmount;
@@ -174,6 +178,7 @@ class _EntrySheetState extends ConsumerState<EntrySheet> {
                   : _reading?.unit,
             )
           : null,
+      expectedVersion: expectedVersion,
     );
   }
 
@@ -235,7 +240,10 @@ class _EntrySheetState extends ConsumerState<EntrySheet> {
   }
 
   Future<void> _delete() => _run(
-    () => ref.read(apiProvider).entries.deleteEntriesById(id: _entry.id!),
+    () => ref
+        .read(apiProvider)
+        .entries
+        .deleteEntriesById(id: _entry.id!, expectedVersion: _entry.version),
     deleted: true,
   );
 
@@ -259,6 +267,10 @@ class _EntrySheetState extends ConsumerState<EntrySheet> {
         ),
       );
     } on Object catch (error) {
+      // The screen behind shows the other device's copy (FR-SYNC-05).
+      if (ApiProblem.from(error).reason == ApiProblem.changedElsewhereReason) {
+        ref.read(entriesChangedProvider.notifier).changed();
+      }
       if (mounted) {
         setState(() {
           _busy = false;

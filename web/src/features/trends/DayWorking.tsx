@@ -1,6 +1,7 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
 import { EyeOff, Pencil, Plus, RotateCcw, Trash2 } from 'lucide-react';
+import { failure } from '../../api/client';
 import type { Entry } from '../../api/types';
 import { formatTime, isoDate, today } from '../../lib/dates';
 import { figureText } from '../../lib/figures';
@@ -251,7 +252,7 @@ function Readings({
           pair={pair}
           unit={unit}
           pending={add.isPending}
-          failed={add.isError}
+          failed={add.error}
           onCancel={() => setAdding(false)}
           onSubmit={(input) =>
             add.mutate(unit === type?.unit ? input : { ...input, unit }, {
@@ -319,11 +320,11 @@ function Reading({
             note: m.note,
           }}
           pending={update.isPending}
-          failed={update.isError}
+          failed={update.error}
           onCancel={() => setMode('view')}
           onSubmit={(input) =>
             update.mutate(
-              { id: entry.id!, input: reading.unit === m.unit ? input : { ...input, unit: reading.unit } },
+              { entry, input: reading.unit === m.unit ? input : { ...input, unit: reading.unit } },
               {
                 onSuccess: (id) => {
                   setMode('view');
@@ -403,7 +404,7 @@ function Reading({
           <Button
             icon={<Trash2 aria-hidden />}
             disabled={remove.isPending}
-            onClick={() => remove.mutate(entry.id!, { onSuccess: onChange('Reading deleted.') })}
+            onClick={() => remove.mutate(entry, { onSuccess: onChange('Reading deleted.') })}
             aria-label={`Delete ${value}`}
           >
             Delete
@@ -431,7 +432,7 @@ function ReadingForm({
   unit: string | null;
   initial?: ReadingInput;
   pending: boolean;
-  failed: boolean;
+  failed: Error | null;
   onSubmit: (input: ReadingInput) => void;
   onCancel: () => void;
 }) {
@@ -499,7 +500,7 @@ function ReadingForm({
         <input className={styles.input} value={note} onChange={(event) => setNote(event.target.value)} />
       </label>
       {tried && !valid && <p className={styles.formError}>Enter a number.</p>}
-      {failed && <p className={styles.formError}>That didn’t save. Try again.</p>}
+      {failed && <p className={styles.formError}>{failure(failed, 'That didn’t save. Try again.')}</p>}
       <div className={styles.formButtons}>
         <Button onClick={onCancel}>Cancel</Button>
         <Button type="submit" variant="primary" disabled={pending}>
@@ -685,13 +686,16 @@ function FoodEntries({ iso }: { iso: string }) {
                 icon={<Trash2 aria-hidden />}
                 disabled={remove.isPending}
                 aria-label={`Delete ${entry.description}`}
-                onClick={() => remove.mutate(entry.id!, { onSuccess: change.done('Entry deleted.') })}
+                onClick={() => remove.mutate(entry, { onSuccess: change.done('Entry deleted.') })}
               >
                 Delete
               </Button>
             </li>
           ))}
         </ul>
+      )}
+      {remove.isError && (
+        <p className={styles.formError}>{failure(remove.error, 'That didn’t work. Try again.')}</p>
       )}
       {/* The Log page for that day, so what's logged goes to it (FR-NLI-04). */}
       <Button icon={<Plus aria-hidden />} onClick={() => void navigate(`/log?day=${iso}`)}>

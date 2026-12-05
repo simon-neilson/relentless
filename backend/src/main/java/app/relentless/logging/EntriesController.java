@@ -7,9 +7,9 @@ import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import java.time.LocalDate;
-import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -116,12 +116,17 @@ class EntriesController {
     }
 
     @DeleteMapping("/entries/{id}")
-    @Operation(operationId = "deleteEntry", summary = "Delete an entry; it can be restored")
+    @Operation(
+            operationId = "deleteEntry",
+            summary = "Delete an entry; it can be restored",
+            description = "With expectedVersion, an entry changed since that version is kept and the answer is 409"
+                    + " CHANGED_ELSEWHERE (FR-SYNC-05).")
     EntriesApi.ChangeResult delete(
             CurrentUser user,
             @PathVariable UUID id,
-            @RequestHeader(value = IDEMPOTENCY, required = false) String idempotencyKey) {
-        return entries.delete(user.id(), List.of(id), ChangeMeta.of(ChangeOrigin.FORM, key(idempotencyKey)));
+            @RequestHeader(value = IDEMPOTENCY, required = false) String idempotencyKey,
+            @RequestParam(required = false) @Nullable Long expectedVersion) {
+        return entries.delete(user.id(), id, expectedVersion, ChangeMeta.of(ChangeOrigin.FORM, key(idempotencyKey)));
     }
 
     @PostMapping("/entries/{id}/restore")
