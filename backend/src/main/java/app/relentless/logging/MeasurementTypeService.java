@@ -59,6 +59,18 @@ public class MeasurementTypeService {
                 all(userId).stream().map(this::view).toList());
     }
 
+    /**
+     * The types, read under the binding the caller's transaction already has, without adding any
+     * seeded ones: a manager's read through a share writes nothing and sees only what it allows
+     * (FR-SHR-07).
+     */
+    @Transactional(propagation = Propagation.MANDATORY, readOnly = true)
+    public MeasurementTypesApi.MeasurementTypesResponse listBound(UUID userId) {
+        return new MeasurementTypesApi.MeasurementTypesResponse(types.findByUserIdOrderByCreatedAtAsc(userId).stream()
+                .map(this::view)
+                .toList());
+    }
+
     @Transactional
     public MeasurementTypeView create(UUID userId, MeasurementTypesApi.CreateTypeRequest request) {
         rowLevelSecurity.bindUser(userId);

@@ -11,6 +11,8 @@ import app.relentless.support.TestApi.TestUser;
 import app.relentless.training.TrainedPerson;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -489,6 +491,71 @@ class SharingIntegrationTest extends IntegrationTest {
                         .decimalValue())
                 .isEqualByComparingTo("70");
         assertThat(shown.get("session").get("bodyweightLeftOut").booleanValue()).isFalse();
+    }
+
+    /**
+     * The share holds for the whole of every manager read (FR-SHR-07, D74): nothing a page calls may
+     * bind the transaction to the person's whole data. Binding away from a share is refused, and a
+     * read that ends without its share fails, so each page answering at all, with goals, trends and
+     * body measurements in it, shows its share held throughout.
+     */
+    @Test
+    void everyManagerPageReadsUnderItsShareFromStartToEnd() {
+        TestUser manager = manager("Alex Rivera");
+        String code = code(manager);
+        TrainedPerson person = TrainedPerson.withPushAt(api, Instant.now().minus(Duration.ofHours(2)));
+        String shareId = api.body(api.post(
+                        "/api/v1/me/shares",
+                        person.user.accessToken(),
+                        Map.of("code", code, "categoryIds", List.of(askedCategory(person.user, code)), "body", true)))
+                .get("id")
+                .stringValue();
+        measure(person.user, 3, "weight", 82.5);
+        measure(person.user, 1, "weight", 82.1);
+        measure(person.user, 1, "waist", 90.0);
+        goal(person.user, "Train 4 times a week", "training_sessions", 4, "sessions", "WEEKLY");
+        goal(person.user, "Weight", "weight_kg", 80, "kg", "DAILY");
+        goal(person.user, "Protein", "protein_g", 150, "g", "DAILY");
+        String base = "/api/v1/people/" + shareId;
+
+        JsonNode overview = api.body(api.get(base + "/overview", manager.accessToken()));
+        assertThat(overview.get("goals").findValuesAsString("name"))
+                .contains("Train 4 times a week", "Weight")
+                .doesNotContain("Protein");
+        JsonNode body = api.body(api.get(base + "/body?days=30", manager.accessToken()));
+        assertThat(body.get("weight").get("latest").isNull()).isFalse();
+        assertThat(body.get("measurements").findValuesAsString("key")).contains("waist");
+        String exerciseId = api.body(api.get(base + "/exercises", manager.accessToken()))
+                .get("exercises")
+                .get(0)
+                .get("exerciseId")
+                .stringValue();
+        for (String page : List.of(
+                "/api/v1/people",
+                base + "/overview",
+                base + "/sessions",
+                base + "/sessions/" + person.sessionId,
+                base + "/exercises",
+                base + "/exercises/" + exerciseId,
+                base + "/plan",
+                base + "/body?days=365")) {
+            assertThat(api.get(page, manager.accessToken())).as(page).hasStatusOk();
+        }
+    }
+
+    private void measure(TestUser user, int daysAgo, String typeKey, double value) {
+        var local = Instant.now().minus(Duration.ofDays(daysAgo)).atZone(ZoneId.of("Australia/Sydney"));
+        assertThat(api.post(
+                        "/api/v1/entries",
+                        user.accessToken(),
+                        Map.of(
+                                "entries",
+                                List.of(Map.of(
+                                        "kind", "MEASUREMENT",
+                                        "occurredOn", LocalDate.from(local).toString(),
+                                        "time", local.toLocalTime().withNano(0).toString(),
+                                        "measurement", Map.of("typeKey", typeKey, "value", value))))))
+                .hasStatus(HttpStatus.CREATED);
     }
 
     @Test

@@ -47,6 +47,15 @@ public class SettingsService {
     }
 
     /**
+     * As {@link #get}, under the binding the caller's transaction already has: the user's own, or a
+     * share a manager reads through (FR-SHR-07), which it never widens.
+     */
+    @Transactional(propagation = Propagation.MANDATORY, readOnly = true)
+    public SettingsApi.SettingsResponse getBound(UUID userId) {
+        return response(userId);
+    }
+
+    /**
      * Applies a JSON merge patch: each key sets that setting, and null puts it back to the default.
      * Nothing changes unless every entry is valid.
      */

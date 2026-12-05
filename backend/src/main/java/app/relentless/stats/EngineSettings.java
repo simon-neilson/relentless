@@ -34,7 +34,7 @@ public class EngineSettings {
     @Transactional(propagation = Propagation.MANDATORY, readOnly = true)
     public EngineParams forUser(UUID userId) {
         Map<String, Object> values = new HashMap<>();
-        for (SettingsApi.SettingValue setting : settings.get(userId).settings()) {
+        for (SettingsApi.SettingValue setting : settings.getBound(userId).settings()) {
             if (EngineParams.KEYS.contains(setting.key())) {
                 values.put(setting.key(), plain(setting.value()));
             }
@@ -46,7 +46,7 @@ public class EngineSettings {
     @Transactional(propagation = Propagation.MANDATORY, readOnly = true)
     public MovementSettings movement(UUID userId) {
         Map<String, Object> values = new HashMap<>();
-        for (SettingsApi.SettingValue setting : settings.get(userId).settings()) {
+        for (SettingsApi.SettingValue setting : settings.getBound(userId).settings()) {
             if (setting.key().startsWith("activity.")) {
                 values.put(setting.key(), plain(setting.value()));
             }
@@ -77,7 +77,7 @@ public class EngineSettings {
     @Transactional(propagation = Propagation.MANDATORY, readOnly = true)
     public Map<String, String> descriptions(UUID userId) {
         Map<String, String> descriptions = new HashMap<>();
-        for (SettingsApi.SettingValue setting : settings.get(userId).settings()) {
+        for (SettingsApi.SettingValue setting : settings.getBound(userId).settings()) {
             if (EngineParams.KEYS.contains(setting.key())) {
                 descriptions.put(setting.key(), setting.description());
             }
