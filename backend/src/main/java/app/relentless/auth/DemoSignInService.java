@@ -1,5 +1,6 @@
 package app.relentless.auth;
 
+import app.relentless.coach.web.BriefingAhead;
 import app.relentless.common.db.RowLevelSecurity;
 import app.relentless.common.demo.DemoProperties;
 import app.relentless.demo.DemoService;
@@ -13,6 +14,8 @@ import java.util.List;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 /**
  * Signs in to a demo account (SPEC FR-ACC-12): one tap on the sign-in screen, no password and no
@@ -28,6 +31,7 @@ class DemoSignInService {
     private final RowLevelSecurity rowLevelSecurity;
     private final AuditService audit;
     private final DemoProperties properties;
+    private final BriefingAhead briefingAhead;
     private final Cache<String, Integer> byAddress =
             Caffeine.newBuilder().expireAfterWrite(WINDOW).maximumSize(100_000).build();
 
@@ -36,7 +40,9 @@ class DemoSignInService {
             SessionService sessions,
             RowLevelSecurity rowLevelSecurity,
             AuditService audit,
-            DemoProperties properties) {
+            DemoProperties properties,
+            BriefingAhead briefingAhead) {
+        this.briefingAhead = briefingAhead;
         this.demos = demos;
         this.sessions = sessions;
         this.rowLevelSecurity = rowLevelSecurity;
@@ -60,6 +66,14 @@ class DemoSignInService {
         UUID userId = demos.liveAccount(profileId, timezone);
         rowLevelSecurity.bindUser(userId);
         audit.record(userId, AuditActor.USER, AuditAction.AUTH_LOGGED_IN, "app_user", userId);
+        if (properties.briefingAhead()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    briefingAhead.write(userId);
+                }
+            });
+        }
         return sessions.start(userId, kind, device);
     }
 }

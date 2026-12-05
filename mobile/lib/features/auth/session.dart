@@ -1,5 +1,7 @@
+import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../api/api_config.dart';
 import '../../api/api_problem.dart';
 import '../../api/api_providers.dart';
 import '../../api/generated/relentless_api.dart';
@@ -155,6 +157,7 @@ class SessionController extends Notifier<SessionStatus> {
     final response = await _call(
       () => _api.auth.postAuthDemo(
         body: DemoSignInRequest(profileId: profileId, timezone: timezone),
+        options: Options(receiveTimeout: ApiConfig.demoReceiveTimeout),
       ),
     );
     await ref.read(demoAccountProvider.notifier).set(true);

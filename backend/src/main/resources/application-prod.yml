@@ -12,3 +12,11 @@ springdoc:
     enabled: false
   swagger-ui:
     enabled: false
+
+relentless:
+  demo:
+    # Build demos nobody has opened yet when the server starts (FR-ACC-12), in the timezone of the
+    # people likely to open them first.
+    prebuild: true
+    prebuild-zone: Australia/Sydney
+    briefing-ahead: true
