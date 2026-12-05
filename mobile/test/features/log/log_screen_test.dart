@@ -886,6 +886,43 @@ void main() {
       expect(find.text('Logged a banana.'), findsOneWidget);
     });
 
+    testWidgets('a turn with no reply in a new conversation is removed from '
+        'that one', (tester) async {
+      const next = 'c0000000-0000-4000-8000-000000000002';
+      final log = await openLog(tester);
+      log.serveDismiss(FakeLogBackend.conversationId);
+      log.serveDismiss(next);
+      log.onMessage = (_, _) => [
+        {'type': 'STATUS', 'text': 'continued', 'conversationId': next},
+        FakeLogBackend.error('Sorry, something went wrong.'),
+      ];
+      await tester.say('flat white');
+      expect(find.text('Try again'), findsOneWidget);
+
+      await tester.tap(find.text('Remove'));
+      await tester.settle();
+
+      expect(find.text('flat white'), findsNothing);
+      expect(log.dismissed, [next]);
+    });
+
+    testWidgets('sending the same words again takes away the copy that got '
+        'no reply', (tester) async {
+      final log = await openLog(
+        tester,
+        prepare: (log) => log.messages.addAll(log.noReply('1 latte')),
+      );
+      log.onMessage = (_, _) => [
+        log.logged([log.food('Latte', kcal: 150)]),
+      ];
+
+      await tester.say('1 latte');
+
+      expect(log.dismissed, [FakeLogBackend.conversationId]);
+      expect(find.text('Try again'), findsNothing);
+      expect(find.text('150 kcal'), findsOneWidget);
+    });
+
     testWidgets('a message that fails can be sent again', (tester) async {
       final log = await openLog(tester);
       log.backend.handlers.remove(messages);
