@@ -128,14 +128,14 @@ lib/features/trends/estimate_screen.dart EstimateScreen::_content 18 72
 lib/features/trends/estimate_screen.dart _Needs::build 21 95
 lib/features/trends/gym_attendance.dart AttendancePainter::paint 23 92
 lib/features/trends/gym_attendance.dart GymAttendanceCard::build 20 92
-lib/features/trends/metric_screen.dart MetricScreen::_content 16 103
-lib/features/trends/metric_screen.dart _MetricChartState::build 19 90
+lib/features/trends/metric_screen.dart MetricScreen::_content 17 111
+lib/features/trends/metric_screen.dart _MetricChartState::build 22 109
 lib/features/trends/trends_screen.dart _Headlines::build 20 104
 lib/features/trends/trends_screen.dart _MoreCharts::build 29 126
 lib/features/trends/trends_screen.dart _TrendsScreenState::build 17 69
 lib/routing/app_router.dart _redirect 26 41
 lib/theme/app_theme.dart AppTheme::dark 4 136
-lib/ui/goal_chart.dart GoalChartPainter::paint 43 194
+lib/ui/goal_chart.dart GoalChartPainter::paint 55 206
 lib/ui/markdown_text.dart MarkdownText::_block 16 35
 lib/ui/moments.dart _ReachedMomentState::build 18 155
 lib/ui/sync_pill.dart _SyncSheet::build 18 101
