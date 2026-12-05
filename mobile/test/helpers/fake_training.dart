@@ -3,154 +3,38 @@ import 'dart:io';
 import 'package:relentless/features/train/overview_math.dart';
 
 import 'fake_backend.dart';
+import 'recorded.dart';
 
-const workoutId = '7a000000-0000-4000-8000-000000000001';
-const pushTemplateId = '7b000000-0000-4000-8000-000000000001';
+/// The design canvas's block as the API answered it for a made-up account
+/// (recorded.dart, scenario `training`): weeks 1 and 2 done, and Push in
+/// week 3 under way.
+final _training = Recorded('training');
 
-/// Push in week 3 as the design canvas shows it: bench at two sets of four,
-/// 1,403 kg against last week's 5,202, then the rest of Push to do.
-Map<String, Object?> pushWeek3() {
-  Map<String, Object?> last(int n, num load, int reps) => {
-    'setNo': n,
-    'kind': 'WORKING',
-    'loadEntered': load,
-    'loadCounted': load,
-    'reps': reps,
-  };
-  Map<String, Object?> row(
-    int n,
-    (num, int) before, {
-    (num, int)? done,
-    (num, int)? suggested,
-    int rest = 90,
-  }) => {
-    'setNo': n,
-    'restSeconds': rest,
-    'id': done == null ? null : 'set-$n',
-    'done': done != null,
-    'kind': done == null ? null : 'WORKING',
-    'loadEntered': done?.$1,
-    'loadCounted': done?.$1,
-    'bodyweightUsed': null,
-    'reps': done?.$2,
-    'rpe': null,
-    'notes': '',
-    'completedAt': done == null ? null : '2026-11-29T07:20:00Z',
-    'last': last(n, before.$1, before.$2),
-    'volumeChange': done == null
-        ? null
-        : done.$1 * done.$2 - before.$1 * before.$2,
-    'suggestion': {
-      'load': (suggested ?? done ?? before).$1,
-      'reps': (suggested ?? done ?? before).$2,
-      'basis': 'LAST_TIME',
-    },
-  };
-  Map<String, Object?> exercise(
-    int ord,
-    String name,
-    String step,
-    int rest,
-    (int, int) range,
-    List<(num, int)> lastWeek,
-    num lastVolume, {
-    List<Map<String, Object?>>? rows,
-  }) => {
-    'id': 'entry-$ord',
-    'ord': ord,
-    'exerciseId': 'exercise-$ord',
-    'name': name,
-    'equipment': 'MACHINE',
-    'weightRule': 'AS_SHOWN',
-    'baseLoad': null,
-    'weightStep': num.parse(step),
-    'muscles': ord == 0 ? ['Chest', 'Triceps'] : <String>[],
-    'repMin': range.$1,
-    'repMax': range.$2,
-    'restSeconds': rest,
-    'supersetWithNext': false,
-    'swapped': false,
-    'unplanned': false,
-    'plannedSets': lastWeek.length,
-    'setsDone': rows?.where((r) => r['done'] == true).length ?? 0,
-    'volume': rows == null
-        ? 0
-        : rows
-              .where((r) => r['done'] == true)
-              .fold<num>(
-                0,
-                (sum, r) =>
-                    sum + (r['loadCounted']! as num) * (r['reps']! as int),
-              ),
-    'previousVolume': lastVolume,
-    'pace': rows == null
-        ? {'today': 0, 'last': 0, 'percent': null}
-        : {'today': 1403, 'last': 1216.6, 'percent': 15.3},
-    'lastTime': [
-      for (final (i, (load, reps)) in lastWeek.indexed) last(i + 1, load, reps),
-    ],
-    'sets':
-        rows ??
-        [for (final (i, s) in lastWeek.indexed) row(i + 1, s, suggested: s)],
-  };
-  return {
-    'id': workoutId,
-    'name': 'Push',
-    'blockId': 'block-1',
-    'weekNo': 3,
-    'sessionTemplateId': pushTemplateId,
-    'status': 'ACTIVE',
-    'startedAt': '2026-11-29T07:12:00Z',
-    'endedAt': null,
-    'occurredOn': '2026-11-29',
-    'notes': '',
-    'volume': 1403,
-    'previousVolume': 5202,
-    'previousSessionId': 'week-2',
-    'pace': {'today': 1403, 'last': 1216.6, 'percent': 15.3},
-    'beatPrevious': false,
-    'setsDone': 2,
-    'setsPlanned': 18,
-    'exercises': [
-      exercise(
-        0,
-        'Unilateral Bench Machine',
-        '10',
-        90,
-        (6, 10),
-        [(98.2, 7), (88.2, 6), (78.2, 6), (68.2, 7)],
-        2163.2,
-        rows: [
-          // Set 1's rest is the block's 90 s; set 2's was changed to 2:00,
-          // and the sets after it follow it (FR-TRN-27).
-          row(1, (98.2, 7), done: (98.2, 8)),
-          row(2, (88.2, 6), done: (88.2, 7), rest: 120),
-          row(3, (78.2, 6), suggested: (78.2, 6), rest: 120),
-          row(4, (68.2, 7), suggested: (68.2, 7), rest: 120),
-        ],
-      ),
-      exercise(
-        1,
-        'Incline smith press',
-        '2.5',
-        90,
-        (6, 10),
-        [(40, 11), (40, 7), (35, 6), (30, 8)],
-        1170,
-      ),
-      exercise(
-        2,
-        'Cable flies flat',
-        '3.5',
-        60,
-        (8, 12),
-        [(20.3, 10), (20.3, 10), (20.2, 10)],
-        608,
-      ),
-    ],
-    'summary': null,
-  };
-}
+/// Push in week 3, under way.
+final String workoutId =
+    _training.response('POST /api/v1/workouts')['id']! as String;
+
+/// Push's place in the block.
+final String pushTemplateId =
+    _training.response('GET /api/v1/training/next')['sessionTemplateId']!
+        as String;
+
+/// Push in week 3 as the design canvas shows it: bench at two sets, 1,403 kg
+/// against last week's 5,202, then the rest of Push to do. As the server
+/// answers, set 3's target follows set 2 (88.2 × 7), not last week.
+Map<String, Object?> pushWeek3() =>
+    _training.response('POST /api/v1/workouts/', nth: 1);
+
+/// The [index]th exercise of [pushWeek3] (from 0).
+Map<String, Object?> pushExercise(int index) =>
+    (pushWeek3()['exercises']! as List)[index] as Map<String, Object?>;
+
+/// The id of the [index]th exercise entry of [pushWeek3].
+String pushEntryId(int index) => pushExercise(index)['id']! as String;
+
+/// The id of bench's set [setNo] in [pushWeek3]: 1 and 2 are logged.
+String benchSetId(int setNo) =>
+    ((pushExercise(0)['sets']! as List)[setNo - 1] as Map)['id']! as String;
 
 extension FakeTraining on FakeBackend {
   /// Serves the next session, starting it, and the live session. Logged sets
@@ -161,21 +45,13 @@ extension FakeTraining on FakeBackend {
   }) {
     var view = workout ?? pushWeek3();
     handlers['GET /api/v1/training/next'] = (_) => FakeBackend.json(200, {
-      'blockId': 'block-1',
-      'blockName': 'Block 4',
-      'weekNo': 3,
-      'weeks': 4,
-      'sessionTemplateId': pushTemplateId,
-      'name': 'Push',
-      'exercises': 5,
-      'sets': 18,
-      'volumeToBeat': 5202.2,
-      'previousSessionId': 'week-2',
-      'blockComplete': false,
+      ..._training.response('GET /api/v1/training/next'),
       'activeWorkoutId': underWay ? workoutId : null,
     });
-    handlers['GET /api/v1/training/preview'] = (_) =>
-        FakeBackend.json(200, pushWeek3());
+    handlers['GET /api/v1/training/preview'] = (_) => FakeBackend.json(
+      200,
+      _training.response('GET /api/v1/training/preview'),
+    );
     handlers['POST /api/v1/workouts'] = (_) => FakeBackend.json(201, view);
     handlers['GET /api/v1/workouts/$workoutId'] = (_) =>
         FakeBackend.json(200, view);
@@ -201,7 +77,7 @@ extension FakeTraining on FakeBackend {
       return FakeBackend.json(200, view);
     };
     // Correcting a set already logged (FR-TRN-08).
-    for (final id in ['set-1', 'set-2']) {
+    for (final id in [benchSetId(1), benchSetId(2)]) {
       handlers['PATCH /api/v1/sets/$id'] = (request) {
         final body = request.body! as Map;
         final exercises = (view['exercises']! as List)

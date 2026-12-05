@@ -31,6 +31,11 @@ export interface EditableSet {
   value?: number | null;
   /** Its effort as RPE (FR-TRN-12): null when none was given, left out where it isn't known. */
   rpe?: number | null;
+  /**
+   * The set's version as shown (FR-SYNC-02). A change or delete names it, so one made from an older
+   * copy is refused rather than written over a newer change from another device (FR-SYNC-05).
+   */
+  version?: number | null;
 }
 
 export interface SetContext {
@@ -48,7 +53,27 @@ export interface SetContext {
 
 interface Change {
   message: string;
-  undo: () => Promise<void>;
+  /** Left out when there's nothing to undo: a change refused because of one made elsewhere. */
+  undo?: () => Promise<void>;
+}
+
+/** What a set change refused because the set changed on another device says (FR-SYNC-05). */
+export const CHANGED_ELSEWHERE =
+  'Changed on another device, so that change wasn’t saved. This shows what’s saved now.';
+
+/** A set change the server didn't take, with its status and reason. */
+class SetProblem extends Error {
+  constructor(
+    readonly status: number,
+    readonly reason: string | undefined,
+    readonly body: unknown,
+  ) {
+    super(String(status));
+  }
+
+  get changedElsewhere(): boolean {
+    return this.status === 409 && this.reason === 'CHANGED_ELSEWHERE';
+  }
 }
 
 const KINDS: { value: Kind; label: string }[] = [
@@ -57,9 +82,43 @@ const KINDS: { value: Kind; label: string }[] = [
   { value: 'DROP', label: 'Drop set' },
 ];
 
-async function ok(result: Promise<{ response: Response }>) {
-  const { response } = await result;
-  if (!response.ok) throw new Error(String(response.status));
+/** Puts `set` back as it was before the dialog changed it: its Undo. */
+const restoreOf = (set: EditableSet, typed: ReturnType<typeof typedOf>) => () =>
+  ok(
+    api.PATCH('/api/v1/sets/{id}', {
+      params: { path: { id: set.id } },
+      body: {
+        loadEntered: typed.amount ?? undefined,
+        ...(typed.amount != null ? { unit: typed.unit } : {}),
+        reps: set.reps ?? undefined,
+        durationSeconds: set.durationSeconds ?? undefined,
+        distanceMeters: set.distanceMeters ?? undefined,
+        count: set.count ?? undefined,
+        value: set.value ?? undefined,
+        kind: set.kind ?? undefined,
+        ...(set.rpe != null ? { rpe: set.rpe } : set.rpe === null ? { clearRpe: true } : {}),
+      },
+    }),
+  );
+
+/** The version a change is made from, when the set shows one (FR-SYNC-05). */
+const madeFrom = (set: EditableSet) => (set.version != null ? { expectedVersion: set.version } : {});
+
+/** Whether a change was refused because the set changed on another device first. */
+const changedElsewhere = (problem: unknown) => problem instanceof SetProblem && problem.changedElsewhere;
+
+/** Why a change wasn't taken: the server's words, else `fallback`. */
+function whyRefused(problem: unknown, fallback: string): string {
+  const body = (problem instanceof SetProblem ? problem.body : undefined) as { detail?: unknown } | undefined;
+  return typeof body?.detail === 'string' && body.detail ? body.detail : problemText(problem, fallback);
+}
+
+async function ok(result: Promise<{ response: Response; error?: unknown }>) {
+  const { response, error } = await result;
+  if (!response.ok) {
+    const reason = (error as { reason?: unknown } | undefined)?.reason;
+    throw new SetProblem(response.status, typeof reason === 'string' ? reason : undefined, error);
+  }
 }
 
 /**
@@ -93,21 +152,23 @@ export function useSetEditor(): { edit: (set: EditableSet, context: SetContext) 
         {change && (
           <div className={styles.undoBar} role="status">
             <span>{undoFailed ? 'That couldn’t be undone. Try again.' : change.message}</span>
-            <Button
-              variant="ghost"
-              icon={<RotateCcw aria-hidden size={16} />}
-              onClick={async () => {
-                try {
-                  await change.undo();
-                  setChange(null);
-                  void refresh();
-                } catch {
-                  setUndoFailed(true);
-                }
-              }}
-            >
-              Undo
-            </Button>
+            {change.undo && (
+              <Button
+                variant="ghost"
+                icon={<RotateCcw aria-hidden size={16} />}
+                onClick={async () => {
+                  try {
+                    await change.undo?.();
+                    setChange(null);
+                    void refresh();
+                  } catch {
+                    setUndoFailed(true);
+                  }
+                }}
+              >
+                Undo
+              </Button>
+            )}
             <Button variant="ghost" onClick={() => setChange(null)}>
               Dismiss
             </Button>
@@ -166,24 +227,13 @@ function SetDialog({
     return Number.isFinite(n) && n >= 0 ? n : 'bad';
   };
 
-  // Puts the set back as it was before this dialog changed it.
-  const restore = () =>
-    ok(
-      api.PATCH('/api/v1/sets/{id}', {
-        params: { path: { id: set.id } },
-        body: {
-          loadEntered: typed.amount ?? undefined,
-          ...(typed.amount != null ? { unit: typed.unit } : {}),
-          reps: set.reps ?? undefined,
-          durationSeconds: set.durationSeconds ?? undefined,
-          distanceMeters: set.distanceMeters ?? undefined,
-          count: set.count ?? undefined,
-          value: set.value ?? undefined,
-          kind: set.kind ?? undefined,
-          ...(set.rpe != null ? { rpe: set.rpe } : set.rpe === null ? { clearRpe: true } : {}),
-        },
-      }),
-    );
+  // Changed on another device first: the dialog closes on what's saved now, and says so once
+  // (FR-SYNC-05). Anything else stays open with why.
+  const refused = (problem: unknown, fallback: string) => {
+    if (changedElsewhere(problem)) return onChanged({ message: CHANGED_ELSEWHERE });
+    setError(whyRefused(problem, fallback));
+    setBusy(false);
+  };
 
   async function save(event: FormEvent) {
     event.preventDefault();
@@ -226,20 +276,20 @@ function SetDialog({
             ...(relabelled ? { unit } : {}),
             ...(kind === (set.kind ?? 'WORKING') ? {} : { kind }),
             ...(!effortChanged ? {} : rpe == null ? { clearRpe: true } : { rpe }),
+            ...madeFrom(set),
           },
         }),
       );
-      onChanged({ message: `Set saved · ${context.exerciseName}`, undo: restore });
+      onChanged({ message: `Set saved · ${context.exerciseName}`, undo: restoreOf(set, typed) });
     } catch (problem) {
-      setError(problemText(problem, 'The set couldn’t be saved.'));
-      setBusy(false);
+      refused(problem, 'The set couldn’t be saved.');
     }
   }
 
   async function remove() {
     setBusy(true);
     try {
-      await ok(api.DELETE('/api/v1/sets/{id}', { params: { path: { id: set.id } } }));
+      await ok(api.DELETE('/api/v1/sets/{id}', { params: { path: { id: set.id }, query: madeFrom(set) } }));
       onChanged({
         message: `Set deleted · ${context.exerciseName}`,
         undo: () =>
@@ -264,8 +314,7 @@ function SetDialog({
           ),
       });
     } catch (problem) {
-      setError(problemText(problem, 'The set couldn’t be deleted.'));
-      setBusy(false);
+      refused(problem, 'The set couldn’t be deleted.');
     }
   }
 

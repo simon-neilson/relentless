@@ -25,10 +25,13 @@ import '../coaching/coach_fixtures.dart';
 
 void main() {
   Future<(FakeBackend, FakeRestAlerts)> openLiveSession(
-    WidgetTester tester,
-  ) async {
+    WidgetTester tester, {
+    bool reports = false,
+  }) async {
     tester.usePhoneScreen();
     final backend = FakeBackend()..serveTraining();
+    // Train loads the block grid as it opens.
+    if (reports) backend.serveReports();
     final alerts = FakeRestAlerts();
     await tester.pumpApp(
       backend: backend,
@@ -81,9 +84,10 @@ void main() {
       expect(find.text('98.2 × 7'), findsWidgets);
       expect(find.text('98.2 × 8'), findsOneWidget);
       expect(find.text('+98'), findsOneWidget);
-      expect(find.text('Now · target 78.2 × 6'), findsOneWidget);
-      // The steppers start at the suggestion: 78.2 kg, 6 reps.
-      expect(find.text('78.2'), findsOneWidget);
+      // Set 2 beat last week, so set 3's target follows it, not last week.
+      expect(find.text('Now · target 88.2 × 7'), findsOneWidget);
+      // The steppers start at the suggestion: 88.2 kg, 7 reps.
+      expect(find.text('88.2'), findsOneWidget);
       expect(find.text('kg · as shown'), findsOneWidget);
       expect(find.text('Up next · Incline smith press'), findsOneWidget);
       expect(
@@ -103,8 +107,8 @@ void main() {
       await tester.tap(plus);
       await tester.tap(find.bySemanticsLabel('Decrease reps'));
       await tester.pump();
-      expect(find.text('88.2'), findsOneWidget);
-      expect(find.text('5'), findsOneWidget);
+      expect(find.text('98.2'), findsOneWidget);
+      expect(find.text('6'), findsOneWidget);
       expect(
         backend.requests.where(
           (r) =>
@@ -130,23 +134,23 @@ void main() {
       final sent = backend.requests
           .where((r) => r.key == 'POST /api/v1/workouts/$workoutId/sets')
           .single;
-      expect((sent.body! as Map)['loadEntered'], 78.2);
-      expect((sent.body! as Map)['reps'], 6);
+      expect((sent.body! as Map)['loadEntered'], 88.2);
+      expect((sent.body! as Map)['reps'], 7);
       expect((sent.body! as Map)['restSecondsActual'], 120);
-      expect(find.text('1,872'), findsOneWidget);
+      expect(find.text('2,020'), findsOneWidget);
       expect(find.text('3 of 18 sets'), findsOneWidget);
       expect(find.text('Complete set 4'), findsOneWidget);
-      expect(find.text('Now · target 68.2 × 7'), findsOneWidget);
-      // Set 4 is the last: 2,163.2 − 1,872.2 = 291 kg to pass last time, so
-      // 5 reps at 68.2 (FR-TRN-30).
-      expect(find.text('5 reps beat last time (2,163 kg)'), findsOneWidget);
+      expect(find.text('Now · target 88.2 × 7'), findsOneWidget);
+      // Set 4 is the last: 2,163.2 − 2,020.4 = 142.8 kg to pass last time,
+      // so 2 reps at 88.2 (FR-TRN-30).
+      expect(find.text('2 reps beat last time (2,163 kg)'), findsOneWidget);
       // The rest counts down from set 3's 2:00, with the lock-screen
       // notification booked for the end. Set 4's rest follows set 3's.
       expect(find.text('2:00'), findsNWidgets(2));
       expect(alerts.scheduled.single.$2, 'Relentless · Rest done');
       expect(
         alerts.scheduled.single.$3,
-        'Set 4 · 68.2 kg × 7 · Unilateral Bench Machine',
+        'Set 4 · 88.2 kg × 7 · Unilateral Bench Machine',
       );
 
       await tester.pump(const Duration(seconds: 42));
@@ -155,8 +159,9 @@ void main() {
       await tester.pump();
       expect(find.text('REST OVER'), findsOneWidget);
       expect(find.text('Unilateral Bench Machine · Set 4'), findsOneWidget);
-      // Large, over the session's own line for the set.
-      expect(find.text('68.2 × 7'), findsNWidgets(2));
+      // Large, over the session's own line for the set (and set 3, done
+      // at the same).
+      expect(find.text('88.2 × 7'), findsNWidgets(3));
       expect(find.text('Beat it: last week 68.2 × 7'), findsOneWidget);
       expect(alerts.finishedCount, 1);
       // With the default buzz, in the notification and with the app open.
@@ -280,7 +285,9 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
 
-      final patch = backend.sentTo('PATCH /api/v1/sets/set-1').single;
+      final patch = backend
+          .sentTo('PATCH /api/v1/sets/${benchSetId(1)}')
+          .single;
       expect((patch.body! as Map)['loadEntered'], 98.2);
       expect((patch.body! as Map)['reps'], 7);
       // Changed in place: not logged again, no rest timer, still 2 sets done,
@@ -294,34 +301,37 @@ void main() {
     },
   );
 
-  testWidgets(
-    'Do again adds a set like the one open, ready to log (FR-TRN-12)',
-    (tester) async {
-      final (backend, _) = await openLiveSession(tester);
-      backend.handlers['PATCH /api/v1/workouts/$workoutId/exercises/entry-0'] =
-          (_) => FakeBackend.json(200, const <String, Object?>{});
-      await tester.tap(find.text('Start Push'));
-      await tester.settle();
+  testWidgets('Do again adds a set like the one open, ready to log (FR-TRN-12)', (
+    tester,
+  ) async {
+    final (backend, _) = await openLiveSession(tester);
+    backend
+        .handlers['PATCH /api/v1/workouts/$workoutId/exercises/${pushEntryId(0)}'] = (
+      _,
+    ) => FakeBackend.json(200, const <String, Object?>{});
+    await tester.tap(find.text('Start Push'));
+    await tester.settle();
 
-      await tester.tap(find.text('88.2 × 7'));
-      await tester.pump();
-      await tester.tap(find.text('Do again'));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 100));
+    await tester.tap(find.text('88.2 × 7'));
+    await tester.pump();
+    await tester.tap(find.text('Do again'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
 
-      expect(find.text('Complete set 5'), findsOneWidget);
-      expect(find.text('88.2'), findsOneWidget);
-      expect(find.text('2 of 19 sets'), findsOneWidget);
-      expect(
-        (backend
-                .sentTo('PATCH /api/v1/workouts/$workoutId/exercises/entry-0')
-                .single
-                .body!
-            as Map)['plannedSets'],
-        5,
-      );
-    },
-  );
+    expect(find.text('Complete set 5'), findsOneWidget);
+    expect(find.text('88.2'), findsOneWidget);
+    expect(find.text('2 of 19 sets'), findsOneWidget);
+    expect(
+      (backend
+              .sentTo(
+                'PATCH /api/v1/workouts/$workoutId/exercises/${pushEntryId(0)}',
+              )
+              .single
+              .body!
+          as Map)['plannedSets'],
+      5,
+    );
+  });
 
   testWidgets(
     'Previous and Next step through every set, across exercises (FR-TRN-08)',
@@ -373,10 +383,10 @@ void main() {
       await tester.tap(find.bySemanticsLabel('Increase weight by 10 kg'));
       await tester.tap(find.bySemanticsLabel('Decrease reps'));
       await tester.pump();
-      expect(find.text('88.2'), findsOneWidget);
+      expect(find.text('98.2'), findsOneWidget);
       await step('trainNextSet');
       expect(find.text('Complete set 4'), findsOneWidget);
-      expect(find.text('Now · target 88.2 × 5'), findsOneWidget);
+      expect(find.text('Now · target 98.2 × 6'), findsOneWidget);
 
       // Set 4 a rep more of its own, then off to the next exercise and back.
       await tester.tap(find.bySemanticsLabel('Increase reps'));
@@ -385,28 +395,27 @@ void main() {
       expect(find.text('Complete set 1'), findsOneWidget);
       await step('trainPreviousSet');
       expect(find.text('Complete set 4'), findsOneWidget);
-      expect(find.text('88.2'), findsOneWidget);
-      expect(find.text('6'), findsOneWidget);
+      expect(find.text('98.2'), findsOneWidget);
+      expect(find.text('7'), findsOneWidget);
       await step('trainPreviousSet');
       expect(find.text('Complete set 3'), findsOneWidget);
-      expect(find.text('88.2'), findsOneWidget);
-      expect(find.text('5'), findsOneWidget);
+      expect(find.text('98.2'), findsOneWidget);
+      expect(find.text('6'), findsOneWidget);
 
       // Logging set 3 sends what was planned.
       await tester.tap(find.text('Complete set 3'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
       final logged = backend.requests.lastWhere((r) => r.key.endsWith('/sets'));
-      expect((logged.body! as Map)['loadEntered'], 88.2);
-      expect((logged.body! as Map)['reps'], 5);
+      expect((logged.body! as Map)['loadEntered'], 98.2);
+      expect((logged.body! as Map)['reps'], 6);
     },
   );
 
   testWidgets('any session of the block can be started (FR-TRN-07)', (
     tester,
   ) async {
-    final (backend, _) = await openLiveSession(tester);
-    backend.serveReports();
+    final (backend, _) = await openLiveSession(tester, reports: true);
     await tester.tap(find.byKey(const ValueKey('trainChooseSession')));
     await tester.settle();
     expect(find.text('Which session?'), findsOneWidget);
@@ -426,18 +435,19 @@ void main() {
     await tester.tap(find.text('Start Push'));
     await tester.settle();
 
-    // Last time set 3 was 78.2 × 6: one more rep today.
+    // Last time set 3 was 78.2 × 6; today's target is 88.2 × 7, and one
+    // more rep than that.
     await tester.tap(find.bySemanticsLabel('Increase reps'));
     await tester.pump();
     await tester.tap(find.text('Complete set 3'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
-    expect(find.text('Set 3 · 78.2 × 7 vs 78.2 × 6 last time'), findsOneWidget);
-    expect(find.text('+78 kg · +16.7%'), findsOneWidget);
+    expect(find.text('Set 3 · 88.2 × 8 vs 78.2 × 6 last time'), findsOneWidget);
+    expect(find.text('+236 kg · +50.4%'), findsOneWidget);
     // It goes after a few seconds.
     await tester.pump(const Duration(seconds: 7));
     await tester.pump(const Duration(seconds: 1));
-    expect(find.text('+78 kg · +16.7%'), findsNothing);
+    expect(find.text('+236 kg · +50.4%'), findsNothing);
     await tester.pump(const Duration(seconds: 200));
   });
 
@@ -464,7 +474,7 @@ void main() {
         .where((r) => r.key == 'POST /api/v1/workouts/$workoutId/sets')
         .last;
     expect((sent.body! as Map)['rpe'], 8.5);
-    expect(find.textContaining('78.2 × 6 · @ 8.5'), findsOneWidget);
+    expect(find.textContaining('88.2 × 7 · @ 8.5'), findsOneWidget);
     // The next set starts with none.
     expect(find.text('Effort'), findsOneWidget);
 
@@ -495,7 +505,7 @@ void main() {
       await tester.settle();
 
       // Set 3 is open; set 4's row is ticked as its target shows.
-      expect(find.bySemanticsLabel('Log set 4, 68.2 × 7'), findsOneWidget);
+      expect(find.bySemanticsLabel('Log set 4, 88.2 × 7'), findsOneWidget);
       await tester.ensureVisible(find.byKey(const ValueKey('trainTickSet')));
       await tester.tap(find.byKey(const ValueKey('trainTickSet')));
       await tester.pump();
@@ -506,13 +516,13 @@ void main() {
           .last;
       final body = sent.body! as Map;
       expect(body['setNo'], 4);
-      expect(body['loadEntered'], 68.2);
+      expect(body['loadEntered'], 88.2);
       expect(body['reps'], 7);
       // Set 3 is still the one open, and its rest is running.
       expect(find.text('Complete set 3'), findsOneWidget);
       expect(find.byType(RestPill), findsWidgets);
       // A done set's tick does nothing more.
-      expect(find.bySemanticsLabel('Log set 4, 68.2 × 7'), findsNothing);
+      expect(find.bySemanticsLabel('Log set 4, 88.2 × 7'), findsNothing);
       await tester.pump(const Duration(seconds: 200));
     },
   );
@@ -521,7 +531,8 @@ void main() {
     "an exercise's note is pinned on its card and edited there (FR-TRN-08)",
     (tester) async {
       final (backend, _) = await openLiveSession(tester);
-      backend.handlers['PATCH /api/v1/exercises/exercise-0'] = (_) =>
+      final bench = pushExercise(0)['exerciseId']! as String;
+      backend.handlers['PATCH /api/v1/exercises/$bench'] = (_) =>
           FakeBackend.json(200, <String, Object?>{});
       await tester.tap(find.text('Start Push'));
       await tester.settle();
@@ -537,7 +548,7 @@ void main() {
 
       expect(find.text('Seat on 4'), findsOneWidget);
       final patch = backend.requests
-          .where((r) => r.key == 'PATCH /api/v1/exercises/exercise-0')
+          .where((r) => r.key == 'PATCH /api/v1/exercises/$bench')
           .single;
       expect(patch.body, {'notes': 'Seat on 4'});
     },
@@ -558,10 +569,10 @@ void main() {
           w.textSpan!.style?.color == colour,
     );
     // Set 4's target in its own colour, set 1 as logged in the usual one.
-    expect(today('68.2 × 7  target', TokenColors.textTarget), findsOneWidget);
+    expect(today('88.2 × 7  target', TokenColors.textTarget), findsOneWidget);
     expect(today('98.2 × 8', TokenColors.textPrimary), findsOneWidget);
     expect(
-      tester.widget<Text>(find.text('Now · target 78.2 × 6')).style?.color,
+      tester.widget<Text>(find.text('Now · target 88.2 × 7')).style?.color,
       TokenColors.textTarget,
     );
   });
@@ -581,8 +592,8 @@ void main() {
       // The set up next, with Done as its target.
       final next = alerts.session!;
       expect(next.title, endsWith(' · Set 3'));
-      expect(next.body, startsWith('Target 78.2 × 6 · last time '));
-      expect(next.buttons.map((b) => b.label), ['Done 78.2 × 6', 'Open']);
+      expect(next.body, startsWith('Target 88.2 × 7 · last time '));
+      expect(next.buttons.map((b) => b.label), ['Done 88.2 × 7', 'Open']);
 
       // Done logs it, as from a watch or the lock screen, and the rest
       // starts, with what comes after it ready.
@@ -626,8 +637,8 @@ void main() {
       final store = ProviderScope.containerOf(
         tester.element(find.text('Start Push')),
       ).read(deviceStoreProvider);
-      await keepDonePress(store, SessionPress.doneId('entry-0', 3));
-      await keepDonePress(store, SessionPress.doneId('entry-0', 1));
+      await keepDonePress(store, SessionPress.doneId(pushEntryId(0), 3));
+      await keepDonePress(store, SessionPress.doneId(pushEntryId(0), 1));
       await tester.tap(find.text('Start Push'));
       await tester.settle();
 
@@ -637,7 +648,7 @@ void main() {
           if (r.key == 'POST /api/v1/workouts/$workoutId/sets') r.body! as Map,
       ];
       expect(sent.map((b) => b['setNo']), [3]);
-      expect(sent.single['workoutExerciseId'], 'entry-0');
+      expect(sent.single['workoutExerciseId'], pushEntryId(0));
       expect(store.getString(DeviceKeys.trainingNoticeDone), isNull);
       expect(alerts.session!.resting, isTrue);
       await tester.pump(const Duration(seconds: 200));
@@ -657,7 +668,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
 
     expect(find.text('Offline · 1 on phone'), findsOneWidget);
-    expect(find.text('1,872'), findsOneWidget);
+    expect(find.text('2,020'), findsOneWidget);
 
     backend.serveTraining();
     await tester.tap(find.text('Complete set 4'));
@@ -690,7 +701,7 @@ void main() {
     // Waiting, never shown as an error, and still counted on screen.
     expect(find.textContaining('1 on phone'), findsNothing);
     expect(find.text('Syncing 1'), findsOneWidget);
-    expect(find.text('1,872'), findsOneWidget);
+    expect(find.text('2,020'), findsOneWidget);
 
     backend.handlers[key] = served;
     await tester.tap(find.text('Complete set 4'));
@@ -739,7 +750,7 @@ void main() {
       await tester.settle();
 
       expect(find.text('Offline · 1 on phone'), findsOneWidget);
-      expect(find.text('Complete set 3'), findsOneWidget);
+      expect(find.text('Complete set 1'), findsOneWidget);
       final start = backend.sentTo('POST /api/v1/workouts').first.body! as Map;
       final id = start['id']! as String;
       final exerciseIds = (start['exerciseIds']! as List).cast<String>();
@@ -756,7 +767,7 @@ void main() {
           FakeBackend.json(201, view);
       backend.handlers['POST /api/v1/workouts/$id/sets'] = (_) =>
           FakeBackend.json(200, view);
-      await tester.tap(find.text('Complete set 3'));
+      await tester.tap(find.text('Complete set 1'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
 
@@ -780,7 +791,7 @@ void main() {
       await tester.tap(find.text('Start Push'));
       await tester.settle();
       backend.dropSets();
-      const finishKey = 'POST /api/v1/workouts/$workoutId/finish';
+      final finishKey = 'POST /api/v1/workouts/$workoutId/finish';
       backend.handlers[finishKey] = (_) =>
           throw const SocketException('No connection');
 
@@ -1085,7 +1096,7 @@ void main() {
           'blockComplete': false,
         },
       };
-      const reviewKey = 'POST /api/v1/reviews/sessions/$workoutId';
+      final reviewKey = 'POST /api/v1/reviews/sessions/$workoutId';
       backend.handlers[reviewKey] = (_) => sse([
         ('phase', {'phase': 'CHECKING_DATA'}),
         ('text', {'delta': '## Push, week 3\nBench moved up'}),

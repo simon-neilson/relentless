@@ -1,0 +1,1589 @@
+{
+  "about" : "The Log for a new account: food and a measurement logged, changed, deleted and brought back, the log undone over later changes, a day closed and reopened, and a library food tapped, set and logged.",
+  "regenerate" : "tool/record_api_fixtures.sh",
+  "exchanges" : [ {
+    "method" : "GET",
+    "path" : "/api/v1/me/consents",
+    "body" : null,
+    "status" : 200,
+    "response" : {
+      "complete" : false,
+      "consents" : [ {
+        "kind" : "TERMS",
+        "currentVersion" : 1,
+        "grantedVersion" : null,
+        "grantedAt" : null,
+        "withdrawnAt" : null,
+        "current" : false
+      }, {
+        "kind" : "PRIVACY",
+        "currentVersion" : 1,
+        "grantedVersion" : null,
+        "grantedAt" : null,
+        "withdrawnAt" : null,
+        "current" : false
+      }, {
+        "kind" : "HEALTH_DATA",
+        "currentVersion" : 1,
+        "grantedVersion" : null,
+        "grantedAt" : null,
+        "withdrawnAt" : null,
+        "current" : false
+      }, {
+        "kind" : "AI_PROCESSING",
+        "currentVersion" : 1,
+        "grantedVersion" : null,
+        "grantedAt" : null,
+        "withdrawnAt" : null,
+        "current" : false
+      } ]
+    }
+  }, {
+    "method" : "POST",
+    "path" : "/api/v1/me/consents",
+    "body" : {
+      "decisions" : [ {
+        "action" : "GRANT",
+        "kind" : "TERMS",
+        "version" : 1
+      }, {
+        "action" : "GRANT",
+        "kind" : "PRIVACY",
+        "version" : 1
+      }, {
+        "action" : "GRANT",
+        "kind" : "HEALTH_DATA",
+        "version" : 1
+      }, {
+        "action" : "GRANT",
+        "kind" : "AI_PROCESSING",
+        "version" : 1
+      } ]
+    },
+    "status" : 200,
+    "response" : {
+      "complete" : true,
+      "consents" : [ {
+        "kind" : "TERMS",
+        "currentVersion" : 1,
+        "grantedVersion" : 1,
+        "grantedAt" : "2026-11-29T01:00:00Z",
+        "withdrawnAt" : null,
+        "current" : true
+      }, {
+        "kind" : "PRIVACY",
+        "currentVersion" : 1,
+        "grantedVersion" : 1,
+        "grantedAt" : "2026-11-29T01:00:00Z",
+        "withdrawnAt" : null,
+        "current" : true
+      }, {
+        "kind" : "HEALTH_DATA",
+        "currentVersion" : 1,
+        "grantedVersion" : 1,
+        "grantedAt" : "2026-11-29T01:00:00Z",
+        "withdrawnAt" : null,
+        "current" : true
+      }, {
+        "kind" : "AI_PROCESSING",
+        "currentVersion" : 1,
+        "grantedVersion" : 1,
+        "grantedAt" : "2026-11-29T01:00:00Z",
+        "withdrawnAt" : null,
+        "current" : true
+      } ]
+    }
+  }, {
+    "method" : "GET",
+    "path" : "/api/v1/days/2026-11-29",
+    "body" : null,
+    "status" : 200,
+    "response" : {
+      "date" : "2026-11-29",
+      "status" : "UNLOGGED",
+      "closedAt" : null,
+      "autoClosed" : false,
+      "totals" : {
+        "kcal" : 0,
+        "proteinG" : 0,
+        "carbsG" : 0,
+        "fatG" : 0,
+        "sugarG" : 0,
+        "fibreG" : 0,
+        "alcoholStd" : 0,
+        "activeKcal" : 0,
+        "steps" : 0,
+        "foodCount" : 0,
+        "activityCount" : 0,
+        "measurementCount" : 0
+      },
+      "entries" : [ ]
+    }
+  }, {
+    "method" : "POST",
+    "path" : "/api/v1/entries",
+    "body" : {
+      "entries" : [ {
+        "confidence" : 0.7,
+        "description" : "Flat white",
+        "food" : {
+          "carbsG" : 9,
+          "fatG" : 6,
+          "kcal" : 120,
+          "mealSlot" : "SNACK",
+          "proteinG" : 6
+        },
+        "kind" : "FOOD",
+        "occurredOn" : "2026-11-29",
+        "provenance" : "ESTIMATED"
+      }, {
+        "kind" : "MEASUREMENT",
+        "measurement" : {
+          "typeKey" : "waist",
+          "unit" : "cm",
+          "value" : 88.5
+        },
+        "occurredOn" : "2026-11-29",
+        "time" : "07:30"
+      }, {
+        "activity" : {
+          "activeKcal" : 140,
+          "durationMin" : 30,
+          "type" : "walk"
+        },
+        "description" : "Walk",
+        "kind" : "ACTIVITY",
+        "occurredOn" : "2026-11-29",
+        "provenance" : "ESTIMATED"
+      } ]
+    },
+    "status" : 201,
+    "response" : {
+      "changesetId" : "00000000-0000-4000-8000-000000000001",
+      "entries" : [ {
+        "id" : "00000000-0000-4000-8000-000000000002",
+        "kind" : "FOOD",
+        "occurredOn" : "2026-11-29",
+        "time" : null,
+        "description" : "Flat white",
+        "source" : "FORM",
+        "provenance" : "ESTIMATED",
+        "confidence" : 0.7,
+        "assumptions" : [ ],
+        "deleted" : false,
+        "excluded" : false,
+        "createdAt" : "2026-11-29T01:00:00Z",
+        "food" : {
+          "mealSlot" : "SNACK",
+          "quantity" : null,
+          "unit" : null,
+          "kcal" : 120.0,
+          "proteinG" : 6.0,
+          "carbsG" : 9.0,
+          "fatG" : 6.0,
+          "sugarG" : null,
+          "fibreG" : null,
+          "alcoholStd" : null,
+          "foodItemId" : null
+        },
+        "activity" : null,
+        "measurement" : null
+      }, {
+        "id" : "00000000-0000-4000-8000-000000000003",
+        "kind" : "MEASUREMENT",
+        "occurredOn" : "2026-11-29",
+        "time" : "07:30:00",
+        "description" : "Waist at navel",
+        "source" : "FORM",
+        "provenance" : null,
+        "confidence" : null,
+        "assumptions" : [ ],
+        "deleted" : false,
+        "excluded" : false,
+        "createdAt" : "2026-11-29T01:00:00Z",
+        "food" : null,
+        "activity" : null,
+        "measurement" : {
+          "typeKey" : "waist",
+          "label" : "Waist at navel",
+          "unit" : "cm",
+          "valueKind" : "NUMBER",
+          "value" : 88.5,
+          "value2" : null,
+          "text" : null,
+          "note" : null,
+          "definitionVersion" : 1,
+          "entered" : null,
+          "enteredUnit" : null
+        }
+      }, {
+        "id" : "00000000-0000-4000-8000-000000000004",
+        "kind" : "ACTIVITY",
+        "occurredOn" : "2026-11-29",
+        "time" : null,
+        "description" : "Walk",
+        "source" : "FORM",
+        "provenance" : "ESTIMATED",
+        "confidence" : 0.7,
+        "assumptions" : [ ],
+        "deleted" : false,
+        "excluded" : false,
+        "createdAt" : "2026-11-29T01:00:00Z",
+        "food" : null,
+        "activity" : {
+          "type" : "walk",
+          "durationMin" : 30.0,
+          "steps" : null,
+          "distanceKm" : null,
+          "activeKcal" : 140.0,
+          "activityItemId" : null,
+          "sourceApp" : null,
+          "sourceDevice" : null,
+          "session" : null
+        },
+        "measurement" : null
+      } ],
+      "undoSeconds" : 10
+    }
+  }, {
+    "method" : "GET",
+    "path" : "/api/v1/entries/00000000-0000-4000-8000-000000000002",
+    "body" : null,
+    "status" : 200,
+    "response" : {
+      "id" : "00000000-0000-4000-8000-000000000002",
+      "kind" : "FOOD",
+      "occurredOn" : "2026-11-29",
+      "time" : null,
+      "description" : "Flat white",
+      "source" : "FORM",
+      "provenance" : "ESTIMATED",
+      "confidence" : 0.7,
+      "assumptions" : [ ],
+      "deleted" : false,
+      "excluded" : false,
+      "createdAt" : "2026-11-29T01:00:00Z",
+      "food" : {
+        "mealSlot" : "SNACK",
+        "quantity" : null,
+        "unit" : null,
+        "kcal" : 120.0,
+        "proteinG" : 6.0,
+        "carbsG" : 9.0,
+        "fatG" : 6.0,
+        "sugarG" : null,
+        "fibreG" : null,
+        "alcoholStd" : null,
+        "foodItemId" : null
+      },
+      "activity" : null,
+      "measurement" : null
+    }
+  }, {
+    "method" : "PATCH",
+    "path" : "/api/v1/entries/00000000-0000-4000-8000-000000000002",
+    "body" : {
+      "description" : "Large flat white",
+      "food" : {
+        "kcal" : 180
+      }
+    },
+    "status" : 200,
+    "response" : {
+      "changesetId" : "00000000-0000-4000-8000-000000000005",
+      "entries" : [ {
+        "id" : "00000000-0000-4000-8000-000000000002",
+        "kind" : "FOOD",
+        "occurredOn" : "2026-11-29",
+        "time" : null,
+        "description" : "Large flat white",
+        "source" : "FORM",
+        "provenance" : "ESTIMATED",
+        "confidence" : 0.7,
+        "assumptions" : [ ],
+        "deleted" : false,
+        "excluded" : false,
+        "createdAt" : "2026-11-29T01:00:00Z",
+        "food" : {
+          "mealSlot" : "SNACK",
+          "quantity" : null,
+          "unit" : null,
+          "kcal" : 180.0,
+          "proteinG" : 6.0,
+          "carbsG" : 9.0,
+          "fatG" : 6.0,
+          "sugarG" : null,
+          "fibreG" : null,
+          "alcoholStd" : null,
+          "foodItemId" : null
+        },
+        "activity" : null,
+        "measurement" : null
+      } ],
+      "undoSeconds" : 10
+    }
+  }, {
+    "method" : "PATCH",
+    "path" : "/api/v1/entries/00000000-0000-4000-8000-000000000002",
+    "body" : {
+      "clearTime" : true,
+      "time" : "08:15"
+    },
+    "status" : 200,
+    "response" : {
+      "changesetId" : "00000000-0000-4000-8000-000000000006",
+      "entries" : [ {
+        "id" : "00000000-0000-4000-8000-000000000002",
+        "kind" : "FOOD",
+        "occurredOn" : "2026-11-29",
+        "time" : null,
+        "description" : "Large flat white",
+        "source" : "FORM",
+        "provenance" : "ESTIMATED",
+        "confidence" : 0.7,
+        "assumptions" : [ ],
+        "deleted" : false,
+        "excluded" : false,
+        "createdAt" : "2026-11-29T01:00:00Z",
+        "food" : {
+          "mealSlot" : "SNACK",
+          "quantity" : null,
+          "unit" : null,
+          "kcal" : 180.0,
+          "proteinG" : 6.0,
+          "carbsG" : 9.0,
+          "fatG" : 6.0,
+          "sugarG" : null,
+          "fibreG" : null,
+          "alcoholStd" : null,
+          "foodItemId" : null
+        },
+        "activity" : null,
+        "measurement" : null
+      } ],
+      "undoSeconds" : 10
+    }
+  }, {
+    "method" : "DELETE",
+    "path" : "/api/v1/entries/00000000-0000-4000-8000-000000000002",
+    "body" : null,
+    "status" : 200,
+    "response" : {
+      "changesetId" : "00000000-0000-4000-8000-000000000007",
+      "entries" : [ {
+        "id" : "00000000-0000-4000-8000-000000000002",
+        "kind" : "FOOD",
+        "occurredOn" : "2026-11-29",
+        "time" : null,
+        "description" : "Large flat white",
+        "source" : "FORM",
+        "provenance" : "ESTIMATED",
+        "confidence" : 0.7,
+        "assumptions" : [ ],
+        "deleted" : true,
+        "excluded" : false,
+        "createdAt" : "2026-11-29T01:00:00Z",
+        "food" : {
+          "mealSlot" : "SNACK",
+          "quantity" : null,
+          "unit" : null,
+          "kcal" : 180.0,
+          "proteinG" : 6.0,
+          "carbsG" : 9.0,
+          "fatG" : 6.0,
+          "sugarG" : null,
+          "fibreG" : null,
+          "alcoholStd" : null,
+          "foodItemId" : null
+        },
+        "activity" : null,
+        "measurement" : null
+      } ],
+      "undoSeconds" : 10
+    }
+  }, {
+    "method" : "POST",
+    "path" : "/api/v1/entries/00000000-0000-4000-8000-000000000002/restore",
+    "body" : null,
+    "status" : 200,
+    "response" : {
+      "changesetId" : "00000000-0000-4000-8000-000000000008",
+      "entries" : [ {
+        "id" : "00000000-0000-4000-8000-000000000002",
+        "kind" : "FOOD",
+        "occurredOn" : "2026-11-29",
+        "time" : null,
+        "description" : "Large flat white",
+        "source" : "FORM",
+        "provenance" : "ESTIMATED",
+        "confidence" : 0.7,
+        "assumptions" : [ ],
+        "deleted" : false,
+        "excluded" : false,
+        "createdAt" : "2026-11-29T01:00:00Z",
+        "food" : {
+          "mealSlot" : "SNACK",
+          "quantity" : null,
+          "unit" : null,
+          "kcal" : 180.0,
+          "proteinG" : 6.0,
+          "carbsG" : 9.0,
+          "fatG" : 6.0,
+          "sugarG" : null,
+          "fibreG" : null,
+          "alcoholStd" : null,
+          "foodItemId" : null
+        },
+        "activity" : null,
+        "measurement" : null
+      } ],
+      "undoSeconds" : 10
+    }
+  }, {
+    "method" : "DELETE",
+    "path" : "/api/v1/entries/00000000-0000-4000-8000-000000000004",
+    "body" : null,
+    "status" : 200,
+    "response" : {
+      "changesetId" : "00000000-0000-4000-8000-000000000009",
+      "entries" : [ {
+        "id" : "00000000-0000-4000-8000-000000000004",
+        "kind" : "ACTIVITY",
+        "occurredOn" : "2026-11-29",
+        "time" : null,
+        "description" : "Walk",
+        "source" : "FORM",
+        "provenance" : "ESTIMATED",
+        "confidence" : 0.7,
+        "assumptions" : [ ],
+        "deleted" : true,
+        "excluded" : false,
+        "createdAt" : "2026-11-29T01:00:00Z",
+        "food" : null,
+        "activity" : {
+          "type" : "walk",
+          "durationMin" : 30.0,
+          "steps" : null,
+          "distanceKm" : null,
+          "activeKcal" : 140.0,
+          "activityItemId" : null,
+          "sourceApp" : null,
+          "sourceDevice" : null,
+          "session" : null
+        },
+        "measurement" : null
+      } ],
+      "undoSeconds" : 10
+    }
+  }, {
+    "method" : "POST",
+    "path" : "/api/v1/changesets/00000000-0000-4000-8000-000000000009/undo",
+    "body" : { },
+    "status" : 200,
+    "response" : {
+      "changeset" : {
+        "id" : "00000000-0000-4000-8000-000000000010",
+        "origin" : "UNDO",
+        "description" : "Undo: Deleted Walk",
+        "createdAt" : "2026-11-29T01:00:00Z",
+        "undoes" : "00000000-0000-4000-8000-000000000009",
+        "revertedAt" : null,
+        "revertedBy" : null,
+        "changes" : [ {
+          "entityType" : "activity_entry",
+          "entityId" : "00000000-0000-4000-8000-000000000004",
+          "action" : "RESTORED",
+          "description" : "Walk",
+          "occurredOn" : "2026-11-29"
+        } ],
+        "changeCount" : 1
+      },
+      "changes" : [ {
+        "entityType" : "activity_entry",
+        "entityId" : "00000000-0000-4000-8000-000000000004",
+        "action" : "RESTORED",
+        "description" : "Walk",
+        "occurredOn" : "2026-11-29"
+      } ],
+      "conflicts" : [ ],
+      "dryRun" : false
+    }
+  }, {
+    "method" : "GET",
+    "path" : "/api/v1/days/2026-11-29",
+    "body" : null,
+    "status" : 200,
+    "response" : {
+      "date" : "2026-11-29",
+      "status" : "OPEN",
+      "closedAt" : null,
+      "autoClosed" : false,
+      "totals" : {
+        "kcal" : 180,
+        "proteinG" : 6,
+        "carbsG" : 9,
+        "fatG" : 6,
+        "sugarG" : 0,
+        "fibreG" : 0,
+        "alcoholStd" : 0,
+        "activeKcal" : 140,
+        "steps" : 0,
+        "foodCount" : 1,
+        "activityCount" : 1,
+        "measurementCount" : 1
+      },
+      "entries" : [ {
+        "id" : "00000000-0000-4000-8000-000000000003",
+        "kind" : "MEASUREMENT",
+        "occurredOn" : "2026-11-29",
+        "time" : "07:30:00",
+        "description" : "Waist at navel",
+        "source" : "FORM",
+        "provenance" : null,
+        "confidence" : null,
+        "assumptions" : [ ],
+        "deleted" : false,
+        "excluded" : false,
+        "createdAt" : "2026-11-29T01:00:00Z",
+        "food" : null,
+        "activity" : null,
+        "measurement" : {
+          "typeKey" : "waist",
+          "label" : "Waist at navel",
+          "unit" : "cm",
+          "valueKind" : "NUMBER",
+          "value" : 88.5,
+          "value2" : null,
+          "text" : null,
+          "note" : null,
+          "definitionVersion" : 1,
+          "entered" : null,
+          "enteredUnit" : null
+        }
+      }, {
+        "id" : "00000000-0000-4000-8000-000000000002",
+        "kind" : "FOOD",
+        "occurredOn" : "2026-11-29",
+        "time" : null,
+        "description" : "Large flat white",
+        "source" : "FORM",
+        "provenance" : "ESTIMATED",
+        "confidence" : 0.7,
+        "assumptions" : [ ],
+        "deleted" : false,
+        "excluded" : false,
+        "createdAt" : "2026-11-29T01:00:00Z",
+        "food" : {
+          "mealSlot" : "SNACK",
+          "quantity" : null,
+          "unit" : null,
+          "kcal" : 180.0,
+          "proteinG" : 6.0,
+          "carbsG" : 9.0,
+          "fatG" : 6.0,
+          "sugarG" : null,
+          "fibreG" : null,
+          "alcoholStd" : null,
+          "foodItemId" : null
+        },
+        "activity" : null,
+        "measurement" : null
+      }, {
+        "id" : "00000000-0000-4000-8000-000000000004",
+        "kind" : "ACTIVITY",
+        "occurredOn" : "2026-11-29",
+        "time" : null,
+        "description" : "Walk",
+        "source" : "FORM",
+        "provenance" : "ESTIMATED",
+        "confidence" : 0.7,
+        "assumptions" : [ ],
+        "deleted" : false,
+        "excluded" : false,
+        "createdAt" : "2026-11-29T01:00:00Z",
+        "food" : null,
+        "activity" : {
+          "type" : "walk",
+          "durationMin" : 30.0,
+          "steps" : null,
+          "distanceKm" : null,
+          "activeKcal" : 140.0,
+          "activityItemId" : null,
+          "sourceApp" : null,
+          "sourceDevice" : null,
+          "session" : null
+        },
+        "measurement" : null
+      } ]
+    }
+  }, {
+    "method" : "POST",
+    "path" : "/api/v1/changesets/00000000-0000-4000-8000-000000000001/undo",
+    "body" : {
+      "conflictMode" : "ASK"
+    },
+    "status" : 409,
+    "response" : {
+      "detail" : "Some of these entries were changed later. Choose whether to keep those later changes.",
+      "status" : 409,
+      "title" : "Conflict",
+      "conflicts" : [ {
+        "entityType" : "food_entry",
+        "entityId" : "00000000-0000-4000-8000-000000000002",
+        "action" : "DELETED",
+        "description" : "Large flat white",
+        "occurredOn" : "2026-11-29"
+      } ]
+    }
+  }, {
+    "method" : "GET",
+    "path" : "/api/v1/changesets/00000000-0000-4000-8000-000000000001",
+    "body" : null,
+    "status" : 200,
+    "response" : {
+      "id" : "00000000-0000-4000-8000-000000000001",
+      "origin" : "FORM",
+      "description" : "Logged Flat white, a measurement, Walk",
+      "createdAt" : "2026-11-29T01:00:00Z",
+      "undoes" : null,
+      "revertedAt" : null,
+      "revertedBy" : null,
+      "changes" : [ {
+        "entityType" : "food_entry",
+        "entityId" : "00000000-0000-4000-8000-000000000002",
+        "action" : "CREATED",
+        "description" : "Flat white",
+        "occurredOn" : "2026-11-29"
+      }, {
+        "entityType" : "measurement",
+        "entityId" : "00000000-0000-4000-8000-000000000003",
+        "action" : "CREATED",
+        "description" : "Waist at navel 88.5 cm",
+        "occurredOn" : "2026-11-29"
+      }, {
+        "entityType" : "activity_entry",
+        "entityId" : "00000000-0000-4000-8000-000000000004",
+        "action" : "CREATED",
+        "description" : "Walk",
+        "occurredOn" : "2026-11-29"
+      } ],
+      "changeCount" : 3
+    }
+  }, {
+    "method" : "POST",
+    "path" : "/api/v1/changesets/00000000-0000-4000-8000-000000000001/undo",
+    "body" : {
+      "conflictMode" : "DISCARD_LATER"
+    },
+    "status" : 200,
+    "response" : {
+      "changeset" : {
+        "id" : "00000000-0000-4000-8000-000000000011",
+        "origin" : "UNDO",
+        "description" : "Undo: Logged Flat white, a measurement, Walk",
+        "createdAt" : "2026-11-29T01:00:00Z",
+        "undoes" : "00000000-0000-4000-8000-000000000001",
+        "revertedAt" : null,
+        "revertedBy" : null,
+        "changes" : [ {
+          "entityType" : "activity_entry",
+          "entityId" : "00000000-0000-4000-8000-000000000004",
+          "action" : "DELETED",
+          "description" : "Walk",
+          "occurredOn" : "2026-11-29"
+        }, {
+          "entityType" : "measurement",
+          "entityId" : "00000000-0000-4000-8000-000000000003",
+          "action" : "DELETED",
+          "description" : "Waist at navel 88.5 cm",
+          "occurredOn" : "2026-11-29"
+        }, {
+          "entityType" : "food_entry",
+          "entityId" : "00000000-0000-4000-8000-000000000002",
+          "action" : "DELETED",
+          "description" : "Large flat white",
+          "occurredOn" : "2026-11-29"
+        } ],
+        "changeCount" : 3
+      },
+      "changes" : [ {
+        "entityType" : "activity_entry",
+        "entityId" : "00000000-0000-4000-8000-000000000004",
+        "action" : "DELETED",
+        "description" : "Walk",
+        "occurredOn" : "2026-11-29"
+      }, {
+        "entityType" : "measurement",
+        "entityId" : "00000000-0000-4000-8000-000000000003",
+        "action" : "DELETED",
+        "description" : "Waist at navel 88.5 cm",
+        "occurredOn" : "2026-11-29"
+      }, {
+        "entityType" : "food_entry",
+        "entityId" : "00000000-0000-4000-8000-000000000002",
+        "action" : "DELETED",
+        "description" : "Large flat white",
+        "occurredOn" : "2026-11-29"
+      } ],
+      "conflicts" : [ {
+        "entityType" : "food_entry",
+        "entityId" : "00000000-0000-4000-8000-000000000002",
+        "action" : "DELETED",
+        "description" : "Large flat white",
+        "occurredOn" : "2026-11-29"
+      } ],
+      "dryRun" : false
+    }
+  }, {
+    "method" : "GET",
+    "path" : "/api/v1/days/2026-11-29",
+    "body" : null,
+    "status" : 200,
+    "response" : {
+      "date" : "2026-11-29",
+      "status" : "UNLOGGED",
+      "closedAt" : null,
+      "autoClosed" : false,
+      "totals" : {
+        "kcal" : 0,
+        "proteinG" : 0,
+        "carbsG" : 0,
+        "fatG" : 0,
+        "sugarG" : 0,
+        "fibreG" : 0,
+        "alcoholStd" : 0,
+        "activeKcal" : 0,
+        "steps" : 0,
+        "foodCount" : 0,
+        "activityCount" : 0,
+        "measurementCount" : 0
+      },
+      "entries" : [ ]
+    }
+  }, {
+    "method" : "POST",
+    "path" : "/api/v1/days/2026-11-29/close",
+    "body" : null,
+    "status" : 200,
+    "response" : {
+      "date" : "2026-11-29",
+      "status" : "CLOSED",
+      "closedAt" : "2026-11-29T01:00:00Z",
+      "autoClosed" : false,
+      "totals" : {
+        "kcal" : 0,
+        "proteinG" : 0,
+        "carbsG" : 0,
+        "fatG" : 0,
+        "sugarG" : 0,
+        "fibreG" : 0,
+        "alcoholStd" : 0,
+        "activeKcal" : 0,
+        "steps" : 0,
+        "foodCount" : 0,
+        "activityCount" : 0,
+        "measurementCount" : 0
+      },
+      "entries" : [ ]
+    }
+  }, {
+    "method" : "POST",
+    "path" : "/api/v1/days/2026-11-29/reopen",
+    "body" : null,
+    "status" : 200,
+    "response" : {
+      "date" : "2026-11-29",
+      "status" : "UNLOGGED",
+      "closedAt" : null,
+      "autoClosed" : false,
+      "totals" : {
+        "kcal" : 0,
+        "proteinG" : 0,
+        "carbsG" : 0,
+        "fatG" : 0,
+        "sugarG" : 0,
+        "fibreG" : 0,
+        "alcoholStd" : 0,
+        "activeKcal" : 0,
+        "steps" : 0,
+        "foodCount" : 0,
+        "activityCount" : 0,
+        "measurementCount" : 0
+      },
+      "entries" : [ ]
+    }
+  }, {
+    "method" : "POST",
+    "path" : "/api/v1/library/foods",
+    "body" : {
+      "basis" : "PER_PIECE",
+      "carbsG" : 27,
+      "kcal" : 105,
+      "name" : "Banana",
+      "provenance" : "PRECISE"
+    },
+    "status" : 201,
+    "response" : {
+      "id" : "00000000-0000-4000-8000-000000000012",
+      "name" : "Banana",
+      "aliases" : [ ],
+      "basis" : "PER_PIECE",
+      "servingNote" : null,
+      "serveSize" : null,
+      "kcal" : 105,
+      "proteinG" : null,
+      "carbsG" : 27,
+      "fatG" : null,
+      "sugarG" : null,
+      "fibreG" : null,
+      "alcoholStd" : null,
+      "provenance" : "PRECISE",
+      "useCount" : 0,
+      "lastUsedAt" : null
+    }
+  }, {
+    "method" : "POST",
+    "path" : "/api/v1/library/foods/00000000-0000-4000-8000-000000000012/tap",
+    "body" : {
+      "occurredOn" : "2026-11-29"
+    },
+    "status" : 200,
+    "response" : {
+      "changesetId" : "00000000-0000-4000-8000-000000000013",
+      "entries" : [ {
+        "id" : "00000000-0000-4000-8000-000000000014",
+        "kind" : "FOOD",
+        "occurredOn" : "2026-11-29",
+        "time" : null,
+        "description" : "Banana",
+        "source" : "FORM",
+        "provenance" : "PRECISE",
+        "confidence" : 1.0,
+        "assumptions" : [ ],
+        "deleted" : false,
+        "excluded" : false,
+        "createdAt" : "2026-11-29T01:00:00Z",
+        "food" : {
+          "mealSlot" : "LUNCH",
+          "quantity" : 1.0,
+          "unit" : "piece",
+          "kcal" : 105.0,
+          "proteinG" : null,
+          "carbsG" : 27.0,
+          "fatG" : null,
+          "sugarG" : null,
+          "fibreG" : null,
+          "alcoholStd" : null,
+          "foodItemId" : "00000000-0000-4000-8000-000000000012"
+        },
+        "activity" : null,
+        "measurement" : null
+      } ],
+      "undoSeconds" : 10
+    }
+  }, {
+    "method" : "POST",
+    "path" : "/api/v1/library/foods/00000000-0000-4000-8000-000000000012/tap",
+    "body" : {
+      "occurredOn" : "2026-11-29"
+    },
+    "status" : 200,
+    "response" : {
+      "changesetId" : "00000000-0000-4000-8000-000000000015",
+      "entries" : [ {
+        "id" : "00000000-0000-4000-8000-000000000014",
+        "kind" : "FOOD",
+        "occurredOn" : "2026-11-29",
+        "time" : null,
+        "description" : "2 × Banana",
+        "source" : "FORM",
+        "provenance" : "PRECISE",
+        "confidence" : 1.0,
+        "assumptions" : [ ],
+        "deleted" : false,
+        "excluded" : false,
+        "createdAt" : "2026-11-29T01:00:00Z",
+        "food" : {
+          "mealSlot" : "LUNCH",
+          "quantity" : 2.0,
+          "unit" : "piece",
+          "kcal" : 210.0,
+          "proteinG" : null,
+          "carbsG" : 54.0,
+          "fatG" : null,
+          "sugarG" : null,
+          "fibreG" : null,
+          "alcoholStd" : null,
+          "foodItemId" : "00000000-0000-4000-8000-000000000012"
+        },
+        "activity" : null,
+        "measurement" : null
+      } ],
+      "undoSeconds" : 10
+    }
+  }, {
+    "method" : "PUT",
+    "path" : "/api/v1/library/foods/00000000-0000-4000-8000-000000000012/day",
+    "body" : {
+      "occurredOn" : "2026-11-29",
+      "quantity" : 3
+    },
+    "status" : 200,
+    "response" : {
+      "changesetId" : "00000000-0000-4000-8000-000000000016",
+      "entries" : [ {
+        "id" : "00000000-0000-4000-8000-000000000014",
+        "kind" : "FOOD",
+        "occurredOn" : "2026-11-29",
+        "time" : null,
+        "description" : "3 × Banana",
+        "source" : "FORM",
+        "provenance" : "PRECISE",
+        "confidence" : 1.0,
+        "assumptions" : [ ],
+        "deleted" : false,
+        "excluded" : false,
+        "createdAt" : "2026-11-29T01:00:00Z",
+        "food" : {
+          "mealSlot" : "LUNCH",
+          "quantity" : 3.0,
+          "unit" : "piece",
+          "kcal" : 315.0,
+          "proteinG" : null,
+          "carbsG" : 81.0,
+          "fatG" : null,
+          "sugarG" : null,
+          "fibreG" : null,
+          "alcoholStd" : null,
+          "foodItemId" : "00000000-0000-4000-8000-000000000012"
+        },
+        "activity" : null,
+        "measurement" : null
+      } ],
+      "undoSeconds" : 10
+    }
+  }, {
+    "method" : "GET",
+    "path" : "/api/v1/library/foods/day?date=2026-11-29",
+    "body" : null,
+    "status" : 200,
+    "response" : {
+      "date" : "2026-11-29",
+      "foods" : [ {
+        "foodItemId" : "00000000-0000-4000-8000-000000000012",
+        "entryId" : "00000000-0000-4000-8000-000000000014",
+        "serves" : 3.0,
+        "quantity" : 3.0,
+        "unit" : "piece",
+        "kcal" : 315.0
+      } ]
+    }
+  }, {
+    "method" : "POST",
+    "path" : "/api/v1/library/foods/00000000-0000-4000-8000-000000000012/log",
+    "body" : {
+      "occurredOn" : "2026-11-28"
+    },
+    "status" : 201,
+    "response" : {
+      "changesetId" : "00000000-0000-4000-8000-000000000017",
+      "entries" : [ {
+        "id" : "00000000-0000-4000-8000-000000000018",
+        "kind" : "FOOD",
+        "occurredOn" : "2026-11-28",
+        "time" : null,
+        "description" : "Banana",
+        "source" : "FORM",
+        "provenance" : "PRECISE",
+        "confidence" : 1.0,
+        "assumptions" : [ ],
+        "deleted" : false,
+        "excluded" : false,
+        "createdAt" : "2026-11-29T01:00:00Z",
+        "food" : {
+          "mealSlot" : "LUNCH",
+          "quantity" : 1.0,
+          "unit" : "piece",
+          "kcal" : 105.0,
+          "proteinG" : null,
+          "carbsG" : 27.0,
+          "fatG" : null,
+          "sugarG" : null,
+          "fibreG" : null,
+          "alcoholStd" : null,
+          "foodItemId" : "00000000-0000-4000-8000-000000000012"
+        },
+        "activity" : null,
+        "measurement" : null
+      } ],
+      "undoSeconds" : 10
+    }
+  }, {
+    "method" : "GET",
+    "path" : "/api/v1/library/foods",
+    "body" : null,
+    "status" : 200,
+    "response" : {
+      "foods" : [ {
+        "id" : "00000000-0000-4000-8000-000000000012",
+        "name" : "Banana",
+        "aliases" : [ ],
+        "basis" : "PER_PIECE",
+        "servingNote" : null,
+        "serveSize" : null,
+        "kcal" : 105,
+        "proteinG" : null,
+        "carbsG" : 27,
+        "fatG" : null,
+        "sugarG" : null,
+        "fibreG" : null,
+        "alcoholStd" : null,
+        "provenance" : "PRECISE",
+        "useCount" : 4,
+        "lastUsedAt" : "2026-11-29T01:00:00Z"
+      } ]
+    }
+  }, {
+    "method" : "GET",
+    "path" : "/api/v1/measurement-types",
+    "body" : null,
+    "status" : 200,
+    "response" : {
+      "types" : [ {
+        "id" : "00000000-0000-4000-8000-000000000019",
+        "key" : "arm",
+        "label" : "Arm",
+        "unit" : "cm",
+        "valueKind" : "NUMBER",
+        "aliases" : [ "bicep", "biceps", "upper arm" ],
+        "accepts" : [ "cm", "in" ],
+        "sensitive" : false,
+        "seeded" : true,
+        "purpose" : null,
+        "definition" : {
+          "what" : "Around the upper arm at the widest point of the biceps",
+          "how" : "Right arm, relaxed and hanging at the side",
+          "timing" : "Morning, before training",
+          "equipment" : "A flexible tape measure"
+        },
+        "definitionVersion" : 1,
+        "definitionConfirmed" : false,
+        "archivedAt" : null
+      }, {
+        "id" : "00000000-0000-4000-8000-000000000020",
+        "key" : "basal_metabolic_rate",
+        "label" : "Basal metabolic rate",
+        "unit" : "kcal/day",
+        "valueKind" : "NUMBER",
+        "aliases" : [ "bmr", "basal metabolic rate" ],
+        "accepts" : [ ],
+        "sensitive" : false,
+        "seeded" : true,
+        "purpose" : null,
+        "definition" : {
+          "what" : "Energy used at complete rest, as the device or scale estimates it",
+          "how" : "As the device calculates it",
+          "timing" : "As reported",
+          "equipment" : "The same body composition device or watch each time"
+        },
+        "definitionVersion" : 1,
+        "definitionConfirmed" : false,
+        "archivedAt" : null
+      }, {
+        "id" : "00000000-0000-4000-8000-000000000021",
+        "key" : "blood_glucose",
+        "label" : "Blood glucose",
+        "unit" : "mmol/L",
+        "valueKind" : "NUMBER",
+        "aliases" : [ "glucose", "blood sugar", "bgl" ],
+        "accepts" : [ ],
+        "sensitive" : false,
+        "seeded" : true,
+        "purpose" : null,
+        "definition" : {
+          "what" : "Blood glucose concentration",
+          "how" : "As the meter instructs",
+          "timing" : "Note whether fasting or after food",
+          "equipment" : "The same meter or sensor each time"
+        },
+        "definitionVersion" : 1,
+        "definitionConfirmed" : false,
+        "archivedAt" : null
+      }, {
+        "id" : "00000000-0000-4000-8000-000000000022",
+        "key" : "blood_pressure",
+        "label" : "Blood pressure",
+        "unit" : "mmHg",
+        "valueKind" : "PAIR",
+        "aliases" : [ "bp" ],
+        "accepts" : [ ],
+        "sensitive" : true,
+        "seeded" : true,
+        "purpose" : null,
+        "definition" : {
+          "what" : "Systolic over diastolic pressure, left arm",
+          "how" : "Seated with back supported and feet flat, arm resting at heart height, after 5 minutes' rest",
+          "timing" : "Morning, before caffeine or exercise",
+          "equipment" : "An upper-arm cuff, not the watch"
+        },
+        "definitionVersion" : 1,
+        "definitionConfirmed" : false,
+        "archivedAt" : null
+      }, {
+        "id" : "00000000-0000-4000-8000-000000000023",
+        "key" : "body_fat_pct",
+        "label" : "Body fat",
+        "unit" : "%",
+        "valueKind" : "NUMBER",
+        "aliases" : [ "body fat", "bf", "fat percentage" ],
+        "accepts" : [ ],
+        "sensitive" : false,
+        "seeded" : true,
+        "purpose" : null,
+        "definition" : {
+          "what" : "Body fat as a share of body weight",
+          "how" : "As the device instructs, barefoot and with dry hands and feet",
+          "timing" : "Morning, after the toilet, before food or drink",
+          "equipment" : "The same body composition device each time"
+        },
+        "definitionVersion" : 1,
+        "definitionConfirmed" : false,
+        "archivedAt" : null
+      }, {
+        "id" : "00000000-0000-4000-8000-000000000024",
+        "key" : "body_temperature",
+        "label" : "Body temperature",
+        "unit" : "°C",
+        "valueKind" : "NUMBER",
+        "aliases" : [ "temperature", "temp" ],
+        "accepts" : [ ],
+        "sensitive" : false,
+        "seeded" : true,
+        "purpose" : null,
+        "definition" : {
+          "what" : "Core body temperature",
+          "how" : "As the thermometer instructs",
+          "timing" : "At rest",
+          "equipment" : "The same thermometer each time"
+        },
+        "definitionVersion" : 1,
+        "definitionConfirmed" : false,
+        "archivedAt" : null
+      }, {
+        "id" : "00000000-0000-4000-8000-000000000025",
+        "key" : "chest",
+        "label" : "Chest",
+        "unit" : "cm",
+        "valueKind" : "NUMBER",
+        "aliases" : [ "pecs" ],
+        "accepts" : [ "cm", "in" ],
+        "sensitive" : false,
+        "seeded" : true,
+        "purpose" : null,
+        "definition" : {
+          "what" : "Around the chest at nipple height",
+          "how" : "Arms relaxed at the sides, tape level, after a relaxed breath out",
+          "timing" : "Morning, before training",
+          "equipment" : "A flexible tape measure"
+        },
+        "definitionVersion" : 1,
+        "definitionConfirmed" : false,
+        "archivedAt" : null
+      }, {
+        "id" : "00000000-0000-4000-8000-000000000026",
+        "key" : "hip",
+        "label" : "Hip",
+        "unit" : "cm",
+        "valueKind" : "NUMBER",
+        "aliases" : [ "hips", "glutes", "butt" ],
+        "accepts" : [ "cm", "in" ],
+        "sensitive" : false,
+        "seeded" : true,
+        "purpose" : null,
+        "definition" : {
+          "what" : "Around the widest part of the buttocks",
+          "how" : "Feet together, tape level and snug but not compressing",
+          "timing" : "Morning, before food or drink",
+          "equipment" : "A flexible tape measure"
+        },
+        "definitionVersion" : 1,
+        "definitionConfirmed" : false,
+        "archivedAt" : null
+      }, {
+        "id" : "00000000-0000-4000-8000-000000000027",
+        "key" : "hrv",
+        "label" : "Heart rate variability",
+        "unit" : "ms",
+        "valueKind" : "NUMBER",
+        "aliases" : [ "heart rate variability" ],
+        "accepts" : [ ],
+        "sensitive" : false,
+        "seeded" : true,
+        "purpose" : null,
+        "definition" : {
+          "what" : "Heart rate variability (RMSSD)",
+          "how" : "As the device measures it",
+          "timing" : "Overnight or on waking",
+          "equipment" : "The same watch or strap each time"
+        },
+        "definitionVersion" : 1,
+        "definitionConfirmed" : false,
+        "archivedAt" : null
+      }, {
+        "id" : "00000000-0000-4000-8000-000000000028",
+        "key" : "hrv_sdnn",
+        "label" : "Heart rate variability (SDNN)",
+        "unit" : "ms",
+        "valueKind" : "NUMBER",
+        "aliases" : [ ],
+        "accepts" : [ ],
+        "sensitive" : false,
+        "seeded" : true,
+        "purpose" : "Apple Watch measures SDNN, a different measure from RMSSD, so the two are never compared",
+        "definition" : {
+          "what" : "Heart rate variability (SDNN)",
+          "how" : "As the device measures it",
+          "timing" : "Overnight or on waking",
+          "equipment" : "The same watch each time"
+        },
+        "definitionVersion" : 1,
+        "definitionConfirmed" : false,
+        "archivedAt" : null
+      }, {
+        "id" : "00000000-0000-4000-8000-000000000029",
+        "key" : "hydration",
+        "label" : "Hydration",
+        "unit" : "L",
+        "valueKind" : "NUMBER",
+        "aliases" : [ "water" ],
+        "accepts" : [ ],
+        "sensitive" : false,
+        "seeded" : true,
+        "purpose" : null,
+        "definition" : {
+          "what" : "A drink of water",
+          "how" : "As logged in the app that recorded it",
+          "timing" : "As drunk",
+          "equipment" : "None"
+        },
+        "definitionVersion" : 1,
+        "definitionConfirmed" : false,
+        "archivedAt" : null
+      }, {
+        "id" : "00000000-0000-4000-8000-000000000030",
+        "key" : "lean_body_mass",
+        "label" : "Lean body mass",
+        "unit" : "kg",
+        "valueKind" : "NUMBER",
+        "aliases" : [ "lean mass", "lbm", "fat-free mass" ],
+        "accepts" : [ "kg", "lb" ],
+        "sensitive" : false,
+        "seeded" : true,
+        "purpose" : null,
+        "definition" : {
+          "what" : "Body weight less fat, as a body composition scan reports it",
+          "how" : "As the device instructs, barefoot and with dry hands and feet",
+          "timing" : "Morning, after the toilet, before food or drink",
+          "equipment" : "The same body composition device each time"
+        },
+        "definitionVersion" : 1,
+        "definitionConfirmed" : false,
+        "archivedAt" : null
+      }, {
+        "id" : "00000000-0000-4000-8000-000000000031",
+        "key" : "neck",
+        "label" : "Neck",
+        "unit" : "cm",
+        "valueKind" : "NUMBER",
+        "aliases" : [ ],
+        "accepts" : [ "cm", "in" ],
+        "sensitive" : false,
+        "seeded" : true,
+        "purpose" : null,
+        "definition" : {
+          "what" : "Around the neck, just below the Adam's apple",
+          "how" : "Looking straight ahead, shoulders down, tape snug",
+          "timing" : "Morning",
+          "equipment" : "A flexible tape measure"
+        },
+        "definitionVersion" : 1,
+        "definitionConfirmed" : false,
+        "archivedAt" : null
+      }, {
+        "id" : "00000000-0000-4000-8000-000000000032",
+        "key" : "respiratory_rate",
+        "label" : "Respiratory rate",
+        "unit" : "breaths/min",
+        "valueKind" : "NUMBER",
+        "aliases" : [ "breathing rate" ],
+        "accepts" : [ ],
+        "sensitive" : false,
+        "seeded" : true,
+        "purpose" : null,
+        "definition" : {
+          "what" : "Breaths a minute at rest",
+          "how" : "As the device measures it",
+          "timing" : "Overnight or at rest",
+          "equipment" : "The watch"
+        },
+        "definitionVersion" : 1,
+        "definitionConfirmed" : false,
+        "archivedAt" : null
+      }, {
+        "id" : "00000000-0000-4000-8000-000000000033",
+        "key" : "resting_hr",
+        "label" : "Resting heart rate",
+        "unit" : "bpm",
+        "valueKind" : "NUMBER",
+        "aliases" : [ "rhr", "resting heart rate", "resting pulse" ],
+        "accepts" : [ ],
+        "sensitive" : false,
+        "seeded" : true,
+        "purpose" : null,
+        "definition" : {
+          "what" : "Heart rate at rest",
+          "how" : "Lying or seated quietly for 5 minutes",
+          "timing" : "On waking, before getting up",
+          "equipment" : "The watch, or a chest strap"
+        },
+        "definitionVersion" : 1,
+        "definitionConfirmed" : false,
+        "archivedAt" : null
+      }, {
+        "id" : "00000000-0000-4000-8000-000000000034",
+        "key" : "skeletal_muscle_mass",
+        "label" : "Skeletal muscle mass",
+        "unit" : "kg",
+        "valueKind" : "NUMBER",
+        "aliases" : [ "muscle mass", "smm" ],
+        "accepts" : [ "kg", "lb" ],
+        "sensitive" : false,
+        "seeded" : true,
+        "purpose" : null,
+        "definition" : {
+          "what" : "Skeletal muscle mass as reported by a body composition scan",
+          "how" : "As the device instructs, barefoot and with dry hands and feet",
+          "timing" : "Morning, after the toilet, before food or drink",
+          "equipment" : "The same body composition device each time"
+        },
+        "definitionVersion" : 1,
+        "definitionConfirmed" : false,
+        "archivedAt" : null
+      }, {
+        "id" : "00000000-0000-4000-8000-000000000035",
+        "key" : "spo2",
+        "label" : "SpO2",
+        "unit" : "%",
+        "valueKind" : "NUMBER",
+        "aliases" : [ "oxygen", "oxygen saturation", "blood oxygen" ],
+        "accepts" : [ ],
+        "sensitive" : false,
+        "seeded" : true,
+        "purpose" : null,
+        "definition" : {
+          "what" : "Blood oxygen saturation",
+          "how" : "At rest, hand still",
+          "timing" : "At rest, any time of day",
+          "equipment" : "The watch or a fingertip oximeter"
+        },
+        "definitionVersion" : 1,
+        "definitionConfirmed" : false,
+        "archivedAt" : null
+      }, {
+        "id" : "00000000-0000-4000-8000-000000000036",
+        "key" : "thigh",
+        "label" : "Mid-thigh",
+        "unit" : "cm",
+        "valueKind" : "NUMBER",
+        "aliases" : [ "quad", "quads", "leg", "thigh" ],
+        "accepts" : [ "cm", "in" ],
+        "sensitive" : false,
+        "seeded" : true,
+        "purpose" : "Tracks leg size from training",
+        "definition" : {
+          "what" : "Around the thigh, halfway between the hip crease and the top of the kneecap",
+          "how" : "Right leg, standing with weight on both feet, muscles relaxed",
+          "timing" : "Morning, before training",
+          "equipment" : "A flexible tape measure"
+        },
+        "definitionVersion" : 1,
+        "definitionConfirmed" : false,
+        "archivedAt" : null
+      }, {
+        "id" : "00000000-0000-4000-8000-000000000037",
+        "key" : "upper_thigh",
+        "label" : "Upper thigh",
+        "unit" : "cm",
+        "valueKind" : "NUMBER",
+        "aliases" : [ "proximal thigh", "top of thigh", "top of the thigh" ],
+        "accepts" : [ "cm", "in" ],
+        "sensitive" : false,
+        "seeded" : true,
+        "purpose" : "Goes into the visceral fat estimate",
+        "definition" : {
+          "what" : "Around the top of the thigh, just below the buttock crease",
+          "how" : "Right leg, standing with weight on both feet, muscles relaxed, tape level",
+          "timing" : "Morning, before training",
+          "equipment" : "A flexible tape measure"
+        },
+        "definitionVersion" : 1,
+        "definitionConfirmed" : false,
+        "archivedAt" : null
+      }, {
+        "id" : "00000000-0000-4000-8000-000000000038",
+        "key" : "visceral_fat_area",
+        "label" : "Visceral fat area",
+        "unit" : "cm²",
+        "valueKind" : "NUMBER",
+        "aliases" : [ "visceral fat", "vfa" ],
+        "accepts" : [ ],
+        "sensitive" : false,
+        "seeded" : true,
+        "purpose" : null,
+        "definition" : {
+          "what" : "Visceral fat area as reported by a body composition scan",
+          "how" : "As the device instructs, barefoot and with dry hands and feet",
+          "timing" : "Morning, after the toilet, before food or drink",
+          "equipment" : "The same body composition device each time"
+        },
+        "definitionVersion" : 1,
+        "definitionConfirmed" : false,
+        "archivedAt" : null
+      }, {
+        "id" : "00000000-0000-4000-8000-000000000039",
+        "key" : "vo2_max",
+        "label" : "VO2 max",
+        "unit" : "mL/kg/min",
+        "valueKind" : "NUMBER",
+        "aliases" : [ "vo2", "cardio fitness" ],
+        "accepts" : [ ],
+        "sensitive" : false,
+        "seeded" : true,
+        "purpose" : null,
+        "definition" : {
+          "what" : "Estimated maximum oxygen uptake",
+          "how" : "As the device estimates it, from runs or walks",
+          "timing" : "As reported",
+          "equipment" : "The watch"
+        },
+        "definitionVersion" : 1,
+        "definitionConfirmed" : false,
+        "archivedAt" : null
+      }, {
+        "id" : "00000000-0000-4000-8000-000000000040",
+        "key" : "waist",
+        "label" : "Waist at navel",
+        "unit" : "cm",
+        "valueKind" : "NUMBER",
+        "aliases" : [ "belly", "stomach", "tummy" ],
+        "accepts" : [ "cm", "in" ],
+        "sensitive" : false,
+        "seeded" : true,
+        "purpose" : "Tracks the size of your belly against your goals",
+        "definition" : {
+          "what" : "Around the belly, just below the navel",
+          "how" : "Tape level and snug but not compressing, measured after a relaxed breath out",
+          "timing" : "Morning, after the toilet, before food or drink",
+          "equipment" : "A flexible tape measure"
+        },
+        "definitionVersion" : 1,
+        "definitionConfirmed" : false,
+        "archivedAt" : null
+      }, {
+        "id" : "00000000-0000-4000-8000-000000000041",
+        "key" : "waist_midpoint",
+        "label" : "Waist at midpoint",
+        "unit" : "cm",
+        "valueKind" : "NUMBER",
+        "aliases" : [ "midpoint waist", "mid waist", "waist midpoint" ],
+        "accepts" : [ "cm", "in" ],
+        "sensitive" : false,
+        "seeded" : true,
+        "purpose" : "The site health guidelines use; it goes into the visceral fat estimate and waist-to-height",
+        "definition" : {
+          "what" : "Around the waist, midway between the lowest rib and the top of the hip bone",
+          "how" : "Tape level and snug but not compressing, measured after a relaxed breath out",
+          "timing" : "Morning, after the toilet, before food or drink",
+          "equipment" : "A flexible tape measure"
+        },
+        "definitionVersion" : 1,
+        "definitionConfirmed" : false,
+        "archivedAt" : null
+      }, {
+        "id" : "00000000-0000-4000-8000-000000000042",
+        "key" : "weight",
+        "label" : "Weight",
+        "unit" : "kg",
+        "valueKind" : "NUMBER",
+        "aliases" : [ "weigh-in", "body weight", "scale" ],
+        "accepts" : [ "kg", "lb" ],
+        "sensitive" : false,
+        "seeded" : true,
+        "purpose" : null,
+        "definition" : {
+          "what" : "Body weight",
+          "how" : "Minimal clothing, standing still in the middle of the scale",
+          "timing" : "Morning, after the toilet, before food or drink",
+          "equipment" : "The same scale each time, on a hard floor"
+        },
+        "definitionVersion" : 1,
+        "definitionConfirmed" : false,
+        "archivedAt" : null
+      } ]
+    }
+  }, {
+    "method" : "GET",
+    "path" : "/api/v1/days/2026-11-29",
+    "body" : null,
+    "status" : 200,
+    "response" : {
+      "date" : "2026-11-29",
+      "status" : "OPEN",
+      "closedAt" : null,
+      "autoClosed" : false,
+      "totals" : {
+        "kcal" : 315,
+        "proteinG" : 0,
+        "carbsG" : 81,
+        "fatG" : 0,
+        "sugarG" : 0,
+        "fibreG" : 0,
+        "alcoholStd" : 0,
+        "activeKcal" : 0,
+        "steps" : 0,
+        "foodCount" : 1,
+        "activityCount" : 0,
+        "measurementCount" : 0
+      },
+      "entries" : [ {
+        "id" : "00000000-0000-4000-8000-000000000014",
+        "kind" : "FOOD",
+        "occurredOn" : "2026-11-29",
+        "time" : null,
+        "description" : "3 × Banana",
+        "source" : "FORM",
+        "provenance" : "PRECISE",
+        "confidence" : 1.0,
+        "assumptions" : [ ],
+        "deleted" : false,
+        "excluded" : false,
+        "createdAt" : "2026-11-29T01:00:00Z",
+        "food" : {
+          "mealSlot" : "LUNCH",
+          "quantity" : 3.0,
+          "unit" : "piece",
+          "kcal" : 315.0,
+          "proteinG" : null,
+          "carbsG" : 81.0,
+          "fatG" : null,
+          "sugarG" : null,
+          "fibreG" : null,
+          "alcoholStd" : null,
+          "foodItemId" : "00000000-0000-4000-8000-000000000012"
+        },
+        "activity" : null,
+        "measurement" : null
+      } ]
+    }
+  } ]
+}

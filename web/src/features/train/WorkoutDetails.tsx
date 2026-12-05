@@ -156,6 +156,7 @@ export function WorkoutDetails({ id }: { id: string }) {
                 count: set.count,
                 value: set.value,
                 rpe: set.rpe,
+                version: set.version,
               },
               {
                 exerciseName: exercise.name ?? 'Exercise',

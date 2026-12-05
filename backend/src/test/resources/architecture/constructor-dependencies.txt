@@ -48,7 +48,5 @@ training.HistoryImportService 15
 training.ReportService 9
 training.SessionBurns 16
 training.SharedTraining 10
-training.WorkoutCalories 9
 training.WorkoutCsvImportService 15
 training.WorkoutOverview 13
-training.WorkoutService 19

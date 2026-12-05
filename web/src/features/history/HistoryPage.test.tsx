@@ -15,6 +15,7 @@ const lunch = {
   origin: 'CHAT',
   createdAt: '2026-12-01T02:15:00Z',
   changes: [{ action: 'CREATED', description: 'Chicken salad, 420 kcal', occurredOn: '2026-12-01' }],
+  changeCount: 1,
 };
 const weight = {
   id: 'c2',
@@ -22,7 +23,10 @@ const weight = {
   origin: 'FORM',
   createdAt: '2026-12-02T21:30:00Z',
   changes: [{ action: 'CREATED', description: 'Weight 80.5 kg', occurredOn: '2026-12-03' }],
+  changeCount: 1,
 };
+// The list comes without what each change changed; opening one reads it.
+const listed = (c: typeof lunch) => ({ ...c, changes: [] });
 
 let server: FakeApi;
 
@@ -30,7 +34,8 @@ afterEach(() => server.restore());
 
 async function open(path = '/you/history', routes: Record<string, Handler> = {}) {
   server = await signedInApi({
-    'GET /api/v1/history': () => ({ changesets: [lunch, weight] }),
+    'GET /api/v1/history': () => ({ changesets: [listed(lunch), listed(weight)] }),
+    'GET /api/v1/changesets/:id': (call) => (call.params.id === 'c1' ? lunch : weight),
     ...routes,
   });
   const router = createMemoryRouter([{ path: '/you/history', element: <HistoryPage /> }], {
@@ -57,7 +62,8 @@ describe('History', () => {
       expect.stringContaining('Logged lunch'),
     ]);
     expect(screen.getByRole('heading', { level: 2, name: 'Logged a weight' })).toBeInTheDocument();
-    expect(screen.getByText('Weight 80.5 kg')).toBeInTheDocument();
+    // What it changed is read once the change is open.
+    expect(await screen.findByText('Weight 80.5 kg')).toBeInTheDocument();
   });
 
   it('asks for the chosen span', async () => {
@@ -65,6 +71,7 @@ describe('History', () => {
 
     await screen.findByRole('navigation', { name: 'Changes' });
     const [call] = server.to('GET /api/v1/history');
+    expect(call!.query.get('changes')).toBe('false');
     const from = new Date(`${call!.query.get('from')}T00:00:00`);
     const to = new Date(`${call!.query.get('to')}T00:00:00`);
     expect(Math.round((to.getTime() - from.getTime()) / 86_400_000)).toBe(29);

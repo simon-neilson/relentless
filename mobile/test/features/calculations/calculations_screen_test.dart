@@ -26,7 +26,7 @@ void main() {
     await openCalculations(tester);
 
     expect(
-      find.text('Coverage needed to fully trust the observed value'),
+      find.textContaining('the share of days that must be logged'),
       findsOneWidget,
     );
     expect(find.text('bmr.minCoverage · default 0.7'), findsOneWidget);
@@ -40,7 +40,7 @@ void main() {
     final backend = await openCalculations(tester);
 
     await tester.tap(
-      find.text('Coverage needed to fully trust the observed value'),
+      find.textContaining('the share of days that must be logged'),
     );
     await tester.settle();
     await tester.enterText(find.byType(TextField), '0');
@@ -73,7 +73,7 @@ void main() {
     await openCalculations(tester);
 
     await tester.tap(
-      find.text('Coverage needed to fully trust the observed value'),
+      find.textContaining('the share of days that must be logged'),
     );
     await tester.settle();
     await tester.enterText(find.byType(TextField), '3');

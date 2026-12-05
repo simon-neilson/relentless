@@ -706,7 +706,8 @@ public class ReportService {
                         s.getValue(),
                         s.getRpe(),
                         s.enteredAmountOrNull(),
-                        s.getEnteredUnit()))
+                        s.getEnteredUnit(),
+                        s.getVersion()))
                 .toList();
     }
 

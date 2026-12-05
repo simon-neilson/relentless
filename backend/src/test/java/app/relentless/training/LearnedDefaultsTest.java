@@ -82,9 +82,9 @@ class LearnedDefaultsTest {
     void setsFallBackToTheTemplate() {
         List<SetEntry> imported = List.of(working(1, "40"), working(2, "40"));
         LearnedDefaults.Learned learned = LearnedDefaults.from(List.of(imported), 2);
-        assertThat(WorkoutService.plannedSets(4, learned)).isEqualTo(2);
-        assertThat(WorkoutService.plannedSets(4, null)).isEqualTo(4);
-        assertThat(WorkoutService.plannedSets(4, LearnedDefaults.Learned.NONE)).isEqualTo(4);
+        assertThat(LearnedDefaults.plannedSets(4, learned)).isEqualTo(2);
+        assertThat(LearnedDefaults.plannedSets(4, null)).isEqualTo(4);
+        assertThat(LearnedDefaults.plannedSets(4, LearnedDefaults.Learned.NONE)).isEqualTo(4);
     }
 
     private static List<BigDecimal> loads(String... values) {

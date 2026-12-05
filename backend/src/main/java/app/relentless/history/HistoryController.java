@@ -31,12 +31,14 @@ class HistoryController {
             operationId = "getHistory",
             summary = "Changes, newest first",
             description = "With from (and optionally to), the changes that touched entries dated in that range."
-                    + " Without, the latest 100.")
+                    + " Without, the latest 100. With changes=false, each comes with its changeCount but"
+                    + " not its changes, which GET /changesets/{id} has: far less to read for a long list.")
     HistoryApi.HistoryResponse history(
             CurrentUser user,
             @RequestParam(required = false) LocalDate from,
-            @RequestParam(required = false) LocalDate to) {
-        return changesets.history(user.id(), from, to);
+            @RequestParam(required = false) LocalDate to,
+            @RequestParam(required = false, defaultValue = "true") boolean changes) {
+        return changesets.history(user.id(), from, to, changes);
     }
 
     @GetMapping("/changesets/{id}")

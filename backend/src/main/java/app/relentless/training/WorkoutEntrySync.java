@@ -22,9 +22,9 @@ import tools.jackson.databind.JsonNode;
 @Component
 class WorkoutEntrySync {
 
-    private final WorkoutService workouts;
+    private final WorkoutLogChanges workouts;
 
-    WorkoutEntrySync(WorkoutService workouts) {
+    WorkoutEntrySync(WorkoutLogChanges workouts) {
         this.workouts = workouts;
     }
 

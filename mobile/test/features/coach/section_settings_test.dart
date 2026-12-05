@@ -120,7 +120,15 @@ void main() {
 
       expect(backend.sentTo(change(backend, 1)).single.body, {
         'expectedVersion': 1,
-        'taskScope': ['photo', 'weekly_review', 'ask'],
+        'taskScope': [
+          'photo',
+          'context_extract',
+          'session_review',
+          'weekly_review',
+          'ask',
+          'working_suggest',
+          'working_ask',
+        ],
       });
       expect(find.text('Photo logging'), findsOneWidget);
       expect(find.text('Daily briefing'), findsNothing);

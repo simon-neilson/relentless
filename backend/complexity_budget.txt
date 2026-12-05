@@ -118,6 +118,6 @@ src/main/java/app/relentless/training/WorkoutCsv.java WorkoutCsv::snakeCase 20 7
 src/main/java/app/relentless/training/WorkoutCsvImportService.java WorkoutCsvImportService::plan 36 137
 src/main/java/app/relentless/training/WorkoutCsvImportService.java WorkoutCsvImportService::session 19 109
 src/main/java/app/relentless/training/WorkoutOverview.java Card::row 16 35
-src/main/java/app/relentless/training/WorkoutService.java WorkoutService::logSet 21 63
-src/main/java/app/relentless/training/WorkoutService.java WorkoutService::start 22 90
-src/main/java/app/relentless/training/WorkoutService.java WorkoutService::update 21 50
+src/main/java/app/relentless/training/WorkoutSets.java WorkoutSets::logSet 21 62
+src/main/java/app/relentless/training/WorkoutStarts.java WorkoutStarts::start 22 84
+src/main/java/app/relentless/training/WorkoutEdits.java WorkoutEdits::update 21 48

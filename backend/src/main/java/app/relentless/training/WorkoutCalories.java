@@ -8,6 +8,7 @@ import app.relentless.sessions.SessionRegistry;
 import app.relentless.settings.SettingsService;
 import java.math.BigDecimal;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -24,7 +25,6 @@ public class WorkoutCalories {
 
     private final WorkoutSessionRepository sessions;
     private final SetEntryRepository sets;
-    private final TrainingHistory history;
     private final WatchSessions watch;
     private final TrainingActivities activities;
     private final LibraryService library;
@@ -35,7 +35,6 @@ public class WorkoutCalories {
     WorkoutCalories(
             WorkoutSessionRepository sessions,
             SetEntryRepository sets,
-            TrainingHistory history,
             WatchSessions watch,
             TrainingActivities activities,
             LibraryService library,
@@ -44,7 +43,6 @@ public class WorkoutCalories {
             SessionEnergy energy) {
         this.sessions = sessions;
         this.sets = sets;
-        this.history = history;
         this.watch = watch;
         this.activities = activities;
         this.library = library;
@@ -130,15 +128,14 @@ public class WorkoutCalories {
      * (SPEC §5.6). Read inside a transaction bound to the user.
      */
     BigDecimal learnedRate(UUID userId, WorkoutSession session) {
+        String name = ExerciseService.normal(session.getName());
         List<SessionCalories.Recorded> recorded =
-                history.finishedBefore(userId, session.getStartedAt(), session.getId()).stream()
-                        .filter(s -> s.getWatchKcal() != null && s.getEndedAt() != null)
-                        .filter(s ->
-                                ExerciseService.normal(s.getName()).equals(ExerciseService.normal(session.getName())))
-                        .map(s -> new SessionCalories.Recorded(
-                                Duration.between(s.getStartedAt(), s.getEndedAt())
+                sessions.watchedBefore(userId, session.getStartedAt(), session.getId()).stream()
+                        .filter(row -> ExerciseService.normal((String) row[0]).equals(name))
+                        .map(row -> new SessionCalories.Recorded(
+                                Duration.between((Instant) row[1], (Instant) row[2])
                                         .toMinutes(),
-                                s.getWatchKcal()))
+                                (Integer) row[3]))
                         .toList();
         return SessionCalories.learnedRate(recorded);
     }

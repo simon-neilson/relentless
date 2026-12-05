@@ -140,7 +140,7 @@ class HistoryClient {
 
   /// Changes, newest first
   ///
-  /// With from (and optionally to), the changes that touched entries dated in that range. Without, the latest 100.
+  /// With from (and optionally to), the changes that touched entries dated in that range. Without, the latest 100. With changes=false, each comes with its changeCount but not its changes, which GET /changesets/{id} has: far less to read for a long list.
   Future<models.HistoryResponse> getHistory({
     Map<String, Object?> extra = const {
       "openapi.servers": [
@@ -157,6 +157,7 @@ class HistoryClient {
     Options? options,
     String? from,
     String? to,
+    bool? changes,
   }) async {
     final _options = (options ?? Options()).copyWith(
       method: "GET",
@@ -171,6 +172,7 @@ class HistoryClient {
       queryParameters: <String, Object?>{
         if (from != null) "from": from,
         if (to != null) "to": to,
+        if (changes != null) "changes": changes,
       },
       cancelToken: cancelToken,
     );

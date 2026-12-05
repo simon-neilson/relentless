@@ -11,6 +11,7 @@ import jakarta.persistence.Enumerated;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
+import jakarta.persistence.Version;
 import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.Instant;
@@ -119,6 +120,11 @@ public class SetEntry extends AbstractEntity {
     /** Its Rest tick was off: no rest after it, and none recorded (FR-TRN-10). */
     @Column(nullable = false)
     private boolean restOff;
+
+    /** Goes up with every change, so a change made from an older copy is refused (FR-SYNC-02). */
+    @Version
+    @Column(nullable = false)
+    private long version;
 
     protected SetEntry() {}
 
@@ -285,6 +291,10 @@ public class SetEntry extends AbstractEntity {
 
     public boolean isRestOff() {
         return restOff;
+    }
+
+    public long getVersion() {
+        return version;
     }
 
     /** The Rest tick off records no rest, not a rest of 0 s (FR-TRN-10). */
