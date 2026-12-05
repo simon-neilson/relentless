@@ -1,0 +1,54 @@
+# Spring beans over the cap of 8 constructor dependencies, frozen on 5 Dec 2026 (code health review,
+# step 6) at the count each took then. ConstructorDependenciesArchitectureTest fails on a bean over the
+# cap that isn't listed, on one that grows, and on one that shrinks until its line is lowered, or
+# taken out once it's at 8 or under. So the list only shrinks.
+admin.AdminEngagement 9
+assistant.FoodLoggingTools 9
+assistant.ReadingTools 10
+auth.AppleSignInService 12
+auth.BrowserSignInService 11
+auth.GoogleSignInService 10
+auth.MicrosoftSignInService 9
+auth.SessionService 11
+bodyphoto.BodyPhotoAnalysisService 10
+calendar.CalendarFeedService 11
+coach.CoachService 13
+coach.usage.BudgetService 9
+context.ContextService 9
+context.interview.InterviewService 11
+context.targets.TargetService 11
+dataset.ProfileDataSetService 10
+demo.DemoSeeder 18
+demo.DemoService 11
+drafts.DraftService 9
+goals.GoalsService 14
+health.ConnectionHealthService 11
+history.ChangesetService 11
+imports.ImportService 12
+metrics.MetricStateService 11
+money.BankFeedService 11
+money.MoneyImportService 13
+money.MoneyMetrics 9
+money.MoneyService 14
+money.MoneySuggestions 9
+nutrition.Nutritionist 12
+ownai.OwnAiService 13
+privacy.AccountDeletionService 9
+sharing.ShareService 10
+sources.SourcesService 9
+stats.calc.CalcProfileService 10
+stats.working.WorkingSuggestionsService 17
+sync.SyncDisconnectService 17
+sync.SyncStatusService 9
+training.BlockInterviewBrief 11
+training.BlockInterviewService 16
+training.BlockService 9
+training.ExerciseService 17
+training.HistoryImportService 15
+training.ReportService 9
+training.SessionBurns 16
+training.SharedTraining 10
+training.WorkoutCalories 9
+training.WorkoutCsvImportService 15
+training.WorkoutOverview 13
+training.WorkoutService 19

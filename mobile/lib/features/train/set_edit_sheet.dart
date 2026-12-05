@@ -220,43 +220,52 @@ class _SetEditSheetState extends ConsumerState<SetEditSheet> {
 
   void _setReps(int reps) => setState(() => _reps = reps < 0 ? 0 : reps);
 
-  Future<void> _save() async {
+  /// Whether nothing on the sheet differs from the set as it was.
+  bool get _unchanged {
     final set = widget.set;
     final q = _quantities;
     final weight = q.contains(SetQuantity.weight);
-    final reps = q.contains(SetQuantity.reps);
     final relabelled = weight && _unit != _typed.unit;
-    if ((!weight || (_load == _typed.amount && !relabelled)) &&
-        (!reps || _reps == set.reps) &&
+    return (!weight || (_load == _typed.amount && !relabelled)) &&
+        (!q.contains(SetQuantity.reps) || _reps == set.reps) &&
         _seconds == set.durationSeconds &&
         _meters == set.distanceMeters &&
         _count == set.count &&
         _value == set.value &&
         _rpe == set.rpe &&
-        _kind == (set.kind?.value ?? 'WORKING')) {
+        _kind == (set.kind?.value ?? 'WORKING');
+  }
+
+  /// The changes, and only what the exercise records (FR-TRN-40).
+  UpdateSetRequest _changes() {
+    final set = widget.set;
+    final q = _quantities;
+    final weight = q.contains(SetQuantity.weight);
+    final relabelled = weight && _unit != _typed.unit;
+    return UpdateSetRequest(
+      // A new unit alone relabels the set: the number stays.
+      loadEntered: weight && _load != _typed.amount ? _load : null,
+      unit: relabelled ? UpdateSetRequestUnit.fromJson(_unit.json) : null,
+      reps: q.contains(SetQuantity.reps) ? _reps : null,
+      durationSeconds: q.contains(SetQuantity.time) ? _seconds : null,
+      distanceMeters: q.contains(SetQuantity.distance) ? _meters : null,
+      count: q.contains(SetQuantity.count) ? _count : null,
+      value: q.contains(SetQuantity.number) ? _value : null,
+      rpe: _rpe == set.rpe ? null : _rpe,
+      clearRpe: _rpe == null && set.rpe != null ? true : null,
+      kind: _kind == (set.kind?.value ?? 'WORKING')
+          ? null
+          : UpdateSetRequestKind.fromJson(_kind),
+    );
+  }
+
+  Future<void> _save() async {
+    if (_unchanged) {
       Navigator.of(context).pop();
       return;
     }
     await _run(
-      () => _api.patchSetsById(
-        id: widget.set.id!,
-        // Only what the exercise records (FR-TRN-40).
-        body: UpdateSetRequest(
-          // A new unit alone relabels the set: the number stays.
-          loadEntered: weight && _load != _typed.amount ? _load : null,
-          unit: relabelled ? UpdateSetRequestUnit.fromJson(_unit.json) : null,
-          reps: reps ? _reps : null,
-          durationSeconds: q.contains(SetQuantity.time) ? _seconds : null,
-          distanceMeters: q.contains(SetQuantity.distance) ? _meters : null,
-          count: q.contains(SetQuantity.count) ? _count : null,
-          value: q.contains(SetQuantity.number) ? _value : null,
-          rpe: _rpe == set.rpe ? null : _rpe,
-          clearRpe: _rpe == null && set.rpe != null ? true : null,
-          kind: _kind == (set.kind?.value ?? 'WORKING')
-              ? null
-              : UpdateSetRequestKind.fromJson(_kind),
-        ),
-      ),
+      () => _api.patchSetsById(id: widget.set.id!, body: _changes()),
       AppLocalizations.of(context).trainSetSaved,
       _restore,
     );
@@ -397,8 +406,6 @@ class _SetEditSheetState extends ConsumerState<SetEditSheet> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final rule = WeightRule.parse(widget.exercise.weightRule?.value);
-    final step = TrainFormat.load(_step);
     final error = _error;
     return Padding(
       padding: const EdgeInsets.fromLTRB(
@@ -438,82 +445,7 @@ class _SetEditSheetState extends ConsumerState<SetEditSheet> {
             ),
           ],
           const SizedBox(height: TokenSpace.s16),
-          if (_quantities.contains(SetQuantity.weight) ||
-              _quantities.contains(SetQuantity.reps))
-            Row(
-              children: [
-                if (_quantities.contains(SetQuantity.weight))
-                  Expanded(
-                    child: StepperField(
-                      value: TrainFormat.load(_load),
-                      unit: rule.unit(l10n, _unit.symbol(l10n)),
-                      semanticsLabel: l10n.trainWeight,
-                      decreaseLabel: l10n.trainDecreaseWeight(
-                        step,
-                        _unit.symbol(l10n),
-                      ),
-                      increaseLabel: l10n.trainIncreaseWeight(
-                        step,
-                        _unit.symbol(l10n),
-                      ),
-                      onStep: _stepLoad,
-                      onTyped: _setLoad,
-                    ),
-                  ),
-                if (_quantities.contains(SetQuantity.weight) &&
-                    _quantities.contains(SetQuantity.reps))
-                  const SizedBox(width: TokenSpace.s8),
-                if (_quantities.contains(SetQuantity.reps))
-                  Expanded(
-                    child: StepperField(
-                      value: '$_reps',
-                      unit: l10n.trainReps,
-                      decimal: false,
-                      semanticsLabel: l10n.trainReps,
-                      decreaseLabel: l10n.trainDecreaseReps,
-                      increaseLabel: l10n.trainIncreaseReps,
-                      onStep: (direction) => _setReps(_reps + direction),
-                      onTyped: (n) => _setReps(n.round()),
-                    ),
-                  ),
-              ],
-            ),
-          // Relabels a set typed in the wrong unit: the number stays
-          // (FR-TRN-49).
-          if (_quantities.contains(SetQuantity.weight)) ...[
-            const SizedBox(height: TokenSpace.s8),
-            Row(
-              children: [
-                Text(
-                  l10n.trainLoggedIn,
-                  style: TokenText.bodyS.copyWith(color: TokenColors.textMuted),
-                ),
-                const SizedBox(width: TokenSpace.s8),
-                Expanded(
-                  child: Segmented<WeightUnit>(
-                    key: const ValueKey('setUnit'),
-                    semanticLabel: l10n.trainLoggedIn,
-                    segments: [
-                      (WeightUnit.kg, l10n.trainKg),
-                      (WeightUnit.lb, l10n.trainLb),
-                    ],
-                    selected: _unit,
-                    onSelected: (unit) => setState(() => _unit = unit),
-                  ),
-                ),
-              ],
-            ),
-            if (_unit != _typed.unit)
-              Padding(
-                padding: const EdgeInsets.only(top: TokenSpace.s4),
-                child: Text(
-                  l10n.trainLoggedInHint,
-                  style: TokenText.caption.copyWith(
-                    color: TokenColors.textMuted,
-                  ),
-                ),
-              ),
-          ],
+          ..._weightAndReps(l10n),
           QuantityControls(
             quantities: _quantities,
             seconds: _seconds,
@@ -560,31 +492,117 @@ class _SetEditSheetState extends ConsumerState<SetEditSheet> {
             ErrorMessage(ApiProblem.from(error).message(l10n)),
           ],
           const SizedBox(height: TokenSpace.s16),
-          Row(
-            children: [
-              SizedBox(
-                height: 52,
-                child: OutlinedButton(
-                  onPressed: _busy ? null : _delete,
-                  child: Text(
-                    l10n.trainDeleteSet,
-                    style: const TextStyle(color: TokenColors.statusWarning),
-                  ),
-                ),
-              ),
-              const SizedBox(width: TokenSpace.s8),
-              Expanded(
-                child: GradientButton(
-                  label: l10n.trainSaveSet,
-                  onPressed: _busy ? null : _save,
-                ),
-              ),
-            ],
-          ),
+          _buttons(l10n),
         ],
       ),
     );
   }
+
+  /// The weight and reps steppers, and the unit the weight was logged in,
+  /// for an exercise that records them.
+  List<Widget> _weightAndReps(AppLocalizations l10n) {
+    final rule = WeightRule.parse(widget.exercise.weightRule?.value);
+    final step = TrainFormat.load(_step);
+    return [
+      if (_quantities.contains(SetQuantity.weight) ||
+          _quantities.contains(SetQuantity.reps))
+        Row(
+          children: [
+            if (_quantities.contains(SetQuantity.weight))
+              Expanded(
+                child: StepperField(
+                  value: TrainFormat.load(_load),
+                  unit: rule.unit(l10n, _unit.symbol(l10n)),
+                  semanticsLabel: l10n.trainWeight,
+                  decreaseLabel: l10n.trainDecreaseWeight(
+                    step,
+                    _unit.symbol(l10n),
+                  ),
+                  increaseLabel: l10n.trainIncreaseWeight(
+                    step,
+                    _unit.symbol(l10n),
+                  ),
+                  onStep: _stepLoad,
+                  onTyped: _setLoad,
+                ),
+              ),
+            if (_quantities.contains(SetQuantity.weight) &&
+                _quantities.contains(SetQuantity.reps))
+              const SizedBox(width: TokenSpace.s8),
+            if (_quantities.contains(SetQuantity.reps))
+              Expanded(
+                child: StepperField(
+                  value: '$_reps',
+                  unit: l10n.trainReps,
+                  decimal: false,
+                  semanticsLabel: l10n.trainReps,
+                  decreaseLabel: l10n.trainDecreaseReps,
+                  increaseLabel: l10n.trainIncreaseReps,
+                  onStep: (direction) => _setReps(_reps + direction),
+                  onTyped: (n) => _setReps(n.round()),
+                ),
+              ),
+          ],
+        ),
+      // Relabels a set typed in the wrong unit: the number stays
+      // (FR-TRN-49).
+      if (_quantities.contains(SetQuantity.weight)) ...[
+        const SizedBox(height: TokenSpace.s8),
+        Row(
+          children: [
+            Text(
+              l10n.trainLoggedIn,
+              style: TokenText.bodyS.copyWith(color: TokenColors.textMuted),
+            ),
+            const SizedBox(width: TokenSpace.s8),
+            Expanded(
+              child: Segmented<WeightUnit>(
+                key: const ValueKey('setUnit'),
+                semanticLabel: l10n.trainLoggedIn,
+                segments: [
+                  (WeightUnit.kg, l10n.trainKg),
+                  (WeightUnit.lb, l10n.trainLb),
+                ],
+                selected: _unit,
+                onSelected: (unit) => setState(() => _unit = unit),
+              ),
+            ),
+          ],
+        ),
+        if (_unit != _typed.unit)
+          Padding(
+            padding: const EdgeInsets.only(top: TokenSpace.s4),
+            child: Text(
+              l10n.trainLoggedInHint,
+              style: TokenText.caption.copyWith(color: TokenColors.textMuted),
+            ),
+          ),
+      ],
+    ];
+  }
+
+  /// Delete, and save.
+  Widget _buttons(AppLocalizations l10n) => Row(
+    children: [
+      SizedBox(
+        height: 52,
+        child: OutlinedButton(
+          onPressed: _busy ? null : _delete,
+          child: Text(
+            l10n.trainDeleteSet,
+            style: const TextStyle(color: TokenColors.statusWarning),
+          ),
+        ),
+      ),
+      const SizedBox(width: TokenSpace.s8),
+      Expanded(
+        child: GradientButton(
+          label: l10n.trainSaveSet,
+          onPressed: _busy ? null : _save,
+        ),
+      ),
+    ],
+  );
 }
 
 /// The set's effort (FR-TRN-12): "Effort · @ 8", tapped to change.

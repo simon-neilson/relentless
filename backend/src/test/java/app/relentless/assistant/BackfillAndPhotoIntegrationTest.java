@@ -15,7 +15,6 @@ import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
 import java.sql.Timestamp;
 import java.time.LocalDate;
-import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.ZoneId;
 import java.util.Base64;
@@ -238,10 +237,6 @@ class BackfillAndPhotoIntegrationTest extends IntegrationTest {
     }
 
     // --- Helpers ---
-
-    private static LocalDate today() {
-        return LocalDateTime.now(ZoneId.of("Australia/Sydney")).minusHours(3).toLocalDate();
-    }
 
     private static LocalDate weekday(LocalDate day) {
         LocalDate d = day;

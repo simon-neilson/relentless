@@ -23,7 +23,7 @@ class AgentLoopDescribeTest {
                         Map.of("type", "invalid_request_error", "message", "something quoting the request"))))
                 .build();
 
-        String described = AgentLoop.describe(e);
+        String described = ClaudeFailures.describe(e);
 
         assertThat(described)
                 .startsWith("BadRequestException status=400")
@@ -34,21 +34,22 @@ class AgentLoopDescribeTest {
 
     @Test
     void anyOtherFailureGivesItsClass() {
-        assertThat(AgentLoop.describe(new AnthropicIoException("timed out"))).isEqualTo("AnthropicIoException");
+        assertThat(ClaudeFailures.describe(new AnthropicIoException("timed out")))
+                .isEqualTo("AnthropicIoException");
     }
 
     @Test
     void aDroppedOrOverloadedCallIsWorthAskingAgainAndARefusedRequestIsNot() {
-        assertThat(AgentLoop.passing(new AnthropicIoException("reset"))).isTrue();
-        assertThat(AgentLoop.passing(new IllegalStateException("stream ended early")))
+        assertThat(ClaudeFailures.passing(new AnthropicIoException("reset"))).isTrue();
+        assertThat(ClaudeFailures.passing(new IllegalStateException("stream ended early")))
                 .isTrue();
-        assertThat(AgentLoop.passing(com.anthropic.errors.InternalServerException.builder()
+        assertThat(ClaudeFailures.passing(com.anthropic.errors.InternalServerException.builder()
                         .statusCode(529)
                         .headers(Headers.builder().build())
                         .body(JsonValue.from(Map.of()))
                         .build()))
                 .isTrue();
-        assertThat(AgentLoop.passing(BadRequestException.builder()
+        assertThat(ClaudeFailures.passing(BadRequestException.builder()
                         .headers(Headers.builder().build())
                         .body(JsonValue.from(Map.of()))
                         .build()))
@@ -63,22 +64,22 @@ class AgentLoopDescribeTest {
                         "type", "error", "error", Map.of("type", "invalid_request_error", "message", "quoting"))))
                 .build();
 
-        assertThat(AgentLoop.cause(e)).isEqualTo("BadRequestException · invalid_request_error · other refusal");
+        assertThat(ClaudeFailures.cause(e)).isEqualTo("BadRequestException · invalid_request_error · other refusal");
     }
 
     @Test
     void aRefusedRequestNamesWhichKnownRefusalItWasWithoutTheApisWords() {
-        assertThat(AgentLoop.cause(refused("messages.4: `tool_use` ids were found without `tool_result` blocks"
+        assertThat(ClaudeFailures.cause(refused("messages.4: `tool_use` ids were found without `tool_result` blocks"
                         + " immediately after: toolu_test. Each `tool_use` block must have a corresponding"
                         + " `tool_result` block in the next message.")))
                 .isEqualTo("BadRequestException · invalid_request_error · tool call without its result");
-        assertThat(AgentLoop.cause(refused("prompt is too long: 1 tokens > 0 maximum")))
+        assertThat(ClaudeFailures.cause(refused("prompt is too long: 1 tokens > 0 maximum")))
                 .isEqualTo("BadRequestException · invalid_request_error · conversation too long");
-        assertThat(AgentLoop.cause(refused("Your credit balance is too low to access the API.")))
+        assertThat(ClaudeFailures.cause(refused("Your credit balance is too low to access the API.")))
                 .isEqualTo("BadRequestException · invalid_request_error · account limit");
-        assertThat(AgentLoop.cause(refused("messages: text content blocks must be non-empty")))
+        assertThat(ClaudeFailures.cause(refused("messages: text content blocks must be non-empty")))
                 .isEqualTo("BadRequestException · invalid_request_error · empty message");
-        assertThat(AgentLoop.cause(refused("a person's own words that say nothing known")))
+        assertThat(ClaudeFailures.cause(refused("a person's own words that say nothing known")))
                 .isEqualTo("BadRequestException · invalid_request_error · other refusal")
                 .doesNotContain("words");
     }

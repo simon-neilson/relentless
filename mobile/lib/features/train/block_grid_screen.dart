@@ -76,7 +76,6 @@ class _BlockGridScreenState extends ConsumerState<BlockGridScreen> {
   Widget _table(BuildContext context, BlockGrid grid) {
     final l10n = AppLocalizations.of(context);
     final unit = _unit;
-    final weeks = grid.weeks ?? 0;
     final sessions = grid.sessions ?? const <BlockGridSession>[];
     if (_first && sessions.isNotEmpty) {
       _open.add(sessions.first.sessionTemplateId ?? '');
@@ -113,72 +112,8 @@ class _BlockGridScreenState extends ConsumerState<BlockGridScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               // The fixed first column.
-              SizedBox(
-                width: 150,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    _HeadCell(l10n.trainColumnExercise),
-                    for (final r in rows)
-                      _NameCell(
-                        row: r,
-                        onTap: r.session == null
-                            ? _openExercise(context, r.exercise!)
-                            : () => setState(() {
-                                final id = r.session!.sessionTemplateId ?? '';
-                                _open.contains(id)
-                                    ? _open.remove(id)
-                                    : _open.add(id);
-                              }),
-                      ),
-                    _NameCell.total(
-                      l10n.trainBlockTotal,
-                      '${grid.sessionsDone ?? 0} / ${grid.sessionsPlanned ?? 0}',
-                    ),
-                  ],
-                ),
-              ),
-              Expanded(
-                child: SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          for (var w = 1; w <= weeks; w++)
-                            _HeadCell(l10n.trainWeekShort(w), width: 92),
-                        ],
-                      ),
-                      for (final r in rows)
-                        Row(
-                          children: [
-                            for (var w = 1; w <= weeks; w++)
-                              r.session != null
-                                  ? _sessionCell(context, r.session!, w)
-                                  : _exerciseCell(context, r.exercise!, w),
-                          ],
-                        ),
-                      Row(
-                        children: [
-                          for (final week
-                              in grid.weekTotals ?? const <GridWeek>[])
-                            _ValueCell(
-                              volume: week.volume,
-                              unit: unit,
-                              percent: week.percentChange,
-                              note: l10n.trainSessionsOf(
-                                week.sessionsDone ?? 0,
-                                week.sessionsPlanned ?? 0,
-                              ),
-                              bold: true,
-                            ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-              ),
+              _nameColumn(context, l10n, grid, rows),
+              Expanded(child: _weekColumns(context, l10n, grid, rows, unit)),
             ],
           ),
         ),
@@ -202,6 +137,88 @@ class _BlockGridScreenState extends ConsumerState<BlockGridScreen> {
       ],
     );
   }
+
+  /// The exercise and session names, which stay put as the weeks scroll.
+  Widget _nameColumn(
+    BuildContext context,
+    AppLocalizations l10n,
+    BlockGrid grid,
+    List<_Row> rows,
+  ) => SizedBox(
+    width: 150,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _HeadCell(l10n.trainColumnExercise),
+        for (final r in rows)
+          _NameCell(
+            row: r,
+            onTap: r.session == null
+                ? _openExercise(context, r.exercise!)
+                : () => _toggle(r.session!),
+          ),
+        _NameCell.total(
+          l10n.trainBlockTotal,
+          '${grid.sessionsDone ?? 0} / ${grid.sessionsPlanned ?? 0}',
+        ),
+      ],
+    ),
+  );
+
+  /// A column a week, scrolling sideways.
+  Widget _weekColumns(
+    BuildContext context,
+    AppLocalizations l10n,
+    BlockGrid grid,
+    List<_Row> rows,
+    WeightUnit unit,
+  ) {
+    final weeks = grid.weeks ?? 0;
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              for (var w = 1; w <= weeks; w++)
+                _HeadCell(l10n.trainWeekShort(w), width: 92),
+            ],
+          ),
+          for (final r in rows)
+            Row(
+              children: [
+                for (var w = 1; w <= weeks; w++)
+                  r.session != null
+                      ? _sessionCell(context, r.session!, w)
+                      : _exerciseCell(context, r.exercise!, w),
+              ],
+            ),
+          Row(
+            children: [
+              for (final week in grid.weekTotals ?? const <GridWeek>[])
+                _ValueCell(
+                  volume: week.volume,
+                  unit: unit,
+                  percent: week.percentChange,
+                  note: l10n.trainSessionsOf(
+                    week.sessionsDone ?? 0,
+                    week.sessionsPlanned ?? 0,
+                  ),
+                  bold: true,
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Opens or closes a session's exercises.
+  void _toggle(BlockGridSession session) => setState(() {
+    final id = session.sessionTemplateId ?? '';
+    _open.contains(id) ? _open.remove(id) : _open.add(id);
+  });
 
   Widget _sessionCell(BuildContext context, BlockGridSession s, int week) {
     final l10n = AppLocalizations.of(context);

@@ -128,6 +128,29 @@ class ShareScopeIntegrationTest extends IntegrationTest {
                 .isEqualTo(1);
     }
 
+    @Test
+    void boundToAShareNothingCanRebindAwayFromIt() {
+        Shared shared = share(false);
+        TestUser someoneElse = api.registerUser();
+        UUID person = shared.person.user.id();
+
+        bound(shared.person, shared.shareId, () -> {
+            // Rebinding to the person would show their whole data; to anyone else, theirs.
+            assertThatThrownBy(() -> rowLevelSecurity.bindUser(person)).isInstanceOf(IllegalStateException.class);
+            assertThatThrownBy(() -> rowLevelSecurity.bindUser(someoneElse.id()))
+                    .isInstanceOf(IllegalStateException.class);
+            assertThat(rowLevelSecurity.boundTo(person, shared.shareId)).isTrue();
+            // Still only the shared category, of the person's several.
+            assertThat(jdbc.queryForObject("select count(*) from app.session_category", Integer.class))
+                    .isOne();
+            // Only the sharing feature leaves a share, to return to the manager's own rows.
+            rowLevelSecurity.leaveShare(person);
+            assertThat(rowLevelSecurity.boundTo(person, shared.shareId)).isFalse();
+            rowLevelSecurity.bindUser(person);
+            return null;
+        });
+    }
+
     // --- Helpers ---
 
     private record Shared(TrainedPerson person, UUID shareId) {}

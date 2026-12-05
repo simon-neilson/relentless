@@ -284,14 +284,6 @@ class _ReachedMomentState extends State<ReachedMoment>
   Widget build(BuildContext context) {
     final play = widget.play && !reduceMotion(context);
     final ringSize = _goal ? 132.0 : 84.0;
-    const radius = BorderRadius.all(Radius.circular(26));
-    var rise = 0;
-    Widget riseIn(Widget child) => RiseIn(
-      index: rise++,
-      delay: Duration(milliseconds: _goal ? 550 : 250),
-      play: play,
-      child: child,
-    );
 
     final card = Container(
       width: double.infinity,
@@ -301,28 +293,7 @@ class _ReachedMomentState extends State<ReachedMoment>
         TokenSpace.s20,
         TokenSpace.s20,
       ),
-      decoration: BoxDecoration(
-        borderRadius: radius,
-        gradient: RadialGradient(
-          center: const Alignment(0, -1),
-          radius: 1.2,
-          colors: [
-            TokenColors.accentBlue.withValues(alpha: _goal ? 0.55 : 0.35),
-            TokenColors.bgGlow.withValues(alpha: 0.6),
-            TokenColors.bgBase.withValues(alpha: 0.9),
-          ],
-          stops: const [0, 0.45, 1],
-        ),
-        border: Border.all(
-          color: TokenColors.accentLight.withValues(alpha: 0.4),
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: TokenGlow.card.color.withValues(alpha: _goal ? 0.35 : 0.2),
-            blurRadius: 60,
-          ),
-        ],
-      ),
+      decoration: _decoration(),
       child: Stack(
         clipBehavior: Clip.none,
         alignment: Alignment.topCenter,
@@ -332,96 +303,7 @@ class _ReachedMomentState extends State<ReachedMoment>
               top: ringSize / 2 - 150,
               child: IgnorePointer(child: _Bloom(animation: _bloom)),
             ),
-          Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              GoalRing(
-                size: ringSize,
-                stroke: _goal ? 10 : 8,
-                reveal: play,
-                segments: const [
-                  GoalRingSegment(progress: 1, colour: TokenColors.accentLight),
-                ],
-                center: Icon(
-                  LucideIcons.trophy,
-                  size: _goal ? 44 : 30,
-                  color: TokenColors.textPrimary,
-                ),
-              ),
-              SizedBox(height: _goal ? TokenSpace.s18 : TokenSpace.s12),
-              riseIn(
-                Text(
-                  widget.label.toUpperCase(),
-                  textAlign: TextAlign.center,
-                  style: TokenText.label.copyWith(
-                    color: TokenColors.accentLight,
-                    fontWeight: FontWeight.w700,
-                    fontFamily: TokenFonts.display,
-                    fontSize: _goal ? 15 : 13,
-                    letterSpacing: _goal ? 2.4 : 1.6,
-                  ),
-                ),
-              ),
-              const SizedBox(height: TokenSpace.s4),
-              riseIn(
-                _Figure(figure: widget.figure, unit: widget.unit, hero: _goal),
-              ),
-              if (widget.subtitle case final subtitle?) ...[
-                const SizedBox(height: TokenSpace.s8),
-                riseIn(
-                  Text.rich(
-                    subtitle,
-                    textAlign: TextAlign.center,
-                    style: TokenText.body.copyWith(
-                      color: TokenColors.textPrimary,
-                    ),
-                  ),
-                ),
-              ],
-              if (widget.facts.isNotEmpty) ...[
-                const SizedBox(height: TokenSpace.s14),
-                riseIn(
-                  Wrap(
-                    alignment: WrapAlignment.center,
-                    spacing: TokenSpace.s18,
-                    runSpacing: TokenSpace.s8,
-                    children: [
-                      for (final fact in widget.facts.take(3))
-                        Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(
-                              fact.value,
-                              style: TokenText.displayM.copyWith(
-                                color: TokenColors.textPrimary,
-                              ),
-                            ),
-                            Text(
-                              fact.label,
-                              style: TokenText.caption.copyWith(
-                                color: TokenColors.textMuted,
-                                fontSize: 12,
-                              ),
-                            ),
-                          ],
-                        ),
-                    ],
-                  ),
-                ),
-              ],
-              if (widget.actions.isNotEmpty) ...[
-                const SizedBox(height: TokenSpace.s18),
-                riseIn(
-                  Wrap(
-                    alignment: WrapAlignment.center,
-                    spacing: TokenSpace.s10,
-                    runSpacing: TokenSpace.s8,
-                    children: widget.actions,
-                  ),
-                ),
-              ],
-            ],
-          ),
+          _content(play, ringSize),
         ],
       ),
     );
@@ -433,11 +315,132 @@ class _ReachedMomentState extends State<ReachedMoment>
         play: play,
         delay: const Duration(milliseconds: 350),
         strength: 0.22,
-        borderRadius: radius,
-        child: ClipRRect(borderRadius: radius, child: card),
+        borderRadius: _radius,
+        child: ClipRRect(borderRadius: _radius, child: card),
       ),
     );
   }
+
+  static const _radius = BorderRadius.all(Radius.circular(26));
+
+  BoxDecoration _decoration() => BoxDecoration(
+    borderRadius: _radius,
+    gradient: RadialGradient(
+      center: const Alignment(0, -1),
+      radius: 1.2,
+      colors: [
+        TokenColors.accentBlue.withValues(alpha: _goal ? 0.55 : 0.35),
+        TokenColors.bgGlow.withValues(alpha: 0.6),
+        TokenColors.bgBase.withValues(alpha: 0.9),
+      ],
+      stops: const [0, 0.45, 1],
+    ),
+    border: Border.all(color: TokenColors.accentLight.withValues(alpha: 0.4)),
+    boxShadow: [
+      BoxShadow(
+        color: TokenGlow.card.color.withValues(alpha: _goal ? 0.35 : 0.2),
+        blurRadius: 60,
+      ),
+    ],
+  );
+
+  /// The ring, then each line rising in after the last.
+  Widget _content(bool play, double ringSize) {
+    var rise = 0;
+    Widget riseIn(Widget child) => RiseIn(
+      index: rise++,
+      delay: Duration(milliseconds: _goal ? 550 : 250),
+      play: play,
+      child: child,
+    );
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        GoalRing(
+          size: ringSize,
+          stroke: _goal ? 10 : 8,
+          reveal: play,
+          segments: const [
+            GoalRingSegment(progress: 1, colour: TokenColors.accentLight),
+          ],
+          center: Icon(
+            LucideIcons.trophy,
+            size: _goal ? 44 : 30,
+            color: TokenColors.textPrimary,
+          ),
+        ),
+        SizedBox(height: _goal ? TokenSpace.s18 : TokenSpace.s12),
+        riseIn(
+          Text(
+            widget.label.toUpperCase(),
+            textAlign: TextAlign.center,
+            style: TokenText.label.copyWith(
+              color: TokenColors.accentLight,
+              fontWeight: FontWeight.w700,
+              fontFamily: TokenFonts.display,
+              fontSize: _goal ? 15 : 13,
+              letterSpacing: _goal ? 2.4 : 1.6,
+            ),
+          ),
+        ),
+        const SizedBox(height: TokenSpace.s4),
+        riseIn(_Figure(figure: widget.figure, unit: widget.unit, hero: _goal)),
+        if (widget.subtitle case final subtitle?) ...[
+          const SizedBox(height: TokenSpace.s8),
+          riseIn(
+            Text.rich(
+              subtitle,
+              textAlign: TextAlign.center,
+              style: TokenText.body.copyWith(color: TokenColors.textPrimary),
+            ),
+          ),
+        ],
+        if (widget.facts.isNotEmpty) ...[
+          const SizedBox(height: TokenSpace.s14),
+          riseIn(_facts()),
+        ],
+        if (widget.actions.isNotEmpty) ...[
+          const SizedBox(height: TokenSpace.s18),
+          riseIn(
+            Wrap(
+              alignment: WrapAlignment.center,
+              spacing: TokenSpace.s10,
+              runSpacing: TokenSpace.s8,
+              children: widget.actions,
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+
+  /// Up to three facts, side by side.
+  Widget _facts() => Wrap(
+    alignment: WrapAlignment.center,
+    spacing: TokenSpace.s18,
+    runSpacing: TokenSpace.s8,
+    children: [
+      for (final fact in widget.facts.take(3))
+        Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              fact.value,
+              style: TokenText.displayM.copyWith(
+                color: TokenColors.textPrimary,
+              ),
+            ),
+            Text(
+              fact.label,
+              style: TokenText.caption.copyWith(
+                color: TokenColors.textMuted,
+                fontSize: 12,
+              ),
+            ),
+          ],
+        ),
+    ],
+  );
 }
 
 class _Figure extends StatelessWidget {

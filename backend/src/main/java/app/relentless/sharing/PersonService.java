@@ -295,7 +295,7 @@ public class PersonService {
         tape.forEach(key -> metrics.add("measurement." + key));
         PersonApi.PersonTrend weight = null;
         List<PersonApi.PersonTrend> measurements = new ArrayList<>();
-        for (StatsApi.TrendResponse t : stats.trends(scope.personId(), metrics, "last:" + window)) {
+        for (StatsApi.TrendResponse t : stats.trendsBound(scope.personId(), metrics, "last:" + window)) {
             if (t.series().stream().noneMatch(p -> p.value() != null)) {
                 continue;
             }

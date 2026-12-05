@@ -292,51 +292,12 @@ class _LiveSessionScreenState extends ConsumerState<LiveSessionScreen> {
     final router = GoRouter.of(context);
     final messenger = ScaffoldMessenger.of(context);
     final workout = ref.read(liveSessionProvider).workout;
-    final done = workout?.setsDone ?? 0;
-    final left = (workout?.setsPlanned ?? 0) - done;
     // A money check-in records what it reviewed with the session (FR-MON-13).
     final checkIn = moneyCheckInType(ref, workout?.sessionTypeId);
     final tally = ref.read(checkInTallyProvider.notifier).of(widget.workoutId);
-    // A session with no sets, such as study or practice, is its time.
-    final started = workout?.startedAt;
-    final minutes = started == null
-        ? 0
-        : ref.read(clockProvider)().difference(started).inMinutes;
-    // Finish is where people go to end a session, so it offers to discard
-    // it too, which still asks first.
-    final choice = await showDialog<_FinishChoice>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(l10n.trainFinishTitle),
-        // Only warn about sets left out when some really are.
-        content: Text(
-          checkIn != null
-              ? l10n.moneyCheckInFinishBody(tally.reviewed.length)
-              : left > 0
-              ? l10n.trainFinishBody(left)
-              : (workout?.setsPlanned ?? 0) == 0
-              ? l10n.trainFinishTimedBody(minutes < 0 ? 0 : minutes)
-              : l10n.trainFinishAllDone(done),
-        ),
-        actions: [
-          TextButton(
-            key: const ValueKey('trainFinishDiscard'),
-            onPressed: () => Navigator.of(context).pop(_FinishChoice.discard),
-            child: Text(
-              l10n.trainFinishDiscardInstead,
-              style: const TextStyle(color: TokenColors.statusError),
-            ),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(_FinishChoice.cancel),
-            child: Text(l10n.cancel),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(_FinishChoice.finish),
-            child: Text(l10n.trainFinish),
-          ),
-        ],
-      ),
+    final choice = await _askFinish(
+      l10n,
+      _finishBody(l10n, workout, checkIn, tally),
     );
     if (!mounted) return;
     if (choice == _FinishChoice.discard) return _discard();
@@ -369,26 +330,88 @@ class _LiveSessionScreenState extends ConsumerState<LiveSessionScreen> {
     }
   }
 
+  /// What finishing says: what a check-in reviewed, the sets left out (only
+  /// when some really are), a timed session's minutes, or all done.
+  String _finishBody(
+    AppLocalizations l10n,
+    WorkoutView? workout,
+    SessionTypeView? checkIn,
+    CheckInTally tally,
+  ) {
+    final done = workout?.setsDone ?? 0;
+    final left = (workout?.setsPlanned ?? 0) - done;
+    // A session with no sets, such as study or practice, is its time.
+    final started = workout?.startedAt;
+    final minutes = started == null
+        ? 0
+        : ref.read(clockProvider)().difference(started).inMinutes;
+    return checkIn != null
+        ? l10n.moneyCheckInFinishBody(tally.reviewed.length)
+        : left > 0
+        ? l10n.trainFinishBody(left)
+        : (workout?.setsPlanned ?? 0) == 0
+        ? l10n.trainFinishTimedBody(minutes < 0 ? 0 : minutes)
+        : l10n.trainFinishAllDone(done);
+  }
+
+  /// Finish is where people go to end a session, so it offers to discard it
+  /// too, which still asks first.
+  Future<_FinishChoice?> _askFinish(AppLocalizations l10n, String body) =>
+      showDialog<_FinishChoice>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: Text(l10n.trainFinishTitle),
+          content: Text(body),
+          actions: [
+            TextButton(
+              key: const ValueKey('trainFinishDiscard'),
+              onPressed: () => Navigator.of(context).pop(_FinishChoice.discard),
+              child: Text(
+                l10n.trainFinishDiscardInstead,
+                style: const TextStyle(color: TokenColors.statusError),
+              ),
+            ),
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(_FinishChoice.cancel),
+              child: Text(l10n.cancel),
+            ),
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(_FinishChoice.finish),
+              child: Text(l10n.trainFinish),
+            ),
+          ],
+        ),
+      );
+
   /// What the dock's button does: logs or saves the set open, then, with
   /// this exercise done, goes to the next set left, and with every set done
   /// finishes the session.
   ///
   /// A session that records no weight ([weights] false) can finish whenever
   /// it's done, with or without sets (FR-TRN-40).
-  ({String label, IconData icon, VoidCallback? onTap}) _dockAction(
+  _DockAction _dockAction(
     AppLocalizations l10n,
     LiveSessionState state, {
     required bool weights,
   }) {
-    final controller = ref.read(liveSessionProvider.notifier);
     final workout = state.workout;
-    if (moneyCheckInType(ref, workout?.sessionTypeId) != null) {
-      return (
-        label: l10n.trainFinish,
-        icon: LucideIcons.flag,
-        onTap: state.busy ? null : _finish,
-      );
+    final finish = (
+      label: l10n.trainFinish,
+      icon: LucideIcons.flag,
+      onTap: state.busy ? null : _finish,
+    );
+    if (moneyCheckInType(ref, workout?.sessionTypeId) != null) return finish;
+    if (_setAction(l10n, state) case final action?) return action;
+    if ((workout?.setsDone ?? 0) > 0 || (!weights && workout != null)) {
+      return finish;
     }
+    return (label: l10n.trainAllSetsDone, icon: LucideIcons.check, onTap: null);
+  }
+
+  /// Logs or saves the set open, or goes to the next set left; null when
+  /// neither applies.
+  _DockAction? _setAction(AppLocalizations l10n, LiveSessionState state) {
+    final controller = ref.read(liveSessionProvider.notifier);
     if (state.currentSetNo case final setNo?) {
       return (
         label: state.editingDone
@@ -402,45 +425,34 @@ class _LiveSessionScreenState extends ConsumerState<LiveSessionScreen> {
             : _complete,
       );
     }
-    if (workout != null) {
-      if (controller.nextLeft case final nextLeft?) {
-        final name = workout.exercises![nextLeft.exercise].name ?? '';
-        return (
-          label: l10n.trainGoToExercise(name),
-          icon: LucideIcons.arrowRight,
-          onTap: () => controller.goTo(nextLeft),
-        );
-      }
-    }
-    if ((workout?.setsDone ?? 0) > 0 || (!weights && workout != null)) {
+    final workout = state.workout;
+    if (workout == null) return null;
+    if (controller.nextLeft case final nextLeft?) {
+      final name = workout.exercises![nextLeft.exercise].name ?? '';
       return (
-        label: l10n.trainFinish,
-        icon: LucideIcons.flag,
-        onTap: state.busy ? null : _finish,
+        label: l10n.trainGoToExercise(name),
+        icon: LucideIcons.arrowRight,
+        onTap: () => controller.goTo(nextLeft),
       );
     }
-    return (label: l10n.trainAllSetsDone, icon: LucideIcons.check, onTap: null);
+    return null;
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final state = ref.watch(liveSessionProvider);
-    final workout = state.workout;
-    ref.listen(liveSessionProvider, _leaveIfEnded);
-    ref.listen(liveSessionProvider.select((s) => s.error), (_, error) {
-      if (error == LiveSessionController.gone) return;
-      if (error != null && error.kind != ApiProblemKind.offline) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(error.message(l10n))));
-        ref.read(liveSessionProvider.notifier).dismissError();
-      }
-    });
-
-    if (workout != null && workout.id == widget.workoutId) {
-      _setPrompts(workout);
+  /// Says what went wrong, except offline (the sync pill says that) and a
+  /// session that's gone (which leaves).
+  void _showError(AppLocalizations l10n, ApiProblem? error) {
+    if (error == LiveSessionController.gone) return;
+    if (error != null && error.kind != ApiProblemKind.offline) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(error.message(l10n))));
+      ref.read(liveSessionProvider.notifier).dismissError();
     }
-    final body = workout == null || workout.id != widget.workoutId
+  }
+
+  /// The session, a money check-in, or a wait while it loads.
+  Widget _body(AppLocalizations l10n, LiveSessionState state) {
+    final workout = state.workout;
+    return workout == null || workout.id != widget.workoutId
         ? Center(
             child: state.error != null
                 ? Text(state.error!.message(l10n))
@@ -454,6 +466,23 @@ class _LiveSessionScreenState extends ConsumerState<LiveSessionScreen> {
             onTimerFinish: _timerFinished,
             onTick: _tick,
           );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final state = ref.watch(liveSessionProvider);
+    final workout = state.workout;
+    ref.listen(liveSessionProvider, _leaveIfEnded);
+    ref.listen(
+      liveSessionProvider.select((s) => s.error),
+      (_, error) => _showError(l10n, error),
+    );
+
+    if (workout != null && workout.id == widget.workoutId) {
+      _setPrompts(workout);
+    }
+    final body = _body(l10n, state);
 
     final lastWeek = state.currentSet?.last;
     final weights = workout == null
@@ -827,3 +856,6 @@ class _RoundButton extends StatelessWidget {
 
 /// What the Finish dialog was answered with.
 enum _FinishChoice { finish, discard, cancel }
+
+/// The dock button: its words, its icon and what it does.
+typedef _DockAction = ({String label, IconData icon, VoidCallback? onTap});

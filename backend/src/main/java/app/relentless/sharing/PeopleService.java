@@ -100,7 +100,7 @@ public class PeopleService {
             // Each person's figures are read bound to them, and only from a live share (FR-SHR-07).
             people.add(reader.summary(managerId, ref, labels.get(ref.shareId())));
         }
-        rowLevelSecurity.bindUser(managerId);
+        rowLevelSecurity.leaveShare(managerId);
         return new PeopleApi.PeopleResponse(people, code, joined);
     }
 

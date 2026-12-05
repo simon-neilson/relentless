@@ -59,55 +59,15 @@ class AppShell extends ConsumerWidget {
         child: Scaffold(backgroundColor: Colors.transparent, body: shell),
       );
     }
-    final split = splitMenu(
-      ref.watch(sessionMenuItemsProvider),
+    final categories = _categorySlots(
+      context,
+      ref,
+      l10n,
       slots: manager ? 1 : 2,
     );
-    final onSessions = shell.currentIndex == AppTab.train.index;
-    final shown = ref.watch(shownMenuItemProvider)?.categoryId;
-    final goalsLayout = ref.watch(goalsLayoutProvider);
-
-    _Slot tab(AppTab tab) => (
-      icon: tab.icon,
-      label: tab.label(l10n),
-      active: shell.currentIndex == tab.index,
-      // Tapping the current tab again goes back to its first screen.
-      onTap: () => shell.goBranch(
-        tab.index,
-        initialLocation: tab.index == shell.currentIndex,
-      ),
-    );
-
-    // A category's screen starts fresh when it's another category's, or when
-    // its button is tapped again.
-    void open(String categoryId) {
-      ref.read(trainCategoryProvider.notifier).show(categoryId);
-      shell.goBranch(
-        AppTab.train.index,
-        initialLocation: onSessions || shown != categoryId,
-      );
-    }
-
-    final categories = <_Slot>[
-      for (final item in split.buttons)
-        (
-          icon: sessionIcon(item.icon),
-          label: item.name ?? '',
-          active: onSessions && shown == item.categoryId,
-          onTap: () => open(item.categoryId!),
-        ),
-      if (split.more.isNotEmpty)
-        (
-          icon: LucideIcons.ellipsis,
-          label: l10n.menuMore,
-          active:
-              onSessions && split.more.any((item) => item.categoryId == shown),
-          onTap: () => showMenuMore(context, rest: split.more, open: open),
-        ),
-    ];
-    final slots = goalsLayout
+    final slots = ref.watch(goalsLayoutProvider)
         ? <_Slot>[
-            tab(AppTab.today),
+            _tab(l10n, AppTab.today),
             (
               icon: AppTab.goals.icon,
               label: AppTab.goals.label(l10n),
@@ -126,16 +86,16 @@ class AppShell extends ConsumerWidget {
               onTap: () => openQuickLog(context, ref),
             ),
             ...categories,
-            tab(AppTab.coach),
-            if (manager) tab(AppTab.people),
+            _tab(l10n, AppTab.coach),
+            if (manager) _tab(l10n, AppTab.people),
           ]
         : <_Slot>[
-            tab(AppTab.today),
-            tab(AppTab.log),
+            _tab(l10n, AppTab.today),
+            _tab(l10n, AppTab.log),
             ...categories,
-            tab(AppTab.trends),
-            tab(AppTab.coach),
-            if (manager) tab(AppTab.people),
+            _tab(l10n, AppTab.trends),
+            _tab(l10n, AppTab.coach),
+            if (manager) _tab(l10n, AppTab.people),
           ];
     return ScreenBackground(
       child: Scaffold(
@@ -157,23 +117,73 @@ class AppShell extends ConsumerWidget {
             const RestDoneOverlay(),
           ],
         ),
-        bottomNavigationBar: BottomNav(
-          currentIndex: slots.indexWhere((slot) => slot.active),
-          onSelected: (index) => slots[index].onTap(),
-          items: [
-            for (final (index, slot) in slots.indexed)
-              BottomNavItem(
-                icon: slot.icon,
-                label: slot.label,
-                semanticLabel: l10n.tabSemantics(
-                  slot.label,
-                  index + 1,
-                  slots.length,
-                ),
-              ),
-          ],
-        ),
+        bottomNavigationBar: _bar(l10n, slots),
       ),
     );
   }
+
+  _Slot _tab(AppLocalizations l10n, AppTab tab) => (
+    icon: tab.icon,
+    label: tab.label(l10n),
+    active: shell.currentIndex == tab.index,
+    // Tapping the current tab again goes back to its first screen.
+    onTap: () => shell.goBranch(
+      tab.index,
+      initialLocation: tab.index == shell.currentIndex,
+    ),
+  );
+
+  /// A button for each category in the menu that has one, then More for the
+  /// rest.
+  List<_Slot> _categorySlots(
+    BuildContext context,
+    WidgetRef ref,
+    AppLocalizations l10n, {
+    required int slots,
+  }) {
+    final split = splitMenu(ref.watch(sessionMenuItemsProvider), slots: slots);
+    final onSessions = shell.currentIndex == AppTab.train.index;
+    final shown = ref.watch(shownMenuItemProvider)?.categoryId;
+
+    // A category's screen starts fresh when it's another category's, or when
+    // its button is tapped again.
+    void open(String categoryId) {
+      ref.read(trainCategoryProvider.notifier).show(categoryId);
+      shell.goBranch(
+        AppTab.train.index,
+        initialLocation: onSessions || shown != categoryId,
+      );
+    }
+
+    return [
+      for (final item in split.buttons)
+        (
+          icon: sessionIcon(item.icon),
+          label: item.name ?? '',
+          active: onSessions && shown == item.categoryId,
+          onTap: () => open(item.categoryId!),
+        ),
+      if (split.more.isNotEmpty)
+        (
+          icon: LucideIcons.ellipsis,
+          label: l10n.menuMore,
+          active:
+              onSessions && split.more.any((item) => item.categoryId == shown),
+          onTap: () => showMenuMore(context, rest: split.more, open: open),
+        ),
+    ];
+  }
+
+  static Widget _bar(AppLocalizations l10n, List<_Slot> slots) => BottomNav(
+    currentIndex: slots.indexWhere((slot) => slot.active),
+    onSelected: (index) => slots[index].onTap(),
+    items: [
+      for (final (index, slot) in slots.indexed)
+        BottomNavItem(
+          icon: slot.icon,
+          label: slot.label,
+          semanticLabel: l10n.tabSemantics(slot.label, index + 1, slots.length),
+        ),
+    ],
+  );
 }
