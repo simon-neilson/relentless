@@ -150,6 +150,10 @@ echo "Building the watch app"
 )
 watch_built="android/wear/build/outputs/apk/release/relentless-watch-release.apk"
 [[ -f "$watch_built" ]] || { echo "The watch build finished but $watch_built isn't there." >&2; exit 1; }
+# The phone finds the watch app by its capability list (WatchLink.kt), which resource shrinking
+# drops without its keep rule (wear/src/main/res/raw/keep.xml).
+unzip -p "$watch_built" resources.arsc | grep -ac android_wear_capabilities >/dev/null ||
+  { echo "The watch build has lost its capability list, so the phone can't find it." >&2; exit 1; }
 watch_apk="$out_dir/$WATCH_ASSET_NAME"
 cp "$watch_built" "$watch_apk"
 

@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- What the watch app says it is, so the phone can tell it's on the watch (Settings → Watch,
-     FR-WATCH-11). The phone's WatchLink.kt asks for the same name. -->
-<resources xmlns:tools="http://schemas.android.com/tools" tools:keep="@array/android_wear_capabilities">
+     FR-WATCH-11). The phone's WatchLink.kt asks for the same name. res/raw/keep.xml keeps it in
+     release builds. -->
+<resources>
     <string-array name="android_wear_capabilities" translatable="false">
         <item>relentless_watch</item>
     </string-array>
