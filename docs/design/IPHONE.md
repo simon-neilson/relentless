@@ -1,6 +1,6 @@
 # iPhone support: design
 
-- Status: agreed, 2 December 2026 (D32 to D34, SPEC §14). There's no test iPhone yet, so only the server slices (2 and 3) and the unsigned CI build (part of 1) can go ahead; the rest waits for one. On 3 December the owner also held the app slices until the Android visual lift is done. Built: slice 2's server side (`/auth/apple`, linking, revoking on deletion) and slice 3 (Apple Health as a hub on the server).
+- Status: agreed, 2 December 2026 (D32 to D34, SPEC §14). There's no test iPhone yet, so only the server slices (2 and 3) and the unsigned CI build (part of 1) can go ahead; the rest waits for one. On 3 December the owner also held the app slices until the Android visual lift is done. Built: slice 2's server side (`/auth/apple`, linking, revoking on deletion) and slice 3 (Apple Health as a hub on the server). On 5 December the owner asked for the app slices to be built too, before there's an iPhone, with what can't be tested switched off behind `ios.preview`: slice 1 (the shell) is built.
 - Spec: §4.20 (FR-IOS-01 to FR-IOS-11), FR-DEV-11, FR-DEV-12, FR-ACC-01, FR-PHOTO-09, §8.2, §8.4, §8.5, §11.3, §11.4, §12, M10 in §13.
 - Shared with the web client: one API. The web client's design adds `X-Relentless-Client` and `/me/sessions` (§8.5); the iPhone app sends `ios/<version>` and lists its sessions there. Neither client has an endpoint of its own except sign-in.
 
@@ -12,7 +12,7 @@ The iPhone app is the same Flutter app in `mobile/`, with an `ios/` folder made 
 
 1. **Logic stays in Dart.** Swift only wraps what Flutter plugins can't reach, and does nothing clever, so the Linux test suite still covers the rules. Sleep grouping, the larger-wins choices and the mapping are Dart.
 2. **One seam per platform difference.** The app already reaches the platform through interfaces that tests fake: `HealthSyncSource`, `BackgroundSyncScheduler`, `RestAlerts`, and the `secure_window` and `vibrate` channels. iOS gets its own implementation of each, picked by a provider on `defaultTargetPlatform`. No `Platform.isIOS` checks inside features.
-3. **Half-built is switched off** (CLAUDE.md). Until M10 ends, the iOS build shows Apple Health and Sign in with Apple only behind the `ios.preview` setting, so a partial iPhone build never reaches anyone by accident. Android is untouched throughout.
+3. **Half-built is switched off** (CLAUDE.md). Until M10 ends, the iOS build shows Apple Health only behind the `ios.preview` account setting (off by default); Sign in with Apple shows only once the server has it set up (`/auth/providers`), so a partial iPhone build never reaches anyone by accident. Android is untouched throughout.
 
 Target: iOS 17 or later, iPhone only (`UIDeviceFamily` 1), bundle ID `app.relentless`. iOS 17 covers every iPhone from the XS on, and gives sleep stages and workout statistics without fallbacks.
 

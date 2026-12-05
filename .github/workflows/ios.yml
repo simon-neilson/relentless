@@ -1,0 +1,55 @@
+# Builds the iPhone app (SPEC §4.20, DESIGN IPHONE.md §6) on pull requests that change the app, so
+# a change that breaks the iOS build shows before it merges. The Dart itself is analysed and
+# tested on Linux in CI's Mobile job; this only checks that Xcode builds it.
+#
+# - The build is unsigned (--no-codesign) and uses no secrets, so it's safe on any pull request.
+# - Always GitHub's hosted macOS runner: never CI_RUNS_ON or a self-hosted runner
+#   (infra/README.md, "CI runners"). Free on a public repo, about 15 minutes a build.
+# - Signing and the TestFlight upload on merge to main come with the last iPhone slice (M10,
+#   IPHONE.md §7), once the Apple Developer account and its secrets exist (docs/SETUP.md §7).
+name: iPhone
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    # Not for changes to tests or docs alone, which don't change the app.
+    paths:
+      - "mobile/**"
+      - "!mobile/test/**"
+      - "!mobile/**/*.md"
+      - "!mobile/android/**"
+      - ".github/workflows/ios.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: iPhone build
+    if: ${{ !github.event.pull_request.draft }}
+    runs-on: macos-15
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          channel: stable
+          flutter-version: "3.50.1"
+          cache: true
+
+      - name: Show the Xcode in use
+        run: xcodebuild -version
+
+      - name: Build for iPhone (debug, unsigned)
+        run: flutter build ios --debug --no-codesign

@@ -43,6 +43,7 @@ import 'today_data.dart';
 import 'today_energy_card.dart';
 import 'today_macros_card.dart';
 import 'today_timeline.dart';
+import '../health_connect/device_hub.dart';
 
 /// Today (FR-TRD-01, SPEC §7.4): the energy ring with energy in, active burn,
 /// Estimated BMR and the balance; the calories left in the day's budget
@@ -288,6 +289,8 @@ Future<void> _refreshSteps(BuildContext context, WidgetRef ref) async {
       );
   }
 
+  // A phone without a health hub (an iPhone, for now) has nothing to read.
+  if (ref.read(deviceHubProvider) == null) return;
   final sync = ref.read(healthSyncProvider);
   if (!sync.connected) {
     tell(l10n.stepsConnectHealthConnect, setUp: true);

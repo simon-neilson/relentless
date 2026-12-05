@@ -36,6 +36,7 @@ import 'setting_anchor.dart';
 import 'setting_sheet.dart';
 import 'settings_index.dart';
 import 'settings_places.dart';
+import '../../health_connect/device_hub.dart';
 
 /// Whether the phone can check a fingerprint, face or screen lock at all.
 final canLockProvider = FutureProvider.autoDispose<bool>(
@@ -396,15 +397,17 @@ class _DevicesSection extends ConsumerWidget {
     // A demo account can't connect anything real (FR-ACC-12).
     final rows = [
       if (!reach.demo) ...[
-        _LinkRow(
-          anchor: 'healthConnect',
-          icon: LucideIcons.heartPulse,
-          title: l10n.settingsHealthConnect,
-          subtitle: ref.watch(healthSyncProvider).connected
-              ? l10n.settingsHealthConnectOn
-              : l10n.settingsHealthConnectOff,
-          route: AppRoutes.healthConnect,
-        ),
+        // Only on a phone with a health hub: an iPhone has none yet.
+        if (ref.watch(deviceHubProvider) == DeviceHub.healthConnect)
+          _LinkRow(
+            anchor: 'healthConnect',
+            icon: LucideIcons.heartPulse,
+            title: l10n.settingsHealthConnect,
+            subtitle: ref.watch(healthSyncProvider).connected
+                ? l10n.settingsHealthConnectOn
+                : l10n.settingsHealthConnectOff,
+            route: AppRoutes.healthConnect,
+          ),
         _LinkRow(
           anchor: 'sources',
           icon: LucideIcons.plug,
@@ -694,7 +697,8 @@ class _HelpSections extends ConsumerWidget {
               subtitle: l10n.settingsEverySettingBody,
               route: AppRoutes.everySetting,
             ),
-            if (!reach.demo)
+            if (!reach.demo &&
+                ref.watch(deviceHubProvider) == DeviceHub.healthConnect)
               _LinkRow(
                 anchor: 'hcProbe',
                 icon: LucideIcons.heartPulse,
