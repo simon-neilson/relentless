@@ -10,12 +10,14 @@ import app.relentless.privacy.AuditActor;
 import app.relentless.privacy.AuditService;
 import app.relentless.sessions.SessionCatalog;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import org.springframework.http.HttpStatus;
+import org.springframework.lang.Nullable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -28,6 +30,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class PeopleService {
 
     static final String CODE_FIELD = "manager_code.code";
+    static final String LABEL_FIELD = "share.label";
 
     /** Titles to pick from; any other can be typed. Data, not roles: nothing depends on the title. */
     static final List<String> TITLE_SUGGESTIONS = List.of(
@@ -89,10 +92,13 @@ public class PeopleService {
         List<SharingStore.PersonRef> refs = store.people();
         PeopleApi.PeopleCode code = codeBound(managerId);
         long joined = store.referralCount();
+        Map<UUID, String> labels = new HashMap<>();
+        store.sealedLabels(managerId)
+                .forEach((shareId, stored) -> labels.put(shareId, cipher.decrypt(managerId, LABEL_FIELD, stored)));
         List<PeopleApi.PersonSummary> people = new ArrayList<>();
         for (SharingStore.PersonRef ref : refs) {
             // Each person's figures are read bound to them, and only from a live share (FR-SHR-07).
-            people.add(reader.summary(managerId, ref));
+            people.add(reader.summary(managerId, ref, labels.get(ref.shareId())));
         }
         rowLevelSecurity.bindUser(managerId);
         return new PeopleApi.PeopleResponse(people, code, joined);
@@ -137,6 +143,34 @@ public class PeopleService {
         return codeBound(managerId);
     }
 
+    /**
+     * "I'm here for the people I look after", or "Use Relentless for yourself" (FR-SHR-01). Only what
+     * the apps show changes: nothing of the manager's own record is touched.
+     */
+    @Transactional
+    public SharingApi.ManagerProfileResponse setManagerOnly(UUID managerId, boolean managerOnly) {
+        rowLevelSecurity.bindUser(managerId);
+        if (store.manager(managerId).isEmpty()) {
+            throw ShareService.problem(HttpStatus.NOT_FOUND, "Not a manager.");
+        }
+        store.setManagerOnly(managerId, managerOnly);
+        return profileBound(managerId);
+    }
+
+    /**
+     * The manager's own label for a person (FR-SHR-06), encrypted with the manager's data key. Blank
+     * clears it. The person never sees it.
+     */
+    @Transactional
+    public void label(UUID managerId, UUID shareId, @Nullable String label) {
+        rowLevelSecurity.bindUser(managerId);
+        SharingStore.ShareRow share = store.share(shareId)
+                .filter(s -> s.managerId().equals(managerId) && s.live())
+                .orElseThrow(() -> ShareService.problem(HttpStatus.NOT_FOUND, "No such person."));
+        String text = label == null ? "" : label.strip();
+        store.setLabel(share.id(), text.isEmpty() ? null : cipher.encrypt(managerId, LABEL_FIELD, text));
+    }
+
     /** The manager stops following someone; the person's data is unchanged (FR-SHR-09). */
     @Transactional
     public void remove(UUID managerId, UUID shareId) {
@@ -159,7 +193,8 @@ public class PeopleService {
                 manager.title(),
                 consents.isCurrent(managerId, ConsentKind.MANAGER_TERMS),
                 consentVersions.currentVersion(ConsentKind.MANAGER_TERMS),
-                TITLE_SUGGESTIONS);
+                TITLE_SUGGESTIONS,
+                manager.managerOnly());
     }
 
     private PeopleApi.PeopleCode codeBound(UUID managerId) {

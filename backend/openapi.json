@@ -11461,10 +11461,21 @@
         ],
         "type": "object"
       },
+      "ManagerOnlyRequest": {
+        "properties": {
+          "managerOnly": {
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
       "ManagerProfileResponse": {
         "properties": {
           "displayName": {
             "type": "string"
+          },
+          "managerOnly": {
+            "type": "boolean"
           },
           "termsAccepted": {
             "type": "boolean"
@@ -14527,6 +14538,16 @@
               "null"
             ]
           },
+          "enteredAmount": {
+            "type": "number"
+          },
+          "enteredUnit": {
+            "enum": [
+              "KG",
+              "LB"
+            ],
+            "type": "string"
+          },
           "loadCounted": {
             "type": [
               "number",
@@ -14654,6 +14675,13 @@
               "BASE_PLUS"
             ],
             "type": "string"
+          },
+          "weightUnit": {
+            "enum": [
+              "KG",
+              "LB"
+            ],
+            "type": "string"
           }
         },
         "type": "object"
@@ -14695,6 +14723,13 @@
           "sets": {
             "format": "int32",
             "type": "integer"
+          },
+          "weightUnit": {
+            "enum": [
+              "KG",
+              "LB"
+            ],
+            "type": "string"
           }
         },
         "type": "object"
@@ -14990,6 +15025,16 @@
         },
         "type": "object"
       },
+      "PersonLabelRequest": {
+        "properties": {
+          "label": {
+            "maxLength": 60,
+            "minLength": 0,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "PersonLastSession": {
         "properties": {
           "day": {
@@ -15129,6 +15174,13 @@
               "$ref": "#/components/schemas/PersonWeekCount"
             },
             "type": "array"
+          },
+          "weightUnit": {
+            "enum": [
+              "KG",
+              "LB"
+            ],
+            "type": "string"
           }
         },
         "type": "object"
@@ -15171,6 +15223,13 @@
           "weeks": {
             "format": "int32",
             "type": "integer"
+          },
+          "weightUnit": {
+            "enum": [
+              "KG",
+              "LB"
+            ],
+            "type": "string"
           }
         },
         "type": "object"
@@ -15306,6 +15365,16 @@
       },
       "PersonPlanSet": {
         "properties": {
+          "enteredAmount": {
+            "type": "number"
+          },
+          "enteredUnit": {
+            "enum": [
+              "KG",
+              "LB"
+            ],
+            "type": "string"
+          },
           "kind": {
             "enum": [
               "WARMUP",
@@ -15427,6 +15496,13 @@
           },
           "value": {
             "type": "number"
+          },
+          "weightUnit": {
+            "enum": [
+              "KG",
+              "LB"
+            ],
+            "type": "string"
           }
         },
         "type": "object"
@@ -15481,6 +15557,13 @@
           },
           "session": {
             "$ref": "#/components/schemas/PersonSessionItem"
+          },
+          "weightUnit": {
+            "enum": [
+              "KG",
+              "LB"
+            ],
+            "type": "string"
           }
         },
         "type": "object"
@@ -15544,6 +15627,13 @@
               "BODYWEIGHT_MINUS",
               "BODYWEIGHT_PLUS",
               "BASE_PLUS"
+            ],
+            "type": "string"
+          },
+          "weightUnit": {
+            "enum": [
+              "KG",
+              "LB"
             ],
             "type": "string"
           }
@@ -15623,6 +15713,13 @@
           "to": {
             "format": "date",
             "type": "string"
+          },
+          "weightUnit": {
+            "enum": [
+              "KG",
+              "LB"
+            ],
+            "type": "string"
           }
         },
         "type": "object"
@@ -15646,6 +15743,23 @@
             "format": "int32",
             "type": [
               "integer",
+              "null"
+            ]
+          },
+          "enteredAmount": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "enteredUnit": {
+            "enum": [
+              "KG",
+              "LB",
+              null
+            ],
+            "type": [
+              "string",
               "null"
             ]
           },
@@ -15693,6 +15807,12 @@
         "properties": {
           "endedAt": {
             "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "label": {
             "type": [
               "string",
               "null"
@@ -30512,6 +30632,38 @@
         ]
       }
     },
+    "/api/v1/me/manager/only": {
+      "put": {
+        "description": "true skips your own health consents and setup and opens on People (FR-SHR-01).",
+        "operationId": "setManagerOnly",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ManagerOnlyRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ManagerProfileResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Use Relentless only for the people you look after, or for yourself too",
+        "tags": [
+          "People"
+        ]
+      }
+    },
     "/api/v1/me/manager/terms": {
       "post": {
         "description": "At their current version, before making a code (FR-SHR-11).",
@@ -32673,6 +32825,40 @@
           }
         },
         "summary": "Stop following someone",
+        "tags": [
+          "People"
+        ]
+      },
+      "patch": {
+        "description": "Only you see it; blank clears it. 404 unless they share with you now.",
+        "operationId": "labelPerson",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "shareId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PersonLabelRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "summary": "Your own label for someone",
         "tags": [
           "People"
         ]

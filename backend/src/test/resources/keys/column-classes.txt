@@ -1452,6 +1452,7 @@ problem_report.last_at READABLE
 manager.user_id READABLE
 manager.display_name READABLE
 manager.title READABLE
+manager.manager_only READABLE
 manager.signup_allowance READABLE
 manager.granted_at READABLE
 manager.created_at READABLE
@@ -1480,6 +1481,7 @@ share.started_at READABLE
 share.ended_at READABLE
 share.ended_by READABLE
 share.last_viewed_at READABLE
+share.label ENCRYPTED
 share.created_at READABLE
 share.updated_at READABLE
 

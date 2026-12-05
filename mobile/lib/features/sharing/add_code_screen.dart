@@ -18,10 +18,8 @@ import 'sharing_data.dart';
 
 /// Add a code (FR-SHR-02, FR-SHR-03): enter a manager's code, see who is
 /// asking and for what, then share or not. Nothing is shared, and the manager
-/// is told nothing, until the person taps Share.
-///
-/// INTEGRATION(sharing): opening a code's link straight into this screen
-/// waits for app links on the phone; the link opens the web for now.
+/// is told nothing, until the person taps Share. A code's link opens here
+/// with the code (`AppRoutes.shareLink`).
 class AddCodeScreen extends ConsumerStatefulWidget {
   const AddCodeScreen({super.key, this.code});
 

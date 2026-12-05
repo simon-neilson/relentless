@@ -10,8 +10,10 @@ import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -67,7 +69,7 @@ class SharingStore {
             int allowance) {}
 
     /** A manager's own row. */
-    record ManagerRow(UUID userId, String displayName, String title) {}
+    record ManagerRow(UUID userId, String displayName, String title, boolean managerOnly) {}
 
     /** A manager's live code. */
     record CodeRow(UUID id, String sealedCode, List<String> askCategories, boolean askBody) {}
@@ -107,14 +109,23 @@ class SharingStore {
     }
 
     Optional<ManagerRow> manager(UUID userId) {
-        List<?> rows = query("select user_id, display_name, title from {h-schema}manager where user_id = :user")
+        List<?> rows = query(
+                        "select user_id, display_name, title, manager_only from {h-schema}manager where user_id = :user")
                 .setParameter("user", userId)
                 .getResultList();
         if (rows.isEmpty()) {
             return Optional.empty();
         }
         Object[] r = (Object[]) rows.getFirst();
-        return Optional.of(new ManagerRow((UUID) r[0], (String) r[1], (String) r[2]));
+        return Optional.of(new ManagerRow((UUID) r[0], (String) r[1], (String) r[2], (Boolean) r[3]));
+    }
+
+    /** Whether the manager uses Relentless only for the people they look after (FR-SHR-01). */
+    void setManagerOnly(UUID userId, boolean managerOnly) {
+        query("update {h-schema}manager set manager_only = :only, updated_at = now() where user_id = :user")
+                .setParameter("only", managerOnly)
+                .setParameter("user", userId)
+                .executeUpdate();
     }
 
     void updateManager(UUID userId, String displayName, String title) {
@@ -265,6 +276,27 @@ class SharingStore {
                         update {h-schema}share set ended_at = now(), ended_by = :by, updated_at = now()
                         where id = :id and ended_at is null
                         """).setParameter("by", by).setParameter("id", id).executeUpdate();
+    }
+
+    /** The bound manager's own labels for their people, sealed, by share (FR-SHR-06). */
+    Map<UUID, String> sealedLabels(UUID managerId) {
+        Map<UUID, String> out = new HashMap<>();
+        for (Object row : query(
+                        "select id, label from {h-schema}share where manager_id = :manager and label is not null")
+                .setParameter("manager", managerId)
+                .getResultList()) {
+            Object[] r = (Object[]) row;
+            out.put((UUID) r[0], (String) r[1]);
+        }
+        return out;
+    }
+
+    /** Sets or clears the manager's label for a person (FR-SHR-06). */
+    void setLabel(UUID shareId, @Nullable String sealedLabel) {
+        query("update {h-schema}share set label = :label, updated_at = now() where id = :id")
+                .setParameter("label", sealedLabel)
+                .setParameter("id", shareId)
+                .executeUpdate();
     }
 
     /** Records a manager's look, and when they last looked (FR-SHR-07). */

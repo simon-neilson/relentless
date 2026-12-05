@@ -91,6 +91,19 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
+            <!-- A manager's code link, https://<the API>/share/{code}, opens Add a code with the
+                 code (FR-SHR-02). Android checks the API's /.well-known/assetlinks.json first
+                 (PasskeyAssociation); every other link on that address stays in the browser. The
+                 host is ApiConfig.baseUrl's. -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data
+                    android:scheme="https"
+                    android:host="relentless-api-t6hxkpnk5a-ts.a.run.app"
+                    android:pathPrefix="/share/" />
+            </intent-filter>
             <!-- Health Connect's "why does this app need access" link, up to Android 13. -->
             <intent-filter>
                 <action android:name="androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE" />

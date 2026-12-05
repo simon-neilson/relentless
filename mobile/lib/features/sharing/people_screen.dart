@@ -151,7 +151,7 @@ class _PersonTile extends ConsumerWidget {
               )
             : null,
       ),
-      title: Text(person.name ?? ''),
+      title: Text(personTitle(person)),
       subtitle: Text(
         [
           lastWords,
@@ -200,6 +200,99 @@ class _PersonTile extends ConsumerWidget {
         SnackBar(content: Text(ApiProblem.from(error).message(l10n))),
       );
     }
+  }
+}
+
+/// The person's name, with the manager's own label after it when there's one.
+String personTitle(PersonSummary? person) => [
+  person?.name ?? '',
+  if (person?.label case final label? when label.isNotEmpty) label,
+].join(' · ');
+
+/// Asks for the manager's own label for [person] (FR-SHR-06), and saves it.
+/// Only the manager sees it; an empty one clears it.
+Future<void> editPersonLabel(
+  BuildContext context,
+  WidgetRef ref,
+  PersonSummary person,
+) async {
+  final l10n = AppLocalizations.of(context);
+  final messenger = ScaffoldMessenger.of(context);
+  final label = await showDialog<String>(
+    context: context,
+    builder: (_) => _LabelDialog(label: person.label ?? ''),
+  );
+  if (label == null) return;
+  try {
+    await ref
+        .read(apiProvider)
+        .people
+        .patchPeopleByShareId(
+          shareId: person.shareId!,
+          body: PersonLabelRequest(label: label.trim()),
+        );
+    ref.invalidate(peopleProvider);
+    messenger.showSnackBar(SnackBar(content: Text(l10n.peopleLabelSaved)));
+  } on Object catch (error) {
+    messenger.showSnackBar(
+      SnackBar(content: Text(ApiProblem.from(error).message(l10n))),
+    );
+  }
+}
+
+/// The label's dialog, which owns its text while it's open.
+class _LabelDialog extends StatefulWidget {
+  const _LabelDialog({required this.label});
+
+  final String label;
+
+  @override
+  State<_LabelDialog> createState() => _LabelDialogState();
+}
+
+class _LabelDialogState extends State<_LabelDialog> {
+  late final _text = TextEditingController(text: widget.label);
+
+  @override
+  void dispose() {
+    _text.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return AlertDialog(
+      title: Text(l10n.peopleLabel),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            l10n.peopleLabelAbout,
+            style: TokenText.bodyS.copyWith(color: TokenColors.textMuted),
+          ),
+          const SizedBox(height: TokenSpace.s12),
+          TextField(
+            controller: _text,
+            autofocus: true,
+            maxLength: 60,
+            textCapitalization: TextCapitalization.sentences,
+            onSubmitted: (text) => Navigator.pop(context, text),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(MaterialLocalizations.of(context).cancelButtonLabel),
+        ),
+        TextButton(
+          onPressed: () => Navigator.pop(context, _text.text),
+          child: Text(l10n.peopleLabelSave),
+        ),
+      ],
+    );
   }
 }
 

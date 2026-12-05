@@ -155,6 +155,31 @@ export function useAcceptTerms() {
   });
 }
 
+/** "I'm here for the people I look after", or "Use Relentless for yourself" (FR-SHR-01). */
+export function useSetManagerOnly() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: async (managerOnly: boolean) =>
+      data(await api.PUT('/api/v1/me/manager/only', { body: { managerOnly } })) as ManagerProfile,
+    onSuccess: (profile) => client.setQueryData(managerKey, profile),
+  });
+}
+
+/** The manager's own label for someone (FR-SHR-06); blank clears it. Only the manager sees it. */
+export function useLabelPerson() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ shareId, label }: { shareId: string; label: string }) => {
+      const result = await api.PATCH('/api/v1/people/{shareId}', {
+        params: { path: { shareId } },
+        body: { label },
+      });
+      if (!result.response.ok) throw new ApiError(result.response.status, result.error);
+    },
+    onSuccess: () => client.invalidateQueries({ queryKey: peopleKey }),
+  });
+}
+
 export function usePeople() {
   return useQuery({
     queryKey: peopleKey,

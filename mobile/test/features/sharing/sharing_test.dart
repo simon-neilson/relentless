@@ -2,7 +2,10 @@ import 'package:dio/dio.dart' show ResponseBody;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:relentless/core/clock.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:relentless/features/privacy/data_privacy_screen.dart';
+import 'package:relentless/features/sharing/add_code_screen.dart';
+import 'package:relentless/routing/app_router.dart';
 import 'package:relentless/features/sharing/sharing_screen.dart';
 
 import '../../helpers/app_harness.dart';
@@ -125,6 +128,19 @@ void main() {
     expect(find.byType(SharingScreen), findsOneWidget);
     expect(find.text('Sees Workout'), findsOneWidget);
     expect(find.textContaining('Hasn’t looked yet'), findsOneWidget);
+  });
+
+  testWidgets('a code’s link opens Add a code with the code (app links)', (
+    tester,
+  ) async {
+    final backend = await openSharing(tester);
+    ProviderScope.containerOf(tester.element(find.byType(DataPrivacyScreen)))
+        .read(routerProvider)
+        .go('/share/7KQ2-M9XD-4TPA');
+    await tester.settle();
+    expect(find.byType(AddCodeScreen), findsOneWidget);
+    expect(find.textContaining('Alex Rivera'), findsWidgets);
+    expect(backend.sentTo('POST /api/v1/me/shares/preview'), hasLength(1));
   });
 
   testWidgets('a wrong code says so, and nothing is shared', (tester) async {

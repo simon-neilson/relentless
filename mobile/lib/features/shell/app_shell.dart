@@ -10,6 +10,7 @@ import '../../ui/screen_background.dart';
 import '../../ui/session_icons.dart';
 import '../health_connect/sync/health_sync_on_open.dart';
 import '../settings/sources/app_usage.dart';
+import '../sharing/manager_only.dart';
 import '../sharing/people_data.dart';
 import '../log/universal_input.dart';
 import '../today/today_data.dart' show KeepDayCurrent;
@@ -51,6 +52,13 @@ class AppShell extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     // A manager has People in the bar, counted in its six (FR-SHR-06).
     final manager = ref.watch(isManagerProvider);
+    // A manager here only for their people has People alone, with Profile
+    // from the avatar, and nothing of their own to sync (FR-SHR-01).
+    if (ref.watch(managerOnlyProvider)) {
+      return ScreenBackground(
+        child: Scaffold(backgroundColor: Colors.transparent, body: shell),
+      );
+    }
     final split = splitMenu(
       ref.watch(sessionMenuItemsProvider),
       slots: manager ? 1 : 2,

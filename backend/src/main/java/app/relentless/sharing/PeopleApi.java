@@ -36,6 +36,7 @@ public final class PeopleApi {
      * Someone sharing with the manager, as the list shows them (FR-SHR-06).
      *
      * @param name the person's preferred name
+     * @param label the manager's own label for them, which only the manager sees; null without one
      * @param shares what they share: their own category names, and "Body measurements" when shared
      * @param privateAccount the person is in Private custody: figures are as of their last use (FR-SHR-08)
      * @param endedAt set for a week after sharing ends, then the row goes (FR-SHR-09)
@@ -48,6 +49,7 @@ public final class PeopleApi {
     public record PersonSummary(
             UUID shareId,
             String name,
+            @Schema(nullable = true) String label,
             Instant since,
             List<String> shares,
             boolean privateAccount,
@@ -58,6 +60,9 @@ public final class PeopleApi {
             @Schema(nullable = true) Integer weeklyTarget,
             int recordsThisWeek,
             boolean newSinceLook) {}
+
+    /** The manager's own label for a person (FR-SHR-06); blank clears it. Only the manager sees it. */
+    public record PersonLabelRequest(@Size(max = 60) String label) {}
 
     /** A person's latest session (FR-SHR-06). */
     public record PersonLastSession(

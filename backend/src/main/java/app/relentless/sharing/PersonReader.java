@@ -15,6 +15,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import org.springframework.http.HttpStatus;
+import org.springframework.lang.Nullable;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -107,7 +108,7 @@ class PersonReader {
 
     /** One row of People, bound to the person while it reads (FR-SHR-06). Records no look. */
     @Transactional(propagation = Propagation.MANDATORY)
-    PeopleApi.PersonSummary summary(UUID managerId, SharingStore.PersonRef ref) {
+    PeopleApi.PersonSummary summary(UUID managerId, SharingStore.PersonRef ref, @Nullable String label) {
         rowLevelSecurity.bindUser(ref.personId());
         SharingStore.ShareRow share = store.share(ref.shareId())
                 .filter(s -> s.managerId().equals(managerId))
@@ -118,6 +119,7 @@ class PersonReader {
             return new PeopleApi.PersonSummary(
                     share.id(),
                     name,
+                    label,
                     share.startedAt(),
                     List.of(),
                     ref.privateCustody(),
@@ -141,6 +143,7 @@ class PersonReader {
         return new PeopleApi.PersonSummary(
                 share.id(),
                 name,
+                label,
                 share.startedAt(),
                 shares(scope),
                 false,

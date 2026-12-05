@@ -24,6 +24,10 @@ abstract final class AppRoutes {
   /// People, a manager's section (FR-SHR-06): the list, a person's page, and
   /// a session or exercise of theirs.
   static const people = '/people';
+
+  /// Where a manager-only account can go (FR-SHR-01): People, Profile and
+  /// Settings, and a code's link.
+  static const managerOnly = [people, profile, settings, '/share'];
   static String person(String shareId) => '$people/$shareId';
   static String personSession(String shareId, String sessionId) =>
       '$people/$shareId/sessions/$sessionId';
@@ -196,6 +200,10 @@ abstract final class AppRoutes {
   /// Data & privacy → Sharing (FR-SHR-04), and Add a code, with a code to
   /// look up straight away (FR-SHR-02).
   static const sharing = '$dataPrivacy/sharing';
+
+  /// A manager's code link, `/share/{code}` (FR-SHR-02): opened on the
+  /// phone (Android App Links), it goes to Add a code with the code.
+  static const shareLink = '/share/:code';
   static String sharingAdd([String? code]) => Uri(
     path: '$sharing/add',
     queryParameters: code == null ? null : {'code': code},

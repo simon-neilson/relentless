@@ -17,7 +17,9 @@ import '../../ui/screen_background.dart';
 import '../../ui/segmented.dart';
 import '../stats/stats_format.dart';
 import '../train/train_format.dart';
+import '../train/weight_units.dart';
 import 'people_data.dart';
+import 'people_screen.dart' show editPersonLabel, personTitle;
 
 // A person's page, for their manager (FR-SHR-06): Overview, Sessions,
 // Exercises, Plan and, when shared, Body. Read-only everywhere: sets aren't
@@ -83,6 +85,13 @@ final _body = FutureProvider.autoDispose.family<PersonBody, (String, int)>(
 final _day = DateFormat('EEE d MMM');
 final _longDay = DateFormat('EEEE d MMMM');
 
+/// A figure beside its unit: "4,321 lb".
+String _weight(AppLocalizations l10n, String figure, WeightUnit unit) =>
+    figure == '–' ? figure : '$figure ${unit.symbol(l10n)}';
+
+/// The unit the API named, kg when it named none.
+WeightUnit _unit(Object? value) => WeightUnit.from(value) ?? WeightUnit.kg;
+
 String _dayOf(String? iso) {
   final date = iso == null ? null : DateTime.tryParse(iso);
   return date == null ? '–' : _day.format(date);
@@ -127,7 +136,7 @@ class PersonScreen extends ConsumerWidget {
             title: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(person?.name ?? ''),
+                Text(personTitle(person)),
                 if (shares.isNotEmpty)
                   Text(
                     l10n.peopleShares(shares.join(', ')),
@@ -137,6 +146,14 @@ class PersonScreen extends ConsumerWidget {
                   ),
               ],
             ),
+            actions: [
+              if (person != null && person.endedAt == null)
+                IconButton(
+                  icon: const Icon(LucideIcons.tag),
+                  tooltip: l10n.peopleLabel,
+                  onPressed: () => editPersonLabel(context, ref, person),
+                ),
+            ],
             bottom: TabBar(
               isScrollable: true,
               tabAlignment: TabAlignment.start,
@@ -311,14 +328,7 @@ class _OverviewTab extends ConsumerWidget {
                     contentPadding: EdgeInsets.zero,
                     title: Text(r.exerciseName ?? l10n.peopleSessionVolume),
                     subtitle: Text(_recordKind(l10n, r.kind), style: _muted),
-                    trailing: Text(
-                      r.kind == PersonRecordKind.mostRepsAtLoad
-                          ? l10n.peopleRepsAt(
-                              r.value?.round() ?? 0,
-                              TrainFormat.load(r.atLoad),
-                            )
-                          : l10n.peopleKg(TrainFormat.load(r.value)),
-                    ),
+                    trailing: Text(_recordFigure(l10n, r)),
                   ),
               ],
             ),
@@ -360,6 +370,24 @@ class _StripDay extends StatelessWidget {
       ),
     );
   }
+}
+
+/// A record's figure in the unit the person lifts in: "143.5 lb",
+/// "8 reps at 135 lb", "4,321 lb".
+String _recordFigure(AppLocalizations l10n, PersonRecord r) {
+  final unit = _unit(r.weightUnit);
+  return switch (r.kind) {
+    PersonRecordKind.mostRepsAtLoad => l10n.peopleRepsAt(
+      r.value?.round() ?? 0,
+      _weight(l10n, WeightFormat.load(r.atLoad, unit), unit),
+    ),
+    PersonRecordKind.heaviestLoad || PersonRecordKind.bestE1rm => _weight(
+      l10n,
+      WeightFormat.load(r.value, unit),
+      unit,
+    ),
+    _ => _weight(l10n, WeightFormat.volume(r.value, unit), unit),
+  };
 }
 
 String _recordKind(AppLocalizations l10n, PersonRecordKind? kind) =>
@@ -437,13 +465,14 @@ class _SessionsTab extends ConsumerWidget {
     return _TabList(
       children: _loading(ref.watch(_sessions(shareId)), l10n, (s) {
         final list = s.sessions ?? const <PersonSessionItem>[];
+        final unit = _unit(s.weightUnit);
         final total = list.fold<num>(0, (sum, x) => sum + (x.volume ?? 0));
         final leftOut = list.any((x) => x.bodyweightLeftOut == true);
         return [
           Text(
             [
               l10n.peopleSessionsCount(list.length),
-              l10n.peopleKg(TrainFormat.volume(total)),
+              _weight(l10n, WeightFormat.volume(total, unit), unit),
               if (leftOut) l10n.peopleLeftOut,
             ].join(' · '),
             style: _muted,
@@ -468,7 +497,7 @@ class _SessionsTab extends ConsumerWidget {
                         style: _muted,
                       ),
                       trailing: Text(
-                        '${l10n.peopleKg(TrainFormat.volume(session.volume))}'
+                        '${_weight(l10n, WeightFormat.volume(session.volume, unit), unit)}'
                         '${session.bodyweightLeftOut == true ? ' *' : ''}',
                       ),
                       onTap: () => context.push(
@@ -524,7 +553,7 @@ class PersonSessionScreen extends ConsumerWidget {
                 ),
                 const SizedBox(height: TokenSpace.s8),
                 Text(
-                  '${l10n.peopleKg(TrainFormat.volume(s.volume))}  '
+                  '${_weight(l10n, WeightFormat.volume(s.volume, _unit(d.weightUnit)), _unit(d.weightUnit))}  '
                   '${TrainFormat.percent(d.percentChange)}',
                   style: TokenText.title,
                 ),
@@ -594,7 +623,11 @@ class PersonSessionScreen extends ConsumerWidget {
                   Text(
                     e.bodyweightLeftOut == true
                         ? l10n.peopleExerciseLeftOut
-                        : l10n.peopleKg(TrainFormat.volume(e.volume)),
+                        : _weight(
+                            l10n,
+                            WeightFormat.volume(e.volume, _unit(e.weightUnit)),
+                            _unit(e.weightUnit),
+                          ),
                     style: _muted,
                   ),
                 ],
@@ -606,8 +639,9 @@ class PersonSessionScreen extends ConsumerWidget {
   }
 }
 
-/// A set's figures, by what the exercise records: "60 × 8", "8 reps",
-/// "1:30", "400 m".
+/// A set's figures, by what the exercise records: "60 kg × 8", "8 reps",
+/// "1:30", "400 m". A weight shows as typed, in the unit it was typed in
+/// (FR-TRN-49).
 String setFigures(
   AppLocalizations l10n,
   List<String> measures,
@@ -615,11 +649,13 @@ String setFigures(
   String? unit,
 ) {
   final parts = <String>[];
+  final amount = set.enteredAmount ?? set.loadEntered;
+  final typedIn = _unit(set.enteredUnit).symbol(l10n);
   if (measures.contains('WEIGHT') && measures.contains('REPS')) {
-    parts.add(TrainFormat.set(set.loadEntered, set.reps));
+    parts.add(TrainFormat.set(amount, set.reps, unit: typedIn));
   } else {
-    if (measures.contains('WEIGHT')) {
-      parts.add(l10n.peopleKg(TrainFormat.load(set.loadEntered)));
+    if (measures.contains('WEIGHT') && amount != null) {
+      parts.add('${TrainFormat.load(amount)} $typedIn');
     }
     if (measures.contains('REPS')) parts.add(l10n.peopleReps(set.reps ?? 0));
   }
@@ -668,14 +704,14 @@ class _ExercisesTab extends ConsumerWidget {
                       ].join(' · '),
                       style: _muted,
                     ),
-                    trailing: Text(
-                      e.lastBest == null
-                          ? '–'
-                          : TrainFormat.set(
-                              e.lastBest!.loadEntered,
-                              e.lastBest!.reps,
-                            ),
-                    ),
+                    trailing: Text(switch (e.lastBest) {
+                      null => '–',
+                      final best => TrainFormat.set(
+                        best.enteredAmount ?? best.loadEntered,
+                        best.reps,
+                        unit: _unit(best.enteredUnit).symbol(l10n),
+                      ),
+                    }),
                     onTap: () => context.push(
                       AppRoutes.personExercise(shareId, e.exerciseId!),
                     ),
@@ -709,6 +745,7 @@ class PersonExerciseScreen extends ConsumerWidget {
       title: exercise.value?.name ?? '',
       children: _loading(exercise, l10n, (e) {
         final r = e.records;
+        final unit = _unit(e.weightUnit);
         final measures = [
           for (final m in e.measures ?? const <PersonExerciseMeasuresItem>[])
             m.value,
@@ -721,15 +758,27 @@ class PersonExerciseScreen extends ConsumerWidget {
                     children: [
                       _Figure(
                         l10n.peopleRecordHeaviest,
-                        l10n.peopleKg(TrainFormat.load(r?.heaviestLoad)),
+                        _weight(
+                          l10n,
+                          WeightFormat.load(r?.heaviestLoad, unit),
+                          unit,
+                        ),
                       ),
                       _Figure(
                         l10n.peopleRecordE1rm,
-                        l10n.peopleKg(TrainFormat.load(r?.bestE1rm)),
+                        _weight(
+                          l10n,
+                          WeightFormat.load(r?.bestE1rm, unit),
+                          unit,
+                        ),
                       ),
                       _Figure(
                         l10n.peopleRecordVolume,
-                        l10n.peopleKg(TrainFormat.volume(r?.bestVolume)),
+                        _weight(
+                          l10n,
+                          WeightFormat.volume(r?.bestVolume, unit),
+                          unit,
+                        ),
                       ),
                     ],
                   ),
@@ -798,12 +847,13 @@ class _PlanTab extends ConsumerWidget {
       children: _loading(ref.watch(_plan(shareId)), l10n, (p) {
         if (p == null) return [Text(l10n.peopleNoPlan, style: _muted)];
         final weeks = [for (var w = 1; w <= (p.weeks ?? 0); w++) w];
+        final unit = _unit(p.weightUnit);
         return [
           Text(p.name ?? '', style: TokenText.title),
           Text(
             [
               l10n.peopleBlockDone(p.sessionsDone ?? 0, p.sessionsPlanned ?? 0),
-              l10n.peopleKg(TrainFormat.volume(p.blockVolume)),
+              _weight(l10n, WeightFormat.volume(p.blockVolume, unit), unit),
               if (p.bodyweightLeftOut == true) l10n.peopleLeftOut,
             ].join(' · '),
             style: _muted,
@@ -833,6 +883,7 @@ class _PlanTab extends ConsumerWidget {
                               context,
                               l10n,
                               s.cells?.where((c) => c.week == w).firstOrNull,
+                              unit,
                             ),
                           ),
                       ],
@@ -843,11 +894,12 @@ class _PlanTab extends ConsumerWidget {
                       for (final w in weeks)
                         DataCell(
                           Text(
-                            TrainFormat.volume(
+                            WeightFormat.volume(
                               p.weekTotals
                                   ?.where((t) => t.week == w)
                                   .firstOrNull
                                   ?.volume,
+                              unit,
                             ),
                           ),
                         ),
@@ -866,11 +918,12 @@ class _PlanTab extends ConsumerWidget {
     BuildContext context,
     AppLocalizations l10n,
     PersonPlanCell? c,
+    WeightUnit unit,
   ) => switch (c?.status) {
     PersonPlanCellStatus.done when c?.sessionId != null => InkWell(
       onTap: () =>
           context.push(AppRoutes.personSession(shareId, c!.sessionId!)),
-      child: Text(TrainFormat.volume(c?.volume)),
+      child: Text(WeightFormat.volume(c?.volume, unit)),
     ),
     PersonPlanCellStatus.live => Text(l10n.peopleUnderWay),
     _ => Text('–', style: _muted),
