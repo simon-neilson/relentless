@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import '../../api/generated/relentless_api.dart';
 
 /// Where the day's calorie budget comes from.
@@ -24,7 +22,8 @@ enum DayBudgetStatus {
   over,
 }
 
-/// Today's calorie budget (FR-TRD-07, SPEC §5.4):
+/// Today's calorie budget (FR-TRD-07, SPEC §5.4), as the server worked it out
+/// and sent it with the day (D74):
 ///
 /// ```
 /// burn   = Estimated BMR for the whole day + active burn so far
@@ -32,8 +31,10 @@ enum DayBudgetStatus {
 /// left   = budget − eaten
 /// ```
 ///
-/// Active burn grows as the day goes on, so on an open day the budget rises
-/// as you move. With no target deficit, a daily calorie limit is the budget.
+/// The phone shows it and never sums it, so it agrees with the web and the
+/// coach. Active burn grows as the day goes on, so on an open day the budget
+/// rises as you move. With no target deficit, a daily calorie limit is the
+/// budget. The cases in `testdata/calorie_budget.json` pin the sums.
 class EnergyBudget {
   const EnergyBudget({
     required this.burn,
@@ -41,6 +42,10 @@ class EnergyBudget {
     required this.budget,
     required this.eaten,
     required this.basis,
+    required this.left,
+    required this.deficit,
+    required this.severity,
+    required this.status,
   });
 
   /// Estimated BMR for the whole day plus the active burn so far.
@@ -55,87 +60,60 @@ class EnergyBudget {
   final BudgetBasis basis;
 
   /// kcal left in the budget: negative once over it.
-  double get left => budget - eaten;
+  final double left;
 
   /// The deficit if nothing more is eaten today: burn − eaten.
-  double get deficit => burn - eaten;
-
-  /// How far over the budget counts as fully red: the target deficit, so red
-  /// means the deficit has gone. With a limit that implies no deficit, a
-  /// tenth of the burn.
-  double get _scale => targetDeficit > 0 ? targetDeficit : burn * 0.1;
+  final double deficit;
 
   /// 0 while on track, rising to 1 as being over the budget eats the whole
   /// target deficit: it runs the colour from orange to red.
-  double get severity {
-    if (left >= 0) return 0;
-    if (_scale <= 0) return 1;
-    return math.min(1, -left / _scale);
-  }
+  final double severity;
 
-  DayBudgetStatus get status => left >= 0
-      ? DayBudgetStatus.onTrack
-      : severity < 1
-      ? DayBudgetStatus.behind
-      : DayBudgetStatus.over;
+  final DayBudgetStatus status;
 
-  /// The day's budget, or null when there's no Estimated BMR to work from.
-  /// [targets] are the day's confirmed derived targets; with neither a target
-  /// deficit nor a calorie limit among them, [targetDeficit] is null and the
-  /// budget is null too.
+  /// The day's budget as the server sent it, or null when it sent none: no
+  /// Estimated BMR to work from, or neither a target deficit nor a calorie
+  /// limit among the day's targets.
   static EnergyBudget? of(DayResponse day) {
-    final burn = day.out?.toDouble();
-    if (burn == null) return null;
-    final eaten = (day.intake?.kcal ?? 0).toDouble();
-    final deficit = targetDeficitOf(day.targets ?? const []);
-    if (deficit != null) {
-      return EnergyBudget(
-        burn: burn,
-        targetDeficit: deficit,
-        budget: burn - deficit,
-        eaten: eaten,
-        basis: BudgetBasis.deficit,
-      );
+    final b = day.budget;
+    if (b == null) return null;
+    final basis = b.basis;
+    final status = b.status;
+    final burn = b.burn;
+    final targetDeficit = b.targetDeficit;
+    final budget = b.budget;
+    final eaten = b.eaten;
+    final left = b.left;
+    final deficit = b.deficit;
+    final severity = b.severity;
+    if (basis == null ||
+        status == null ||
+        burn == null ||
+        targetDeficit == null ||
+        budget == null ||
+        eaten == null ||
+        left == null ||
+        deficit == null ||
+        severity == null) {
+      return null;
     }
-    final limit = intakeLimitOf(day.targets ?? const []);
-    if (limit != null) {
-      return EnergyBudget(
-        burn: burn,
-        targetDeficit: burn - limit,
-        budget: limit,
-        eaten: eaten,
-        basis: BudgetBasis.intakeLimit,
-      );
-    }
-    return null;
-  }
-
-  /// The target deficit in kcal from a daily `energy.balance` target (or
-  /// failing that `energy.balanceSmoothed`) that sets a ceiling on the
-  /// balance: "a balance of at most −500" is a 500 kcal deficit. A target
-  /// that only sets a floor (a deficit of at most so much) isn't one.
-  static double? targetDeficitOf(List<TargetView> targets) {
-    for (final metric in const ['energy.balance', 'energy.balanceSmoothed']) {
-      for (final t in targets) {
-        if (t.metric == metric &&
-            t.value != null &&
-            (t.comparator == 'atMost' || t.comparator == 'about')) {
-          return -t.value!.toDouble();
-        }
-      }
-    }
-    return null;
-  }
-
-  /// A daily calorie limit: an `intake.kcal` target of at most, or about.
-  static double? intakeLimitOf(List<TargetView> targets) {
-    for (final t in targets) {
-      if (t.metric == 'intake.kcal' &&
-          t.value != null &&
-          (t.comparator == 'atMost' || t.comparator == 'about')) {
-        return t.value!.toDouble();
-      }
-    }
-    return null;
+    return EnergyBudget(
+      burn: burn.toDouble(),
+      targetDeficit: targetDeficit.toDouble(),
+      budget: budget.toDouble(),
+      eaten: eaten.toDouble(),
+      basis: switch (basis) {
+        CalorieBudgetBasis.deficit => BudgetBasis.deficit,
+        CalorieBudgetBasis.intakeLimit => BudgetBasis.intakeLimit,
+      },
+      left: left.toDouble(),
+      deficit: deficit.toDouble(),
+      severity: severity.toDouble(),
+      status: switch (status) {
+        CalorieBudgetStatus.onTrack => DayBudgetStatus.onTrack,
+        CalorieBudgetStatus.behind => DayBudgetStatus.behind,
+        CalorieBudgetStatus.over => DayBudgetStatus.over,
+      },
+    );
   }
 }

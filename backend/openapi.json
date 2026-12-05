@@ -4083,6 +4083,54 @@
         },
         "type": "object"
       },
+      "CalorieBudget": {
+        "properties": {
+          "basis": {
+            "enum": [
+              "DEFICIT",
+              "INTAKE_LIMIT"
+            ],
+            "type": "string"
+          },
+          "budget": {
+            "format": "double",
+            "type": "number"
+          },
+          "burn": {
+            "format": "double",
+            "type": "number"
+          },
+          "deficit": {
+            "format": "double",
+            "type": "number"
+          },
+          "eaten": {
+            "format": "double",
+            "type": "number"
+          },
+          "left": {
+            "format": "double",
+            "type": "number"
+          },
+          "severity": {
+            "format": "double",
+            "type": "number"
+          },
+          "status": {
+            "enum": [
+              "ON_TRACK",
+              "BEHIND",
+              "OVER"
+            ],
+            "type": "string"
+          },
+          "targetDeficit": {
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "type": "object"
+      },
       "CatalogExerciseItem": {
         "properties": {
           "aliases": {
@@ -5916,6 +5964,10 @@
               "number",
               "null"
             ]
+          },
+          "budget": {
+            "$ref": "#/components/schemas/CalorieBudget",
+            "type": "null"
           },
           "date": {
             "format": "date",

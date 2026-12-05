@@ -16,11 +16,12 @@ import app.relentless.metrics.MetricStatesApi.MetricAvailability;
 import app.relentless.metrics.MetricStatesApi.MetricStateView;
 import app.relentless.money.MoneyService;
 import app.relentless.settings.SettingsService;
-import app.relentless.stats.DayBudget;
+import app.relentless.stats.CalorieBudgets;
 import app.relentless.stats.MetricSeries;
 import app.relentless.stats.Metrics;
 import app.relentless.stats.Snapshot;
 import app.relentless.stats.SnapshotLoader;
+import app.relentless.stats.StatsApi.CalorieBudget;
 import app.relentless.stats.source.DailyValue;
 import app.relentless.stats.source.DayRecord;
 import app.relentless.stats.source.DerivedTargets;
@@ -474,9 +475,9 @@ public class GoalsService {
             var result = snapshot.timeline().on(d);
             Double burn = result == null ? null : result.out();
             boolean open = !d.isBefore(snapshot.today());
-            Optional<DayBudget> budget = DayBudget.of(burn, eaten, own);
-            if (budget.isPresent()) {
-                deficits.put(d, budget.get().deficitOnCourse(open));
+            CalorieBudget budget = CalorieBudgets.of(burn, eaten, own);
+            if (budget != null) {
+                deficits.put(d, CalorieBudgets.deficitOnCourse(budget, open));
             }
         }
         return new GoalMaths.OnDeficit(

@@ -3,6 +3,7 @@
 import '../../calculations/models/target_view.dart';
 import 'bmr_view.dart';
 import 'day_response_active_parts.dart';
+import 'day_response_budget.dart';
 import 'day_response_intake.dart';
 import 'day_response_status.dart';
 import 'measure_view.dart';
@@ -14,6 +15,7 @@ class DayResponse {
     this.activeSource,
     this.balance,
     this.balanceSmoothed,
+    this.budget,
     this.date,
     this.estimatedBmr,
     this.intake,
@@ -45,6 +47,13 @@ class DayResponse {
     balance: json.containsKey("balance") ? json["balance"] as num? : null,
     balanceSmoothed: json.containsKey("balanceSmoothed")
         ? json["balanceSmoothed"] as num?
+        : null,
+    budget: json.containsKey("budget")
+        ? json["budget"] == null
+              ? null
+              : DayResponseBudget.fromJson(
+                  json["budget"] as Map<String, Object?>,
+                )
         : null,
     date: json.containsKey("date") ? json["date"] as String : null,
     estimatedBmr: json.containsKey("estimatedBmr")
@@ -93,6 +102,8 @@ class DayResponse {
 
   final num? balanceSmoothed;
 
+  final DayResponseBudget? budget;
+
   final String? date;
 
   final BmrView? estimatedBmr;
@@ -121,6 +132,7 @@ class DayResponse {
     "activeSource",
     "balance",
     "balanceSmoothed",
+    "budget",
     "date",
     "estimatedBmr",
     "intake",
@@ -144,6 +156,7 @@ class DayResponse {
     if (this.activeSource != null) "activeSource": this.activeSource,
     if (this.balance != null) "balance": this.balance,
     if (this.balanceSmoothed != null) "balanceSmoothed": this.balanceSmoothed,
+    if (this.budget != null) "budget": this.budget?.toJson(),
     if (this.date != null) "date": this.date,
     if (this.estimatedBmr != null) "estimatedBmr": this.estimatedBmr?.toJson(),
     if (this.intake != null) "intake": this.intake?.toJson(),

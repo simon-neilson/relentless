@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:relentless/core/clock.dart';
 
+import '../../helpers/fake_stats.dart';
 import '../../helpers/app_harness.dart';
 import '../../helpers/fake_backend.dart';
 
@@ -39,6 +40,7 @@ void main() {
             'unit': 'kcal',
           },
         ];
+        day['budget'] = FakeStats.holdingBudget;
       }
       return FakeBackend.json(200, day);
     };

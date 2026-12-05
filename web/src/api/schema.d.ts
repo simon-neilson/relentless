@@ -7368,6 +7368,26 @@ export interface components {
             /** Format: int32 */
             maxFeeds?: number;
         };
+        CalorieBudget: {
+            /** @enum {string} */
+            basis?: "DEFICIT" | "INTAKE_LIMIT";
+            /** Format: double */
+            budget?: number;
+            /** Format: double */
+            burn?: number;
+            /** Format: double */
+            deficit?: number;
+            /** Format: double */
+            eaten?: number;
+            /** Format: double */
+            left?: number;
+            /** Format: double */
+            severity?: number;
+            /** @enum {string} */
+            status?: "ON_TRACK" | "BEHIND" | "OVER";
+            /** Format: double */
+            targetDeficit?: number;
+        };
         CatalogExerciseItem: {
             aliases?: string[];
             /** @enum {string} */
@@ -7879,6 +7899,7 @@ export interface components {
             balance?: number | null;
             /** Format: double */
             balanceSmoothed?: number | null;
+            budget?: components["schemas"]["CalorieBudget"];
             /** Format: date */
             date?: string;
             estimatedBmr?: components["schemas"]["BmrView"];
