@@ -1418,6 +1418,10 @@ investigation_poke.window_from READABLE
 investigation_poke.note_pending READABLE
 investigation_poke.problem_pending READABLE
 
+# feedback_actioner (FR-ADM-19): who, and when the operator said so
+feedback_actioner.user_id READABLE
+feedback_actioner.granted_at READABLE
+
 # problem_report (FR-ADM-15): stripped of health data before it's kept
 problem_report.id READABLE
 problem_report.user_id READABLE

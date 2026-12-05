@@ -915,6 +915,9 @@
       },
       "AdminNote": {
         "properties": {
+          "actionable": {
+            "type": "boolean"
+          },
           "at": {
             "format": "date-time",
             "type": "string"
@@ -1100,6 +1103,9 @@
       },
       "AdminProblem": {
         "properties": {
+          "actionable": {
+            "type": "boolean"
+          },
           "build": {
             "type": "string"
           },

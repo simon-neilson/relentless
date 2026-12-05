@@ -2,6 +2,7 @@
 
 class AdminProblem {
   const AdminProblem({
+    this.actionable,
     this.build,
     this.client,
     this.count,
@@ -18,6 +19,9 @@ class AdminProblem {
   });
 
   factory AdminProblem.fromJson(Map<String, Object?> json) => AdminProblem(
+    actionable: json.containsKey("actionable")
+        ? json["actionable"] as bool
+        : null,
     build: json.containsKey("build") ? json["build"] as String : null,
     client: json.containsKey("client") ? json["client"] as String : null,
     count: json.containsKey("count") ? json["count"] as int : null,
@@ -39,6 +43,8 @@ class AdminProblem {
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     },
   );
+
+  final bool? actionable;
 
   final String? build;
 
@@ -65,6 +71,7 @@ class AdminProblem {
   final String? stack;
 
   static const _knownKeys = <String>{
+    "actionable",
     "build",
     "client",
     "count",
@@ -84,6 +91,7 @@ class AdminProblem {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
+    if (this.actionable != null) "actionable": this.actionable,
     if (this.build != null) "build": this.build,
     if (this.client != null) "client": this.client,
     if (this.count != null) "count": this.count,

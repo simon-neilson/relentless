@@ -112,7 +112,8 @@ class AdminProblems {
                             (String) r[9],
                             ((Number) r[10]).intValue(),
                             toInstant(r[11]),
-                            toInstant(r[12]))));
+                            toInstant(r[12]),
+                            (Boolean) r[13])));
         }
 
         List<AdminNote> notes = new ArrayList<>();
@@ -135,7 +136,8 @@ class AdminProblems {
                     (String) r[7],
                     words(owner, (byte[]) r[8]),
                     before,
-                    (String) r[9]));
+                    (String) r[9],
+                    (Boolean) r[10]));
         }
 
         List<AdminProblem> problems = seen.stream()

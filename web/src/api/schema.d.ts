@@ -6242,6 +6242,7 @@ export interface components {
             requests?: number;
         };
         AdminNote: {
+            actionable?: boolean;
             /** Format: date-time */
             at?: string;
             build?: string;
@@ -6311,6 +6312,7 @@ export interface components {
             weeksActive?: number;
         };
         AdminProblem: {
+            actionable?: boolean;
             build?: string;
             client?: string;
             /** Format: int32 */
