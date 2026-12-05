@@ -12,9 +12,14 @@ class ProblemInterceptor extends Interceptor {
   static const reportsPath = '/api/v1/me/problems';
 
   /// Reads answered 404 when the person has none, or the part is off: the
-  /// manager profile (only managers have one) and Money's settings (404 while
-  /// Money isn't offered). The screens read 404 as "none".
-  static const notOffered = {'/api/v1/me/manager', '/api/v1/money/settings'};
+  /// manager profile (only managers have one), the person's Sharing (404
+  /// while sharing is off) and Money's settings (404 while Money isn't
+  /// offered). The screens read 404 as "none".
+  static const notOffered = {
+    '/api/v1/me/manager',
+    '/api/v1/me/shares',
+    '/api/v1/money/settings',
+  };
 
   @override
   void onError(DioException err, ErrorInterceptorHandler handler) {

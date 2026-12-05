@@ -127,6 +127,8 @@ class ProfileScreen extends ConsumerWidget {
         );
       case SettingValueCategory.coach:
         return switch (ref.watch(overallCoverageProvider).value) {
+          0 => l10n.settingsSumCoachNone,
+          final percent? when percent >= 100 => l10n.settingsSumCoachFull,
           final percent? => l10n.settingsSumCoach(percent),
           null => l10n.settingsSumCoachEmpty,
         };
