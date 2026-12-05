@@ -376,6 +376,8 @@ export 'goals/models/today_check.dart';
 export 'goals/models/today_check_actions_item.dart';
 export 'goals/models/today_check_goal.dart';
 export 'goals/models/today_check_kind.dart';
+export 'goals/models/today_check_replaces.dart';
+export 'goals/models/today_check_target.dart';
 export 'goals/models/today_checks.dart';
 export 'goals/models/today_layout.dart';
 export 'goals/models/today_line.dart';

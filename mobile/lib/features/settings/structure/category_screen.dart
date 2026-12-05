@@ -27,6 +27,7 @@ import '../../profile/profile_setup.dart';
 import '../../reminders/reminders_section.dart';
 import '../../train/rest_buzz_section.dart';
 import '../advanced_tools.dart';
+import '../default_macros_sheet.dart';
 import '../connection_health/connection_health.dart';
 import '../connection_health/connection_health_screen.dart';
 import '../money_settings_card.dart';
@@ -242,6 +243,34 @@ class _DetailsSection extends ConsumerWidget {
         subtitle: Text(l10n.settingsDetailsRowBody),
         trailing: const Icon(LucideIcons.chevronRight),
         onTap: () => context.push(AppRoutes.profileDetails),
+      ),
+      SettingAnchor(
+        id: 'defaultMacros',
+        child: Builder(
+          builder: (context) {
+            final all = ref.watch(catalogSettingsProvider).value;
+            num share(String key) =>
+                (all?.where((s) => s.key == key).firstOrNull?.value as num?) ??
+                0;
+            return ListTile(
+              key: const ValueKey('defaultMacrosRow'),
+              leading: const Icon(LucideIcons.chartPie),
+              title: Text(l10n.defaultMacrosTitle),
+              subtitle: all == null
+                  ? null
+                  : Text(
+                      l10n.defaultMacrosRowBody(
+                        (share(defaultMacroKeys[0]) * 100).round(),
+                        (share(defaultMacroKeys[1]) * 100).round(),
+                      ),
+                    ),
+              trailing: const Icon(LucideIcons.chevronRight),
+              onTap: all == null
+                  ? null
+                  : () => showDefaultMacrosSheet(context, all),
+            );
+          },
+        ),
       ),
       SettingAnchor(
         id: 'weekStart',

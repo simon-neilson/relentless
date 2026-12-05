@@ -254,8 +254,9 @@ settings:
 
   - key: macros.defaultProteinShare
     title: "Default protein share of the budget"
-    category: help
-    level: advanced
+    category: details
+    level: everyday
+    home: defaultMacros
     also: ["macros", "protein", "targets"]
     type: decimal
     default: 0.25
@@ -267,8 +268,9 @@ settings:
 
   - key: macros.defaultFatShare
     title: "Default fat share of the budget"
-    category: help
-    level: advanced
+    category: details
+    level: everyday
+    home: defaultMacros
     also: ["macros", "fat", "targets"]
     type: decimal
     default: 0.30
@@ -280,8 +282,9 @@ settings:
 
   - key: macros.fibrePerThousandKcal
     title: "Default fibre per 1,000 kcal"
-    category: help
-    level: advanced
+    category: details
+    level: everyday
+    home: defaultMacros
     also: ["macros", "fibre", "fiber", "targets"]
     type: decimal
     default: 14

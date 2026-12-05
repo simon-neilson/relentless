@@ -195,6 +195,11 @@ class FakeBackend implements HttpClientAdapter {
         };
       },
       'GET /api/v1/settings': (_) => json(200, _settingsBody()),
+      // Nothing waiting on an answer until a test adds something (FR-TRD-16).
+      'GET /api/v1/today/checks': (request) => json(200, {
+        'date': request.options.queryParameters['date'],
+        'items': <Object>[],
+      }),
       // Today's layout as the server resolves it: every card in its default
       // place, the food cards following whether the user logs food
       // (FR-TRD-12).

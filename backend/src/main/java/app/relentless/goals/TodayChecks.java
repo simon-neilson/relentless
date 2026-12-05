@@ -1,6 +1,7 @@
 package app.relentless.goals;
 
 import app.relentless.common.db.RowLevelSecurity;
+import app.relentless.context.targets.TargetService;
 import app.relentless.drafts.DraftService;
 import app.relentless.goals.GoalsApi.CheckKind;
 import app.relentless.goals.GoalsApi.GoalAction;
@@ -40,6 +41,7 @@ public class TodayChecks {
     private final SnapshotLoader loader;
     private final RowLevelSecurity rowLevelSecurity;
     private final JdbcTemplate jdbc;
+    private final TargetService targets;
 
     TodayChecks(
             GoalsService goals,
@@ -47,7 +49,9 @@ public class TodayChecks {
             SettingsService settings,
             SnapshotLoader loader,
             RowLevelSecurity rowLevelSecurity,
-            JdbcTemplate jdbc) {
+            JdbcTemplate jdbc,
+            TargetService targets) {
+        this.targets = targets;
         this.goals = goals;
         this.drafts = drafts;
         this.settings = settings;
@@ -70,9 +74,32 @@ public class TodayChecks {
         for (var draft : drafts.list(userId).drafts()) {
             LocalDate since = draft.createdAt().atZone(snapshot.zone()).toLocalDate();
             found.add(new TodayCheck(
-                    "draft:" + draft.id(), CheckKind.DRAFT, since, null, List.of(), draft.id(), draft.title(), null));
+                    "draft:" + draft.id(),
+                    CheckKind.DRAFT,
+                    since,
+                    null,
+                    List.of(),
+                    draft.id(),
+                    draft.title(),
+                    null,
+                    null,
+                    null));
         }
         found.addAll(coachQuestions(userId, snapshot));
+        // Goals suggested from a section, or changes to them, waiting for a tap (D78).
+        for (TargetService.Waiting w : targets.waitingBound(userId)) {
+            found.add(new TodayCheck(
+                    "target:" + w.proposal().id(),
+                    CheckKind.GOAL_TO_CONFIRM,
+                    w.since().atZone(snapshot.zone()).toLocalDate(),
+                    null,
+                    List.of(),
+                    null,
+                    null,
+                    null,
+                    w.proposal(),
+                    w.replaces()));
+        }
         // INTEGRATION(to-check): a session a device or connected source recorded as an Other
         // workout, with the person's types to pick from, most likely first, and Leave it (FR-TRN-39).
         return new GoalsApi.TodayChecks(
@@ -119,6 +146,8 @@ public class TodayChecks {
                 since,
                 goal,
                 offered,
+                null,
+                null,
                 null,
                 null,
                 null));
@@ -169,7 +198,9 @@ public class TodayChecks {
                             List.of(),
                             null,
                             null,
-                            day == null ? since : day.toLocalDate());
+                            day == null ? since : day.toLocalDate(),
+                            null,
+                            null);
                 },
                 userId,
                 LOG_TASKS.toArray(String[]::new));

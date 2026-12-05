@@ -83,6 +83,12 @@ public class DerivedTarget extends AbstractEntity {
     @Column(nullable = false)
     private boolean showOnToday = true;
 
+    /**
+     * For a proposal, the confirmed target it would change (D78): confirming it updates that one in
+     * place. Not versioned.
+     */
+    private UUID replacesId;
+
     protected DerivedTarget() {}
 
     /** What the database checked before these values were encrypted (FR-KEY-01). */
@@ -231,5 +237,13 @@ public class DerivedTarget extends AbstractEntity {
 
     public boolean isShowOnToday() {
         return showOnToday;
+    }
+
+    public UUID getReplacesId() {
+        return replacesId;
+    }
+
+    public void setReplacesId(UUID replacesId) {
+        this.replacesId = replacesId;
     }
 }

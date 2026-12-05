@@ -7,6 +7,7 @@ import { IconButton } from '../../ui/IconButton';
 import { Page } from '../../ui/Page';
 import { useTodaysBriefing } from '../coach/data';
 import { isHoldingSteady } from './budget';
+import { GoalsToConfirmCard } from './GoalsToConfirmCard';
 import { BudgetCard, CoachCard, EnergyCard, GoalsCard, MacrosCard, MetricsCard } from './Cards';
 import {
   shownCards,
@@ -113,6 +114,8 @@ export default function TodayPage() {
           {showGoals && (
             <GoalsCard key={date} goals={goalsShown} date={date} line={goals.data?.line} isToday={isToday} />
           )}
+          {/* Goals suggested from About you, waiting for a tap (FR-TRD-16, D78). */}
+          {isToday && <GoalsToConfirmCard date={date} />}
           {/* Dates from your calendars, never sessions (FR-SRC-08). */}
           {isToday && <ComingUpCard />}
           {cards.map((key) => {

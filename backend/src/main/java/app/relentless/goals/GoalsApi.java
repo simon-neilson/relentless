@@ -576,7 +576,9 @@ public final class GoalsApi {
         /** A back-fill or import draft waiting for review. */
         DRAFT,
         /** A question the coach asked in Log that hasn't been answered. */
-        COACH_QUESTION
+        COACH_QUESTION,
+        /** A goal suggested from a section, or a change to one, waiting for Confirm or Not now (D78). */
+        GOAL_TO_CONFIRM
     }
 
     /**
@@ -590,6 +592,9 @@ public final class GoalsApi {
      * @param draftId the draft to review, for a draft
      * @param title the draft's title, for a draft
      * @param day the Log day the coach asked on, for a coach question
+     * @param target the suggested goal, for a goal to confirm; confirm or reject it by its id and
+     *     version (PATCH /context/targets/{id})
+     * @param replaces the goal it would change, for a change to one; null for a new goal
      */
     public record TodayCheck(
             String key,
@@ -599,7 +604,9 @@ public final class GoalsApi {
             List<GoalAction> actions,
             @Schema(nullable = true) UUID draftId,
             @Schema(nullable = true) String title,
-            @Schema(nullable = true) LocalDate day) {}
+            @Schema(nullable = true) LocalDate day,
+            @Schema(nullable = true) app.relentless.context.targets.TargetsApi.Target target,
+            @Schema(nullable = true) app.relentless.context.targets.TargetsApi.Target replaces) {}
 
     /**
      * To check on a day (FR-TRD-16).

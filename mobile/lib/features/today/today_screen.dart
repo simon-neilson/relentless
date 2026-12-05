@@ -8,6 +8,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../auth/demo_account.dart';
+import '../goals/goal_page_data.dart';
 import '../goals/to_check.dart';
 import '../shell/goals_layout.dart';
 import '../../api/api_problem.dart';
@@ -184,8 +185,14 @@ class TodayScreen extends ConsumerWidget {
       if (goals?.goals case final all? when !isPast && all.isNotEmpty)
         MilestoneMomentCard(goals: all, day: day),
       ?goalsCard,
-      // What's waiting on an answer, under Your goals (FR-TRD-16).
-      if (goalsLayout && !isPast) ToCheckCard(date: date),
+      // What's waiting on an answer, under Your goals (FR-TRD-16). In the
+      // standard layout too, once something is waiting, so a goal suggested
+      // from Your coach gets its tap (D78) without adding a gap otherwise.
+      if (!isPast &&
+          (goalsLayout ||
+              (ref.watch(todayChecksProvider(date)).value?.items?.isNotEmpty ??
+                  false)))
+        ToCheckCard(date: date),
       // Dates from your calendars, never sessions (FR-SRC-08). Only there
       // when something is coming up, so it adds no gap otherwise.
       if (!isPast &&
