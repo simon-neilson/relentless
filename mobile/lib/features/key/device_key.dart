@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
+import '../../core/secure_storage.dart';
+
 /// This phone's copy of the account's key (SPEC FR-KEY-03, FR-KEY-04), as
 /// its `X-Relentless-Key` header carries it: `<copy id>.<secret>`. Kept in
 /// secure storage, as the sign-in tokens are, so background sync can use it.
@@ -52,7 +54,7 @@ class DeviceKeyStore {
 }
 
 final deviceKeyStoreProvider = Provider<DeviceKeyStore>(
-  (ref) => DeviceKeyStore(const FlutterSecureStorage()),
+  (ref) => DeviceKeyStore(secureStorage),
 );
 
 /// Whether the server answered `423 Locked`: the account is Private and this

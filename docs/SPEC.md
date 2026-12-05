@@ -3553,6 +3553,7 @@ These are starter templates and are editable configuration. ● marks core items
 | `today.foodRecentDays` | 14 | Food logged within this many days shows Today's food cards (FR-TRD-12) |
 | `metrics.goneAfterDays` | 14 | A Late metric with nothing for this many days has no source, and is hidden; also how long a metric with too little data to learn its rhythm waits before it's Late (FR-MET-02) |
 | `ui.goalsLayout` | false | The Goals layout, while it's behind a switch (§7.3, D51) |
+| `ios.preview` | false | The iPhone app's parts that can't yet be tested on an iPhone, such as Apple Health, while M10 is built (§4.20, DESIGN IPHONE.md §1). Nothing on Android |
 | `today.checkDays` | 7 | Days an unanswered item stays on To check (FR-TRD-16) |
 | `money.enabled` | off | The operator's switch for Money while it's built (M20); the person's own switch is FR-MON-01 |
 | `money.monthStartDay` | 1 | Day the money month starts (FR-MON-10) |

@@ -12,6 +12,7 @@ import '../../money/money_data.dart';
 import '../../privacy/profile_data_set.dart';
 import '../../sharing/sharing_data.dart';
 import '../../train/watch_link.dart';
+import '../../health_connect/device_hub.dart';
 import '../advanced_tools.dart';
 import '../own_ai/own_ai.dart';
 import 'setting_anchor.dart';
@@ -33,6 +34,7 @@ class SettingsReach {
     this.watchShown = false,
     this.appLockOn = false,
     this.sharingOffered = false,
+    this.healthConnect = true,
   });
 
   /// Reads them, watching each so the screen follows a change.
@@ -58,6 +60,7 @@ class SettingsReach {
       // While the server offers sharing with a manager (FR-SHR-04); a demo
       // account can't share (FR-SHR-12).
       sharingOffered: !demo && ref.watch(sharingProvider).value != null,
+      healthConnect: ref.watch(deviceHubProvider) == DeviceHub.healthConnect,
     );
   }
 
@@ -69,6 +72,9 @@ class SettingsReach {
   final bool watchShown;
   final bool appLockOn;
   final bool sharingOffered;
+
+  /// The phone syncs with Health Connect: an Android phone, not an iPhone.
+  final bool healthConnect;
 }
 
 /// One category of settings at the top level (FR-SET-10). The list is data:
@@ -199,6 +205,7 @@ const _money = SettingValueCategory.money;
 const _help = SettingValueCategory.help;
 
 bool _demo(SettingsReach r) => r.demo;
+bool _noHealthConnect(SettingsReach r) => r.demo || !r.healthConnect;
 
 /// The phone's places, by category.
 final settingPlaces = <SettingPlace>[
@@ -388,7 +395,7 @@ final settingPlaces = <SettingPlace>[
     LucideIcons.heartPulse,
     (l) => l.settingsHealthConnect,
     (l) => l.settingsAlsoHealthConnect,
-    hidden: _demo,
+    hidden: _noHealthConnect,
   ),
   SettingPlace(
     'sources',
@@ -572,7 +579,7 @@ final settingPlaces = <SettingPlace>[
     (l) => l.profileHealthConnectProbe,
     (l) => l.settingsAlsoHcProbe,
     need: PlaceNeed.advanced,
-    hidden: _demo,
+    hidden: _noHealthConnect,
   ),
   SettingPlace(
     'help.testingTools',

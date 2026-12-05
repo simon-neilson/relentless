@@ -19,6 +19,7 @@ import '../../health_connect/sync/quiet_types.dart';
 import '../../health_connect/sync/quiet_types_card.dart';
 import '../advanced_tools.dart';
 import 'connection_health.dart';
+import '../../health_connect/device_hub.dart';
 
 /// A row's status, in words with an icon (DESIGN `StatusChip`).
 enum HealthStatus { working, slow, attention, down, off, offline, unknown }
@@ -104,6 +105,7 @@ class _ConnectionHealthScreenState
             report,
             now: DateTime.now(),
             advanced: ref.watch(advancedToolsProvider),
+            deviceData: ref.watch(deviceHubProvider) != null,
           );
 
     return ScreenBackground(
@@ -266,6 +268,7 @@ List<(String, List<HealthLine>)> healthSections(
   HealthReport report, {
   required DateTime now,
   bool advanced = true,
+  bool deviceData = true,
 }) {
   final offline = report.server.reach == Reach.offline;
   final missing = report.detailsMissing;
@@ -295,7 +298,7 @@ List<(String, List<HealthLine>)> healthSections(
       report.services[ServiceHealthKey.database]?.state ==
       ServiceHealthState.down;
 
-  return [
+  final sections = [
     (
       l10n.healthSectionPhone,
       [_connection(l10n, report.server), _signIn(l10n, report)],
@@ -366,12 +369,20 @@ List<(String, List<HealthLine>)> healthSections(
     (
       l10n.healthSectionDevice,
       [
-        _healthConnect(l10n, report.healthConnect),
-        _backgroundSync(l10n, report, now, server),
+        // Only on a phone with a health hub (an iPhone has none yet).
+        if (deviceData) ...[
+          _healthConnect(l10n, report.healthConnect),
+          _backgroundSync(l10n, report, now, server),
+        ],
         if (report.waitingOnPhone case final count?)
           _waiting(l10n, count, offline: offline),
       ],
     ),
+  ];
+  // A section left with no rows isn't shown.
+  return [
+    for (final section in sections)
+      if (section.$2.isNotEmpty) section,
   ];
 }
 

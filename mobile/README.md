@@ -111,12 +111,22 @@ Its screens have screenshot tests rendered on the JVM with Robolectric (`Screens
 
 The phone's link to it stays off behind the `watch.enabled` setting until its slices are done (FR-WATCH-12).
 
+### The iPhone app (M10)
+
+`ios/` is the same app for iPhone (SPEC §4.20, [docs/design/IPHONE.md](../docs/design/IPHONE.md)): iPhone only, iOS 17 or later, bundle ID `app.relentless`. It's built in slices before there's an iPhone to test on, so what can't be tested yet stays behind the `ios.preview` account setting (off; under Settings → Apps & devices with advanced tools on). Android is never changed by it.
+
+- **Where it differs.** Through providers, never `Platform.isIOS` inside a feature: `deviceHubProvider` says which health hub the phone has (none on iPhone until Apple Health is built), and `iosPreviewProvider` the switch.
+- **Keychain.** `secureStorage` keeps tokens and keys on this iPhone only, readable after the first unlock (FR-IOS-09). iOS keeps Keychain items when an app is deleted, so `clearKeychainOnFirstStart` empties them on the first start of an install.
+- **CI.** The iPhone workflow (`.github/workflows/ios.yml`) builds it unsigned on GitHub's macOS runner for each pull request that changes the app. Signing and TestFlight come once there's an Apple Developer account (docs/SETUP.md §7).
+- **On a Mac with Xcode:** `flutter build ios --debug --no-codesign`, or `flutter run` on a simulator. The first build runs `pod install`, which adds the Pods to the Xcode project; commit that once it's built on a Mac.
+- **Icon and launch screen** come from `tool/gen_icons.sh` with the rest. The App Store refuses an icon with transparency, so `tool/flatten_png.dart` flattens it onto `bg.base`.
+
 ## How it fits together
 
 - **Reminders.** Alarms set on the phone with flutter_local_notifications; nothing is pushed. Their settings live on the server (`reminders.*`), with a copy on the phone. `ReminderScheduler` keeps what it scheduled, and the timezone it used, in shared preferences, so `TimezoneChangedReceiver.kt` can move them to a new timezone from a headless engine (`remindersBackground` in `main.dart`) without the app open. The plugin's boot receiver puts them back after a restart. From Android 14, exact alarms need "Alarms & reminders" allowed; without it reminders are inexact and Settings says so. Notifications are `private` on the lock screen unless the user opts in to details. The measurement and unlogged-day reminders are worked out from the API (`ReminderFacts`) when the reminders are scheduled, and again when the app comes back after 30 minutes or on a new day; offline, the last ones scheduled are kept. Your own reminders and quiet hours come from `/api/v1/reminders` at the same times, and after any log or tick, with a copy on the phone. `planReminders` turns them into notifications: one daily if a reminder comes every day and none of it is quiet, otherwise one weekly for each day; what quiet hours hold comes when they end, as itself if it's the only one, else as one notification naming them all. Ids keep to 9100–9999: the built-ins keep 9101–9104 when daily, and every reminder has a block of 8 (`plannedId`).
 - **Routing.** `lib/routing/app_router.dart` has every route and one redirect. Signed out, you see only the tour, sign-in and registration. Signed in without every consent, only the consent screen; then only the Quick profile, until it's saved or skipped. Screens never navigate after signing in or out: the redirect does it. Withdrawing health-data consent in Data & privacy brings the consent screen back; withdrawing AI processing doesn't, because the app keeps working without its AI features (FR-DATA-04).
 - **Start-up.** The splash waits for `appStartupProvider`, which reads the tokens, checks consent and the profile with the API and wakes it from a cold start, all while the animation plays.
-- **Tokens.** Access and refresh tokens live in Android's Keystore-backed secure storage. `AuthInterceptor` adds the access token to the calls the spec marks as secured, and renews it with the refresh token when it expires. Refresh tokens work once, so only one refresh runs at a time and other calls wait for it.
+- **Tokens.** Access and refresh tokens live in secure storage: Android's Keystore, or the iPhone's Keychain. `AuthInterceptor` adds the access token to the calls the spec marks as secured, and renews it with the refresh token when it expires. Refresh tokens work once, so only one refresh runs at a time and other calls wait for it.
 - **App lock.** It locks on a cold start, and when you come back after the timeout. The settings live on the server, with a copy on the phone so the lock works offline.
 
 ## Tests and checks

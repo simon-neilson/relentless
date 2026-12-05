@@ -21,6 +21,7 @@ import 'google_id_tokens.dart';
 import 'google_link.dart';
 import 'token_store.dart';
 import '../coach/section_drafts.dart';
+import '../iphone/ios_preview.dart';
 
 enum SessionStatus { signedOut, signedIn }
 
@@ -203,6 +204,7 @@ class SessionController extends Notifier<SessionStatus> {
       ref.read(goalsLayoutProvider.notifier).sync().catchError((_) {}),
       ref.read(effortScaleProvider.notifier).sync().catchError((_) {}),
       ref.read(watchEnabledProvider.notifier).sync().catchError((_) {}),
+      ref.read(iosPreviewProvider.notifier).sync().catchError((_) {}),
       ref.read(googleLinkNeededProvider.notifier).refresh().catchError((_) {}),
     ]);
     state = SessionStatus.signedIn;

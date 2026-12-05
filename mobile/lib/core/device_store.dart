@@ -155,7 +155,18 @@ abstract final class DeviceKeys {
   /// what was typed (FR-SET-08).
   static const settingsSearchRecent = 'settings.searchRecent';
 
+  /// This install has started once, on iPhone (FR-IOS-09). iOS keeps
+  /// Keychain items when an app is deleted, so the first start without this
+  /// clears any left over, and a reinstall starts signed out.
+  static const installStarted = 'install.started';
+
+  /// Copy of `ios.preview`, the switch that shows the iPhone's half-built
+  /// parts (DESIGN IPHONE.md §1), so it's right before the server answers.
+  static const iosPreview = 'ios.preview';
+
   static const all = {
+    installStarted,
+    iosPreview,
     settingsSearchRecent,
     somethingOffTab,
     somethingOffTabAt,
