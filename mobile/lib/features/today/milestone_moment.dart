@@ -27,21 +27,34 @@ List<ReachedMilestone> recentMilestones(
   final found = <(DateTime, ReachedMilestone)>[];
   final from = day.subtract(const Duration(days: MilestoneMoments.days - 1));
   for (final goal in goals) {
-    GoalMilestone? latest;
-    DateTime? latestOn;
-    for (final m in goal.milestones?.items ?? const <GoalMilestone>[]) {
-      if (m.state != GoalMilestoneState.reached || (m.last ?? false)) continue;
-      final on = m.reachedOn == null ? null : ApiDate.parse(m.reachedOn!);
-      if (on == null || on.isAfter(day) || on.isBefore(from)) continue;
-      if (latestOn == null || !on.isBefore(latestOn)) {
-        latest = m;
-        latestOn = on;
-      }
+    if (_latestReached(goal, day, from) case (final on, final latest)) {
+      found.add((on, (goal: goal, milestone: latest)));
     }
-    if (latest != null) found.add((latestOn!, (goal: goal, milestone: latest)));
   }
   found.sort((a, b) => b.$1.compareTo(a.$1));
   return [for (final f in found) f.$2];
+}
+
+/// A goal's latest milestone reached between [from] and [day], and when; the
+/// goal itself reached isn't one.
+(DateTime, GoalMilestone)? _latestReached(
+  GoalProgress goal,
+  DateTime day,
+  DateTime from,
+) {
+  (DateTime, GoalMilestone)? latest;
+  for (final m in goal.milestones?.items ?? const <GoalMilestone>[]) {
+    final on = _reachedOn(m);
+    if (on == null || on.isAfter(day) || on.isBefore(from)) continue;
+    if (latest == null || !on.isBefore(latest.$1)) latest = (on, m);
+  }
+  return latest;
+}
+
+/// When a milestone before the goal itself was reached, or null.
+DateTime? _reachedOn(GoalMilestone m) {
+  if (m.state != GoalMilestoneState.reached || (m.last ?? false)) return null;
+  return m.reachedOn == null ? null : ApiDate.parse(m.reachedOn!);
 }
 
 /// Which milestone moments have played, and which were closed, on this phone.

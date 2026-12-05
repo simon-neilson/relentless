@@ -24,14 +24,6 @@ lib/features/sharing/person_screen.dart 122
 lib/features/shell/app_shell.dart 127
 lib/features/stats/metric_states.dart 129
 lib/features/stats/whats_coming_in.dart 121
-lib/features/today/budget_card.dart 147
-lib/features/today/edit_today_screen.dart 278
-lib/features/today/goals_card.dart 183
-lib/features/today/metric_tiles.dart 190
-lib/features/today/metric_tiles.dart 133
-lib/features/today/milestones.dart 135
-lib/features/today/today_macros_card.dart 122
-lib/features/today/today_more_cards.dart 137
 lib/features/train/live_exercise_card.dart 200
 lib/features/train/live_exercise_card.dart 126
 lib/features/train/planned_exercise_card.dart 208
