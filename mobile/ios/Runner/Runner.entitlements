@@ -7,5 +7,8 @@
 	<array>
 		<string>Default</string>
 	</array>
+	<!-- "Rest done" gets through a Focus that allows time-sensitive alerts (FR-IOS-05). -->
+	<key>com.apple.developer.usernotifications.time-sensitive</key>
+	<true/>
 </dict>
 </plist>

@@ -142,7 +142,12 @@ class DeviceBodyPhotoGallery implements BodyPhotoGallery {
   Future<List<GalleryPick>> pickMany({required int limit}) async {
     // Full metadata, so the date it was taken can be read; it's all removed
     // before the photo leaves the phone.
-    final files = await _picker.pickMultiImage(limit: limit);
+    // On iPhone a quality makes the picker hand HEIC photos back as JPEG,
+    // keeping their metadata (FR-IOS-06); Android's come back untouched.
+    final files = await _picker.pickMultiImage(
+      limit: limit,
+      imageQuality: defaultTargetPlatform == TargetPlatform.iOS ? 100 : null,
+    );
     return [
       for (final file in files.take(limit))
         () async {

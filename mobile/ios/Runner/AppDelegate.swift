@@ -12,5 +12,9 @@ import UIKit
 
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
+    // The app's own channels.
+    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "RelentlessChannels") {
+      PlatformChannels.register(with: registrar.messenger())
+    }
   }
 }
