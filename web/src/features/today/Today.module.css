@@ -8,13 +8,22 @@
   align-items: start;
 }
 
+/*
+ * Cards fill each row: a row's cards share its height, and a card left alone at the end of a run
+ * widens to fill the row, so no card sits out on its own beside an empty gap. Wide cards take a
+ * whole row.
+ */
 .cards {
   container-type: inline-size;
-  display: grid;
+  display: flex;
+  flex-wrap: wrap;
   gap: var(--card-gap);
-  grid-template-columns: minmax(0, 1fr);
-  grid-auto-flow: row dense;
-  align-items: start;
+  align-items: stretch;
+}
+
+.cards > * {
+  flex: 1 1 100%;
+  min-width: 0;
 }
 
 @container (min-width: 860px) {
@@ -29,18 +38,22 @@
 }
 
 @container (min-width: 560px) {
-  .cards {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .cards > * {
+    flex-basis: calc((100% - var(--card-gap)) / 2);
   }
 
-  .wide {
-    grid-column: 1 / -1;
+  .cards > .wide {
+    flex-basis: 100%;
   }
 }
 
 @container (min-width: 960px) {
-  .cards {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+  .cards > * {
+    flex-basis: calc((100% - 2 * var(--card-gap)) / 3);
+  }
+
+  .cards > .wide {
+    flex-basis: 100%;
   }
 }
 
