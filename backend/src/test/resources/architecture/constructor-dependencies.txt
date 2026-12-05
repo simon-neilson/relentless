@@ -3,7 +3,6 @@
 # cap that isn't listed, on one that grows, and on one that shrinks until its line is lowered, or
 # taken out once it's at 8 or under. So the list only shrinks.
 admin.AdminEngagement 9
-ai.AgentLoop 20
 assistant.FoodLoggingTools 9
 assistant.ReadingTools 10
 auth.AppleSignInService 12
