@@ -232,18 +232,30 @@ String goalUnit(num? amount, String unit) {
 
 /// The line under a goal's name: its figure for the period, in words.
 String goalFigure(AppLocalizations l10n, GoalProgress goal) {
-  final unit = goal.unit ?? '';
-  final target = goalAmount(goal.target, unit);
-  if (goal.kind == GoalProgressKind.habit) {
-    if (goal.cadence == GoalProgressCadence.weekly) {
-      return l10n.goalHabitWeek((goal.value ?? 0).round(), target);
-    }
-    if (goal.ticked ?? false) return l10n.goalHabitTicked(goal.streak ?? 1);
-    return goal.status == GoalProgressStatus.offTrack
-        ? l10n.goalHabitMissed
-        : l10n.goalHabitNotYet;
+  if (goal.kind == GoalProgressKind.habit) return _habitFigure(l10n, goal);
+  final held = _heldFigure(l10n, goal);
+  if (held != null) return held;
+  if (goal.status == GoalProgressStatus.paused) return l10n.goalFigurePaused;
+  final metric = goal.metric;
+  if (metric == null) return l10n.goalFigureNotMeasured;
+  final value = goal.value;
+  if (value == null) return _noValueFigure(l10n, metric);
+  return _valueFigure(l10n, goal, metric, value);
+}
+
+String _habitFigure(AppLocalizations l10n, GoalProgress goal) {
+  if (goal.cadence == GoalProgressCadence.weekly) {
+    final target = goalAmount(goal.target, goal.unit ?? '');
+    return l10n.goalHabitWeek((goal.value ?? 0).round(), target);
   }
-  // Held by its metric's source (FR-MET-07).
+  if (goal.ticked ?? false) return l10n.goalHabitTicked(goal.streak ?? 1);
+  return goal.status == GoalProgressStatus.offTrack
+      ? l10n.goalHabitMissed
+      : l10n.goalHabitNotYet;
+}
+
+/// A goal held by its metric's source (FR-MET-07), or null.
+String? _heldFigure(AppLocalizations l10n, GoalProgress goal) {
   if (goal.source case GoalProgressSource(:final hold?, metric: final view?)) {
     if (hold == GoalProgressSourceHold.waitingForData) {
       return l10n.goalFigureWaiting(metricNoSourceLine(l10n, view));
@@ -252,22 +264,29 @@ String goalFigure(AppLocalizations l10n, GoalProgress goal) {
       return l10n.goalFigureSourcePaused(view.label ?? view.metric ?? '');
     }
   }
-  if (goal.status == GoalProgressStatus.paused) return l10n.goalFigurePaused;
-  final metric = goal.metric;
-  if (metric == null) return l10n.goalFigureNotMeasured;
-  final weight = metric == 'weight.trend';
-  final value = goal.value;
-  if (value == null) {
-    // A level read from a trend has no data without a reading in its period.
-    if (weight) return l10n.goalFigureNoWeighIn;
-    return metric.endsWith('.trend')
-        ? l10n.goalFigureNoReading
-        : l10n.goalFigureNoData;
-  }
+  return null;
+}
+
+/// A level read from a trend has no data without a reading in its period.
+String _noValueFigure(AppLocalizations l10n, String metric) {
+  if (metric == 'weight.trend') return l10n.goalFigureNoWeighIn;
+  return metric.endsWith('.trend')
+      ? l10n.goalFigureNoReading
+      : l10n.goalFigureNoData;
+}
+
+String _valueFigure(
+  AppLocalizations l10n,
+  GoalProgress goal,
+  String metric,
+  num value,
+) {
+  final unit = goal.unit ?? '';
+  final target = goalAmount(goal.target, unit);
   final shown = goalAmount(value, unit);
   if (goal.cadence == GoalProgressCadence.ongoing &&
       goal.status == GoalProgressStatus.tooEarly) {
-    return weight
+    return metric == 'weight.trend'
         ? l10n.goalFigureFewWeighIns(shown, unit)
         : l10n.goalFigureFewReadings(shown, unit);
   }
@@ -363,122 +382,11 @@ class _GoalRowState extends ConsumerState<GoalRow> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final goal = widget.goal;
-    final colour = goalStatusColour(goal.status, goal.severity);
     final habit = goal.kind == GoalProgressKind.habit;
     final ticked = _ticking ?? goal.ticked ?? false;
     final noAnimation = MediaQuery.of(context).disableAnimations;
     final name = goal.name ?? '';
     final figure = milestoneFigure(l10n, goal) ?? goalFigure(l10n, goal);
-
-    final right = habit ? null : _HeadlineFigure.forGoal(l10n, goal);
-    final streak = goal.streak ?? 0;
-    final summary = Padding(
-      padding: EdgeInsets.symmetric(
-        vertical: widget.compact ? TokenSpace.s4 : TokenSpace.s8,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // INTEGRATION(goals): a goal with something new carries its label
-          // above its name (New low, Slipped to behind, Back on track,
-          // Reached) once the API says what changed (FR-TRD-15).
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      name,
-                      style: TokenText.body.copyWith(
-                        fontWeight: FontWeight.w600,
-                      ),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    if (!widget.compact) ...[
-                      const SizedBox(height: 2),
-                      if (milestoneLead(l10n, goal) case final lead?)
-                        Text(
-                          lead,
-                          key: const ValueKey('milestoneLead'),
-                          style: TokenText.caption.copyWith(
-                            color: TokenColors.textPrimary,
-                          ),
-                        ),
-                      Text(
-                        right?.target ?? figure,
-                        style: TokenText.caption.copyWith(
-                          color: TokenColors.textMuted,
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-              if (right != null) ...[
-                const SizedBox(width: TokenSpace.s8),
-                right,
-              ],
-            ],
-          ),
-          if (!habit) ...[
-            const SizedBox(height: TokenSpace.s10),
-            if (goal.milestones != null)
-              MilestoneTrack(goal: goal, colour: colour)
-            else
-              GoalBar(
-                progress: (goal.progress ?? 0).toDouble(),
-                colour: colour,
-                pace: paceShare(goal),
-                mood: goalIsGood(goal.status)
-                    ? MotionMood.win
-                    : MotionMood.soft,
-                reveal: widget.reveal,
-              ),
-          ],
-          const SizedBox(height: TokenSpace.s8),
-          Row(
-            children: [
-              _StatusPill(
-                label: goalStatusLabel(
-                  l10n,
-                  goal.status,
-                  source: goal.source,
-                  onDeficit: goal.onDeficit ?? false,
-                ),
-                colour: colour,
-              ),
-              if (goal.source case GoalProgressSource(
-                hold: GoalProgressSourceHold.late2,
-                metric: final view?,
-              )) ...[
-                const SizedBox(width: TokenSpace.s8),
-                MetricLateBadge(
-                  key: ValueKey('goalLate-${goal.id}'),
-                  size: 18,
-                  onTap: () => showMetricStateSheet(
-                    context,
-                    view,
-                    hub: ref.read(metricHubProvider),
-                  ),
-                ),
-              ],
-              const Spacer(),
-              if (goal.cadence == GoalProgressCadence.daily ||
-                  goal.cadence == GoalProgressCadence.weekly)
-                StreakChip(
-                  count: streak,
-                  unit: goal.cadence == GoalProgressCadence.weekly
-                      ? StreakUnit.weeks
-                      : StreakUnit.days,
-                ),
-            ],
-          ),
-        ],
-      ),
-    );
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -493,12 +401,7 @@ class _GoalRowState extends ConsumerState<GoalRow> {
                 expanded: _open,
                 label: [
                   name,
-                  goalStatusLabel(
-                    l10n,
-                    goal.status,
-                    source: goal.source,
-                    onDeficit: goal.onDeficit ?? false,
-                  ),
+                  _statusLabel(l10n, goal),
                   ?milestoneLead(l10n, goal),
                   figure,
                 ].join(', '),
@@ -512,7 +415,9 @@ class _GoalRowState extends ConsumerState<GoalRow> {
                     constraints: const BoxConstraints(
                       minHeight: TokenLayout.minTouchTarget,
                     ),
-                    child: ExcludeSemantics(child: summary),
+                    child: ExcludeSemantics(
+                      child: _summary(l10n, goal, figure),
+                    ),
                   ),
                 ),
               ),
@@ -541,6 +446,126 @@ class _GoalRowState extends ConsumerState<GoalRow> {
                 )
               : const SizedBox(width: double.infinity),
         ),
+      ],
+    );
+  }
+
+  String _statusLabel(AppLocalizations l10n, GoalProgress goal) =>
+      goalStatusLabel(
+        l10n,
+        goal.status,
+        source: goal.source,
+        onDeficit: goal.onDeficit ?? false,
+      );
+
+  /// The row's name, figure, bar and status, which a tap opens.
+  Widget _summary(AppLocalizations l10n, GoalProgress goal, String figure) {
+    final colour = goalStatusColour(goal.status, goal.severity);
+    final habit = goal.kind == GoalProgressKind.habit;
+    final right = habit ? null : _HeadlineFigure.forGoal(l10n, goal);
+    return Padding(
+      padding: EdgeInsets.symmetric(
+        vertical: widget.compact ? TokenSpace.s4 : TokenSpace.s8,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // INTEGRATION(goals): a goal with something new carries its label
+          // above its name (New low, Slipped to behind, Back on track,
+          // Reached) once the API says what changed (FR-TRD-15).
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(child: _nameAndFigure(l10n, goal, right, figure)),
+              if (right != null) ...[
+                const SizedBox(width: TokenSpace.s8),
+                right,
+              ],
+            ],
+          ),
+          if (!habit) ...[
+            const SizedBox(height: TokenSpace.s10),
+            _progress(goal, colour),
+          ],
+          const SizedBox(height: TokenSpace.s8),
+          _statusRow(l10n, goal, colour),
+        ],
+      ),
+    );
+  }
+
+  Widget _nameAndFigure(
+    AppLocalizations l10n,
+    GoalProgress goal,
+    _HeadlineFigure? right,
+    String figure,
+  ) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(
+        goal.name ?? '',
+        style: TokenText.body.copyWith(fontWeight: FontWeight.w600),
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
+      ),
+      if (!widget.compact) ...[
+        const SizedBox(height: 2),
+        if (milestoneLead(l10n, goal) case final lead?)
+          Text(
+            lead,
+            key: const ValueKey('milestoneLead'),
+            style: TokenText.caption.copyWith(color: TokenColors.textPrimary),
+          ),
+        Text(
+          right?.target ?? figure,
+          style: TokenText.caption.copyWith(color: TokenColors.textMuted),
+        ),
+      ],
+    ],
+  );
+
+  Widget _progress(GoalProgress goal, Color colour) {
+    if (goal.milestones != null) {
+      return MilestoneTrack(goal: goal, colour: colour);
+    }
+    return GoalBar(
+      progress: (goal.progress ?? 0).toDouble(),
+      colour: colour,
+      pace: paceShare(goal),
+      mood: goalIsGood(goal.status) ? MotionMood.win : MotionMood.soft,
+      reveal: widget.reveal,
+    );
+  }
+
+  Widget _statusRow(AppLocalizations l10n, GoalProgress goal, Color colour) {
+    final cadence = goal.cadence;
+    return Row(
+      children: [
+        _StatusPill(label: _statusLabel(l10n, goal), colour: colour),
+        if (goal.source case GoalProgressSource(
+          hold: GoalProgressSourceHold.late2,
+          metric: final view?,
+        )) ...[
+          const SizedBox(width: TokenSpace.s8),
+          MetricLateBadge(
+            key: ValueKey('goalLate-${goal.id}'),
+            size: 18,
+            onTap: () => showMetricStateSheet(
+              context,
+              view,
+              hub: ref.read(metricHubProvider),
+            ),
+          ),
+        ],
+        const Spacer(),
+        if (cadence == GoalProgressCadence.daily ||
+            cadence == GoalProgressCadence.weekly)
+          StreakChip(
+            count: goal.streak ?? 0,
+            unit: cadence == GoalProgressCadence.weekly
+                ? StreakUnit.weeks
+                : StreakUnit.days,
+          ),
       ],
     );
   }
@@ -746,37 +771,39 @@ class GoalDetail extends StatelessWidget {
             child: _GoalHistory(goal: goal, history: history),
           ),
         if (goal.actions?.isNotEmpty ?? false) GoalActions(goal: goal),
-        Wrap(
-          spacing: TokenSpace.s8,
-          children: [
-            if (goal.milestones != null || (goal.canBreakDown ?? false))
-              Consumer(
-                builder: (context, ref, _) => TextButton(
-                  key: const ValueKey('goalMilestones'),
-                  onPressed: () => openMilestones(context, ref, goal),
-                  child: Text(
-                    goal.milestones != null
-                        ? l10n.milestoneChange
-                        : l10n.milestoneBreakDown,
-                  ),
-                ),
-              ),
-            if (goal.sectionId case final section?)
-              TextButton(
-                key: const ValueKey('editGoal'),
-                onPressed: () => context.push(AppRoutes.coachSection(section)),
-                child: Text(l10n.goalEdit),
-              ),
-            if (goal.metric case final metric?)
-              TextButton(
-                onPressed: () => context.push(AppRoutes.trendsMetric(metric)),
-                child: Text(l10n.goalSeeTrends),
-              ),
-          ],
-        ),
+        _links(context, l10n),
       ],
     );
   }
+
+  Widget _links(BuildContext context, AppLocalizations l10n) => Wrap(
+    spacing: TokenSpace.s8,
+    children: [
+      if (goal.milestones != null || (goal.canBreakDown ?? false))
+        Consumer(
+          builder: (context, ref, _) => TextButton(
+            key: const ValueKey('goalMilestones'),
+            onPressed: () => openMilestones(context, ref, goal),
+            child: Text(
+              goal.milestones != null
+                  ? l10n.milestoneChange
+                  : l10n.milestoneBreakDown,
+            ),
+          ),
+        ),
+      if (goal.sectionId case final section?)
+        TextButton(
+          key: const ValueKey('editGoal'),
+          onPressed: () => context.push(AppRoutes.coachSection(section)),
+          child: Text(l10n.goalEdit),
+        ),
+      if (goal.metric case final metric?)
+        TextButton(
+          onPressed: () => context.push(AppRoutes.trendsMetric(metric)),
+          child: Text(l10n.goalSeeTrends),
+        ),
+    ],
+  );
 
   /// An ongoing goal for a measurement, judged by which way it's heading.
   static bool _ongoingLevel(GoalProgress goal) =>
