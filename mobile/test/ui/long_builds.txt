@@ -3,15 +3,4 @@
 # figure, or take the line off, when a build gets shorter. layering_guard_test.dart checks it.
 #
 #   file  lines   (a file with two long builds is listed twice)
-lib/features/body_photos/body_photo_analysis.dart 144
-lib/features/body_photos/body_photo_result_screen.dart 179
 lib/features/log/processed_card.dart 234
-lib/features/money/money_check_in.dart 150
-lib/features/profile/profile_details_screen.dart 173
-lib/features/recap/recap_story_screen.dart 150
-lib/features/setup/setup_kinds_screen.dart 169
-lib/features/sharing/person_screen.dart 122
-lib/features/shell/app_shell.dart 127
-lib/features/stats/metric_states.dart 129
-lib/features/stats/whats_coming_in.dart 121
-lib/ui/moments.dart 156
