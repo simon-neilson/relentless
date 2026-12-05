@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 
 import '../../api/generated/relentless_api.dart';
@@ -66,6 +67,16 @@ class ProblemReporter {
     route: route,
     status: status,
   );
+
+  /// Reports an error nothing caught, as a crash. A failed API request is
+  /// left out: the request interceptor already decided whether it's a problem
+  /// (and reported it, or skipped it as expected), so a screen that lets it
+  /// go uncaught, say when the connection drops, isn't a second, louder
+  /// report of the same failure.
+  static void reportUncaught(Object error, StackTrace? stack) {
+    if (error is DioException) return;
+    report(ProblemKind.crash, error: error, stack: stack);
+  }
 
   static const maxWaiting = 50;
 
