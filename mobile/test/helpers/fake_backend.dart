@@ -82,6 +82,7 @@ class FakeBackend implements HttpClientAdapter {
     ];
     sections.forEach(_serveSection);
     _serveReminders();
+    _serveSyncChanges();
     handlers.addAll({
       'GET /api/v1/session-categories': (_) =>
           json(200, starterSessionCatalog()),
@@ -487,6 +488,30 @@ class FakeBackend implements HttpClientAdapter {
   final doneToday = <String>{};
 
   int _reminderIds = 0;
+
+  /// What changed since a cursor (FR-SYNC-03): [syncChanges] once asked
+  /// with a cursor, then nothing more, at [syncCursor]. [syncReset] says
+  /// the phone was away too long. Each `since` asked with goes in
+  /// [syncAskedSince], null for the first ask.
+  void _serveSyncChanges() {
+    handlers['GET /api/v1/sync/changes'] = (request) {
+      final since = request.options.queryParameters['since'] as int?;
+      syncAskedSince.add(since);
+      final changes = since == null ? const [] : [...syncChanges];
+      if (since != null) syncChanges.clear();
+      return json(200, {
+        'changes': changes,
+        'cursor': syncCursor,
+        'more': false,
+        'reset': since != null && syncReset,
+      });
+    };
+  }
+
+  final syncChanges = <Map<String, Object?>>[];
+  int syncCursor = 1;
+  bool syncReset = false;
+  final syncAskedSince = <int?>[];
 
   void _serveReminders() {
     Map<String, Object?> shown(Map<String, Object?> r) => {

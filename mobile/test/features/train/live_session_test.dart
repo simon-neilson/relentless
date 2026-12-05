@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:clock/clock.dart';
@@ -6,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:relentless/core/clock.dart';
+import 'package:relentless/core/sync/change_check.dart';
 import 'package:relentless/core/device_store.dart';
 import 'package:relentless/features/reminders/notification_actions.dart';
 import 'package:relentless/features/train/live_session_screen.dart';
@@ -848,6 +850,110 @@ void main() {
       await tester.pump(const Duration(seconds: 100));
     },
   );
+
+  group('what changed since (FR-SYNC-03)', () {
+    /// Runs a check the way the app does, without waiting on it, and lets
+    /// it finish.
+    Future<void> checkNow(WidgetTester tester, {bool now = true}) async {
+      unawaited(
+        ProviderScope.containerOf(
+          tester.element(find.byType(LiveSessionScreen)),
+        ).read(changeCheckProvider.notifier).check(now: now),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+
+    testWidgets('the phone asks where to start, then from there', (
+      tester,
+    ) async {
+      final (backend, _) = await openLiveSession(tester);
+      await tester.tap(find.text('Start Push'));
+      await tester.settle();
+      expect(backend.syncAskedSince.first, isNull);
+
+      backend.syncCursor = 7;
+      await checkNow(tester);
+      await checkNow(tester);
+      expect(backend.syncAskedSince.skip(1), [1, 7]);
+      // Asked moments ago: opening and coming back close together ask once.
+      await checkNow(tester, now: false);
+      expect(backend.syncAskedSince, hasLength(3));
+      await tester.pump(const Duration(seconds: 100));
+    });
+
+    testWidgets('a set changed on another device reads the session again', (
+      tester,
+    ) async {
+      final (backend, _) = await openLiveSession(tester);
+      await tester.tap(find.text('Start Push'));
+      await tester.settle();
+      final reads = backend.sentTo('GET /api/v1/workouts/$workoutId').length;
+
+      backend.syncChanges.add({
+        'kind': 'set',
+        'id': '7a000000-0000-4000-8000-0000000000f1',
+        'parentId': workoutId,
+        'version': 2,
+        'deleted': false,
+      });
+      await checkNow(tester);
+
+      expect(
+        backend.sentTo('GET /api/v1/workouts/$workoutId'),
+        hasLength(reads + 1),
+      );
+      await tester.pump(const Duration(seconds: 100));
+    });
+
+    testWidgets('changes to something else leave the session as it is', (
+      tester,
+    ) async {
+      final (backend, _) = await openLiveSession(tester);
+      await tester.tap(find.text('Start Push'));
+      await tester.settle();
+      final reads = backend.sentTo('GET /api/v1/workouts/$workoutId').length;
+
+      backend.syncChanges.add({
+        'kind': 'food',
+        'id': '7a000000-0000-4000-8000-0000000000f2',
+        'parentId': null,
+        'version': 2,
+        'deleted': false,
+      });
+      await checkNow(tester);
+
+      expect(
+        backend.sentTo('GET /api/v1/workouts/$workoutId'),
+        hasLength(reads),
+      );
+      await tester.pump(const Duration(seconds: 100));
+    });
+
+    testWidgets('a session discarded on another device leaves the phone', (
+      tester,
+    ) async {
+      final (backend, _) = await openLiveSession(tester);
+      await tester.tap(find.text('Start Push'));
+      await tester.settle();
+
+      backend.serveTraining();
+      backend.syncChanges.add({
+        'kind': 'session',
+        'id': workoutId,
+        'parentId': null,
+        'version': 3,
+        'deleted': true,
+      });
+      await checkNow(tester);
+      await tester.settle();
+
+      expect(find.textContaining('no longer saved'), findsOneWidget);
+      expect(find.text('Start Push'), findsOneWidget);
+      expect(backend.sentTo('DELETE /api/v1/workouts/$workoutId'), isEmpty);
+      await tester.pump(const Duration(seconds: 100));
+    });
+  });
 
   testWidgets('finishing says how many sets are left out, if any', (
     tester,

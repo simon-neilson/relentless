@@ -42,7 +42,8 @@ revoke all on function demo_remap(text) from public;
 -- Not copied: sign-in sessions and AI usage (they move with demo_move_sessions instead), the audit
 -- trail, admin rights, keys, connections to outside services, photos and uploaded files, and
 -- problems, notes and first uses, which belong to whoever used the demo then. Nor day summaries:
--- the copy's entries mark their days as they're written, and its first read sums them.
+-- the copy's entries mark their days as they're written, and its first read sums them. Nor the
+-- change notes (FR-SYNC-03): the copy's own rows are noted as they're written, under the new account.
 create or replace function demo_copy_account(p_from uuid, p_shift_days integer) returns uuid
     language plpgsql
     security definer
@@ -77,7 +78,7 @@ declare
         'refresh_token', 'usage_ledger', 'usage_day', 'audit_event', 'admin_grant', 'data_key_copy',
         'own_ai_connection', 'source_connection', 'body_photo', 'body_photo_analysis',
         'body_photo_pending', 'context_upload', 'import_job', 'problem_report', 'feedback_note', 'first_use',
-        'day_summary'];
+        'day_summary', 'sync_change', 'sync_counter'];
     unsorted   text;
     new_user  uuid := gen_random_uuid();
     tables    text[];
