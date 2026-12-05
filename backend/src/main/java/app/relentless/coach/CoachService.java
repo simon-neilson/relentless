@@ -16,6 +16,7 @@ import app.relentless.coach.prompt.TimeFacts;
 import app.relentless.coach.tools.CoachToolbox;
 import app.relentless.coach.usage.BudgetService;
 import app.relentless.goals.TodayLayouts;
+import app.relentless.settings.UserDay;
 import app.relentless.user.ProfileResponse;
 import app.relentless.user.ProfileService;
 import com.anthropic.core.ObjectMappers;
@@ -61,6 +62,7 @@ public class CoachService {
     private final RedFlags redFlags;
     private final ProfileService profiles;
     private final TodayLayouts layouts;
+    private final UserDay days;
     private final Clock clock;
 
     CoachService(
@@ -75,6 +77,7 @@ public class CoachService {
             RedFlags redFlags,
             ProfileService profiles,
             TodayLayouts layouts,
+            UserDay days,
             Clock clock) {
         this.tasks = tasks;
         this.guard = guard;
@@ -87,20 +90,21 @@ public class CoachService {
         this.redFlags = redFlags;
         this.profiles = profiles;
         this.layouts = layouts;
+        this.days = days;
         this.clock = clock;
     }
 
     /** The first day of the last full week, by the user's week start (FR-COACH-04). */
     public LocalDate lastWeekStart(UUID userId) {
         ProfileResponse profile = profiles.get(userId);
-        return LocalDate.now(clock.withZone(zone(profile)))
+        return today(userId)
                 .with(java.time.temporal.TemporalAdjusters.previousOrSame(profile.weekStart()))
                 .minusWeeks(1);
     }
 
-    /** The user's local date now. */
+    /** Today as the person counts it (SPEC §5.1): just after midnight, it's still yesterday. */
     public LocalDate today(UUID userId) {
-        return LocalDate.now(clock.withZone(zone(profiles.get(userId))));
+        return days.today(userId);
     }
 
     /**
@@ -160,7 +164,7 @@ public class CoachService {
         ProfileResponse profile = profiles.get(userId);
         ZoneId zone = zone(profile);
         ZonedDateTime now = ZonedDateTime.now(clock.withZone(zone));
-        LocalDate today = now.toLocalDate();
+        LocalDate today = today(userId);
         PromptAssembler.SystemPrompt system = prompts.build(userId, settings, today);
 
         List<RedFlags.Sign> signs = redFlags.scan(job.userText());

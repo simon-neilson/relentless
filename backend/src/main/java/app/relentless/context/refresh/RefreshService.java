@@ -6,13 +6,13 @@ import app.relentless.context.ContextService.SectionRef;
 import app.relentless.context.CoverageApi;
 import app.relentless.context.CoverageService;
 import app.relentless.context.SectionStatus;
-import app.relentless.context.UserToday;
 import app.relentless.context.refresh.RefreshApi.Reason;
 import app.relentless.context.refresh.RefreshApi.Suggestion;
 import app.relentless.context.targets.TargetCadence;
 import app.relentless.context.targets.TargetService;
 import app.relentless.context.targets.TargetStatus;
 import app.relentless.context.targets.TargetsApi;
+import app.relentless.settings.UserDay;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
@@ -35,14 +35,14 @@ public class RefreshService {
     private final ContextService context;
     private final CoverageService coverage;
     private final TargetService targets;
-    private final UserToday today;
+    private final UserDay today;
     private final RowLevelSecurity rowLevelSecurity;
 
     RefreshService(
             ContextService context,
             CoverageService coverage,
             TargetService targets,
-            UserToday today,
+            UserDay today,
             RowLevelSecurity rowLevelSecurity) {
         this.context = context;
         this.coverage = coverage;
@@ -59,7 +59,7 @@ public class RefreshService {
 
     /** For callers already inside a transaction bound to the user. */
     public List<Suggestion> suggestionsBound(UUID userId) {
-        LocalDate date = today.dateBound(userId);
+        LocalDate date = today.todayBound(userId);
         Set<UUID> stale = coverage.staleBound(userId).stream()
                 .map(CoverageApi.SectionCoverage::sectionId)
                 .collect(Collectors.toSet());

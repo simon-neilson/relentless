@@ -13,6 +13,7 @@ import app.relentless.calendar.ICalendar.Event;
 import app.relentless.common.db.RowLevelSecurity;
 import app.relentless.common.demo.DemoUsers;
 import app.relentless.common.web.Problems;
+import app.relentless.settings.UserDay;
 import app.relentless.user.AppUser;
 import app.relentless.user.AppUserRepository;
 import jakarta.persistence.EntityManager;
@@ -62,6 +63,7 @@ public class CalendarFeedService {
     private final EntityManager entityManager;
     private final RowLevelSecurity rowLevelSecurity;
     private final TransactionTemplate transactions;
+    private final UserDay days;
     private final Clock clock;
 
     CalendarFeedService(
@@ -74,6 +76,7 @@ public class CalendarFeedService {
             EntityManager entityManager,
             RowLevelSecurity rowLevelSecurity,
             TransactionTemplate transactions,
+            UserDay days,
             Clock clock) {
         this.feeds = feeds;
         this.items = items;
@@ -84,6 +87,7 @@ public class CalendarFeedService {
         this.entityManager = entityManager;
         this.rowLevelSecurity = rowLevelSecurity;
         this.transactions = transactions;
+        this.days = days;
         this.clock = clock;
     }
 
@@ -387,8 +391,9 @@ public class CalendarFeedService {
         return today.plusDays(properties.daysAhead());
     }
 
+    /** Today as the person counts it: just after midnight, it's still yesterday (SPEC §5.1). */
     private LocalDate today(UUID userId) {
-        return LocalDate.ofInstant(clock.instant(), zone(userId));
+        return days.today(userId);
     }
 
     private ZoneId zone(UUID userId) {
