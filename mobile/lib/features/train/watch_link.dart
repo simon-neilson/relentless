@@ -259,11 +259,13 @@ class WatchOps {
       if (ack['problem'] != 'unsupported') _keep(id, ack);
       return ack;
     } on Object catch (error) {
-      // The server turned it down: sending it again would only be turned
-      // down again, so the watch hears why and lets it go. With no
-      // connection the watch keeps it and sends it again (FR-WATCH-09).
-      if (ApiProblem.from(error).kind != ApiProblemKind.refused) rethrow;
-      final ack = _ack(id, problem: 'refused');
+      // The rule every queue shares (D80): with no connection or trouble
+      // on the server the watch keeps it and sends it again (FR-WATCH-09).
+      // Otherwise sending it again would go the same way, so the watch
+      // hears why and lets it go.
+      final answer = ApiProblem.from(error).queued;
+      if (answer == QueuedAnswer.retry) rethrow;
+      final ack = _ack(id, problem: answer.name);
       _keep(id, ack);
       return ack;
     } finally {
