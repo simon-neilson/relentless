@@ -12587,6 +12587,13 @@
             "minimum": 0,
             "type": "integer"
           },
+          "expectedVersion": {
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
           "heartRateAvg": {
             "format": "int32",
             "maximum": 250,
@@ -20627,6 +20634,13 @@
               "null"
             ]
           },
+          "version": {
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
           "volumeChange": {
             "type": [
               "number",
@@ -23911,6 +23925,13 @@
             "maximum": 86400,
             "minimum": 0,
             "type": "integer"
+          },
+          "expectedVersion": {
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
           },
           "kind": {
             "enum": [
@@ -36377,6 +36398,7 @@
     },
     "/api/v1/sets/{id}": {
       "delete": {
+        "description": "With expectedVersion, a set changed since that version is kept and the answer is 409 CHANGED_ELSEWHERE (FR-SYNC-05).",
         "operationId": "deleteSet",
         "parameters": [
           {
@@ -36386,6 +36408,18 @@
             "schema": {
               "format": "uuid",
               "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "expectedVersion",
+            "required": false,
+            "schema": {
+              "format": "int64",
+              "type": [
+                "integer",
+                "null"
+              ]
             }
           }
         ],

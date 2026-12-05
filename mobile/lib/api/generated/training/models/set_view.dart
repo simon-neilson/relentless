@@ -30,6 +30,7 @@ class SetView {
     required this.setNo,
     this.suggestion,
     this.value,
+    this.version,
     this.volumeChange,
     this.additionalProperties = const {},
   });
@@ -96,6 +97,7 @@ class SetView {
                 )
         : null,
     value: json.containsKey("value") ? json["value"] as num? : null,
+    version: json.containsKey("version") ? json["version"] as int? : null,
     volumeChange: json.containsKey("volumeChange")
         ? json["volumeChange"] as num?
         : null,
@@ -151,6 +153,8 @@ class SetView {
 
   final num? value;
 
+  final int? version;
+
   final num? volumeChange;
 
   static const _knownKeys = <String>{
@@ -177,6 +181,7 @@ class SetView {
     "setNo",
     "suggestion",
     "value",
+    "version",
     "volumeChange",
   };
 
@@ -209,6 +214,7 @@ class SetView {
     "setNo": this.setNo,
     if (this.suggestion != null) "suggestion": this.suggestion?.toJson(),
     if (this.value != null) "value": this.value,
+    if (this.version != null) "version": this.version,
     if (this.volumeChange != null) "volumeChange": this.volumeChange,
   };
 }
