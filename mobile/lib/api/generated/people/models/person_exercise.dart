@@ -5,6 +5,7 @@ import 'person_exercise_measures_item.dart';
 import 'person_exercise_records2.dart';
 import 'person_exercise_session.dart';
 import 'person_exercise_weight_rule.dart';
+import 'person_exercise_weight_unit.dart';
 
 class PersonExercise {
   const PersonExercise({
@@ -17,6 +18,7 @@ class PersonExercise {
     this.records,
     this.stallWeeks,
     this.weightRule,
+    this.weightUnit,
     this.additionalProperties = const {},
   });
 
@@ -62,6 +64,9 @@ class PersonExercise {
     weightRule: json.containsKey("weightRule")
         ? PersonExerciseWeightRule.fromJson(json["weightRule"])
         : null,
+    weightUnit: json.containsKey("weightUnit")
+        ? PersonExerciseWeightUnit.fromJson(json["weightUnit"])
+        : null,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -86,6 +91,8 @@ class PersonExercise {
 
   final PersonExerciseWeightRule? weightRule;
 
+  final PersonExerciseWeightUnit? weightUnit;
+
   static const _knownKeys = <String>{
     "bestSets",
     "bodyweightLeftOut",
@@ -96,6 +103,7 @@ class PersonExercise {
     "records",
     "stallWeeks",
     "weightRule",
+    "weightUnit",
   };
 
   final Map<String, Object?> additionalProperties;
@@ -116,5 +124,6 @@ class PersonExercise {
     if (this.records != null) "records": this.records?.toJson(),
     if (this.stallWeeks != null) "stallWeeks": this.stallWeeks,
     if (this.weightRule != null) "weightRule": this.weightRule?.toJson(),
+    if (this.weightUnit != null) "weightUnit": this.weightUnit?.toJson(),
   };
 }

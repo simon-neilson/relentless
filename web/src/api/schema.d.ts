@@ -3624,6 +3624,26 @@ export interface paths {
         patch: operations["updateManagerProfile"];
         trace?: never;
     };
+    "/api/v1/me/manager/only": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Use Relentless only for the people you look after, or for yourself too
+         * @description true skips your own health consents and setup and opens on People (FR-SHR-01).
+         */
+        put: operations["setManagerOnly"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/manager/terms": {
         parameters: {
             query?: never;
@@ -4515,7 +4535,11 @@ export interface paths {
         delete: operations["removePerson"];
         options?: never;
         head?: never;
-        patch?: never;
+        /**
+         * Your own label for someone
+         * @description Only you see it; blank clears it. 404 unless they share with you now.
+         */
+        patch: operations["labelPerson"];
         trace?: never;
     };
     "/api/v1/people/{shareId}/body": {
@@ -9267,8 +9291,12 @@ export interface components {
             email: string;
             password: string;
         };
+        ManagerOnlyRequest: {
+            managerOnly?: boolean;
+        };
         ManagerProfileResponse: {
             displayName?: string;
+            managerOnly?: boolean;
             termsAccepted?: boolean;
             /** Format: int32 */
             termsVersion?: number;
@@ -10091,6 +10119,9 @@ export interface components {
             /** Format: date */
             day?: string;
             e1rm?: number | null;
+            enteredAmount?: number;
+            /** @enum {string} */
+            enteredUnit?: "KG" | "LB";
             loadCounted?: number | null;
             loadEntered?: number;
             /** Format: int32 */
@@ -10130,6 +10161,8 @@ export interface components {
             stallWeeks?: number;
             /** @enum {string} */
             weightRule?: "AS_SHOWN" | "DUMBBELL_PAIR" | "EACH_SIDE" | "BODYWEIGHT_MINUS" | "BODYWEIGHT_PLUS" | "BASE_PLUS";
+            /** @enum {string} */
+            weightUnit?: "KG" | "LB";
         };
         PersonExerciseItem: {
             bodyweightLeftOut?: boolean;
@@ -10146,6 +10179,8 @@ export interface components {
             sessions?: number;
             /** Format: int32 */
             sets?: number;
+            /** @enum {string} */
+            weightUnit?: "KG" | "LB";
         };
         PersonExerciseRecords: {
             bestE1rm?: number | null;
@@ -10227,6 +10262,9 @@ export interface components {
             unit?: string;
             value?: number;
         };
+        PersonLabelRequest: {
+            label?: string;
+        };
         PersonLastSession: {
             /** Format: date */
             day?: string;
@@ -10273,6 +10311,8 @@ export interface components {
             /** Format: int32 */
             weeklyTarget?: number | null;
             weeks?: components["schemas"]["PersonWeekCount"][];
+            /** @enum {string} */
+            weightUnit?: "KG" | "LB";
         };
         PersonPlan: {
             /** Format: uuid */
@@ -10288,6 +10328,8 @@ export interface components {
             weekTotals?: components["schemas"]["PersonPlanWeek"][];
             /** Format: int32 */
             weeks?: number;
+            /** @enum {string} */
+            weightUnit?: "KG" | "LB";
         };
         PersonPlanCell: {
             /** Format: date */
@@ -10327,6 +10369,9 @@ export interface components {
             sessionTemplateId?: string;
         };
         PersonPlanSet: {
+            enteredAmount?: number;
+            /** @enum {string} */
+            enteredUnit?: "KG" | "LB";
             /** @enum {string} */
             kind?: "WARMUP" | "WORKING" | "DROP";
             loadEntered?: number;
@@ -10366,6 +10411,8 @@ export interface components {
             /** Format: uuid */
             sessionId?: string;
             value?: number;
+            /** @enum {string} */
+            weightUnit?: "KG" | "LB";
         };
         PersonRepsAtLoad: {
             /** Format: date */
@@ -10383,6 +10430,8 @@ export interface components {
             percentChange?: number | null;
             records?: components["schemas"]["PersonRecord"][];
             session?: components["schemas"]["PersonSessionItem"];
+            /** @enum {string} */
+            weightUnit?: "KG" | "LB";
         };
         PersonSessionExercise: {
             bodyweightLeftOut?: boolean;
@@ -10396,6 +10445,8 @@ export interface components {
             volume?: number | null;
             /** @enum {string} */
             weightRule?: "AS_SHOWN" | "DUMBBELL_PAIR" | "EACH_SIDE" | "BODYWEIGHT_MINUS" | "BODYWEIGHT_PLUS" | "BASE_PLUS";
+            /** @enum {string} */
+            weightUnit?: "KG" | "LB";
         };
         PersonSessionItem: {
             bodyweightLeftOut?: boolean;
@@ -10420,6 +10471,8 @@ export interface components {
             sessions?: components["schemas"]["PersonSessionItem"][];
             /** Format: date */
             to?: string;
+            /** @enum {string} */
+            weightUnit?: "KG" | "LB";
         };
         PersonSet: {
             /** Format: int32 */
@@ -10427,6 +10480,9 @@ export interface components {
             distanceMeters?: number | null;
             /** Format: int32 */
             durationSeconds?: number | null;
+            enteredAmount?: number | null;
+            /** @enum {string|null} */
+            enteredUnit?: "KG" | "LB" | null;
             /** @enum {string} */
             kind?: "WARMUP" | "WORKING" | "DROP";
             loadCounted?: number | null;
@@ -10440,6 +10496,7 @@ export interface components {
         PersonSummary: {
             /** Format: date-time */
             endedAt?: string | null;
+            label?: string | null;
             lastSession?: components["schemas"]["PersonLastSession"];
             /** Format: date-time */
             lastViewedAt?: string | null;
@@ -17907,6 +17964,30 @@ export interface operations {
             };
         };
     };
+    setManagerOnly: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ManagerOnlyRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ManagerProfileResponse"];
+                };
+            };
+        };
+    };
     acceptManagerTerms: {
         parameters: {
             query?: never;
@@ -19337,6 +19418,30 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    labelPerson: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                shareId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PersonLabelRequest"];
+            };
+        };
         responses: {
             /** @description No Content */
             204: {

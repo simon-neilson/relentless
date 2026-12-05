@@ -5,6 +5,7 @@ import 'person_summary_last_session.dart';
 class PersonSummary {
   const PersonSummary({
     this.endedAt,
+    this.label,
     this.lastSession,
     this.lastViewedAt,
     this.name,
@@ -25,6 +26,7 @@ class PersonSummary {
               ? null
               : DateTime.parse(json["endedAt"] as String).toUtc()
         : null,
+    label: json.containsKey("label") ? json["label"] as String? : null,
     lastSession: json.containsKey("lastSession")
         ? json["lastSession"] == null
               ? null
@@ -70,6 +72,8 @@ class PersonSummary {
 
   final DateTime? endedAt;
 
+  final String? label;
+
   final PersonSummaryLastSession? lastSession;
 
   final DateTime? lastViewedAt;
@@ -94,6 +98,7 @@ class PersonSummary {
 
   static const _knownKeys = <String>{
     "endedAt",
+    "label",
     "lastSession",
     "lastViewedAt",
     "name",
@@ -114,6 +119,7 @@ class PersonSummary {
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     if (this.endedAt != null)
       "endedAt": this.endedAt?.toUtc().toIso8601String(),
+    if (this.label != null) "label": this.label,
     if (this.lastSession != null) "lastSession": this.lastSession?.toJson(),
     if (this.lastViewedAt != null)
       "lastViewedAt": this.lastViewedAt?.toUtc().toIso8601String(),

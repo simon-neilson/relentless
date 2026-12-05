@@ -184,8 +184,8 @@ public class ShareService {
     }
 
     private SharingApi.SharingEntry entry(SharingStore.ShareRow share, Map<UUID, SessionRegistry.Category> categories) {
-        SharingStore.ManagerRow manager =
-                store.manager(share.managerId()).orElse(new SharingStore.ManagerRow(share.managerId(), "Someone", ""));
+        SharingStore.ManagerRow manager = store.manager(share.managerId())
+                .orElse(new SharingStore.ManagerRow(share.managerId(), "Someone", "", false));
         return new SharingApi.SharingEntry(
                 share.id(),
                 new SharingApi.SharingManager(manager.displayName(), manager.title()),
