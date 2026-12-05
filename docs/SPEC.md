@@ -3585,7 +3585,7 @@ These are starter templates and are editable configuration. ● marks core items
 | `interview.followUpBudget` | 3 | Follow-up questions allowed per checklist item |
 | `undo.seconds` | 10 | Undo window after saving |
 | `ai.monthlyBudgetAud` | 10 | Default monthly AI budget for a new account; accounts from before 3 Dec 2026 keep 80 (FR-SET-04) |
-| `sync.backgroundIntervalMinutes` | 60 | Background sync interval (Android may delay it) |
+| `sync.backgroundIntervalMinutes` | 180 | Background sync interval (Android may delay it) |
 | `sync.historyDays` | 365 | History back-filled on first connection |
 | `sync.hrRawRetentionDays` | 30 | How long raw heart-rate samples are kept |
 | `conversations.retentionMonths` | 12 | How long conversations are kept in full, before only what you read is kept |
