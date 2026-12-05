@@ -1464,6 +1464,8 @@ class TrainingClient {
   }
 
   /// Remove a logged set
+  ///
+  /// With expectedVersion, a set changed since that version is kept and the answer is 409 CHANGED_ELSEWHERE (FR-SYNC-05).
   Future<models.WorkoutView> deleteSetsById({
     Map<String, Object?> extra = const {
       "openapi.servers": [
@@ -1479,6 +1481,7 @@ class TrainingClient {
     CancelToken? cancelToken,
     Options? options,
     required String id,
+    int? expectedVersion,
   }) async {
     if (const {'', '.', '..'}.contains(Uri.encodeComponent(id))) {
       throw ArgumentError('Invalid path segment.');
@@ -1493,6 +1496,9 @@ class TrainingClient {
     final response = await _transport.request<dynamic>(
       "/api/v1/sets/" + Uri.encodeComponent(id),
       options: _options,
+      queryParameters: <String, Object?>{
+        if (expectedVersion != null) "expectedVersion": expectedVersion,
+      },
       cancelToken: cancelToken,
     );
     return models.WorkoutView.fromJson(response.data as Map<String, Object?>);

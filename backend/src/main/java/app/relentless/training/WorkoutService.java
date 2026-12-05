@@ -4,6 +4,7 @@ import static app.relentless.training.TrainingProblems.notFound;
 import static app.relentless.training.TrainingProblems.problem;
 
 import app.relentless.common.db.RowLevelSecurity;
+import app.relentless.common.web.Problems;
 import app.relentless.consent.ConsentKind;
 import app.relentless.consent.ConsentService;
 import app.relentless.sessions.SessionCatalog;
@@ -28,6 +29,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
+import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
@@ -632,13 +634,7 @@ public class WorkoutService {
         requireHealthDataConsent(userId);
         WorkoutSession session = load(userId, workoutId);
         WorkoutExercise we = workoutExercise(userId, session, request.workoutExerciseId());
-        SetEntry set = null;
-        if (request.id() != null) {
-            set = sets.findByIdAndUserId(request.id(), userId).orElse(null);
-            if (set != null && !set.getSessionId().equals(session.getId())) {
-                throw problem(HttpStatus.CONFLICT, "That set belongs to another session.");
-            }
-        }
+        SetEntry set = loggedOver(userId, session, request);
         List<SetEntry> here = sets.findBySessionIdOrderBySetNoAsc(session.getId());
         final SetEntry current = set;
         boolean taken = here.stream()
@@ -692,11 +688,30 @@ public class WorkoutService {
         return overview.view(userId, session);
     }
 
+    /**
+     * The set a log with the same id logs over, if there is one: in this session, and at the version
+     * the change was made from, if it names one (FR-SYNC-05).
+     */
+    private @Nullable SetEntry loggedOver(UUID userId, WorkoutSession session, WorkoutApi.LogSetRequest request) {
+        SetEntry set = request.id() == null
+                ? null
+                : sets.findByIdAndUserId(request.id(), userId).orElse(null);
+        if (set == null) {
+            return null;
+        }
+        if (!set.getSessionId().equals(session.getId())) {
+            throw problem(HttpStatus.CONFLICT, "That set belongs to another session.");
+        }
+        Problems.requireVersion(set.getVersion(), request.expectedVersion());
+        return set;
+    }
+
     @Transactional
     public WorkoutApi.WorkoutView updateSet(UUID userId, UUID setId, WorkoutApi.UpdateSetRequest request) {
         rowLevelSecurity.bindUser(userId);
         requireHealthDataConsent(userId);
         SetEntry set = sets.findByIdAndUserId(setId, userId).orElseThrow(() -> notFound("set"));
+        Problems.requireVersion(set.getVersion(), request.expectedVersion());
         WorkoutSession session = load(userId, set.getSessionId());
         Exercise exercise = exercises.load(userId, set.getExerciseId());
         record(
@@ -797,9 +812,10 @@ public class WorkoutService {
     }
 
     @Transactional
-    public WorkoutApi.WorkoutView deleteSet(UUID userId, UUID setId) {
+    public WorkoutApi.WorkoutView deleteSet(UUID userId, UUID setId, @Nullable Long expectedVersion) {
         rowLevelSecurity.bindUser(userId);
         SetEntry set = sets.findByIdAndUserId(setId, userId).orElseThrow(() -> notFound("set"));
+        Problems.requireVersion(set.getVersion(), expectedVersion);
         WorkoutSession session = load(userId, set.getSessionId());
         sets.delete(set);
         sets.flush();

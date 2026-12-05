@@ -371,7 +371,7 @@ class WorkoutOverview {
             if (s == null) {
                 return new WorkoutApi.SetView(
                         n, null, false, planned, null, null, null, null, null, "", null, rest, last, change, suggested,
-                        null, null, null, null, null, null, null, null, restOff);
+                        null, null, null, null, null, null, null, null, restOff, null);
             }
             return new WorkoutApi.SetView(
                     n,
@@ -397,7 +397,8 @@ class WorkoutOverview {
                     s.loadEnteredOrNull() == null ? null : s.getEnteredUnit(),
                     s.getHeartRateAvg(),
                     s.getHeartRateMax(),
-                    restOff);
+                    restOff,
+                    s.getVersion());
         }
 
         /**

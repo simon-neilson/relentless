@@ -181,6 +181,8 @@ public final class WorkoutApi {
      * @param restOff its Rest tick is off (FR-TRN-10): as logged once done, otherwise as the set before
      *     it in the exercise, else the exercise's default. restSeconds is then the length kept for
      *     when it's back on
+     * @param version a logged set's version, which goes up with every change to it (FR-SYNC-02);
+     *     send it back as expectedVersion with a change. Null for a set not logged yet
      */
     public record SetView(
             int setNo,
@@ -206,7 +208,8 @@ public final class WorkoutApi {
             @Schema(nullable = true) WeightUnit enteredUnit,
             @Schema(nullable = true) Integer heartRateAvg,
             @Schema(nullable = true) Integer heartRateMax,
-            boolean restOff) {}
+            boolean restOff,
+            @Schema(nullable = true) Long version) {}
 
     /**
      * @param load in kg
@@ -429,6 +432,9 @@ public final class WorkoutApi {
      *     heartRateMax its highest
      * @param restOff its Rest tick was off (FR-TRN-10): no rest is recorded, whatever
      *     restSecondsActual says
+     * @param expectedVersion when this logs over a set already logged, the version the change was
+     *     made from: if the set has moved on since, the answer is 409 {@code CHANGED_ELSEWHERE}
+     *     (FR-SYNC-05). Leave out to log over it whatever its version
      */
     public record LogSetRequest(
             UUID id,
@@ -454,7 +460,52 @@ public final class WorkoutApi {
             @Schema(nullable = true) @Nullable @Min(20) @Max(250)
             Integer heartRateMax,
 
-            @Schema(nullable = true) @Nullable Boolean restOff) {
+            @Schema(nullable = true) @Nullable Boolean restOff,
+
+            @Schema(nullable = true) @Nullable Long expectedVersion) {
+
+        public LogSetRequest(
+                UUID id,
+                UUID workoutExerciseId,
+                Integer setNo,
+                SetKind kind,
+                BigDecimal loadEntered,
+                Integer reps,
+                BigDecimal rpe,
+                String notes,
+                Instant completedAt,
+                Integer restSecondsActual,
+                BigDecimal bodyweightKg,
+                Integer durationSeconds,
+                BigDecimal distanceMeters,
+                Integer count,
+                BigDecimal value,
+                WeightUnit unit,
+                Integer heartRateAvg,
+                Integer heartRateMax,
+                Boolean restOff) {
+            this(
+                    id,
+                    workoutExerciseId,
+                    setNo,
+                    kind,
+                    loadEntered,
+                    reps,
+                    rpe,
+                    notes,
+                    completedAt,
+                    restSecondsActual,
+                    bodyweightKg,
+                    durationSeconds,
+                    distanceMeters,
+                    count,
+                    value,
+                    unit,
+                    heartRateAvg,
+                    heartRateMax,
+                    restOff,
+                    null);
+        }
 
         public LogSetRequest(
                 UUID id,
@@ -494,6 +545,7 @@ public final class WorkoutApi {
                     unit,
                     heartRateAvg,
                     heartRateMax,
+                    null,
                     null);
         }
 
@@ -532,6 +584,7 @@ public final class WorkoutApi {
                     null,
                     null,
                     null,
+                    null,
                     null);
         }
     }
@@ -545,6 +598,9 @@ public final class WorkoutApi {
      * @param loadEntered in {@code unit} when given, else in the unit the set was typed in
      * @param unit the unit the weight is in (FR-TRN-49). Given without loadEntered, it relabels the
      *     set: the number stays and the unit changes (66 kg becomes 66 lb)
+     * @param expectedVersion the set's version the change was made from: if it has moved on since,
+     *     the answer is 409 {@code CHANGED_ELSEWHERE} (FR-SYNC-05). Leave out to change it whatever
+     *     its version
      */
     public record UpdateSetRequest(
             SetKind kind,
@@ -559,7 +615,39 @@ public final class WorkoutApi {
             @DecimalMin("0") @DecimalMax("1000000") BigDecimal distanceMeters,
             @Min(0) @Max(100000) Integer count,
             @DecimalMin("-99999999") @DecimalMax("99999999") BigDecimal value,
-            @Schema(nullable = true) @Nullable WeightUnit unit) {
+            @Schema(nullable = true) @Nullable WeightUnit unit,
+            @Schema(nullable = true) @Nullable Long expectedVersion) {
+
+        public UpdateSetRequest(
+                SetKind kind,
+                BigDecimal loadEntered,
+                Integer reps,
+                BigDecimal rpe,
+                Boolean clearRpe,
+                String notes,
+                Integer restSecondsActual,
+                BigDecimal bodyweightKg,
+                Integer durationSeconds,
+                BigDecimal distanceMeters,
+                Integer count,
+                BigDecimal value,
+                WeightUnit unit) {
+            this(
+                    kind,
+                    loadEntered,
+                    reps,
+                    rpe,
+                    clearRpe,
+                    notes,
+                    restSecondsActual,
+                    bodyweightKg,
+                    durationSeconds,
+                    distanceMeters,
+                    count,
+                    value,
+                    unit,
+                    null);
+        }
 
         public UpdateSetRequest(
                 SetKind kind,
@@ -587,6 +675,7 @@ public final class WorkoutApi {
                     distanceMeters,
                     count,
                     value,
+                    null,
                     null);
         }
     }
