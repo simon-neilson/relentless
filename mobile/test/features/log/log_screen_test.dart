@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:relentless/features/coaching/ask_screen.dart';
 import 'package:relentless/features/log/log_screen.dart';
+import 'package:relentless/features/log/chat_widgets.dart';
 import 'package:relentless/features/profile/profile_screen.dart';
 
 import '../../helpers/app_harness.dart';
@@ -536,6 +537,8 @@ void main() {
       expect(taps(), hasLength(2));
       expect(log.entries, hasLength(1));
       expect(find.text('Logged 2 × Usual porridge'), findsWidgets);
+      // One entry, so one card: the second tap's takes the first's place.
+      expect(find.byType(AppliedCardView), findsOneWidget);
       expect(
         find.descendant(
           of: find.byKey(const ValueKey('favouriteCount')),
