@@ -13,12 +13,14 @@ import '../../helpers/fake_backend.dart';
 void main() {
   final monday = DateTime(2026, 6, 15, 10);
 
-  Future<FakeBackend> pumpToday(
+  Future<FakeBackend> pumpTodayWith(
     WidgetTester tester, {
     List<String>? metrics,
+    Map<String, Map<String, Object?>> states = const {'heart.avg': _noSource},
   }) async {
     tester.usePhoneScreen();
     final backend = FakeBackend();
+    backend.stats.metricStates.addAll(states);
     var saved = metrics;
     backend.handlers['GET /api/v1/goals'] = (_) =>
         FakeBackend.json(200, {'date': '2026-06-15', 'goals': <Object?>[]});
@@ -38,6 +40,9 @@ void main() {
     await tester.skipSplash();
     return backend;
   }
+
+  Future<FakeBackend> pumpToday(WidgetTester tester, {List<String>? metrics}) =>
+      pumpTodayWith(tester, metrics: metrics);
 
   Future<void> showCard(WidgetTester tester) async {
     await tester.scrollUntilVisible(
@@ -153,8 +158,8 @@ void main() {
     await tester.pump();
     await tester.tap(find.byKey(const ValueKey('addMetric')));
     await tester.settle();
-    // Those on the card already aren't offered; those with no data lately
-    // come last, under No recent data.
+    // Those on the card already aren't offered; those with no source come
+    // last, under Needs a source, with how to connect them (FR-MET-03).
     expect(
       find.byKey(const ValueKey('pickMetric-activity.steps')),
       findsNothing,
@@ -170,9 +175,16 @@ void main() {
       const Offset(0, -200),
     );
     await tester.pump();
-    expect(find.text('Nothing in the last 30 days yet'), findsOneWidget);
-    // Heart rate's lowest has data, so it comes before the average, which
-    // has none.
+    expect(find.text('NEEDS A SOURCE'), findsOneWidget);
+    expect(
+      find.text(
+        'Nothing yet. A watch, ring or app that records it needs to share it '
+        'with Health Connect.',
+      ),
+      findsOneWidget,
+    );
+    // Heart rate's lowest has a source, so it comes before the average,
+    // which has none.
     final quiet = tester.getTopLeft(
       find.byKey(const ValueKey('pickMetric-heart.min')),
     );
@@ -181,9 +193,86 @@ void main() {
     );
     expect(heart.dy, greaterThan(quiet.dy));
 
-    await tester.tap(find.byKey(const ValueKey('pickMetric-heart.avg')));
+    await tester.tap(find.byKey(const ValueKey('pickMetric-heart.min')));
     await tester.settle();
-    expect(lastSaved(backend).last, 'heart.avg');
-    expect(find.byKey(const ValueKey('editMetric-heart.avg')), findsOneWidget);
+    expect(lastSaved(backend).last, 'heart.min');
+    expect(find.byKey(const ValueKey('editMetric-heart.min')), findsOneWidget);
+  });
+
+  testWidgets('a tile with no source is left off, and a late one shows the '
+      '(!) with why and its fix (FR-MET-03, FR-MET-04)', (tester) async {
+    final backend = await pumpTodayWith(
+      tester,
+      metrics: ['sleep.duration', 'heart.resting', 'intake.protein'],
+      states: {
+        'heart.resting': _noSource,
+        'sleep.duration': {
+          'label': 'Sleep',
+          'state': 'LATE',
+          'cause': 'STOPPED',
+          'lastOn': '2026-06-11',
+          'hiddenOn': '2026-06-29',
+          'lastDevice': 'Pixel Watch 3',
+          'types': [
+            {'key': 'sleep', 'health': 'STALE', 'ignored': false},
+          ],
+          'logged': false,
+        },
+      },
+    );
+    await showCard(tester);
+
+    expect(
+      find.byKey(const ValueKey('tile-heart.resting')),
+      findsNothing,
+      reason: 'no source, so hidden',
+    );
+    expect(find.byKey(const ValueKey('tile-intake.protein')), findsOneWidget);
+    expect(find.byKey(const ValueKey('late-intake.protein')), findsNothing);
+
+    await tester.tap(find.byKey(const ValueKey('late-sleep.duration')));
+    await tester.settle();
+    expect(find.text('Sleep is late'), findsOneWidget);
+    expect(
+      find.textContaining('Nothing new for Sleep since 11 Jun'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('29 Jun'), findsOneWidget);
+    expect(find.byKey(const ValueKey('metricFix')), findsOneWidget);
+
+    backend.handlers['POST /api/v1/metrics/ignored'] = (request) =>
+        FakeBackend.json(200, {'metric': 'sleep.duration', 'state': 'IGNORED'});
+    await tester.tap(find.byKey(const ValueKey('metricIgnore')));
+    await tester.settle();
+    expect(
+      (backend.sentTo('POST /api/v1/metrics/ignored').single.body!
+          as Map)['metric'],
+      'sleep.duration',
+    );
+  });
+
+  testWidgets('a figure outside what is possible gets the (!) too '
+      '(FR-MET-06)', (tester) async {
+    await pumpTodayWith(
+      tester,
+      metrics: ['intake.protein'],
+      states: {
+        'intake.protein': {'plausibleMax': 150},
+      },
+    );
+    await showCard(tester);
+    await tester.tap(find.byKey(const ValueKey('late-intake.protein')));
+    await tester.settle();
+    expect(find.text('intake.protein looks wrong'), findsOneWidget);
+    expect(find.byKey(const ValueKey('metricIgnore')), findsNothing);
   });
 }
+
+const _noSource = {
+  'state': 'NO_SOURCE',
+  'cause': 'NEVER',
+  'types': [
+    {'key': 'heartRate', 'health': 'NO_DATA', 'ignored': false},
+  ],
+  'logged': false,
+};

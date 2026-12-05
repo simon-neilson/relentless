@@ -1,5 +1,6 @@
 package app.relentless.training;
 
+import app.relentless.user.WeightUnit;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.DecimalMax;
@@ -14,6 +15,7 @@ import jakarta.validation.constraints.Size;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Loading past training into Train (FR-TRN-26): finished blocks, their sessions on the days they
@@ -123,10 +125,17 @@ public final class HistoryImportApi {
     /**
      * @param load the weight entered; for exercises that count your bodyweight, the load you moved
      *     (bodyweight plus added weight, or bodyweight less the assistance)
+     * @param unit the unit the load is in, kept with the set as written (FR-TRN-49); kg when absent
      */
     public record HistoryImportSet(
             @NotNull @DecimalMin("0") @DecimalMax("9999") BigDecimal load,
-            @NotNull @Min(1) @Max(200) Integer reps) {}
+            @NotNull @Min(1) @Max(200) Integer reps,
+            @Schema(nullable = true) @Nullable WeightUnit unit) {
+
+        public HistoryImportSet(BigDecimal load, Integer reps) {
+            this(load, reps, null);
+        }
+    }
 
     /** Finished sessions from one day to another that are shorter than the file's session length. */
     public record HistoryImportLengthen(

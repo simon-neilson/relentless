@@ -1,6 +1,7 @@
 package app.relentless.stats.calc;
 
 import app.relentless.common.web.CurrentUser;
+import app.relentless.stats.WorkingUnits;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -18,9 +19,11 @@ import org.springframework.web.bind.annotation.RestController;
 class CalcProfileController {
 
     private final CalcProfileService profiles;
+    private final WorkingUnits units;
 
-    CalcProfileController(CalcProfileService profiles) {
+    CalcProfileController(CalcProfileService profiles, WorkingUnits units) {
         this.profiles = profiles;
+        this.units = units;
     }
 
     @GetMapping
@@ -52,6 +55,7 @@ class CalcProfileController {
             summary = "The body and energy chart with the settings in effect and with changes, side by side")
     CalcProfileApi.PreviewResponse preview(
             CurrentUser user, @Valid @RequestBody CalcProfileApi.PreviewRequest request) {
-        return profiles.preview(user.id(), request);
+        // The working's weights in the person's body-weight unit (FR-MEAS-02).
+        return units.in(user.id(), () -> profiles.preview(user.id(), request));
     }
 }

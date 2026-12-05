@@ -25,6 +25,7 @@ export const libraryKeys = {
   activities: ['library', 'activities'] as const,
   suggestions: ['library', 'suggestions'] as const,
   exercises: ['library', 'exercises'] as const,
+  exerciseDuplicates: ['library', 'exercises', 'duplicates'] as const,
 };
 
 export function useFoods() {
@@ -164,6 +165,11 @@ export function lastUsed(instant: string | null | undefined, now: Date = new Dat
   return (day.getFullYear() === now.getFullYear() ? thisYear : otherYear).format(day);
 }
 
+/** The unit a food per 100 g or per 100 ml is measured in, for its serve; none for any other basis. */
+export function measuredBy(basis: string | undefined): 'g' | 'ml' | undefined {
+  return basis === 'PER_100G' ? 'g' : basis === 'PER_100ML' ? 'ml' : undefined;
+}
+
 // --- Drafts: what the editing row holds, as typed. ---
 
 export interface FoodDraft {
@@ -177,6 +183,8 @@ export interface FoodDraft {
   sugarG: string;
   alcoholStd: string;
   servingNote: string;
+  /** A food per 100 g or per 100 ml: its standard serve, in g or ml (D76). */
+  serveSize: string;
   /** Where the numbers came from: kept, not edited. */
   provenance: NonNullable<FoodInput['provenance']>;
 }
@@ -193,6 +201,7 @@ export function foodDraft(food?: Partial<FoodInput>): FoodDraft {
     sugarG: numberText(food?.sugarG),
     alcoholStd: numberText(food?.alcoholStd),
     servingNote: food?.servingNote ?? '',
+    serveSize: numberText(food?.serveSize),
     provenance: food?.provenance ?? 'PRECISE',
   };
 }
@@ -222,12 +231,18 @@ export function foodInput(draft: FoodDraft, kept?: Pick<Food, 'aliases'>): Check
     sugarG: grams('sugarG'),
     alcoholStd: null,
     servingNote: draft.servingNote.trim() || null,
+    serveSize: null,
     aliases: kept?.aliases ?? null,
     provenance: draft.provenance,
   };
   const alcohol = parseNumber(draft.alcoholStd, 0, 100);
   if (alcohol === undefined) problems.alcoholStd = 'From 0 to 100 standard drinks.';
   input.alcoholStd = alcohol ?? null;
+  if (measuredBy(draft.basis)) {
+    const serve = parseNumber(draft.serveSize, 0.1, 10000);
+    if (serve === undefined) problems.serveSize = 'From 0.1 to 10,000.';
+    input.serveSize = serve ?? null;
+  }
   return Object.keys(problems).length ? { ok: false, problems } : { ok: true, input };
 }
 
@@ -312,8 +327,15 @@ export function mealInput(draft: MealDraft): Checked<MealInput> {
   return { ok: true, input: { name, mealSlot: draft.mealSlot || null, items } };
 }
 
-/** A suggested food, as a new food to save: per serving, with the numbers it was logged with. */
+/**
+ * A suggested food, as a new food to save: worked out per 100 g, 100 ml, piece or serving by the
+ * server when it could be, otherwise per serving with the numbers it was logged with.
+ */
 export function suggestedFood(suggestion: FoodSuggestion): Partial<FoodInput> {
+  if (suggestion.food) {
+    const f = suggestion.food;
+    return { ...f, aliases: f.aliases ?? [], provenance: f.provenance ?? 'ESTIMATED' };
+  }
   const food = suggestion.example?.food;
   return {
     name: suggestion.description,
@@ -341,6 +363,26 @@ export function useExercises() {
     queryKey: libraryKeys.exercises,
     queryFn: async () => data(await api.GET('/api/v1/exercises')).exercises ?? [],
   });
+}
+
+/** Groups of exercises that look like the same one, to offer a merge (FR-TRN-02). */
+export function useExerciseDuplicates() {
+  return useQuery({
+    queryKey: libraryKeys.exerciseDuplicates,
+    queryFn: async () =>
+      (data(await api.GET('/api/v1/exercises/duplicates')).groups ?? []).map((g) => g.exercises ?? []),
+  });
+}
+
+/**
+ * Merges one exercise into another: its sets, history and records move there (FR-TRN-02). Gives
+ * the exercise kept and the merge, to undo it.
+ */
+export async function mergeExercise(
+  id: string,
+  intoId: string,
+): Promise<{ exercise?: Exercise; mergeId?: string }> {
+  return data(await api.POST('/api/v1/exercises/{id}/merge', { params: { path: { id } }, body: { intoId } }));
 }
 
 export const EQUIPMENT: { value: Equipment; label: string }[] = [

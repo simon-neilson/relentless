@@ -7,11 +7,13 @@ import '../../api/api_problem.dart';
 import '../../api/api_providers.dart';
 import '../../api/generated/relentless_api.dart';
 import '../../l10n/app_localizations.dart';
+import '../../routing/app_routes.dart';
 import '../../theme/tokens.g.dart';
 import '../../ui/bottom_insets.dart';
 import '../../ui/error_message.dart';
 import '../../ui/screen_background.dart';
 import 'train_format.dart';
+import 'weight_units.dart';
 
 final blockGridProvider = FutureProvider.autoDispose<BlockGrid>(
   (ref) => ref.watch(apiProvider).training.getTrainingBlockGrid(),
@@ -68,8 +70,12 @@ class _BlockGridScreenState extends ConsumerState<BlockGridScreen> {
     );
   }
 
+  /// Volumes show in the gym-weights default (FR-TRN-49).
+  WeightUnit get _unit => ref.watch(gymWeightUnitProvider);
+
   Widget _table(BuildContext context, BlockGrid grid) {
     final l10n = AppLocalizations.of(context);
+    final unit = _unit;
     final weeks = grid.weeks ?? 0;
     final sessions = grid.sessions ?? const <BlockGridSession>[];
     if (_first && sessions.isNotEmpty) {
@@ -94,7 +100,7 @@ class _BlockGridScreenState extends ConsumerState<BlockGridScreen> {
       padding: const EdgeInsets.fromLTRB(12, 4, 12, 24).clearSystemBar(context),
       children: [
         Text(grid.name ?? '', style: TokenText.title),
-        Text(l10n.trainGridSubtitle, style: muted),
+        Text(l10n.trainGridSubtitle(unit.symbol(l10n)), style: muted),
         const SizedBox(height: 10),
         Container(
           decoration: BoxDecoration(
@@ -117,7 +123,7 @@ class _BlockGridScreenState extends ConsumerState<BlockGridScreen> {
                       _NameCell(
                         row: r,
                         onTap: r.session == null
-                            ? null
+                            ? _openExercise(context, r.exercise!)
                             : () => setState(() {
                                 final id = r.session!.sessionTemplateId ?? '';
                                 _open.contains(id)
@@ -159,6 +165,7 @@ class _BlockGridScreenState extends ConsumerState<BlockGridScreen> {
                               in grid.weekTotals ?? const <GridWeek>[])
                             _ValueCell(
                               volume: week.volume,
+                              unit: unit,
                               percent: week.percentChange,
                               note: l10n.trainSessionsOf(
                                 week.sessionsDone ?? 0,
@@ -178,11 +185,15 @@ class _BlockGridScreenState extends ConsumerState<BlockGridScreen> {
         const SizedBox(height: 12),
         Text(
           grid.previousBlockVolume == null
-              ? l10n.trainBlockVolume(TrainFormat.volume(grid.blockVolume))
+              ? l10n.trainBlockVolume(
+                  WeightFormat.volume(grid.blockVolume, unit),
+                  unit.symbol(l10n),
+                )
               : l10n.trainBlockAgainst(
-                  TrainFormat.volume(grid.blockVolume),
-                  TrainFormat.volume(grid.previousBlockVolume),
+                  WeightFormat.volume(grid.blockVolume, unit),
+                  WeightFormat.volume(grid.previousBlockVolume, unit),
                   TrainFormat.percent(grid.blockPercentChange),
+                  unit.symbol(l10n),
                 ),
           style: TokenText.bodyS,
         ),
@@ -200,6 +211,7 @@ class _BlockGridScreenState extends ConsumerState<BlockGridScreen> {
     final live = cell?.status?.value == 'LIVE';
     return _ValueCell(
       volume: cell?.volume,
+      unit: _unit,
       percent: live ? null : cell?.percentChange,
       note: live
           ? l10n.trainLiveProgress(((cell?.progress ?? 0) * 100).round())
@@ -214,15 +226,34 @@ class _BlockGridScreenState extends ConsumerState<BlockGridScreen> {
     final cell = (e.cells ?? const <GridExerciseCell>[])
         .where((c) => c.week == week)
         .firstOrNull;
+    final l10n = AppLocalizations.of(context);
+    final unit = _unit;
+    // Each set as typed, with its unit when that isn't the default's.
     final sets = (cell?.sets ?? const <GridSet>[])
-        .map((s) => TrainFormat.set(s.loadEntered, s.reps))
+        .map((s) {
+          final typed = typedOf(s.toJson());
+          return TrainFormat.set(
+            typed.amount,
+            s.reps,
+            unit: typed.unit == unit ? null : typed.unit.symbol(l10n),
+          );
+        })
         .join(', ');
     return _ValueCell(
       volume: cell?.volume,
+      unit: unit,
       percent: cell?.percentChange,
       note: sets.isEmpty ? null : sets,
+      onTap: _openExercise(context, e),
     );
   }
+
+  /// An exercise's row and its weeks open its page, where every set can be
+  /// changed (FR-TRN-47, FR-TRN-48).
+  VoidCallback? _openExercise(BuildContext context, GridExercise e) =>
+      e.exerciseId == null
+      ? null
+      : () => context.push(AppRoutes.trainExercise(e.exerciseId!));
 }
 
 class _Row {
@@ -283,7 +314,7 @@ class _NameCell extends StatelessWidget {
           right: 6,
         ),
         decoration: const BoxDecoration(
-          border: Border(top: BorderSide(color: Color(0x0FFFFFFF))),
+          border: Border(top: BorderSide(color: TokenColors.surfaceInset)),
         ),
         child: Row(
           children: [
@@ -328,12 +359,22 @@ class _NameCell extends StatelessWidget {
 /// A volume with its change, shaded: blue up, amber down, with ▲ and ▼ so
 /// colour is never the only signal.
 class _ValueCell extends StatelessWidget {
-  const _ValueCell({this.volume, this.percent, this.note, this.bold = false});
+  const _ValueCell({
+    this.volume,
+    required this.unit,
+    this.percent,
+    this.note,
+    this.bold = false,
+    this.onTap,
+  });
 
+  /// In kg, shown in [unit].
   final num? volume;
+  final WeightUnit unit;
   final num? percent;
   final String? note;
   final bool bold;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -350,20 +391,20 @@ class _ValueCell extends StatelessWidget {
             alpha: (0.06 + (percent!.abs() / 120)).clamp(0.06, 0.28).toDouble(),
           )
         : Colors.transparent;
-    return Container(
+    final cell = Container(
       width: 92,
       height: _rowHeight,
       padding: const EdgeInsets.symmetric(horizontal: 8),
       decoration: BoxDecoration(
         color: shade,
-        border: const Border(top: BorderSide(color: Color(0x0FFFFFFF))),
+        border: const Border(top: BorderSide(color: TokenColors.surfaceInset)),
       ),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            volume == null ? '–' : TrainFormat.volume(volume),
+            volume == null ? '–' : WeightFormat.volume(volume, unit),
             style: TokenText.bodyS.copyWith(
               fontSize: 13,
               fontWeight: bold ? FontWeight.w600 : FontWeight.w400,
@@ -400,5 +441,6 @@ class _ValueCell extends StatelessWidget {
         ],
       ),
     );
+    return onTap == null ? cell : InkWell(onTap: onTap, child: cell);
   }
 }

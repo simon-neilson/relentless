@@ -90,7 +90,7 @@ void main() {
     await tester.skipSplash();
     await tester.tap(find.bySemanticsLabel('Profile'));
     await tester.pumpAndSettle();
-    await tester.tapText('Settings');
+    await tester.tapText('Help & advanced');
     await tester.scrollUntilVisible(find.text('Connection health'), 200);
     backend.requests.clear();
     await tester.tapText('Connection health');
@@ -220,6 +220,7 @@ void main() {
       {
         'device': 'SM-R960',
         'app': 'com.sec.android.app.shealth',
+        'name': 'Galaxy Watch',
         'firstArrivedAt': '2026-09-01T00:00:00Z',
         'lastArrivedAt': '2026-11-28T08:00:00Z',
       },

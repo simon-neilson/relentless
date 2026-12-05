@@ -4,6 +4,8 @@ import '../../api/api_providers.dart';
 import '../../api/generated/relentless_api.dart';
 import '../../core/view_cache.dart';
 import '../log/day_data.dart';
+import '../stats/body_units.dart';
+import '../train/weight_units.dart';
 import 'metric_tiles.dart';
 
 /// Your goals and how each is going on a day (FR-GOAL-04). Reloads when an
@@ -16,13 +18,15 @@ final goalsProvider = StreamProvider.autoDispose.family<GoalsResponse, String>((
   ref.watch(entriesChangedProvider);
   ref.watch(goalsChangedProvider);
   final goals = ref.watch(apiProvider).goals;
+  // A goal in kg shows in the body-weight unit (FR-MEAS-02).
+  final body = ref.watch(bodyWeightUnitProvider);
   return cachedThenFresh(
     ref,
     'today.goals.$date',
     fetch: () => goals.getGoals(date: date),
     encode: (value) => value.toJson(),
     decode: (json) => GoalsResponse.fromJson((json! as Map).cast()),
-  );
+  ).map((r) => goalsIn(r, body));
 }, retry: (_, _) => null);
 
 /// Bumped when goals change from the phone: a tick, a new order or a goal
@@ -38,10 +42,12 @@ class GoalsChanged extends Notifier<int> {
   void changed() => state++;
 }
 
-/// Today's standard cards in their default order (FR-GOAL-06): what's left
-/// first, then a line from the coach, then how the day stands (app review,
-/// recommendation 11). The same as the server's TodayLayouts.DEFAULT_ORDER.
+/// Today's standard cards in their default order (FR-GOAL-06): last week's
+/// story while it shows (FR-COACH-11), what's left, then a line from the
+/// coach, then how the day stands (app review, recommendation 11). The same
+/// as the server's TodayLayouts.DEFAULT_ORDER.
 const defaultTodayCards = [
+  'recap',
   'budget',
   'coach',
   'energy',
@@ -50,6 +56,10 @@ const defaultTodayCards = [
   'session',
   'timeline',
 ];
+
+/// Your week's card on Today (FR-COACH-11), first when a layout doesn't
+/// name it yet.
+const recapTodayCard = 'recap';
 
 /// Today's layout. Until it loads, or if it can't, the default order with
 /// every card shown.
@@ -77,11 +87,14 @@ List<String> shownTodayCards(TodayLayout? layout) {
   final cards = layout?.cards ?? const <TodayCard>[];
   final named = {for (final card in cards) card.key};
   return [
+    // A layout saved before Your week gets it first, as the server does.
+    if (!named.contains(recapTodayCard)) recapTodayCard,
     for (final card in cards)
       if (defaultTodayCards.contains(card.key) && (card.shown ?? true))
         card.key,
     for (final key in defaultTodayCards)
-      if (!named.contains(key) &&
+      if (key != recapTodayCard &&
+          !named.contains(key) &&
           (layout != null || !foodTodayCards.contains(key)))
         key,
   ];
@@ -95,9 +108,11 @@ List<TodayCard> allTodayCards(TodayLayout? layout) {
   ];
   final named = {for (final card in cards) card.key};
   return [
+    if (!named.contains(recapTodayCard))
+      const TodayCard(key: recapTodayCard, shown: true),
     ...cards,
     for (final key in defaultTodayCards)
-      if (!named.contains(key))
+      if (key != recapTodayCard && !named.contains(key))
         foodTodayCards.contains(key)
             ? TodayCard(key: key, shown: layout?.foodInUse ?? false, auto: true)
             : TodayCard(key: key, shown: true),
@@ -142,3 +157,15 @@ Future<void> saveTodayLayout(
   );
   ref.read(goalsChangedProvider.notifier).changed();
 }
+
+/// [response] with its goals in kg shown in [body]'s unit (FR-MEAS-02).
+GoalsResponse goalsIn(GoalsResponse response, WeightUnit body) =>
+    body == WeightUnit.kg
+    ? response
+    : GoalsResponse.fromJson({
+        ...response.toJson(),
+        'goals': [
+          for (final g in response.goals ?? const <GoalProgress>[])
+            goalIn(g.toJson(), body),
+        ],
+      });

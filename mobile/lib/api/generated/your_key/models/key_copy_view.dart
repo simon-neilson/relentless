@@ -6,6 +6,9 @@ import 'key_copy_view_kind.dart';
 class KeyCopyView {
   const KeyCopyView({
     this.createdAt,
+
+    /// A passkey's credential id, so a device can tell which copy its passkey opens
+    this.credentialId,
     this.id,
     this.kind,
 
@@ -18,6 +21,9 @@ class KeyCopyView {
   factory KeyCopyView.fromJson(Map<String, Object?> json) => KeyCopyView(
     createdAt: json.containsKey("createdAt")
         ? DateTime.parse(json["createdAt"] as String).toUtc()
+        : null,
+    credentialId: json.containsKey("credentialId")
+        ? json["credentialId"] as String?
         : null,
     id: json.containsKey("id") ? json["id"] as String : null,
     kind: json.containsKey("kind")
@@ -37,6 +43,9 @@ class KeyCopyView {
 
   final DateTime? createdAt;
 
+  /// A passkey's credential id, so a device can tell which copy its passkey opens
+  final String? credentialId;
+
   final String? id;
 
   final KeyCopyViewKind? kind;
@@ -48,6 +57,7 @@ class KeyCopyView {
 
   static const _knownKeys = <String>{
     "createdAt",
+    "credentialId",
     "id",
     "kind",
     "label",
@@ -61,6 +71,7 @@ class KeyCopyView {
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     if (this.createdAt != null)
       "createdAt": this.createdAt?.toUtc().toIso8601String(),
+    if (this.credentialId != null) "credentialId": this.credentialId,
     if (this.id != null) "id": this.id,
     if (this.kind != null) "kind": this.kind?.toJson(),
     if (this.label != null) "label": this.label,

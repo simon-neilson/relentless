@@ -8,6 +8,11 @@ import '../lock/app_lock.dart';
 import '../lock/app_lock_settings.dart';
 import '../profile/profile_setup.dart';
 import '../reminders/reminders.dart';
+import '../shell/goals_layout.dart';
+import '../train/auto_adjust.dart';
+import '../train/effort.dart';
+import '../train/watch_link.dart';
+import '../iphone/ios_preview.dart';
 
 /// The work the app does while the splash plays, and where to go after it.
 ///
@@ -31,15 +36,36 @@ final appStartupProvider = FutureProvider<String>((ref) async {
   await ref.read(appLockProvider.notifier).lockIfEnabled();
   reminders.refresh().ignore();
 
-  // Check onboarding with the server, but don't hold the splash for long:
-  // the copy on the phone is good enough to route with.
-  Future<void> briefly(Future<void> check) =>
-      check.timeout(const Duration(seconds: 3)).catchError((_) {});
+  // Check onboarding with the server. When the phone's copy already says
+  // it's done, route with that and let the check finish behind: the router
+  // follows if the answer changes, so a server that's still waking up
+  // doesn't hold the splash. Otherwise wait a little for the server, as
+  // someone mid-onboarding should land on the right step.
+  Future<void> check(Future<void> refresh, {required bool known}) {
+    final quiet = refresh.catchError((_) {});
+    return known
+        ? Future<void>.value()
+        : quiet.timeout(const Duration(seconds: 3), onTimeout: () {});
+  }
+
+  final consented = ref.read(consentsCompleteProvider);
+  final profiled = ref.read(profileSetupDoneProvider);
   await Future.wait([
-    briefly(ref.read(consentsCompleteProvider.notifier).refresh()),
-    briefly(ref.read(profileSetupDoneProvider.notifier).refresh()),
+    check(
+      ref.read(consentsCompleteProvider.notifier).refresh(),
+      known: consented,
+    ),
+    check(
+      ref.read(profileSetupDoneProvider.notifier).refresh(),
+      known: profiled,
+    ),
   ]);
   ref.read(appLockSettingsProvider.notifier).sync().ignore();
+  ref.read(goalsLayoutProvider.notifier).sync().catchError((_) {}).ignore();
+  ref.read(effortScaleProvider.notifier).sync().catchError((_) {}).ignore();
+  ref.read(autoAdjustProvider.notifier).sync().catchError((_) {}).ignore();
+  ref.read(watchEnabledProvider.notifier).sync().catchError((_) {}).ignore();
+  ref.read(iosPreviewProvider.notifier).sync().catchError((_) {}).ignore();
 
   // Opened from a reminder: go where it points (FR-NOT-01).
   return await reminders.launchRoute() ?? AppRoutes.today;

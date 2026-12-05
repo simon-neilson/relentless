@@ -88,6 +88,9 @@ public final class SyncApi {
      * @param activeKcal from active-calorie records only, where an app shares them; otherwise left out
      *     and worked out from total minus basal
      * @param dataOrigins the apps that contributed
+     * @param apps each app's own totals for the day, from a phone that leaves choosing to the server:
+     *     then the figures above are left out, and for each type the app with the largest total counts
+     *     (FR-DEV-06, D74). A phone from before sends the figures above, already chosen.
      */
     public record DeviceDayTotals(
             @NotNull LocalDate date,
@@ -98,7 +101,38 @@ public final class SyncApi {
             @DecimalMin("0") @DecimalMax("50000") Double activeKcal,
             @DecimalMin("0") @DecimalMax("1000000") Double distanceM,
             @DecimalMin("0") @DecimalMax("10000") Double floors,
-            @Size(max = 10) List<@NotBlank @Size(max = MAX_ORIGIN) String> dataOrigins) {}
+            @Size(max = 10) List<@NotBlank @Size(max = MAX_ORIGIN) String> dataOrigins,
+            @Size(max = 20) List<@Valid @NotNull AppDayTotals> apps) {
+
+        /** A phone's totals as before, already chosen. */
+        public DeviceDayTotals(
+                LocalDate date,
+                Instant asOf,
+                Integer steps,
+                List<Integer> stepsByHour,
+                Double totalKcal,
+                Double activeKcal,
+                Double distanceM,
+                Double floors,
+                List<String> dataOrigins) {
+            this(date, asOf, steps, stepsByHour, totalKcal, activeKcal, distanceM, floors, dataOrigins, null);
+        }
+    }
+
+    /**
+     * One app's totals for a day. Leave out a type it recorded none of.
+     *
+     * @param dataOrigin the app; left out when the hub doesn't say
+     * @param stepsByHour its 24 hourly step totals from midnight
+     */
+    public record AppDayTotals(
+            @Size(max = MAX_ORIGIN) String dataOrigin,
+            @Min(0) @Max(200_000) Integer steps,
+            @Size(min = 24, max = 24) List<@NotNull @Min(0) @Max(100_000) Integer> stepsByHour,
+            @DecimalMin("0") @DecimalMax("50000") Double totalKcal,
+            @DecimalMin("0") @DecimalMax("50000") Double activeKcal,
+            @DecimalMin("0") @DecimalMax("1000000") Double distanceM,
+            @DecimalMin("0") @DecimalMax("10000") Double floors) {}
 
     /**
      * An exercise session, with figures Health Connect aggregated over its time.
@@ -190,7 +224,8 @@ public final class SyncApi {
     /**
      * What a batch did.
      *
-     * @param merged device readings merged with a measurement logged by hand
+     * @param merged device readings merged with a measurement logged by hand, or that lost to
+     *     another app's reading taken soon after (FR-DEV-06)
      * @param attached watch sessions attached to a workout logged in the app
      * @param skipped records of types that are off or not imported
      */
@@ -198,8 +233,9 @@ public final class SyncApi {
             int created, int updated, int unchanged, int deleted, int merged, int attached, int skipped) {}
 
     /**
-     * Where syncing stands (FR-DEV-07).
+     * Where syncing stands with one hub (FR-DEV-07, FR-DEV-12).
      *
+     * @param hub the hub this is the status of
      * @param lastSyncedAt the latest successful sync of any type; null if never
      * @param syncedMeasurementTypes measurement types that arrive from a device, which get no
      *     measurement reminder (FR-DEV-09); the app's reminders skip them
@@ -208,6 +244,7 @@ public final class SyncApi {
      * @param hrRawRetentionDays how long raw heart-rate samples are kept; 0 sends none
      */
     public record SyncStatus(
+            Hub hub,
             @Schema(nullable = true) Instant lastSyncedAt,
             int registryVersion,
             List<TypeStatus> types,
@@ -219,6 +256,8 @@ public final class SyncApi {
     /**
      * One data type: its registry entry and where it stands.
      *
+     * @param record the hub's own name for it: a Health Connect record type, such as {@code
+     *     StepsRecord}, or an Apple Health type, such as {@code HKQuantityTypeIdentifierStepCount}
      * @param health OFF, OK, WAITING (on if shared, and nothing has arrived yet), NO_DATA, STALE (it
      *     usually arrives and hasn't lately) or ERROR
      * @param ignored the type is STALE and the user chose to ignore it until newer data arrives, so it
@@ -263,12 +302,15 @@ public final class SyncApi {
      * @param firstArrivedAt when its first record of the type in the last 90 days started, so a device
      *     that took over from another can be told from one that sent it all along
      * @param lastArrivedAt when its newest record of the type ended
+     * @param name what to call it: the device's friendly name where Health Connect names a device, else
+     *     the app's, from {@code sync/source-names.yml}; the model or package when none is known
      */
     public record TypeSource(
             @Schema(nullable = true) String device,
             @Schema(nullable = true) String app,
             Instant firstArrivedAt,
-            Instant lastArrivedAt) {}
+            Instant lastArrivedAt,
+            @Schema(nullable = true) String name) {}
 
     /** @param types the keys of quiet types to ignore until newer data arrives */
     public record IgnoreQuietTypesRequest(

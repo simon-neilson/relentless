@@ -2,6 +2,7 @@ package app.relentless.goals;
 
 import app.relentless.context.targets.TargetCadence;
 import app.relentless.context.targets.TargetComparator;
+import app.relentless.metrics.MetricStatesApi;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
@@ -76,6 +77,16 @@ public final class GoalsApi {
      *     neededPerWeek} stay the whole goal's.
      * @param canBreakDown the goal is long enough to be broken into milestones and has none
      *     (FR-GOAL-18, FR-GOAL-21)
+     * @param actions what's waiting on the person's answer for this goal, in the order to offer them
+     *     (FR-GOAL-22): Keep, Raise or Retire once it's reached; Move the date, Keep it going or Retire
+     *     once its date has passed; Re-plan once a milestone was passed by. Empty for none.
+     * @param pausedOn the day the person paused it, while it's paused (FR-GOAL-22); its status is
+     *     then {@code PAUSED}
+     * @param source how its metric's source holds it (FR-MET-07): waiting for data (status {@code
+     *     NO_DATA}, never judged), paused by itself (status {@code PAUSED}) or Late; null when its
+     *     metric is coming in, it has none, or the person paused it
+     * @param onDeficit judged on the day's calorie deficit while weigh-ins are too few to judge it
+     *     (FR-GOAL-04, D75)
      */
     public record GoalProgress(
             UUID id,
@@ -107,7 +118,278 @@ public final class GoalsApi {
             List<GoalStatus> history,
             String summary,
             @Schema(nullable = true) GoalMilestones milestones,
-            boolean canBreakDown) {}
+            boolean canBreakDown,
+            List<GoalAction> actions,
+            @Schema(nullable = true) LocalDate judgedTo,
+            List<GoalPart> parts,
+            @Schema(nullable = true) LocalDate pausedOn,
+            @Schema(nullable = true) GoalSource source,
+            boolean onDeficit) {
+
+        /** Without a source hold: its metric is coming in, or it has none. */
+        public GoalProgress(
+                UUID id,
+                UUID sectionId,
+                String name,
+                GoalKind kind,
+                String metric,
+                TargetComparator comparator,
+                BigDecimal target,
+                BigDecimal targetHigh,
+                String unit,
+                TargetCadence cadence,
+                boolean showOnToday,
+                String coveredBy,
+                Double value,
+                GoalStatus status,
+                double severity,
+                double progress,
+                LocalDate periodFrom,
+                LocalDate periodTo,
+                Double expected,
+                Double start,
+                LocalDate startedOn,
+                LocalDate due,
+                Double neededPerWeek,
+                Double recentChange,
+                Boolean ticked,
+                int streak,
+                List<GoalStatus> history,
+                String summary,
+                GoalMilestones milestones,
+                boolean canBreakDown,
+                List<GoalAction> actions,
+                LocalDate judgedTo,
+                List<GoalPart> parts,
+                LocalDate pausedOn) {
+            this(
+                    id,
+                    sectionId,
+                    name,
+                    kind,
+                    metric,
+                    comparator,
+                    target,
+                    targetHigh,
+                    unit,
+                    cadence,
+                    showOnToday,
+                    coveredBy,
+                    value,
+                    status,
+                    severity,
+                    progress,
+                    periodFrom,
+                    periodTo,
+                    expected,
+                    start,
+                    startedOn,
+                    due,
+                    neededPerWeek,
+                    recentChange,
+                    ticked,
+                    streak,
+                    history,
+                    summary,
+                    milestones,
+                    canBreakDown,
+                    actions,
+                    judgedTo,
+                    parts,
+                    pausedOn,
+                    null,
+                    false);
+        }
+
+        /** As judged, marked as judged on the day's deficit or not (FR-GOAL-04, D75). */
+        public GoalProgress(
+                UUID id,
+                UUID sectionId,
+                String name,
+                GoalKind kind,
+                String metric,
+                TargetComparator comparator,
+                BigDecimal target,
+                BigDecimal targetHigh,
+                String unit,
+                TargetCadence cadence,
+                boolean showOnToday,
+                String coveredBy,
+                Double value,
+                GoalStatus status,
+                double severity,
+                double progress,
+                LocalDate periodFrom,
+                LocalDate periodTo,
+                Double expected,
+                Double start,
+                LocalDate startedOn,
+                LocalDate due,
+                Double neededPerWeek,
+                Double recentChange,
+                Boolean ticked,
+                int streak,
+                List<GoalStatus> history,
+                String summary,
+                GoalMilestones milestones,
+                boolean canBreakDown,
+                List<GoalAction> actions,
+                LocalDate judgedTo,
+                List<GoalPart> parts,
+                LocalDate pausedOn,
+                boolean onDeficit) {
+            this(
+                    id,
+                    sectionId,
+                    name,
+                    kind,
+                    metric,
+                    comparator,
+                    target,
+                    targetHigh,
+                    unit,
+                    cadence,
+                    showOnToday,
+                    coveredBy,
+                    value,
+                    status,
+                    severity,
+                    progress,
+                    periodFrom,
+                    periodTo,
+                    expected,
+                    start,
+                    startedOn,
+                    due,
+                    neededPerWeek,
+                    recentChange,
+                    ticked,
+                    streak,
+                    history,
+                    summary,
+                    milestones,
+                    canBreakDown,
+                    actions,
+                    judgedTo,
+                    parts,
+                    pausedOn,
+                    null,
+                    onDeficit);
+        }
+
+        /** This goal held by its metric's source (FR-MET-07): its status, and why. */
+        public GoalProgress held(GoalStatus held, List<GoalAction> heldActions, GoalSource why) {
+            return new GoalProgress(
+                    id,
+                    sectionId,
+                    name,
+                    kind,
+                    metric,
+                    comparator,
+                    target,
+                    targetHigh,
+                    unit,
+                    cadence,
+                    showOnToday,
+                    coveredBy,
+                    value,
+                    held,
+                    held == status ? severity : 0,
+                    progress,
+                    periodFrom,
+                    periodTo,
+                    expected,
+                    start,
+                    startedOn,
+                    due,
+                    neededPerWeek,
+                    recentChange,
+                    ticked,
+                    streak,
+                    history,
+                    summary,
+                    milestones,
+                    canBreakDown,
+                    heldActions,
+                    judgedTo,
+                    parts,
+                    pausedOn,
+                    why,
+                    onDeficit && held == status);
+        }
+    }
+
+    /**
+     * How a goal's metric's source holds it (FR-MET-07): it has never had a source, so it waits for
+     * data and is never judged; it lost its source, so it's paused by itself until data comes back; or
+     * it's Late, judged as usual and marked with the (!).
+     */
+    public enum GoalSourceHold {
+        WAITING_FOR_DATA,
+        PAUSED,
+        LATE
+    }
+
+    /**
+     * A goal held by its metric's source (FR-MET-07), with the metric's state for the words and the
+     * fix (§4.28).
+     *
+     * @param since the day it was paused from: the day its metric went Late, or the day after its
+     *     last data; null unless {@code hold} is {@code PAUSED}
+     */
+    public record GoalSource(
+            GoalSourceHold hold,
+            MetricStatesApi.MetricStateView metric,
+            @Schema(nullable = true) LocalDate since) {}
+
+    /**
+     * One part of a goal made of several, such as a budget's limit for a category (FR-MON-11),
+     * judged on its own by the goal's rule.
+     */
+    public record GoalPart(
+            String name,
+            String metric,
+            double target,
+            @Schema(nullable = true) Double value,
+            GoalStatus status,
+            double progress,
+            @Schema(nullable = true) Double expected) {}
+
+    /** What can be done with a goal at a turn in its life (FR-GOAL-22). */
+    public enum GoalAction {
+        /** Reached: hold it, as an ongoing goal at the target, with no milestones. */
+        KEEP,
+        /** Reached: a new target, and a date for it. */
+        RAISE,
+        /** No longer wanted: it leaves Today, and its history stays. */
+        RETIRE,
+        /** Its date passed: a new date, with a new plan. */
+        MOVE_DATE,
+        /** Its date passed: carry on without one, as an ongoing goal. */
+        KEEP_GOING,
+        /** A milestone was passed by: what's left, from today's figure, over the remaining dates. */
+        REPLAN,
+        /** Retired: make it active again. */
+        REACTIVATE,
+        /** Active: stop judging it for now, with its dates held. */
+        PAUSE,
+        /** Paused: judge it again, moving its date and open milestones back by the time paused if asked. */
+        RESUME
+    }
+
+    /**
+     * Answers a goal at a turn in its life (FR-GOAL-22). Nothing changes without this.
+     *
+     * @param target the new target, for {@code RAISE}
+     * @param due the new date, for {@code RAISE} (optional) and {@code MOVE_DATE}
+     * @param shift for {@code RESUME}: move the goal's date and its open milestones back by the
+     *     days it was paused
+     */
+    public record GoalLifecycleRequest(
+            @NotNull GoalAction action,
+            @Schema(nullable = true) BigDecimal target,
+            @Schema(nullable = true) LocalDate due,
+            @Schema(nullable = true) Boolean shift) {}
 
     /** How a milestone stands (FR-GOAL-19). */
     public enum MilestoneState {
@@ -231,6 +513,109 @@ public final class GoalsApi {
      */
     public record GoalsResponse(LocalDate date, List<GoalProgress> goals, TodayLine line) {}
 
+    /** Which way a figure moving with a goal is going for it (FR-GOAL-17). */
+    public enum MovingVerdict {
+        /** Moved the way that helps the goal by more than its usual week-to-week spread. */
+        HELPING,
+        /** Within its usual spread. */
+        USUAL,
+        /** Moved the other way by more than its usual spread. */
+        WATCH
+    }
+
+    /**
+     * A figure that tends to move a goal of its kind, against the person's own usual (FR-GOAL-17).
+     * It moves with the goal; it isn't proof of what caused it.
+     *
+     * @param helpsUp the figure helps the goal by going up; false, by going down
+     * @param recent its average a day over the last 4 weeks
+     * @param usual its average a day over the 8 weeks before
+     * @param size how far it moved against its usual spread, the helpful way positive, from -1 to 1
+     * @param ownGoal it has a goal of its own, whose status set the verdict
+     */
+    public record MovingFigure(
+            String metric,
+            String label,
+            String unit,
+            boolean helpsUp,
+            double recent,
+            double usual,
+            MovingVerdict verdict,
+            double size,
+            boolean ownGoal) {}
+
+    /**
+     * A goal's page (FR-GOAL-16): how it stands on the day, and what's moving with it. Its chart
+     * comes from {@code GET /trends} on the goal's metric.
+     */
+    public record GoalPage(LocalDate date, GoalProgress goal, List<MovingFigure> moving) {}
+
+    /**
+     * A retired goal, under Past goals at the end of the Goals tab (FR-GOAL-22).
+     *
+     * @param goal the goal as it stood on the day it was retired
+     * @param retiredOn the day it was retired
+     * @param reachedOn the day it was reached, if it was
+     */
+    public record PastGoal(
+            GoalProgress goal,
+            LocalDate retiredOn,
+            @Schema(nullable = true) LocalDate reachedOn) {}
+
+    /** @param goals the most recently retired first */
+    public record PastGoalsResponse(List<PastGoal> goals) {}
+
+    /** What a To check item is about (FR-TRD-16). */
+    public enum CheckKind {
+        /** A goal was reached: Keep, Raise or Retire. */
+        GOAL_REACHED,
+        /** A goal's date passed before it was reached: Move the date, Keep it going or Retire. */
+        GOAL_DATE_PASSED,
+        /** A milestone's date passed before it was reached: Re-plan, Keep the plan or Move the date. */
+        MILESTONE_PASSED,
+        /** A back-fill or import draft waiting for review. */
+        DRAFT,
+        /** A question the coach asked in Log that hasn't been answered. */
+        COACH_QUESTION,
+        /** A goal suggested from a section, or a change to one, waiting for Confirm or Not now (D78). */
+        GOAL_TO_CONFIRM
+    }
+
+    /**
+     * One thing on To check: something already recorded or already asked, waiting on the person's
+     * answer (FR-TRD-16). Nothing on it is made up.
+     *
+     * @param key stays the same for the same item from day to day
+     * @param since the day it started waiting
+     * @param goal the goal it's about, for a goal or milestone item
+     * @param actions the answers to offer for a goal or milestone item, in order
+     * @param draftId the draft to review, for a draft
+     * @param title the draft's title, for a draft
+     * @param day the Log day the coach asked on, for a coach question
+     * @param target the suggested goal, for a goal to confirm; confirm or reject it by its id and
+     *     version (PATCH /context/targets/{id})
+     * @param replaces the goal it would change, for a change to one; null for a new goal
+     */
+    public record TodayCheck(
+            String key,
+            CheckKind kind,
+            LocalDate since,
+            @Schema(nullable = true) GoalProgress goal,
+            List<GoalAction> actions,
+            @Schema(nullable = true) UUID draftId,
+            @Schema(nullable = true) String title,
+            @Schema(nullable = true) LocalDate day,
+            @Schema(nullable = true) app.relentless.context.targets.TargetsApi.Target target,
+            @Schema(nullable = true) app.relentless.context.targets.TargetsApi.Target replaces) {}
+
+    /**
+     * To check on a day (FR-TRD-16).
+     *
+     * @param items newest first, each waiting fewer than {@code today.checkDays} days; the card shows
+     *     the first three and See all for the rest
+     */
+    public record TodayChecks(LocalDate date, List<TodayCheck> items) {}
+
     /** What Today's line says (FR-GOAL-13). */
     public enum TodayLineKind {
         /** No goals on Today: it offers to set them. */
@@ -253,6 +638,10 @@ public final class GoalsApi {
         SHORT_THIS_WEEK,
         /** {@code amount} over the week's limit. */
         OVER_THIS_WEEK,
+        /** {@code amount} still to go this money month (FR-MON-10). */
+        SHORT_THIS_MONTH,
+        /** {@code amount} over the money month's limit, or its pace. */
+        OVER_THIS_MONTH,
         /** A week's average {@code amount} a day under the target. */
         UNDER_A_DAY_THIS_WEEK,
         /** A week's average {@code amount} a day over the target. */
@@ -317,7 +706,7 @@ public final class GoalsApi {
      * One of Today's standard cards (FR-GOAL-06).
      *
      * @param key {@code budget}, {@code coach}, {@code energy}, {@code macros}, {@code metrics},
-     *     {@code session} or {@code timeline} ({@code vitals} was folded into {@code metrics});
+     *     {@code recap} (Your week, FR-COACH-11), {@code session} or {@code timeline} ({@code vitals} was folded into {@code metrics});
      *     cards added later get their own keys
      */
     public record TodayCard(

@@ -108,6 +108,11 @@ class DataKeys {
         }
         if (Boolean.TRUE.equals(jdbc.queryForObject(
                 "select exists (select 1 from app.data_key_copy where user_id = ?)", Boolean.class, userId))) {
+            // Another request may have stored the first key, a KMS copy, between the two reads.
+            Optional<CopyRow> storedMeanwhile = kmsRow(userId);
+            if (storedMeanwhile.isPresent()) {
+                return unwrapKms(userId, storedMeanwhile.get().wrappedKey());
+            }
             throw new KeyLockedException();
         }
         return makeFirst(userId);
@@ -169,12 +174,22 @@ class DataKeys {
         KeyWrapper keyWrapper = wrapper.getObject();
         byte[] fresh = new byte[KEY_BYTES];
         random.nextBytes(fresh);
-        jdbc.update("""
+        // Run as a query that returns what it stored: making the key on first use is part of reading,
+        // not a change the person asked for.
+        jdbc.query(
+                """
                         insert into app.data_key_copy (id, user_id, kind, wrapped_key, wrapped_by)
                         select ?, ?, 'KMS', ?, ?
                         where not exists (select 1 from app.data_key_copy where user_id = ?)
                         on conflict do nothing
-                        """, UUID.randomUUID(), userId, keyWrapper.wrap(fresh, context(userId)), keyWrapper.id(), userId);
+                        returning id
+                        """,
+                (rs, n) -> rs.getObject(1, UUID.class),
+                UUID.randomUUID(),
+                userId,
+                keyWrapper.wrap(fresh, context(userId)),
+                keyWrapper.id(),
+                userId);
         Arrays.fill(fresh, (byte) 0);
         // Ours, or the one another request stored a moment earlier.
         CopyRow stored =

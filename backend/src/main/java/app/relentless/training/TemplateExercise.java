@@ -1,8 +1,12 @@
 package app.relentless.training;
 
+import app.relentless.common.crypto.Sealed;
+import app.relentless.common.crypto.ValueChecks;
 import app.relentless.common.persistence.AbstractEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.PrePersist;
+import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
 import java.math.BigDecimal;
 import java.util.UUID;
@@ -24,36 +28,69 @@ public class TemplateExercise extends AbstractEntity {
     @Column(nullable = false)
     private UUID exerciseId;
 
-    @Column(nullable = false)
-    private int sets;
+    // Encrypted with the person's key (SPEC FR-KEY-01); checkValues checks what the database did.
 
+    @Sealed("template_exercise.sets")
     @Column(nullable = false)
-    private int repMin;
+    private Integer sets;
 
+    @Sealed("template_exercise.rep_min")
     @Column(nullable = false)
-    private int repMax;
+    private Integer repMin;
 
+    @Sealed("template_exercise.rep_max")
+    @Column(nullable = false)
+    private Integer repMax;
+
+    @Sealed("template_exercise.rest_s")
     @Column(name = "rest_s")
     private Integer restSeconds;
 
+    @Sealed("template_exercise.start_load")
     private BigDecimal startLoad;
 
     @Column(nullable = false)
     private boolean supersetWithNext;
 
+    /** The default for its sets' Rest tick (FR-TRN-05, FR-TRN-10). */
+    @Column(nullable = false)
+    private boolean restAfter = true;
+
+    @Sealed("template_exercise.notes")
     @Column(nullable = false)
     private String notes = "";
 
     /** What each set aims for, where its exercise records a time, a distance or a count (FR-TRN-40). */
+    @Sealed("template_exercise.duration_s")
     @Column(name = "duration_s")
     private Integer durationSeconds;
 
+    @Sealed("template_exercise.distance_m")
     @Column(name = "distance_m")
     private BigDecimal distanceMeters;
 
+    @Sealed("template_exercise.count")
     private Integer count;
 
     protected TemplateExercise() {}
+
+    @PrePersist
+    @PreUpdate
+    void checkValues() {
+        ValueChecks.required("sets", sets);
+        ValueChecks.between("sets", sets, 1, 30);
+        ValueChecks.required("reps", repMin);
+        ValueChecks.required("reps", repMax);
+        ValueChecks.between("reps", repMin, 1, 100);
+        ValueChecks.between("reps", repMax, repMin, 100);
+        ValueChecks.between("rest", restSeconds, 0, 900);
+        ValueChecks.atLeast("start load", startLoad, 0);
+        ValueChecks.text("notes", notes, 0, 300);
+        ValueChecks.between("duration", durationSeconds, 1, 86400);
+        ValueChecks.above("distance", distanceMeters, 0);
+        ValueChecks.between("distance", distanceMeters, 0, 1000000);
+        ValueChecks.between("count", count, 1, 100000);
+    }
 
     TemplateExercise(UUID id, UUID userId) {
         super(id);
@@ -101,6 +138,14 @@ public class TemplateExercise extends AbstractEntity {
         return supersetWithNext;
     }
 
+    public boolean isRestAfter() {
+        return restAfter;
+    }
+
+    void setRestAfter(boolean restAfter) {
+        this.restAfter = restAfter;
+    }
+
     public String getNotes() {
         return notes;
     }
@@ -119,7 +164,7 @@ public class TemplateExercise extends AbstractEntity {
 
     void target(Integer durationSeconds, BigDecimal distanceMeters, Integer count) {
         this.durationSeconds = durationSeconds;
-        this.distanceMeters = distanceMeters;
+        this.distanceMeters = ValueChecks.scaled(distanceMeters, 1);
         this.count = count;
     }
 
@@ -139,7 +184,7 @@ public class TemplateExercise extends AbstractEntity {
         this.repMin = repMin;
         this.repMax = repMax;
         this.restSeconds = restSeconds;
-        this.startLoad = startLoad;
+        this.startLoad = TrainingMaths.exactKg(startLoad);
         this.supersetWithNext = supersetWithNext;
         this.notes = notes;
     }

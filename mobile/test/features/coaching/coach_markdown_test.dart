@@ -80,6 +80,35 @@ void main() {
     expect(met.style?.color, TokenColors.statusGood);
   });
 
+  testWidgets('a long status goes under its goal, which keeps its width', (
+    tester,
+  ) async {
+    await show(
+      tester,
+      '| Goal | Now | Status |\n'
+      '|---|---|---|\n'
+      '| Calorie deficit, at least 500 kcal | 0 kcal | '
+      '🟡 Day just started, and yesterday was off track |\n'
+      '| Protein | 10 g | ✅ Met |\n',
+    );
+
+    final goal = find.text('Calorie deficit, at least 500 kcal');
+    final status = find.text(
+      '🟡 Day just started, and yesterday was off track',
+    );
+    // The goal reads on one line, and its status starts below it.
+    expect(tester.getSize(goal).height, lessThan(40));
+    expect(
+      tester.getTopLeft(status).dy,
+      greaterThan(tester.getBottomLeft(goal).dy),
+    );
+    // A short status still sits beside its goal.
+    expect(
+      tester.getTopLeft(find.text('✅ Met')).dx,
+      greaterThan(tester.getTopRight(find.text('Protein')).dx),
+    );
+  });
+
   testWidgets('a two-column table puts each value beside its item', (
     tester,
   ) async {

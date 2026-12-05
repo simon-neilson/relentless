@@ -1,9 +1,12 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:relentless/api/generated/relentless_api.dart';
 import 'package:relentless/features/log/day_timeline.dart';
 import 'package:relentless/features/log/entry_class.dart';
 import 'package:relentless/features/log/processed_card.dart';
+import 'package:relentless/features/stats/body_units.dart';
+import 'package:relentless/features/train/weight_units.dart';
 import 'package:relentless/l10n/app_localizations.dart';
 import 'package:relentless/theme/app_theme.dart';
 import 'package:relentless/ui/screen_background.dart';
@@ -143,17 +146,20 @@ final _day = [
   ),
 ];
 
-Widget _app(Widget child) => MaterialApp(
-  debugShowCheckedModeBanner: false,
-  theme: AppTheme.dark(),
-  localizationsDelegates: AppLocalizations.localizationsDelegates,
-  supportedLocales: AppLocalizations.supportedLocales,
-  home: Scaffold(
-    body: ScreenBackground(
-      child: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(20),
-          child: child,
+Widget _app(Widget child) => ProviderScope(
+  overrides: [bodyWeightUnitProvider.overrideWithValue(WeightUnit.kg)],
+  child: MaterialApp(
+    debugShowCheckedModeBanner: false,
+    theme: AppTheme.dark(),
+    localizationsDelegates: AppLocalizations.localizationsDelegates,
+    supportedLocales: AppLocalizations.supportedLocales,
+    home: Scaffold(
+      body: ScreenBackground(
+        child: SafeArea(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(20),
+            child: child,
+          ),
         ),
       ),
     ),

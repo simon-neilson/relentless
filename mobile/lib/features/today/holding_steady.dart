@@ -14,8 +14,10 @@ import 'energy_budget.dart';
 /// - a goal holds a weight, and no target deficit says otherwise. A calorie
 ///   limit doesn't: it sets the budget, and the words around it say level.
 bool isHoldingSteady(DayResponse day, {List<GoalProgress>? goals}) {
-  final deficit = EnergyBudget.targetDeficitOf(day.targets ?? const []);
-  if (deficit != null) return deficit.round() == 0;
+  final budget = EnergyBudget.of(day);
+  if (budget != null && budget.basis == BudgetBasis.deficit) {
+    return budget.targetDeficit.round() == 0;
+  }
   return holdsWeight(goals);
 }
 
@@ -42,7 +44,7 @@ bool holdsWeight(List<GoalProgress>? goals) {
       case GoalProgressCadence.byDate:
         final start = goal.start?.toDouble();
         if (start != null && start >= low && start <= high) return true;
-      case GoalProgressCadence.weekly:
+      case GoalProgressCadence.weekly || GoalProgressCadence.monthly:
         break;
       case _:
         return true;

@@ -4,6 +4,7 @@ class SettingUsed {
   const SettingUsed({
     this.description,
     this.key,
+    this.name,
     this.value,
     this.additionalProperties = const {},
   });
@@ -13,6 +14,7 @@ class SettingUsed {
         ? json["description"] as String
         : null,
     key: json.containsKey("key") ? json["key"] as String : null,
+    name: json.containsKey("name") ? json["name"] as String : null,
     value: json.containsKey("value") ? json["value"] : null,
     additionalProperties: {
       for (final entry in json.entries)
@@ -24,9 +26,11 @@ class SettingUsed {
 
   final String? key;
 
+  final String? name;
+
   final Object? value;
 
-  static const _knownKeys = <String>{"description", "key", "value"};
+  static const _knownKeys = <String>{"description", "key", "name", "value"};
 
   final Map<String, Object?> additionalProperties;
 
@@ -35,6 +39,7 @@ class SettingUsed {
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     if (this.description != null) "description": this.description,
     if (this.key != null) "key": this.key,
+    if (this.name != null) "name": this.name,
     if (this.value != null) "value": this.value,
   };
 }

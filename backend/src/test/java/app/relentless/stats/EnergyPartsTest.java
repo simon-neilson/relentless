@@ -58,6 +58,28 @@ class EnergyPartsTest {
     }
 
     @Test
+    void theFactsAreCodesAndFiguresWithNoWords() {
+        // The calculation says which lines there are and their figures; EnergyWords says them.
+        EnergyParts.Facts facts = EnergyParts.facts(
+                input(900.0, 243.2, 400.0, null), 300.0, params("added"), List.of(WATCH_DAY, GYM, WALK));
+
+        assertThat(facts.lines())
+                .extracting(EnergyParts.Line::kind)
+                .containsExactly(
+                        EnergyParts.Kind.STEPS,
+                        EnergyParts.Kind.WORKOUTS,
+                        EnergyParts.Kind.SESSION,
+                        EnergyParts.Kind.OTHER,
+                        EnergyParts.Kind.ACTIVITY,
+                        EnergyParts.Kind.MORE_SEEN);
+        assertThat(facts.lines().get(5).kcal()).isEqualTo(256.8);
+        assertThat(facts.sum()).isInstanceOfSatisfying(EnergyParts.Sum.Shared.class, s -> {
+            assertThat(s.total()).isEqualTo(900.0);
+            assertThat(s.categories().topUp()).isEqualTo(256.8, within(0.001));
+        });
+    }
+
+    @Test
     void whatTheDevicesSawBeyondTheRestGoesInOtherActivities() {
         // The watch saw 900 all day, 257 more than the 643 added up: that goes in Other activities.
         EnergyParts.Active active = EnergyParts.active(
@@ -78,7 +100,7 @@ class EnergyPartsTest {
         ActivityItem push =
                 new ActivityItem("Push", "WORKOUT", "gym", null, 480.0, null, 60.0, 280.0, 480.0, "COACH", 480.0);
 
-        assertThat(EnergyParts.sessionDetail(push))
+        assertThat(EnergyWords.sessionDetail(push))
                 .isEqualTo("Coach: 480 from your sets. Your devices measured 280. The larger counts");
     }
 
@@ -86,7 +108,7 @@ class EnergyPartsTest {
     void theStepsDetailShowsAllTheStepsWithTheDistanceAndFloors() {
         StepsBurn walked = new StepsBurn(384.3, 10_000, 8.0, 10.0, 90);
 
-        assertThat(EnergyParts.stepsDetail(walked, params("added")))
+        assertThat(EnergyWords.stepsDetail(walked, params("added")))
                 .isEqualTo("10,000 steps · 8.0 km × 0.5 kcal per km per kg × 90.0 kg · 10 floors climbed, 24 kcal");
     }
 

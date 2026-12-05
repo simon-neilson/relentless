@@ -1,5 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:relentless/core/clock.dart';
+import 'package:relentless/features/train/session_edit_sheet.dart';
 import 'package:relentless/features/train/session_range.dart';
 import 'package:relentless/features/train/session_summary_screen.dart';
 import 'package:relentless/features/train/sessions_screen.dart';
@@ -244,6 +246,13 @@ void main() {
         'reps': 7,
       });
       expect(find.text('Set saved'), findsOneWidget);
+
+      // Every set change can be undone (FR-TRN-48, D61).
+      await tester.tap(find.text('Undo'));
+      await tester.settle();
+      final back = backend.sentTo('PATCH /api/v1/sets/set-1').last.body! as Map;
+      expect(back['loadEntered'], 98.2);
+      expect(back['reps'], 8);
     });
 
     testWidgets('a past session shows the review the coach already wrote, '
@@ -318,37 +327,53 @@ void main() {
       expect(find.text('Ask your coach to review it'), findsNothing);
     });
 
-    testWidgets('Edit session deletes it through its log entry, with Undo', (
-      tester,
-    ) async {
-      final backend = await openSessions(tester);
-      await tester.tap(find.text('Push · Week 3'));
-      await tester.settle();
+    testWidgets(
+      'Edit session deletes it through its log entry, after asking, with Undo',
+      (tester) async {
+        final backend = await openSessions(tester);
+        await tester.tap(find.text('Push · Week 3'));
+        await tester.settle();
 
-      await tester.tap(find.text('Edit session'));
-      await tester.settle();
-      expect(
-        find.textContaining('Changing its date or time moves the session'),
-        findsOneWidget,
-      );
-      await tester.ensureVisible(find.text('Delete entry'));
-      await tester.tap(find.text('Delete entry'));
-      await tester.settle();
+        await tester.tap(find.text('Edit session'));
+        await tester.settle();
+        // Its name, type, times and notes, and Delete, which asks first.
+        expect(find.byType(SessionEditSheet), findsOneWidget);
+        await tester.scrollUntilVisible(
+          find.byKey(const ValueKey('trainDeleteSession')),
+          200,
+          scrollable: find
+              .descendant(
+                of: find.byType(SessionEditSheet),
+                matching: find.byType(Scrollable),
+              )
+              .first,
+        );
+        await tester.tap(find.byKey(const ValueKey('trainDeleteSession')));
+        await tester.settle();
+        expect(
+          backend.sentTo('DELETE /api/v1/entries/${entry['id']}'),
+          isEmpty,
+        );
+        await tester.tap(
+          find.byKey(const ValueKey('trainConfirmDeleteSession')),
+        );
+        await tester.settle();
 
-      expect(
-        backend.sentTo('DELETE /api/v1/entries/${entry['id']}'),
-        hasLength(1),
-      );
-      expect(find.byType(SessionsScreen), findsOneWidget);
-      expect(find.text('Session deleted'), findsOneWidget);
-      expect(find.text('Push · Week 3'), findsNothing);
-      expect(find.text('No sessions in this range.'), findsOneWidget);
+        expect(
+          backend.sentTo('DELETE /api/v1/entries/${entry['id']}'),
+          hasLength(1),
+        );
+        expect(find.byType(SessionsScreen), findsOneWidget);
+        expect(find.text('Session deleted'), findsOneWidget);
+        expect(find.text('Push · Week 3'), findsNothing);
+        expect(find.text('No sessions in this range.'), findsOneWidget);
 
-      // Undo brings the entry back, and the session with it.
-      await tester.tap(find.text('Undo'));
-      await tester.settle();
-      expect(entry['deleted'], isFalse);
-      expect(find.text('Push · Week 3'), findsOneWidget);
-    });
+        // Undo brings the entry back, and the session with it.
+        await tester.tap(find.text('Undo'));
+        await tester.settle();
+        expect(entry['deleted'], isFalse);
+        expect(find.text('Push · Week 3'), findsOneWidget);
+      },
+    );
   });
 }

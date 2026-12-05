@@ -18,6 +18,8 @@ import '../../ui/gradient_text.dart';
 import '../../ui/section_label.dart';
 import '../../ui/term_help.dart';
 import '../../ui/bottom_insets.dart';
+import '../money/money_data.dart';
+import '../money/money_screen.dart';
 import '../reminders/reminder_offer.dart';
 import '../shell/session_menu.dart';
 import '../shell/tab_page.dart';
@@ -26,8 +28,22 @@ import 'live_session.dart';
 import 'rest_timer.dart';
 import 'session_kinds_providers.dart';
 import 'session_type_picker.dart';
-import 'train_format.dart';
 import 'training_providers.dart';
+import 'weight_units.dart';
+
+/// Whether a category's live types record weight and reps, so blocks, the
+/// grid and reports apply; true until the category is known. The server sends
+/// what a set records in lower case ("weight", "reps"); any case reads the
+/// same.
+bool usesBlocks(SessionCategoryView? category) =>
+    category == null ||
+    (category.types ?? const <SessionTypeView>[]).any((t) {
+      if (t.archived == true) return false;
+      final records = {
+        for (final r in t.setRecords ?? const <String>[]) r.toLowerCase(),
+      };
+      return records.contains('weight') && records.contains('reps');
+    });
 
 /// A session category's screen (SPEC §7.4, FR-TRN-46), opened from its
 /// button in the bar: the next session with its volume to beat, or the
@@ -157,7 +173,6 @@ class TrainScreen extends ConsumerWidget {
         ref.read(restSoundProvider.notifier).set(value.sound);
       }
     });
-    final muted = TokenText.bodyS.copyWith(color: TokenColors.textMuted);
     final item = ref.watch(shownMenuItemProvider);
     final catalog = ref.watch(sessionCategoriesProvider).value;
     final category = catalog
@@ -165,38 +180,17 @@ class TrainScreen extends ConsumerWidget {
         .firstOrNull;
     // Blocks, the grid and reports are for types whose exercises record
     // weight and reps. Until the category is known, they show as before.
-    final blocks =
-        category == null ||
-        (category.types ?? const <SessionTypeView>[]).any(
-          (t) =>
-              t.archived != true &&
-              (t.setRecords ?? const []).contains('WEIGHT') &&
-              (t.setRecords ?? const []).contains('REPS'),
-        );
+    final blocks = usesBlocks(category);
     final under = next.value?.activeWorkoutId;
 
     if (!blocks) {
       return TabPage(
         title: item?.name ?? l10n.tabTrain,
         children: [
+          // A category can show a screen above its sessions (FR-MON-13).
+          if (category?.panel == moneyPanel) const MoneyPanel(),
           if (under != null)
-            GlassCard(
-              hero: true,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  SectionLabel(l10n.trainUnderWay),
-                  const SizedBox(height: TokenSpace.s8),
-                  Text(l10n.trainUnderWayBody, style: muted),
-                  const SizedBox(height: TokenSpace.s16),
-                  GradientButton(
-                    label: l10n.trainResume,
-                    onPressed: () =>
-                        context.push(AppRoutes.trainSession(under)),
-                  ),
-                ],
-              ),
-            )
+            _UnderWay(workoutId: under)
           else
             _StartSession(
               item: item!,
@@ -229,161 +223,19 @@ class TrainScreen extends ConsumerWidget {
       children: [
         switch (next) {
           AsyncData(:final value) when value.activeWorkoutId != null =>
-            GlassCard(
-              hero: true,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  SectionLabel(l10n.trainUnderWay),
-                  const SizedBox(height: TokenSpace.s8),
-                  Text(l10n.trainUnderWayBody, style: muted),
-                  const SizedBox(height: TokenSpace.s16),
-                  GradientButton(
-                    label: l10n.trainResume,
-                    onPressed: () => context.push(
-                      AppRoutes.trainSession(value.activeWorkoutId!),
-                    ),
-                  ),
-                ],
-              ),
-            ),
+            _UnderWay(workoutId: value.activeWorkoutId!),
           AsyncData(:final value) when value.sessionTemplateId != null =>
-            GlassCard(
-              hero: true,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  SectionLabel(l10n.trainNextSession),
-                  const SizedBox(height: TokenSpace.s4),
-                  Text(
-                    l10n.trainSessionTitle(value.name ?? '', value.weekNo ?? 1),
-                    style: TokenText.displayM,
-                  ),
-                  Text(
-                    l10n.trainNextDetail(
-                      value.blockName ?? '',
-                      value.exercises ?? 0,
-                      value.sets ?? 0,
-                    ),
-                    style: muted,
-                  ),
-                  const SizedBox(height: TokenSpace.s16),
-                  if (value.volumeToBeat != null) ...[
-                    TermHelp(
-                      term: l10n.trainVolumeToBeat,
-                      meaning: l10n.termVolumeMeaning,
-                      style: muted,
-                    ),
-                    GradientText(
-                      '${TrainFormat.volume(value.volumeToBeat)} ${l10n.trainKg}',
-                      style: TokenText.displayXL,
-                    ),
-                    const SizedBox(height: TokenSpace.s16),
-                  ],
-                  GradientButton(
-                    label: l10n.trainStart(value.name ?? ''),
-                    onPressed: () => _start(
-                      context,
-                      ref,
-                      value.sessionTemplateId!,
-                      value.weekNo,
-                    ),
-                  ),
-                  // Any session of the block, or the last one again, not
-                  // only the next (FR-TRN-07).
-                  Center(
-                    child: TextButton(
-                      key: const ValueKey('trainChooseSession'),
-                      onPressed: () async {
-                        final picked = await showAppSheet<String>(
-                          context: context,
-                          backgroundColor: TokenColors.bgBase,
-                          builder: (_) =>
-                              _SessionPicker(nextId: value.sessionTemplateId!),
-                        );
-                        if (picked != null && context.mounted) {
-                          await _start(context, ref, picked, value.weekNo);
-                        }
-                      },
-                      child: Text(l10n.trainChooseSession),
-                    ),
-                  ),
-                ],
-              ),
+            _NextSession(
+              next: value,
+              onStart: (templateId) =>
+                  _start(context, ref, templateId, value.weekNo),
             ),
-          AsyncData(:final value) when value.blockComplete == true => GlassCard(
-            hero: true,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                SectionLabel(l10n.trainBlockCompleteLabel),
-                const SizedBox(height: TokenSpace.s8),
-                Text(
-                  l10n.trainBlockCompleteBody(value.blockName ?? ''),
-                  style: muted,
-                ),
-                const SizedBox(height: TokenSpace.s16),
-                GradientButton(
-                  label: l10n.trainCopyBlock,
-                  onPressed: () => _copy(context, ref, value.blockId!),
-                ),
-                const SizedBox(height: TokenSpace.s8),
-                OutlinedButton.icon(
-                  icon: const Icon(LucideIcons.sparkles),
-                  label: Text(l10n.blockCoachNextOne),
-                  style: OutlinedButton.styleFrom(
-                    minimumSize: const Size.fromHeight(
-                      TokenLayout.minTouchTarget,
-                    ),
-                  ),
-                  onPressed: () async {
-                    await context.push(
-                      AppRoutes.trainBlockCoach(from: value.blockId),
-                    );
-                    ref.invalidate(nextSessionProvider);
-                  },
-                ),
-              ],
+          AsyncData(:final value) when value.blockComplete == true =>
+            _BlockComplete(
+              next: value,
+              onCopy: () => _copy(context, ref, value.blockId!),
             ),
-          ),
-          AsyncData() => GlassCard(
-            hero: true,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                SectionLabel(l10n.trainNoBlock),
-                const SizedBox(height: TokenSpace.s8),
-                Text(l10n.trainNoBlockBody, style: muted),
-                const SizedBox(height: TokenSpace.s8),
-                TermHelp(
-                  term: l10n.termBlock,
-                  meaning: l10n.termBlockMeaning,
-                  style: muted,
-                ),
-                const SizedBox(height: TokenSpace.s16),
-                GradientButton(
-                  label: l10n.blockCoachCardTitle,
-                  onPressed: () async {
-                    await context.push(AppRoutes.trainBlockCoach());
-                    ref.invalidate(nextSessionProvider);
-                  },
-                ),
-                const SizedBox(height: TokenSpace.s8),
-                OutlinedButton(
-                  style: OutlinedButton.styleFrom(
-                    minimumSize: const Size.fromHeight(
-                      TokenLayout.minTouchTarget,
-                    ),
-                  ),
-                  onPressed: () async {
-                    await context.push(AppRoutes.trainBlockNew);
-                    ref.invalidate(nextSessionProvider);
-                  },
-                  child: Text(l10n.trainBuildBlock),
-                ),
-              ],
-            ),
-          ),
+          AsyncData() => const _NoBlock(),
           AsyncError(:final error) => Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -398,40 +250,10 @@ class TrainScreen extends ConsumerWidget {
         },
         if (next case AsyncData(:final value)
             when value.activeWorkoutId == null)
-          GlassCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                SectionLabel(l10n.trainQuickWorkout),
-                const SizedBox(height: TokenSpace.s8),
-                Text(l10n.trainQuickWorkoutBody, style: muted),
-                const SizedBox(height: TokenSpace.s12),
-                OutlinedButton.icon(
-                  key: const ValueKey('trainQuickWorkout'),
-                  onPressed: () => _startFree(
-                    context,
-                    ref,
-                    name: item?.mainTypeName,
-                    typeId: item?.mainTypeId,
-                  ),
-                  icon: const Icon(LucideIcons.play, size: 16),
-                  label: Text(l10n.trainQuickWorkoutStart),
-                ),
-                const SizedBox(height: TokenSpace.s12),
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Icon(
-                      LucideIcons.watch,
-                      size: 16,
-                      color: TokenColors.textMuted,
-                    ),
-                    const SizedBox(width: TokenSpace.s8),
-                    Expanded(child: Text(l10n.trainWatchCounts, style: muted)),
-                  ],
-                ),
-              ],
-            ),
+          _QuickWorkout(
+            item: item,
+            onStart: (name, typeId) =>
+                _startFree(context, ref, name: name, typeId: typeId),
           ),
         GlassCard(
           padding: EdgeInsets.zero,
@@ -615,4 +437,260 @@ class _Link extends StatelessWidget {
     trailing: const Icon(LucideIcons.chevronRight),
     onTap: onTap,
   );
+}
+
+/// A session already under way: back to it.
+class _UnderWay extends StatelessWidget {
+  const _UnderWay({required this.workoutId});
+
+  final String workoutId;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final muted = TokenText.bodyS.copyWith(color: TokenColors.textMuted);
+    return GlassCard(
+      hero: true,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SectionLabel(l10n.trainUnderWay),
+          const SizedBox(height: TokenSpace.s8),
+          Text(l10n.trainUnderWayBody, style: muted),
+          const SizedBox(height: TokenSpace.s16),
+          GradientButton(
+            label: l10n.trainResume,
+            onPressed: () => context.push(AppRoutes.trainSession(workoutId)),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The block's next session, with the volume to beat, and any other session
+/// of the block or the last one again (FR-TRN-07).
+class _NextSession extends ConsumerWidget {
+  const _NextSession({required this.next, required this.onStart});
+
+  final NextSession next;
+
+  /// Starts the session template with this id.
+  final Future<void> Function(String templateId) onStart;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final muted = TokenText.bodyS.copyWith(color: TokenColors.textMuted);
+    final value = next;
+    return GlassCard(
+      hero: true,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SectionLabel(l10n.trainNextSession),
+          const SizedBox(height: TokenSpace.s4),
+          Text(
+            l10n.trainSessionTitle(value.name ?? '', value.weekNo ?? 1),
+            style: TokenText.displayM,
+          ),
+          Text(
+            l10n.trainNextDetail(
+              value.blockName ?? '',
+              value.exercises ?? 0,
+              value.sets ?? 0,
+            ),
+            style: muted,
+          ),
+          const SizedBox(height: TokenSpace.s16),
+          if (value.volumeToBeat != null) ...[
+            TermHelp(
+              term: l10n.trainVolumeToBeat,
+              meaning: l10n.termVolumeMeaning,
+              style: muted,
+            ),
+            GradientText(
+              '${WeightFormat.volume(value.volumeToBeat, ref.watch(gymWeightUnitProvider))} '
+              '${ref.watch(gymWeightUnitProvider).symbol(l10n)}',
+              style: TokenText.displayXL,
+            ),
+            const SizedBox(height: TokenSpace.s16),
+          ],
+          GradientButton(
+            label: l10n.trainStart(value.name ?? ''),
+            onPressed: () => onStart(value.sessionTemplateId!),
+          ),
+          // Any session of the block, or the last one again, not
+          // only the next (FR-TRN-07).
+          Center(
+            child: TextButton(
+              key: const ValueKey('trainChooseSession'),
+              onPressed: () async {
+                final picked = await showAppSheet<String>(
+                  context: context,
+                  backgroundColor: TokenColors.bgBase,
+                  builder: (_) =>
+                      _SessionPicker(nextId: value.sessionTemplateId!),
+                );
+                if (picked != null && context.mounted) await onStart(picked);
+              },
+              child: Text(l10n.trainChooseSession),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The block is done: copy it as the next one, or plan the next with the
+/// coach (FR-TRN-06).
+class _BlockComplete extends ConsumerWidget {
+  const _BlockComplete({required this.next, required this.onCopy});
+
+  final NextSession next;
+  final VoidCallback onCopy;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final muted = TokenText.bodyS.copyWith(color: TokenColors.textMuted);
+    return GlassCard(
+      hero: true,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SectionLabel(l10n.trainBlockCompleteLabel),
+          const SizedBox(height: TokenSpace.s8),
+          Text(l10n.trainBlockCompleteBody(next.blockName ?? ''), style: muted),
+          const SizedBox(height: TokenSpace.s16),
+          GradientButton(label: l10n.trainCopyBlock, onPressed: onCopy),
+          const SizedBox(height: TokenSpace.s8),
+          OutlinedButton.icon(
+            icon: const Icon(LucideIcons.sparkles),
+            label: Text(l10n.blockCoachNextOne),
+            style: OutlinedButton.styleFrom(
+              minimumSize: const Size.fromHeight(TokenLayout.minTouchTarget),
+            ),
+            onPressed: () async {
+              await context.push(AppRoutes.trainBlockCoach(from: next.blockId));
+              ref.invalidate(nextSessionProvider);
+            },
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// No block yet: plan one with the coach, or build one.
+class _NoBlock extends ConsumerWidget {
+  const _NoBlock();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final muted = TokenText.bodyS.copyWith(color: TokenColors.textMuted);
+    return GlassCard(
+      hero: true,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SectionLabel(l10n.trainNoBlock),
+          const SizedBox(height: TokenSpace.s8),
+          Text(l10n.trainNoBlockBody, style: muted),
+          const SizedBox(height: TokenSpace.s8),
+          TermHelp(
+            term: l10n.termBlock,
+            meaning: l10n.termBlockMeaning,
+            style: muted,
+          ),
+          const SizedBox(height: TokenSpace.s16),
+          GradientButton(
+            label: l10n.blockCoachCardTitle,
+            onPressed: () async {
+              await context.push(AppRoutes.trainBlockCoach());
+              ref.invalidate(nextSessionProvider);
+            },
+          ),
+          const SizedBox(height: TokenSpace.s8),
+          OutlinedButton(
+            style: OutlinedButton.styleFrom(
+              minimumSize: const Size.fromHeight(TokenLayout.minTouchTarget),
+            ),
+            onPressed: () async {
+              await context.push(AppRoutes.trainBlockNew);
+              ref.invalidate(nextSessionProvider);
+            },
+            child: Text(l10n.trainBuildBlock),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A session with no plan (FR-TRN-28), of the menu item's main type or any
+/// other (FR-TRN-46).
+class _QuickWorkout extends ConsumerWidget {
+  const _QuickWorkout({required this.item, required this.onStart});
+
+  final SessionMenuItem? item;
+
+  /// Starts a session called this, of this type; either may be null.
+  final Future<void> Function(String? name, String? typeId) onStart;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final muted = TokenText.bodyS.copyWith(color: TokenColors.textMuted);
+    return GlassCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SectionLabel(l10n.trainQuickWorkout),
+          const SizedBox(height: TokenSpace.s8),
+          Text(l10n.trainQuickWorkoutBody, style: muted),
+          const SizedBox(height: TokenSpace.s12),
+          OutlinedButton.icon(
+            key: const ValueKey('trainQuickWorkout'),
+            onPressed: () => onStart(item?.mainTypeName, item?.mainTypeId),
+            icon: const Icon(LucideIcons.play, size: 16),
+            label: Text(l10n.trainQuickWorkoutStart),
+          ),
+          // Any other type, such as a run or a sport, without a plan
+          // (FR-TRN-46): it gets the screen its type records.
+          TextButton(
+            key: const ValueKey('trainQuickPickType'),
+            onPressed: () async {
+              final picked = await pickSessionType(
+                context,
+                selected: item?.mainTypeId,
+              );
+              if (picked == null || !context.mounted) return;
+              final kind = kindOf(
+                ref.read(sessionCategoriesProvider).value ?? const [],
+                picked,
+              );
+              await onStart(kind?.type.name, picked);
+            },
+            child: Text(l10n.menuPickType),
+          ),
+          const SizedBox(height: TokenSpace.s12),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Icon(
+                LucideIcons.watch,
+                size: 16,
+                color: TokenColors.textMuted,
+              ),
+              const SizedBox(width: TokenSpace.s8),
+              Expanded(child: Text(l10n.trainWatchCounts, style: muted)),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
 }

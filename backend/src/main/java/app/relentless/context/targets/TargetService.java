@@ -24,6 +24,8 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -46,6 +48,8 @@ import tools.jackson.databind.JsonNode;
  */
 @Service
 public class TargetService {
+
+    private static final Logger log = LoggerFactory.getLogger(TargetService.class);
 
     private static final String TEXT_FIELD = "derived_target.text";
     private static final int MAX_PER_SECTION = 30;
@@ -159,6 +163,25 @@ public class TargetService {
             }
             goals.add(new Goal(target, t.getPriority(), t.isShowOnToday(), t.getCreatedAt()));
         }
+        return goals;
+    }
+
+    /**
+     * Retired targets as goals, for Past goals (FR-GOAL-22), most recently retired first. For
+     * callers already inside a transaction bound to the user.
+     */
+    public List<Goal> retiredGoalsBound(UUID userId) {
+        Map<UUID, SectionRef> sections = sections(userId);
+        List<DerivedTarget> found = targets.findByUserIdOrderByCreatedAtAscIdAsc(userId).stream()
+                .filter(t -> t.getStatus() == TargetStatus.RETIRED)
+                .toList();
+        List<TargetsApi.Target> read = read(userId, found, sections);
+        List<Goal> goals = new ArrayList<>();
+        for (int i = 0; i < found.size(); i++) {
+            DerivedTarget t = found.get(i);
+            goals.add(new Goal(read.get(i), t.getPriority(), false, t.getCreatedAt()));
+        }
+        goals.sort(Comparator.comparing((Goal g) -> g.target().updatedAt()).reversed());
         return goals;
     }
 
@@ -374,6 +397,30 @@ public class TargetService {
             return read(userId, List.of(target), sections(userId)).getFirst();
         }
         SectionRef section = context.refBound(userId, target.getSectionId());
+        if (target.getStatus() == TargetStatus.PROPOSED
+                && status == TargetStatus.CONFIRMED
+                && target.getReplacesId() != null) {
+            // Confirming a change updates the goal it changes, which keeps its history, order and
+            // milestones, and the proposal goes (D78).
+            DerivedTarget replaced = targets.findById(target.getReplacesId())
+                    .filter(t -> t.getUserId().equals(userId) && t.getStatus() == TargetStatus.CONFIRMED)
+                    .orElse(null);
+            if (replaced != null) {
+                targets.delete(target);
+                targets.flush();
+                apply(replaced, context.refBound(userId, replaced.getSectionId()), wanted);
+                replaced.setSourceVersion(
+                        context.refBound(userId, replaced.getSectionId()).version());
+                replaced.nextVersion();
+                try {
+                    replaced = targets.saveAndFlush(replaced);
+                } catch (OptimisticLockingFailureException e) {
+                    throw new TargetChangedException(null);
+                }
+                versions.save(DerivedTargetVersion.of(replaced, TargetOrigin.USER, clock.instant()));
+                return read(userId, List.of(replaced), sections(userId)).getFirst();
+            }
+        }
         apply(target, section, wanted);
         target.setStatus(status);
         if (status == TargetStatus.CONFIRMED) {
@@ -450,21 +497,94 @@ public class TargetService {
             if (section.bodyMd().isBlank()) {
                 throw Problems.badRequest("Write something in the section first.");
             }
-            List<String> existing = listBound(userId, sectionId, null).stream()
-                    .map(t -> t.summary() + " [" + t.status().name().toLowerCase(java.util.Locale.ROOT) + "]")
-                    .toList();
-            return new Prepared(section, existing, today.dateBound(userId));
+            // Confirmed targets get a tag, so a change to one can say which it changes (D78).
+            Map<String, UUID> tags = new java.util.HashMap<>();
+            List<String> existing = new ArrayList<>();
+            for (TargetsApi.Target t : listBound(userId, sectionId, null)) {
+                String tag = "";
+                if (t.status() == TargetStatus.CONFIRMED) {
+                    String key = "T" + (tags.size() + 1);
+                    tags.put(key, t.id());
+                    tag = "[" + key + "] ";
+                }
+                existing.add(tag + t.summary() + " [" + t.status().name().toLowerCase(java.util.Locale.ROOT) + "]");
+            }
+            return new Prepared(section, existing, tags, today.dateBound(userId));
         });
-        List<TargetProposal> proposals =
+        List<TargetProposal.Tagged> tagged =
                 proposer.propose(userId, prepared.section(), prepared.existing(), prepared.today());
+        List<TargetProposal> proposals = new ArrayList<>();
+        List<UUID> replaces = new ArrayList<>();
+        for (TargetProposal.Tagged t : tagged) {
+            proposals.add(t.proposal());
+            replaces.add(
+                    t.replaces() == null
+                            ? null
+                            : prepared.tags().get(t.replaces().strip()));
+        }
         return transactions.execute(status -> {
             rowLevelSecurity.bindUser(userId);
-            addProposalsBound(userId, sectionId, proposals, TargetOrigin.COACH);
+            addProposalsBound(userId, sectionId, proposals, replaces, TargetOrigin.COACH);
             return new TargetsApi.TargetsResponse(listBound(userId, sectionId, null));
         });
     }
 
-    private record Prepared(SectionText section, List<String> existing, LocalDate today) {}
+    private record Prepared(SectionText section, List<String> existing, Map<String, UUID> tags, LocalDate today) {}
+
+    /**
+     * After a section's text is saved, asks for the targets it implies now (FR-CTX-06, D78): new ones
+     * and changes to confirmed ones wait on To check for a tap. Only for a section in use that has
+     * targets already. Called after the save has committed; a failure here leaves the
+     * save as it was.
+     */
+    public void proposeAfterSave(UUID userId, UUID sectionId) {
+        Boolean worth = transactions.execute(status -> {
+            rowLevelSecurity.bindUser(userId);
+            SectionRef section = context.refBound(userId, sectionId);
+            if (section.status() != SectionStatus.ACTIVE) {
+                return false;
+            }
+            // A section that has ever had targets holds goals; any other waits for Suggest.
+            return !targets.findBySectionIdAndUserIdOrderByCreatedAtAscIdAsc(sectionId, userId)
+                    .isEmpty();
+        });
+        if (!Boolean.TRUE.equals(worth)) {
+            return;
+        }
+        try {
+            propose(userId, sectionId);
+        } catch (RuntimeException e) {
+            log.warn(
+                    "Targets weren't suggested after a section was saved: {}",
+                    e.getClass().getSimpleName());
+        }
+    }
+
+    /**
+     * Proposals waiting on the person's answer, each with the confirmed target it would change, for
+     * To check (FR-TRD-16, D78). For callers already inside a transaction bound to the user.
+     */
+    public List<Waiting> waitingBound(UUID userId) {
+        Map<UUID, SectionRef> sections = sections(userId);
+        List<DerivedTarget> all = targets.findByUserIdOrderByCreatedAtAscIdAsc(userId);
+        Map<UUID, DerivedTarget> byId =
+                all.stream().collect(Collectors.toMap(DerivedTarget::getId, Function.identity()));
+        List<Waiting> waiting = new ArrayList<>();
+        for (DerivedTarget t : all) {
+            if (t.getStatus() != TargetStatus.PROPOSED || !sections.containsKey(t.getSectionId())) {
+                continue;
+            }
+            DerivedTarget replaced = t.getReplacesId() == null ? null : byId.get(t.getReplacesId());
+            TargetsApi.Target was = replaced == null || replaced.getStatus() != TargetStatus.CONFIRMED
+                    ? null
+                    : read(userId, List.of(replaced), sections).getFirst();
+            waiting.add(new Waiting(read(userId, List.of(t), sections).getFirst(), was, t.getCreatedAt()));
+        }
+        return waiting;
+    }
+
+    /** A proposal on To check, and the goal it would change, if any. */
+    public record Waiting(TargetsApi.Target proposal, TargetsApi.Target replaces, java.time.Instant since) {}
 
     /**
      * The coach's {@code propose_targets} tool (§6.4): targets Claude read from a section, added as
@@ -493,6 +613,15 @@ public class TargetService {
      * @return how many were added
      */
     public int addProposalsBound(UUID userId, UUID sectionId, List<TargetProposal> proposals, TargetOrigin origin) {
+        return addProposalsBound(userId, sectionId, proposals, List.of(), origin);
+    }
+
+    /**
+     * @param replaces for each proposal, the confirmed target it would change (D78), or null; may be
+     *     shorter than {@code proposals}
+     */
+    int addProposalsBound(
+            UUID userId, UUID sectionId, List<TargetProposal> proposals, List<UUID> replaces, TargetOrigin origin) {
         SectionRef section = context.refBound(userId, sectionId);
         List<DerivedTarget> existing = targets.findBySectionIdAndUserIdOrderByCreatedAtAscIdAsc(sectionId, userId);
         // What the section's targets say now, and what they said before: a value the user edited
@@ -512,9 +641,11 @@ public class TargetService {
                 .forEach(known::add);
         long room = MAX_PER_SECTION - existing.size();
         int added = 0;
-        for (TargetProposal proposal : proposals) {
-            if (added >= room) {
-                break;
+        for (int i = 0; i < proposals.size(); i++) {
+            TargetProposal proposal = proposals.get(i);
+            UUID replacing = i < replaces.size() ? replaces.get(i) : null;
+            if (replacing != null && !ids.contains(replacing)) {
+                replacing = null;
             }
             try {
                 check(proposal);
@@ -525,7 +656,24 @@ public class TargetService {
             if (known.contains(identity)) {
                 continue;
             }
-            insert(userId, section, proposal, origin, TargetStatus.PROPOSED, origin);
+            if (replacing != null) {
+                // A newer change to the same goal stands in for one still waiting.
+                UUID same = replacing;
+                List<DerivedTarget> older = existing.stream()
+                        .filter(t -> t.getStatus() == TargetStatus.PROPOSED && same.equals(t.getReplacesId()))
+                        .toList();
+                targets.deleteAll(older);
+                targets.flush();
+                room += older.size();
+            }
+            if (added >= room) {
+                break;
+            }
+            DerivedTarget made = insert(userId, section, proposal, origin, TargetStatus.PROPOSED, origin);
+            if (replacing != null) {
+                made.setReplacesId(replacing);
+                targets.saveAndFlush(made);
+            }
             known.add(identity);
             added++;
         }
@@ -614,6 +762,10 @@ public class TargetService {
         if (wanted.cadence() == TargetCadence.BY_DATE && wanted.validTo() == null) {
             throw Problems.badRequest("A target to reach by a date needs the date.");
         }
+        if (wanted.cadence() == TargetCadence.MONTHLY
+                && (wanted.metric() == null || !wanted.metric().startsWith("money."))) {
+            throw Problems.badRequest("Only money goals run by the money month.");
+        }
         if (wanted.value().abs().compareTo(new BigDecimal("1000000000")) >= 0) {
             throw Problems.badRequest("That figure is too big.");
         }
@@ -655,7 +807,9 @@ public class TargetService {
     }
 
     private TargetsApi.Target toApi(UUID userId, DerivedTarget t, SectionRef section) {
-        String name = plain(userId, t.getName(), t.isTextEncrypted());
+        // A name agrees with its target (FR-GOAL-04, D75).
+        String name = TargetWords.agreeing(
+                plain(userId, t.getName(), t.isTextEncrypted()), t.getComparator(), t.getValue(), t.getValueHigh());
         return new TargetsApi.Target(
                 t.getId(),
                 t.getSectionId(),

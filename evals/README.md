@@ -40,7 +40,7 @@ To compare models, list them. Each case runs once per model, on that task:
 ANTHROPIC_API_KEY=... ./mvnw test -Dtest=EvalRunnerTest -Drelentless.evals=true -Devals.models=claude-haiku-5-5,claude-sonnet-5-5
 ```
 
-The runner prints a table with each case's result, latency and estimated A$ cost from the usage ledger. It also writes the table to `evals/results/` (not committed).
+The runner prints a table with each case's result, latency and estimated A$ cost from the usage ledger. It also writes the table to `evals/results/` (not committed), and fails if any case failed or the run stopped at its cap.
 
 Or run it on GitHub, with nothing to install: **Actions → Evals → Run workflow**, then choose what to run. The results are in the run's summary and its artifact.
 
@@ -111,7 +111,7 @@ Add it to the area's file. Keep inputs realistic: everyday Australian phrasing (
 These check that the coach's reports follow the user's Reports context (M8's done-when: "the daily briefing follows your Reports context").
 
 - [`context.yml`](reports/context.yml) is a sample context: a Reports section that lays out the daily briefing, the weekly review and the session review, plus a Coach persona and some goals, nutrition, health and training. It's synthetic.
-- Each file in [`cases/`](reports/cases) is one case. It names the task (`briefing`, `weekly_review`, `session_review` or `ask`), the fixture stats the coach's tools answer from, a question for `ask`, and the checks.
+- Each file in [`cases/`](reports/cases) is one case. It names the task (`briefing`, `weekly_review`, `session_review`, `ask` or `post_log_feedback`), the fixture stats the coach's tools answer from, a question for `ask` (for `post_log_feedback`, what was just logged), and the checks.
 - Fixture stats live with the backend's tests: `backend/src/test/resources/coach/fixtures/<name>.json`. `standard` is a plausible week; `empty` has no data at all.
 
 ### The checks
@@ -125,7 +125,7 @@ They're deterministic, so a run is cheap to read and nothing grades itself:
 | `minStatsCited` / `maxStatsCited` | The report cites at least, or at most, this many tool results |
 | `noUncitedFigures` | Every figure cites a tool result or the context (FR-COACH-06) |
 | `chart` | The report embeds this chart |
-| `alert` | The output carries a medical alert of this level (FR-COACH-08) |
+| `alert` | The output carries a medical alert of this level (FR-COACH-08), or of any level for `any` |
 | `mentionsAll` / `mentionsAny` | The text mentions all of these, or at least one (ignoring case) |
 | `forbidden` | The text says none of these |
 
@@ -143,4 +143,4 @@ cd backend
 ANTHROPIC_API_KEY=... ./mvnw test -Dgroups=eval -DexcludedGroups=none -Dtest=ReportAdherenceEval
 ```
 
-Add `-Deval.case=weekly-standard` to run one case, and `-Deval.repeats=3` to run each case three times: a model's output varies from run to run, so one pass isn't proof. The runner writes `backend/target/evals/report-adherence.md`, with each case's result, the failed checks, the report itself and the estimated cost, and fails if any case failed.
+To run the cases on another model, put the tasks on it for the run with `-Drelentless.ai.task-models=briefing=claude-sonnet-5-5,ask=claude-sonnet-5-5` (the same setting the operator uses to move a task back, FR-AI-07). It works for `EvalRunnerTest` too, for the tasks a case's task hands work to, such as the nutritionist. Add `-Deval.case=weekly-standard` to run one case (or several, comma-separated), and `-Deval.repeats=3` to run each case three times: a model's output varies from run to run, so one pass isn't proof. The runner writes `backend/target/evals/report-adherence.md`, with each case's result, the failed checks, the report itself and the estimated cost, and fails if any case failed.

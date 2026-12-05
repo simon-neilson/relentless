@@ -3,10 +3,15 @@ package app.relentless.keys;
 import static app.relentless.support.Consents.consentedUser;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import app.relentless.common.crypto.ApprovalSeal;
 import app.relentless.support.IntegrationTest;
 import app.relentless.support.TestApi.TestUser;
 import java.nio.charset.StandardCharsets;
+import java.security.KeyPair;
+import java.security.KeyPairGenerator;
 import java.security.SecureRandom;
+import java.security.interfaces.XECPrivateKey;
+import java.security.interfaces.XECPublicKey;
 import java.util.Base64;
 import java.util.HashMap;
 import java.util.List;
@@ -95,6 +100,41 @@ class KeysIntegrationTest extends IntegrationTest {
     }
 
     @Test
+    void aPasskeysCopyIsListedByItsCredentialAndOpensFromAnySession() {
+        TestUser user = consentedUser(api);
+        writeHealthNote(user, null);
+        byte[] prf = secret();
+        MvcTestResult added = api.post(
+                KEY + "/copies",
+                user.accessToken(),
+                Map.of(
+                        "kind",
+                        "PASSKEY",
+                        "label",
+                        "Passkey",
+                        "secret",
+                        encode(prf),
+                        "credentialId",
+                        "bWFkZS11cC1jcmVkZW50aWFs"));
+        assertThat(added).hasStatus(HttpStatus.CREATED);
+        UUID passkeyCopy = UUID.fromString(api.body(added).get("id").stringValue());
+        api.post(KEY + "/recovery-code", user.accessToken(), null);
+        assertThat(api.post(KEY + "/private", user.accessToken(), null)).hasStatusOk();
+
+        JsonNode passkey = api.body(api.get(KEY, user.accessToken()))
+                .get("copies")
+                .valueStream()
+                .filter(c -> c.get("kind").stringValue().equals("PASSKEY"))
+                .findFirst()
+                .orElseThrow();
+        assertThat(passkey.get("credentialId").stringValue()).isEqualTo("bWFkZS11cC1jcmVkZW50aWFs");
+
+        // A passkey isn't tied to a session: it opens on a device signed in afterwards.
+        TestUser elsewhere = signInAgain(user);
+        assertThat(note(readHealthNote(elsewhere, header(passkeyCopy, prf)))).isEqualTo(NOTE);
+    }
+
+    @Test
     void aDevicesCopyOpensOnlyForItsSessionAndGoesWhenItSignsOut() {
         TestUser user = consentedUser(api);
         writeHealthNote(user, null);
@@ -112,6 +152,92 @@ class KeysIntegrationTest extends IntegrationTest {
                         .queryForObject(
                                 "select count(*) from app.data_key_copy where id = ?", Integer.class, deviceCopy))
                 .isZero();
+    }
+
+    @Test
+    void aNewDeviceIsApprovedFromAnUnlockedOneAndOnlyItCanOpenItsCopy() throws Exception {
+        TestUser user = consentedUser(api);
+        writeHealthNote(user, null);
+        byte[] device = secret();
+        UUID deviceCopy = addDeviceCopy(user, device);
+        api.post(KEY + "/recovery-code", user.accessToken(), null);
+        api.post(KEY + "/private", user.accessToken(), null);
+        TestUser newPhone = signInAgain(user);
+        assertThat(readHealthNote(newPhone, null)).hasStatus(HttpStatus.LOCKED);
+
+        // The new phone makes a key pair and asks, while locked.
+        KeyPair pair = KeyPairGenerator.getInstance("X25519").generateKeyPair();
+        byte[] publicKey = ApprovalSeal.raw((XECPublicKey) pair.getPublic());
+        JsonNode started = api.body(api.post(
+                KEY + "/approvals",
+                newPhone.accessToken(),
+                Map.of("label", "A made-up phone", "publicKey", encode(publicKey))));
+        String code = started.get("code").stringValue();
+        assertThat(code).matches("\\d{6}");
+        String approval = KEY + "/approvals/" + started.get("id").stringValue();
+        assertThat(api.body(api.get(approval, newPhone.accessToken()))
+                        .get("status")
+                        .stringValue())
+                .isEqualTo("WAITING");
+
+        // Only an unlocked device approves, and only with the code shown.
+        assertThat(send(HttpMethod.POST, KEY + "/approvals/approve", user, null, Map.of("code", code)))
+                .hasStatus(HttpStatus.LOCKED);
+        String wrong = code.equals("000000") ? "000001" : "000000";
+        assertThat(send(
+                        HttpMethod.POST,
+                        KEY + "/approvals/approve",
+                        user,
+                        header(deviceCopy, device),
+                        Map.of("code", wrong)))
+                .hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(send(
+                        HttpMethod.POST,
+                        KEY + "/approvals/approve",
+                        user,
+                        header(deviceCopy, device),
+                        Map.of("code", code)))
+                .hasStatus(HttpStatus.NO_CONTENT);
+
+        // Collected once, opened only with the new phone's private key, and it unlocks that phone.
+        JsonNode approved = api.body(api.get(approval, newPhone.accessToken()));
+        assertThat(approved.get("status").stringValue()).isEqualTo("APPROVED");
+        byte[] privateKey = ((XECPrivateKey) pair.getPrivate()).getScalar().orElseThrow();
+        String newHeader = new String(
+                ApprovalSeal.open(
+                        privateKey,
+                        publicKey,
+                        Base64.getUrlDecoder().decode(approved.get("sealedCopy").stringValue())),
+                StandardCharsets.US_ASCII);
+        assertThat(note(readHealthNote(newPhone, newHeader))).isEqualTo(NOTE);
+        assertThat(readHealthNote(user, newHeader)).hasStatus(HttpStatus.LOCKED);
+        assertThat(api.body(api.get(approval, newPhone.accessToken()))
+                        .get("status")
+                        .stringValue())
+                .isEqualTo("EXPIRED");
+        assertThat(kinds(api.body(send(HttpMethod.GET, KEY, newPhone, newHeader, null))))
+                .containsExactlyInAnyOrder("DEVICE", "DEVICE", "RECOVERY");
+
+        // Five wrong codes void a waiting request.
+        String again = KEY + "/approvals/"
+                + api.body(api.post(
+                                KEY + "/approvals",
+                                newPhone.accessToken(),
+                                Map.of("label", "A made-up phone", "publicKey", encode(publicKey))))
+                        .get("id")
+                        .stringValue();
+        for (int i = 0; i < KeysService.WRONG_CODES; i++) {
+            send(
+                    HttpMethod.POST,
+                    KEY + "/approvals/approve",
+                    user,
+                    header(deviceCopy, device),
+                    Map.of("code", "12345a"));
+        }
+        assertThat(api.body(api.get(again, newPhone.accessToken()))
+                        .get("status")
+                        .stringValue())
+                .isEqualTo("EXPIRED");
     }
 
     @Test
@@ -149,6 +275,26 @@ class KeysIntegrationTest extends IntegrationTest {
                 .hasStatus(HttpStatus.NO_CONTENT);
         assertThat(api.delete(KEY + "/copies/" + deviceCopy, user.accessToken(), null))
                 .hasStatus(HttpStatus.CONFLICT);
+    }
+
+    @Test
+    void androidIsToldWhichAppMayUseThisAddresssPasskeys() {
+        MvcTestResult result = api.get("/.well-known/assetlinks.json", null);
+
+        assertThat(result).hasStatusOk();
+        JsonNode statement = api.body(result).get(0);
+        assertThat(statement.get("relation").get(0).stringValue())
+                .isEqualTo("delegate_permission/common.get_login_creds");
+        // And the app may open its links, such as a manager's code link (FR-SHR-02).
+        assertThat(statement.get("relation").get(1).stringValue())
+                .isEqualTo("delegate_permission/common.handle_all_urls");
+        assertThat(statement.get("target").get("package_name").stringValue()).isEqualTo("app.relentless");
+        assertThat(statement
+                        .get("target")
+                        .get("sha256_cert_fingerprints")
+                        .get(0)
+                        .stringValue())
+                .matches("([0-9A-F]{2}:){31}[0-9A-F]{2}");
     }
 
     @Test

@@ -5,6 +5,10 @@ import http from 'k6/http';
 import { check, fail } from 'k6';
 
 export const BASE = __ENV.BASE_URL || 'http://localhost:8080';
+
+// Tier 2 (staging on Cloud Run) is private: Cloud Run lets a request in only with an identity token,
+// sent in its own header so the app's Authorization header stays the app's.
+export const GATE = __ENV.GATE_TOKEN ? { 'X-Serverless-Authorization': `Bearer ${__ENV.GATE_TOKEN}` } : {};
 const TIMEZONE = 'Australia/Melbourne';
 
 /** A seeded random source, so every run makes the same users and the same day (mulberry32). */
@@ -43,7 +47,7 @@ export function daysAgo(days) {
   return d.toISOString().slice(0, 10);
 }
 
-const json = { 'Content-Type': 'application/json' };
+const json = { 'Content-Type': 'application/json', ...GATE };
 
 /** Calls the API as a user. Writes carry an idempotency key, as the app's do. */
 export function call(token, method, path, body, params = {}) {
@@ -113,7 +117,10 @@ export function foodEntry(rng, date, mark) {
  */
 export function makeUser(index, seed, historyDays) {
   const rng = random(seed * 1000 + index);
-  const invite = ok(http.post(`${BASE}/api/v1/auth/e2e/invites`, null, { tags: { name: 'invite' } }), 'invite');
+  const invite = ok(
+    http.post(`${BASE}/api/v1/auth/e2e/invites`, null, { headers: GATE, tags: { name: 'invite' } }),
+    'invite',
+  );
   const subject = `svt-${seed}-${index}-${uuid().slice(0, 8)}`;
   const tokens = signIn(subject, invite.json().code);
   const token = tokens.accessToken;

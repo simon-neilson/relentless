@@ -9,7 +9,8 @@ import '../../ui/macro_bar.dart';
 import '../stats/stats_format.dart';
 
 /// Protein, carbs and fat on Today against the targets derived for the day,
-/// each bar opening its figures in words.
+/// or defaults from the day's budget where none is set (FR-TRD-17), each bar
+/// opening its figures in words.
 class MacrosCard extends StatefulWidget {
   const MacrosCard({super.key, required this.day});
 
@@ -23,12 +24,21 @@ class _MacrosCardState extends State<MacrosCard> {
   /// Whether the protein breakdown (so far, target, to go) is open.
   bool _open = false;
 
-  num? _target(String metric) {
+  /// The macro's own target, or else a default from the day's budget
+  /// (FR-TRD-17).
+  TargetView? _aim(String metric) {
+    TargetView? fallback;
     for (final target in widget.day.targets ?? const <TargetView>[]) {
-      if (target.metric == metric) return target.value;
+      if (target.metric != metric) continue;
+      if (target.byDefault != true) return target;
+      fallback ??= target;
     }
-    return null;
+    return fallback;
   }
+
+  num? _target(String metric) => _aim(metric)?.value;
+
+  bool _byDefault(String metric) => _aim(metric)?.byDefault == true;
 
   @override
   Widget build(BuildContext context) {
@@ -66,7 +76,7 @@ class _MacrosCardState extends State<MacrosCard> {
                   if (proteinTarget != null)
                     TextSpan(
                       text:
-                          ' ${l10n.ofTarget(StatsFormat.whole(proteinTarget))}',
+                          ' ${_byDefault('intake.protein') ? l10n.ofDefaultTarget(StatsFormat.whole(proteinTarget)) : l10n.ofTarget(StatsFormat.whole(proteinTarget))}',
                       style: TokenText.bodyS.copyWith(
                         color: TokenColors.textMuted,
                       ),
@@ -142,6 +152,7 @@ class _MacrosCardState extends State<MacrosCard> {
                     label: label,
                     value: value,
                     target: _target(metric),
+                    byDefault: _byDefault(metric),
                   ),
                 ),
                 if (metric != 'intake.fibre')
@@ -226,11 +237,19 @@ class _MacroBreakdown extends StatelessWidget {
 }
 
 class _MacroChip extends StatelessWidget {
-  const _MacroChip({required this.label, this.value, this.target});
+  const _MacroChip({
+    required this.label,
+    this.value,
+    this.target,
+    this.byDefault = false,
+  });
 
   final String label;
   final num? value;
   final num? target;
+
+  /// The target is a default from the day's budget (FR-TRD-17).
+  final bool byDefault;
 
   @override
   Widget build(BuildContext context) {
@@ -257,7 +276,9 @@ class _MacroChip extends StatelessWidget {
           ),
           if (target != null)
             Text(
-              l10n.ofTarget(StatsFormat.whole(target)),
+              byDefault
+                  ? l10n.ofDefaultTarget(StatsFormat.whole(target))
+                  : l10n.ofTarget(StatsFormat.whole(target)),
               style: TokenText.caption.copyWith(color: TokenColors.textMuted),
             ),
         ],

@@ -261,7 +261,14 @@ class LoggingTools {
                                         oneOf(
                                                 "What the numbers are per",
                                                 List.of("per_100g", "per_100ml", "per_piece", "per_serving"))),
-                                prop("servingNote", nullableString("What one piece or serving is")),
+                                prop(
+                                        "servingNote",
+                                        nullableString(
+                                                "What one piece or serving is, or what a usual serve is called")),
+                                prop(
+                                        "serveSize",
+                                        nullableNumber("For a food per 100 g or per 100 ml, its usual serve in g or ml,"
+                                                + " where one is known (a cup of coffee, a slice of bread)")),
                                 prop("kcal", number("Energy per basis")),
                                 prop("proteinG", nullableNumber("Protein per basis")),
                                 prop("carbsG", nullableNumber("Carbs per basis")),
@@ -275,6 +282,7 @@ class LoggingTools {
                                 "aliases",
                                 "basis",
                                 "servingNote",
+                                "serveSize",
                                 "kcal",
                                 "proteinG",
                                 "carbsG",
@@ -293,6 +301,7 @@ class LoggingTools {
                                     Inputs.strings(in, "aliases"),
                                     required(Inputs.enumValue(in, "basis", FoodBasis.class)),
                                     Inputs.text(in, "servingNote"),
+                                    Inputs.number(in, "serveSize"),
                                     required(Inputs.number(in, "kcal")),
                                     Inputs.number(in, "proteinG"),
                                     Inputs.number(in, "carbsG"),

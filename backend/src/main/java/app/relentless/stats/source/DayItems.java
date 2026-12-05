@@ -109,7 +109,7 @@ public record DayItems(List<FoodItem> food, List<ActivityItem> activities) {
         }
 
         public boolean device() {
-            return EntryTables.DEVICE.equals(source);
+            return EntryTables.DEVICES.contains(source);
         }
     }
 }

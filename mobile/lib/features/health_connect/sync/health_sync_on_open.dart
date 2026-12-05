@@ -21,7 +21,7 @@ class _HealthSyncOnOpenState extends ConsumerState<HealthSyncOnOpen>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    WidgetsBinding.instance.addPostFrameCallback((_) => _sync());
+    WidgetsBinding.instance.addPostFrameCallback((_) => _sync().ignore());
   }
 
   @override
@@ -32,13 +32,19 @@ class _HealthSyncOnOpenState extends ConsumerState<HealthSyncOnOpen>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) _sync();
+    if (state == AppLifecycleState.resumed) _sync().ignore();
   }
 
-  void _sync() {
-    if (!mounted || !ref.read(healthSyncProvider).connected) return;
+  Future<void> _sync() async {
+    if (!mounted) return;
+    final sync = ref.read(healthSyncProvider.notifier);
+    // A connection this phone lost its note of comes back first.
+    if (!ref.read(healthSyncProvider).connected && !await sync.reconcile()) {
+      return;
+    }
+    if (!mounted) return;
     // Errors show on the Health Connect screen; nothing here waits for it.
-    ref.read(healthSyncProvider.notifier).syncOnOpen().ignore();
+    sync.syncOnOpen().ignore();
   }
 
   @override

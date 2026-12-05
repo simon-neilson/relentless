@@ -1,6 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:relentless/features/auth/browser_sign_in.dart';
+import 'package:relentless/features/auth/demo_sheet.dart';
 import 'package:relentless/features/auth/google_id_tokens.dart';
 import 'package:relentless/features/auth/link_google_screen.dart';
 import 'package:relentless/features/auth/register_screen.dart';
@@ -9,11 +14,13 @@ import 'package:relentless/features/auth/sign_in_screen.dart';
 import 'package:relentless/features/consent/consent_screen.dart';
 import 'package:relentless/features/shell/app_shell.dart';
 import 'package:relentless/features/tour/tour_screen.dart';
+import 'package:relentless/routing/app_routes.dart';
 import 'package:relentless/ui/error_message.dart';
 import 'package:relentless/ui/gradient_button.dart';
 
 import '../../helpers/app_harness.dart';
 import '../../helpers/fake_backend.dart';
+import '../../helpers/fake_browser.dart';
 import '../../helpers/fake_google.dart';
 
 void main() {
@@ -120,6 +127,67 @@ void main() {
     });
   });
 
+  group('sign-in with Microsoft or Apple (D59)', () {
+    testWidgets('their buttons show only once the server has them set up', (
+      tester,
+    ) async {
+      await tester.pumpApp(signedIn: false);
+      await tester.skipSplash();
+      await tester.pumpAndSettle();
+
+      expect(find.text('Continue with Microsoft'), findsNothing);
+      expect(find.text('Continue with Apple'), findsNothing);
+    });
+
+    testWidgets('signing in with Microsoft hands in the browser\'s ticket', (
+      tester,
+    ) async {
+      final browser = FakeBrowserSignIn();
+      final backend = await tester.pumpApp(
+        signedIn: false,
+        browser: browser,
+        backend: FakeBackend(
+          microsoftAvailable: true,
+          appleInBrowserAvailable: true,
+        ),
+      );
+      await tester.skipSplash();
+      await tester.pumpAndSettle();
+      expect(find.text('Continue with Apple'), findsOneWidget);
+
+      await tester.tap(find.text('Continue with Microsoft'));
+      await tester.pumpAndSettle();
+
+      expect(browser.asked, [BrowserProvider.microsoft]);
+      final sent =
+          backend.sentTo('POST /api/v1/auth/browser/sign-in').single.body!
+              as Map;
+      expect(sent['ticket'], FakeBrowserSignIn.goodTicket);
+      expect(sent['verifier'], FakeBrowserSignIn.verifier);
+      expect(sent['timezone'], 'Australia/Sydney');
+      expect(find.byType(SignInScreen), findsNothing);
+    });
+
+    testWidgets('cancelling in the browser says nothing', (tester) async {
+      final browser = FakeBrowserSignIn()
+        ..failure = BrowserSignInFailure.canceled;
+      final backend = await tester.pumpApp(
+        signedIn: false,
+        browser: browser,
+        backend: FakeBackend(microsoftAvailable: true),
+      );
+      await tester.skipSplash();
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Continue with Microsoft'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(SignInScreen), findsOneWidget);
+      expect(find.byType(ErrorMessage), findsNothing);
+      expect(backend.sentTo('POST /api/v1/auth/browser/sign-in'), isEmpty);
+    });
+  });
+
   group('sign-in with Google (FR-ACC-01, FR-ACC-02)', () {
     testWidgets('a phone that has seen the tour opens at sign-in', (
       tester,
@@ -131,6 +199,100 @@ void main() {
       expect(find.text('Continue with Google'), findsOneWidget);
       expect(find.bySemanticsLabel('Password'), findsNothing);
     });
+
+    testWidgets('Try a demo opens a made-up person with no password', (
+      tester,
+    ) async {
+      final backend = await tester.pumpApp(signedIn: false);
+      await tester.skipSplash();
+
+      await tester.tap(find.text('Try a demo, no sign-in needed'));
+      await tester.settle();
+      expect(find.text('Made-up person'), findsOneWidget);
+      await tester.tap(find.text('Made-up person'));
+      await tester.settle();
+
+      expect(find.byType(SignInScreen), findsNothing);
+      expect(
+        backend.requests.map((r) => r.key),
+        contains('POST /api/v1/auth/demo'),
+      );
+      expect(
+        find.text(
+          'Demo account. A made-up person, shared by everyone who opens it.',
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('a demo slow to open says why it is waiting', (tester) async {
+      final backend = FakeBackend();
+      final built = Completer<void>();
+      final served = backend.handlers['POST /api/v1/auth/demo']!;
+      backend.slowHandlers['POST /api/v1/auth/demo'] = (request) async {
+        await built.future;
+        return served(request);
+      };
+      await tester.pumpApp(backend: backend, signedIn: false);
+      await tester.skipSplash();
+
+      await tester.tap(find.text('Try a demo, no sign-in needed'));
+      await tester.settle();
+      await tester.tap(find.text('Made-up person'));
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.textContaining('Getting Made-up person'), findsNothing);
+
+      await tester.pump(demoSlowAfter);
+      expect(
+        find.textContaining("Getting Made-up person's data ready"),
+        findsOneWidget,
+      );
+
+      built.complete();
+      await tester.settle();
+      expect(find.byType(SignInScreen), findsNothing);
+    });
+
+    testWidgets(
+      'a demo never asks to link Google, and hides what it can\'t do',
+      (tester) async {
+        tester.usePhoneScreen();
+        // An account with no sign-in of its own, as a demo is.
+        final backend = FakeBackend(googleLinked: false);
+        await tester.pumpApp(signedIn: false, backend: backend);
+        await tester.skipSplash();
+
+        await tester.tap(find.text('Try a demo, no sign-in needed'));
+        await tester.settle();
+        await tester.tap(find.text('Made-up person'));
+        await tester.settle();
+        expect(find.byType(LinkGoogleScreen), findsNothing);
+        expect(find.byType(AppShell), findsOneWidget);
+
+        final router = GoRouter.of(tester.element(find.byType(AppShell)));
+        router.go(AppRoutes.settingsCategory('devices'));
+        await tester.settle();
+        expect(find.text('Health Connect'), findsNothing);
+        router.go(AppRoutes.settingsCategory('privacy'));
+        await tester.settle();
+        expect(find.text('Signed-in devices'), findsNothing);
+
+        for (final route in [
+          AppRoutes.linkGoogle,
+          AppRoutes.healthConnect,
+          AppRoutes.ownAi,
+          AppRoutes.bodyPhotos,
+        ]) {
+          router.go(route);
+          await tester.settle();
+          expect(
+            router.routerDelegate.currentConfiguration.uri.path,
+            AppRoutes.today,
+            reason: route,
+          );
+        }
+      },
+    );
 
     testWidgets('the terms and privacy notice can be read before agreeing', (
       tester,
@@ -390,7 +552,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(AppShell), findsOneWidget);
-      expect(backend.sentTo('GET /api/v1/auth/google/link'), isNotEmpty);
+      expect(backend.sentTo('GET /api/v1/auth/methods'), isNotEmpty);
     });
   });
 

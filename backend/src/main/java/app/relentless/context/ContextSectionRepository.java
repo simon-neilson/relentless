@@ -20,6 +20,7 @@ interface ContextSectionRepository extends JpaRepository<ContextSection, UUID> {
      * Adds an empty draft section unless the user already has one of this type. Plain SQL so that
      * two first reads at the same moment can't both insert: the second one does nothing.
      *
+     * @param title the title as {@link app.relentless.common.crypto.SealedValues#seal} stores it
      * @param taskScope task keys joined with commas
      */
     @Modifying
@@ -32,6 +33,6 @@ interface ContextSectionRepository extends JpaRepository<ContextSection, UUID> {
             @Param("id") UUID id,
             @Param("userId") UUID userId,
             @Param("type") String type,
-            @Param("title") String title,
+            @Param("title") byte[] title,
             @Param("taskScope") String taskScope);
 }

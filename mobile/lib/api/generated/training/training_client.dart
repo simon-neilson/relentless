@@ -2,7 +2,8 @@
 
 import 'dart:convert' as convert;
 
-import 'package:dio/dio.dart' show Dio, Options, ResponseType, CancelToken;
+import 'package:dio/dio.dart'
+    show Dio, Options, ResponseType, CancelToken, FormData;
 
 import 'models/add_muscle_request.dart' as models show AddMuscleRequest;
 import 'models/add_workout_exercise_request.dart'
@@ -26,8 +27,16 @@ import 'models/create_exercise_request.dart'
 import 'models/current_block_interview_response.dart'
     as models
     show CurrentBlockInterviewResponse;
+import 'models/dismiss_duplicates_request.dart'
+    as models
+    show DismissDuplicatesRequest;
+import 'models/exercise_duplicates_response.dart'
+    as models
+    show ExerciseDuplicatesResponse;
 import 'models/exercise_item.dart' as models show ExerciseItem;
+import 'models/exercise_merge_result.dart' as models show ExerciseMergeResult;
 import 'models/exercise_report.dart' as models show ExerciseReport;
+import 'models/exercise_summaries.dart' as models show ExerciseSummaries;
 import 'models/exercises_response.dart' as models show ExercisesResponse;
 import 'models/finish_workout_request.dart' as models show FinishWorkoutRequest;
 import 'models/get_api_v1_exercises_equipment.dart'
@@ -47,7 +56,12 @@ import 'models/muscle_groups_response.dart' as models show MuscleGroupsResponse;
 import 'models/muscle_report.dart' as models show MuscleReport;
 import 'models/next_session.dart' as models show NextSession;
 import 'models/plan_record.dart' as models show PlanRecord;
+import 'models/post_api_v1_training_history_workout_app_weight_unit.dart'
+    as models
+    show PostApiV1TrainingHistoryWorkoutAppWeightUnit;
 import 'models/refine_block_request.dart' as models show RefineBlockRequest;
+import 'models/relabel_sets_request.dart' as models show RelabelSetsRequest;
+import 'models/relabel_sets_response.dart' as models show RelabelSetsResponse;
 import 'models/remove_exercise_response.dart'
     as models
     show RemoveExerciseResponse;
@@ -73,6 +87,9 @@ import 'models/update_workout_exercise_request.dart'
     as models
     show UpdateWorkoutExerciseRequest;
 import 'models/update_workout_request.dart' as models show UpdateWorkoutRequest;
+import 'models/workout_csv_import_result.dart'
+    as models
+    show WorkoutCsvImportResult;
 import 'models/workout_view.dart' as models show WorkoutView;
 import 'models/workouts_response.dart' as models show WorkoutsResponse;
 
@@ -932,6 +949,81 @@ class TrainingClient {
     return models.ExerciseItem.fromJson(response.data as Map<String, Object?>);
   }
 
+  /// Exercises that are likely the same one
+  ///
+  /// Groups whose names or aliases have the same words in another order, to offer a merge.
+  Future<models.ExerciseDuplicatesResponse> getExercisesDuplicates({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "http://localhost", "description": "Generated server url"},
+      ],
+      "openapi.security": [
+        {"bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "bearer": {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/exercises/duplicates",
+      options: _options,
+      cancelToken: cancelToken,
+    );
+    return models.ExerciseDuplicatesResponse.fromJson(
+      response.data as Map<String, Object?>,
+    );
+  }
+
+  /// Mark likely duplicates as not the same
+  ///
+  /// The group isn't offered as likely duplicates again.
+  Future<void> postExercisesDuplicatesDismiss({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "http://localhost", "description": "Generated server url"},
+      ],
+      "openapi.security": [
+        {"bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "bearer": {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required models.DismissDuplicatesRequest body,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "POST",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "application/json",
+      headers: {
+        for (final entry
+            in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+      },
+      validateStatus: (status) => status != null && (status == 204),
+    );
+    await _transport.request<dynamic>(
+      "/api/v1/exercises/duplicates/dismiss",
+      options: _options,
+      data: convert.jsonEncode(body),
+      cancelToken: cancelToken,
+    );
+  }
+
   /// Add the exercises named in your gym log
   ///
   /// Names already in your library are matched. New ones carry the coach's proposal for equipment, muscles, weight rule and step, to review.
@@ -973,6 +1065,43 @@ class TrainingClient {
     return models.ImportExercisesResponse.fromJson(
       response.data as Map<String, Object?>,
     );
+  }
+
+  /// Undo a merge
+  ///
+  /// What the merge moved goes back, the names it added come off, and the duplicate is restored.
+  Future<models.ExerciseItem> postExercisesMergesByMergeIdUndo({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "http://localhost", "description": "Generated server url"},
+      ],
+      "openapi.security": [
+        {"bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "bearer": {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String mergeId,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(mergeId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "POST",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/exercises/merges/" + Uri.encodeComponent(mergeId) + "/undo",
+      options: _options,
+      cancelToken: cancelToken,
+    );
+    return models.ExerciseItem.fromJson(response.data as Map<String, Object?>);
   }
 
   /// One exercise
@@ -1097,7 +1226,7 @@ class TrainingClient {
   /// Merge a duplicate into another exercise
   ///
   /// Its history moves to the exercise kept, its name becomes an alias there, and it is archived.
-  Future<models.ExerciseItem> postExercisesByIdMerge({
+  Future<models.ExerciseMergeResult> postExercisesByIdMerge({
     Map<String, Object?> extra = const {
       "openapi.servers": [
         {"url": "http://localhost", "description": "Generated server url"},
@@ -1136,7 +1265,56 @@ class TrainingClient {
       data: convert.jsonEncode(body),
       cancelToken: cancelToken,
     );
-    return models.ExerciseItem.fromJson(response.data as Map<String, Object?>);
+    return models.ExerciseMergeResult.fromJson(
+      response.data as Map<String, Object?>,
+    );
+  }
+
+  /// Say an exercise's sets were typed in kg or lb
+  ///
+  /// The numbers stay and the unit changes (66 kg becomes 66 lb), for sets typed in the wrong unit (FR-TRN-49). Records, comparisons, volumes and burns are worked out again. To undo, send the ids it returns with the unit they were in.
+  Future<models.RelabelSetsResponse> postExercisesByIdRelabelSets({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "http://localhost", "description": "Generated server url"},
+      ],
+      "openapi.security": [
+        {"bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "bearer": {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String id,
+    required models.RelabelSetsRequest body,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(id))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "POST",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "application/json",
+      headers: {
+        for (final entry
+            in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+      },
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/exercises/" + Uri.encodeComponent(id) + "/relabel-sets",
+      options: _options,
+      data: convert.jsonEncode(body),
+      cancelToken: cancelToken,
+    );
+    return models.RelabelSetsResponse.fromJson(
+      response.data as Map<String, Object?>,
+    );
   }
 
   /// Bring an archived exercise back
@@ -1445,6 +1623,57 @@ class TrainingClient {
     );
   }
 
+  /// Bring in sessions from another workout app's CSV export
+  ///
+  /// Reads the file's sessions, at the days and times they were done, and adds those that aren't here yet: one in Train that overlaps it or has most of its exercises, or one logged another way that day, is left out, so nothing counts twice. Exercises are matched to yours, then to the starter library, else added for you to review. With dryRun (the default), says what it would add and writes nothing. Up to 10 MB. Afterwards, ask for the coach's burn estimates with estimateSessionBurns.
+  Future<models.WorkoutCsvImportResult> postTrainingHistoryWorkoutApp({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "http://localhost", "description": "Generated server url"},
+      ],
+      "openapi.security": [
+        {"bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "bearer": {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    bool? dryRun,
+
+    /// The unit the file's weights are in, when its columns don't say
+    models.PostApiV1TrainingHistoryWorkoutAppWeightUnit? weightUnit,
+    FormData? body,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "POST",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "multipart/form-data",
+      headers: {
+        for (final entry
+            in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+      },
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/training/history/workout-app",
+      options: _options,
+      queryParameters: <String, Object?>{
+        if (dryRun != null) "dryRun": dryRun,
+        if (weightUnit != null) "weightUnit": weightUnit.toJson(),
+      },
+      data: body == null ? null : body,
+      cancelToken: cancelToken,
+    );
+    return models.WorkoutCsvImportResult.fromJson(
+      response.data as Map<String, Object?>,
+    );
+  }
+
   /// The next session in your block, with the volume to beat
   ///
   /// The template after the last one finished in the active block, wrapping into the next week.
@@ -1515,6 +1744,41 @@ class TrainingClient {
       cancelToken: cancelToken,
     );
     return models.WorkoutView.fromJson(response.data as Map<String, Object?>);
+  }
+
+  /// Each exercise done: sessions, sets, first and last day, best set last time, heaviest
+  ///
+  /// Latest first. Only exercises with a set in a finished session (FR-TRN-47).
+  Future<models.ExerciseSummaries> getTrainingReportsExercises({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "http://localhost", "description": "Generated server url"},
+      ],
+      "openapi.security": [
+        {"bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "bearer": {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/training/reports/exercises",
+      options: _options,
+      cancelToken: cancelToken,
+    );
+    return models.ExerciseSummaries.fromJson(
+      response.data as Map<String, Object?>,
+    );
   }
 
   /// An exercise over time: weight, estimated one-rep max, volume, best sets, records, stalls

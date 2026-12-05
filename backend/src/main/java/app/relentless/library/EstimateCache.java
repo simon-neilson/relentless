@@ -33,8 +33,7 @@ public class EstimateCache {
     /** The confirmed estimate for exactly this phrase, if there is one. */
     @Transactional(propagation = Propagation.MANDATORY, readOnly = true)
     public Optional<LibraryApi.CacheMatch> exact(UUID userId, String phrase) {
-        return cache.findByUserIdAndPhraseNormalisedAndModelIsNotNull(userId, Library.normalise(phrase))
-                .map(this::match);
+        return cache.reusableForPhrase(userId, Library.normalise(phrase)).map(this::match);
     }
 
     /** Confirmed estimates whose phrase contains the query. */
@@ -44,10 +43,7 @@ public class EstimateCache {
         if (fragment.length() < 2) {
             return List.of();
         }
-        return cache
-                .findTop20ByUserIdAndPhraseNormalisedContainingAndModelIsNotNullOrderByHitsDesc(userId, fragment)
-                .stream()
-                .limit(5)
+        return cache.reusableContaining(userId, fragment, 5).stream()
                 .map(this::match)
                 .toList();
     }
@@ -77,7 +73,7 @@ public class EstimateCache {
                         i.measurement()))
                 .toList();
         String result = json.writeValueAsString(undated);
-        cache.findByUserIdAndPhraseNormalised(userId, key)
+        cache.forPhrase(userId, key)
                 .ifPresentOrElse(
                         e -> e.confirm(result, model, clock.instant()),
                         () -> cache.save(new EstimateCacheEntry(

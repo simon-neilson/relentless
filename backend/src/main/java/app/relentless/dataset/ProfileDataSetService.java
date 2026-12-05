@@ -49,7 +49,13 @@ import tools.jackson.databind.json.JsonMapper;
  * there. Loading the same file twice changes nothing the second time.
  */
 @Service
-class ProfileDataSetService {
+public class ProfileDataSetService {
+
+    /** What a data set file says it is, for one made in code (the demo accounts, FR-ACC-12). */
+    public static final String FILE_KIND = DataSetMigrations.KIND;
+
+    /** The format a data set made in code is in. */
+    public static final int FILE_VERSION = DataSetMigrations.CURRENT;
 
     private static final TypeReference<Map<String, Object>> MAP = new TypeReference<>() {};
 
@@ -158,7 +164,9 @@ class ProfileDataSetService {
                         profile.weekStart(),
                         profile.dob(),
                         profile.sex(),
-                        profile.heightCm()),
+                        profile.heightCm(),
+                        profile.gymWeightUnit(),
+                        profile.bodyWeightUnit()),
                 sections);
     }
 
@@ -180,7 +188,15 @@ class ProfileDataSetService {
             profiles.update(
                     userId,
                     new UpdateProfileRequest(
-                            p.preferredName(), p.timezone(), p.units(), p.weekStart(), p.dob(), p.sex(), p.heightCm()));
+                            p.preferredName(),
+                            p.timezone(),
+                            p.units(),
+                            p.gymWeightUnit(),
+                            p.bodyWeightUnit(),
+                            p.weekStart(),
+                            p.dob(),
+                            p.sex(),
+                            p.heightCm()));
         }
 
         List<String> notes = new ArrayList<>();

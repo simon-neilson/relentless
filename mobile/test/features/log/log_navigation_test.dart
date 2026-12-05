@@ -2,23 +2,23 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:relentless/api/generated/relentless_api.dart';
 import 'package:relentless/features/log/conversation.dart';
 import 'package:relentless/features/log/log_navigation.dart';
-import 'package:relentless/features/train/reports_screen.dart';
+import 'package:relentless/features/train/exercise_screen.dart';
 
 void main() {
   CoachNavigation to(String screen, [Map<String, String> params = const {}]) =>
       CoachNavigation(screen: screen, params: params);
 
-  test("the coach's exercise_history opens Train's report on it", () {
+  test("the coach's exercise_history opens the exercise's page", () {
     expect(
       coachScreenRoute(to('exercise_history', {'exercise': 'Bench press'})),
-      '/training/reports?exercise=Bench+press',
+      '/training/exercises/Bench%20press',
     );
-    expect(coachScreenRoute(to('exercise_history')), '/training/reports');
+    expect(coachScreenRoute(to('exercise_history')), '/training/exercises');
     expect(coachScreenRoute(to('usage')), '/profile/usage');
     expect(coachScreenRoute(to('nowhere')), isNull);
   });
 
-  test('the report finds the exercise by id, name or alias', () {
+  test('the exercise page finds the exercise by id, name or alias', () {
     final all = [
       const ExerciseItem(
         id: 'a',

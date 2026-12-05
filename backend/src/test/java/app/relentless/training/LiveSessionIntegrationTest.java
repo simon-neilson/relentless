@@ -190,6 +190,34 @@ class LiveSessionIntegrationTest extends IntegrationTest {
     }
 
     @Test
+    void aSetWithItsRestTickOffRecordsNoRestAndTheSetsAfterFollowIt() {
+        TrainingFixture f = TrainingFixture.library(api);
+        String push = pushTemplate(f.createBlock("Block 4"));
+        SessionLog log = new SessionLog(f);
+        JsonNode live = log.start(push, 1, now.minus(Duration.ofMinutes(5)));
+        JsonNode bench = live.get("exercises").get(0);
+        int planned = bench.get("restSeconds").intValue();
+        // The block's "Rest after each set" is on by default (FR-TRN-05).
+        assertThat(bench.get("restAfter").booleanValue()).isTrue();
+        assertThat(bench.get("sets").valueStream().map(r -> r.get("restOff").booleanValue()))
+                .containsOnly(false);
+
+        // Off: no rest is recorded, whatever the timer said, and the length is kept (FR-TRN-10).
+        live = log.set(live, 0, 1, s("73", 7), Map.of("restSecondsActual", 120, "restOff", true));
+        JsonNode sets = live.get("exercises").get(0).get("sets");
+        assertThat(sets.valueStream().map(r -> r.get("restOff").booleanValue())).containsOnly(true);
+        assertThat(sets.valueStream().map(r -> r.get("restSeconds").intValue())).containsOnly(planned);
+
+        // Back on, with a rest: the sets after follow it.
+        live = log.set(live, 0, 2, s("73", 7), Map.of("restSecondsActual", 150));
+        sets = live.get("exercises").get(0).get("sets");
+        assertThat(sets.get(0).get("restOff").booleanValue()).isTrue();
+        assertThat(sets.get(1).get("restOff").booleanValue()).isFalse();
+        assertThat(sets.get(2).get("restOff").booleanValue()).isFalse();
+        assertThat(sets.get(2).get("restSeconds").intValue()).isEqualTo(150);
+    }
+
+    @Test
     void finishingGivesTheSummaryRecordsAndCaloriesAsAnActivityEntry() {
         TrainingFixture f = TrainingFixture.library(api);
         String push = pushTemplate(f.createBlock("Block 4"));
@@ -437,6 +465,17 @@ class LiveSessionIntegrationTest extends IntegrationTest {
         String setId = live.get("exercises").get(0).get("sets").get(1).get("id").stringValue();
         live = api.body(api.patch("/api/v1/sets/" + setId, f.user.accessToken(), Map.of("reps", 8)));
         assertThat(live.get("volume").decimalValue()).isEqualByComparingTo("1505.6");
+
+        // Effort is optional, stored as RPE, kept by other changes and can be taken off (FR-TRN-12).
+        live = api.body(api.patch("/api/v1/sets/" + setId, f.user.accessToken(), Map.of("rpe", 8.5)));
+        assertThat(live.get("exercises").get(0).get("sets").get(1).get("rpe").decimalValue())
+                .isEqualByComparingTo("8.5");
+        live = api.body(api.patch("/api/v1/sets/" + setId, f.user.accessToken(), Map.of("reps", 8)));
+        assertThat(live.get("exercises").get(0).get("sets").get(1).get("rpe").decimalValue())
+                .isEqualByComparingTo("8.5");
+        live = api.body(api.patch("/api/v1/sets/" + setId, f.user.accessToken(), Map.of("clearRpe", true)));
+        assertThat(live.get("exercises").get(0).get("sets").get(1).get("rpe").isNull())
+                .isTrue();
         live = api.body(api.delete("/api/v1/sets/" + setId, f.user.accessToken(), null));
         assertThat(live.get("volume").decimalValue()).isEqualByComparingTo("720");
     }
@@ -649,6 +688,30 @@ class LiveSessionIntegrationTest extends IntegrationTest {
         JsonNode last = row.get("last");
         return last.get("loadEntered").decimalValue().setScale(2) + " × "
                 + last.get("reps").intValue();
+    }
+
+    @Test
+    void aSetThatFallsShortLightensTheNextUnlessAdjustingIsSwitchedOff() {
+        TrainingFixture f = TrainingFixture.library(api);
+        String push = pushTemplate(f.createBlock("Block 4"));
+        SessionLog log = new SessionLog(f);
+        log.session(push, 2, now.minus(Duration.ofDays(7)), PUSH_WEEK_2);
+
+        // Set 1 at 98.2 × 8, so set 2 is suggested 98.2 × 8. It comes in at 5, three short.
+        JsonNode live = log.start(push, 3, now.minus(Duration.ofMinutes(20)));
+        live = log.set(live, 0, 1, s("98.2", 8));
+        assertThat(suggested(live.get("exercises").get(0).get("sets").get(1))).isEqualTo("98.20 × 8");
+        live = log.set(live, 0, 2, s("98.2", 5));
+
+        // On (the default): set 3 is a step lighter.
+        JsonNode setThree = live.get("exercises").get(0).get("sets").get(2);
+        assertThat(setThree.get("suggestion").get("load").decimalValue()).isLessThan(new java.math.BigDecimal("98.2"));
+
+        // Switched off mid-session: set 3 keeps the weight just used.
+        assertThat(api.patch("/api/v1/settings", f.user.accessToken(), Map.of("training.autoAdjust", false)))
+                .hasStatusOk();
+        JsonNode again = api.body(api.get("/api/v1/workouts/" + live.get("id").stringValue(), f.user.accessToken()));
+        assertThat(suggested(again.get("exercises").get(0).get("sets").get(2))).isEqualTo("98.20 × 5");
     }
 
     private static String suggested(JsonNode row) {

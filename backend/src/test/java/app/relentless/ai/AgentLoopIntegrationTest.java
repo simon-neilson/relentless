@@ -70,7 +70,8 @@ class AgentLoopIntegrationTest extends IntegrationTest {
         assertThat(strict).isBetween(1L, 20L);
         JsonNode system = first.get("system");
         assertThat(system.get(0).get("text").stringValue()).contains("The app does every calculation");
-        assertThat(system.get(0).has("cache_control")).isFalse();
+        // Two breakpoints (§6.3): the shared instructions, then the person's part.
+        assertThat(system.get(0).get("cache_control").get("type").stringValue()).isEqualTo("ephemeral");
         assertThat(system.get(1).get("cache_control").get("type").stringValue()).isEqualTo("ephemeral");
         assertThat(system.get(1).get("text").stringValue())
                 .contains("<person_context>")
@@ -196,6 +197,15 @@ class AgentLoopIntegrationTest extends IntegrationTest {
         // Sonnet uses Anthropic's server-side fallback on a refusal; Haiku has none.
         assertThat(retry._additionalBodyProperties()).containsKey("fallbacks");
         assertThat(claude.requests().get(0)._additionalBodyProperties()).doesNotContainKey("fallbacks");
+        // Thinking written under an earlier system prompt is dropped rather than refused, on every model.
+        for (MessageCreateParams request : claude.requests()) {
+            assertThat(request._additionalBodyProperties().get("thinking").toString())
+                    .contains("drop_block");
+            assertThat(String.join(",", request._additionalHeaders().values("anthropic-beta")))
+                    .contains(AgentLoop.THINKING_BINDING_BETA);
+        }
+        assertThat(String.join(",", retry._additionalHeaders().values("anthropic-beta")))
+                .contains("server-side-fallback-2026-07-01");
         // The refused turn isn't kept: the retry sends the same history.
         assertThat(retry.messages()).hasSameSizeAs(claude.requests().get(0).messages());
         assertThat(ownerJdbc()
@@ -394,6 +404,50 @@ class AgentLoopIntegrationTest extends IntegrationTest {
         JsonNode first = body(claude.requests().get(1)).get("messages").get(3).get("content");
         assertThat(first.get(0).get("type").stringValue()).isEqualTo("tool_result");
         assertThat(first.get(1).get("text").stringValue()).isEqualTo("never mind, just a flat white");
+    }
+
+    @Test
+    void aCallCutOffPartWayIsAskedAgainAndTheTurnCarriesOn() {
+        TestUser user = Consents.consentedUser(api);
+        String conversation = start(user);
+        claude.enqueueFailure(new com.anthropic.errors.AnthropicIoException("stream cut off"))
+                .enqueue("log_tool_use", "logged_reply");
+
+        JsonNode turn = send(user, conversation, "a flat white");
+
+        assertThat(types(turn.get("events"))).containsExactly("APPLIED", "TEXT", "DONE");
+        // Asked again on the same model, and the entry logged once.
+        assertThat(claude.requests()).hasSize(3);
+        assertThat(body(claude.requests().get(1)).get("model").stringValue()).isEqualTo("claude-haiku-5-5");
+        assertThat(ownerJdbc()
+                        .queryForObject(
+                                "select count(*) from app.problem_report where user_id = ?", Long.class, user.id()))
+                .isZero();
+    }
+
+    @Test
+    void aCallThatKeepsFailingTriesTheEscalationModelThenIsRecordedAsAProblem() {
+        TestUser user = Consents.consentedUser(api);
+        String conversation = start(user);
+        for (int i = 0; i < 3; i++) {
+            claude.enqueueFailure(new com.anthropic.errors.AnthropicIoException("unreachable"));
+        }
+
+        JsonNode turn = send(user, conversation, "a flat white");
+
+        JsonNode events = turn.get("events");
+        assertThat(types(events)).contains("ERROR").endsWith("DONE");
+        assertThat(claude.requests()).hasSize(3);
+        assertThat(body(claude.requests().get(2)).get("model").stringValue()).isEqualTo("claude-sonnet-5-5");
+        // The owner sees what failed, and nothing that was said.
+        List<Map<String, Object>> problems = ownerJdbc()
+                .queryForList("select kind, screen, detail from app.problem_report where user_id = ?", user.id());
+        assertThat(problems).hasSize(1);
+        assertThat(problems.get(0).get("kind")).isEqualTo("server");
+        assertThat(problems.get(0).get("screen")).isEqualTo("ai/assistant");
+        assertThat((String) problems.get(0).get("detail"))
+                .isEqualTo("AI turn failed · AnthropicIoException")
+                .doesNotContain("flat white");
     }
 
     @Test

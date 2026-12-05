@@ -10,12 +10,15 @@ import '../../ui/screen_background.dart';
 import '../../ui/session_icons.dart';
 import '../health_connect/sync/health_sync_on_open.dart';
 import '../settings/sources/app_usage.dart';
+import '../sharing/manager_only.dart';
+import '../sharing/people_data.dart';
 import '../log/universal_input.dart';
 import '../today/today_data.dart' show KeepDayCurrent;
 import '../train/rest_done_view.dart';
 import '../train/rest_pill.dart';
 import '../train/session_burns.dart';
 import 'app_tab.dart';
+import 'goals_layout.dart';
 import 'menu_more_sheet.dart';
 import 'session_menu.dart';
 
@@ -34,6 +37,11 @@ typedef _Slot = ({
 /// categories, Trends and Coach (SPEC §7.3, FR-TRN-46): each category in
 /// your menu opens the session screen for it, and with three or more, the
 /// first keeps a button and More holds the rest.
+///
+/// In the Goals layout (D51) it's Today, Goals, ＋, your categories and
+/// Coach. ＋ opens the quick log over any screen (FR-NLI-11) and shows as
+/// current while the full Log chat is open; Goals does while a chart from
+/// Everything else is.
 class AppShell extends ConsumerWidget {
   const AppShell({super.key, required this.shell});
 
@@ -42,9 +50,22 @@ class AppShell extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final split = splitMenu(ref.watch(sessionMenuItemsProvider));
+    // A manager has People in the bar, counted in its six (FR-SHR-06).
+    final manager = ref.watch(isManagerProvider);
+    // A manager here only for their people has People alone, with Profile
+    // from the avatar, and nothing of their own to sync (FR-SHR-01).
+    if (ref.watch(managerOnlyProvider)) {
+      return ScreenBackground(
+        child: Scaffold(backgroundColor: Colors.transparent, body: shell),
+      );
+    }
+    final split = splitMenu(
+      ref.watch(sessionMenuItemsProvider),
+      slots: manager ? 1 : 2,
+    );
     final onSessions = shell.currentIndex == AppTab.train.index;
     final shown = ref.watch(shownMenuItemProvider)?.categoryId;
+    final goalsLayout = ref.watch(goalsLayoutProvider);
 
     _Slot tab(AppTab tab) => (
       icon: tab.icon,
@@ -67,9 +88,7 @@ class AppShell extends ConsumerWidget {
       );
     }
 
-    final slots = <_Slot>[
-      tab(AppTab.today),
-      tab(AppTab.log),
+    final categories = <_Slot>[
       for (final item in split.buttons)
         (
           icon: sessionIcon(item.icon),
@@ -85,9 +104,39 @@ class AppShell extends ConsumerWidget {
               onSessions && split.more.any((item) => item.categoryId == shown),
           onTap: () => showMenuMore(context, rest: split.more, open: open),
         ),
-      tab(AppTab.trends),
-      tab(AppTab.coach),
     ];
+    final slots = goalsLayout
+        ? <_Slot>[
+            tab(AppTab.today),
+            (
+              icon: AppTab.goals.icon,
+              label: AppTab.goals.label(l10n),
+              active:
+                  shell.currentIndex == AppTab.goals.index ||
+                  shell.currentIndex == AppTab.trends.index,
+              onTap: () => shell.goBranch(
+                AppTab.goals.index,
+                initialLocation: shell.currentIndex == AppTab.goals.index,
+              ),
+            ),
+            (
+              icon: LucideIcons.plus,
+              label: l10n.tabAdd,
+              active: shell.currentIndex == AppTab.log.index,
+              onTap: () => openQuickLog(context, ref),
+            ),
+            ...categories,
+            tab(AppTab.coach),
+            if (manager) tab(AppTab.people),
+          ]
+        : <_Slot>[
+            tab(AppTab.today),
+            tab(AppTab.log),
+            ...categories,
+            tab(AppTab.trends),
+            tab(AppTab.coach),
+            if (manager) tab(AppTab.people),
+          ];
     return ScreenBackground(
       child: Scaffold(
         backgroundColor: Colors.transparent,

@@ -17,6 +17,7 @@ class GlassCard extends StatelessWidget {
     this.hero = false,
     this.padding = const EdgeInsets.all(TokenSpace.s18),
     this.blur = false,
+    this.tint = false,
   });
 
   final Widget child;
@@ -29,16 +30,33 @@ class GlassCard extends StatelessWidget {
   /// Blurs what's behind the card, for one that floats over other content.
   final bool blur;
 
+  /// Tints the glass from `accent.blue` at 20% down to glass, with a brighter
+  /// edge, for the one hero on Today (DESIGN.md §6 `GoalHero`).
+  final bool tint;
+
   static const _radius = BorderRadius.all(Radius.circular(TokenRadius.card));
 
   @override
   Widget build(BuildContext context) {
     final glass = DecoratedBox(
       decoration: BoxDecoration(
-        color: TokenColors.surfaceGlass,
+        color: tint ? null : TokenColors.surfaceGlass,
+        gradient: tint
+            ? LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [
+                  TokenColors.accentBlue.withValues(alpha: 0.20),
+                  TokenColors.surfaceGlass,
+                ],
+                stops: const [0, 0.55],
+              )
+            : null,
         borderRadius: _radius,
         border: Border.all(
-          color: TokenColors.borderGlass,
+          color: tint
+              ? TokenColors.accentLight.withValues(alpha: 0.30)
+              : TokenColors.borderGlass,
           width: TokenColors.borderGlassWidth,
         ),
       ),

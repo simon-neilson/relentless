@@ -26,6 +26,7 @@ class HealthConnectTypesTest {
                         "heartRate ENABLED",
                         "restingHeartRate ENABLED",
                         "heartRateVariability IF_SHARED",
+                        "heartRateVariabilitySdnn IF_SHARED",
                         "bloodPressure ENABLED",
                         "oxygenSaturation ENABLED",
                         "sleep ENABLED",
@@ -33,6 +34,7 @@ class HealthConnectTypesTest {
                         "bodyFat ENABLED",
                         "basalMetabolicRate ENABLED",
                         "leanMass IF_SHARED",
+                        "waist IF_SHARED",
                         "respiratoryRate DISABLED",
                         "bodyTemperature DISABLED",
                         "vo2Max DISABLED",
@@ -49,6 +51,34 @@ class HealthConnectTypesTest {
         assertThat(types.find("steps").orElseThrow().storedAs()).isEqualTo(StoredAs.DAILY_ACTIVITY);
         assertThat(types.forMeasurementType("blood_pressure").orElseThrow().key())
                 .isEqualTo("bloodPressure");
+    }
+
+    @Test
+    void eachHubReadsTheTypesItHas() {
+        HealthConnectTypes types = new HealthConnectTypes();
+
+        assertThat(types.readBy(Hub.HEALTH_CONNECT))
+                .extracting(DataType::key)
+                .contains("heartRateVariability")
+                .doesNotContain("heartRateVariabilitySdnn", "waist");
+        assertThat(types.readBy(Hub.APPLE_HEALTH))
+                .extracting(DataType::key)
+                .contains("steps", "sleep", "heartRateVariabilitySdnn", "waist")
+                .doesNotContain("heartRateVariability");
+        DataType sdnn = types.find("heartRateVariabilitySdnn").orElseThrow();
+        assertThat(sdnn.measurementType())
+                .as("SDNN is never merged or compared with RMSSD (FR-DEV-11)")
+                .isEqualTo("hrv_sdnn");
+    }
+
+    @Test
+    void aTypeNeedsAtLeastOneHub() {
+        assertThatThrownBy(() -> load("""
+                        version: 1
+                        types:
+                          - {key: steps, storedAs: dailyActivity, aggregation: sum, default: enabled,
+                             claudeSees: true}
+                        """)).hasMessageContaining("Apple Health type, or both");
     }
 
     @Test

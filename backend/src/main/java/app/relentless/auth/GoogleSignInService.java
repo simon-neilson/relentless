@@ -181,7 +181,7 @@ public class GoogleSignInService {
 
     private TokenResponse register(
             AuthRequests.GoogleSignInRequest request, GoogleIdentity google, String email, String clientAddress) {
-        Invite invite = invites.findRedeemable(request.inviteCode()).orElseThrow(() -> {
+        InviteService.Admission invite = invites.admission(request.inviteCode()).orElseThrow(() -> {
             limiter.recordFailure(null, clientAddress);
             return new InvalidInviteException();
         });
@@ -198,7 +198,7 @@ public class GoogleSignInService {
             user.setPreferredName(request.preferredName().strip());
         }
         users.save(user);
-        invite.redeem(userId, clock.instant());
+        invite.complete(userId, user.getPreferredName());
         audit.record(userId, AuditActor.USER, AuditAction.AUTH_REGISTERED, "app_user", userId);
         log.info("Registered user {} with Google", userId);
         return sessions.start(userId);

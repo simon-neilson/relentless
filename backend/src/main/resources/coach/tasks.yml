@@ -10,14 +10,25 @@
 # sees the first answer replaced by the second. Reports keep one, since every figure in them should
 # be checked. Answers to questions and reactions to logs keep none: everyday advice ("about 30 g of
 # protein a meal") trips the check, and what's still uncited is listed under the answer instead.
+#
+# escalation (optional): the model a run moves to when its model declines and has no server-side
+# fallback, as Haiku 5.5 has none (SPEC §6.6, FR-AI-03).
+#
+# D66 (FR-AI-07): a coaching task moves to a cheaper model only once its evals hold against Opus
+# 5.5, and never if it misses an urgent or safety case. The briefing and the reaction after a log
+# run on Sonnet 5.5 (4 December: 14 of 15 eval runs against Opus's 10 of 15, every warning sign
+# caught). The reviews and Ask stay on Opus 5.5: on Sonnet the reviews left figures uncited and Ask
+# missed the urgent chest-pain case. The operator can move any task for everyone without a release
+# with AI_TASK_MODELS, for example AI_TASK_MODELS=briefing=claude-opus-5-5
+# (application.yml, relentless.ai.task-models).
 # Optional: requiredChart, a chart the output always embeds (FR-COACH-04).
 #
-# The coaching tasks run on Opus 5.5, per §6.2, with no escalation model: a refusal goes to
+# The coaching tasks have no escalation model: on Opus 5.5 and Sonnet 5.5 a refusal goes to
 # Anthropic's server-side fallback (§6.6). Raise `version` whenever the file changes. Loaded and
 # checked at start-up by CoachTasks. These are defaults: per-user task settings (FR-SET-03) come
 # with M4's task settings.
 
-version: 8
+version: 11
 
 # Tool lists that tasks share, by name. A task gives either toolSet or its own tools.
 toolSets:
@@ -41,6 +52,8 @@ toolSets:
     - get_session_types
     - propose_session_category
     - propose_session_type
+    - get_money
+    - get_money_records
   # The coach answering a question can also log a session the person says they did.
   coach_ask:
     - get_stats
@@ -62,11 +75,13 @@ toolSets:
     - get_session_types
     - propose_session_category
     - propose_session_type
+    - get_money
+    - get_money_records
     - log_session
 
 tasks:
   - key: briefing
-    model: claude-opus-5-5
+    model: claude-sonnet-5-5
     effort: high
     contextScope: briefing
     maxOutputTokens: 32000
@@ -111,7 +126,7 @@ tasks:
   # FR-COACH-02. Not in §6.2's table: it borrows the ask task's context scope, so it hears the
   # Coach persona and Reports sections, and runs at low effort because it should be quick.
   - key: post_log_feedback
-    model: claude-opus-5-5
+    model: claude-sonnet-5-5
     effort: low
     contextScope: ask
     maxOutputTokens: 4000

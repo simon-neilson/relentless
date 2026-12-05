@@ -23,9 +23,11 @@ abstract final class TrainFormat {
   static String percent(num? value) =>
       value == null ? '–' : '${_percent.format(value).replaceFirst('-', '−')}%';
 
-  /// "98.2 × 7".
-  static String set(num? load, int? reps) =>
-      '${TrainFormat.load(load)} × ${reps ?? '–'}';
+  /// "98.2 × 7", or "65 kg × 7" with the [unit] of a weight typed in the
+  /// other unit (FR-TRN-49).
+  static String set(num? load, int? reps, {String? unit}) =>
+      '${[TrainFormat.load(load), if (load != null) ?unit].join(' ')} '
+      '× ${reps ?? '–'}';
 
   /// A distance: "400 m" under a kilometre, else "5.2 km".
   static String distance(num? meters) {

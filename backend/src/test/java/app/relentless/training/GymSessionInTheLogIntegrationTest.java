@@ -7,6 +7,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import app.relentless.support.IntegrationTest;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
@@ -74,6 +75,14 @@ class GymSessionInTheLogIntegrationTest extends IntegrationTest {
 
         JsonNode deleted = api.body(api.delete("/api/v1/entries/" + entry, f.user.accessToken(), null));
         assertThat(api.get("/api/v1/workouts/" + id, f.user.accessToken())).hasStatus(HttpStatus.NOT_FOUND);
+        // The copy kept aside is encrypted with the person's key (SPEC FR-KEY-01).
+        for (Object stored : ownerJdbc()
+                .queryForMap(
+                        "select session, exercises, sets from app.workout_session_removed where session_id = ?::uuid",
+                        id)
+                .values()) {
+            assertThat(((byte[]) stored)[0]).isIn((byte) 1, (byte) 2);
+        }
 
         assertThat(api.post("/api/v1/entries/" + entry + "/restore", f.user.accessToken(), null))
                 .hasStatus(HttpStatus.OK);
@@ -113,6 +122,50 @@ class GymSessionInTheLogIntegrationTest extends IntegrationTest {
         assertThat(entry.get("occurredOn").stringValue()).isEqualTo("2026-11-12");
         assertThat(entry.get("time").stringValue()).isEqualTo("18:00:00");
         assertThat(entry.get("activity").get("durationMin").intValue()).isEqualTo(60);
+    }
+
+    @Test
+    void aSessionsNameFiguresAndSetsAreStoredEncrypted() {
+        TrainingFixture f = TrainingFixture.library(api);
+        String push = f.createBlock("Block 5").get("sessions").get(0).get("id").stringValue();
+        JsonNode done = new SessionLog(f).session(push, 1, Instant.parse("2026-11-20T07:00:00Z"), PUSH_WEEK_1);
+        String id = done.get("id").stringValue();
+
+        Map<String, Object> session =
+                ownerJdbc().queryForMap("select name, volume from app.workout_session where id = ?::uuid", id);
+        Map<String, Object> exercise = ownerJdbc()
+                .queryForList("select rep_min from app.workout_exercise where session_id = ?::uuid", id)
+                .getFirst();
+        Map<String, Object> set = ownerJdbc()
+                .queryForList("select reps, load_counted from app.set_entry where session_id = ?::uuid", id)
+                .getFirst();
+        // And so is the program it followed, the exercises and the records it set.
+        Map<String, Object> program = ownerJdbc().queryForList("""
+                        select b.name as block, b.weeks, t.name as template, x.sets, x.rep_max
+                        from app.block b join app.session_template t on t.block_id = b.id
+                        join app.template_exercise x on x.session_template_id = t.id
+                        where t.id = ?::uuid
+                        """, push).getFirst();
+        Map<String, Object> library = ownerJdbc()
+                .queryForList(
+                        "select name, weight_step, default_rest_s from app.exercise where user_id = ?", f.user.id())
+                .getFirst();
+        List<Object> records = ownerJdbc()
+                .queryForList("select value from app.personal_record where session_id = ?::uuid", Object.class, id);
+        List<Object> all = new java.util.ArrayList<>(List.of(
+                session.get("name"),
+                session.get("volume"),
+                exercise.get("rep_min"),
+                set.get("reps"),
+                set.get("load_counted")));
+        all.addAll(program.values());
+        all.addAll(library.values());
+        all.addAll(records);
+        for (Object stored : all) {
+            assertThat(((byte[]) stored)[0]).isIn((byte) 1, (byte) 2);
+        }
+        assertThat(workout(f, id).get("name").stringValue())
+                .isEqualTo(done.get("name").stringValue());
     }
 
     private static Instant firstSetAt(String sessionId) {

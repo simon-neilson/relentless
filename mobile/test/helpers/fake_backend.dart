@@ -17,6 +17,11 @@ class FakeBackend implements HttpClientAdapter {
     this.googleAccountKnown = true,
     this.googleLinked = true,
     this.logsFood = true,
+    this.microsoftAvailable = false,
+    this.appleInBrowserAvailable = false,
+    this.microsoftLinked = false,
+    this.appleAvailable = false,
+    this.appleLinked = false,
   }) {
     consents = [
       for (final kind in ['TERMS', 'PRIVACY', 'HEALTH_DATA', 'AI_PROCESSING'])
@@ -168,6 +173,15 @@ class FakeBackend implements HttpClientAdapter {
           : problem(400, "That file isn't a Relentless profile data set."),
       'DELETE /api/v1/me': (request) {
         final body = request.body! as Map;
+        if (!googleLinked && microsoftLinked) {
+          return body['browserTicket'] == goodBrowserTicket
+              ? ResponseBody.fromString('', 204)
+              : problem(
+                  403,
+                  'Sign in again with the Microsoft account linked to this '
+                  'account.',
+                );
+        }
         return switch (googleLinked) {
           true when body['googleIdToken'] == goodGoogleToken =>
             ResponseBody.fromString('', 204),
@@ -181,12 +195,18 @@ class FakeBackend implements HttpClientAdapter {
         };
       },
       'GET /api/v1/settings': (_) => json(200, _settingsBody()),
+      // Nothing waiting on an answer until a test adds something (FR-TRD-16).
+      'GET /api/v1/today/checks': (request) => json(200, {
+        'date': request.options.queryParameters['date'],
+        'items': <Object>[],
+      }),
       // Today's layout as the server resolves it: every card in its default
       // place, the food cards following whether the user logs food
       // (FR-TRD-12).
       'GET /api/v1/today/layout': (_) => json(200, {
         'cards': [
           for (final key in [
+            'recap',
             'budget',
             'coach',
             'energy',
@@ -290,8 +310,71 @@ class FakeBackend implements HttpClientAdapter {
           _ => problem(400, 'The invite code is invalid or has expired.'),
         };
       },
+      // Made-up demo profiles (FR-ACC-12).
+      'GET /api/v1/auth/demo': (_) => json(200, {
+        'enabled': true,
+        'profiles': [
+          {
+            'id': '00000000-0000-4000-8000-0000000000d1',
+            'name': 'Made-up person',
+            'summary': 'Wears a watch and never logs food',
+          },
+        ],
+      }),
+      'POST /api/v1/auth/demo': (_) => json(200, tokens()),
       'GET /api/v1/auth/google/link': (_) =>
           json(200, {'linked': googleLinked}),
+      'GET /api/v1/auth/methods': (_) => json(200, {
+        'google': googleLinked,
+        'apple': appleLinked,
+        'microsoft': microsoftLinked,
+        'password': !googleLinked && !microsoftLinked && !appleLinked,
+      }),
+      'GET /api/v1/auth/providers': (_) => json(200, {
+        'google': true,
+        'apple': appleAvailable,
+        'appleInBrowser': appleInBrowserAvailable,
+        'microsoft': microsoftAvailable,
+      }),
+      'POST /api/v1/auth/browser/sign-in': (request) {
+        final body = request.body! as Map;
+        if (body['ticket'] != goodBrowserTicket) {
+          return problem(401, "That sign-in didn't work. Try again.");
+        }
+        if (googleAccountKnown) return json(200, tokens());
+        return switch (body['inviteCode']) {
+          null => problem(403, 'Creating an account needs an invite code.'),
+          goodInviteCode => json(200, tokens()),
+          _ => problem(400, 'The invite code is invalid or has expired.'),
+        };
+      },
+      'POST /api/v1/auth/apple': (request) {
+        final body = request.body! as Map;
+        if (body['identityToken'] != 'apple-identity-token' ||
+            body['nonce'] != 'raw-nonce') {
+          return problem(401, "That sign-in didn't work. Try again.");
+        }
+        if (googleAccountKnown) return json(200, tokens());
+        return switch (body['inviteCode']) {
+          null => problem(403, 'Creating an account needs an invite code.'),
+          goodInviteCode => json(200, tokens()),
+          _ => problem(400, 'The invite code is invalid or has expired.'),
+        };
+      },
+      'POST /api/v1/auth/apple/link': (request) {
+        if ((request.body! as Map)['identityToken'] != 'apple-identity-token') {
+          return problem(401, "That sign-in didn't work. Try again.");
+        }
+        appleLinked = true;
+        return ResponseBody.fromString('', 204);
+      },
+      'POST /api/v1/auth/browser/link': (request) {
+        if ((request.body! as Map)['ticket'] != goodBrowserTicket) {
+          return problem(401, "That sign-in didn't work. Try again.");
+        }
+        microsoftLinked = true;
+        return ResponseBody.fromString('', 204);
+      },
       'POST /api/v1/auth/google/link': (request) {
         if ((request.body! as Map)['idToken'] != goodGoogleToken) {
           return problem(401, "The Google sign-in didn't work. Try again.");
@@ -368,6 +451,7 @@ class FakeBackend implements HttpClientAdapter {
   static const goodPassword = 'correct-horse-battery';
   static const goodInviteCode = 'GOOD-CODE';
   static const goodGoogleToken = 'google-id-token';
+  static const goodBrowserTicket = 'browser-ticket';
 
   /// Whether the Google account the user picks already has an account.
   bool googleAccountKnown;
@@ -375,6 +459,18 @@ class FakeBackend implements HttpClientAdapter {
   /// Whether the signed-in account is linked to Google. False is an account
   /// made before Google sign-in.
   bool googleLinked;
+
+  /// Whether the server offers Microsoft, and Apple through the browser (D59).
+  bool microsoftAvailable;
+  bool appleInBrowserAvailable;
+
+  /// Whether the signed-in account signs in with Microsoft.
+  bool microsoftLinked;
+
+  /// Whether the server has Sign in with Apple set up for the iPhone's own
+  /// sheet, and whether the account is linked to Apple (FR-IOS-02).
+  bool appleAvailable;
+  bool appleLinked;
 
   final handlers = <String, ResponseBody Function(FakeRequest request)>{};
 
@@ -603,7 +699,7 @@ class FakeBackend implements HttpClientAdapter {
               'key': 'strength',
               'name': 'Strength',
               'icon': 'dumbbell',
-              'setRecords': ['WEIGHT', 'REPS'],
+              'setRecords': ['weight', 'reps'],
               'archived': false,
               'metrics': metrics('sessions.workout.strength', 'Strength'),
             },
@@ -663,11 +759,21 @@ class FakeBackend implements HttpClientAdapter {
   @override
   void close({bool force = false}) {}
 
+  /// The account the next sign-in opens, by id, when a test is about whose
+  /// account it is. Without one, access tokens are plain `access-N`, which
+  /// name no account.
+  String? account;
+
   /// A fresh pair of tokens, different every time.
   Map<String, Object?> tokens({int expiresIn = 900}) {
     _issued++;
+    String part(Map<String, Object?> json) =>
+        base64Url.encode(utf8.encode(jsonEncode(json))).replaceAll('=', '');
+    final account = this.account;
     return {
-      'accessToken': 'access-$_issued',
+      'accessToken': account == null
+          ? 'access-$_issued'
+          : '${part({'alg': 'none'})}.${part({'sub': account, 'n': _issued})}.sig',
       'tokenType': 'Bearer',
       'expiresIn': expiresIn,
       'refreshToken': 'refresh-$_issued',
@@ -988,11 +1094,16 @@ class FakeBackend implements HttpClientAdapter {
     'consents': consents,
   };
 
+  /// Each setting's definition beyond its value (title, category, level,
+  /// type and so on, FR-SET-08 to FR-SET-10), by key. A key here and not in
+  /// the settings is served with a null value.
+  final Map<String, Map<String, Object?>> settingMeta = {};
+
   Map<String, Object?> _settingsBody() => {
     'version': 1,
     'settings': [
-      for (final MapEntry(:key, :value) in _settings.entries)
-        {'key': key, 'value': value},
+      for (final key in {..._settings.keys, ...settingMeta.keys})
+        {...?settingMeta[key], 'key': key, 'value': _settings[key]},
     ],
   };
 
@@ -1009,8 +1120,14 @@ class FakeBackend implements HttpClientAdapter {
     int status,
     String detail, {
     List<Map<String, String>>? errors,
+    String? reason,
   }) => ResponseBody.fromString(
-    jsonEncode({'status': status, 'detail': detail, 'errors': ?errors}),
+    jsonEncode({
+      'status': status,
+      'detail': detail,
+      'errors': ?errors,
+      'reason': ?reason,
+    }),
     status,
     headers: {
       Headers.contentTypeHeader: ['application/problem+json'],

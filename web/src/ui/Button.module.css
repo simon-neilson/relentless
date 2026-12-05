@@ -29,9 +29,25 @@
 .primary {
   height: 44px;
   padding: 0 22px;
-  background: var(--gradient-brand);
+  /*
+   * The brand gradient without its white end: on a button that end read as a white smear, and
+   * dimmed it turned grey (DESIGN §1, "Where it would sit on the darkest blue end, use accent.light").
+   */
+  background: linear-gradient(120deg, var(--color-accent-blue), var(--color-accent-light));
   color: var(--color-text-on-gradient);
   font-weight: 700;
+}
+
+.primary:disabled {
+  opacity: 1;
+  background: var(--color-surface-pill);
+  color: var(--color-text-muted);
+}
+
+.small {
+  height: 32px;
+  padding: 0 14px;
+  font-size: 13px;
 }
 
 .primary:hover:not(:disabled) {

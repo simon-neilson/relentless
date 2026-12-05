@@ -11,6 +11,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.regex.Pattern;
+import org.jspecify.annotations.Nullable;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.core.io.Resource;
 import org.springframework.stereotype.Component;
@@ -34,10 +35,19 @@ public final class SessionCatalog {
     static final String TYPES = "training/session-types.yml";
 
     /** Matches the check on {@code session_category.key} and {@code session_type.key}. */
+    /** Money (FR-MON-01): a panel, and a part of the app a category can wait for. */
+    public static final String MONEY = "money";
+
     public static final Pattern KEY = Pattern.compile("[a-z][a-z0-9_]{0,39}");
 
     /** The measures every category and type has, so no total may take their names. */
     public static final Set<String> MEASURES = Set.of("count", "minutes", "days");
+
+    /** The screens a category's page can show above its sessions (FR-MON-13). */
+    public static final Set<String> PANELS = Set.of(MONEY);
+
+    /** The parts of the app a category waits for, copied only once the person turns it on. */
+    public static final Set<String> NEEDS = Set.of(MONEY);
 
     private static volatile SessionCatalog starter;
 
@@ -157,6 +167,15 @@ public final class SessionCatalog {
             for (Prompt p : c.prompts()) {
                 prompt(p, c.key());
             }
+            if (c.panel() != null && !PANELS.contains(c.panel())) {
+                throw invalid("gives " + c.key() + " the panel " + c.panel() + ", which isn't one");
+            }
+            if (c.needs() != null && !NEEDS.contains(c.needs())) {
+                throw invalid("says " + c.key() + " needs " + c.needs() + ", which isn't a part of the app");
+            }
+        }
+        if (categories.stream().allMatch(c -> c.needs() != null)) {
+            throw invalid("needs at least one category everyone has");
         }
         return categoryKeys;
     }
@@ -357,7 +376,9 @@ public final class SessionCatalog {
             boolean exercise,
             String coachBrief,
             List<Prompt> prompts,
-            boolean clinicianPlans) {
+            boolean clinicianPlans,
+            @Nullable String panel,
+            @Nullable String needs) {
 
         public CategorySeed {
             icon = icon == null ? "" : icon;

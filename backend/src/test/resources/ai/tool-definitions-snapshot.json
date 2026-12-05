@@ -416,7 +416,7 @@
     "tasks" : [ "assistant", "photo" ]
   },
   "get_stats" : {
-    "description" : "Computes one figure for a metric over a window, such as average protein over the last 7 days or drinking days per week this month. Returns null when there's no data. Always report coverage when it's low.",
+    "description" : "Computes one figure for a metric over a window, such as average protein over the last 7 days or drinking days per week this month. Returns null when there's no data. Always report coverage when it's low. confidence says how many readings stand behind the figure (NONE, FEW, EARLY from 3, FIRM from 7) with a note to qualify it with.",
     "inputSchema" : {
       "additionalProperties" : false,
       "properties" : {
@@ -444,7 +444,7 @@
     "tasks" : [ "assistant" ]
   },
   "get_sync_status" : {
-    "description" : "When each type of watch and phone health data (from Health Connect) last arrived, and whether it is arriving as usual. Use it before concluding that a day had no steps, sleep, exercise or readings: a type that is stale, has an error or is off means the data is missing, not that nothing happened. A stale type the user ignored is a device they aren't using for now: don't nag about it. Takes no input.",
+    "description" : "When each type of watch and phone health data (from Health Connect) last arrived, and whether it is arriving as usual. Use it before concluding that a day had no steps, sleep, exercise or readings: a type that is stale, has an error or is off means the data is missing, not that nothing happened. A stale type the user ignored is a device they aren't using for now: don't nag about it. It also gives the state of each key metric and each metric a goal measures (coming_in, late, no_source or ignored) with its cause: use only metrics coming in or late, treat a late one as missing since its last day (never zero), and don't bring up one with no source unless asked, then say it isn't coming in and how to connect it. Takes no input.",
     "inputSchema" : {
       "additionalProperties" : false,
       "properties" : { },
@@ -454,7 +454,7 @@
     "tasks" : [ "assistant" ]
   },
   "get_trend" : {
-    "description" : "A metric's trend over a window: the latest trend, its change and weekly slope, lows and highs, and the daily values with the trend.",
+    "description" : "A metric's trend over a window: the latest trend, its change and weekly slope, lows and highs, and the daily values with the trend. restartedOn is when the trend last started again from fresh readings; change and slope run from there inside the window. confidence counts the readings since then, with a note to qualify it with.",
     "inputSchema" : {
       "additionalProperties" : false,
       "properties" : {
@@ -653,7 +653,7 @@
                 "type" : [ "number", "null" ]
               },
               "quantity" : {
-                "description" : "How much: grams, millilitres or a count",
+                "description" : "How much: grams, millilitres or a count; for a library food with a serve, a number of serves, with unit \"serve\"",
                 "type" : [ "number", "null" ]
               },
               "sugarG" : {
@@ -1069,7 +1069,7 @@
               },
               "icon" : {
                 "description" : "An icon for it, or null",
-                "enum" : [ "activity", "bed", "bike", "book-open", "brain", "code", "drum", "dumbbell", "eye", "flame", "footprints", "glasses", "graduation-cap", "guitar", "hand", "heart-pulse", "languages", "leaf", "mic-vocal", "moon", "mountain", "music", "palette", "pencil", "person-standing", "piano", "pill", "smile", "sparkles", "star", "stethoscope", "sun", "target", "timer", "trophy", "users", "waves", null ],
+                "enum" : [ "activity", "bed", "bike", "book-open", "brain", "code", "drum", "dumbbell", "eye", "flame", "footprints", "glasses", "graduation-cap", "guitar", "hand", "heart-pulse", "languages", "leaf", "mic-vocal", "moon", "mountain", "music", "palette", "pencil", "person-standing", "piano", "pill", "smile", "sparkles", "star", "stethoscope", "sun", "target", "timer", "trophy", "users", "wallet", "waves", null ],
                 "type" : [ "string", "null" ]
               },
               "name" : {
@@ -1137,7 +1137,7 @@
             },
             "icon" : {
               "description" : "An icon for it, or null for its category's",
-              "enum" : [ "activity", "bed", "bike", "book-open", "brain", "code", "drum", "dumbbell", "eye", "flame", "footprints", "glasses", "graduation-cap", "guitar", "hand", "heart-pulse", "languages", "leaf", "mic-vocal", "moon", "mountain", "music", "palette", "pencil", "person-standing", "piano", "pill", "smile", "sparkles", "star", "stethoscope", "sun", "target", "timer", "trophy", "users", "waves", null ],
+              "enum" : [ "activity", "bed", "bike", "book-open", "brain", "code", "drum", "dumbbell", "eye", "flame", "footprints", "glasses", "graduation-cap", "guitar", "hand", "heart-pulse", "languages", "leaf", "mic-vocal", "moon", "mountain", "music", "palette", "pencil", "person-standing", "piano", "pill", "smile", "sparkles", "star", "stethoscope", "sun", "target", "timer", "trophy", "users", "wallet", "waves", null ],
               "type" : [ "string", "null" ]
             },
             "name" : {
@@ -1357,8 +1357,12 @@
           "description" : "Protein per basis",
           "type" : [ "number", "null" ]
         },
+        "serveSize" : {
+          "description" : "For a food per 100 g or per 100 ml, its usual serve in g or ml, where one is known (a cup of coffee, a slice of bread)",
+          "type" : [ "number", "null" ]
+        },
         "servingNote" : {
-          "description" : "What one piece or serving is",
+          "description" : "What one piece or serving is, or what a usual serve is called",
           "type" : [ "string", "null" ]
         },
         "sugarG" : {
@@ -1366,7 +1370,7 @@
           "type" : [ "number", "null" ]
         }
       },
-      "required" : [ "alcoholStd", "aliases", "basis", "carbsG", "fatG", "fibreG", "fromLabel", "kcal", "name", "proteinG", "servingNote", "sugarG" ],
+      "required" : [ "alcoholStd", "aliases", "basis", "carbsG", "fatG", "fibreG", "fromLabel", "kcal", "name", "proteinG", "serveSize", "servingNote", "sugarG" ],
       "type" : "object"
     },
     "tasks" : [ "assistant", "photo" ]

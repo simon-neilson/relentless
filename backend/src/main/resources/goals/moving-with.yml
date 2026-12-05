@@ -1,0 +1,77 @@
+# What's moving with a goal (SPEC FR-GOAL-17, D51): for each kind of goal, the figures that tend
+# to move it, and which way each helps. Data, not code, so a new kind of goal needs no release.
+#
+#   metric   the goal's stats metric (SPEC §5.5). "measurement.*.trend" stands for any
+#            measurement's trend, such as waist.
+#   wants    which way the goal wants its figure to go: down (at most, or a target below the
+#            start) or up (at least, or a target above it)
+#   related  each figure, and whether it helps the goal by going up or down
+#
+# A figure with data on fewer than 14 of the last 28 days is left out, and food figures (intake.*
+# and energy.*) show only while food is in use (FR-TRD-12). These move with the goal; they aren't
+# proof of what caused it, and the page says so.
+version: 1
+
+goals:
+  - metric: weight.trend
+    wants: down
+    related:
+      - { metric: energy.balance, helps: down }
+      - { metric: activity.activeMinutes, helps: up }
+      - { metric: activity.steps, helps: up }
+      - { metric: sleep.duration, helps: up }
+      - { metric: alcohol.stdDrinks, helps: down }
+
+  - metric: weight.trend
+    wants: up
+    related:
+      - { metric: energy.balance, helps: up }
+      - { metric: intake.protein, helps: up }
+      - { metric: activity.activeMinutes, helps: up }
+      - { metric: sleep.duration, helps: up }
+
+  - metric: measurement.*.trend
+    wants: down
+    related:
+      - { metric: energy.balance, helps: down }
+      - { metric: activity.activeMinutes, helps: up }
+      - { metric: activity.steps, helps: up }
+      - { metric: sleep.duration, helps: up }
+
+  - metric: activity.steps
+    wants: up
+    related:
+      - { metric: activity.longestStillHours, helps: down }
+      - { metric: sleep.duration, helps: up }
+      - { metric: alcohol.stdDrinks, helps: down }
+
+  - metric: activity.activeMinutes
+    wants: up
+    related:
+      - { metric: activity.steps, helps: up }
+      - { metric: sleep.duration, helps: up }
+      - { metric: alcohol.stdDrinks, helps: down }
+
+  - metric: sleep.duration
+    wants: up
+    related:
+      - { metric: alcohol.stdDrinks, helps: down }
+      - { metric: activity.activeMinutes, helps: up }
+      - { metric: activity.steps, helps: up }
+
+  - metric: heart.resting
+    wants: down
+    related:
+      - { metric: sleep.duration, helps: up }
+      - { metric: activity.activeMinutes, helps: up }
+      - { metric: alcohol.stdDrinks, helps: down }
+
+  - metric: intake.protein
+    wants: up
+    related:
+      - { metric: meals.count, helps: up }
+
+  - metric: alcohol.stdDrinks
+    wants: down
+    related:
+      - { metric: sleep.duration, helps: up }

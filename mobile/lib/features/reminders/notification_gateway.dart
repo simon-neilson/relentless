@@ -4,6 +4,7 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:timezone/timezone.dart' as tz;
 
+import '../train/session_notice.dart';
 import 'notification_actions.dart';
 
 /// A reminder ready for Android: [ReminderSpec]'s text, with the instant of its
@@ -106,6 +107,11 @@ class LocalNotificationGateway implements NotificationGateway {
         AndroidFlutterLocalNotificationsPlugin
       >();
 
+  IOSFlutterLocalNotificationsPlugin? get _ios => _plugin
+      .resolvePlatformSpecificImplementation<
+        IOSFlutterLocalNotificationsPlugin
+      >();
+
   @override
   Future<void> initialize({
     required void Function(String? payload) onOpened,
@@ -113,7 +119,17 @@ class LocalNotificationGateway implements NotificationGateway {
     await _plugin.initialize(
       settings: const InitializationSettings(
         android: AndroidInitializationSettings(_icon),
+        // iOS asks when the first reminder or rest alert is switched on, not
+        // at launch (FR-IOS-05).
+        iOS: DarwinInitializationSettings(
+          requestAlertPermission: false,
+          requestBadgePermission: false,
+          requestSoundPermission: false,
+        ),
       ),
+      // The session's buttons that don't open the app (FR-TRN-10).
+      onDidReceiveBackgroundNotificationResponse:
+          notificationActionInBackground,
       onDidReceiveNotificationResponse: (response) {
         if (response.actionId case final action?) {
           notificationActions.add(action);
@@ -133,15 +149,20 @@ class LocalNotificationGateway implements NotificationGateway {
 
   @override
   Future<bool> notificationsAllowed() async =>
-      await _android?.areNotificationsEnabled() ?? false;
+      await _android?.areNotificationsEnabled() ??
+      (await _ios?.checkPermissions())?.isEnabled ??
+      false;
 
   @override
   Future<bool> requestNotifications() async =>
-      await _android?.requestNotificationsPermission() ?? false;
+      await _android?.requestNotificationsPermission() ??
+      await _ios?.requestPermissions(alert: true, sound: true) ??
+      false;
 
+  /// iOS has no such permission: its alarms are always on time.
   @override
   Future<bool> exactAlarmsAllowed() async =>
-      await _android?.canScheduleExactNotifications() ?? false;
+      await _android?.canScheduleExactNotifications() ?? _ios != null;
 
   @override
   Future<void> requestExactAlarms() async {

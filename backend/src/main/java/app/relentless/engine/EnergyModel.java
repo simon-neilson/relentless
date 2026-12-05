@@ -33,7 +33,8 @@ public final class EnergyModel {
 
     /** The model with every built-in method. */
     public static EnergyModel standard() {
-        return new EnergyModel(List.of(new EwmaTrend(), new RollingMeanTrend()), List.of(new WindowedBmr()));
+        return new EnergyModel(
+                List.of(new EwmaTrend(), new RollingMeanTrend()), List.of(new EvidenceBmr(), new WindowedBmr()));
     }
 
     public Set<String> trendMethodNames() {
@@ -60,9 +61,32 @@ public final class EnergyModel {
         return method;
     }
 
+    /**
+     * The settings that only other Estimated BMR methods read, so they do nothing while {@code name}
+     * is the method in use.
+     */
+    public Set<String> bmrSettingsUnusedBy(String name) {
+        Set<String> unused = new TreeSet<>();
+        bmrMethods.forEach((other, method) -> {
+            if (!other.equals(name)) {
+                unused.addAll(method.ownSettings());
+            }
+        });
+        BmrMethod inUse = bmrMethods.get(name);
+        if (inUse != null) {
+            unused.removeAll(inUse.ownSettings());
+        }
+        return unused;
+    }
+
     /** Trend for any measurement, with the configured method (§5.2). */
     public NavigableMap<LocalDate, Double> trend(List<Reading> readings, LocalDate to, EngineParams params) {
-        return trendMethod(params.trendMethod()).trend(Reading.firstPerDay(readings), to, params);
+        return trendLine(readings, to, params).values();
+    }
+
+    /** Trend for any measurement with the dates it started again (§5.2). */
+    public TrendLine trendLine(List<Reading> readings, LocalDate to, EngineParams params) {
+        return trendMethod(params.trendMethod()).line(Reading.firstPerDay(readings), to, params);
     }
 
     /**
@@ -82,10 +106,10 @@ public final class EnergyModel {
             return Timeline.empty(params);
         }
 
-        NavigableMap<LocalDate, Double> trend =
-                trendMethod(params.trendMethod()).trend(weighIns, to, params);
+        TrendLine line = trendMethod(params.trendMethod()).line(weighIns, to, params);
+        NavigableMap<LocalDate, Double> trend = line.values();
         NavigableSet<LocalDate> weighInDates = new TreeSet<>();
-        NavigableSet<LocalDate> trendRestarts = new TreeSet<>();
+        NavigableSet<LocalDate> trendRestarts = new TreeSet<>(line.restarts());
         Map<LocalDate, Double> weighInByDate = new TreeMap<>();
         Reading last = null;
         for (Reading reading : weighIns) {
@@ -96,7 +120,8 @@ public final class EnergyModel {
             }
             last = reading;
         }
-        BmrInputs bmrInputs = new BmrInputs(days, trend, weighInDates, trendRestarts, inputs.profile(), from, to);
+        BmrInputs bmrInputs = new BmrInputs(
+                days, trend, weighInDates, measured(inputs.weighIns()), trendRestarts, inputs.profile(), from, to);
         NavigableMap<LocalDate, BmrPoint> bmr = bmrMethod(params.bmrMethod()).estimate(bmrInputs, params);
 
         NavigableMap<LocalDate, DayResult> results = new TreeMap<>();
@@ -133,6 +158,21 @@ public final class EnergyModel {
                             window.size()));
         }
         return new Timeline(results, params);
+    }
+
+    /**
+     * Each date's measured weigh-in, the first that day. A reading filled in later from recall isn't
+     * one: it's left out even on a day with nothing else.
+     */
+    public static NavigableMap<LocalDate, Reading> measured(List<Reading> weighIns) {
+        NavigableMap<LocalDate, Reading> byDate = new TreeMap<>();
+        List<Reading> taken = weighIns.stream()
+                .filter(reading -> reading.provenance() != Provenance.RECONSTRUCTED)
+                .toList();
+        for (Reading reading : Reading.firstPerDay(taken)) {
+            byDate.put(reading.date(), reading);
+        }
+        return byDate;
     }
 
     private static LocalDate firstDataDate(NavigableMap<LocalDate, DayInput> days, List<Reading> weighIns) {

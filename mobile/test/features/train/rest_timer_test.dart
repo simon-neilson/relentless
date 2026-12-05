@@ -62,24 +62,13 @@ void main() {
     expect(alerts.scheduledBuzz.single, RestBuzz.twin);
   });
 
-  test(
-    'skipping early saves the rest actually taken, to 15 s (FR-TRN-27)',
-    () async {
+  test('skipping, early or late, keeps the length set (FR-TRN-10)', () async {
+    for (final rested in [5, 52, 70]) {
       final (container, _) = await timer();
-      now = now.add(const Duration(seconds: 52));
+      now = now.add(Duration(seconds: rested));
       container.read(restTimerProvider.notifier).skip();
-      expect(learned, [45]);
       expect(container.read(restTimerProvider), isNull);
-    },
-  );
-
-  test('skipping near the end, or at once, keeps the length set', () async {
-    final (container, _) = await timer();
-    now = now.add(const Duration(seconds: 70));
-    container.read(restTimerProvider.notifier).skip();
-    final (again, _) = await timer();
-    now = now.add(const Duration(seconds: 5));
-    again.read(restTimerProvider.notifier).skip();
+    }
     expect(learned, isEmpty);
   });
 }

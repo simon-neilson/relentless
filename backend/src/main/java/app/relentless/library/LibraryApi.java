@@ -27,13 +27,20 @@ public final class LibraryApi {
     /**
      * A food, with nutrition per its basis: per 100 g, per 100 ml, per piece or per serving.
      *
-     * @param servingNote what one piece or serving is, such as "1 medium banana"
+     * @param servingNote what one piece or serving is, such as "1 medium banana"; for a food per 100 g
+     *     or per 100 ml, what its standard serve is called, such as "1 cup"
+     * @param serveSize for a food per 100 g or per 100 ml, its standard serve in grams or
+     *     millilitres (D76); ignored for any other basis, whose serve is one piece or serving
      */
     public record FoodItemInput(
             @NotBlank @Size(max = 120) String name,
             @Schema(nullable = true) @Size(max = 10) List<@NotBlank @Size(max = 60) String> aliases,
             @NotNull FoodBasis basis,
             @Schema(nullable = true) @Size(max = 120) String servingNote,
+
+            @Schema(nullable = true) @DecimalMin("0.1") @DecimalMax("10000")
+            BigDecimal serveSize,
+
             @NotNull @DecimalMin("0") @DecimalMax("20000") BigDecimal kcal,
 
             @Schema(nullable = true) @DecimalMin("0") @DecimalMax("2000")
@@ -62,6 +69,7 @@ public final class LibraryApi {
             List<String> aliases,
             FoodBasis basis,
             @Schema(nullable = true) String servingNote,
+            @Schema(nullable = true) BigDecimal serveSize,
             BigDecimal kcal,
             @Schema(nullable = true) BigDecimal proteinG,
             @Schema(nullable = true) BigDecimal carbsG,
@@ -161,7 +169,8 @@ public final class LibraryApi {
     /**
      * Logs a library food directly, with no AI call (FR-FOOD-09).
      *
-     * @param quantity in the food's basis: grams, millilitres or a count; one serving when left out
+     * @param quantity in the food's basis: grams, millilitres or a count; or, with a unit of "serve",
+     *     a number of its standard serves (D76); one serve or serving when left out
      */
     public record LogFoodRequest(
             @Schema(nullable = true) LocalDate occurredOn,
@@ -172,6 +181,23 @@ public final class LibraryApi {
 
             @Schema(nullable = true) @Size(max = 30) String unit,
             @Schema(nullable = true) MealSlot mealSlot) {}
+
+    /**
+     * A library food's entry on a day, for its chip's count (FR-FOOD-05, D76): the latest entry
+     * logged from it that day.
+     *
+     * @param serves how many serves the entry is; null when it can't be counted in serves (a food
+     *     measured by weight or volume with no serve, or an amount in another unit)
+     */
+    public record FoodOnDay(
+            UUID foodItemId,
+            UUID entryId,
+            @Schema(nullable = true) BigDecimal serves,
+            @Schema(nullable = true) BigDecimal quantity,
+            @Schema(nullable = true) String unit,
+            @Schema(nullable = true) BigDecimal kcal) {}
+
+    public record FoodsOnDayResponse(LocalDate date, List<FoodOnDay> foods) {}
 
     public record LogMealRequest(
             @Schema(nullable = true) LocalDate occurredOn,
@@ -193,10 +219,26 @@ public final class LibraryApi {
     /**
      * Something logged often that isn't in the library yet, offered for saving (FR-FOOD-05).
      *
-     * @param times how often it was logged in the last 60 days
-     * @param example the latest entry's numbers, to start the library item from
+     * @param description the food's name, without the amount of any one entry
+     * @param times how often it was logged in the last 60 days, in any amount
+     * @param example the latest entry's numbers
+     * @param food the latest entry worked out per 100 g, per 100 ml, per piece or per serving, to
+     *     save as it is
      */
-    public record FoodSuggestion(String description, int times, EntryInput example) {}
+    public record FoodSuggestion(
+            String description,
+            int times,
+            EntryInput example,
+            @Schema(nullable = true) FoodItemInput food) {}
+
+    /**
+     * A logged food saved to the library (FR-FOOD-05).
+     *
+     * @param food the library food: new, or the one already saved under that name
+     * @param created whether it was added now, rather than found already saved
+     * @param linked how many logged entries of it, this one included, now point at it
+     */
+    public record FoodSavedFromEntry(FoodItemView food, boolean created, int linked) {}
 
     /** Foods logged together on several days, offered as a meal template. */
     public record MealSuggestion(

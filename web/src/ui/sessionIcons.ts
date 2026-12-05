@@ -37,6 +37,7 @@ import {
   Timer,
   Trophy,
   Users,
+  Wallet,
   Waves,
 } from 'lucide-react';
 
@@ -82,6 +83,7 @@ const SESSION_ICONS: Record<string, LucideIcon> = {
   timer: Timer,
   trophy: Trophy,
   users: Users,
+  wallet: Wallet,
   waves: Waves,
 };
 

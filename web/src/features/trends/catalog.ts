@@ -81,6 +81,12 @@ export const SLOTS = [
   { colour: 'var(--color-chart-bmr)', dash: '10 4 2 4' },
 ] as const;
 
+/**
+ * Resting burn: a rate for the day, not a tally of it, so its figure reads "kcal a day"; and its
+ * working leads with its own answer, which says where the figure comes from (FR-TRD-06).
+ */
+export const RESTING_BURN = 'bmr.estimate';
+
 /** The figure whose working explains a metric's value on a day, when there is one. */
 export function workingFigure(metric: string): string | null {
   if (metric === 'measurement.weight') return 'weight.trend';

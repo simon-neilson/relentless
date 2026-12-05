@@ -16,10 +16,16 @@ import '../../ui/legend_chip.dart';
 import '../../ui/section_label.dart';
 import '../../ui/segmented.dart';
 import '../../ui/session_icons.dart';
+import '../auth/demo_account.dart';
+import '../goals/goal_cards.dart';
+import '../goals/past_goals.dart';
+import '../goals/week_strip.dart';
 import '../health_connect/sync/health_sync_controller.dart';
 import '../log/log_features.dart';
 import '../shell/tab_page.dart';
 import '../stats/balance_words.dart';
+import '../stats/body_units.dart';
+import '../stats/metric_states.dart';
 import '../stats/show_working.dart';
 import '../stats/stats_format.dart';
 import '../train/session_kinds_providers.dart';
@@ -30,8 +36,14 @@ import 'trends_data.dart';
 
 /// Trends (SPEC §7.4, FR-TRD-02 to FR-TRD-05): the body and energy chart first,
 /// with its headline figures, each showing its working, then the other charts.
+///
+/// [asGoals] makes it the Goals tab of the Goals layout (FR-GOAL-15, D51):
+/// your goals first, with a way to set them when there are none, then every
+/// other chart under Everything else.
 class TrendsScreen extends ConsumerStatefulWidget {
-  const TrendsScreen({super.key});
+  const TrendsScreen({super.key, this.asGoals = false});
+
+  final bool asGoals;
 
   @override
   ConsumerState<TrendsScreen> createState() => _TrendsScreenState();
@@ -54,8 +66,16 @@ class _TrendsScreenState extends ConsumerState<TrendsScreen> {
         await ref.read(bodyEnergyProvider(range.window).future);
       },
       child: TabPage(
-        title: l10n.tabTrends,
+        title: widget.asGoals ? l10n.tabGoals : l10n.tabTrends,
         children: [
+          if (widget.asGoals) ...[
+            if (GoalsSection.goalsOf(ref) case final goals?) ...[
+              const GoalWeekStrip(),
+              GoalCards(goals: goals),
+            ] else
+              const _NoGoals(),
+            SectionLabel(l10n.goalsEverythingElse),
+          ],
           const PeriodPicker(),
           if (syncing)
             Padding(
@@ -68,7 +88,8 @@ class _TrendsScreenState extends ConsumerState<TrendsScreen> {
           // While a chart reloads, such as after a sync, the last one stays.
           ...switch (chart) {
             AsyncValue(:final value?) => [
-              if (GoalsSection.goalsOf(ref) != null) const GoalsSection(),
+              if (!widget.asGoals && GoalsSection.goalsOf(ref) != null)
+                const GoalsSection(),
               _ChartCard(
                 chart: value,
                 lines: _lines,
@@ -97,7 +118,38 @@ class _TrendsScreenState extends ConsumerState<TrendsScreen> {
             ],
             _ => [_Loading(label: l10n.trendsLoading)],
           },
-          if (LogFeatures.bodyPhotos) const _BodyPhotosCard(),
+          // A demo account takes in no photos (FR-ACC-12).
+          if (LogFeatures.bodyPhotos && !ref.watch(demoAccountProvider))
+            const _BodyPhotosCard(),
+          if (widget.asGoals) const PastGoals(),
+        ],
+      ),
+    );
+  }
+}
+
+/// The Goals tab with no goals yet: a way to set them with the coach, as
+/// Today's goals card offers (FR-GOAL-05).
+class _NoGoals extends StatelessWidget {
+  const _NoGoals();
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return GlassCard(
+      child: Column(
+        key: const ValueKey('goalsTabEmpty'),
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            l10n.goalsEmpty,
+            style: TokenText.bodyS.copyWith(color: TokenColors.textMuted),
+          ),
+          const SizedBox(height: TokenSpace.s8),
+          TextButton(
+            onPressed: () => context.push(AppRoutes.yourCoach),
+            child: Text(l10n.goalsSetUp),
+          ),
         ],
       ),
     );
@@ -230,7 +282,7 @@ class PeriodPicker extends ConsumerWidget {
   }
 }
 
-class _ChartCard extends StatelessWidget {
+class _ChartCard extends ConsumerWidget {
   const _ChartCard({
     required this.chart,
     required this.lines,
@@ -242,8 +294,10 @@ class _ChartCard extends StatelessWidget {
   final void Function(ChartLine line, bool on) onToggle;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
+    // Weights come in the body-weight unit (FR-MEAS-02).
+    final weightUnit = ref.watch(bodyWeightUnitProvider).symbol(l10n);
     final dates = DateFormat('d MMM', 'en_AU');
     final window = chart.window;
     final summary = chart.summary;
@@ -295,7 +349,7 @@ class _ChartCard extends StatelessWidget {
             chart: chart,
             lines: lines,
             labels: ChartLabels(
-              leftUnit: l10n.chartLeftUnit,
+              leftUnit: l10n.chartLeftUnit(weightUnit),
               rightUnit: l10n.kcal,
               startBmr: l10n.startBmr,
               newLow: l10n.newLow,
@@ -307,6 +361,7 @@ class _ChartCard extends StatelessWidget {
               StatsFormat.change(summary?.waistChange),
               balanceInWords(l10n, summary?.balanceSmoothed),
               StatsFormat.whole(summary?.bmr),
+              weightUnit,
             ),
           ),
           const SizedBox(height: TokenSpace.s8),
@@ -340,14 +395,15 @@ class _ChartCard extends StatelessWidget {
       };
 }
 
-class _Headlines extends StatelessWidget {
+class _Headlines extends ConsumerWidget {
   const _Headlines({required this.chart});
 
   final ChartResponse chart;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
+    final weightUnit = ref.watch(bodyWeightUnitProvider).symbol(l10n);
     final summary = chart.summary;
     final days = chart.days ?? const <ChartDay>[];
     final end = days.isEmpty ? null : DateTime.parse(days.last.date!);
@@ -358,7 +414,6 @@ class _Headlines extends StatelessWidget {
             'en_AU',
           ).format(DateTime.parse(chart.window!.from!));
     final last = days.isEmpty ? null : days.last;
-    final leaning = last?.bmrLeaningOnPrior ?? false;
     final lowConfidence = last?.bmrLowConfidence ?? false;
     return Column(
       children: [
@@ -370,7 +425,7 @@ class _Headlines extends StatelessWidget {
                 child: _Headline(
                   label: l10n.weightTrend,
                   value: StatsFormat.oneDp(summary?.weightTrend),
-                  unit: l10n.kg,
+                  unit: weightUnit,
                   change: summary?.weightChange == null
                       ? null
                       : l10n.changeSince(
@@ -434,11 +489,9 @@ class _Headlines extends StatelessWidget {
                   label: l10n.estimatedBmrShort,
                   value: StatsFormat.whole(summary?.bmr),
                   unit: l10n.kcal,
-                  note: lowConfidence
-                      ? l10n.bmrLowConfidence
-                      : leaning
-                      ? l10n.bmrLeaningOnStart
-                      : null,
+                  // The words its Show the working sheet says beside the
+                  // figure, which the server writes (SPEC §5.3).
+                  note: summary?.bmrNote,
                   warning: lowConfidence,
                   onTap: summary?.bmr == null
                       ? null
@@ -601,7 +654,7 @@ class _MoreCharts extends ConsumerWidget {
         window: window,
       )),
     );
-    final metrics = switch (withData) {
+    final inPeriod = switch (withData) {
       AsyncValue(:final value?) => [
         for (final c in candidates)
           if (value.containsKey(c.$1)) c,
@@ -609,6 +662,57 @@ class _MoreCharts extends ConsumerWidget {
       AsyncError() => candidates,
       _ => null,
     };
+    // A chart whose metric has no source, or is ignored, keeps its history
+    // under Past data, collapsed (FR-MET-03). Unknown states show.
+    final states = statesOf(ref, [
+      for (final (metric, _, _) in candidates) metric,
+    ]);
+    final metrics = inPeriod == null
+        ? null
+        : [
+            for (final c in inPeriod)
+              if (showMetric(states, c.$1)) c,
+          ];
+    final past = inPeriod == null
+        ? const <(String, String, IconData)>[]
+        : [
+            for (final c in inPeriod)
+              if (!showMetric(states, c.$1)) c,
+          ];
+    final hub = ref.watch(metricHubProvider);
+
+    Widget chartRow((String, String, IconData) c, {bool quiet = false}) {
+      final (metric, label, icon) = c;
+      final state = states?[metric];
+      return ListTile(
+        key: ValueKey('chart-$metric'),
+        leading: Icon(icon, size: 20, color: TokenColors.textMuted),
+        title: Text(
+          label,
+          style: TokenText.bodyS.copyWith(
+            color: quiet ? TokenColors.textMuted : null,
+          ),
+        ),
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (state != null && state.isLate)
+              MetricLateBadge(
+                key: ValueKey('late-$metric'),
+                onTap: () => showMetricStateSheet(context, state, hub: hub),
+              ),
+            const SizedBox(width: TokenSpace.s8),
+            const Icon(
+              LucideIcons.chevronRight,
+              size: 18,
+              color: TokenColors.textMuted,
+            ),
+          ],
+        ),
+        onTap: () => context.push(AppRoutes.trendsMetric(metric)),
+      );
+    }
+
     return GlassCard(
       padding: const EdgeInsets.symmetric(vertical: TokenSpace.s10),
       child: Column(
@@ -631,17 +735,27 @@ class _MoreCharts extends ConsumerWidget {
                 style: TokenText.bodyS.copyWith(color: TokenColors.textMuted),
               ),
             ),
-          for (final (metric, label, icon)
-              in metrics ?? const <(String, String, IconData)>[])
-            ListTile(
-              leading: Icon(icon, size: 20, color: TokenColors.textMuted),
-              title: Text(label, style: TokenText.bodyS),
-              trailing: const Icon(
-                LucideIcons.chevronRight,
-                size: 18,
-                color: TokenColors.textMuted,
+          for (final c in metrics ?? const <(String, String, IconData)>[])
+            chartRow(c),
+          if (past.isNotEmpty)
+            Theme(
+              data: Theme.of(context)
+                  .copyWith(dividerColor: Colors.transparent),
+              child: ExpansionTile(
+                key: const ValueKey('pastData'),
+                tilePadding: const EdgeInsets.symmetric(horizontal: 18),
+                title: Text(
+                  l10n.trendsPastData(past.length),
+                  style: TokenText.bodyS.copyWith(color: TokenColors.textMuted),
+                ),
+                subtitle: Text(
+                  l10n.trendsPastDataNote,
+                  style: TokenText.caption.copyWith(
+                    color: TokenColors.textMuted,
+                  ),
+                ),
+                children: [for (final c in past) chartRow(c, quiet: true)],
               ),
-              onTap: () => context.push(AppRoutes.trendsMetric(metric)),
             ),
         ],
       ),

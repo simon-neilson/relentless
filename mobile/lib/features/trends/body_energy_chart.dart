@@ -193,7 +193,7 @@ class BodyEnergyPainter extends CustomPainter {
   /// Days with no food logged are shaded, and reconstructed days marked
   /// (FR-TRD-03).
   void _paintDayMarks(Canvas canvas, _Frame f) {
-    final band = Paint()..color = const Color(0x08FFFFFF);
+    final band = Paint()..color = TokenColors.surfaceFaint;
     final dayWidth = f.n <= 1 ? f.plot.width : f.plot.width / (f.n - 1);
     for (var i = 0; i < f.n; i++) {
       if (!(f.days[i].logged ?? false)) {

@@ -3,6 +3,7 @@ package app.relentless.history;
 import java.time.LocalDate;
 import java.util.Collection;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -15,6 +16,14 @@ interface EntityRevisionRepository extends JpaRepository<EntityRevision, UUID> {
     List<EntityRevision> findByUserIdAndChangesetIdInOrderBySeqAsc(UUID userId, Collection<UUID> changesetIds);
 
     List<EntityRevision> findByUserIdOrderByCreatedAtAsc(UUID userId);
+
+    /** The last revision of an entity within a changeset, if it has one. */
+    Optional<EntityRevision> findFirstByUserIdAndChangesetIdAndEntityTypeAndEntityIdOrderBySeqDesc(
+            UUID userId, UUID changesetId, String entityType, UUID entityId);
+
+    /** The highest position used in a changeset, so one carried on adds after it. */
+    @Query("select max(r.seq) from EntityRevision r where r.userId = :userId and r.changesetId = :changesetId")
+    Optional<Integer> maxSeq(@Param("userId") UUID userId, @Param("changesetId") UUID changesetId);
 
     /** Revisions that touched an entity, oldest first. */
     @Query("""

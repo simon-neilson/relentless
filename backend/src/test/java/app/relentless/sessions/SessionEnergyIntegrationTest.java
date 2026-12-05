@@ -123,7 +123,7 @@ class SessionEnergyIntegrationTest extends IntegrationTest {
         UUID id = UUID.randomUUID();
         ownerJdbc().update("""
                 insert into app.session_category (id, user_id, key, name, burns_energy, exercise)
-                values (?, ?, ?, ?, ?, ?)
+                values (?, ?, ?, decode('00', 'hex') || convert_to(?, 'UTF8'), ?, ?)
                 """, id, user.id(), key, name, burns, exercise);
         return id;
     }
@@ -131,7 +131,7 @@ class SessionEnergyIntegrationTest extends IntegrationTest {
     private static void type(TestUser user, UUID category, String key, String name, String word) {
         ownerJdbc().update("""
                 insert into app.session_type (id, user_id, category_id, key, name, aliases)
-                values (?, ?, ?, ?, ?, ?::text[])
-                """, UUID.randomUUID(), user.id(), category, key, name, "{" + word + "}");
+                values (?, ?, ?, ?, decode('00', 'hex') || convert_to(?, 'UTF8'), decode('00', 'hex') || convert_to(?, 'UTF8'))
+                """, UUID.randomUUID(), user.id(), category, key, name, "[\"" + word + "\"]");
     }
 }

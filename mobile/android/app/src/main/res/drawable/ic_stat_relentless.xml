@@ -13,9 +13,12 @@
         android:strokeColor="#FFFFFFFF"
         android:strokeLineCap="round" />
     <path
-        android:pathData="M9.442,16.03 L9.442,7.97 L12.465,7.97 A2.093,2.093 0 0,1 12.465,12.155 L9.442,12.155 M11.535,12.155 L14.558,16.03"
+        android:pathData="M7.738,16.03 L7.738,7.97 L10.76,7.97 A2.093,2.093 0 0,1 10.76,12.155 L7.738,12.155 M9.83,12.155 L12.853,16.03"
         android:strokeWidth="2.015"
         android:strokeColor="#FFFFFFFF"
         android:strokeLineCap="round"
         android:strokeLineJoin="round" />
+    <path
+        android:pathData="M14.635,15.72 A1.318,1.318 0 1,1 17.27,15.72 A1.318,1.318 0 1,1 14.635,15.72 Z"
+        android:fillColor="#FFFFFFFF" />
 </vector>

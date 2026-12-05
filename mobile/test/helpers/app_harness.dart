@@ -2,7 +2,6 @@ import 'dart:convert';
 
 import 'package:dio/dio.dart';
 import 'package:flutter/widgets.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -13,10 +12,15 @@ import 'package:relentless/core/view_cache.dart';
 import 'package:relentless/features/log/log_queue.dart';
 import 'package:relentless/features/startup/splash_screen.dart';
 import 'package:relentless/features/log/universal_input.dart';
+import 'package:relentless/features/problems/something_off_tab.dart';
 import 'package:relentless/core/device_timezone.dart';
+import 'package:relentless/features/auth/account_scope.dart';
+import 'package:relentless/features/auth/apple_sign_in.dart';
+import 'package:relentless/features/auth/browser_sign_in.dart';
 import 'package:relentless/features/auth/google_id_tokens.dart';
 import 'package:relentless/features/auth/session.dart';
 import 'package:relentless/features/auth/token_store.dart';
+import 'package:relentless/features/key/device_key.dart';
 import 'package:relentless/features/lock/device_auth.dart';
 import 'package:relentless/features/reminders/notification_gateway.dart';
 import 'package:relentless/features/startup/app_startup.dart';
@@ -27,20 +31,30 @@ import 'package:shared_preferences_platform_interface/in_memory_shared_preferenc
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 
 import 'fake_backend.dart';
+import 'fake_apple.dart';
+import 'fake_browser.dart';
 import 'fake_device_auth.dart';
 import 'fake_google.dart';
 import 'fake_notifications.dart';
 import 'fake_session_prompts.dart';
 import 'fake_set_timer_notice.dart';
 
+/// The account a test is signed in to unless it says otherwise. Made up.
+const testAccount = '00000000-0000-4000-8000-00000000000a';
+
+/// An access token shaped like the server's, issued to [account]. Only its
+/// subject is ever read on the phone; the signature is made up.
+String fakeAccessToken({String account = testAccount, int serial = 0}) {
+  String part(Map<String, Object?> json) =>
+      base64Url.encode(utf8.encode(jsonEncode(json))).replaceAll('=', '');
+  return '${part({'alg': 'none'})}.${part({'sub': account, 'n': serial})}.sig';
+}
+
 /// Tokens as if someone signed in a moment ago.
-AuthTokens freshTokens({
-  String access = 'access-0',
-  String refresh = 'refresh-0',
-}) {
+AuthTokens freshTokens({String? access, String refresh = 'refresh-0'}) {
   final now = DateTime.now();
   return AuthTokens(
-    accessToken: access,
+    accessToken: access ?? fakeAccessToken(),
     accessExpiresAt: now.add(const Duration(minutes: 15)),
     refreshToken: refresh,
     refreshExpiresAt: now.add(const Duration(days: 30)),
@@ -78,11 +92,15 @@ List<Override> fakeOverrides({
   required FakeDeviceAuth deviceAuth,
   FakeNotificationGateway? notifications,
   FakeGoogleIdTokens? google,
+  FakeBrowserSignIn? browser,
+  FakeAppleSignIn? apple,
   FakeSessionPrompts? sessionPrompts,
   FakeSetTimerNotice? setTimer,
   Future<String>? startup,
 }) => [
   googleIdTokensProvider.overrideWithValue(google ?? FakeGoogleIdTokens()),
+  browserSignInProvider.overrideWithValue(browser ?? FakeBrowserSignIn()),
+  appleSignInProvider.overrideWithValue(apple ?? FakeAppleSignIn()),
   deviceStoreProvider.overrideWithValue(store),
   viewCacheProvider.overrideWithValue(MemoryViewCache()),
   queuedPhotoStoreProvider.overrideWithValue(MemoryQueuedPhotoStore()),
@@ -92,6 +110,8 @@ List<Override> fakeOverrides({
       buildDio(
           tokens: ref.watch(tokenStoreProvider),
           onSessionEnded: () => ref.read(sessionProvider.notifier).ended(),
+          keys: ref.watch(deviceKeyStoreProvider),
+          onLocked: () => ref.read(keyLockProvider.notifier).locked(),
           adapter: backend,
         )
         // Dio decodes large responses, such as a year of chart days, on a
@@ -127,7 +147,8 @@ extension AppHarness on WidgetTester {
   /// is the phone's memory of the Quick profile step, when it differs from
   /// what the server has ([profileComplete]). Notifications are allowed, and
   /// nothing is scheduled yet. The floating type-or-talk button is off unless
-  /// [universalInput]. The real start-up runs, unless [startup] stands
+  /// [universalInput], and so is the Something's off tab unless
+  /// [somethingOffTab]. The real start-up runs, unless [startup] stands
   /// in for it. Pass the [store] from an earlier run to start the app again on
   /// the same phone.
   Future<FakeBackend> pumpApp({
@@ -140,10 +161,13 @@ extension AppHarness on WidgetTester {
     bool healthConnected = false,
     bool advancedTools = false,
     bool universalInput = false,
+    bool somethingOffTab = false,
     FakeBackend? backend,
     FakeDeviceAuth? deviceAuth,
     FakeNotificationGateway? notifications,
     FakeGoogleIdTokens? google,
+    FakeBrowserSignIn? browser,
+    FakeAppleSignIn? apple,
     FakeSessionPrompts? sessionPrompts,
     FakeSetTimerNotice? setTimer,
     SharedPreferencesWithCache? store,
@@ -171,7 +195,7 @@ extension AppHarness on WidgetTester {
       await phone.setBool(DeviceKeys.healthConnectConnected, true);
     }
     await pumpWidget(
-      ProviderScope(
+      AccountScope(
         overrides:
             fakeOverrides(
               store: phone,
@@ -179,6 +203,8 @@ extension AppHarness on WidgetTester {
               deviceAuth: deviceAuth ?? FakeDeviceAuth(),
               notifications: notifications,
               google: google,
+              browser: browser,
+              apple: apple,
               sessionPrompts: sessionPrompts,
               setTimer: setTimer,
               startup: startup,
@@ -186,6 +212,7 @@ extension AppHarness on WidgetTester {
               // Off unless a test is about it, so other screens' finders and
               // goldens don't meet the floating button.
               universalInputEnabledProvider.overrideWithValue(universalInput),
+              somethingOffTabEnabledProvider.overrideWithValue(somethingOffTab),
               ...overrides,
             ]),
         child: const RelentlessApp(),
@@ -195,6 +222,15 @@ extension AppHarness on WidgetTester {
   }
 
   /// Taps the splash to skip it and waits for what comes next.
+  /// Opens Profile from the avatar, then one category of settings by its
+  /// name, such as 'Privacy & security' (FR-SET-10).
+  Future<void> openSettingsCategory(String category) async {
+    await tap(find.bySemanticsLabel('Profile'));
+    await pumpAndSettle();
+    await tap(find.text(category));
+    await pumpAndSettle();
+  }
+
   Future<void> skipSplash() async {
     // Let start-up finish: it talks to the fake backend.
     await pump();

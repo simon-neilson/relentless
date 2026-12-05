@@ -2,6 +2,8 @@ package app.relentless.sync;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import app.relentless.common.crypto.SealedValues;
+import app.relentless.common.db.RowLevelSecurity;
 import app.relentless.support.Consents;
 import app.relentless.support.IntegrationTest;
 import app.relentless.support.TestApi.TestUser;
@@ -19,6 +21,8 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 import tools.jackson.databind.JsonNode;
 
 /**
@@ -32,6 +36,15 @@ class SyncIntegrationTest extends IntegrationTest {
     private static final String STATUS = "/api/v1/sync/status";
     private static final ZoneId SYDNEY = ZoneId.of("Australia/Sydney");
     private static final String SAMSUNG = "com.sec.android.app.shealth";
+
+    @Autowired
+    private SealedValues sealed;
+
+    @Autowired
+    private PlatformTransactionManager transactionManager;
+
+    @Autowired
+    private RowLevelSecurity rowLevelSecurity;
 
     @Autowired
     private GetSyncStatusTool tool;
@@ -67,6 +80,29 @@ class SyncIntegrationTest extends IntegrationTest {
                         assertThat(entry.get("provenance").stringValue()).isEqualTo("PRECISE"));
         assertThat(count("sleep_session", user)).isEqualTo(1);
         assertThat(count("external_ref", user)).isEqualTo(3);
+    }
+
+    @Test
+    void whatRelentlessWroteToTheHubIsNeverReadBack() {
+        TestUser user = consentedUser();
+        Map<String, Object> own = new LinkedHashMap<>(
+                exercise("own-1", "v1", now.minus(Duration.ofHours(5)), now.minus(Duration.ofHours(4))));
+        own.put("dataOrigin", OwnRecords.ORIGIN);
+        own.put("device", null);
+
+        JsonNode result = sync(
+                user,
+                batch(
+                        "exercises",
+                        List.of(
+                                own,
+                                exercise(
+                                        "e-1", "v1", now.minus(Duration.ofHours(3)), now.minus(Duration.ofHours(2))))));
+
+        assertThat(result.get("created").intValue()).isEqualTo(1);
+        assertThat(result.get("skipped").intValue()).isEqualTo(1);
+        assertThat(entries(user)).hasSize(1);
+        assertThat(count("external_ref", user)).isEqualTo(1);
     }
 
     @Test
@@ -125,10 +161,13 @@ class SyncIntegrationTest extends IntegrationTest {
 
         Map<String, Object> row = ownerJdbc()
                 .queryForMap(
-                        "select occurred_on, stages::text as stages, data_origin from app.sleep_session where user_id = ?",
-                        user.id());
+                        "select occurred_on, stages, data_origin from app.sleep_session where user_id = ?", user.id());
         assertThat(row.get("occurred_on").toString()).isEqualTo("2026-11-28");
-        assertThat(row.get("stages").toString()).contains("\"stage\": \"deep\"");
+        // The stages are sealed with the person's key (FR-KEY-01); the summaries read them back.
+        byte[] stages = (byte[]) row.get("stages");
+        assertThat(stages[0]).isEqualTo((byte) 1);
+        assertThat(new String(stages, java.nio.charset.StandardCharsets.ISO_8859_1))
+                .doesNotContain("deep");
         assertThat(row.get("data_origin")).isEqualTo(SAMSUNG);
     }
 
@@ -472,6 +511,57 @@ class SyncIntegrationTest extends IntegrationTest {
         assertThat(entries(user)).isEmpty();
     }
 
+    @Test
+    void theDaysSyncsShareOneChangesetWithOneRevisionPerEntity() {
+        TestUser user = consentedUser();
+        Instant at = now.minus(Duration.ofHours(2));
+        sync(user, batch("measurements", List.of(weight("w-1", "v1", at, 101.4))));
+        sync(user, batch("measurements", List.of(weight("w-1", "v2", at, 101.2))));
+        sync(user, batch("measurements", List.of(weight("w-1", "v3", at, 101.0))));
+
+        List<JsonNode> syncs = syncChangesets(user);
+        assertThat(syncs).hasSize(1);
+        assertThat(count("entity_revision", user)).isEqualTo(1);
+        assertThat(entries(user)).hasSize(1);
+
+        // Undo still takes the whole day's sync back.
+        assertThat(api.post(
+                        "/api/v1/changesets/" + syncs.get(0).get("id").stringValue() + "/undo",
+                        user.accessToken(),
+                        Map.of()))
+                .hasStatusOk();
+        assertThat(entries(user)).isEmpty();
+    }
+
+    @Test
+    void aChangeOfTheirOwnBetweenSyncsStartsANewSyncChangeset() {
+        TestUser user = consentedUser();
+        Instant at = now.minus(Duration.ofHours(2));
+        sync(user, batch("measurements", List.of(weight("w-1", "v1", at, 101.4))));
+        logByHand(
+                user,
+                Map.of(
+                        "kind",
+                        "ACTIVITY",
+                        "occurredOn",
+                        LocalDate.now(SYDNEY).toString(),
+                        "description",
+                        "Walk to the shops",
+                        "activity",
+                        Map.of("type", "walk", "steps", 3_000, "activeKcal", 250)));
+        sync(user, batch("measurements", List.of(weight("w-1", "v2", at, 101.2))));
+
+        assertThat(syncChangesets(user)).hasSize(2);
+    }
+
+    private List<JsonNode> syncChangesets(TestUser user) {
+        return api.body(api.get("/api/v1/history", user.accessToken()))
+                .get("changesets")
+                .valueStream()
+                .filter(c -> c.get("origin").stringValue().equals("SYNC"))
+                .toList();
+    }
+
     // --- Heart rate ---
 
     @Test
@@ -510,15 +600,21 @@ class SyncIntegrationTest extends IntegrationTest {
                                                 72)),
                         "measurements", List.of(measurement("restingHeartRate", "r-1", "v1", earlyToday(), 54))));
 
-        assertThat(count("hr_sample", user)).isEqualTo(1);
+        assertThat(count("hr_sample_day", user)).isEqualTo(1);
         Map<String, Object> day = ownerJdbc().queryForMap("select * from app.hr_daily where user_id = ?", user.id());
-        assertThat(day.get("avg_bpm").toString()).isEqualTo("71.3");
-        assertThat(day.get("resting_bpm").toString()).isEqualTo("54");
+        assertThat(((byte[]) day.get("avg_bpm"))[0]).isEqualTo((byte) 1);
+        new TransactionTemplate(transactionManager).executeWithoutResult(tx -> {
+            rowLevelSecurity.bindUser(user.id());
+            assertThat(sealed.decimal(user.id(), "hr_daily.avg_bpm", day.get("avg_bpm")))
+                    .isEqualByComparingTo("71.3");
+            assertThat(sealed.integer(user.id(), "hr_daily.resting_bpm", day.get("resting_bpm")))
+                    .isEqualTo(54);
+        });
 
         // Keeping none sweeps out what was kept.
         api.patch("/api/v1/settings", user.accessToken(), Map.of("sync.hrRawRetentionDays", 0));
         sync(user, batch("heartRateSamples", List.of(Map.of("at", now.toString(), "bpm", 80))));
-        assertThat(count("hr_sample", user)).isZero();
+        assertThat(count("hr_sample_day", user)).isZero();
     }
 
     @Test
@@ -754,7 +850,7 @@ class SyncIntegrationTest extends IntegrationTest {
         // Only the reading typed by hand is left.
         assertThat(entries(user)).extracting(e -> e.get("id").stringValue()).containsExactly(typed);
         assertThat(count("sleep_session", user)).isZero();
-        assertThat(count("hr_sample", user)).isZero();
+        assertThat(count("hr_sample_day", user)).isZero();
         assertThat(count("external_ref", user)).isZero();
         assertThat(ownerJdbc()
                         .queryForList("select action from app.audit_event where user_id = ?", String.class, user.id()))
@@ -793,8 +889,7 @@ class SyncIntegrationTest extends IntegrationTest {
 
         JsonNode device = export.get("sections").get("deviceData");
         assertThat(device.get("sleep")).hasSize(1);
-        assertThat(device.get("records").get(0).get("healthConnectId").stringValue())
-                .isEqualTo("s-1");
+        assertThat(device.get("records").get(0).get("externalId").stringValue()).isEqualTo("s-1");
     }
 
     // --- Helpers ---

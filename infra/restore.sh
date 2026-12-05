@@ -13,7 +13,7 @@
 #
 # Needs: gcloud (signed in), neonctl (signed in), docker, age (brew install age).
 # Usage: infra/restore.sh <gcp-project-id> [backup-folder] [--keep]
-#   backup-folder  for example nightly/2026-11-29T161700Z; default: the newest nightly backup
+#   backup-folder  for example nightly/2026-11-29T161700Z; default: the newest nightly or weekly backup
 #   --keep         leave relentless_restore on the dev branch so you can look around in it
 set -euo pipefail
 
@@ -64,8 +64,11 @@ pg() { docker run --rm -i -e TARGET_URL -e TOC -e PGCONNECT_TIMEOUT=30 "$PG_IMAG
 
 step "Backup to restore"
 if [ -z "$FOLDER" ]; then
-  FOLDER="$(gcloud storage ls "$BUCKET/nightly/" | sed -E "s|^$BUCKET/||; s|/$||" | sort | tail -1)"
-  [ -n "$FOLDER" ] || { echo "no backups under $BUCKET/nightly/" >&2; exit 1; }
+  # The newest of the nightly and weekly backups, by the timestamp that names its folder.
+  # Either folder may not exist yet, so neither listing may fail the script.
+  FOLDER="$( { gcloud storage ls "$BUCKET/nightly/" 2>/dev/null || true; gcloud storage ls "$BUCKET/weekly/" 2>/dev/null || true; } | sed -E "s|^$BUCKET/||; s|/$||" \
+    | awk -F/ '{ print $2 "\t" $0 }' | sort | tail -1 | cut -f2)"
+  [ -n "$FOLDER" ] || { echo "no backups under $BUCKET/nightly/ or $BUCKET/weekly/" >&2; exit 1; }
 fi
 FOLDER="${FOLDER%/}"
 echo "$BUCKET/$FOLDER/"

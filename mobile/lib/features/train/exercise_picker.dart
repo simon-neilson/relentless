@@ -54,6 +54,9 @@ class _Choice {
 
 /// The picker's rows: grouped by [order], and whether to offer adding the
 /// searched name.
+/// The one list of a picker for a session type's exercises.
+const _ofType = 'type';
+
 typedef _PickerList = ({
   bool empty,
   Map<String, List<_Choice>> byGroup,
@@ -66,8 +69,14 @@ typedef _PickerList = ({
 /// muscle group, equipment and the ones in your recent blocks. When nothing
 /// matches a search, the exercise can be added there and then. Pops with the
 /// [ExerciseItem] in your library.
+///
+/// With [sessionTypeId], for a session whose type records no weight, it
+/// lists only your exercises of that type, with no starters or muscle and
+/// equipment filters, which are for weights (FR-TRN-40).
 class ExercisePicker extends ConsumerStatefulWidget {
-  const ExercisePicker({super.key});
+  const ExercisePicker({super.key, this.sessionTypeId});
+
+  final String? sessionTypeId;
 
   @override
   ConsumerState<ExercisePicker> createState() => _ExercisePickerState();
@@ -113,9 +122,11 @@ class _ExercisePickerState extends ConsumerState<ExercisePicker> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final catalog = ref.watch(catalogProvider).value;
-    final groups =
-        ref.watch(musclesProvider).value ?? const <MuscleGroupItem>[];
+    final scoped = widget.sessionTypeId != null;
+    final catalog = scoped ? null : ref.watch(catalogProvider).value;
+    final groups = scoped
+        ? const <MuscleGroupItem>[]
+        : ref.watch(musclesProvider).value ?? const <MuscleGroupItem>[];
     final list = _list(catalog, groups);
     return SafeArea(
       child: SizedBox(
@@ -134,7 +145,7 @@ class _ExercisePickerState extends ConsumerState<ExercisePicker> {
                 onChanged: (t) => setState(() => _query = t),
               ),
             ),
-            ..._filters(l10n, groups),
+            if (!scoped) ..._filters(l10n, groups),
             Expanded(child: _results(l10n, list, groups, catalog)),
           ],
         ),
@@ -147,7 +158,12 @@ class _ExercisePickerState extends ConsumerState<ExercisePicker> {
     CatalogExercisesResponse? catalog,
     List<MuscleGroupItem> groups,
   ) {
-    final own = ref.watch(exercisesProvider).value ?? const <ExerciseItem>[];
+    final typeId = widget.sessionTypeId;
+    final own = [
+      for (final e
+          in ref.watch(exercisesProvider).value ?? const <ExerciseItem>[])
+        if (typeId == null || e.sessionTypeId == typeId) e,
+    ];
     final blocks = ref.watch(blocksProvider).value ?? const <BlockItem>[];
     // Newest block first, so the most recently planned exercises rank first.
     final recent = <String>[
@@ -183,6 +199,15 @@ class _ExercisePickerState extends ConsumerState<ExercisePicker> {
       );
     }
     final byGroup = <String, List<_Choice>>{};
+    if (typeId != null) {
+      // One list, under no heading: muscle groups are for weights.
+      return (
+        empty: shown.isEmpty,
+        byGroup: {_ofType: shown},
+        order: const [_ofType],
+        offerNew: false,
+      );
+    }
     for (final c in shown) {
       byGroup.putIfAbsent(_recent ? 'recent' : c.group, () => []).add(c);
     }
@@ -273,10 +298,11 @@ class _ExercisePickerState extends ConsumerState<ExercisePicker> {
         if (list.offerNew && list.empty) _addTile(l10n, _query.trim()),
         for (final key in list.order)
           if (list.byGroup[key] case final items?) ...[
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 14, 16, 4),
-              child: SectionLabel(_groupName(l10n, key, groups)),
-            ),
+            if (key != _ofType)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 14, 16, 4),
+                child: SectionLabel(_groupName(l10n, key, groups)),
+              ),
             for (final c in items) _tile(l10n, c),
           ],
         if (list.offerNew && !list.empty) _addTile(l10n, _query.trim()),

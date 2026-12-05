@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -361,7 +363,11 @@ class _ConsentViewState extends ConsumerState<_ConsentView> {
                 l10n.bodyPhotoConsentKept,
                 l10n.bodyPhotoConsentOriginal,
                 l10n.bodyPhotoConsentClaude,
-                l10n.bodyPhotoConsentStored,
+                // iOS can't block screenshots, so the iPhone says so
+                // (FR-IOS-06).
+                defaultTargetPlatform == TargetPlatform.iOS
+                    ? l10n.bodyPhotoConsentStoredIphone
+                    : l10n.bodyPhotoConsentStored,
                 l10n.bodyPhotoConsentTattoos,
                 l10n.bodyPhotoConsentWithdraw,
               ]) ...[

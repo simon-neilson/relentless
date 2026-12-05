@@ -4,10 +4,12 @@
     <!-- Talking to log (FR-NLI-07). Recognised on the phone; the audio never leaves it. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
 
-    <!-- Health Connect: read only, for the data types in SPEC §4.14 (lib/features/health_connect/
+    <!-- Health Connect: read, for the data types in SPEC §4.14 (lib/features/health_connect/
          probe_types.dart). Nutrition is left out: food comes from the app. -->
     <uses-permission android:name="android.permission.health.READ_STEPS" />
     <uses-permission android:name="android.permission.health.READ_EXERCISE" />
+    <!-- Writing finished sessions only, never calories or steps (FR-DEV-13). -->
+    <uses-permission android:name="android.permission.health.WRITE_EXERCISE" />
     <uses-permission android:name="android.permission.health.READ_ACTIVE_CALORIES_BURNED" />
     <uses-permission android:name="android.permission.health.READ_TOTAL_CALORIES_BURNED" />
     <uses-permission android:name="android.permission.health.READ_DISTANCE" />
@@ -55,6 +57,19 @@
         android:icon="@mipmap/ic_launcher"
         android:allowBackup="false"
         android:dataExtractionRules="@xml/data_extraction_rules">
+        <!-- Microsoft and Apple sign-in come back here from the browser tab (D59): the API sends
+             it to relentless-auth://signed-in, and flutter_web_auth_2 hands the address back. -->
+        <activity
+            android:name="com.linusu.flutter_web_auth_2.CallbackActivity"
+            android:exported="true"
+            android:taskAffinity="">
+            <intent-filter android:label="flutter_web_auth_2">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="relentless-auth" />
+            </intent-filter>
+        </activity>
         <activity
             android:name=".MainActivity"
             android:exported="true"
@@ -76,6 +91,19 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
+            <!-- A manager's code link, https://<the API>/share/{code}, opens Add a code with the
+                 code (FR-SHR-02). Android checks the API's /.well-known/assetlinks.json first
+                 (PasskeyAssociation); every other link on that address stays in the browser. The
+                 host is ApiConfig.baseUrl's. -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data
+                    android:scheme="https"
+                    android:host="relentless-api-t6hxkpnk5a-ts.a.run.app"
+                    android:pathPrefix="/share/" />
+            </intent-filter>
             <!-- Health Connect's "why does this app need access" link, up to Android 13. -->
             <intent-filter>
                 <action android:name="androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE" />
@@ -93,9 +121,27 @@
                 <category android:name="android.intent.category.HEALTH_PERMISSIONS" />
             </intent-filter>
         </activity-alias>
+        <!-- The watch asked to start a session with the app closed: a notification opens it
+             (WatchWakeService.kt, FR-WATCH-02). -->
+        <service
+            android:name=".WatchWakeService"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.google.android.gms.wearable.MESSAGE_RECEIVED" />
+                <data
+                    android:host="*"
+                    android:path="/relentless/op"
+                    android:scheme="wear" />
+            </intent-filter>
+        </service>
         <!-- Shows a reminder when its alarm goes off. -->
         <receiver
             android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver"
+            android:exported="false" />
+        <!-- The session notification's buttons that work without opening the app: -15 s,
+             +15 s, Skip and Done, from the lock screen or a watch (FR-TRN-10). -->
+        <receiver
+            android:name="com.dexterous.flutterlocalnotifications.ActionBroadcastReceiver"
             android:exported="false" />
         <!-- Sets the alarms again after a restart or an app update. -->
         <receiver

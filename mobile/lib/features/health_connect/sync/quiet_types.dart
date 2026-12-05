@@ -18,70 +18,30 @@ bool isIgnored(TypeStatus s) =>
 /// A device or app, the way Health Connect names it: a model and a package.
 /// Display only: no source is preferred over another (FR-DEV-06).
 class DataSource {
-  const DataSource({this.device, this.app});
+  const DataSource({this.device, this.app, this.friendly});
 
-  factory DataSource.of(TypeSource s) =>
-      DataSource(device: _blank(s.device), app: _blank(s.app));
+  factory DataSource.of(TypeSource s) => DataSource(
+    device: _blank(s.device),
+    app: _blank(s.app),
+    friendly: _blank(s.name),
+  );
 
   final String? device;
   final String? app;
+
+  /// What to call it, as the server names it from its own list of devices
+  /// and apps (FR-MET-01); none is named in the app.
+  final String? friendly;
 
   /// What tells this source from another: the device where Health Connect
   /// names one, else the app.
   String? get key => device ?? app;
 
-  /// A friendly name, where one is known, else the model or package.
-  String? get name {
-    if (device case final model?) return deviceName(model);
-    if (app case final package?) return appName(package);
-    return null;
-  }
+  /// What to show for it: the server's name, else the model or package.
+  String? get name => friendly ?? device ?? app;
 
   static String? _blank(String? s) => s == null || s.trim().isEmpty ? null : s;
 }
-
-/// Samsung names its devices by model code. The families are stable, so a
-/// prefix is enough to say what kind of device it is. Anything else shows as
-/// Health Connect named it.
-String deviceName(String model) {
-  final m = model.trim().toUpperCase();
-  for (final (prefix, name) in _deviceFamilies) {
-    if (m.startsWith(prefix)) return name;
-  }
-  return model.trim();
-}
-
-const _deviceFamilies = [
-  ('SM-R8', 'Galaxy Watch'),
-  ('SM-R9', 'Galaxy Watch'),
-  ('SM-L', 'Galaxy Watch'),
-  ('SM-Q5', 'Galaxy Ring'),
-  ('SM-S', 'Galaxy phone'),
-  ('SM-G', 'Galaxy phone'),
-  ('SM-N', 'Galaxy phone'),
-  ('SM-A', 'Galaxy phone'),
-  ('SM-F', 'Galaxy phone'),
-];
-
-/// Health apps by package. Anything else shows its package.
-String appName(String package) => _apps[package] ?? package;
-
-const _apps = {
-  'com.sec.android.app.shealth': 'Samsung Health',
-  'com.google.android.apps.fitness': 'Google Fit',
-  'com.google.android.apps.healthdata': 'Health Connect',
-  'com.fitbit.FitbitMobile': 'Fitbit',
-  'com.withings.wiscale2': 'Withings',
-  'com.garmin.android.apps.connectmobile': 'Garmin Connect',
-  'com.ouraring.oura': 'Oura',
-  'com.huami.watch.hmwatchmanager': 'Zepp',
-  'com.mi.health': 'Mi Fitness',
-  'com.xiaomi.wearable': 'Mi Fitness',
-  'com.huawei.health': 'Huawei Health',
-  'fi.polar.polarflow': 'Polar Flow',
-  'com.renpho.health': 'Renpho',
-  'com.eufylife.smarthome': 'eufyLife',
-};
 
 /// Where a type's newest data came from; null when Health Connect didn't say.
 DataSource? lastSource(TypeStatus s) {

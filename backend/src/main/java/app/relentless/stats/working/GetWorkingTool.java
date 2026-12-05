@@ -8,6 +8,7 @@ import app.relentless.settings.SettingDefinition;
 import app.relentless.settings.SettingsCatalog;
 import app.relentless.stats.ExplainApi.Explanation;
 import app.relentless.stats.Explainer;
+import app.relentless.stats.RestingBurnForCoach;
 import app.relentless.stats.SnapshotLoader;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
@@ -90,9 +91,7 @@ class GetWorkingTool implements CoachTool {
     @Override
     public ToolResult call(ToolCall call) {
         String figure = text(call.input(), "figure");
-        Optional<CalculationCards.Card> card =
-                figure == null || figure.equals("aggregate") ? Optional.empty() : cards.find(figure);
-        if (card.isEmpty()) {
+        if (figure == null || figure.equals("aggregate") || cards.find(figure).isEmpty()) {
             return error("There's no working sheet for that figure.");
         }
         LocalDate date;
@@ -107,19 +106,25 @@ class GetWorkingTool implements CoachTool {
             rowLevelSecurity.bindUser(call.userId());
             return loader.load(call.userId()).params().asSettings();
         });
+        // The card for the method in use: what it uses, and the settings that move it.
+        Optional<CalculationCards.Card> card = cards.find(figure, current);
 
+        // Resting burn is read as its sheet reads, whole kcal and all; the rest as their working.
+        boolean restingBurn = explanation.bmr() != null;
         ObjectNode out = json.createObjectNode();
         out.put("figure", explanation.figure());
         out.put("label", explanation.label());
         if (explanation.value() == null) {
             out.putNull("value");
+        } else if (restingBurn) {
+            out.put("value", Math.round(explanation.value()));
         } else {
             out.put("value", explanation.value());
         }
         out.put("unit", explanation.unit());
         out.put("from", explanation.date().toString());
         out.put("to", explanation.date().toString());
-        out.set("working", json.valueToTree(explanation));
+        out.set("working", json.valueToTree(restingBurn ? RestingBurnForCoach.sheet(explanation) : explanation));
         ArrayNode settings = out.putArray("settings");
         for (String key : card.get().settings()) {
             SettingDefinition definition = catalog.find(key).orElseThrow();

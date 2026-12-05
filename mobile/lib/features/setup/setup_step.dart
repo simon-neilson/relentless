@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/device_store.dart';
 import '../today/getting_started_card.dart';
+import '../health_connect/device_hub.dart';
 
 /// The last steps of onboarding (SPEC §7.4), after the Quick profile: what
 /// you do (FR-TRN-46), connect your devices, then build your coach
@@ -33,8 +34,12 @@ class SetupStepController extends Notifier<SetupStep?> {
     await _set(SetupStep.kinds);
   }
 
-  /// What you do is chosen, or none for now: connecting devices is next.
-  Future<void> kindsDone() => _set(SetupStep.devices);
+  /// What you do is chosen, or none for now: connecting devices is next, on
+  /// a phone with a health hub. An iPhone has none yet, so it goes straight
+  /// to building the coach.
+  Future<void> kindsDone() => _set(
+    ref.read(deviceHubProvider) == null ? SetupStep.coach : SetupStep.devices,
+  );
 
   /// Devices connected or skipped: building the coach is next.
   Future<void> devicesDone() => _set(SetupStep.coach);

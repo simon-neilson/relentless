@@ -2,19 +2,27 @@
 
 class BmrLookBack {
   const BmrLookBack({
+    this.confidenceLabel,
     this.days,
     this.estimate,
-    this.stored,
+    this.plusMinus,
     this.sum,
+    this.sumPlusMinus,
     this.yours,
     this.additionalProperties = const {},
   });
 
   factory BmrLookBack.fromJson(Map<String, Object?> json) => BmrLookBack(
+    confidenceLabel: json.containsKey("confidenceLabel")
+        ? json["confidenceLabel"] as String?
+        : null,
     days: json.containsKey("days") ? json["days"] as int : null,
     estimate: json.containsKey("estimate") ? json["estimate"] as num? : null,
-    stored: json.containsKey("stored") ? json["stored"] as num? : null,
+    plusMinus: json.containsKey("plusMinus") ? json["plusMinus"] as num? : null,
     sum: json.containsKey("sum") ? json["sum"] as num? : null,
+    sumPlusMinus: json.containsKey("sumPlusMinus")
+        ? json["sumPlusMinus"] as num?
+        : null,
     yours: json.containsKey("yours") ? json["yours"] as bool : null,
     additionalProperties: {
       for (final entry in json.entries)
@@ -22,21 +30,27 @@ class BmrLookBack {
     },
   );
 
+  final String? confidenceLabel;
+
   final int? days;
 
   final num? estimate;
 
-  final num? stored;
+  final num? plusMinus;
 
   final num? sum;
+
+  final num? sumPlusMinus;
 
   final bool? yours;
 
   static const _knownKeys = <String>{
+    "confidenceLabel",
     "days",
     "estimate",
-    "stored",
+    "plusMinus",
     "sum",
+    "sumPlusMinus",
     "yours",
   };
 
@@ -45,10 +59,12 @@ class BmrLookBack {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
+    if (this.confidenceLabel != null) "confidenceLabel": this.confidenceLabel,
     if (this.days != null) "days": this.days,
     if (this.estimate != null) "estimate": this.estimate,
-    if (this.stored != null) "stored": this.stored,
+    if (this.plusMinus != null) "plusMinus": this.plusMinus,
     if (this.sum != null) "sum": this.sum,
+    if (this.sumPlusMinus != null) "sumPlusMinus": this.sumPlusMinus,
     if (this.yours != null) "yours": this.yours,
   };
 }

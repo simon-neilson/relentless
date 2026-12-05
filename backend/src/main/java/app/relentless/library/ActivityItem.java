@@ -1,10 +1,14 @@
 package app.relentless.library;
 
+import app.relentless.common.crypto.Sealed;
+import app.relentless.common.crypto.ValueChecks;
 import app.relentless.common.persistence.AbstractEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
+import jakarta.persistence.PrePersist;
+import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
 import java.math.BigDecimal;
 import java.math.MathContext;
@@ -13,8 +17,6 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
-import org.hibernate.annotations.JdbcTypeCode;
-import org.hibernate.type.SqlTypes;
 
 /** A habitual activity with a typical active-calorie burn (FR-ACT-04). */
 @Entity
@@ -24,13 +26,17 @@ class ActivityItem extends AbstractEntity {
     @Column(nullable = false)
     private UUID userId;
 
+    // Encrypted with the person's key (SPEC FR-KEY-01); checkValues checks what the database did.
+
+    @Sealed("activity_item.name")
     @Column(nullable = false)
     private String name;
 
-    @JdbcTypeCode(SqlTypes.ARRAY)
-    @Column(nullable = false, columnDefinition = "text[]")
+    @Sealed("activity_item.aliases")
+    @Column(nullable = false)
     private List<String> aliases;
 
+    @Sealed("activity_item.type")
     @Column(nullable = false)
     private String type;
 
@@ -38,25 +44,43 @@ class ActivityItem extends AbstractEntity {
     @Column(nullable = false)
     private ActivityBasis basis;
 
+    @Sealed("activity_item.typical_active_kcal")
     @Column(nullable = false)
     private BigDecimal typicalActiveKcal;
 
+    @Sealed("activity_item.typical_duration_min")
     private BigDecimal typicalDurationMin;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private LearnedFrom learnedFrom;
 
+    @Sealed("activity_item.samples")
     @Column(nullable = false)
-    private int samples;
+    private Integer samples;
 
+    @Sealed("activity_item.use_count")
     @Column(nullable = false)
-    private int useCount;
+    private Integer useCount = 0;
 
     private Instant lastUsedAt;
     private Instant archivedAt;
 
     protected ActivityItem() {}
+
+    @PrePersist
+    @PreUpdate
+    void checkValues() {
+        ValueChecks.text("name", name, 1, 120);
+        if (type == null || !type.matches("[a-z][a-z0-9_]{0,39}")) {
+            throw new IllegalArgumentException("An activity's type must be a lower-case key");
+        }
+        ValueChecks.required("typical burn", typicalActiveKcal);
+        ValueChecks.atLeast("typical burn", typicalActiveKcal, 0);
+        ValueChecks.above("typical duration", typicalDurationMin, 0);
+        ValueChecks.atLeast("samples", samples, 0);
+        ValueChecks.atLeast("use count", useCount, 0);
+    }
 
     ActivityItem(UUID id, UUID userId, LibraryApi.ActivityItemInput in, LearnedFrom learnedFrom) {
         super(id);
@@ -72,7 +96,7 @@ class ActivityItem extends AbstractEntity {
         type = in.type();
         basis = in.basis();
         typicalActiveKcal = in.typicalActiveKcal().setScale(1, RoundingMode.HALF_UP);
-        typicalDurationMin = in.typicalDurationMin();
+        typicalDurationMin = ValueChecks.scaled(in.typicalDurationMin(), 1);
     }
 
     void edited(LibraryApi.ActivityItemInput in) {

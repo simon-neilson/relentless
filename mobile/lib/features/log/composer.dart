@@ -62,11 +62,11 @@ class Composer extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     return DecoratedBox(
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [Color(0x0003060F), TokenColors.bgDeep],
+          colors: [TokenColors.bgDeep.withAlpha(0), TokenColors.bgDeep],
           stops: [0, 0.35],
         ),
       ),

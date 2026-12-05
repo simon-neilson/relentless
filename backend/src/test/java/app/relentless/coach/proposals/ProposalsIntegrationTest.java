@@ -14,6 +14,7 @@ import app.relentless.coach.tools.ToolCall;
 import app.relentless.coach.tools.ToolResult;
 import app.relentless.support.IntegrationTest;
 import app.relentless.support.TestApi.TestUser;
+import java.nio.charset.StandardCharsets;
 import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
@@ -81,9 +82,10 @@ class ProposalsIntegrationTest extends IntegrationTest {
             assertThat(p.get("sourceOutputId").stringValue())
                     .isEqualTo(answer.get("id").stringValue());
         });
-        String stored = ownerJdbc()
-                .queryForObject("select body_md from app.context_proposal where user_id = ?", String.class, user.id());
-        assertThat(stored).startsWith("v1.").doesNotContain("Phase");
+        byte[] stored = ownerJdbc()
+                .queryForObject("select body_md from app.context_proposal where user_id = ?", byte[].class, user.id());
+        assertThat(stored[0]).isIn((byte) 1, (byte) 2);
+        assertThat(new String(stored, StandardCharsets.ISO_8859_1)).doesNotContain("Phase");
     }
 
     @Test

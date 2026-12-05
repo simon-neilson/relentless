@@ -15,6 +15,7 @@ import app.relentless.coach.prompt.PromptAssembler;
 import app.relentless.coach.prompt.TimeFacts;
 import app.relentless.coach.tools.CoachToolbox;
 import app.relentless.coach.usage.BudgetService;
+import app.relentless.goals.TodayLayouts;
 import app.relentless.user.ProfileResponse;
 import app.relentless.user.ProfileService;
 import com.anthropic.core.ObjectMappers;
@@ -59,6 +60,7 @@ public class CoachService {
     private final CoachAgent agent;
     private final RedFlags redFlags;
     private final ProfileService profiles;
+    private final TodayLayouts layouts;
     private final Clock clock;
 
     CoachService(
@@ -72,6 +74,7 @@ public class CoachService {
             CoachAgent agent,
             RedFlags redFlags,
             ProfileService profiles,
+            TodayLayouts layouts,
             Clock clock) {
         this.tasks = tasks;
         this.guard = guard;
@@ -83,6 +86,7 @@ public class CoachService {
         this.agent = agent;
         this.redFlags = redFlags;
         this.profiles = profiles;
+        this.layouts = layouts;
         this.clock = clock;
     }
 
@@ -140,6 +144,17 @@ public class CoachService {
         }
     }
 
+    /** Whether food is part of how the person uses the app, so coaching follows it (FR-COACH-10). */
+    String foodNote(UUID userId) {
+        return layouts.foodInUseFor(userId)
+                ? "Food logging: in use. The user logs food or has a goal on energy or a macro, so intake,"
+                        + " the balance and the smoothed deficit belong in your coaching."
+                : "Food logging: not in use. The user hasn't logged food lately and has no goal on energy or a"
+                        + " macro. Leave out intake, how complete the log was, macros, the balance, the"
+                        + " smoothed deficit and resting burn unless they ask, and never read a day with no"
+                        + " food logged as a day of eating nothing.";
+    }
+
     private CoachApi.CoachOutput write(UUID userId, UUID outputId, CoachJob job, AgentListener listener) {
         CoachTaskSettings settings = tasks.get(job.task());
         ProfileResponse profile = profiles.get(userId);
@@ -149,7 +164,8 @@ public class CoachService {
         PromptAssembler.SystemPrompt system = prompts.build(userId, settings, today);
 
         List<RedFlags.Sign> signs = redFlags.scan(job.userText());
-        TimeFacts time = new TimeFacts(now, job.periodStart(), job.periodEnd(), profile.weekStart(), List.of());
+        TimeFacts time = new TimeFacts(now, job.periodStart(), job.periodEnd(), profile.weekStart(), List.of())
+                .withNote(foodNote(userId));
         if (!signs.isEmpty()) {
             time = time.withNote("What the user wrote mentions possible warning signs ("
                     + RedFlags.names(signs)

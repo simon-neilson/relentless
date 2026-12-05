@@ -6,16 +6,25 @@ import '../../../api/api_providers.dart';
 import '../../../api/generated/relentless_api.dart';
 import '../../../core/clock.dart';
 import '../../../core/device_store.dart';
+import '../../auth/demo_account.dart';
+import '../device_hub.dart';
+import '../health_connect_gateway.dart';
 import 'background_sync.dart';
 import 'device_data_changed.dart';
 import 'device_days.dart';
 import 'health_sync.dart';
 import 'health_sync_source.dart';
+import 'session_writes.dart';
 import 'sync_backend.dart';
 import 'sync_types.dart';
 
 final syncBackendProvider = Provider<ApiSyncBackend>(
-  (ref) => ApiSyncBackend(ref.watch(apiProvider)),
+  (ref) => ApiSyncBackend(
+    ref.watch(apiProvider),
+    ref.watch(deviceHubProvider) == DeviceHub.appleHealth
+        ? SyncHub.appleHealth
+        : SyncHub.healthConnect,
+  ),
 );
 
 /// Where syncing stands, from the server (FR-DEV-07).
@@ -87,17 +96,82 @@ class HealthSyncController extends Notifier<HealthSyncState> {
   /// Asks Health Connect for the [types] that are on, then history and
   /// background reading, and starts syncing. False if nothing was granted.
   Future<bool> connect(List<SyncType> types) async {
+    // A demo account is shared and made up: nothing real goes in (FR-ACC-12).
+    if (ref.read(demoAccountProvider)) return false;
     final granted = await _source.requestRead(types);
     if (!granted) return false;
-    await _source.requestHistory();
-    await _source.requestBackground();
+    // Reading is allowed, so it's connected: noted before the history and
+    // background asks, so one that fails or is closed can't leave Health
+    // Connect allowed while this phone says it's off (5 Dec 2026).
     await ref
         .read(deviceStoreProvider)
         .setBool(DeviceKeys.healthConnectConnected, true);
     state = state.copyWith(connected: true);
+    try {
+      await _source.requestHistory();
+      await _source.requestBackground();
+    } catch (_) {
+      // Both are optional: without them a sync reads the last 30 days, and
+      // only while the app is open.
+    }
     await _schedule();
     await syncNow();
     return true;
+  }
+
+  /// Puts the connection back when this phone has lost its note of it
+  /// (5 Dec 2026): the note lives in the app's own storage, which can be
+  /// cleared while Health Connect keeps its permissions, and then nothing
+  /// synced while Settings said Health Connect was off. Health Connect's
+  /// permissions are the truth: when this account has synced before and
+  /// Health Connect still lets the app read a type, it's connected again.
+  /// Disconnecting takes the permissions back, so it never comes back after
+  /// that. True if it reconnected.
+  Future<bool> reconcile() async {
+    if (state.connected || ref.read(demoAccountProvider)) return false;
+    try {
+      if (await _source.availability() != HealthConnectAvailability.available) {
+        return false;
+      }
+      final status = await ref.read(syncStatusProvider.future);
+      if (status.lastSyncedAt == null) return false;
+      var readable = false;
+      for (final type in SyncType.values) {
+        if (await _source.canRead(type)) {
+          readable = true;
+          break;
+        }
+      }
+      if (!readable) return false;
+    } catch (_) {
+      // Offline, or Health Connect didn't answer: try again next time.
+      return false;
+    }
+    await ref
+        .read(deviceStoreProvider)
+        .setBool(DeviceKeys.healthConnectConnected, true);
+    state = state.copyWith(connected: true);
+    try {
+      await _schedule();
+    } catch (_) {
+      // The background sync is set up again the next time this runs.
+    }
+    return true;
+  }
+
+  /// Turns [types] on and asks Health Connect to allow them, then syncs
+  /// (FR-MET-04, FR-MET-05): the one fix for a metric that isn't allowed or
+  /// is switched off. Connects first when the phone isn't connected.
+  Future<bool> allow(List<SyncType> types) async {
+    if (ref.read(demoAccountProvider) || types.isEmpty) return false;
+    if (!state.connected) return connect(types);
+    for (final type in types) {
+      await _backend.setEnabled(type.name, true);
+    }
+    final granted = await _source.requestRead(types);
+    ref.invalidate(syncStatusProvider);
+    if (granted) await syncNow();
+    return granted;
   }
 
   /// Syncs now, unless a sync is already running.
@@ -108,7 +182,9 @@ class HealthSyncController extends Notifier<HealthSyncState> {
   Future<SyncRun?> refreshToday() => _go(todayOnly: true);
 
   Future<SyncRun?> _go({required bool todayOnly}) async {
-    if (state.running || !state.connected) return null;
+    if (state.running || !state.connected || ref.read(demoAccountProvider)) {
+      return null;
+    }
     state = state.copyWith(
       running: true,
       progress: const SyncProgress(SyncStep.starting),
@@ -140,6 +216,10 @@ class HealthSyncController extends Notifier<HealthSyncState> {
         );
       }
       state = state.copyWith(running: false, lastRun: run);
+      // Then finished sessions go the other way, if this phone writes them.
+      if (!todayOnly && run.outcome == SyncOutcome.done) {
+        await ref.read(sessionWritesOnProvider.notifier).write();
+      }
       if (run.created + run.updated + run.deleted > 0) {
         ref.read(deviceDataChangedProvider.notifier).changed();
       }

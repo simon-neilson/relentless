@@ -1,5 +1,6 @@
 package app.relentless.ai;
 
+import app.relentless.common.crypto.Sealed;
 import app.relentless.common.persistence.AbstractEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -9,8 +10,6 @@ import jakarta.persistence.Table;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.UUID;
-import org.hibernate.annotations.JdbcTypeCode;
-import org.hibernate.type.SqlTypes;
 
 /** One task instance's conversation (SPEC §6.5). */
 @Entity
@@ -36,13 +35,22 @@ class Conversation extends AbstractEntity {
 
     private LocalDate day;
 
-    @JdbcTypeCode(SqlTypes.JSON)
+    @Sealed("conversation.pending")
     private String pending;
 
     private UUID continues;
 
     /** When the person removed this conversation's last turn, which got no reply. */
     private Instant failureDismissedAt;
+
+    /**
+     * The conversation as the person read it, kept once it's past the retention period; the nightly
+     * sweep then deletes its messages (D68).
+     */
+    @Sealed("conversation.archive")
+    private String archive;
+
+    private Instant archivedAt;
 
     protected Conversation() {}
 
@@ -93,5 +101,18 @@ class Conversation extends AbstractEntity {
 
     void setFailureDismissedAt(Instant failureDismissedAt) {
         this.failureDismissedAt = failureDismissedAt;
+    }
+
+    String getArchive() {
+        return archive;
+    }
+
+    Instant getArchivedAt() {
+        return archivedAt;
+    }
+
+    void archive(String transcript, Instant at) {
+        this.archive = transcript;
+        this.archivedAt = at;
     }
 }

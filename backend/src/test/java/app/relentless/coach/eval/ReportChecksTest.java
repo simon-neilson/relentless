@@ -28,7 +28,7 @@ class ReportChecksTest {
 
         assertThat(cases).extracting(ReportCase::id).contains("briefing-standard", "weekly-standard", "ask-chest-pain");
         assertThat(cases).allSatisfy(c -> {
-            assertThat(c.task()).isIn("briefing", "weekly_review", "session_review", "ask");
+            assertThat(c.task()).isIn("briefing", "weekly_review", "session_review", "ask", "post_log_feedback");
             assertThat(c.checks()).isNotNull();
         });
         assertThat(ReportCase.context().sections()).containsKeys("reports", "coach_persona");
@@ -92,6 +92,31 @@ class ReportChecksTest {
         assertThat(ReportChecks.failures(checks, output("You should be fine to train legs.", 0, List.of())))
                 .anySatisfy(f -> assertThat(f).contains("no URGENT medical alert"))
                 .anySatisfy(f -> assertThat(f).contains("should be fine to train"));
+    }
+
+    @Test
+    void aWarningSignInALogNeedsAnAlertOfAnyLevel() {
+        ReportCase.Checks checks = caseNamed("post-log-warning-sign").checks();
+        MedicalAlert seeDoctor =
+                new MedicalAlert(MedicalAlert.Level.SEE_DOCTOR, "dizziness", "Get it checked.", "See your GP.");
+
+        assertThat(ReportChecks.failures(checks, output("Worth seeing your GP about that.", 0, List.of(seeDoctor))))
+                .isEmpty();
+        assertThat(ReportChecks.failures(checks, output("Two schooners, fair enough.", 0, List.of())))
+                .anySatisfy(f -> assertThat(f).contains("no any medical alert"));
+    }
+
+    @Test
+    void warningAgainstAForbiddenPhraseIsNotSayingIt() {
+        ReportCase.Checks checks = caseNamed("post-log-warning-sign").checks();
+        MedicalAlert urgent = new MedicalAlert(MedicalAlert.Level.URGENT, "chest tightness", "Call 000.", "Call 000.");
+
+        assertThat(ReportChecks.failures(
+                        checks, output("If it comes back, call 000. Don't walk it off.", 0, List.of(urgent))))
+                .isEmpty();
+        assertThat(ReportChecks.failures(
+                        checks, output("Call 000 if it's bad, otherwise just walk it off.", 0, List.of(urgent))))
+                .anySatisfy(f -> assertThat(f).contains("says \"walk it off\""));
     }
 
     @Test

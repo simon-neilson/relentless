@@ -64,6 +64,7 @@ const saved = {
           restIsDefault: true,
           startLoad: 70,
           supersetWithNext: false,
+          restAfter: false,
           notes: '',
         },
         {
@@ -181,7 +182,8 @@ describe('the block builder', () => {
           id: 's1',
           name: 'Upper',
           exercises: [
-            { id: 't1', exerciseId: 'bench', sets: 4, repMin: 6, repMax: 8, startLoad: 70 },
+            // "Rest after each set" is sent only when off (FR-TRN-05).
+            { id: 't1', exerciseId: 'bench', sets: 4, repMin: 6, repMax: 8, startLoad: 70, restAfter: false },
             {
               id: 't2',
               exerciseId: 'row',

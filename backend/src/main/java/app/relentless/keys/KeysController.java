@@ -91,4 +91,38 @@ class KeysController {
     KeyStatusResponse goStandard(CurrentUser user) {
         return keys.goStandard(user.id());
     }
+
+    @PostMapping("/approvals")
+    @ResponseStatus(HttpStatus.CREATED)
+    @Operation(
+            operationId = "startKeyApproval",
+            summary = "Ask to be approved from a device that's unlocked",
+            description = "For a signed-in device that holds no copy of the key (FR-KEY-05). Gives a six-digit code"
+                    + " that lasts 10 minutes. A new request replaces this device's old one.")
+    KeysApi.KeyApprovalStarted startApproval(
+            CurrentUser user, @Valid @RequestBody KeysApi.StartKeyApprovalRequest request) {
+        return keys.startApproval(user.id(), user.sessionId(), request);
+    }
+
+    @PostMapping("/approvals/approve")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(
+            operationId = "approveKeyApproval",
+            summary = "Approve a new device by the code it shows",
+            description = "The request must be unlocked (423 otherwise). 404 when no waiting device shows that code;"
+                    + " five wrong codes void every waiting request.")
+    void approve(CurrentUser user, @Valid @RequestBody KeysApi.ApproveKeyRequest request) {
+        if (!keys.approve(user.id(), request.code())) {
+            throw new ErrorResponseException(HttpStatus.NOT_FOUND);
+        }
+    }
+
+    @GetMapping("/approvals/{id}")
+    @Operation(
+            operationId = "getKeyApproval",
+            summary = "Collect this device's request",
+            description = "Only the device that asked can collect it. Once approved, the sealed copy is given once.")
+    KeysApi.KeyApprovalView collect(CurrentUser user, @PathVariable UUID id) {
+        return keys.collect(user.id(), user.sessionId(), id);
+    }
 }

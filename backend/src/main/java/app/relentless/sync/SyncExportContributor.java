@@ -27,6 +27,7 @@ class SyncExportContributor implements ExportContributor {
     private final HrDailyRepository heartRateDays;
     private final HrSamples heartRateSamples;
     private final StepsByHourRepository stepsByHour;
+    private final DeviceDayHubRepository hubDays;
     private final JsonMapper json;
 
     SyncExportContributor(
@@ -36,6 +37,7 @@ class SyncExportContributor implements ExportContributor {
             HrDailyRepository heartRateDays,
             HrSamples heartRateSamples,
             StepsByHourRepository stepsByHour,
+            DeviceDayHubRepository hubDays,
             JsonMapper json) {
         this.states = states;
         this.refs = refs;
@@ -43,6 +45,7 @@ class SyncExportContributor implements ExportContributor {
         this.heartRateDays = heartRateDays;
         this.heartRateSamples = heartRateSamples;
         this.stepsByHour = stepsByHour;
+        this.hubDays = hubDays;
         this.json = json;
     }
 
@@ -56,6 +59,7 @@ class SyncExportContributor implements ExportContributor {
         return new DeviceData(
                 states.findByUserId(userId).stream()
                         .map(s -> new TypeState(
+                                s.getHub(),
                                 s.getRecordType(),
                                 s.getEnabled(),
                                 s.getLastSyncedAt(),
@@ -64,6 +68,7 @@ class SyncExportContributor implements ExportContributor {
                         .toList(),
                 refs.findByUserIdOrderByRecordTypeAscRecordStartAtAsc(userId).stream()
                         .map(r -> new Record(
+                                r.getSource(),
                                 r.getRecordType(),
                                 r.getExternalId(),
                                 r.getEntityType(),
@@ -72,11 +77,14 @@ class SyncExportContributor implements ExportContributor {
                                 r.getRecordStartAt(),
                                 r.getRecordEndAt(),
                                 r.getDataOrigin(),
-                                r.getDevice()))
+                                r.getDevice(),
+                                r.getReadingValue(),
+                                r.getReadingValue2()))
                         .toList(),
                 sleeps.findByUserIdOrderByStartAtAsc(userId).stream()
                         .map(s -> new Sleep(
                                 s.getId(),
+                                s.getSource(),
                                 s.getOccurredOn(),
                                 s.getStartAt(),
                                 s.getEndAt(),
@@ -98,6 +106,9 @@ class SyncExportContributor implements ExportContributor {
                         .toList(),
                 stepsByHour.findByUserIdOrderByDateAsc(userId).stream()
                         .map(s -> new StepsHourly(s.getDate(), json.readTree(s.getHours())))
+                        .toList(),
+                hubDays.findByUserIdOrderByDateAscHubAsc(userId).stream()
+                        .map(d -> new HubTotals(d.getHub(), d.getDate(), json.readTree(d.getTotals())))
                         .toList());
     }
 
@@ -107,9 +118,11 @@ class SyncExportContributor implements ExportContributor {
             List<Sleep> sleep,
             List<HeartRateDay> heartRateDays,
             List<HeartRateSample> heartRateSamples,
-            List<StepsHourly> stepsByHour) {}
+            List<StepsHourly> stepsByHour,
+            List<HubTotals> hubDayTotals) {}
 
     record TypeState(
+            String hub,
             String type,
             @Nullable Boolean enabled,
             @Nullable Instant lastSyncedAt,
@@ -117,18 +130,22 @@ class SyncExportContributor implements ExportContributor {
             @Nullable Instant lastErrorAt) {}
 
     record Record(
+            String source,
             String type,
-            String healthConnectId,
+            String externalId,
             String storedAs,
             UUID storedId,
             String link,
             Instant startAt,
             Instant endAt,
             @Nullable String dataOrigin,
-            @Nullable String device) {}
+            @Nullable String device,
+            @Nullable BigDecimal value,
+            @Nullable BigDecimal value2) {}
 
     record Sleep(
             UUID id,
+            String hub,
             LocalDate date,
             Instant startAt,
             Instant endAt,
@@ -147,4 +164,7 @@ class SyncExportContributor implements ExportContributor {
     record HeartRateSample(Instant at, int bpm) {}
 
     record StepsHourly(LocalDate date, JsonNode hours) {}
+
+    /** Each hub's own totals for a day (FR-DEV-12). */
+    record HubTotals(String hub, LocalDate date, JsonNode totals) {}
 }

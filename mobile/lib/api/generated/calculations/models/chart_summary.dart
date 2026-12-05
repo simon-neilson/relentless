@@ -4,6 +4,7 @@ class ChartSummary {
   const ChartSummary({
     this.balanceSmoothed,
     this.bmr,
+    this.bmrNote,
     this.waistChange,
     this.waistTrend,
     this.weightChange,
@@ -16,6 +17,7 @@ class ChartSummary {
         ? json["balanceSmoothed"] as num?
         : null,
     bmr: json.containsKey("bmr") ? json["bmr"] as num? : null,
+    bmrNote: json.containsKey("bmrNote") ? json["bmrNote"] as String? : null,
     waistChange: json.containsKey("waistChange")
         ? json["waistChange"] as num?
         : null,
@@ -38,6 +40,8 @@ class ChartSummary {
 
   final num? bmr;
 
+  final String? bmrNote;
+
   final num? waistChange;
 
   final num? waistTrend;
@@ -49,6 +53,7 @@ class ChartSummary {
   static const _knownKeys = <String>{
     "balanceSmoothed",
     "bmr",
+    "bmrNote",
     "waistChange",
     "waistTrend",
     "weightChange",
@@ -62,6 +67,7 @@ class ChartSummary {
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     if (this.balanceSmoothed != null) "balanceSmoothed": this.balanceSmoothed,
     if (this.bmr != null) "bmr": this.bmr,
+    if (this.bmrNote != null) "bmrNote": this.bmrNote,
     if (this.waistChange != null) "waistChange": this.waistChange,
     if (this.waistTrend != null) "waistTrend": this.waistTrend,
     if (this.weightChange != null) "weightChange": this.weightChange,

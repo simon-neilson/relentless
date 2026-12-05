@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { X } from 'lucide-react';
 import type { components } from '../../api/schema';
-import { change as signed, whole } from '../../lib/format';
+import { change as signed, nearest, whole } from '../../lib/format';
 import { Button } from '../../ui/Button';
 import { IconButton } from '../../ui/IconButton';
 import { Segmented } from '../../ui/Segmented';
@@ -20,14 +20,20 @@ const PERCENT_KEYS = new Set([
   'trend.weightAlpha',
 ]);
 
-/** A setting's value in plain words: days, a percentage, on or off. */
+/** Settings held in kcal say so: a bare 40 beside "changes in a typical week" is a number of nothing. */
+const KCAL_KEYS = new Set(['bmr.kcalPerKg', 'bmr.startKcal', 'bmr.driftPerWeek', 'backfill.maxDailyBalance']);
+
+/** A setting's value in plain words: days, a percentage, kcal, on or off. */
 export function settingValueText(key: string, value: unknown): string {
   if (value == null) return 'Not set';
   if (typeof value === 'boolean') return value ? 'On' : 'Off';
   if (typeof value === 'number') {
     if (key.endsWith('Days')) return Math.round(value) === 1 ? '1 day' : `${Math.round(value)} days`;
     if (PERCENT_KEYS.has(key)) return `${Math.round(value * 100)}%`;
-    return Number.isInteger(value) ? whole(value) : String(value);
+    // Settings held as a percentage already, such as how far a weigh-in swings.
+    if (key.endsWith('Pct')) return `${Number.isInteger(value) ? whole(value) : String(value)}%`;
+    const text = Number.isInteger(value) ? whole(value) : String(value);
+    return KCAL_KEYS.has(key) ? `${text} kcal` : text;
   }
   return String(value);
 }
@@ -137,11 +143,13 @@ function PreviewBody({
   onRange: (r: Range) => void;
 }) {
   const unit = preview.unit === 'kcal' ? 'kcal a day' : (preview.unit ?? '');
+  // From the two figures as they're shown, so the three numbers add up.
   const left =
     preview.figure === 'bmr.estimate' && preview.now != null && preview.proposed != null
-      ? preview.proposed - preview.now
+      ? nearest(preview.proposed) - nearest(preview.now)
       : null;
-  const b = preview.workingProposed?.bmr;
+  // Resting burn's one equation, redone with the change.
+  const equation = preview.workingProposed?.bmr?.equation;
   return (
     <div className={styles.picture}>
       <section className={styles.section}>
@@ -158,10 +166,11 @@ function PreviewBody({
             <span className="muted caption">{unit}</span>
           </div>
         </div>
-        {b?.observed != null && (
+        {equation?.resting != null && (
           <p className="muted caption">
-            Redone: eaten {whole(b.meanIntake)} − active {whole(b.meanActive)} − stored{' '}
-            {whole(b.impliedBalance)} = {whole(b.observed)} a day
+            {equation.heading}: eaten {whole(equation.eaten)} − ({equation.restingLabel ?? 'resting'}{' '}
+            {whole(equation.resting)} + active {whole(equation.active)}) = weight change{' '}
+            {signed(equation.weightChange, 0)}, kcal a day
           </p>
         )}
         {left != null && Math.abs(left) >= 1 && (

@@ -21,7 +21,9 @@
         <java.version>25</java.version>
         <!-- The AI evals call Claude and cost money (SPEC §6.9): never in an ordinary test run. -->
         <excludedGroups>eval</excludedGroups>
-        <anthropic-java.version>3.14.0</anthropic-java.version>
+        <anthropic-java.version>3.15.0</anthropic-java.version>
+        <!-- The same OkHttp the Anthropic SDK uses, for calling a person's own AI (SPEC FR-OWN-07). -->
+        <okhttp.version>4.12.0</okhttp.version>
         <google-cloud-kms.version>2.106.0</google-cloud-kms.version>
         <bouncycastle.version>1.87</bouncycastle.version>
         <springdoc.version>3.2.1</springdoc.version>
@@ -103,6 +105,13 @@
             <groupId>com.anthropic</groupId>
             <artifactId>anthropic-java</artifactId>
             <version>${anthropic-java.version}</version>
+        </dependency>
+
+        <!-- A person's own AI is called through OkHttp, with every address checked (SPEC FR-OWN-07) -->
+        <dependency>
+            <groupId>com.squareup.okhttp3</groupId>
+            <artifactId>okhttp</artifactId>
+            <version>${okhttp.version}</version>
         </dependency>
 
         <!-- Cloud KMS wraps each user's data key for field encryption (SPEC §9.2) -->
@@ -255,7 +264,7 @@
                 </executions>
             </plugin>
             <!-- Line coverage, measured on every test run. CI's coverage gate (tool/coverage_gate.py)
-                 reads the report: at least 80% in engine, stats and ai (SPEC NFR-MAINT-01). Skip it
+                 holds every package to its floor in tool/coverage_floors.txt (SPEC NFR-MAINT-01). Skip it
                  locally with -Djacoco.skip=true. -->
             <plugin>
                 <groupId>org.jacoco</groupId>

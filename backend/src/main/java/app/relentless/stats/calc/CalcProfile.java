@@ -1,13 +1,15 @@
 package app.relentless.stats.calc;
 
+import app.relentless.common.crypto.Sealed;
+import app.relentless.common.crypto.ValueChecks;
 import app.relentless.common.persistence.AbstractEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.PrePersist;
+import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
 import java.time.Instant;
 import java.util.UUID;
-import org.hibernate.annotations.JdbcTypeCode;
-import org.hibernate.type.SqlTypes;
 
 /** A parameter set the user has had in effect (FR-ENG-04). */
 @Entity
@@ -17,20 +19,29 @@ class CalcProfile extends AbstractEntity {
     @Column(nullable = false)
     private UUID userId;
 
-    @JdbcTypeCode(SqlTypes.JSON)
+    // Encrypted with the person's key (SPEC FR-KEY-01); results name a set by its hash.
+
+    @Sealed("calc_profile.params")
     @Column(nullable = false)
     private String params;
 
     @Column(nullable = false)
     private String paramsHash;
 
+    @Sealed("calc_profile.label")
     @Column(nullable = false)
-    private String label;
+    private String label = "";
 
     @Column(nullable = false)
     private Instant lastUsedAt;
 
     protected CalcProfile() {}
+
+    @PrePersist
+    @PreUpdate
+    void checkValues() {
+        ValueChecks.text("label", label, 0, 80);
+    }
 
     CalcProfile(UUID id, UUID userId, String params, String paramsHash, String label, Instant lastUsedAt) {
         super(id);

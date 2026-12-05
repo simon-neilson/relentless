@@ -63,7 +63,7 @@ final class WorkingPictures {
         Term result = new Term(e.value() <= 0 ? "deficit" : "surplus", Math.abs(e.value()), "kcal", "balance", null);
         DayResult today = snapshot.timeline().on(day);
         String untrusted = untrustedBmr(today)
-                ? "Resting burn can't be trusted this week, so this balance can't be either."
+                ? "Resting burn is outside its expected range, so this balance can't be trusted either."
                 : null;
         return new FigurePicture(
                 terms,
@@ -172,7 +172,13 @@ final class WorkingPictures {
             Double yesterday = step(e, "T(yesterday)");
             Double reading = step(e, "W");
             if (yesterday == null) {
-                terms = List.of(new Term("first reading", e.value(), unit, "weight", null));
+                boolean earlier = weighed.stream().anyMatch(d -> d.isBefore(day));
+                terms = List.of(new Term(
+                        earlier ? "started again from recent readings" : "first reading",
+                        e.value(),
+                        unit,
+                        "weight",
+                        null));
             } else if (reading == null) {
                 terms = List.of(new Term("yesterday's, held: no reading today", yesterday, unit, "weight", null));
             } else {

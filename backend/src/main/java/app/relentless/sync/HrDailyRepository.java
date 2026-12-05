@@ -17,10 +17,6 @@ interface HrDailyRepository extends JpaRepository<HrDaily, UUID> {
 
     List<HrDaily> findByUserIdAndDateBetweenOrderByDateAsc(UUID userId, LocalDate from, LocalDate to);
 
-    long countByUserIdAndSamplesCountGreaterThan(UUID userId, int samples);
-
-    long countByUserIdAndSamplesCountGreaterThanAndDateGreaterThanEqual(UUID userId, int samples, LocalDate since);
-
     @Query("select max(h.lastSampleAt) from HrDaily h where h.userId = :userId")
     Optional<Instant> newestSample(UUID userId);
 

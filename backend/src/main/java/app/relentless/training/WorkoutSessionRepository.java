@@ -18,6 +18,9 @@ interface WorkoutSessionRepository extends JpaRepository<WorkoutSession, UUID> {
 
     List<WorkoutSession> findByUserIdAndStatusOrderByStartedAtDesc(UUID userId, WorkoutStatus status);
 
+    /** The latest sessions of a status, newest first. */
+    List<WorkoutSession> findTop50ByUserIdAndStatusOrderByStartedAtDesc(UUID userId, WorkoutStatus status);
+
     List<WorkoutSession> findByUserIdAndStatusAndStartedAtBeforeOrderByStartedAtDesc(
             UUID userId, WorkoutStatus status, Instant before);
 
@@ -39,8 +42,9 @@ interface WorkoutSessionRepository extends JpaRepository<WorkoutSession, UUID> {
     List<WorkoutSession> findByUserIdAndStatusAndSessionTemplateIdInOrderByStartedAtAsc(
             UUID userId, WorkoutStatus status, Collection<UUID> templateIds);
 
-    /** Whether the user has a session of this name, ignoring case, at any time. */
-    boolean existsByUserIdAndNameIgnoreCase(UUID userId, String name);
+    /** The names of the user's sessions, at any time. */
+    @Query("select s.name from WorkoutSession s where s.userId = :userId")
+    List<String> findNames(@Param("userId") UUID userId);
 
     /** Sessions of a status that started before {@code to} and ended after {@code from}. */
     List<WorkoutSession> findByUserIdAndStatusAndStartedAtBeforeAndEndedAtAfter(
@@ -56,14 +60,12 @@ interface WorkoutSessionRepository extends JpaRepository<WorkoutSession, UUID> {
     List<UUID> findPendingBurns(@Param("userId") UUID userId);
 
     /**
-     * Sessions whose burn the coach estimated itself, from the same exercises and sets: the
-     * candidates to reuse an estimate from (D14), newest first.
+     * Sessions whose burn the coach estimated itself: the candidates to reuse an estimate from
+     * (D14), newest first. What each was made from is encrypted, so the caller compares it.
      */
     @Query("select s from WorkoutSession s where s.userId = :userId"
             + " and s.status = app.relentless.training.WorkoutStatus.FINISHED"
             + " and s.coachKcal is not null and s.coachTotalKcal is not null and s.coachKcalFrom is null"
-            + " and s.kcalStale = false"
-            + " and s.coachKcalSignature = :signature and s.id <> :exclude order by s.startedAt desc")
-    List<WorkoutSession> findBurnReferences(
-            @Param("userId") UUID userId, @Param("signature") String signature, @Param("exclude") UUID exclude);
+            + " and s.kcalStale = false and s.id <> :exclude order by s.startedAt desc")
+    List<WorkoutSession> findBurnReferences(@Param("userId") UUID userId, @Param("exclude") UUID exclude);
 }

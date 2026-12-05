@@ -11,10 +11,10 @@ export function isTyping(target: EventTarget | null): boolean {
 }
 
 /**
- * The shell's own shortcuts (WEB.md §6): ⌘K, \, Esc and 1 to 5, where 3 is your first session
- * category. Screens add their own.
+ * The shell's own shortcuts (WEB.md §6): ⌘K for Find or add, Esc, ! for Something's off, and 1 to
+ * 5, where 3 is your first session category. Screens add their own.
  */
-export function useShortcuts() {
+export function useShortcuts({ somethingOff }: { somethingOff?: () => void } = {}) {
   const panel = usePanel();
   const navigate = useNavigate();
   const first = useSessionMenu().data?.categories?.[0]?.key;
@@ -23,7 +23,8 @@ export function useShortcuts() {
       if (event.defaultPrevented) return;
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault();
-        panel.ask();
+        // Finds, logs or asks from any page (FR-WEB-15, D77).
+        panel.setFinding(true);
         return;
       }
       if (event.metaKey || event.ctrlKey || event.altKey) return;
@@ -32,9 +33,10 @@ export function useShortcuts() {
         return;
       }
       if (isTyping(event.target)) return;
-      if (event.key === '\\') {
+      // Something's off? from any screen, with a picture of it (FR-ADM-16).
+      if (event.key === '!' && somethingOff) {
         event.preventDefault();
-        panel.toggle();
+        somethingOff();
         return;
       }
       if (event.key === '3' && first) {
@@ -45,11 +47,10 @@ export function useShortcuts() {
       const area = AREAS.find((a) => a.shortcut != null && String(a.shortcut) === event.key);
       if (area) {
         event.preventDefault();
-        if (area.panel) panel.show(area.panel);
-        else void navigate(area.path);
+        void navigate(area.path);
       }
     }
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [panel, navigate, first]);
+  }, [panel, navigate, first, somethingOff]);
 }

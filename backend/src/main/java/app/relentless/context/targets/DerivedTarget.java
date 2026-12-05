@@ -1,10 +1,14 @@
 package app.relentless.context.targets;
 
+import app.relentless.common.crypto.Sealed;
+import app.relentless.common.crypto.ValueChecks;
 import app.relentless.common.persistence.AbstractEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
+import jakarta.persistence.PrePersist;
+import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -24,29 +28,30 @@ public class DerivedTarget extends AbstractEntity {
     @Column(nullable = false)
     private UUID sectionId;
 
-    @Column(nullable = false)
+    @Sealed("derived_target.name")
     private String name;
 
-    @Column(nullable = false)
+    @Sealed("derived_target.rationale")
     private String rationale;
 
     /** True when {@link #name} and {@link #rationale} hold ciphertext from the field cipher. */
     @Column(nullable = false)
     private boolean textEncrypted;
 
-    @Column(nullable = false)
+    @Sealed("derived_target.metric")
     private String metric;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private TargetComparator comparator;
 
-    @Column(nullable = false)
+    @Sealed("derived_target.value")
     private BigDecimal value;
 
+    @Sealed("derived_target.value_high")
     private BigDecimal valueHigh;
 
-    @Column(nullable = false)
+    @Sealed("derived_target.unit")
     private String unit;
 
     @Enumerated(EnumType.STRING)
@@ -78,7 +83,31 @@ public class DerivedTarget extends AbstractEntity {
     @Column(nullable = false)
     private boolean showOnToday = true;
 
+    /**
+     * For a proposal, the confirmed target it would change (D78): confirming it updates that one in
+     * place. Not versioned.
+     */
+    private UUID replacesId;
+
     protected DerivedTarget() {}
+
+    /** What the database checked before these values were encrypted (FR-KEY-01). */
+    @PrePersist
+    @PreUpdate
+    void checkValues() {
+        ValueChecks.required("name", name);
+        ValueChecks.required("rationale", rationale);
+        ValueChecks.required("value", value);
+        ValueChecks.text("unit", ValueChecks.required("unit", unit), 0, 20);
+        if (!METRIC.matcher(ValueChecks.required("metric", metric)).matches()) {
+            throw new IllegalArgumentException("A goal's metric must be a key such as protein_g");
+        }
+        if (comparator == TargetComparator.BETWEEN && (valueHigh == null || valueHigh.compareTo(value) < 0)) {
+            throw new IllegalArgumentException("A goal between two figures needs the higher one second");
+        }
+    }
+
+    private static final java.util.regex.Pattern METRIC = java.util.regex.Pattern.compile("[a-z][a-z0-9_.]{0,59}");
 
     DerivedTarget(UUID id, UUID userId, UUID sectionId, TargetOrigin origin, TargetStatus status, int sourceVersion) {
         super(id);
@@ -106,8 +135,8 @@ public class DerivedTarget extends AbstractEntity {
             TargetCadence cadence) {
         this.metric = metric;
         this.comparator = comparator;
-        this.value = value;
-        this.valueHigh = valueHigh;
+        this.value = ValueChecks.scaled(value, 4);
+        this.valueHigh = ValueChecks.scaled(valueHigh, 4);
         this.unit = unit;
         this.cadence = cadence;
     }
@@ -208,5 +237,13 @@ public class DerivedTarget extends AbstractEntity {
 
     public boolean isShowOnToday() {
         return showOnToday;
+    }
+
+    public UUID getReplacesId() {
+        return replacesId;
+    }
+
+    public void setReplacesId(UUID replacesId) {
+        this.replacesId = replacesId;
     }
 }

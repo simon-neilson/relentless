@@ -1,3 +1,4 @@
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:relentless/app.dart';
@@ -6,7 +7,7 @@ import 'package:relentless/core/device_store.dart';
 import 'package:relentless/features/consent/consent_screen.dart';
 import 'package:relentless/features/setup/setup_kinds_screen.dart';
 import 'package:relentless/features/profile/profile_details_screen.dart';
-import 'package:relentless/features/profile/profile_screen.dart';
+import 'package:relentless/features/settings/structure/category_screen.dart';
 import 'package:relentless/features/shell/app_shell.dart';
 
 import '../../helpers/app_harness.dart';
@@ -112,6 +113,9 @@ void main() {
         find.bySemanticsLabel('What should your coach call you?'),
         '',
       );
+      // Done on the keyboard, so the field no longer holds the list still.
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pumpAndSettle();
       await tester.tapText('Save and continue');
 
       // Then connecting devices (SPEC §7.4 step 6).
@@ -210,6 +214,8 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Your details'));
       await tester.pumpAndSettle();
+      await tester.tap(find.text('About you'));
+      await tester.pumpAndSettle();
       expect(find.byType(ProfileDetailsScreen), findsOneWidget);
       return backend;
     }
@@ -237,7 +243,7 @@ void main() {
 
       // Saved untouched, the height stays exactly as it was.
       await tester.tapText('Save');
-      expect(find.byType(ProfileScreen), findsOneWidget);
+      expect(find.byType(SettingsCategoryScreen), findsOneWidget);
       expect(find.byType(ProfileDetailsScreen), findsNothing);
       expect(sentProfile(backend), {
         'preferredName': 'Sam',
@@ -257,9 +263,28 @@ void main() {
       await tester.enterText(find.bySemanticsLabel('Height (cm)'), '181.5');
       await tester.tapText('Save');
 
-      expect(find.byType(ProfileScreen), findsOneWidget);
+      expect(find.byType(SettingsCategoryScreen), findsOneWidget);
       expect(backend.profile['sex'], 'MALE');
       expect(backend.profile['heightCm'], 181.5);
+    });
+
+    testWidgets('body weight can be in lb, sent only when changed', (
+      tester,
+    ) async {
+      final backend = await openDetails(tester);
+
+      final lb = find.descendant(
+        of: find.byKey(const ValueKey('bodyWeightUnit')),
+        matching: find.text('lb'),
+      );
+      await tester.ensureVisible(lb);
+      await tester.pumpAndSettle();
+      await tester.tap(lb);
+      await tester.pumpAndSettle();
+      await tester.tapText('Save');
+
+      expect(sentProfile(backend), containsPair('bodyWeightUnit', 'LB'));
+      expect(sentProfile(backend), isNot(contains('gymWeightUnit')));
     });
   });
 }

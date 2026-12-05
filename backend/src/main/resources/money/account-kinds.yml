@@ -1,0 +1,16 @@
+# The kinds of money account (SPEC FR-MON-02). Data, not code: a new kind needs no release.
+#
+#   key      a slug that never changes; it's stored on each account
+#   savings  whether an account of this kind counts toward savings unless the person says otherwise
+#   byHand   whether it's kept by hand, so its records are complete to today without a file
+#   owed     whether its balance is money owed (a card or a loan), so paying it down is progress
+
+version: 1
+
+kinds:
+  - { key: everyday, name: Everyday, savings: false, owed: false, byHand: false }
+  - { key: savings, name: Savings, savings: true, owed: false, byHand: false }
+  - { key: offset, name: Offset, savings: true, owed: false, byHand: false }
+  - { key: credit_card, name: Credit card, savings: false, owed: true, byHand: false }
+  - { key: loan, name: Loan, savings: false, owed: true, byHand: false }
+  - { key: cash, name: Cash, savings: false, owed: false, byHand: true }

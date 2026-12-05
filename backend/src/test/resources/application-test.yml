@@ -1,4 +1,17 @@
 relentless:
+  context:
+    # Suggesting targets after a save runs in the background, where it would race a test's own
+    # scripted answers; tests call TargetService.proposeAfterSave themselves (D78).
+    suggest-targets-on-save: false
+  sharing:
+    enabled: true
+  money:
+    enabled: true
+    # Bank feeds on, against the made-up sandbox bank (FR-MON-17).
+    feeds:
+      enabled: true
+      provider: sandbox
+      refresh-minutes: 5
   test:
     # Evals, the recorder and any test that calls the real Claude API stop once a run has spent this
     # many A$ (TEST-STRATEGY §4.4). Raise it for one run with -Drelentless.test.max-spend=2.
@@ -9,14 +22,39 @@ relentless:
   auth:
     jwt:
       allow-ephemeral-key: true
+    # Microsoft and Apple's web sign-in are on in tests; FakeMicrosoftIdTokens and FakeAppleSignIn
+    # stand in for the providers (D59).
+    microsoft:
+      client-id: test-microsoft-client
+    apple:
+      services-id: app.relentless.test.web
     rate-limit:
       # Every MockMvc request comes from 127.0.0.1, so the per-address limit is covered by
       # FailedAttemptLimiterTest instead.
       max-failures-per-address: 10000
+  investigation:
+    # The investigator routes are open in tests with this made-up key (FR-ADM-19); no pokes, since
+    # there's no task to poke.
+    investigator-key: not-a-secret-not-a-secret-not-a-secret
+  calendar-feeds:
+    # A fake calendar on this machine may be read over http (SPEC FR-SRC-08). Prod refuses to start
+    # with allow-local-addresses.
+    allow-local-addresses: true
+  own-ai:
+    # The feature is on in tests, and a fake provider on this machine may be called over http
+    # (SPEC FR-OWN-07). Prod refuses to start with allow-local-addresses.
+    enabled: true
+    allow-local-addresses: true
   privacy:
     user-keys:
       # Tests write health values encrypted, as production will once the switch is on (FR-KEY-14).
       seal-values: true
+      # Each test context would otherwise go through every account so far as it starts.
+      sweep-on-start: false
+  # Cold storage in memory; tests run the move themselves (D68).
+  cold:
+    memory: true
+    sweep-on-start: false
   training:
     # Between batches that estimate nothing, so a paused coach stops the server's run quickly.
     burns-pause: PT0.1S
@@ -28,3 +66,5 @@ relentless:
       health-data: 1
       ai-processing: 1
       body-photos: 1
+      # Asked when a person connects their own AI (SPEC FR-OWN-08).
+      own-ai: 1

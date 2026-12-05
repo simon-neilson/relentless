@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { Fragment, useEffect, useEffectEvent, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { ArrowDown, ArrowUp, Pencil, Plus } from 'lucide-react';
 import { Button } from '../../ui/Button';
@@ -98,10 +98,10 @@ export function LibraryTable<T, D, I>(props: Props<T, D, I>) {
   };
 
   // Started once: what it started from is used up.
-  useEffect(() => {
+  const usedUp = useEffectEvent(() => {
     if (start) onStarted?.();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  });
+  useEffect(() => usedUp(), []);
 
   const close = () => {
     leave.allow();

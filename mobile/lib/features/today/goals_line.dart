@@ -1,7 +1,10 @@
 import 'package:intl/intl.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../api/generated/relentless_api.dart';
 import '../../l10n/app_localizations.dart';
+import '../../theme/tokens.g.dart';
 import 'goals_card.dart';
 
 /// Today's line (FR-GOAL-13): how the day stands, in a sentence or two. The
@@ -38,8 +41,8 @@ final _due = DateFormat('d MMMM');
 /// One goal in the line, with what would put it right today.
 String goalsLineItemText(AppLocalizations l10n, TodayLineItem item) {
   final name = item.name ?? '';
-  final unit = item.unit ?? '';
-  final amount = goalAmount(item.amount, unit);
+  final amount = goalAmount(item.amount, item.unit ?? '');
+  final unit = goalUnit(item.amount, item.unit ?? '');
   final due = switch (DateTime.tryParse(item.due ?? '')) {
     final d? => _due.format(d),
     null => '',
@@ -53,6 +56,16 @@ String goalsLineItemText(AppLocalizations l10n, TodayLineItem item) {
       unit,
     ),
     TodayLineItemFix.overThisWeek => l10n.todayLineOverWeek(name, amount, unit),
+    TodayLineItemFix.shortThisMonth => l10n.todayLineShortMonth(
+      name,
+      amount,
+      unit,
+    ),
+    TodayLineItemFix.overThisMonth => l10n.todayLineOverMonth(
+      name,
+      amount,
+      unit,
+    ),
     TodayLineItemFix.underADayThisWeek => l10n.todayLineUnderADay(
       name,
       amount,
@@ -98,4 +111,111 @@ String goalsLineItemText(AppLocalizations l10n, TodayLineItem item) {
   };
   // A goal with no unit leaves no gap.
   return text.replaceAll('  ', ' ');
+}
+
+/// Today's line as styled text for the goal hero (DESIGN.md §6 `GoalHero`):
+/// the same words as [goalsLineText], with each goal's figure in 700 and the
+/// goal to watch, the first one behind or off track, named in its status
+/// colour after an alert icon. [goals] gives each goal's severity, for its
+/// colour. Null when there's nothing to say.
+InlineSpan? goalsLineSpan(
+  AppLocalizations l10n,
+  TodayLine? line, {
+  List<GoalProgress> goals = const [],
+}) {
+  if (line == null) return null;
+  final total = line.total ?? 0;
+  final good = line.onTrack ?? 0;
+  final missing = switch (line.missing) {
+    final m? => TodayLineItem.fromJson(m.toJson()),
+    null => null,
+  };
+  // Each part is words, or one goal's words with the goal behind them.
+  final List<(String, TodayLineItem?)> parts = switch (line.kind) {
+    TodayLineKind.attention => [
+      for (final item in line.items ?? const <TodayLineItem>[])
+        (goalsLineItemText(l10n, item), item),
+    ],
+    TodayLineKind.onTrack => [
+      (
+        good == total
+            ? l10n.todayLineAllOnTrack(total)
+            : l10n.todayLineSomeOnTrack(good, total),
+        null,
+      ),
+      if (missing != null) (goalsLineItemText(l10n, missing), missing),
+    ],
+    TodayLineKind.waiting when missing != null => [
+      (goalsLineItemText(l10n, missing), missing),
+    ],
+    _ => const [],
+  };
+  if (parts.isEmpty) return null;
+
+  final watch = parts
+      .map((p) => p.$2)
+      .nonNulls
+      .where(
+        (i) =>
+            i.status == TodayLineItemStatus.behind ||
+            i.status == TodayLineItemStatus.offTrack,
+      )
+      .firstOrNull;
+  const strong = TextStyle(fontWeight: FontWeight.w700);
+  final spans = <InlineSpan>[];
+  for (final (i, (text, item)) in parts.indexed) {
+    if (i > 0) spans.add(const TextSpan(text: ' '));
+    if (item == null) {
+      spans.add(TextSpan(text: text));
+      continue;
+    }
+    var rest = text;
+    final name = item.name ?? '';
+    if (identical(item, watch) && name.isNotEmpty && rest.startsWith(name)) {
+      final severity = goals
+          .where((g) => g.id != null && g.id == item.goalId)
+          .firstOrNull
+          ?.severity;
+      final colour = goalStatusColour(
+        GoalProgressStatus.fromJson(item.status!.value),
+        severity,
+      );
+      spans
+        ..add(
+          WidgetSpan(
+            alignment: PlaceholderAlignment.middle,
+            child: Padding(
+              padding: const EdgeInsets.only(right: TokenSpace.s4),
+              child: Icon(LucideIcons.circleAlert, size: 15, color: colour),
+            ),
+          ),
+        )
+        ..add(
+          TextSpan(
+            text: name,
+            style: strong.copyWith(color: colour),
+          ),
+        );
+      rest = rest.substring(name.length);
+    }
+    final amount = item.amount == null
+        ? ''
+        : goalAmount(item.amount, item.unit ?? '');
+    final at = amount.isEmpty ? -1 : rest.indexOf(amount);
+    if (at < 0) {
+      spans.add(TextSpan(text: rest));
+    } else {
+      final end = at + amount.length;
+      // The unit goes with its figure: "1,580 steps".
+      final unit = goalUnit(item.amount, item.unit ?? '');
+      final withUnit = unit.isNotEmpty && rest.startsWith(' $unit', end)
+          ? end + unit.length + 1
+          : end;
+      spans
+        ..add(TextSpan(text: rest.substring(0, at)))
+        ..add(TextSpan(text: rest.substring(at, withUnit), style: strong))
+        ..add(TextSpan(text: rest.substring(withUnit)));
+    }
+  }
+  return TextSpan(children: spans);
 }

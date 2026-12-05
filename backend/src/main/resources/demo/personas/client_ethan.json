@@ -1,0 +1,1145 @@
+{
+  "key": "client_ethan",
+  "name": "Ethan, 27",
+  "summary": "Push, pull, legs six days a week before work, on a lean bulk. Logs nearly every meal.",
+  "position": 2,
+  "seed": 6202,
+  "historyDays": 91,
+  "profile": {
+    "preferredName": "Ethan",
+    "ageYears": 27,
+    "sex": "MALE",
+    "heightCm": 180,
+    "units": "METRIC",
+    "weekStart": "MONDAY"
+  },
+  "sections": [
+    {
+      "type": "profile",
+      "bodyMd": "Made-up demo person. Software tester, works from the office three days a week. Trains at 6 am before work. Has lifted for three years, with Marco for the last six months."
+    },
+    {
+      "type": "goals_phases",
+      "bodyMd": "Phase: a slow lean bulk, about a quarter of a kilo a week, to build size without much fat.\n\n- Reach 81 kg in nine weeks.\n- Squat estimated 1RM of 140 kg.\n- Train at least 5 times a week.\n- 160 g of protein and at least 2,900 kcal a day.\n- Creatine every day.\n\nWhy: wants to fill out his frame and finally squat 140.",
+      "targets": [
+        {
+          "name": "Reach 81 kg",
+          "metric": "measurement.weight",
+          "comparator": "AT_LEAST",
+          "value": 81,
+          "unit": "kg",
+          "cadence": "BY_DATE",
+          "rationale": "A slow bulk, about 0.1 kg a week from here.",
+          "origin": "USER",
+          "validTo": "+63d"
+        },
+        {
+          "name": "Squat 140 kg",
+          "metric": "training.e1rm.squat",
+          "comparator": "AT_LEAST",
+          "value": 140,
+          "unit": "kg",
+          "cadence": "BY_DATE",
+          "rationale": "Marco's target for the block.",
+          "origin": "USER",
+          "validTo": "+70d"
+        },
+        {
+          "name": "Train 5 times a week",
+          "metric": "sessions.workout.count",
+          "comparator": "AT_LEAST",
+          "value": 5,
+          "unit": "sessions",
+          "cadence": "WEEKLY",
+          "rationale": "Six planned, five is a good week.",
+          "origin": "USER"
+        },
+        {
+          "name": "Protein 160 g a day",
+          "metric": "intake.protein",
+          "comparator": "AT_LEAST",
+          "value": 160,
+          "unit": "g",
+          "cadence": "DAILY",
+          "rationale": "About 2 g per kilo.",
+          "origin": "COACH"
+        },
+        {
+          "name": "Eat 2,900 kcal or more",
+          "metric": "intake.kcal",
+          "comparator": "AT_LEAST",
+          "value": 2900,
+          "unit": "kcal",
+          "cadence": "DAILY",
+          "rationale": "About 300 over his burn.",
+          "origin": "COACH"
+        },
+        {
+          "name": "Creatine every day",
+          "metric": "habit.creatine",
+          "comparator": "AT_LEAST",
+          "value": 1,
+          "unit": "days",
+          "cadence": "DAILY",
+          "rationale": "Five grams with breakfast.",
+          "origin": "USER"
+        },
+        {
+          "name": "10,000 steps a day",
+          "metric": "activity.steps",
+          "comparator": "AT_LEAST",
+          "value": 10000,
+          "unit": "steps",
+          "cadence": "DAILY",
+          "rationale": "Dropped while bulking: training is enough.",
+          "origin": "USER"
+        }
+      ]
+    },
+    {
+      "type": "health_medical",
+      "bodyMd": "Made-up for the demo. No conditions. Sprained his left wrist two years ago; wraps it for heavy pressing."
+    },
+    {
+      "type": "training",
+      "bodyMd": "Push, pull, legs twice a week, Monday to Saturday, about 70 minutes. Double progression: add a rep each session until the top of the range, then add weight. A lighter week every fifth. Overhead press has stalled; Marco wants it held for now."
+    },
+    {
+      "type": "nutrition",
+      "bodyMd": "Eats big and plain. Oats and eggs, chicken and rice, a shake after training. Struggles to eat enough on weekends."
+    },
+    {
+      "type": "lifestyle_social",
+      "bodyMd": "A few drinks once a month. Plays video games in the evening. In bed by 10:15 in the week."
+    },
+    {
+      "type": "events",
+      "bodyMd": "- -52d to -49d: sick with a cold, no training.\n- A friend's wedding in five weeks."
+    },
+    {
+      "type": "coach_persona",
+      "bodyMd": "Encouraging but honest. Point out when he skips legs. Use kilograms and estimated 1RMs."
+    },
+    {
+      "type": "logging_style",
+      "bodyMd": "Logs every set live. Food from saved meals; estimate portions when he says roughly."
+    },
+    {
+      "type": "reports",
+      "bodyMd": "Daily briefing: today's session and how many calories are left. Weekly review on Sunday: weight trend, lifts, protein."
+    }
+  ],
+  "device": {
+    "origin": "app.relentless.demo.watch",
+    "model": "Demo watch",
+    "steps": {
+      "start": 8800,
+      "end": 9300,
+      "noise": 1800
+    },
+    "weekendFactor": 1.0,
+    "sleepHours": {
+      "start": 7.2,
+      "end": 7.3,
+      "noise": 0.5
+    },
+    "bedtime": "22:15",
+    "restingHeartRate": {
+      "start": 56,
+      "end": 54,
+      "noise": 1.3
+    },
+    "weight": {
+      "kg": {
+        "start": 78.0,
+        "end": 80.2,
+        "noise": 0.4
+      },
+      "perWeek": 5,
+      "fromScale": true,
+      "time": "05:40"
+    },
+    "heartRate": {
+      "start": 70,
+      "end": 68,
+      "noise": 2
+    },
+    "floors": {
+      "start": 8,
+      "end": 9,
+      "noise": 3
+    },
+    "alsoCounting": [
+      "app.relentless.demo.phone"
+    ],
+    "readings": [
+      {
+        "type": "heartRateVariability",
+        "value": {
+          "start": 62,
+          "end": 68,
+          "noise": 6
+        },
+        "perWeek": 6.5,
+        "times": [
+          "03:30"
+        ]
+      },
+      {
+        "type": "oxygenSaturation",
+        "value": {
+          "start": 97,
+          "end": 97.3,
+          "noise": 0.6
+        },
+        "perWeek": 6,
+        "times": [
+          "04:00"
+        ]
+      },
+      {
+        "type": "respiratoryRate",
+        "value": {
+          "start": 14.5,
+          "end": 14.3,
+          "noise": 0.5
+        },
+        "perWeek": 6.5,
+        "times": [
+          "04:10"
+        ]
+      },
+      {
+        "type": "bodyTemperature",
+        "value": {
+          "start": 36.5,
+          "end": 36.5,
+          "noise": 0.15
+        },
+        "perWeek": 6.5,
+        "times": [
+          "04:20"
+        ]
+      },
+      {
+        "type": "vo2Max",
+        "value": {
+          "start": 47,
+          "end": 48.5,
+          "noise": 0.4
+        },
+        "perWeek": 1,
+        "times": [
+          "08:30"
+        ]
+      },
+      {
+        "type": "bodyFat",
+        "value": {
+          "start": 14.5,
+          "end": 14.9,
+          "noise": 0.3
+        },
+        "perWeek": 5,
+        "times": [
+          "05:41"
+        ],
+        "model": "Smart scale"
+      },
+      {
+        "type": "leanMass",
+        "value": {
+          "start": 66.7,
+          "end": 68.3,
+          "noise": 0.4
+        },
+        "perWeek": 5,
+        "times": [
+          "05:41"
+        ],
+        "model": "Smart scale"
+      },
+      {
+        "type": "basalMetabolicRate",
+        "value": {
+          "start": 1810,
+          "end": 1850,
+          "noise": 12
+        },
+        "perWeek": 5,
+        "times": [
+          "05:41"
+        ],
+        "model": "Smart scale"
+      }
+    ]
+  },
+  "readings": [
+    {
+      "typeKey": "waist",
+      "value": {
+        "start": 80.0,
+        "end": 81.0,
+        "noise": 0.3
+      },
+      "everyDays": 14,
+      "time": "05:45"
+    },
+    {
+      "typeKey": "chest",
+      "value": {
+        "start": 102,
+        "end": 104,
+        "noise": 0.4
+      },
+      "everyDays": 21,
+      "time": "05:46"
+    },
+    {
+      "typeKey": "arm",
+      "value": {
+        "start": 37.0,
+        "end": 38.1,
+        "noise": 0.2
+      },
+      "everyDays": 21,
+      "time": "05:47"
+    },
+    {
+      "typeKey": "thigh",
+      "value": {
+        "start": 58.0,
+        "end": 59.4,
+        "noise": 0.3
+      },
+      "everyDays": 21,
+      "time": "05:48"
+    },
+    {
+      "typeKey": "neck",
+      "value": {
+        "start": 39.0,
+        "end": 39.5,
+        "noise": 0.2
+      },
+      "everyDays": 28,
+      "time": "05:49"
+    }
+  ],
+  "food": {
+    "daysLogged": 0.92,
+    "times": {
+      "breakfast": "07:30",
+      "lunch": "12:30",
+      "dinner": "19:00",
+      "snacks": [
+        "10:00",
+        "15:30",
+        "21:00"
+      ]
+    },
+    "breakfast": [
+      {
+        "name": "Oats with whey, banana and peanut butter",
+        "kcal": 780,
+        "proteinG": 48,
+        "carbsG": 95,
+        "fatG": 22
+      },
+      {
+        "name": "Four eggs, toast and avocado",
+        "kcal": 760,
+        "proteinG": 34,
+        "carbsG": 50,
+        "fatG": 44
+      }
+    ],
+    "lunch": [
+      {
+        "name": "Chicken, rice and broccoli",
+        "kcal": 760,
+        "proteinG": 55,
+        "carbsG": 95,
+        "fatG": 14
+      },
+      {
+        "name": "Beef and bean burrito",
+        "kcal": 820,
+        "proteinG": 48,
+        "carbsG": 90,
+        "fatG": 26
+      },
+      {
+        "name": "Tuna pasta bake",
+        "kcal": 740,
+        "proteinG": 50,
+        "carbsG": 85,
+        "fatG": 18
+      }
+    ],
+    "dinner": [
+      {
+        "name": "Steak, potatoes and greens",
+        "kcal": 860,
+        "proteinG": 60,
+        "carbsG": 70,
+        "fatG": 34
+      },
+      {
+        "name": "Chicken thigh curry with rice",
+        "kcal": 880,
+        "proteinG": 52,
+        "carbsG": 100,
+        "fatG": 26
+      },
+      {
+        "name": "Salmon poke bowl",
+        "kcal": 800,
+        "proteinG": 46,
+        "carbsG": 90,
+        "fatG": 26
+      }
+    ],
+    "snacks": [
+      {
+        "name": "Protein shake with milk",
+        "kcal": 320,
+        "proteinG": 40,
+        "carbsG": 22,
+        "fatG": 8
+      },
+      {
+        "name": "Peanut butter sandwich",
+        "kcal": 420,
+        "proteinG": 16,
+        "carbsG": 44,
+        "fatG": 20
+      },
+      {
+        "name": "Greek yoghurt and granola",
+        "kcal": 340,
+        "proteinG": 22,
+        "carbsG": 44,
+        "fatG": 8
+      }
+    ],
+    "snacksPerDay": {
+      "min": 1,
+      "max": 3
+    }
+  },
+  "activities": [
+    {
+      "word": "hike",
+      "title": "Sunday hike",
+      "fromWatch": true,
+      "exerciseType": "HIKING",
+      "days": [
+        "SUNDAY"
+      ],
+      "chance": 0.3,
+      "time": "09:00",
+      "minutes": {
+        "min": 90,
+        "max": 150
+      },
+      "distanceKm": {
+        "min": 7,
+        "max": 12
+      },
+      "activeKcal": {
+        "min": 450,
+        "max": 800
+      }
+    }
+  ],
+  "training": {
+    "startTime": "06:00",
+    "sessionMinutes": 70,
+    "missChance": 0.07,
+    "deloadEvery": 5,
+    "watch": true,
+    "increment": 2.5,
+    "blocks": [
+      {
+        "name": "Hypertrophy base",
+        "weeks": 6,
+        "days": [
+          "MONDAY",
+          "TUESDAY",
+          "WEDNESDAY",
+          "THURSDAY",
+          "FRIDAY",
+          "SATURDAY"
+        ],
+        "sessions": [
+          {
+            "name": "Push A",
+            "exercises": [
+              {
+                "catalogKey": "bench_press",
+                "name": "Bench Press",
+                "sets": 4,
+                "repMin": 6,
+                "repMax": 10,
+                "start": 75,
+                "step": 1.25
+              },
+              {
+                "catalogKey": "overhead_press",
+                "name": "Overhead Press",
+                "sets": 3,
+                "repMin": 8,
+                "repMax": 10,
+                "start": 45,
+                "step": 0.5
+              },
+              {
+                "catalogKey": "incline_dumbbell_press",
+                "name": "Incline Dumbbell Press",
+                "sets": 3,
+                "repMin": 10,
+                "repMax": 12,
+                "start": 26,
+                "step": 0.5
+              },
+              {
+                "catalogKey": "lateral_raise",
+                "name": "Dumbbell Lateral Raise",
+                "sets": 3,
+                "repMin": 12,
+                "repMax": 15,
+                "start": 9,
+                "step": 0.25
+              },
+              {
+                "catalogKey": "tricep_pushdown",
+                "name": "Tricep Pushdown",
+                "sets": 3,
+                "repMin": 10,
+                "repMax": 12,
+                "start": 30,
+                "step": 1
+              }
+            ]
+          },
+          {
+            "name": "Pull A",
+            "exercises": [
+              {
+                "catalogKey": "barbell_row",
+                "name": "Barbell Row",
+                "sets": 4,
+                "repMin": 6,
+                "repMax": 10,
+                "start": 70,
+                "step": 1.25
+              },
+              {
+                "catalogKey": "lat_pulldown",
+                "name": "Lat Pulldown",
+                "sets": 3,
+                "repMin": 8,
+                "repMax": 12,
+                "start": 60,
+                "step": 1.25
+              },
+              {
+                "catalogKey": "seated_cable_row",
+                "name": "Seated Cable Row",
+                "sets": 3,
+                "repMin": 10,
+                "repMax": 12,
+                "start": 55,
+                "step": 1.25
+              },
+              {
+                "catalogKey": "face_pull",
+                "name": "Face Pull",
+                "sets": 3,
+                "repMin": 12,
+                "repMax": 15,
+                "start": 20,
+                "step": 0.5
+              },
+              {
+                "catalogKey": "barbell_curl",
+                "name": "Barbell Curl",
+                "sets": 3,
+                "repMin": 8,
+                "repMax": 12,
+                "start": 30,
+                "step": 0.5
+              }
+            ]
+          },
+          {
+            "name": "Legs A",
+            "exercises": [
+              {
+                "catalogKey": "squat",
+                "name": "Squat",
+                "sets": 4,
+                "repMin": 5,
+                "repMax": 8,
+                "start": 100,
+                "step": 2.5
+              },
+              {
+                "catalogKey": "romanian_deadlift",
+                "name": "Romanian Deadlift",
+                "sets": 3,
+                "repMin": 8,
+                "repMax": 10,
+                "start": 90,
+                "step": 2.5
+              },
+              {
+                "catalogKey": "leg_press",
+                "name": "Leg Press",
+                "sets": 3,
+                "repMin": 10,
+                "repMax": 12,
+                "start": 180,
+                "step": 5
+              },
+              {
+                "catalogKey": "lying_leg_curl",
+                "name": "Lying Leg Curl",
+                "sets": 3,
+                "repMin": 10,
+                "repMax": 12,
+                "start": 40,
+                "step": 1.25
+              },
+              {
+                "catalogKey": "standing_calf_raise",
+                "name": "Standing Calf Raise",
+                "sets": 4,
+                "repMin": 12,
+                "repMax": 15,
+                "start": 60,
+                "step": 2.5
+              }
+            ]
+          },
+          {
+            "name": "Push B",
+            "exercises": [
+              {
+                "catalogKey": "incline_bench_press",
+                "name": "Incline Bench Press",
+                "sets": 4,
+                "repMin": 8,
+                "repMax": 10,
+                "start": 65,
+                "step": 1.25
+              },
+              {
+                "catalogKey": "dumbbell_shoulder_press",
+                "name": "Seated Dumbbell Shoulder Press",
+                "sets": 3,
+                "repMin": 8,
+                "repMax": 12,
+                "start": 22,
+                "step": 0.5
+              },
+              {
+                "catalogKey": "cable_fly",
+                "name": "Cable Fly",
+                "sets": 3,
+                "repMin": 12,
+                "repMax": 15,
+                "start": 15,
+                "step": 0.5
+              },
+              {
+                "catalogKey": "skull_crusher",
+                "name": "Skull Crusher",
+                "sets": 3,
+                "repMin": 10,
+                "repMax": 12,
+                "start": 30,
+                "step": 0.5
+              },
+              {
+                "catalogKey": "cable_lateral_raise",
+                "name": "Cable Lateral Raise",
+                "sets": 3,
+                "repMin": 12,
+                "repMax": 15,
+                "start": 7,
+                "step": 0.25
+              }
+            ]
+          },
+          {
+            "name": "Pull B",
+            "exercises": [
+              {
+                "catalogKey": "deadlift",
+                "name": "Deadlift",
+                "sets": 3,
+                "repMin": 3,
+                "repMax": 5,
+                "start": 140,
+                "step": 2.5
+              },
+              {
+                "catalogKey": "chest_supported_row",
+                "name": "Chest-Supported Row",
+                "sets": 3,
+                "repMin": 8,
+                "repMax": 12,
+                "start": 30,
+                "step": 0.5
+              },
+              {
+                "catalogKey": "close_grip_lat_pulldown",
+                "name": "Close-Grip Lat Pulldown",
+                "sets": 3,
+                "repMin": 10,
+                "repMax": 12,
+                "start": 55,
+                "step": 1.25
+              },
+              {
+                "catalogKey": "rear_delt_fly",
+                "name": "Reverse Dumbbell Fly",
+                "sets": 3,
+                "repMin": 12,
+                "repMax": 15,
+                "start": 8,
+                "step": 0.25
+              },
+              {
+                "catalogKey": "hammer_curl",
+                "name": "Hammer Curl",
+                "sets": 3,
+                "repMin": 10,
+                "repMax": 12,
+                "start": 16,
+                "step": 0.5
+              }
+            ]
+          },
+          {
+            "name": "Legs B",
+            "exercises": [
+              {
+                "catalogKey": "front_squat",
+                "name": "Front Squat",
+                "sets": 3,
+                "repMin": 6,
+                "repMax": 8,
+                "start": 80,
+                "step": 2.5
+              },
+              {
+                "catalogKey": "hip_thrust",
+                "name": "Hip Thrust",
+                "sets": 3,
+                "repMin": 8,
+                "repMax": 12,
+                "start": 120,
+                "step": 2.5
+              },
+              {
+                "catalogKey": "bulgarian_split_squat",
+                "name": "Bulgarian Split Squat",
+                "sets": 3,
+                "repMin": 8,
+                "repMax": 10,
+                "start": 20,
+                "step": 0.5
+              },
+              {
+                "catalogKey": "leg_extension",
+                "name": "Leg Extension",
+                "sets": 3,
+                "repMin": 12,
+                "repMax": 15,
+                "start": 50,
+                "step": 1.25
+              },
+              {
+                "catalogKey": "seated_calf_raise",
+                "name": "Seated Calf Raise",
+                "sets": 3,
+                "repMin": 12,
+                "repMax": 15,
+                "start": 40,
+                "step": 1.25
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Lean bulk block",
+        "weeks": 12,
+        "days": [
+          "MONDAY",
+          "TUESDAY",
+          "WEDNESDAY",
+          "THURSDAY",
+          "FRIDAY",
+          "SATURDAY"
+        ],
+        "sessions": [
+          {
+            "name": "Push A",
+            "exercises": [
+              {
+                "catalogKey": "bench_press",
+                "name": "Bench Press",
+                "sets": 4,
+                "repMin": 6,
+                "repMax": 10,
+                "start": 81.25,
+                "step": 1.25
+              },
+              {
+                "catalogKey": "overhead_press",
+                "name": "Overhead Press",
+                "sets": 3,
+                "repMin": 8,
+                "repMax": 10,
+                "start": 47.5,
+                "step": 0
+              },
+              {
+                "catalogKey": "incline_dumbbell_press",
+                "name": "Incline Dumbbell Press",
+                "sets": 3,
+                "repMin": 10,
+                "repMax": 12,
+                "start": 28.5,
+                "step": 0.5
+              },
+              {
+                "catalogKey": "lateral_raise",
+                "name": "Dumbbell Lateral Raise",
+                "sets": 3,
+                "repMin": 12,
+                "repMax": 15,
+                "start": 10.25,
+                "step": 0.25
+              },
+              {
+                "catalogKey": "tricep_pushdown",
+                "name": "Tricep Pushdown",
+                "sets": 3,
+                "repMin": 10,
+                "repMax": 12,
+                "start": 35.0,
+                "step": 1
+              }
+            ]
+          },
+          {
+            "name": "Pull A",
+            "exercises": [
+              {
+                "catalogKey": "barbell_row",
+                "name": "Barbell Row",
+                "sets": 4,
+                "repMin": 6,
+                "repMax": 10,
+                "start": 76.25,
+                "step": 1.25
+              },
+              {
+                "catalogKey": "lat_pulldown",
+                "name": "Lat Pulldown",
+                "sets": 3,
+                "repMin": 8,
+                "repMax": 12,
+                "start": 66.25,
+                "step": 1.25
+              },
+              {
+                "catalogKey": "seated_cable_row",
+                "name": "Seated Cable Row",
+                "sets": 3,
+                "repMin": 10,
+                "repMax": 12,
+                "start": 61.25,
+                "step": 1.25
+              },
+              {
+                "catalogKey": "face_pull",
+                "name": "Face Pull",
+                "sets": 3,
+                "repMin": 12,
+                "repMax": 15,
+                "start": 22.5,
+                "step": 0.5
+              },
+              {
+                "catalogKey": "barbell_curl",
+                "name": "Barbell Curl",
+                "sets": 3,
+                "repMin": 8,
+                "repMax": 12,
+                "start": 32.5,
+                "step": 0.5
+              }
+            ]
+          },
+          {
+            "name": "Legs A",
+            "exercises": [
+              {
+                "catalogKey": "squat",
+                "name": "Squat",
+                "sets": 4,
+                "repMin": 5,
+                "repMax": 8,
+                "start": 112.5,
+                "step": 2.5
+              },
+              {
+                "catalogKey": "romanian_deadlift",
+                "name": "Romanian Deadlift",
+                "sets": 3,
+                "repMin": 8,
+                "repMax": 10,
+                "start": 102.5,
+                "step": 2.5
+              },
+              {
+                "catalogKey": "leg_press",
+                "name": "Leg Press",
+                "sets": 3,
+                "repMin": 10,
+                "repMax": 12,
+                "start": 205.0,
+                "step": 5
+              },
+              {
+                "catalogKey": "lying_leg_curl",
+                "name": "Lying Leg Curl",
+                "sets": 3,
+                "repMin": 10,
+                "repMax": 12,
+                "start": 46.25,
+                "step": 1.25
+              },
+              {
+                "catalogKey": "standing_calf_raise",
+                "name": "Standing Calf Raise",
+                "sets": 4,
+                "repMin": 12,
+                "repMax": 15,
+                "start": 72.5,
+                "step": 2.5
+              }
+            ]
+          },
+          {
+            "name": "Push B",
+            "exercises": [
+              {
+                "catalogKey": "incline_bench_press",
+                "name": "Incline Bench Press",
+                "sets": 4,
+                "repMin": 8,
+                "repMax": 10,
+                "start": 71.25,
+                "step": 1.25
+              },
+              {
+                "catalogKey": "dumbbell_shoulder_press",
+                "name": "Seated Dumbbell Shoulder Press",
+                "sets": 3,
+                "repMin": 8,
+                "repMax": 12,
+                "start": 24.5,
+                "step": 0.5
+              },
+              {
+                "catalogKey": "cable_fly",
+                "name": "Cable Fly",
+                "sets": 3,
+                "repMin": 12,
+                "repMax": 15,
+                "start": 17.5,
+                "step": 0.5
+              },
+              {
+                "catalogKey": "skull_crusher",
+                "name": "Skull Crusher",
+                "sets": 3,
+                "repMin": 10,
+                "repMax": 12,
+                "start": 32.5,
+                "step": 0.5
+              },
+              {
+                "catalogKey": "cable_lateral_raise",
+                "name": "Cable Lateral Raise",
+                "sets": 3,
+                "repMin": 12,
+                "repMax": 15,
+                "start": 8.25,
+                "step": 0.25
+              }
+            ]
+          },
+          {
+            "name": "Pull B",
+            "exercises": [
+              {
+                "catalogKey": "deadlift",
+                "name": "Deadlift",
+                "sets": 3,
+                "repMin": 3,
+                "repMax": 5,
+                "start": 152.5,
+                "step": 2.5
+              },
+              {
+                "catalogKey": "chest_supported_row",
+                "name": "Chest-Supported Row",
+                "sets": 3,
+                "repMin": 8,
+                "repMax": 12,
+                "start": 32.5,
+                "step": 0.5
+              },
+              {
+                "catalogKey": "close_grip_lat_pulldown",
+                "name": "Close-Grip Lat Pulldown",
+                "sets": 3,
+                "repMin": 10,
+                "repMax": 12,
+                "start": 61.25,
+                "step": 1.25
+              },
+              {
+                "catalogKey": "rear_delt_fly",
+                "name": "Reverse Dumbbell Fly",
+                "sets": 3,
+                "repMin": 12,
+                "repMax": 15,
+                "start": 9.25,
+                "step": 0.25
+              },
+              {
+                "catalogKey": "hammer_curl",
+                "name": "Hammer Curl",
+                "sets": 3,
+                "repMin": 10,
+                "repMax": 12,
+                "start": 18.5,
+                "step": 0.5
+              }
+            ]
+          },
+          {
+            "name": "Legs B",
+            "exercises": [
+              {
+                "catalogKey": "front_squat",
+                "name": "Front Squat",
+                "sets": 3,
+                "repMin": 6,
+                "repMax": 8,
+                "start": 92.5,
+                "step": 2.5
+              },
+              {
+                "catalogKey": "hip_thrust",
+                "name": "Hip Thrust",
+                "sets": 3,
+                "repMin": 8,
+                "repMax": 12,
+                "start": 132.5,
+                "step": 2.5
+              },
+              {
+                "catalogKey": "bulgarian_split_squat",
+                "name": "Bulgarian Split Squat",
+                "sets": 3,
+                "repMin": 8,
+                "repMax": 10,
+                "start": 22.5,
+                "step": 0.5
+              },
+              {
+                "catalogKey": "leg_extension",
+                "name": "Leg Extension",
+                "sets": 3,
+                "repMin": 12,
+                "repMax": 15,
+                "start": 56.25,
+                "step": 1.25
+              },
+              {
+                "catalogKey": "seated_calf_raise",
+                "name": "Seated Calf Raise",
+                "sets": 3,
+                "repMin": 12,
+                "repMax": 15,
+                "start": 46.25,
+                "step": 1.25
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "milestones": [
+    "Reach 81 kg"
+  ],
+  "habits": [
+    {
+      "goal": "Creatine every day",
+      "chance": 0.86
+    }
+  ],
+  "goalActions": [
+    {
+      "goal": "10,000 steps a day",
+      "action": "RETIRE"
+    }
+  ],
+  "breaks": [
+    {
+      "from": -52,
+      "days": 4,
+      "stepsFactor": 0.4
+    }
+  ],
+  "reminders": [
+    {
+      "name": "Pack gym bag",
+      "days": [
+        "SUNDAY",
+        "MONDAY",
+        "TUESDAY",
+        "WEDNESDAY",
+        "THURSDAY",
+        "FRIDAY"
+      ],
+      "time": "21:00"
+    }
+  ],
+  "quietHours": [
+    {
+      "days": [
+        "MONDAY",
+        "TUESDAY",
+        "WEDNESDAY",
+        "THURSDAY",
+        "FRIDAY",
+        "SATURDAY",
+        "SUNDAY"
+      ],
+      "start": "22:00",
+      "end": "05:30"
+    }
+  ]
+}

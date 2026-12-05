@@ -1,19 +1,23 @@
 package app.relentless.stats.working;
 
+import app.relentless.ai.AiCall;
+import app.relentless.ai.AiGateway;
 import app.relentless.ai.AiSettingsService;
 import app.relentless.ai.BudgetGuard;
-import app.relentless.ai.ClaudeGateway;
+import app.relentless.ai.PersonalAi;
 import app.relentless.ai.PromptAssembler;
 import app.relentless.ai.TaskSettings;
 import app.relentless.ai.usage.UsageLedger;
 import app.relentless.ai.usage.UsageRecord;
 import app.relentless.coach.CoachGuard;
+import app.relentless.common.crypto.SealedValues;
 import app.relentless.common.db.RowLevelSecurity;
 import app.relentless.settings.SettingDefinition;
 import app.relentless.settings.SettingsCatalog;
 import app.relentless.stats.ExplainApi.Explanation;
 import app.relentless.stats.Explainer;
 import app.relentless.stats.Metrics;
+import app.relentless.stats.RestingBurnForCoach;
 import app.relentless.stats.Snapshot;
 import app.relentless.stats.SnapshotLoader;
 import app.relentless.stats.calc.FigurePreviews;
@@ -37,6 +41,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
@@ -82,11 +87,12 @@ public class WorkingSuggestionsService {
     private final AiSettingsService aiSettings;
     private final ObjectProvider<BudgetGuard> budget;
     private final PromptAssembler prompts;
-    private final ClaudeGateway gateway;
+    private final AiGateway gateway;
     private final UsageLedger ledger;
     private final RowLevelSecurity rowLevelSecurity;
     private final TransactionTemplate transactions;
     private final JdbcTemplate jdbc;
+    private final SealedValues sealed;
     private final JsonMapper json;
     private final Clock clock;
 
@@ -100,11 +106,12 @@ public class WorkingSuggestionsService {
             AiSettingsService aiSettings,
             ObjectProvider<BudgetGuard> budget,
             PromptAssembler prompts,
-            ClaudeGateway gateway,
+            AiGateway gateway,
             UsageLedger ledger,
             RowLevelSecurity rowLevelSecurity,
             TransactionTemplate transactions,
             JdbcTemplate jdbc,
+            SealedValues sealed,
             JsonMapper json,
             Clock clock) {
         this.explainer = explainer;
@@ -121,6 +128,7 @@ public class WorkingSuggestionsService {
         this.rowLevelSecurity = rowLevelSecurity;
         this.transactions = transactions;
         this.jdbc = jdbc;
+        this.sealed = sealed;
         this.json = json;
         this.clock = clock;
     }
@@ -131,6 +139,9 @@ public class WorkingSuggestionsService {
     /** A suggestion put off with Not now. */
     record Put(String key, String value) {}
 
+    static final String BODY = "working_suggestion.body";
+    static final String DISMISSED = "working_suggestion.dismissed";
+
     /** The checked suggestions as they're stored. */
     record Written(List<WorkingSuggestion> suggestions, List<String> notes, String settingsLookRight) {}
 
@@ -139,7 +150,7 @@ public class WorkingSuggestionsService {
      * they last were.
      */
     public WorkingSuggestions suggestions(UUID userId, String figure, LocalDate date) {
-        Card card = cardFor(figure);
+        cardFor(figure);
         if (!guard.aiAllowed(userId)) {
             return empty(figure, date, SuggestionsStatus.OFF);
         }
@@ -163,26 +174,28 @@ public class WorkingSuggestionsService {
         } catch (ErrorResponseException e) {
             return empty(figure, day, SuggestionsStatus.PAUSED);
         }
-        Optional<Reply> reply = write(userId, prepared.task(), card.card(), explanation);
+        CalculationCards.Card card = cardFor(figure, explanation);
+        Optional<Reply> reply = write(userId, prepared.task(), card, explanation);
         if (reply.isEmpty()) {
             return empty(figure, day, SuggestionsStatus.FAILED);
         }
-        Written written = check(userId, card.card(), explanation, reply.get());
+        Written written = check(userId, card, explanation, reply.get());
         Instant now = clock.instant();
         transactions.executeWithoutResult(status -> {
             rowLevelSecurity.bindUser(userId);
             jdbc.update(
                     """
                     insert into working_suggestion (user_id, figure, input_hash, body, dismissed, model, created_at)
-                    values (?, ?, ?, ?::jsonb, '[]'::jsonb, ?, ?)
+                    values (?, ?, ?, ?, ?, ?, ?)
                     on conflict (user_id, figure) do update
-                        set input_hash = excluded.input_hash, body = excluded.body, dismissed = '[]'::jsonb,
+                        set input_hash = excluded.input_hash, body = excluded.body, dismissed = excluded.dismissed,
                             model = excluded.model, created_at = excluded.created_at
                     """,
                     userId,
                     figure,
                     prepared.hash(),
-                    json.writeValueAsString(written),
+                    sealed.seal(userId, BODY, json.writeValueAsString(written)),
+                    sealed.seal(userId, DISMISSED, "[]"),
                     prepared.task().model(),
                     Timestamp.from(now));
         });
@@ -194,25 +207,44 @@ public class WorkingSuggestionsService {
         cardFor(figure);
         transactions.executeWithoutResult(status -> {
             rowLevelSecurity.bindUser(userId);
-            jdbc.update("""
-                    update working_suggestion
-                       set dismissed = dismissed || jsonb_build_array(jsonb_build_object('key', ?::text, 'value', ?::text))
-                     where user_id = ? and figure = ?
-                    """, key, String.valueOf(value), userId, figure);
+            // Sealed with the person's key (FR-KEY-01), so the list is added to here, not in SQL.
+            List<byte[]> rows = jdbc.queryForList(
+                    "select dismissed from working_suggestion where user_id = ? and figure = ? for update",
+                    byte[].class,
+                    userId,
+                    figure);
+            if (rows.isEmpty()) {
+                return;
+            }
+            List<Put> dismissed = new ArrayList<>(
+                    json.readValue(sealed.text(userId, DISMISSED, rows.getFirst()), new TypeReference<List<Put>>() {}));
+            dismissed.add(new Put(key, String.valueOf(value)));
+            jdbc.update(
+                    "update working_suggestion set dismissed = ? where user_id = ? and figure = ?",
+                    sealed.seal(userId, DISMISSED, json.writeValueAsString(dismissed)),
+                    userId,
+                    figure);
         });
     }
 
-    private record Card(CalculationCards.Card card) {}
-
     private record Prepared(TaskSettings task, Explanation explanation, String hash, Stored stored) {}
 
-    private Card cardFor(String figure) {
+    private CalculationCards.Card cardFor(String figure) {
         if (figure == null || figure.equals("aggregate")) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Suggestions need a figure with its own working");
         }
         return cards.find(figure)
-                .map(Card::new)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "No working for " + figure));
+    }
+
+    /**
+     * The card for the figure as this sheet worked it out: the method it used is among the settings
+     * the sheet lists, so the suggestions stay within what that method reads.
+     */
+    CalculationCards.Card cardFor(String figure, Explanation explanation) {
+        Map<String, Object> used = new HashMap<>();
+        explanation.settings().forEach(setting -> used.put(setting.key(), setting.value()));
+        return cards.find(figure, used).orElseThrow();
     }
 
     private WorkingSuggestions empty(String figure, LocalDate date, SuggestionsStatus status) {
@@ -236,7 +268,7 @@ public class WorkingSuggestionsService {
 
     private Stored stored(UUID userId, String figure) {
         List<Map<String, Object>> rows = jdbc.queryForList("""
-                select input_hash, body::text as body, dismissed::text as dismissed, created_at
+                select input_hash, body, dismissed, created_at
                   from working_suggestion where user_id = ? and figure = ?
                 """, userId, figure);
         if (rows.isEmpty()) {
@@ -246,8 +278,9 @@ public class WorkingSuggestionsService {
         try {
             return new Stored(
                     (String) row.get("input_hash"),
-                    json.readValue((String) row.get("body"), Written.class),
-                    json.readValue((String) row.get("dismissed"), new TypeReference<List<Put>>() {}),
+                    json.readValue(sealed.text(userId, BODY, row.get("body")), Written.class),
+                    json.readValue(
+                            sealed.text(userId, DISMISSED, row.get("dismissed")), new TypeReference<List<Put>>() {}),
                     ((Timestamp) row.get("created_at")).toInstant());
         } catch (JacksonException e) {
             // Written in an older shape: write them again.
@@ -289,7 +322,8 @@ public class WorkingSuggestionsService {
         Message message;
         long started = System.nanoTime();
         try {
-            message = gateway.create(params, Duration.ofSeconds(task.timeoutSeconds()));
+            message =
+                    gateway.create(new AiCall(userId, task.task()), params, Duration.ofSeconds(task.timeoutSeconds()));
         } catch (AnthropicException | IllegalStateException e) {
             log.warn("Working suggestions failed: {}", e.getClass().getSimpleName());
             return Optional.empty();
@@ -298,7 +332,7 @@ public class WorkingSuggestionsService {
         ledger.record(new UsageRecord(
                 userId,
                 TASK,
-                task.model(),
+                PersonalAi.recordedModel(task.model(), message),
                 null,
                 message.usage().inputTokens(),
                 message.usage().outputTokens(),
@@ -363,10 +397,10 @@ public class WorkingSuggestionsService {
                     .append(definition.description())
                     .append('\n');
         }
+        // Resting burn is read as its sheet reads; the rest as their working.
+        Object working = explanation.bmr() == null ? explanation : RestingBurnForCoach.sheet(explanation);
         text.append("</settings>\n\n<working>\n")
-                .append(json.writeValueAsString(explanation)
-                        .replace("<", "&lt;")
-                        .replace(">", "&gt;"))
+                .append(json.writeValueAsString(working).replace("<", "&lt;").replace(">", "&gt;"))
                 .append("\n</working>");
         return text.toString();
     }

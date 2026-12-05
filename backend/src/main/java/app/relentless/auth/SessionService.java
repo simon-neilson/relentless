@@ -2,6 +2,8 @@ package app.relentless.auth;
 
 import app.relentless.common.crypto.SealingBackfill;
 import app.relentless.common.db.RowLevelSecurity;
+import app.relentless.common.demo.DemoUsers;
+import app.relentless.demo.DemoService;
 import app.relentless.privacy.AuditAction;
 import app.relentless.privacy.AuditActor;
 import app.relentless.privacy.AuditService;
@@ -16,6 +18,7 @@ import java.util.Optional;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
@@ -43,6 +46,8 @@ public class SessionService {
     private final Clock clock;
     private final ApplicationEventPublisher events;
     private final SealingBackfill sealing;
+    private final DemoUsers demoUsers;
+    private final ObjectProvider<DemoService> demos;
 
     SessionService(
             RefreshTokenRepository refreshTokens,
@@ -53,7 +58,9 @@ public class SessionService {
             AuthProperties properties,
             Clock clock,
             ApplicationEventPublisher events,
-            SealingBackfill sealing) {
+            SealingBackfill sealing,
+            DemoUsers demoUsers,
+            ObjectProvider<DemoService> demos) {
         this.refreshTokens = refreshTokens;
         this.lookup = lookup;
         this.accessTokens = accessTokens;
@@ -63,6 +70,8 @@ public class SessionService {
         this.clock = clock;
         this.events = events;
         this.sealing = sealing;
+        this.demoUsers = demoUsers;
+        this.demos = demos;
     }
 
     /** Starts a new phone app session for a user who has just proved who they are. */
@@ -96,6 +105,11 @@ public class SessionService {
     public Renewed refresh(String rawRefreshToken, boolean web) {
         byte[] hash = OpaqueTokens.sha256(rawRefreshToken);
         UUID userId = lookup.userIdByRefreshTokenHash(hash).orElseThrow(InvalidRefreshTokenException::new);
+        if (demoUsers.isDemo(userId)) {
+            // A demo's simulated sources fill in what they'd have sent since; one left for days moves
+            // to a new account, taking this session with it (FR-ACC-12).
+            userId = demos.getObject().keepCurrent(userId);
+        }
         rowLevelSecurity.bindUser(userId);
         RefreshToken current =
                 refreshTokens.findByUserIdAndTokenHash(userId, hash).orElseThrow(InvalidRefreshTokenException::new);

@@ -4,16 +4,16 @@ import java.util.Locale;
 import org.jspecify.annotations.Nullable;
 
 /** Which client made a request, from its {@code X-Relentless-Client} header (SPEC §8.5). */
-enum Client {
+public enum Client {
     ANDROID,
     IOS,
     WEB,
     /** No header, or one we don't know: an older phone build, a script or a test. */
     OTHER;
 
-    static final String HEADER = "X-Relentless-Client";
+    public static final String HEADER = "X-Relentless-Client";
 
-    static Client of(@Nullable String header) {
+    public static Client of(@Nullable String header) {
         if (header == null) {
             return OTHER;
         }
@@ -28,7 +28,7 @@ enum Client {
         };
     }
 
-    String id() {
+    public String id() {
         return name().toLowerCase(Locale.ROOT);
     }
 }

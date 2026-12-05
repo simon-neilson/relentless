@@ -46,7 +46,7 @@ String? coachScreenRoute(CoachNavigation navigation) {
     'exercise_history' => switch (navigation.params['exercise']) {
       final exercise? when exercise.isNotEmpty =>
         AppRoutes.trainExerciseHistory(exercise),
-      _ => AppRoutes.trainReports,
+      _ => AppRoutes.trainLibrary,
     },
     _ => null,
   };

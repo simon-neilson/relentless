@@ -16,13 +16,16 @@
 #
 # Needs: gcloud (signed in), docker, age, curl.
 # Usage: GCP_PROJECT_ID=... GCP_KMS_KEY=... infra/backup.sh
-#   BACKUP_PREFIX      folder in the bucket; default "nightly"
+#   BACKUP_PREFIX      folder in the bucket; default "weekly" on Sundays (UTC), else "nightly"
 #   BACKUP_SOURCE_URL  dump this database instead of production (used to rehearse on the dev branch)
 set -euo pipefail
 
 PROJECT_ID="${GCP_PROJECT_ID:?set GCP_PROJECT_ID}"
 KMS_KEY="${GCP_KMS_KEY:?set GCP_KMS_KEY to the full KMS key name}"
-PREFIX="${BACKUP_PREFIX:-nightly}"
+# Sunday's backup is the week's: it goes in weekly/, kept 4 weeks; the rest in nightly/, kept 7 days
+# (SPEC §9.5, lifecycle rules in infra/gcp-bootstrap.sh).
+if [ "$(date -u +%u)" = 7 ]; then DEFAULT_PREFIX=weekly; else DEFAULT_PREFIX=nightly; fi
+PREFIX="${BACKUP_PREFIX:-$DEFAULT_PREFIX}"
 BUCKET="gs://$PROJECT_ID-backups"
 PG_IMAGE="postgres:18-alpine"
 STAMP="$(date -u +%Y-%m-%dT%H%M%SZ)"

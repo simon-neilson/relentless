@@ -7,7 +7,7 @@ import 'package:relentless/features/log/day_data.dart';
 import 'package:relentless/features/lock/lock_screen.dart';
 import 'package:relentless/features/reminders/reminder_scheduler.dart';
 import 'package:relentless/features/reminders/reminder_spec.dart';
-import 'package:relentless/features/settings/settings_screen.dart';
+import 'package:relentless/features/settings/structure/category_screen.dart';
 import 'package:relentless/features/shell/app_tab.dart';
 import 'package:relentless/ui/bottom_nav.dart';
 
@@ -40,9 +40,9 @@ void main() {
   Future<void> openSettings(WidgetTester tester) async {
     await tester.tap(find.bySemanticsLabel('Profile'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Settings'));
+    await tester.tap(find.text('Notifications'));
     await tester.pumpAndSettle();
-    expect(find.byType(SettingsScreen), findsOneWidget);
+    expect(find.byType(SettingsCategoryScreen), findsOneWidget);
   }
 
   /// Leaves the app and comes back, as after a trip to Android's settings.
@@ -134,6 +134,8 @@ void main() {
       expect(notifications.scheduled, isNotEmpty);
 
       await openSettings(tester);
+      await tester.tap(find.byTooltip('Back'));
+      await tester.settle();
       await tester.tapText('Sign out');
 
       expect(notifications.scheduled, isEmpty);

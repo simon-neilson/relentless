@@ -2,15 +2,20 @@ package app.relentless.engine;
 
 import app.relentless.engine.BmrPoint.Gap;
 import app.relentless.engine.BmrPoint.Plausibility;
+import app.relentless.engine.BmrPoint.WeightSource;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
+import java.util.List;
 import java.util.Map;
 import java.util.NavigableMap;
+import java.util.Set;
 import java.util.TreeMap;
 
 /**
- * The default Estimated BMR method, {@code windowed} (SPEC §5.3). For a window of N = {@code
- * bmr.windowDays} days ending on day d, using complete days only:
+ * The earlier Estimated BMR method, {@code windowed} (SPEC §5.3), kept so the two can be compared in
+ * a preview (FR-ENG-05); {@link EvidenceBmr} is the default. It reads the weight change from the
+ * smoothed weight, and moves the figure by the same share whatever stands behind the sum. For a
+ * window of N = {@code bmr.windowDays} days ending on day d, using complete days only:
  *
  * <pre>
  * coverage = Σ w(day) ÷ N
@@ -34,8 +39,9 @@ import java.util.TreeMap;
  *   <li>An observed value outside the plausible band is held to its edge before it's blended in: a
  *       week of water, a new scale or a gap in logging can say a resting burn of 40 kcal, and the
  *       estimate shouldn't chase it. The day is flagged, and the estimate itself is never clamped.
- *   <li>If the weight's definition changed inside the window (FR-MEAS-05), the trend starts again
- *       there, so ΔT is measured from the change.
+ *   <li>If the trend started again inside the window (§5.2: the weight's definition changed, a
+ *       weigh-in came after a long gap, or the weigh-ins sat well away from an old trend), ΔT is
+ *       measured from the restart.
  * </ul>
  */
 public final class WindowedBmr implements BmrMethod {
@@ -45,6 +51,11 @@ public final class WindowedBmr implements BmrMethod {
     @Override
     public String name() {
         return NAME;
+    }
+
+    @Override
+    public Set<String> ownSettings() {
+        return Set.of("bmr.minCoverage", "bmr.smoothingBeta", "bmr.weightReconstructed");
     }
 
     @Override
@@ -95,20 +106,31 @@ public final class WindowedBmr implements BmrMethod {
                 day,
                 windowFrom,
                 n,
+                trend.from(),
+                trend.from() == null ? null : day,
+                trend.span(),
+                0,
+                List.of(),
                 means.daysUsed(),
                 means.weightSum(),
                 coverage,
                 means.mix().shares(),
                 means.intake(),
                 means.active(),
-                trend.from(),
+                WeightSource.TREND,
+                weighIns,
+                null,
                 trend.start(),
                 trend.end(),
                 trend.change(),
-                trend.span(),
-                weighIns,
+                null,
+                null,
                 implied,
                 observed,
+                null,
+                null,
+                null,
+                null,
                 observedUsed,
                 held,
                 gap,
@@ -117,6 +139,11 @@ public final class WindowedBmr implements BmrMethod {
                 raw,
                 previous,
                 estimate,
+                null,
+                null,
+                false,
+                null,
+                null,
                 bandLow,
                 bandHigh,
                 plausibility(estimate, prior, bandLow, bandHigh));
@@ -159,7 +186,7 @@ public final class WindowedBmr implements BmrMethod {
 
     /**
      * The weight trend's change over the window: from the day before it, or from its first trend
-     * inside it when weigh-ins start there, or from a restart when the weight's definition changed.
+     * inside it when weigh-ins start there, or from a restart (§5.2) when the trend started again.
      */
     private record TrendSpan(LocalDate from, Double start, Double end, Double change, Integer span) {
 
@@ -172,7 +199,7 @@ public final class WindowedBmr implements BmrMethod {
                 from = firstInWindow != null && !firstInWindow.isAfter(day) ? firstInWindow : null;
                 start = from == null ? null : inputs.trend().get(from);
             }
-            // The trend started again from a reading when the definition changed: the jump isn't weight.
+            // The trend started again from fresh readings (§5.2): the jump isn't weight.
             LocalDate restart = inputs.trendRestarts().floor(day);
             if (restart != null && from != null && restart.isAfter(from)) {
                 from = restart;

@@ -2,8 +2,13 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:health/health.dart';
 
+import '../../../core/device_store.dart';
+import '../device_hub.dart';
 import '../health_connect_gateway.dart';
 import 'hc_records.dart';
+import 'healthkit_channel.dart';
+import 'healthkit_source.dart';
+import 'session_writes.dart' show ownHealthOrigin;
 import 'sync_types.dart';
 
 /// What the sync engine reads from Health Connect (SPEC §8.2). An interface,
@@ -72,7 +77,9 @@ class PluginHealthSyncSource implements HealthSyncSource {
   }
 
   @override
-  Future<bool> canRead(SyncType type) => _gateway.canRead(type.primary);
+  Future<bool> canRead(SyncType type) async =>
+      // A type only Apple Health has is never readable here.
+      type.inHealthConnect && await _gateway.canRead(type.primary);
 
   @override
   Future<bool> historyGranted() => _gateway.historyGranted();
@@ -92,8 +99,9 @@ class PluginHealthSyncSource implements HealthSyncSource {
   }
 
   @override
-  Future<String> changesToken(SyncType type) async =>
-      await (await _ready).getChangesToken(types: type.healthTypes) ?? '';
+  Future<String> changesToken(SyncType type) async => !type.inHealthConnect
+      ? ''
+      : await (await _ready).getChangesToken(types: type.healthTypes) ?? '';
 
   @override
   Future<HcChanges> changes(SyncType type, String token) async {
@@ -163,6 +171,7 @@ class PluginHealthSyncSource implements HealthSyncSource {
     final byAppHour = <(String, DateTime), double>{};
     for (final point in points) {
       if (point.uuid.isNotEmpty && !seen.add(point.uuid)) continue;
+      if (isOwn(point)) continue;
       final app = appOf(point) ?? '';
       final value = _number(point);
       final start = point.dateFrom;
@@ -193,7 +202,7 @@ class PluginHealthSyncSource implements HealthSyncSource {
   @override
   Future<double?> total(SyncType type, DateTime from, DateTime to) async {
     final seconds = to.difference(from).inSeconds;
-    if (seconds <= 0) return null;
+    if (seconds <= 0 || !type.inHealthConnect) return null;
     final points = await (await _ready).getHealthIntervalDataFromTypes(
       startDate: from,
       endDate: to,
@@ -210,9 +219,10 @@ class PluginHealthSyncSource implements HealthSyncSource {
   // --- Mapping the plugin's points ---
 
   HcRecords _records(SyncType type, List<HealthDataPoint> points) {
+    // What Relentless wrote is already here: never read it back (FR-DEV-13).
     final mine = [
       for (final point in points)
-        if (type.healthTypes.contains(point.type)) point,
+        if (type.healthTypes.contains(point.type) && !isOwn(point)) point,
     ];
     return switch (type.kind) {
       SyncKind.dailyTotal => HcRecords(
@@ -353,10 +363,23 @@ class PluginHealthSyncSource implements HealthSyncSource {
     return null;
   }
 
+  /// Whether Relentless wrote [point] itself (FR-DEV-13).
+  @visibleForTesting
+  static bool isOwn(HealthDataPoint point) => appOf(point) == ownHealthOrigin;
+
   static String? _origin(HealthDataPoint point) => appOf(point);
 }
 
+/// The source for this phone's hub: Apple Health on iPhone, Health Connect
+/// everywhere else.
 final healthSyncSourceProvider = Provider<HealthSyncSource>(
-  (ref) =>
-      PluginHealthSyncSource(Health(), ref.watch(healthConnectGatewayProvider)),
+  (ref) => ref.watch(deviceHubProvider) == DeviceHub.appleHealth
+      ? HealthKitSyncSource(
+          ref.watch(healthKitChannelProvider),
+          DeviceSleepMemory(ref.watch(deviceStoreProvider)),
+        )
+      : PluginHealthSyncSource(
+          Health(),
+          ref.watch(healthConnectGatewayProvider),
+        ),
 );

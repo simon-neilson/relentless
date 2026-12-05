@@ -671,3 +671,201 @@ class _MilestonesSheetState extends ConsumerState<MilestonesSheet> {
     );
   }
 }
+
+/// What's waiting on the person's answer for a goal (FR-GOAL-22): Keep,
+/// Raise or Retire once it's reached; Move the date, Keep it going or Retire
+/// once its date passed; Re-plan once a milestone's date went by.
+class GoalActions extends ConsumerWidget {
+  const GoalActions({super.key, required this.goal});
+
+  final GoalProgress goal;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final actions = goal.actions ?? const <GoalProgressActionsItem>[];
+    if (actions.isEmpty) return const SizedBox.shrink();
+    final prompt = switch (actions.first) {
+      GoalProgressActionsItem.keep => l10n.goalReachedPrompt,
+      GoalProgressActionsItem.moveDate => l10n.goalDatePassedPrompt,
+      _ => l10n.goalReplanPrompt,
+    };
+    return Padding(
+      padding: const EdgeInsets.only(top: TokenSpace.s8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            prompt,
+            style: TokenText.caption.copyWith(color: TokenColors.textMuted),
+          ),
+          Wrap(
+            spacing: TokenSpace.s8,
+            children: [
+              for (final action in actions)
+                TextButton(
+                  key: ValueKey('goalAction-${action.value}'),
+                  onPressed: () => answerGoal(context, ref, goal, action),
+                  child: Text(label(l10n, action)),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// An answer's words on its button.
+  static String label(AppLocalizations l10n, GoalProgressActionsItem a) =>
+      switch (a) {
+        GoalProgressActionsItem.keep => l10n.goalActionKeep,
+        GoalProgressActionsItem.raise => l10n.goalActionRaise,
+        GoalProgressActionsItem.retire => l10n.goalActionRetire,
+        GoalProgressActionsItem.moveDate => l10n.goalActionMoveDate,
+        GoalProgressActionsItem.keepGoing => l10n.goalActionKeepGoing,
+        GoalProgressActionsItem.replan => l10n.goalActionReplan,
+        GoalProgressActionsItem.reactivate => l10n.goalMakeActive,
+        GoalProgressActionsItem.pause => l10n.goalActionPause,
+        GoalProgressActionsItem.resume => l10n.goalActionResume,
+      };
+}
+
+/// Answers a goal at a turn in its life, asking first for a new target or
+/// date where the answer needs one. Retiring can be undone.
+Future<void> answerGoal(
+  BuildContext context,
+  WidgetRef ref,
+  GoalProgress goal,
+  GoalProgressActionsItem action,
+) async {
+  final l10n = AppLocalizations.of(context);
+  final messenger = ScaffoldMessenger.of(context);
+  final id = goal.id;
+  if (id == null) return;
+  num? target;
+  String? due;
+  if (action == GoalProgressActionsItem.raise) {
+    final raised = await _askRaise(context, goal);
+    if (raised == null) return;
+    (target, due) = raised;
+  } else if (action == GoalProgressActionsItem.moveDate) {
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: DateTime.now().add(const Duration(days: 84)),
+      firstDate: DateTime.now().add(const Duration(days: 14)),
+      lastDate: DateTime.now().add(const Duration(days: 800)),
+    );
+    if (picked == null) return;
+    due = ApiDate.of(picked);
+  }
+  final goals = ref.read(apiProvider).goals;
+  try {
+    await goals.postGoalsByIdLifecycle(
+      id: id,
+      body: GoalLifecycleRequest(
+        action: GoalLifecycleRequestAction.fromJson(action.value),
+        target: target,
+        due: due,
+      ),
+    );
+    ref.read(goalsChangedProvider.notifier).changed();
+    final retired = action == GoalProgressActionsItem.retire;
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(retired ? l10n.goalRetired : l10n.goalAnswered),
+        action: retired
+            ? SnackBarAction(
+                label: l10n.logUndo,
+                onPressed: () => unawaited(() async {
+                  await goals.postGoalsByIdLifecycle(
+                    id: id,
+                    body: const GoalLifecycleRequest(
+                      action: GoalLifecycleRequestAction.reactivate,
+                    ),
+                  );
+                  ref.read(goalsChangedProvider.notifier).changed();
+                }()),
+              )
+            : null,
+      ),
+    );
+  } on Object catch (error) {
+    messenger.showSnackBar(
+      SnackBar(content: Text(ApiProblem.from(error).message(l10n))),
+    );
+  }
+}
+
+/// Asks for a raised goal's new target and date.
+Future<(num, String?)?> _askRaise(BuildContext context, GoalProgress goal) {
+  final l10n = AppLocalizations.of(context);
+  final unit = goal.unit ?? '';
+  final value = TextEditingController();
+  var due = DateTime.now().add(const Duration(days: 84));
+  return showDialog<(num, String?)>(
+    context: context,
+    builder: (context) => StatefulBuilder(
+      builder: (context, setDialog) => AlertDialog(
+        title: Text(l10n.goalRaiseTitle),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              key: const ValueKey('raiseTargetField'),
+              controller: value,
+              autofocus: true,
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
+              decoration: InputDecoration(
+                labelText: l10n.goalRaiseTarget(unit),
+              ),
+            ),
+            if (goal.due != null)
+              Row(
+                children: [
+                  Text(
+                    l10n.goalRaiseDate,
+                    style: TokenText.caption.copyWith(
+                      color: TokenColors.textMuted,
+                    ),
+                  ),
+                  const Spacer(),
+                  TextButton(
+                    onPressed: () async {
+                      final picked = await showDatePicker(
+                        context: context,
+                        initialDate: due,
+                        firstDate: DateTime.now().add(const Duration(days: 1)),
+                        lastDate: DateTime.now().add(const Duration(days: 800)),
+                      );
+                      if (picked != null) setDialog(() => due = picked);
+                    },
+                    child: Text(_day.format(due)),
+                  ),
+                ],
+              ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text(l10n.cancel),
+          ),
+          TextButton(
+            key: const ValueKey('raiseDone'),
+            onPressed: () {
+              final v = num.tryParse(value.text.replaceAll(',', '.'));
+              if (v == null) return;
+              Navigator.pop(context, (
+                v,
+                goal.due == null ? null : ApiDate.of(due),
+              ));
+            },
+            child: Text(l10n.milestoneEditDone),
+          ),
+        ],
+      ),
+    ),
+  );
+}

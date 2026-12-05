@@ -10,7 +10,8 @@ import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 
 /**
- * Exports the person's conversations as they read them in the app, their AI task settings and their
+ * Exports the person's conversations as they read them in the app (those past the retention
+ * period as archived), their AI task settings and their
  * usage ledger (FR-DATA-01). Photos aren't stored, so they aren't exported.
  */
 @Component
@@ -41,10 +42,26 @@ class AiExportContributor implements ExportContributor {
     @Override
     public Map<String, Object> export(UUID userId) {
         Map<String, Object> out = new LinkedHashMap<>();
-        List<ConversationsApi.ConversationView> chats = conversations.findByUserIdOrderByCreatedAtAsc(userId).stream()
+        List<Conversation> all = conversations.findByUserIdOrderByCreatedAtAsc(userId);
+        List<ConversationsApi.ConversationView> chats = all.stream()
+                .filter(c -> c.getArchivedAt() == null)
                 .map(c -> store.view(userId, c.getId()))
                 .toList();
         out.put("conversations", chats);
+        // Past the retention period, kept as the person read them (D68).
+        List<Map<String, Object>> archived = all.stream()
+                .filter(c -> c.getArchivedAt() != null)
+                .map(c -> {
+                    Map<String, Object> one = new LinkedHashMap<>();
+                    one.put("id", c.getId());
+                    one.put("task", c.getTask());
+                    one.put("day", c.getDay());
+                    one.put("archivedAt", c.getArchivedAt());
+                    one.put("transcript", c.getArchive());
+                    return one;
+                })
+                .toList();
+        out.put("archivedConversations", archived);
         out.put("taskSettings", settings.allSettings(userId));
         out.put("usage", ledger.export(userId));
         return out;

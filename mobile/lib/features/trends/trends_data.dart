@@ -6,6 +6,8 @@ import '../../api/generated/relentless_api.dart';
 import '../../l10n/app_localizations.dart';
 import '../health_connect/sync/device_data_changed.dart';
 import '../log/day_data.dart';
+import '../stats/body_units.dart';
+import '../train/weight_units.dart';
 import '../stats/stats_format.dart';
 
 /// The chart periods (FR-TRD-02): 7, 30, 90 and 365 days, all time, or custom.
@@ -64,16 +66,55 @@ final bodyEnergyProvider = StreamProvider.autoDispose
         ..watch(entriesChangedProvider)
         ..watch(deviceDataChangedProvider);
       final stats = ref.watch(apiProvider).stats;
+      final body = ref.watch(bodyWeightUnitProvider);
       return cachedThenFresh(
         ref,
         'trends.bodyEnergy.$window',
         fetch: () => stats.getTrendsBodyEnergy(window: window),
         encode: (value) => value.toJson(),
         decode: (json) => ChartResponse.fromJson(_map(json)),
-      );
+      ).map((chart) => bodyEnergyIn(chart, body));
     }, retry: (_, _) => null);
 
 Map<String, Object?> _map(Object? json) => (json! as Map).cast();
+
+/// The body and energy chart with its weights in [body]'s unit (FR-MEAS-02).
+ChartResponse bodyEnergyIn(ChartResponse chart, WeightUnit body) =>
+    body == WeightUnit.kg
+    ? chart
+    : ChartResponse.fromJson(
+        BodyUnits.convert(
+            chart.toJson(),
+            body,
+            lists: {
+              'days': {'weight', 'weightTrend'},
+            },
+            objects: {
+              'summary': {'weightChange', 'weightTrend'},
+            },
+          )
+          ..['targets'] = [
+            for (final t in chart.targets ?? const <TargetView>[])
+              t.unit == 'kg'
+                  ? BodyUnits.convert(t.toJson(), body, fields: {'value'})
+                  : t.toJson(),
+          ],
+      );
+
+/// A metric's trend in [body]'s unit, when it's in kg (FR-MEAS-02).
+TrendResponse trendIn(TrendResponse trend, WeightUnit body) =>
+    body == WeightUnit.kg || trend.unit != 'kg'
+    ? trend
+    : TrendResponse.fromJson(
+        BodyUnits.convert(
+          trend.toJson(),
+          body,
+          fields: {'latest', 'change', 'slopePerWeek', 'lowest', 'highest'},
+          lists: {
+            'series': {'value', 'trend'},
+          },
+        ),
+      );
 
 /// A metric's trend for a window (FR-TRD-02). Reloads with every change to
 /// entries, and after a sync.
@@ -83,6 +124,7 @@ final metricTrendProvider = StreamProvider.autoDispose
         ..watch(entriesChangedProvider)
         ..watch(deviceDataChangedProvider);
       final stats = ref.watch(apiProvider).stats;
+      final body = ref.watch(bodyWeightUnitProvider);
       return cachedThenFresh(
         ref,
         'trends.trend.${query.metric}.${query.window}',
@@ -90,7 +132,7 @@ final metricTrendProvider = StreamProvider.autoDispose
             stats.getTrends(metric: query.metric, window: query.window),
         encode: (value) => value.toJson(),
         decode: (json) => TrendResponse.fromJson(_map(json)),
-      );
+      ).map((trend) => trendIn(trend, body));
     }, retry: (_, _) => null);
 
 /// One figure for a metric, such as workouts per week. Reloads with every

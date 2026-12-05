@@ -4,7 +4,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:relentless/features/coaching/ask_screen.dart';
 import 'package:relentless/features/log/log_screen.dart';
-import 'package:relentless/features/settings/settings_screen.dart';
+import 'package:relentless/features/log/chat_widgets.dart';
+import 'package:relentless/features/log/favourites.dart';
+import 'package:relentless/features/profile/profile_screen.dart';
 
 import '../../helpers/app_harness.dart';
 import '../../helpers/fake_backend.dart';
@@ -18,6 +20,32 @@ void main() {
       'POST /api/v1/conversations/${FakeLogBackend.conversationId}/answers';
 
   group('the Log tab (§7.4 Log)', () {
+    testWidgets('the toast after a save never covers the composer', (
+      tester,
+    ) async {
+      final log = await openLog(tester);
+      log.onMessage = (text, screen) => [
+        log.logged([log.food('Latte', kcal: 150)], summary: 'Logged a latte'),
+      ];
+
+      await tester.say('1 latte');
+
+      // The toast itself, inside the snackbar's margin.
+      final toast = tester.getRect(
+        find
+            .descendant(
+              of: find.byType(SnackBar),
+              matching: find.byType(Material),
+            )
+            .first,
+      );
+      final input = tester.getRect(find.byType(TextField).last);
+      expect(toast.bottom, lessThanOrEqualTo(input.top));
+      // Nor the newest message, by the composer.
+      final said = tester.getRect(find.text('1 latte').last);
+      expect(toast.bottom, lessThanOrEqualTo(said.top));
+    });
+
     testWidgets('opens today\'s chat, with a welcome when it\'s empty', (
       tester,
     ) async {
@@ -478,7 +506,8 @@ void main() {
       );
     });
 
-    testWidgets('a favourite logs with one tap and no AI call', (tester) async {
+    testWidgets('a tap on a food logs one serve with no question and no AI '
+        'call, and each tap adds one more (D76)', (tester) async {
       final log = await openLog(
         tester,
         prepare: (log) => log.addFoodChip('Usual porridge', kcal: 350),
@@ -487,14 +516,43 @@ void main() {
       await tester.tap(find.text('Usual porridge'));
       await tester.settle();
 
-      final logged = log.backend.requests.where(
-        (request) => request.key.endsWith('/log'),
-      );
-      expect(logged.single.body, {'occurredOn': '2026-11-29'});
+      Iterable<Object?> taps() => log.backend.requests
+          .where((request) => request.key.endsWith('/tap'))
+          .map((request) => request.body);
+      expect(taps().single, {'occurredOn': '2026-11-29'});
       expect(log.backend.sentTo(messages), isEmpty);
       expect(find.text('Logged Usual porridge'), findsWidgets);
       expect(find.text('350 kcal'), findsOneWidget);
       expect(find.widgetWithText(SnackBarAction, 'Undo'), findsOneWidget);
+      expect(find.byKey(const ValueKey('favouriteCount')), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('favouriteCount')),
+          matching: find.text('1 today'),
+        ),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.widgetWithText(ActionChip, 'Usual porridge'));
+      await tester.settle();
+      expect(taps(), hasLength(2));
+      expect(log.entries, hasLength(1));
+      expect(find.text('Logged 2 × Usual porridge'), findsWidgets);
+      // One entry, so one card: the second tap's takes the first's place.
+      expect(find.byType(AppliedCardView), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('favouriteCount')),
+          matching: find.text('2 today'),
+        ),
+        findsOneWidget,
+      );
+
+      // The count shows for a few seconds after a tap, then the chip is just
+      // its name again.
+      await tester.pump(FavouritesRow.countShownFor);
+      await tester.settle();
+      expect(find.byKey(const ValueKey('favouriteCount')), findsNothing);
     });
 
     testWidgets('the date chip back-dates what you log', (tester) async {
@@ -520,12 +578,92 @@ void main() {
         'date': '2026-11-28',
       });
 
-      await tester.tap(find.text('Usual porridge'));
+      await tester.tap(find.widgetWithText(ActionChip, 'Usual porridge'));
       await tester.settle();
       final logged = log.backend.requests.where(
-        (request) => request.key.endsWith('/log'),
+        (request) => request.key.endsWith('/tap'),
       );
       expect(logged.single.body, {'occurredOn': '2026-11-28'});
+    });
+
+    testWidgets('a long press sets how many with fewer and more (D76)', (
+      tester,
+    ) async {
+      final log = await openLog(
+        tester,
+        prepare: (log) => log.addFoodChip(
+          'Test bun',
+          basis: 'PER_PIECE',
+          servingNote: '1 large',
+        ),
+      );
+
+      await tester.longPress(find.widgetWithText(ActionChip, 'Test bun'));
+      await tester.settle();
+      expect(find.text('Test bun today'), findsOneWidget);
+      expect(find.byKey(const ValueKey('foodAmountIn')), findsNothing);
+      await tester.tap(find.byKey(const ValueKey('foodAmountMore')));
+      await tester.tap(find.byKey(const ValueKey('foodAmountMore')));
+      await tester.tap(find.byKey(const ValueKey('foodAmountFewer')));
+      await tester.pump();
+      await tester.tap(find.text('Save'));
+      await tester.settle();
+
+      final set = log.backend.requests.where(
+        (request) =>
+            request.key.startsWith('PUT ') && request.key.endsWith('/day'),
+      );
+      expect((set.single.body! as Json)['quantity'], 2);
+      expect(find.text('Logged 2 × Test bun'), findsWidgets);
+    });
+
+    testWidgets('a drink with a serve is set in serves or in millilitres, and '
+        "today's can be deleted (D76)", (tester) async {
+      final log = await openLog(
+        tester,
+        prepare: (log) => log.addFoodChip(
+          'Test drink',
+          basis: 'PER_100ML',
+          servingNote: '1 cup',
+          serveSize: 250,
+        ),
+      );
+
+      await tester.tap(find.widgetWithText(ActionChip, 'Test drink'));
+      await tester.settle();
+      expect(find.text('Logged Test drink'), findsWidgets);
+
+      await tester.longPress(find.widgetWithText(ActionChip, 'Test drink'));
+      await tester.settle();
+      expect(find.text('Test drink today'), findsOneWidget);
+      await tester.tap(find.text('ml'));
+      await tester.settle();
+      await tester.enterText(find.byKey(const ValueKey('foodAmount')), '500');
+      await tester.pump();
+      await tester.tap(find.text('Save'));
+      await tester.settle();
+      final set = log.backend.requests.where(
+        (request) =>
+            request.key.startsWith('PUT ') && request.key.endsWith('/day'),
+      );
+      expect(set.last.body, {
+        'occurredOn': '2026-11-29',
+        'quantity': 500,
+        'unit': 'ml',
+      });
+      expect(log.entries, hasLength(1));
+
+      await tester.longPress(find.widgetWithText(ActionChip, 'Test drink'));
+      await tester.settle();
+      await tester.tap(find.text("Delete today's Test drink"));
+      await tester.settle();
+      expect(
+        log.backend.requests.where(
+          (request) => request.key.startsWith('DELETE /api/v1/entries/'),
+        ),
+        hasLength(1),
+      );
+      expect(find.text('Deleted Test drink'), findsWidgets);
     });
 
     testWidgets('an entry on a card can be edited', (tester) async {
@@ -550,6 +688,46 @@ void main() {
       // In the summary line and on the entry.
       expect(find.text('150 kcal'), findsNWidgets(2));
       expect(find.text('Entry saved'), findsOneWidget);
+    });
+
+    testWidgets('a food on a card can be saved to my foods', (tester) async {
+      final log = await openLog(tester);
+      log.onMessage = (_, _) => [
+        log.logged([log.food('Flat white', kcal: 120)]),
+      ];
+      await tester.say('flat white');
+      final id = log.entries.keys.single;
+      log.backend.handlers['POST /api/v1/library/foods/from-entry/$id'] = (_) =>
+          FakeBackend.json(200, {
+            'food': {
+              'id': 'f1',
+              'name': 'Flat white',
+              'basis': 'PER_PIECE',
+              'kcal': 120,
+            },
+            'created': true,
+            'linked': 2,
+          });
+
+      await tester.openProcessed('flat white');
+      await tester.tap(find.bySemanticsLabel('Edit'));
+      await tester.settle();
+      final save = find.text('Save to my foods');
+      await tester.ensureVisible(save);
+      await tester.tap(save);
+      await tester.settle();
+
+      expect(
+        log.backend.sentTo('POST /api/v1/library/foods/from-entry/$id'),
+        hasLength(1),
+      );
+      expect(
+        find.text(
+          'Saved to your foods as Flat white, per piece. '
+          '2 entries of it are linked.',
+        ),
+        findsOneWidget,
+      );
     });
 
     testWidgets('an entry of several is picked to edit', (tester) async {
@@ -677,7 +855,7 @@ void main() {
       log.onMessage = (_, _) => [FakeLogBackend.navigate('settings')];
       await tester.say('open settings');
 
-      expect(find.byType(SettingsScreen), findsOneWidget);
+      expect(find.byType(ProfileScreen), findsOneWidget);
     });
 
     testWidgets('a screen the app hasn\'t got is ignored', (tester) async {
@@ -716,6 +894,43 @@ void main() {
         hasLength(1),
       );
       expect(find.text('Logged a banana.'), findsOneWidget);
+    });
+
+    testWidgets('a turn with no reply in a new conversation is removed from '
+        'that one', (tester) async {
+      const next = 'c0000000-0000-4000-8000-000000000002';
+      final log = await openLog(tester);
+      log.serveDismiss(FakeLogBackend.conversationId);
+      log.serveDismiss(next);
+      log.onMessage = (_, _) => [
+        {'type': 'STATUS', 'text': 'continued', 'conversationId': next},
+        FakeLogBackend.error('Sorry, something went wrong.'),
+      ];
+      await tester.say('flat white');
+      expect(find.text('Try again'), findsOneWidget);
+
+      await tester.tap(find.text('Remove'));
+      await tester.settle();
+
+      expect(find.text('flat white'), findsNothing);
+      expect(log.dismissed, [next]);
+    });
+
+    testWidgets('sending the same words again takes away the copy that got '
+        'no reply', (tester) async {
+      final log = await openLog(
+        tester,
+        prepare: (log) => log.messages.addAll(log.noReply('1 latte')),
+      );
+      log.onMessage = (_, _) => [
+        log.logged([log.food('Latte', kcal: 150)]),
+      ];
+
+      await tester.say('1 latte');
+
+      expect(log.dismissed, [FakeLogBackend.conversationId]);
+      expect(find.text('Try again'), findsNothing);
+      expect(find.text('150 kcal'), findsOneWidget);
     });
 
     testWidgets('a message that fails can be sent again', (tester) async {

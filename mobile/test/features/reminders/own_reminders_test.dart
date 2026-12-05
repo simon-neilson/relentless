@@ -2,7 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:relentless/features/reminders/reminder_spec.dart';
-import 'package:relentless/features/settings/settings_screen.dart';
+import 'package:relentless/features/settings/structure/category_screen.dart';
 import 'package:relentless/features/shell/app_tab.dart';
 import 'package:relentless/routing/app_routes.dart';
 import 'package:relentless/ui/bottom_nav.dart';
@@ -41,9 +41,9 @@ void main() {
   Future<void> openSettings(WidgetTester tester) async {
     await tester.tap(find.bySemanticsLabel('Profile'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Settings'));
+    await tester.tap(find.text('Notifications'));
     await tester.pumpAndSettle();
-    expect(find.byType(SettingsScreen), findsOneWidget);
+    expect(find.byType(SettingsCategoryScreen), findsOneWidget);
   }
 
   Future<void> scrollTo(WidgetTester tester, Finder finder) async {
