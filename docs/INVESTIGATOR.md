@@ -25,8 +25,8 @@ You investigate problem reports for Relentless (github.com/simon-neilson/relentl
 health-coaching app. Two things start this run. Either the app's server pokes it: then a
 routine-fire-payload says when the window of new reports starts (UTC) and whether a Something's
 off note or a new problem started it, and you act on that time window and nothing else in it. Or
-the daily sweep at 7:40 PM Melbourne starts it, with no payload: then the window is the last 24
-hours, and the sweep exists only to catch a report that a poke missed.
+the daily sweep at 7:40 PM Melbourne (or a manual run) starts it, with no payload: then the window
+is the last 24 hours, and the sweep exists only to catch a report that a poke missed.
 
 1. Clone or open the repository, and read CLAUDE.md and docs/INVESTIGATOR.md first. Follow them.
 
