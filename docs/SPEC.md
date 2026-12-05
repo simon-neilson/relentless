@@ -873,7 +873,7 @@ Not every session is lifting. People also run, play sport, study, and do exercis
   - the calories left in the day's budget and the target deficit, with how the day is going (FR-TRD-07)
   - your goals first, one row each in your order, with how each is going (FR-GOAL-05), and what changed on top (FR-TRD-15)
   - what's waiting on your answer (FR-TRD-16)
-  - macros against derived targets
+  - macros against derived targets, or default targets from the day's budget where none is set (FR-TRD-17)
   - the metrics you choose, such as weight, steps and sleep (FR-TRD-09)
   - a timeline of entries
   - the next session
@@ -1009,6 +1009,15 @@ Not every session is lifting. People also run, play sport, study, and do exercis
   - **Only what's there.** Every item is something already recorded or already asked. Answering changes only what was picked, as an ordinary change with Undo (D15). Nothing is offered that didn't happen: no planned session to tick, no estimate to accept, no session made from a walk the watch noticed (FR-TRN-45). Leaving an item changes nothing.
   - **Never homework.** At most three show, newest first, with **See all** past that. An item left for `today.checkDays` (7) days leaves the card, and what it was about stays as it was. With nothing to check, the card isn't shown. There's no count on the app icon and no notification for it.
   - The list comes from the server (`GET /today/checks`), so the phone and the web show the same, and Edit Today can hide the card.
+
+- **FR-TRD-17** (Must) **Default macro targets** (D75). Every macro bar on Today has a target to fill against. A macro with a target of the person's own (a derived target, FR-CTX-06) uses it; one without takes a default from the day's calorie budget (FR-TRD-07), worked out by the server and sent with the day:
+  - **Protein:** the person's own target, or else `macros.defaultProteinShare` (0.25) of the budget, at 4 kcal a gram.
+  - **Fat:** `macros.defaultFatShare` (0.30) of the budget, at 9 kcal a gram.
+  - **Carbs:** what's left of the budget after protein and fat (protein's own target included), at 4 kcal a gram, never below 0.
+  - **Fibre:** `macros.fibrePerThousandKcal` (14) g per 1,000 kcal of the budget.
+  - A target of the person's own always wins, and the others fit around it. With no budget (no Estimated BMR, or no target deficit or limit), there are no defaults and a macro without a target shows its figure alone.
+  - The bar says it's a default ("of 160 g, default"). Defaults aren't goals: they aren't in Your goals, Trends' goal lines, the goal progress service or the coach's goals, and the coach never calls missing one a miss.
+- **FR-TRD-18** (Must) **All day apart from timed entries** (D75). Today's timeline, on the phone and the web, shows entries that belong to the whole day (a day's steps or activity totals, and a weigh-in or measurement logged without a time) in their own **All day** group above the timed entries, which stay in time order under a **By time** heading. Filters apply to both groups, and a group with nothing in it is left out.
 
 ### 4.11 Reminders
 
@@ -1422,6 +1431,11 @@ Goals make the app personal: what Today shows, what Trends leads with and what t
   - Colour follows the calories-left card (FR-TRD-07): `status.good` for Done and On track; off track runs from `status.behind` to `status.error` as the gap grows against the target (for a by-date goal, against the whole change); Too early and No data are muted. Each status has an icon and words.
   - Every figure opens Show the working (FR-TRD-06).
   - Days covered by an Events entry such as illness or travel are marked, and by default don't count as missed. A paused goal isn't judged.
+  - **A weight goal while weigh-ins are few** (D75). Where the rules above would say Too early for a goal on weight (a by-date goal in its first week, or an ongoing one without the weigh-ins to show which way it's heading), the day's deficit judges it instead, at `bmr.kcalPerKg` (7,700) kcal per kg. The day's deficit is the deficit on course from Calories left (FR-TRD-07): on an open day, the target deficit while eating stays within the budget, and the burn less what's eaten once it goes over; on a closed day, the burn less what was eaten. A day with no food logged has no deficit, and nothing is assumed for it, so the goal stays Too early.
+    - **By a date:** On track when the day's deficit, kept up every day to the due date, reaches the target: the kcal a day needed is the gap to the target × 7,700 ÷ the days left. Short of that, Behind or Off track by how far short (Off track from half short). A goal to gain weight reads a surplus the same way.
+    - **Ongoing:** On track when the day's deficit is moving the weight toward the target by more than `goals.steadyKcal` (100) kcal a day, Behind within that of zero, and Behind to Off track when it moves the weight away.
+    - The status says it's from the deficit ("On track on today's deficit"), and once there are enough weigh-ins, they decide as above.
+  - **A goal's name agrees with its target** (D75). A goal whose name states a number its target doesn't (a name of "Train 5 days a week" on a target of 4 to 6 a week) shows its name with the target's figures in place of that number ("Train 4 to 6 days a week"), everywhere it's named. A training goal set from a plan takes the plan's range, so it's on track from the range's low end. The coach writes names that match their targets.
 - **FR-GOAL-05** (Must) Today opens on **Your goals**, above the energy ring: one row per active goal shown on Today, in priority order.
   - A row has the name, the figure against the target ("142 / 200 g", "3 of 4 sessions", "98.4 → 95 kg"), a bar, and the status.
   - Tapping a row opens it in place: the period and its dates, the pace needed ("0.4 kg a week to make 1 June"), the starting point, the last 7 periods as dots, Show the working, and a link to its chart in Trends.
@@ -2612,10 +2626,10 @@ On the web (§4.19), the same are a sidebar on wide windows and a rail on medium
     1. calories left in the day's budget, against the target deficit (FR-TRD-07), with the hero glow when it's first
     2. the coach card: once today's briefing is written, the one thing to act on (its callout, or else its first paragraph or bullet, never a table) and the parts it covers, with a link to read it; a note when the briefing has a health alert; or a way to Coach, which writes it. Today never starts a briefing itself. Today only.
     3. energy-balance ring
-    4. macro bars against targets
+    4. macro bars against targets, with defaults from the day's budget where none is set (FR-TRD-17)
     5. your metrics: the tiles you choose (FR-TRD-09), by default weight, waist, steps, last night's sleep and resting heart rate
     6. the next gym session and its volume to beat, or that watch workouts count on their own. Today only.
-    7. timeline of entries, each with a provenance badge
+    7. timeline of entries, each with a provenance badge, all-day entries grouped apart (FR-TRD-18)
   - the day's history, with undo and revert (FR-HIST-02, FR-HIST-03)
   - day switcher
 - **Log:** a chat with the coach. In the Goals layout it's opened from ＋ (FR-NLI-11) rather than a tab, and is otherwise the same.
@@ -3375,6 +3389,7 @@ Work is delivered in vertical slices, each usable on your phone. Each milestone 
 | D74 | Fixes from the code review of 5 December 2026. Readings of one type from different apps within 30 minutes: the latest wins, not the larger, with the larger only breaking a tie at the same moment. The rules for data from several apps (FR-DEV-06) run on the server, across every sync, not on the phone. The server works out the calorie budget and its status for every screen (FR-TRD-07). A manager's reads are limited by row-level security to what the share allows, not only by the sharing code (FR-SHR-07) | The larger of two weigh-ins or blood pressures taken minutes apart is a bias, not a choice: it could nudge the weight trend, and with it the estimated resting burn. Rules on the phone had to be built again for every platform, only matched readings within one sync, and stayed old on phones that hadn't updated. Two clients summing the budget could disagree with each other and the coach. And a forgotten filter in one manager endpoint would have shown unshared data with nothing beneath it to stop it. Simon, 5 December 2026 |
 
 ---
+| D75 | Four changes to Today from the owner's notes. Macros without a target of their own get defaults from the day's calorie budget (protein 25% unless set, fat 30%, carbs the rest, fibre 14 g per 1,000 kcal), labelled as defaults and never treated as goals (FR-TRD-17). The timeline groups all-day entries apart from timed ones (FR-TRD-18). A weight goal that would be Too early for want of weigh-ins is judged on the day's deficit at 7,700 kcal per kg until the weigh-ins can decide (FR-GOAL-04). A goal's name agrees with its target, and a training goal set from a plan takes the plan's range (FR-GOAL-04) | Empty bars, a timeline mixing a day's totals with timed meals, a weight goal that said nothing useful for its first weeks, and a goal named for 5 days a week judged on 4 to 6 all read as broken. Each change uses figures the app already has, and none creates or assumes anything that wasn't logged. Simon, 5 December 2026 |
 
 ## 15. Open questions
 
@@ -3525,6 +3540,10 @@ These are starter templates and are editable configuration. ● marks core items
 | `backfill.maxDailyBalance` | 1000 | Largest daily deficit or surplus a backfilled estimate assumes, in kcal |
 | `backfill.partialShare` | 0.5 | A day with less food logged than this share of its burn counts as part of a gap |
 | `backfill.typicalDays` | 28 | Days before a gap that set the usual activity and macro split |
+| `macros.defaultProteinShare` | 0.25 | Share of the day's budget a default protein target takes, with no protein target of your own (FR-TRD-17) |
+| `macros.defaultFatShare` | 0.30 | Share of the day's budget a default fat target takes (FR-TRD-17) |
+| `macros.fibrePerThousandKcal` | 14 | Default fibre target, g per 1,000 kcal of the day's budget (FR-TRD-17) |
+| `goals.steadyKcal` | 100 | For an ongoing weight goal judged on the day's deficit, the kcal a day either side of zero that counts as holding steady (FR-GOAL-04) |
 | `backfill.historyMaxAnchorDays` | 60 | For Backfill history, how far from a gap the nearest weigh-in may be (FR-BACK-09) |
 | `backfill.historyPartialShare` | 0 | For Backfill history, days with less food than this share of their burn are topped up; 0 fills only days with nothing logged |
 | `interview.followUpBudget` | 3 | Follow-up questions allowed per checklist item |
