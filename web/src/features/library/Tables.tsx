@@ -26,6 +26,7 @@ import {
   type ExerciseInput,
   activityInput,
   basisLabel,
+  measuredBy,
   FOOD_BASES,
   foodDraft,
   foodInput,
@@ -102,7 +103,17 @@ const FOOD_COLUMNS: Column<Food>[] = [
     ),
     text: (f) => f.name ?? '',
   },
-  { key: 'basis', label: 'Per', cell: (f) => basisLabel(f.basis), text: (f) => basisLabel(f.basis) },
+  {
+    key: 'basis',
+    label: 'Per',
+    cell: (f) => (
+      <span className={styles.nameCell}>
+        {basisLabel(f.basis)}
+        {serveText(f) && <span className="caption muted">{serveText(f)}</span>}
+      </span>
+    ),
+    text: (f) => basisLabel(f.basis),
+  },
   {
     key: 'kcal',
     label: 'kcal',
@@ -139,7 +150,14 @@ const FOOD_COLUMNS: Column<Food>[] = [
   ...used<Food>(),
 ];
 
+/** A food's standard serve, as the Per column shows it: "serve 250 ml" (D76). */
+function serveText(f: Food): string {
+  const unit = measuredBy(f.basis);
+  return unit && f.serveSize != null ? `serve ${plain(f.serveSize)} ${unit}` : '';
+}
+
 function FoodEditor({ draft, set, problems }: EditorProps<FoodDraft>) {
+  const unit = measuredBy(draft.basis);
   return (
     <>
       <th scope="row">
@@ -154,7 +172,7 @@ function FoodEditor({ draft, set, problems }: EditorProps<FoodDraft>) {
           />
           <Field
             aria-label="What one serving is"
-            placeholder="One serving is… (optional)"
+            placeholder={unit ? 'One serve is called… (optional)' : 'One serving is… (optional)'}
             value={draft.servingNote}
             maxLength={120}
             onChange={(e) => set({ servingNote: e.target.value })}
@@ -162,18 +180,31 @@ function FoodEditor({ draft, set, problems }: EditorProps<FoodDraft>) {
         </div>
       </th>
       <td>
-        <select
-          className={styles.cellInput}
-          aria-label="Numbers are per"
-          value={draft.basis}
-          onChange={(e) => set({ basis: e.target.value as FoodDraft['basis'] })}
-        >
-          {FOOD_BASES.map((b) => (
-            <option key={b.value} value={b.value}>
-              {b.label}
-            </option>
-          ))}
-        </select>
+        <div className={styles.stack}>
+          <select
+            className={styles.cellInput}
+            aria-label="Numbers are per"
+            value={draft.basis}
+            onChange={(e) => set({ basis: e.target.value as FoodDraft['basis'] })}
+          >
+            {FOOD_BASES.map((b) => (
+              <option key={b.value} value={b.value}>
+                {b.label}
+              </option>
+            ))}
+          </select>
+          {unit && (
+            <Field
+              aria-label={`One serve, ${unit}`}
+              placeholder={`Serve, ${unit}`}
+              inputMode="decimal"
+              className={`${styles.cellInput} ${styles.numInput}`}
+              value={draft.serveSize}
+              invalid={!!problems.serveSize}
+              onChange={(e) => set({ serveSize: e.target.value })}
+            />
+          )}
+        </div>
       </td>
       <td className={styles.num}>
         <Field

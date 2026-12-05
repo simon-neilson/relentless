@@ -16,6 +16,7 @@ import {
   type AgentQuestion,
   type Answer,
   type Favourite,
+  type FoodAmount,
 } from './data';
 import {
   followed,
@@ -421,7 +422,7 @@ export function useLogChat(day: () => { screen: Record<string, string>; date: st
 
   /** Logs a favourite on the day being looked at, with no AI call (FR-FOOD-09). */
   const logOne = useCallback(
-    async (favourite: Favourite, amount?: number) => {
+    async (favourite: Favourite, amount?: FoodAmount) => {
       try {
         const result = await logFavourite(favourite, day().date, amount);
         add([

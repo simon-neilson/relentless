@@ -222,21 +222,80 @@ describe('the Log panel', () => {
     expect(screen.queryByText('soup')).not.toBeInTheDocument();
   });
 
-  it('logs a favourite in one click on the day being looked at', async () => {
+  it('logs a meal in one click on the day being looked at', async () => {
+    await open({
+      'GET /api/v1/library/chips': () => ({
+        meals: [{ id: 'm1', name: 'Usual breakfast' }],
+        foods: [],
+        activities: [],
+      }),
+      'POST /api/v1/library/meals/:id/log': () => ({ changesetId: 'c3', entries: [] }),
+    });
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole('button', { name: 'Usual breakfast' }));
+
+    expect(await screen.findByText('Logged Usual breakfast')).toBeInTheDocument();
+    expect(server.to('POST /api/v1/library/meals/m1/log')[0]!.body).toEqual({ occurredOn: '2025-03-03' });
+  });
+
+  it('asks how many of a food counted in serves, starting at 1 (D76)', async () => {
     await open({
       'GET /api/v1/library/chips': () => ({
         meals: [],
-        foods: [{ id: 'f1', name: 'Porridge' }],
+        foods: [{ id: 'f1', name: 'Test bun', basis: 'PER_PIECE', servingNote: '1 large' }],
         activities: [],
       }),
       'POST /api/v1/library/foods/:id/log': () => ({ changesetId: 'c3', entries: [] }),
     });
     const user = userEvent.setup();
 
-    await user.click(await screen.findByRole('button', { name: 'Porridge' }));
+    await user.click(await screen.findByRole('button', { name: 'Test bun' }));
+    const howMany = screen.getByRole('textbox', { name: /How many\?/ });
+    expect(howMany).toHaveValue('1');
+    expect(screen.getByText('× 1 large')).toBeInTheDocument();
+    expect(screen.queryByRole('radiogroup', { name: 'Log in' })).not.toBeInTheDocument();
+    await user.clear(howMany);
+    await user.type(howMany, '2{Enter}');
 
-    expect(await screen.findByText('Logged Porridge')).toBeInTheDocument();
-    expect(server.to('POST /api/v1/library/foods/f1/log')[0]!.body).toEqual({ occurredOn: '2025-03-03' });
+    expect(await screen.findByText('Logged 2 × Test bun')).toBeInTheDocument();
+    expect(server.to('POST /api/v1/library/foods/f1/log')[0]!.body).toEqual({
+      occurredOn: '2025-03-03',
+      quantity: 2,
+    });
+  });
+
+  it('logs a drink with a serve in serves, or switches to millilitres (D76)', async () => {
+    await open({
+      'GET /api/v1/library/chips': () => ({
+        meals: [],
+        foods: [{ id: 'f3', name: 'Test drink', basis: 'PER_100ML', servingNote: '1 cup', serveSize: 250 }],
+        activities: [],
+      }),
+      'POST /api/v1/library/foods/:id/log': () => ({ changesetId: 'c5', entries: [] }),
+    });
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole('button', { name: 'Test drink' }));
+    expect(screen.getByText('× 1 cup, 250 ml')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Log it' }));
+    expect(await screen.findByText('Logged Test drink')).toBeInTheDocument();
+    expect(server.to('POST /api/v1/library/foods/f3/log')[0]!.body).toEqual({
+      occurredOn: '2025-03-03',
+      quantity: 1,
+      unit: 'serve',
+    });
+
+    await user.click(screen.getByRole('button', { name: 'Test drink' }));
+    await user.click(screen.getByRole('radio', { name: 'ml' }));
+    await user.type(screen.getByRole('textbox', { name: /How much Test drink/ }), '300');
+    await user.click(screen.getByRole('button', { name: 'Log it' }));
+    expect(await screen.findByText('Logged 300 ml Test drink')).toBeInTheDocument();
+    expect(server.to('POST /api/v1/library/foods/f3/log')[1]!.body).toEqual({
+      occurredOn: '2025-03-03',
+      quantity: 300,
+      unit: 'ml',
+    });
   });
 
   it('asks how much of a food measured by volume before logging it', async () => {
