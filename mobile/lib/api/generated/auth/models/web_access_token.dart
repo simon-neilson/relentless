@@ -3,7 +3,7 @@
 class WebAccessToken {
   const WebAccessToken({
     this.accessToken,
-    this.expiresIn,
+    required this.expiresIn,
     this.tokenType,
     this.additionalProperties = const {},
   });
@@ -12,7 +12,7 @@ class WebAccessToken {
     accessToken: json.containsKey("accessToken")
         ? json["accessToken"] as String
         : null,
-    expiresIn: json.containsKey("expiresIn") ? json["expiresIn"] as int : null,
+    expiresIn: json["expiresIn"] as int,
     tokenType: json.containsKey("tokenType")
         ? json["tokenType"] as String
         : null,
@@ -24,7 +24,7 @@ class WebAccessToken {
 
   final String? accessToken;
 
-  final int? expiresIn;
+  final int expiresIn;
 
   final String? tokenType;
 
@@ -36,7 +36,7 @@ class WebAccessToken {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     if (this.accessToken != null) "accessToken": this.accessToken,
-    if (this.expiresIn != null) "expiresIn": this.expiresIn,
+    "expiresIn": this.expiresIn,
     if (this.tokenType != null) "tokenType": this.tokenType,
   };
 }

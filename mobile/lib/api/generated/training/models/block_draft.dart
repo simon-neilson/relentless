@@ -5,22 +5,17 @@ import 'block_draft_session.dart';
 class BlockDraft {
   const BlockDraft({
     this.name,
-    this.sessions,
-    this.weeks,
+    required this.sessions,
+    required this.weeks,
     this.additionalProperties = const {},
   });
 
   factory BlockDraft.fromJson(Map<String, Object?> json) => BlockDraft(
     name: json.containsKey("name") ? json["name"] as String : null,
-    sessions: json.containsKey("sessions")
-        ? (json["sessions"] as List<Object?>)
-              .map(
-                (item) =>
-                    BlockDraftSession.fromJson(item as Map<String, Object?>),
-              )
-              .toList()
-        : null,
-    weeks: json.containsKey("weeks") ? json["weeks"] as int : null,
+    sessions: (json["sessions"] as List<Object?>)
+        .map((item) => BlockDraftSession.fromJson(item as Map<String, Object?>))
+        .toList(),
+    weeks: json["weeks"] as int,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -29,9 +24,9 @@ class BlockDraft {
 
   final String? name;
 
-  final List<BlockDraftSession>? sessions;
+  final List<BlockDraftSession> sessions;
 
-  final int? weeks;
+  final int weeks;
 
   static const _knownKeys = <String>{"name", "sessions", "weeks"};
 
@@ -41,8 +36,7 @@ class BlockDraft {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     if (this.name != null) "name": this.name,
-    if (this.sessions != null)
-      "sessions": this.sessions?.map((item) => item.toJson()).toList(),
-    if (this.weeks != null) "weeks": this.weeks,
+    "sessions": this.sessions.map((item) => item.toJson()).toList(),
+    "weeks": this.weeks,
   };
 }

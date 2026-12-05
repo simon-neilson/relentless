@@ -95,7 +95,7 @@ Future<void> makeSectionActive(
         .patchContextSectionsById(
           id: section.id!,
           body: UpdateSectionRequest(
-            expectedVersion: section.version ?? 1,
+            expectedVersion: section.version,
             status: UpdateSectionRequestStatus.active,
           ),
         );

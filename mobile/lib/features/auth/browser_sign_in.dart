@@ -56,7 +56,12 @@ final signInProvidersProvider = FutureProvider<SignInProviders>((ref) async {
   try {
     return await ref.read(apiProvider).auth.getAuthProviders();
   } on Object {
-    return const SignInProviders();
+    return const SignInProviders(
+      apple: false,
+      appleInBrowser: false,
+      google: false,
+      microsoft: false,
+    );
   }
 });
 

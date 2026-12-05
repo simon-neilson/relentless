@@ -6,8 +6,7 @@ import '../../api/generated/relentless_api.dart';
 /// The exercise library (FR-TRN-01), archived exercises left out.
 final exercisesProvider = FutureProvider.autoDispose<List<ExerciseItem>>(
   (ref) async =>
-      (await ref.watch(apiProvider).training.getExercises()).exercises ??
-      const [],
+      (await ref.watch(apiProvider).training.getExercises()).exercises,
   retry: (_, _) => null,
 );
 
@@ -18,9 +17,8 @@ final exerciseDuplicatesProvider =
       await ref.watch(exercisesProvider.future);
       final groups =
           (await ref.watch(apiProvider).training.getExercisesDuplicates())
-              .groups ??
-          const [];
-      return [for (final g in groups) g.exercises ?? const []];
+              .groups;
+      return [for (final g in groups) g.exercises];
     }, retry: (_, _) => null);
 
 /// The starter exercises you haven't added yet (FR-TRN-02). Without a
@@ -35,22 +33,19 @@ final splitTemplatesProvider =
     FutureProvider.autoDispose<List<SplitTemplateItem>>(
       (ref) async =>
           (await ref.watch(apiProvider).training.getBlocksTemplates())
-              .templates ??
-          const [],
+              .templates,
       retry: (_, _) => null,
     );
 
 /// Muscle groups with their muscles (FR-TRN-03).
 final musclesProvider = FutureProvider.autoDispose<List<MuscleGroupItem>>(
-  (ref) async =>
-      (await ref.watch(apiProvider).training.getMuscles()).groups ?? const [],
+  (ref) async => (await ref.watch(apiProvider).training.getMuscles()).groups,
   retry: (_, _) => null,
 );
 
 /// The blocks, newest first (FR-TRN-04).
 final blocksProvider = FutureProvider.autoDispose<List<BlockItem>>(
-  (ref) async =>
-      (await ref.watch(apiProvider).training.getBlocks()).blocks ?? const [],
+  (ref) async => (await ref.watch(apiProvider).training.getBlocks()).blocks,
   retry: (_, _) => null,
 );
 
@@ -71,8 +66,7 @@ final exerciseSummariesProvider =
     FutureProvider.autoDispose<Map<String, ExerciseSummary>>((ref) async {
       final summaries =
           (await ref.watch(apiProvider).training.getTrainingReportsExercises())
-              .exercises ??
-          const [];
+              .exercises;
       return {
         for (final s in summaries)
           if (s.exerciseId != null) s.exerciseId!: s,

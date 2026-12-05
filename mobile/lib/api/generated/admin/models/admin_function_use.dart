@@ -2,44 +2,40 @@
 
 class AdminFunctionUse {
   const AdminFunctionUse({
-    this.activeDaySharePercent,
+    required this.activeDaySharePercent,
     this.key,
     this.label,
-    this.people,
-    this.previousRequests,
-    this.requests,
+    required this.people,
+    required this.previousRequests,
+    required this.requests,
     this.additionalProperties = const {},
   });
 
   factory AdminFunctionUse.fromJson(Map<String, Object?> json) =>
       AdminFunctionUse(
-        activeDaySharePercent: json.containsKey("activeDaySharePercent")
-            ? json["activeDaySharePercent"] as int
-            : null,
+        activeDaySharePercent: json["activeDaySharePercent"] as int,
         key: json.containsKey("key") ? json["key"] as String : null,
         label: json.containsKey("label") ? json["label"] as String : null,
-        people: json.containsKey("people") ? json["people"] as int : null,
-        previousRequests: json.containsKey("previousRequests")
-            ? json["previousRequests"] as int
-            : null,
-        requests: json.containsKey("requests") ? json["requests"] as int : null,
+        people: json["people"] as int,
+        previousRequests: json["previousRequests"] as int,
+        requests: json["requests"] as int,
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
         },
       );
 
-  final int? activeDaySharePercent;
+  final int activeDaySharePercent;
 
   final String? key;
 
   final String? label;
 
-  final int? people;
+  final int people;
 
-  final int? previousRequests;
+  final int previousRequests;
 
-  final int? requests;
+  final int requests;
 
   static const _knownKeys = <String>{
     "activeDaySharePercent",
@@ -55,13 +51,11 @@ class AdminFunctionUse {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.activeDaySharePercent != null)
-      "activeDaySharePercent": this.activeDaySharePercent,
+    "activeDaySharePercent": this.activeDaySharePercent,
     if (this.key != null) "key": this.key,
     if (this.label != null) "label": this.label,
-    if (this.people != null) "people": this.people,
-    if (this.previousRequests != null)
-      "previousRequests": this.previousRequests,
-    if (this.requests != null) "requests": this.requests,
+    "people": this.people,
+    "previousRequests": this.previousRequests,
+    "requests": this.requests,
   };
 }

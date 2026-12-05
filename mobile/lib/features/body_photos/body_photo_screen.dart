@@ -83,9 +83,7 @@ class BodyPhotoScreen extends ConsumerWidget {
         ..showSnackBar(
           SnackBar(
             content: Text(done),
-            duration: Duration(
-              seconds: (result.undoSeconds ?? 10).clamp(1, 120),
-            ),
+            duration: Duration(seconds: (result.undoSeconds).clamp(1, 120)),
             persist: false,
             action: changesetId == null
                 ? null
@@ -239,9 +237,8 @@ class BodyPhotoScreen extends ConsumerWidget {
     AppLocalizations l10n,
     BodyPhotoView photo,
   ) {
-    final changes = photo.changes ?? const <BodyPhotoChange>[];
-    final circumferences =
-        photo.circumferences ?? const <BodyPhotoCircumference>[];
+    final changes = photo.changes;
+    final circumferences = photo.circumferences;
     return ListView(
       padding: const EdgeInsets.fromLTRB(
         TokenLayout.screenPaddingX,
@@ -250,7 +247,7 @@ class BodyPhotoScreen extends ConsumerWidget {
         TokenSpace.s24,
       ).clearSystemBar(context),
       children: [
-        if (photo.deleted ?? false) ...[
+        if (photo.deleted) ...[
           Text(
             l10n.bodyPhotoDeletedNote,
             style: TokenText.bodyS.copyWith(color: TokenColors.statusWarning),
@@ -269,7 +266,7 @@ class BodyPhotoScreen extends ConsumerWidget {
         ],
         // Fat and muscle against the photo of the pose before it, or this
         // photo on its own when it's the first (FR-PHOTO-12).
-        if (!(photo.deleted ?? false) && !(photo.purged ?? false)) ...[
+        if (!(photo.deleted) && !(photo.purged)) ...[
           const SizedBox(height: TokenLayout.cardGap),
           BodyPhotoAnalysisCard(
             photoId: photo.id!,
@@ -319,7 +316,7 @@ class BodyPhotoScreen extends ConsumerWidget {
             children: [
               SectionLabel(l10n.bodyPhotoFigures),
               const SizedBox(height: TokenSpace.s8),
-              LevelsTable(levels: photo.levels ?? const <BodyPhotoLevel>[]),
+              LevelsTable(levels: photo.levels),
             ],
           ),
         ),

@@ -9,12 +9,12 @@ import 'window_view.dart';
 class ChartResponse {
   const ChartResponse({
     this.coverage,
-    this.days,
-    this.params,
+    required this.days,
+    required this.params,
     this.paramsHash,
     this.startBmr,
     this.summary,
-    this.targets,
+    required this.targets,
     this.window,
     this.additionalProperties = const {},
   });
@@ -23,16 +23,12 @@ class ChartResponse {
     coverage: json.containsKey("coverage")
         ? ChartCoverage.fromJson(json["coverage"] as Map<String, Object?>)
         : null,
-    days: json.containsKey("days")
-        ? (json["days"] as List<Object?>)
-              .map((item) => ChartDay.fromJson(item as Map<String, Object?>))
-              .toList()
-        : null,
-    params: json.containsKey("params")
-        ? (json["params"] as Map<String, Object?>).map(
-            (key, item) => MapEntry(key, item),
-          )
-        : null,
+    days: (json["days"] as List<Object?>)
+        .map((item) => ChartDay.fromJson(item as Map<String, Object?>))
+        .toList(),
+    params: (json["params"] as Map<String, Object?>).map(
+      (key, item) => MapEntry(key, item),
+    ),
     paramsHash: json.containsKey("paramsHash")
         ? json["paramsHash"] as String
         : null,
@@ -40,11 +36,9 @@ class ChartResponse {
     summary: json.containsKey("summary")
         ? ChartSummary.fromJson(json["summary"] as Map<String, Object?>)
         : null,
-    targets: json.containsKey("targets")
-        ? (json["targets"] as List<Object?>)
-              .map((item) => TargetView.fromJson(item as Map<String, Object?>))
-              .toList()
-        : null,
+    targets: (json["targets"] as List<Object?>)
+        .map((item) => TargetView.fromJson(item as Map<String, Object?>))
+        .toList(),
     window: json.containsKey("window")
         ? WindowView.fromJson(json["window"] as Map<String, Object?>)
         : null,
@@ -56,9 +50,9 @@ class ChartResponse {
 
   final ChartCoverage? coverage;
 
-  final List<ChartDay>? days;
+  final List<ChartDay> days;
 
-  final Map<String, Object?>? params;
+  final Map<String, Object?> params;
 
   final String? paramsHash;
 
@@ -66,7 +60,7 @@ class ChartResponse {
 
   final ChartSummary? summary;
 
-  final List<TargetView>? targets;
+  final List<TargetView> targets;
 
   final WindowView? window;
 
@@ -87,15 +81,12 @@ class ChartResponse {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     if (this.coverage != null) "coverage": this.coverage?.toJson(),
-    if (this.days != null)
-      "days": this.days?.map((item) => item.toJson()).toList(),
-    if (this.params != null)
-      "params": this.params?.map((key, item) => MapEntry(key, item)),
+    "days": this.days.map((item) => item.toJson()).toList(),
+    "params": this.params.map((key, item) => MapEntry(key, item)),
     if (this.paramsHash != null) "paramsHash": this.paramsHash,
     if (this.startBmr != null) "startBmr": this.startBmr,
     if (this.summary != null) "summary": this.summary?.toJson(),
-    if (this.targets != null)
-      "targets": this.targets?.map((item) => item.toJson()).toList(),
+    "targets": this.targets.map((item) => item.toJson()).toList(),
     if (this.window != null) "window": this.window?.toJson(),
   };
 }

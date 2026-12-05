@@ -1,4 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
+
+import '../../helpers/api_spec.dart';
+
 import 'package:material_ui/material_ui.dart'
     show DateTimeRange, Scrollable, ValueKey;
 import 'package:relentless/api/generated/relentless_api.dart';
@@ -79,9 +82,9 @@ void main() {
 
     test('the gym days are those with a value', () {
       final series = [
-        TrendPoint(date: '2026-06-15', value: 1),
-        TrendPoint(date: '2026-06-16', value: 0),
-        TrendPoint(date: '2026-06-17'),
+        TrendPoint(newHigh: false, newLow: false, date: '2026-06-15', value: 1),
+        TrendPoint(newHigh: false, newLow: false, date: '2026-06-16', value: 0),
+        TrendPoint(newHigh: false, newLow: false, date: '2026-06-17'),
       ];
       expect(gymDaysIn(series), {monday});
     });
@@ -89,16 +92,18 @@ void main() {
 
   test('the goal is a days or workouts a week goal', () {
     GoalProgress goal(String metric, {String cadence = 'WEEKLY'}) =>
-        GoalProgress.fromJson({
-          'id': metric,
-          'kind': 'MEASURED',
-          'metric': metric,
-          'comparator': 'AT_LEAST',
-          'target': 5,
-          'cadence': cadence,
-        });
+        GoalProgress.fromJson(
+          apiJson('GoalProgress', {
+            'id': metric,
+            'kind': 'MEASURED',
+            'metric': metric,
+            'comparator': 'AT_LEAST',
+            'target': 5,
+            'cadence': cadence,
+          }),
+        );
     final sessions = SessionCategoriesResponse.fromJson(
-      FakeBackend.starterSessionCatalog(),
+      apiJson('SessionCategoriesResponse', FakeBackend.starterSessionCatalog()),
     );
     const days = 'sessions.workout.strength.days';
     num? of(List<GoalProgress>? goals) =>

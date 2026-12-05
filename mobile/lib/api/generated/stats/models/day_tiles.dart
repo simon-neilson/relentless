@@ -3,15 +3,17 @@
 import 'day_tile.dart';
 
 class DayTiles {
-  const DayTiles({this.date, this.tiles, this.additionalProperties = const {}});
+  const DayTiles({
+    this.date,
+    required this.tiles,
+    this.additionalProperties = const {},
+  });
 
   factory DayTiles.fromJson(Map<String, Object?> json) => DayTiles(
     date: json.containsKey("date") ? json["date"] as String : null,
-    tiles: json.containsKey("tiles")
-        ? (json["tiles"] as List<Object?>)
-              .map((item) => DayTile.fromJson(item as Map<String, Object?>))
-              .toList()
-        : null,
+    tiles: (json["tiles"] as List<Object?>)
+        .map((item) => DayTile.fromJson(item as Map<String, Object?>))
+        .toList(),
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -20,7 +22,7 @@ class DayTiles {
 
   final String? date;
 
-  final List<DayTile>? tiles;
+  final List<DayTile> tiles;
 
   static const _knownKeys = <String>{"date", "tiles"};
 
@@ -30,7 +32,6 @@ class DayTiles {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     if (this.date != null) "date": this.date,
-    if (this.tiles != null)
-      "tiles": this.tiles?.map((item) => item.toJson()).toList(),
+    "tiles": this.tiles.map((item) => item.toJson()).toList(),
   };
 }

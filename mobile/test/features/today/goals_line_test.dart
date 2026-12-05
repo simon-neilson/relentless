@@ -1,4 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
+
+import '../../helpers/api_spec.dart';
+
 import 'package:material_ui/material_ui.dart' show ValueKey;
 import 'package:relentless/api/generated/relentless_api.dart';
 import 'package:relentless/core/clock.dart';
@@ -19,15 +22,17 @@ void main() {
     String unit = 'steps',
     String status = 'BEHIND',
     String? due,
-  }) => TodayLineItem.fromJson({
-    'goalId': 'g1',
-    'name': name,
-    'status': status,
-    'fix': fix,
-    'amount': amount,
-    'unit': unit,
-    'due': due,
-  });
+  }) => TodayLineItem.fromJson(
+    apiJson('TodayLineItem', {
+      'goalId': 'g1',
+      'name': name,
+      'status': status,
+      'fix': fix,
+      'amount': amount,
+      'unit': unit,
+      'due': due,
+    }),
+  );
 
   test('says what would put each goal right today', () {
     expect(
@@ -79,19 +84,21 @@ void main() {
   });
 
   test('all on track says so with the count, and what is missing once', () {
-    final line = TodayLine.fromJson({
-      'kind': 'ON_TRACK',
-      'total': 3,
-      'onTrack': 2,
-      'items': <Object?>[],
-      'missing': {
-        'goalId': 'g3',
-        'name': 'Waist',
-        'status': 'NO_DATA',
-        'fix': 'NO_DATA',
-        'unit': 'cm',
-      },
-    });
+    final line = TodayLine.fromJson(
+      apiJson('TodayLine', {
+        'kind': 'ON_TRACK',
+        'total': 3,
+        'onTrack': 2,
+        'items': <Object?>[],
+        'missing': {
+          'goalId': 'g3',
+          'name': 'Waist',
+          'status': 'NO_DATA',
+          'fix': 'NO_DATA',
+          'unit': 'cm',
+        },
+      }),
+    );
     expect(
       goalsLineText(l10n, line),
       '2 of 3 goals on track. Waist: no data yet.',
@@ -99,12 +106,14 @@ void main() {
     expect(
       goalsLineText(
         l10n,
-        TodayLine.fromJson({
-          'kind': 'ON_TRACK',
-          'total': 4,
-          'onTrack': 4,
-          'items': <Object?>[],
-        }),
+        TodayLine.fromJson(
+          apiJson('TodayLine', {
+            'kind': 'ON_TRACK',
+            'total': 4,
+            'onTrack': 4,
+            'items': <Object?>[],
+          }),
+        ),
       ),
       'All 4 goals on track.',
     );
@@ -114,7 +123,9 @@ void main() {
     expect(
       goalsLineText(
         l10n,
-        TodayLine.fromJson({'kind': 'NO_GOALS', 'total': 0, 'onTrack': 0}),
+        TodayLine.fromJson(
+          apiJson('TodayLine', {'kind': 'NO_GOALS', 'total': 0, 'onTrack': 0}),
+        ),
       ),
       isNull,
     );

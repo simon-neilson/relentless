@@ -166,7 +166,7 @@ class WatchOps {
   /// The set [op] is about: its exercise entry, and the set unless it adds
   /// one. Null when either isn't there.
   _Target? _target(WatchOp op, WorkoutView workout) {
-    final exercises = workout.exercises ?? const <ExerciseView>[];
+    final exercises = workout.exercises;
     final index = exercises.indexWhere((e) => e.id == op.entryId);
     if (index < 0) return null;
     final exercise = exercises[index];
@@ -176,7 +176,7 @@ class WatchOps {
           ? (index: index, exercise: exercise, setNo: null, row: null)
           : null;
     }
-    final row = exercise.sets?.where((s) => s.setNo == setNo).firstOrNull;
+    final row = exercise.sets.where((s) => s.setNo == setNo).firstOrNull;
     if (row == null) return null;
     return (index: index, exercise: exercise, setNo: setNo, row: row);
   }
@@ -247,9 +247,9 @@ class WatchOps {
   }
 
   WatchProblem? _addSet(WatchOp op, _Target t) {
-    final sets = t.exercise.sets ?? const <SetView>[];
+    final sets = t.exercise.sets;
     if (op.again && sets.isNotEmpty) {
-      _session.goTo((exercise: t.index, setNo: sets.last.setNo!));
+      _session.goTo((exercise: t.index, setNo: sets.last.setNo));
       _session.repeatSet();
       return null;
     }

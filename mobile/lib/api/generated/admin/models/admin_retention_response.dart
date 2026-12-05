@@ -4,28 +4,25 @@ import 'admin_retention_row.dart';
 
 class AdminRetentionResponse {
   const AdminRetentionResponse({
-    this.rows,
+    required this.rows,
     this.additionalProperties = const {},
   });
 
   factory AdminRetentionResponse.fromJson(Map<String, Object?> json) =>
       AdminRetentionResponse(
-        rows: json.containsKey("rows")
-            ? (json["rows"] as List<Object?>)
-                  .map(
-                    (item) => AdminRetentionRow.fromJson(
-                      item as Map<String, Object?>,
-                    ),
-                  )
-                  .toList()
-            : null,
+        rows: (json["rows"] as List<Object?>)
+            .map(
+              (item) =>
+                  AdminRetentionRow.fromJson(item as Map<String, Object?>),
+            )
+            .toList(),
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
         },
       );
 
-  final List<AdminRetentionRow>? rows;
+  final List<AdminRetentionRow> rows;
 
   static const _knownKeys = <String>{"rows"};
 
@@ -34,7 +31,6 @@ class AdminRetentionResponse {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.rows != null)
-      "rows": this.rows?.map((item) => item.toJson()).toList(),
+    "rows": this.rows.map((item) => item.toJson()).toList(),
   };
 }

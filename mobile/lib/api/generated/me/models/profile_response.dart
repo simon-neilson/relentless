@@ -13,7 +13,7 @@ class ProfileResponse {
     this.createdAt,
 
     /// A shared demo account of made-up data (FR-ACC-12)
-    this.demo,
+    required this.demo,
     this.dob,
     this.email,
 
@@ -38,7 +38,7 @@ class ProfileResponse {
     createdAt: json.containsKey("createdAt")
         ? DateTime.parse(json["createdAt"] as String).toUtc()
         : null,
-    demo: json.containsKey("demo") ? json["demo"] as bool : null,
+    demo: json["demo"] as bool,
     dob: json.containsKey("dob") ? json["dob"] as String? : null,
     email: json.containsKey("email") ? json["email"] as String : null,
     gymWeightUnit: json.containsKey("gymWeightUnit")
@@ -73,7 +73,7 @@ class ProfileResponse {
   final DateTime? createdAt;
 
   /// A shared demo account of made-up data (FR-ACC-12)
-  final bool? demo;
+  final bool demo;
 
   final String? dob;
 
@@ -121,7 +121,7 @@ class ProfileResponse {
       "bodyWeightUnit": this.bodyWeightUnit?.toJson(),
     if (this.createdAt != null)
       "createdAt": this.createdAt?.toUtc().toIso8601String(),
-    if (this.demo != null) "demo": this.demo,
+    "demo": this.demo,
     if (this.dob != null) "dob": this.dob,
     if (this.email != null) "email": this.email,
     if (this.gymWeightUnit != null)

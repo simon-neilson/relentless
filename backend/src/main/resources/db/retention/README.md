@@ -38,6 +38,7 @@ To see what the rules would delete without deleting anything: `GCP_PROJECT_ID=re
 | Usage ledger | 24 months | `030_usage_ledger.sql` |
 | Usage counts | 24 months | `060_usage_day.sql` |
 | Sign-in tokens | 90 days once replaced, 30 days once expired | `080_refresh_token.sql` |
+| What-changed notes | 90 days after the record last changed (FR-SYNC-04) | `100_sync_change.sql`, which first records the highest number it removes, so an app that last looked before it reloads |
 | Photos | Not stored; optional 30 days or forever | Nothing to delete: photos are read and discarded. Keeping them is deferred (`ai/PhotoStore`). If it lands, store 30-day photos under their own prefix (for example `photos/30d/`) so a bucket lifecycle rule removes the files, since SQL can't delete from Cloud Storage |
 | Body photos | A deleted photo's image is erased 30 days after deletion (a setting), or at once with Delete for good | `040_body_photo.sql`, then `041_body_photo_analysis.sql` drops the fat and muscle analyses of erased photos; Delete for good and withdrawing the `body_photos` consent erase both in the app. The original photo is never stored |
 | Something's off screenshots | 30 days after the note was sent; the note and its words stay until the account goes | `070_feedback_note_screenshot.sql`. The console stops showing one at 30 days even if a night is missed (`admin_notes`, `admin_note_screenshot`) |

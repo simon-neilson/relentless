@@ -1213,10 +1213,7 @@ class LogChatController extends Notifier<LogChatState> {
           .entries
           .getEntries(from: dates.first, to: dates.last, includeDeleted: true);
       if (!ref.mounted) return;
-      _withEntries({
-        for (final entry in response.entries ?? const <Entry>[])
-          ?entry.id: entry,
-      });
+      _withEntries({for (final entry in response.entries) ?entry.id: entry});
     } on Object {
       // The cards keep what they have.
     }

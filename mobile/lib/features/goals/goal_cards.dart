@@ -134,7 +134,7 @@ class GoalCard extends ConsumerWidget {
               )
               .value
         : null;
-    final streak = goal.streak ?? 0;
+    final streak = goal.streak;
     final id = goal.id;
     return GlassCard(
       padding: EdgeInsets.zero,

@@ -170,7 +170,7 @@ class _Summary extends ConsumerWidget {
       _title(l10n),
       '${comparison.value} ${comparison.unit(l10n)}'
           '${percent == null ? '' : ' (${TrainFormat.percent(percent)})'}',
-      for (final e in s.byExercise ?? const <ExerciseTotal>[])
+      for (final e in s.byExercise)
         '${e.name}: '
             '${WeightFormat.volume(e.volume, exerciseUnit(workout, e.exerciseId, comparison.weightUnit))}'
             '${e.percentChange == null ? '' : ' ${TrainFormat.percent(e.percentChange)}'}',
@@ -199,7 +199,7 @@ class _Summary extends ConsumerWidget {
       weights: weights,
       weightUnit: gymUnit,
     );
-    final byExercise = s.byExercise ?? const <ExerciseTotal>[];
+    final byExercise = s.byExercise;
     return Column(
       children: [
         Expanded(
@@ -272,12 +272,12 @@ class _Summary extends ConsumerWidget {
     WorkoutViewSummary s,
     WeightUnit gymUnit,
   ) => [
-    if ((s.records ?? const []).isNotEmpty) ...[
+    if ((s.records).isNotEmpty) ...[
       const SizedBox(height: 12),
       _Card(
-        label: l10n.trainRecords(s.records!.length),
+        label: l10n.trainRecords(s.records.length),
         children: [
-          for (final r in s.records!)
+          for (final r in s.records)
             _RecordLine(recordText(l10n, r, workout, gymUnit)),
         ],
       ),
@@ -317,7 +317,7 @@ class _Summary extends ConsumerWidget {
           ),
           _SetPills(
             exercises: [
-              for (final x in workout.exercises ?? const <ExerciseView>[])
+              for (final x in workout.exercises)
                 if (x.exerciseId == e.exerciseId) x,
             ],
             onTap: (exercise, set) => _editSet(context, ref, exercise, set),

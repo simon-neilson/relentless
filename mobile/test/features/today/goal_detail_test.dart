@@ -1,5 +1,7 @@
 import 'dart:io';
 
+import '../../helpers/api_spec.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -202,7 +204,9 @@ void main() {
             supportedLocales: AppLocalizations.supportedLocales,
             home: Scaffold(
               body: SingleChildScrollView(
-                child: GoalDetail(goal: GoalProgress.fromJson(json)),
+                child: GoalDetail(
+                  goal: GoalProgress.fromJson(apiJson('GoalProgress', json)),
+                ),
               ),
             ),
           ),

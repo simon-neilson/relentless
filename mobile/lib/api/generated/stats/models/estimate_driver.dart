@@ -2,22 +2,18 @@
 
 class EstimateDriver {
   const EstimateDriver({
-    this.contribution,
+    required this.contribution,
     this.input,
-    this.inputChange,
+    required this.inputChange,
     this.label,
     this.unit,
     this.additionalProperties = const {},
   });
 
   factory EstimateDriver.fromJson(Map<String, Object?> json) => EstimateDriver(
-    contribution: json.containsKey("contribution")
-        ? json["contribution"] as num
-        : null,
+    contribution: json["contribution"] as num,
     input: json.containsKey("input") ? json["input"] as String : null,
-    inputChange: json.containsKey("inputChange")
-        ? json["inputChange"] as num
-        : null,
+    inputChange: json["inputChange"] as num,
     label: json.containsKey("label") ? json["label"] as String : null,
     unit: json.containsKey("unit") ? json["unit"] as String? : null,
     additionalProperties: {
@@ -26,11 +22,11 @@ class EstimateDriver {
     },
   );
 
-  final num? contribution;
+  final num contribution;
 
   final String? input;
 
-  final num? inputChange;
+  final num inputChange;
 
   final String? label;
 
@@ -49,9 +45,9 @@ class EstimateDriver {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.contribution != null) "contribution": this.contribution,
+    "contribution": this.contribution,
     if (this.input != null) "input": this.input,
-    if (this.inputChange != null) "inputChange": this.inputChange,
+    "inputChange": this.inputChange,
     if (this.label != null) "label": this.label,
     if (this.unit != null) "unit": this.unit,
   };

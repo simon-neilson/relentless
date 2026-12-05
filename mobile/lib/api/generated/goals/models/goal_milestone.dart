@@ -6,26 +6,26 @@ class GoalMilestone {
   const GoalMilestone({
     this.daysEarly,
     this.due,
-    this.last,
-    this.number,
+    required this.last,
+    required this.number,
     this.reachedOn,
     this.state,
-    this.value,
+    required this.value,
     this.additionalProperties = const {},
   });
 
   factory GoalMilestone.fromJson(Map<String, Object?> json) => GoalMilestone(
     daysEarly: json.containsKey("daysEarly") ? json["daysEarly"] as int? : null,
     due: json.containsKey("due") ? json["due"] as String : null,
-    last: json.containsKey("last") ? json["last"] as bool : null,
-    number: json.containsKey("number") ? json["number"] as int : null,
+    last: json["last"] as bool,
+    number: json["number"] as int,
     reachedOn: json.containsKey("reachedOn")
         ? json["reachedOn"] as String?
         : null,
     state: json.containsKey("state")
         ? GoalMilestoneState.fromJson(json["state"])
         : null,
-    value: json.containsKey("value") ? json["value"] as num : null,
+    value: json["value"] as num,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -36,15 +36,15 @@ class GoalMilestone {
 
   final String? due;
 
-  final bool? last;
+  final bool last;
 
-  final int? number;
+  final int number;
 
   final String? reachedOn;
 
   final GoalMilestoneState? state;
 
-  final num? value;
+  final num value;
 
   static const _knownKeys = <String>{
     "daysEarly",
@@ -63,10 +63,10 @@ class GoalMilestone {
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     if (this.daysEarly != null) "daysEarly": this.daysEarly,
     if (this.due != null) "due": this.due,
-    if (this.last != null) "last": this.last,
-    if (this.number != null) "number": this.number,
+    "last": this.last,
+    "number": this.number,
     if (this.reachedOn != null) "reachedOn": this.reachedOn,
     if (this.state != null) "state": this.state?.toJson(),
-    if (this.value != null) "value": this.value,
+    "value": this.value,
   };
 }

@@ -34,7 +34,7 @@ final bankFeedsProvider = FutureProvider.autoDispose<BankFeedsResponse>((
   return feeds;
 });
 
-bool _live(BankFeedsResponse feeds) => (feeds.feeds ?? const []).any(
+bool _live(BankFeedsResponse feeds) => (feeds.feeds).any(
   (f) =>
       f.status == BankFeedViewStatus.active ||
       f.status == BankFeedViewStatus.expiring,
@@ -143,7 +143,7 @@ class MoneyFeedsCard extends ConsumerWidget {
     final feeds = ref.watch(bankFeedsProvider).value;
     if (feeds == null) return const SizedBox.shrink();
     final shown = [
-      for (final f in feeds.feeds ?? const <BankFeedView>[])
+      for (final f in feeds.feeds)
         if (f.status != BankFeedViewStatus.ended) f,
     ];
     if (shown.isEmpty && feeds.available != true) {
@@ -188,10 +188,7 @@ class _FeedRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final names = [
-      for (final a in feed.accounts ?? const <BankFeedAccountView>[])
-        a.name ?? '',
-    ].join(', ');
+    final names = [for (final a in feed.accounts) a.name ?? ''].join(', ');
     final ends = DateTime.tryParse(feed.consentEndsOn ?? '');
     final synced = feed.lastSyncedAt?.toLocal();
     final line = switch (feed.status) {

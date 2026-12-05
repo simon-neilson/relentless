@@ -5,14 +5,14 @@ import 'block_draft_exercise_weight_unit.dart';
 
 class BlockDraftExercise {
   const BlockDraftExercise({
-    this.defaultRestSeconds,
+    required this.defaultRestSeconds,
     this.exerciseId,
     this.exerciseName,
     this.notes,
-    this.repMax,
-    this.repMin,
+    required this.repMax,
+    required this.repMin,
     this.restSeconds,
-    this.sets,
+    required this.sets,
     this.startLoad,
     this.targetCount,
     this.targetMeters,
@@ -25,9 +25,7 @@ class BlockDraftExercise {
 
   factory BlockDraftExercise.fromJson(Map<String, Object?> json) =>
       BlockDraftExercise(
-        defaultRestSeconds: json.containsKey("defaultRestSeconds")
-            ? json["defaultRestSeconds"] as int
-            : null,
+        defaultRestSeconds: json["defaultRestSeconds"] as int,
         exerciseId: json.containsKey("exerciseId")
             ? json["exerciseId"] as String
             : null,
@@ -35,12 +33,12 @@ class BlockDraftExercise {
             ? json["exerciseName"] as String
             : null,
         notes: json.containsKey("notes") ? json["notes"] as String? : null,
-        repMax: json.containsKey("repMax") ? json["repMax"] as int : null,
-        repMin: json.containsKey("repMin") ? json["repMin"] as int : null,
+        repMax: json["repMax"] as int,
+        repMin: json["repMin"] as int,
         restSeconds: json.containsKey("restSeconds")
             ? json["restSeconds"] as int?
             : null,
-        sets: json.containsKey("sets") ? json["sets"] as int : null,
+        sets: json["sets"] as int,
         startLoad: json.containsKey("startLoad")
             ? json["startLoad"] as num?
             : null,
@@ -68,7 +66,7 @@ class BlockDraftExercise {
         },
       );
 
-  final int? defaultRestSeconds;
+  final int defaultRestSeconds;
 
   final String? exerciseId;
 
@@ -76,13 +74,13 @@ class BlockDraftExercise {
 
   final String? notes;
 
-  final int? repMax;
+  final int repMax;
 
-  final int? repMin;
+  final int repMin;
 
   final int? restSeconds;
 
-  final int? sets;
+  final int sets;
 
   final num? startLoad;
 
@@ -121,15 +119,14 @@ class BlockDraftExercise {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.defaultRestSeconds != null)
-      "defaultRestSeconds": this.defaultRestSeconds,
+    "defaultRestSeconds": this.defaultRestSeconds,
     if (this.exerciseId != null) "exerciseId": this.exerciseId,
     if (this.exerciseName != null) "exerciseName": this.exerciseName,
     if (this.notes != null) "notes": this.notes,
-    if (this.repMax != null) "repMax": this.repMax,
-    if (this.repMin != null) "repMin": this.repMin,
+    "repMax": this.repMax,
+    "repMin": this.repMin,
     if (this.restSeconds != null) "restSeconds": this.restSeconds,
-    if (this.sets != null) "sets": this.sets,
+    "sets": this.sets,
     if (this.startLoad != null) "startLoad": this.startLoad,
     if (this.targetCount != null) "targetCount": this.targetCount,
     if (this.targetMeters != null) "targetMeters": this.targetMeters,

@@ -114,7 +114,7 @@ class _MenuSettingsState extends ConsumerState<MenuSettingsScreen> {
     SessionMenuView value,
     List<SessionCategoryView> categories,
   ) {
-    final items = value.categories ?? const <SessionMenuItem>[];
+    final items = value.categories;
     final inMenu = {for (final item in items) item.categoryId};
     final outside = [
       for (final category in categories)

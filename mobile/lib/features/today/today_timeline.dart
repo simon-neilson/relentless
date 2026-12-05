@@ -26,7 +26,7 @@ class TodayTimeline extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final list = switch (entries) {
-      AsyncData(:final value) => value.entries ?? const <Entry>[],
+      AsyncData(:final value) => value.entries,
       _ => const <Entry>[],
     };
     return GlassCard(

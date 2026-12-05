@@ -78,17 +78,17 @@ class EnergyBudget {
     final b = day.budget;
     if (b == null || !_complete(b)) return null;
     return EnergyBudget(
-      burn: b.burn!.toDouble(),
-      targetDeficit: b.targetDeficit!.toDouble(),
-      budget: b.budget!.toDouble(),
-      eaten: b.eaten!.toDouble(),
+      burn: b.burn.toDouble(),
+      targetDeficit: b.targetDeficit.toDouble(),
+      budget: b.budget.toDouble(),
+      eaten: b.eaten.toDouble(),
       basis: switch (b.basis!) {
         CalorieBudgetBasis.deficit => BudgetBasis.deficit,
         CalorieBudgetBasis.intakeLimit => BudgetBasis.intakeLimit,
       },
-      left: b.left!.toDouble(),
-      deficit: b.deficit!.toDouble(),
-      severity: b.severity!.toDouble(),
+      left: b.left.toDouble(),
+      deficit: b.deficit.toDouble(),
+      severity: b.severity.toDouble(),
       status: switch (b.status!) {
         CalorieBudgetStatus.onTrack => DayBudgetStatus.onTrack,
         CalorieBudgetStatus.behind => DayBudgetStatus.behind,

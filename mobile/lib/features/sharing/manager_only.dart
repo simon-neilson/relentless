@@ -26,7 +26,7 @@ class ManagerOnly extends Notifier<bool> {
   Future<void> refresh() async {
     try {
       final profile = await ref.read(sharingRepositoryProvider).manager();
-      await _keep(profile.managerOnly ?? false);
+      await _keep(profile.managerOnly);
     } on DioException catch (error) {
       if (error.response?.statusCode != 404) rethrow;
       await _keep(false);
@@ -40,7 +40,7 @@ class ManagerOnly extends Notifier<bool> {
     final profile = await ref
         .read(sharingRepositoryProvider)
         .setManagerOnly(managerOnly);
-    await _keep(profile.managerOnly ?? false);
+    await _keep(profile.managerOnly);
     ref.invalidate(managerProvider);
     await ref.read(consentsCompleteProvider.notifier).refresh();
   }

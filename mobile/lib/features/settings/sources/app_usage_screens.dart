@@ -252,7 +252,7 @@ class _AppUsageAppsScreenState extends ConsumerState<AppUsageAppsScreen> {
 
   static List<SessionTypeView> _liveTypes(List<SessionCategoryView>? all) => [
     for (final category in liveCategories(all ?? const []))
-      for (final type in category.types ?? const <SessionTypeView>[])
+      for (final type in category.types)
         if (type.archived != true && type.id != null) type,
   ];
 

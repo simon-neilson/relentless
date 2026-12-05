@@ -3,25 +3,23 @@
 import 'body_photo_view.dart';
 
 class BodyPhotosResponse {
-  const BodyPhotosResponse({this.photos, this.additionalProperties = const {}});
+  const BodyPhotosResponse({
+    required this.photos,
+    this.additionalProperties = const {},
+  });
 
   factory BodyPhotosResponse.fromJson(Map<String, Object?> json) =>
       BodyPhotosResponse(
-        photos: json.containsKey("photos")
-            ? (json["photos"] as List<Object?>)
-                  .map(
-                    (item) =>
-                        BodyPhotoView.fromJson(item as Map<String, Object?>),
-                  )
-                  .toList()
-            : null,
+        photos: (json["photos"] as List<Object?>)
+            .map((item) => BodyPhotoView.fromJson(item as Map<String, Object?>))
+            .toList(),
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
         },
       );
 
-  final List<BodyPhotoView>? photos;
+  final List<BodyPhotoView> photos;
 
   static const _knownKeys = <String>{"photos"};
 
@@ -30,7 +28,6 @@ class BodyPhotosResponse {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.photos != null)
-      "photos": this.photos?.map((item) => item.toJson()).toList(),
+    "photos": this.photos.map((item) => item.toJson()).toList(),
   };
 }

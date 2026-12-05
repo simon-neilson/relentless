@@ -184,10 +184,8 @@ class _TypeFormState extends State<_TypeForm> {
         if (q.name == name.toLowerCase()) q,
   };
   late bool _own = widget.type?.ownSwitches ?? false;
-  late bool _burns =
-      widget.type?.burnsEnergy ?? widget.category.burnsEnergy ?? false;
-  late bool _exercise =
-      widget.type?.exercise ?? widget.category.exercise ?? false;
+  late bool _burns = widget.type?.burnsEnergy ?? widget.category.burnsEnergy;
+  late bool _exercise = widget.type?.exercise ?? widget.category.exercise;
   late final _prompts = PromptRows(
     widget.type?.prompts ?? widget.category.prompts,
   );

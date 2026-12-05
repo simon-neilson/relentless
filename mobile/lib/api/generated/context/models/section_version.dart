@@ -9,11 +9,11 @@ class SectionVersion {
     this.changedAt,
     this.changedBy,
     this.status,
-    this.taskScope,
+    required this.taskScope,
     this.title,
     this.validFrom,
     this.validTo,
-    this.version,
+    required this.version,
     this.additionalProperties = const {},
   });
 
@@ -28,17 +28,15 @@ class SectionVersion {
     status: json.containsKey("status")
         ? SectionVersionStatus.fromJson(json["status"])
         : null,
-    taskScope: json.containsKey("taskScope")
-        ? (json["taskScope"] as List<Object?>)
-              .map((item) => item as String)
-              .toList()
-        : null,
+    taskScope: (json["taskScope"] as List<Object?>)
+        .map((item) => item as String)
+        .toList(),
     title: json.containsKey("title") ? json["title"] as String : null,
     validFrom: json.containsKey("validFrom")
         ? json["validFrom"] as String?
         : null,
     validTo: json.containsKey("validTo") ? json["validTo"] as String? : null,
-    version: json.containsKey("version") ? json["version"] as int : null,
+    version: json["version"] as int,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -53,7 +51,7 @@ class SectionVersion {
 
   final SectionVersionStatus? status;
 
-  final List<String>? taskScope;
+  final List<String> taskScope;
 
   final String? title;
 
@@ -61,7 +59,7 @@ class SectionVersion {
 
   final String? validTo;
 
-  final int? version;
+  final int version;
 
   static const _knownKeys = <String>{
     "bodyMd",
@@ -85,11 +83,10 @@ class SectionVersion {
       "changedAt": this.changedAt?.toUtc().toIso8601String(),
     if (this.changedBy != null) "changedBy": this.changedBy?.toJson(),
     if (this.status != null) "status": this.status?.toJson(),
-    if (this.taskScope != null)
-      "taskScope": this.taskScope?.map((item) => item).toList(),
+    "taskScope": this.taskScope.map((item) => item).toList(),
     if (this.title != null) "title": this.title,
     if (this.validFrom != null) "validFrom": this.validFrom,
     if (this.validTo != null) "validTo": this.validTo,
-    if (this.version != null) "version": this.version,
+    "version": this.version,
   };
 }

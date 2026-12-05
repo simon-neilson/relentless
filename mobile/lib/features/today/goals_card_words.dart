@@ -54,7 +54,7 @@ String goalProgressLabel(AppLocalizations l10n, GoalProgress goal) =>
       l10n,
       goal.status,
       source: goal.source,
-      onDeficit: goal.onDeficit ?? false,
+      onDeficit: goal.onDeficit,
       toGo: goalToGo(goal),
     );
 
@@ -108,7 +108,7 @@ String _habitFigure(AppLocalizations l10n, GoalProgress goal) {
     final target = goalAmount(goal.target, goal.unit ?? '');
     return l10n.goalHabitWeek((goal.value ?? 0).round(), target);
   }
-  if (goal.ticked ?? false) return l10n.goalHabitTicked(goal.streak ?? 1);
+  if (goal.ticked ?? false) return l10n.goalHabitTicked(goal.streak);
   return goal.status == GoalProgressStatus.offTrack
       ? l10n.goalHabitMissed
       : l10n.goalHabitNotYet;
@@ -156,7 +156,7 @@ String _valueFigure(
     GoalProgressCadence.byDate => l10n.goalFigureByDate(
       shown,
       unit,
-      StatsFormat.percent((goal.progress ?? 0).clamp(0, 1)),
+      StatsFormat.percent((goal.progress).clamp(0, 1)),
     ),
     GoalProgressCadence.ongoing => l10n.goalFigureOngoing(shown, unit),
     _ => l10n.goalFigureDay(shown, target, unit),

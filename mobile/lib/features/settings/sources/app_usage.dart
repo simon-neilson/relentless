@@ -101,7 +101,7 @@ Future<void> syncAppUsage(
   AppUsage usage, {
   DateTime? now,
 }) async {
-  final sources = (await api.sources.getSources()).sources ?? const [];
+  final sources = (await api.sources.getSources()).sources;
   final source = sources.where((s) => s.key == appUsageSource).firstOrNull;
   final mapping = source?.connection?.mapping ?? const [];
   if (mapping.isEmpty || !await usage.hasAccess()) return;

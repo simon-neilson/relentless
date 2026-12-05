@@ -11,6 +11,7 @@ import 'package:relentless/features/today/goals_data.dart';
 import 'package:relentless/features/today/metric_tiles.dart';
 import 'package:relentless/features/trends/goals_section.dart';
 
+import '../../helpers/api_spec.dart';
 import '../../helpers/app_harness.dart';
 import '../../helpers/fake_backend.dart';
 
@@ -294,12 +295,15 @@ void main() {
             body: SingleChildScrollView(
               child: GoalDetail(
                 goal: GoalProgress.fromJson(
-                  weightGoal(
-                    more: {
-                      'start': 102,
-                      'startedOn': '2026-05-15',
-                      'recentChange': -0.9,
-                    },
+                  apiJson(
+                    'GoalProgress',
+                    weightGoal(
+                      more: {
+                        'start': 102,
+                        'startedOn': '2026-05-15',
+                        'recentChange': -0.9,
+                      },
+                    ),
                   ),
                 ),
               ),
@@ -459,10 +463,12 @@ void main() {
   });
 
   test('a hit rate counts judged periods only', () {
-    final habit = GoalProgress.fromJson({
-      'status': 'TO_GO',
-      'history': ['DONE', 'OFF_TRACK', 'NO_DATA', 'ON_TRACK'],
-    });
+    final habit = GoalProgress.fromJson(
+      apiJson('GoalProgress', {
+        'status': 'TO_GO',
+        'history': ['DONE', 'OFF_TRACK', 'NO_DATA', 'ON_TRACK'],
+      }),
+    );
     expect(goalHits(habit), (hits: 2, total: 3));
   });
 }

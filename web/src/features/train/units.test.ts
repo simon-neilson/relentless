@@ -1,3 +1,4 @@
+import { fixture } from '../../test/fixture';
 import { describe, expect, it } from 'vitest';
 import { gridToDelimited } from './grid';
 import { loadText, set, setFigures, typedSet, volumeText } from './format';
@@ -40,7 +41,7 @@ describe('weight units', () => {
   });
 
   it('copies the block grid in the unit asked for', () => {
-    const grid = {
+    const grid: Parameters<typeof gridToDelimited>[0] = fixture({
       weeks: 1,
       sessions: [
         {
@@ -50,7 +51,7 @@ describe('weight units', () => {
         },
       ],
       weekTotals: [{ week: 1, volume: 1000 }],
-    };
+    });
     expect(gridToDelimited(grid, ',', 'LB').split('\n')[1]).toBe('Push,,2205');
     expect(gridToDelimited(grid, ',').split('\n')[1]).toBe('Push,,1000');
   });

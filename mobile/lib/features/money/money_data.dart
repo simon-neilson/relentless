@@ -43,7 +43,7 @@ final moneySummaryProvider = FutureProvider.autoDispose<MoneySummaryResponse>(
 final moneyCategoriesProvider =
     FutureProvider.autoDispose<List<MoneyCategoryView>>((ref) async {
       final response = await ref.watch(apiProvider).money.getMoneyCategories();
-      return response.categories ?? const [];
+      return response.categories;
     });
 
 /// Your budgets (FR-MON-11), to change the one the Money screen shows.
@@ -51,7 +51,7 @@ final moneyBudgetsProvider = FutureProvider.autoDispose<List<MoneyBudgetView>>((
   ref,
 ) async {
   final response = await ref.watch(apiProvider).money.getMoneyBudgets();
-  return response.budgets ?? const [];
+  return response.budgets;
 });
 
 /// How many days of records the Money screen lists.
@@ -70,7 +70,7 @@ final moneyRecordsProvider =
             ),
             to: ApiDate.of(today),
           );
-      return response.transactions ?? const [];
+      return response.transactions;
     });
 
 final _whole = NumberFormat.currency(

@@ -7,7 +7,7 @@ class InterviewViewDraft {
     this.bodyMd,
     this.covered,
     this.missing,
-    this.targets,
+    required this.targets,
     this.additionalProperties = const {},
   });
 
@@ -16,14 +16,9 @@ class InterviewViewDraft {
         bodyMd: json.containsKey("bodyMd") ? json["bodyMd"] as String : null,
         covered: json.containsKey("covered") ? json["covered"] as String : null,
         missing: json.containsKey("missing") ? json["missing"] as String : null,
-        targets: json.containsKey("targets")
-            ? (json["targets"] as List<Object?>)
-                  .map(
-                    (item) =>
-                        DraftTarget.fromJson(item as Map<String, Object?>),
-                  )
-                  .toList()
-            : null,
+        targets: (json["targets"] as List<Object?>)
+            .map((item) => DraftTarget.fromJson(item as Map<String, Object?>))
+            .toList(),
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -36,7 +31,7 @@ class InterviewViewDraft {
 
   final String? missing;
 
-  final List<DraftTarget>? targets;
+  final List<DraftTarget> targets;
 
   static const _knownKeys = <String>{"bodyMd", "covered", "missing", "targets"};
 
@@ -48,7 +43,6 @@ class InterviewViewDraft {
     if (this.bodyMd != null) "bodyMd": this.bodyMd,
     if (this.covered != null) "covered": this.covered,
     if (this.missing != null) "missing": this.missing,
-    if (this.targets != null)
-      "targets": this.targets?.map((item) => item.toJson()).toList(),
+    "targets": this.targets.map((item) => item.toJson()).toList(),
   };
 }

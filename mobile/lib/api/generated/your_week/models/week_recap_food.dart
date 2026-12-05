@@ -3,9 +3,9 @@
 class WeekRecapFood {
   const WeekRecapFood({
     this.averageBalance,
-    this.averageKcal,
+    required this.averageKcal,
     this.averageProtein,
-    this.daysLogged,
+    required this.daysLogged,
     this.additionalProperties = const {},
   });
 
@@ -13,15 +13,11 @@ class WeekRecapFood {
     averageBalance: json.containsKey("averageBalance")
         ? json["averageBalance"] as num?
         : null,
-    averageKcal: json.containsKey("averageKcal")
-        ? json["averageKcal"] as num
-        : null,
+    averageKcal: json["averageKcal"] as num,
     averageProtein: json.containsKey("averageProtein")
         ? json["averageProtein"] as num?
         : null,
-    daysLogged: json.containsKey("daysLogged")
-        ? json["daysLogged"] as int
-        : null,
+    daysLogged: json["daysLogged"] as int,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -30,11 +26,11 @@ class WeekRecapFood {
 
   final num? averageBalance;
 
-  final num? averageKcal;
+  final num averageKcal;
 
   final num? averageProtein;
 
-  final int? daysLogged;
+  final int daysLogged;
 
   static const _knownKeys = <String>{
     "averageBalance",
@@ -49,8 +45,8 @@ class WeekRecapFood {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     if (this.averageBalance != null) "averageBalance": this.averageBalance,
-    if (this.averageKcal != null) "averageKcal": this.averageKcal,
+    "averageKcal": this.averageKcal,
     if (this.averageProtein != null) "averageProtein": this.averageProtein,
-    if (this.daysLogged != null) "daysLogged": this.daysLogged,
+    "daysLogged": this.daysLogged,
   };
 }

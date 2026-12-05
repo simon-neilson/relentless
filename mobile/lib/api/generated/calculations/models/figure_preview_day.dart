@@ -3,8 +3,8 @@
 class FigurePreviewDay {
   const FigurePreviewDay({
     this.date,
-    this.flaggedNow,
-    this.flaggedProposed,
+    required this.flaggedNow,
+    required this.flaggedProposed,
     this.now,
     this.proposed,
     this.additionalProperties = const {},
@@ -13,12 +13,8 @@ class FigurePreviewDay {
   factory FigurePreviewDay.fromJson(Map<String, Object?> json) =>
       FigurePreviewDay(
         date: json.containsKey("date") ? json["date"] as String : null,
-        flaggedNow: json.containsKey("flaggedNow")
-            ? json["flaggedNow"] as bool
-            : null,
-        flaggedProposed: json.containsKey("flaggedProposed")
-            ? json["flaggedProposed"] as bool
-            : null,
+        flaggedNow: json["flaggedNow"] as bool,
+        flaggedProposed: json["flaggedProposed"] as bool,
         now: json.containsKey("now") ? json["now"] as num? : null,
         proposed: json.containsKey("proposed")
             ? json["proposed"] as num?
@@ -31,9 +27,9 @@ class FigurePreviewDay {
 
   final String? date;
 
-  final bool? flaggedNow;
+  final bool flaggedNow;
 
-  final bool? flaggedProposed;
+  final bool flaggedProposed;
 
   final num? now;
 
@@ -53,8 +49,8 @@ class FigurePreviewDay {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     if (this.date != null) "date": this.date,
-    if (this.flaggedNow != null) "flaggedNow": this.flaggedNow,
-    if (this.flaggedProposed != null) "flaggedProposed": this.flaggedProposed,
+    "flaggedNow": this.flaggedNow,
+    "flaggedProposed": this.flaggedProposed,
     if (this.now != null) "now": this.now,
     if (this.proposed != null) "proposed": this.proposed,
   };

@@ -179,7 +179,12 @@ abstract final class DeviceKeys {
   static const updateNeededBelow = 'update.neededBelow';
   static const updateDismissed = 'update.dismissed';
 
+  /// Where the last "what changed since" check got to (FR-SYNC-03): the
+  /// server's change counter for the signed-in person.
+  static const syncCursor = 'sync.cursor';
+
   static const all = {
+    syncCursor,
     updateNeededBelow,
     updateDismissed,
     account,

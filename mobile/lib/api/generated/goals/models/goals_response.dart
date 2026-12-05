@@ -6,20 +6,16 @@ import 'today_line.dart';
 class GoalsResponse {
   const GoalsResponse({
     this.date,
-    this.goals,
+    required this.goals,
     this.line,
     this.additionalProperties = const {},
   });
 
   factory GoalsResponse.fromJson(Map<String, Object?> json) => GoalsResponse(
     date: json.containsKey("date") ? json["date"] as String : null,
-    goals: json.containsKey("goals")
-        ? (json["goals"] as List<Object?>)
-              .map(
-                (item) => GoalProgress.fromJson(item as Map<String, Object?>),
-              )
-              .toList()
-        : null,
+    goals: (json["goals"] as List<Object?>)
+        .map((item) => GoalProgress.fromJson(item as Map<String, Object?>))
+        .toList(),
     line: json.containsKey("line")
         ? TodayLine.fromJson(json["line"] as Map<String, Object?>)
         : null,
@@ -31,7 +27,7 @@ class GoalsResponse {
 
   final String? date;
 
-  final List<GoalProgress>? goals;
+  final List<GoalProgress> goals;
 
   final TodayLine? line;
 
@@ -43,8 +39,7 @@ class GoalsResponse {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     if (this.date != null) "date": this.date,
-    if (this.goals != null)
-      "goals": this.goals?.map((item) => item.toJson()).toList(),
+    "goals": this.goals.map((item) => item.toJson()).toList(),
     if (this.line != null) "line": this.line?.toJson(),
   };
 }

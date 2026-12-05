@@ -6,8 +6,8 @@ import 'person_summary.dart';
 class PeopleResponse {
   const PeopleResponse({
     this.code,
-    this.joined,
-    this.people,
+    required this.joined,
+    required this.people,
     this.additionalProperties = const {},
   });
 
@@ -19,14 +19,10 @@ class PeopleResponse {
                   json["code"] as Map<String, Object?>,
                 )
         : null,
-    joined: json.containsKey("joined") ? json["joined"] as int : null,
-    people: json.containsKey("people")
-        ? (json["people"] as List<Object?>)
-              .map(
-                (item) => PersonSummary.fromJson(item as Map<String, Object?>),
-              )
-              .toList()
-        : null,
+    joined: json["joined"] as int,
+    people: (json["people"] as List<Object?>)
+        .map((item) => PersonSummary.fromJson(item as Map<String, Object?>))
+        .toList(),
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -35,9 +31,9 @@ class PeopleResponse {
 
   final PeopleResponseCode? code;
 
-  final int? joined;
+  final int joined;
 
-  final List<PersonSummary>? people;
+  final List<PersonSummary> people;
 
   static const _knownKeys = <String>{"code", "joined", "people"};
 
@@ -47,8 +43,7 @@ class PeopleResponse {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     if (this.code != null) "code": this.code?.toJson(),
-    if (this.joined != null) "joined": this.joined,
-    if (this.people != null)
-      "people": this.people?.map((item) => item.toJson()).toList(),
+    "joined": this.joined,
+    "people": this.people.map((item) => item.toJson()).toList(),
   };
 }

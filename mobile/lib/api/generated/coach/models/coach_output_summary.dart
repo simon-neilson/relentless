@@ -4,7 +4,7 @@ import 'coach_output_summary_task.dart';
 
 class CoachOutputSummary {
   const CoachOutputSummary({
-    this.hasAlert,
+    required this.hasAlert,
     this.id,
     this.periodEnd,
     this.periodStart,
@@ -17,9 +17,7 @@ class CoachOutputSummary {
 
   factory CoachOutputSummary.fromJson(Map<String, Object?> json) =>
       CoachOutputSummary(
-        hasAlert: json.containsKey("hasAlert")
-            ? json["hasAlert"] as bool
-            : null,
+        hasAlert: json["hasAlert"] as bool,
         id: json.containsKey("id") ? json["id"] as String : null,
         periodEnd: json.containsKey("periodEnd")
             ? json["periodEnd"] as String
@@ -43,7 +41,7 @@ class CoachOutputSummary {
         },
       );
 
-  final bool? hasAlert;
+  final bool hasAlert;
 
   final String? id;
 
@@ -75,7 +73,7 @@ class CoachOutputSummary {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.hasAlert != null) "hasAlert": this.hasAlert,
+    "hasAlert": this.hasAlert,
     if (this.id != null) "id": this.id,
     if (this.periodEnd != null) "periodEnd": this.periodEnd,
     if (this.periodStart != null) "periodStart": this.periodStart,

@@ -14,7 +14,7 @@ class SetViewLast {
     this.loadCounted,
     this.loadEntered,
     this.reps,
-    this.setNo,
+    required this.setNo,
     this.value,
     this.additionalProperties = const {},
   });
@@ -41,7 +41,7 @@ class SetViewLast {
         ? json["loadEntered"] as num?
         : null,
     reps: json.containsKey("reps") ? json["reps"] as int? : null,
-    setNo: json.containsKey("setNo") ? json["setNo"] as int : null,
+    setNo: json["setNo"] as int,
     value: json.containsKey("value") ? json["value"] as num? : null,
     additionalProperties: {
       for (final entry in json.entries)
@@ -67,7 +67,7 @@ class SetViewLast {
 
   final int? reps;
 
-  final int? setNo;
+  final int setNo;
 
   final num? value;
 
@@ -99,7 +99,7 @@ class SetViewLast {
     if (this.loadCounted != null) "loadCounted": this.loadCounted,
     if (this.loadEntered != null) "loadEntered": this.loadEntered,
     if (this.reps != null) "reps": this.reps,
-    if (this.setNo != null) "setNo": this.setNo,
+    "setNo": this.setNo,
     if (this.value != null) "value": this.value,
   };
 }

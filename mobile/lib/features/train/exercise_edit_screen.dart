@@ -637,7 +637,7 @@ class _FormState extends ConsumerState<_Form> {
         spacing: 6,
         runSpacing: 6,
         children: [
-          for (final m in g.muscles ?? const <MuscleItem>[])
+          for (final m in g.muscles)
             _MuscleChip(
               label: m.name ?? '',
               role: _muscles[m.id],

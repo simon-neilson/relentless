@@ -45,7 +45,7 @@ class _Report extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final history = report.history ?? const <ExerciseSession>[];
+    final history = report.history;
     final records = report.records;
     final reps = records?.mostRepsAtLoad ?? const <RepsAtLoad>[];
     final weights = isWeightAndReps(quantities);
@@ -151,10 +151,10 @@ class _Report extends ConsumerWidget {
               ),
             ],
           ),
-          if ((report.stallWeeks ?? 0) > 0) ...[
+          if ((report.stallWeeks) > 0) ...[
             const SizedBox(height: TokenSpace.s10),
             Text(
-              l10n.trainStalledFor(report.stallWeeks!),
+              l10n.trainStalledFor(report.stallWeeks),
               style: reportMuted.copyWith(color: TokenColors.statusWarning),
             ),
           ],

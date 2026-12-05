@@ -2,33 +2,34 @@
 
 class MoneyCategoryView {
   const MoneyCategoryView({
-    this.archived,
+    required this.archived,
     this.icon,
     this.id,
     this.kind,
     this.name,
     this.parentId,
-    this.position,
+    required this.position,
     this.additionalProperties = const {},
   });
 
-  factory MoneyCategoryView.fromJson(
-    Map<String, Object?> json,
-  ) => MoneyCategoryView(
-    archived: json.containsKey("archived") ? json["archived"] as bool : null,
-    icon: json.containsKey("icon") ? json["icon"] as String : null,
-    id: json.containsKey("id") ? json["id"] as String : null,
-    kind: json.containsKey("kind") ? json["kind"] as String : null,
-    name: json.containsKey("name") ? json["name"] as String : null,
-    parentId: json.containsKey("parentId") ? json["parentId"] as String? : null,
-    position: json.containsKey("position") ? json["position"] as int : null,
-    additionalProperties: {
-      for (final entry in json.entries)
-        if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    },
-  );
+  factory MoneyCategoryView.fromJson(Map<String, Object?> json) =>
+      MoneyCategoryView(
+        archived: json["archived"] as bool,
+        icon: json.containsKey("icon") ? json["icon"] as String : null,
+        id: json.containsKey("id") ? json["id"] as String : null,
+        kind: json.containsKey("kind") ? json["kind"] as String : null,
+        name: json.containsKey("name") ? json["name"] as String : null,
+        parentId: json.containsKey("parentId")
+            ? json["parentId"] as String?
+            : null,
+        position: json["position"] as int,
+        additionalProperties: {
+          for (final entry in json.entries)
+            if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
+        },
+      );
 
-  final bool? archived;
+  final bool archived;
 
   final String? icon;
 
@@ -40,7 +41,7 @@ class MoneyCategoryView {
 
   final String? parentId;
 
-  final int? position;
+  final int position;
 
   static const _knownKeys = <String>{
     "archived",
@@ -57,12 +58,12 @@ class MoneyCategoryView {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.archived != null) "archived": this.archived,
+    "archived": this.archived,
     if (this.icon != null) "icon": this.icon,
     if (this.id != null) "id": this.id,
     if (this.kind != null) "kind": this.kind,
     if (this.name != null) "name": this.name,
     if (this.parentId != null) "parentId": this.parentId,
-    if (this.position != null) "position": this.position,
+    "position": this.position,
   };
 }

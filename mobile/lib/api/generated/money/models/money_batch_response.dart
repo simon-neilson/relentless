@@ -2,14 +2,14 @@
 
 class MoneyBatchResponse {
   const MoneyBatchResponse({
-    this.changed,
+    required this.changed,
     this.changesetId,
     this.additionalProperties = const {},
   });
 
   factory MoneyBatchResponse.fromJson(Map<String, Object?> json) =>
       MoneyBatchResponse(
-        changed: json.containsKey("changed") ? json["changed"] as int : null,
+        changed: json["changed"] as int,
         changesetId: json.containsKey("changesetId")
             ? json["changesetId"] as String?
             : null,
@@ -19,7 +19,7 @@ class MoneyBatchResponse {
         },
       );
 
-  final int? changed;
+  final int changed;
 
   final String? changesetId;
 
@@ -30,7 +30,7 @@ class MoneyBatchResponse {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.changed != null) "changed": this.changed,
+    "changed": this.changed,
     if (this.changesetId != null) "changesetId": this.changesetId,
   };
 }

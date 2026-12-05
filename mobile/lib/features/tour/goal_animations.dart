@@ -178,6 +178,14 @@ class _GoalProgressAnimationState extends State<GoalProgressAnimation>
               final caughtUp = t >= 0.4;
               final fade = 1 - ((t - 0.92) / 0.08).clamp(0.0, 1.0);
               final walk = GoalProgress(
+                actions: const [],
+                canBreakDown: false,
+                history: const [],
+                onDeficit: false,
+                parts: const [],
+                severity: 0,
+                showOnToday: false,
+                streak: 0,
                 name: l10n.tourGoalSampleWalk,
                 metric: 'activity.steps',
                 cadence: GoalProgressCadence.daily,
@@ -191,6 +199,14 @@ class _GoalProgressAnimationState extends State<GoalProgressAnimation>
                     : GoalProgressStatus.behind,
               );
               final sleep = GoalProgress(
+                actions: const [],
+                canBreakDown: false,
+                history: const [],
+                onDeficit: false,
+                parts: const [],
+                severity: 0,
+                showOnToday: false,
+                streak: 0,
                 name: l10n.tourGoalSampleSleep,
                 metric: 'sleep.duration',
                 cadence: GoalProgressCadence.weekly,

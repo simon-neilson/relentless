@@ -23,7 +23,7 @@ final allMeasurementTypesProvider =
           .watch(apiProvider)
           .measurementTypes
           .getMeasurementTypes();
-      return response.types ?? const <MeasurementTypeView>[];
+      return response.types;
     }, retry: (_, _) => null);
 
 /// Your measurement types, archived ones left out.
@@ -97,7 +97,7 @@ class MeasurementTypesScreen extends ConsumerWidget {
       ref,
       type,
       change,
-      l10n.measurementSavedVersion((type.definitionVersion ?? 0) + 1),
+      l10n.measurementSavedVersion((type.definitionVersion) + 1),
     );
   }
 
@@ -296,7 +296,7 @@ class _TypeCard extends StatelessWidget {
                 ),
               ),
               Text(
-                l10n.measurementVersion(type.definitionVersion ?? 1),
+                l10n.measurementVersion(type.definitionVersion),
                 style: TokenText.caption.copyWith(color: TokenColors.textMuted),
               ),
             ],

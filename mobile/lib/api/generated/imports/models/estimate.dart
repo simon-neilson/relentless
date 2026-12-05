@@ -3,23 +3,19 @@
 class Estimate {
   const Estimate({
     this.costAud,
-    this.days,
-    this.inputTokens,
+    required this.days,
+    required this.inputTokens,
     this.model,
-    this.outputTokens,
+    required this.outputTokens,
     this.additionalProperties = const {},
   });
 
   factory Estimate.fromJson(Map<String, Object?> json) => Estimate(
     costAud: json.containsKey("costAud") ? json["costAud"] as num : null,
-    days: json.containsKey("days") ? json["days"] as int : null,
-    inputTokens: json.containsKey("inputTokens")
-        ? json["inputTokens"] as int
-        : null,
+    days: json["days"] as int,
+    inputTokens: json["inputTokens"] as int,
     model: json.containsKey("model") ? json["model"] as String : null,
-    outputTokens: json.containsKey("outputTokens")
-        ? json["outputTokens"] as int
-        : null,
+    outputTokens: json["outputTokens"] as int,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -28,13 +24,13 @@ class Estimate {
 
   final num? costAud;
 
-  final int? days;
+  final int days;
 
-  final int? inputTokens;
+  final int inputTokens;
 
   final String? model;
 
-  final int? outputTokens;
+  final int outputTokens;
 
   static const _knownKeys = <String>{
     "costAud",
@@ -50,9 +46,9 @@ class Estimate {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     if (this.costAud != null) "costAud": this.costAud,
-    if (this.days != null) "days": this.days,
-    if (this.inputTokens != null) "inputTokens": this.inputTokens,
+    "days": this.days,
+    "inputTokens": this.inputTokens,
     if (this.model != null) "model": this.model,
-    if (this.outputTokens != null) "outputTokens": this.outputTokens,
+    "outputTokens": this.outputTokens,
   };
 }

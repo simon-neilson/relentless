@@ -3,25 +3,23 @@
 import 'money_rule_view.dart';
 
 class MoneyRulesResponse {
-  const MoneyRulesResponse({this.rules, this.additionalProperties = const {}});
+  const MoneyRulesResponse({
+    required this.rules,
+    this.additionalProperties = const {},
+  });
 
   factory MoneyRulesResponse.fromJson(Map<String, Object?> json) =>
       MoneyRulesResponse(
-        rules: json.containsKey("rules")
-            ? (json["rules"] as List<Object?>)
-                  .map(
-                    (item) =>
-                        MoneyRuleView.fromJson(item as Map<String, Object?>),
-                  )
-                  .toList()
-            : null,
+        rules: (json["rules"] as List<Object?>)
+            .map((item) => MoneyRuleView.fromJson(item as Map<String, Object?>))
+            .toList(),
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
         },
       );
 
-  final List<MoneyRuleView>? rules;
+  final List<MoneyRuleView> rules;
 
   static const _knownKeys = <String>{"rules"};
 
@@ -30,7 +28,6 @@ class MoneyRulesResponse {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.rules != null)
-      "rules": this.rules?.map((item) => item.toJson()).toList(),
+    "rules": this.rules.map((item) => item.toJson()).toList(),
   };
 }

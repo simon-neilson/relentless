@@ -2,18 +2,16 @@
 
 class BodyPhotoConsentView {
   const BodyPhotoConsentView({
-    this.current,
-    this.currentVersion,
+    required this.current,
+    required this.currentVersion,
     this.grantedVersion,
     this.additionalProperties = const {},
   });
 
   factory BodyPhotoConsentView.fromJson(Map<String, Object?> json) =>
       BodyPhotoConsentView(
-        current: json.containsKey("current") ? json["current"] as bool : null,
-        currentVersion: json.containsKey("currentVersion")
-            ? json["currentVersion"] as int
-            : null,
+        current: json["current"] as bool,
+        currentVersion: json["currentVersion"] as int,
         grantedVersion: json.containsKey("grantedVersion")
             ? json["grantedVersion"] as int?
             : null,
@@ -23,9 +21,9 @@ class BodyPhotoConsentView {
         },
       );
 
-  final bool? current;
+  final bool current;
 
-  final int? currentVersion;
+  final int currentVersion;
 
   final int? grantedVersion;
 
@@ -40,8 +38,8 @@ class BodyPhotoConsentView {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.current != null) "current": this.current,
-    if (this.currentVersion != null) "currentVersion": this.currentVersion,
+    "current": this.current,
+    "currentVersion": this.currentVersion,
     if (this.grantedVersion != null) "grantedVersion": this.grantedVersion,
   };
 }

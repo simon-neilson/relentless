@@ -6,9 +6,9 @@ import 'draft_summary_status.dart';
 class DraftSummary {
   const DraftSummary({
     this.createdAt,
-    this.days,
+    required this.days,
     this.id,
-    this.items,
+    required this.items,
     this.origin,
     this.status,
     this.title,
@@ -19,9 +19,9 @@ class DraftSummary {
     createdAt: json.containsKey("createdAt")
         ? DateTime.parse(json["createdAt"] as String).toUtc()
         : null,
-    days: json.containsKey("days") ? json["days"] as int : null,
+    days: json["days"] as int,
     id: json.containsKey("id") ? json["id"] as String : null,
-    items: json.containsKey("items") ? json["items"] as int : null,
+    items: json["items"] as int,
     origin: json.containsKey("origin")
         ? DraftSummaryOrigin.fromJson(json["origin"])
         : null,
@@ -37,11 +37,11 @@ class DraftSummary {
 
   final DateTime? createdAt;
 
-  final int? days;
+  final int days;
 
   final String? id;
 
-  final int? items;
+  final int items;
 
   final DraftSummaryOrigin? origin;
 
@@ -66,9 +66,9 @@ class DraftSummary {
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     if (this.createdAt != null)
       "createdAt": this.createdAt?.toUtc().toIso8601String(),
-    if (this.days != null) "days": this.days,
+    "days": this.days,
     if (this.id != null) "id": this.id,
-    if (this.items != null) "items": this.items,
+    "items": this.items,
     if (this.origin != null) "origin": this.origin?.toJson(),
     if (this.status != null) "status": this.status?.toJson(),
     if (this.title != null) "title": this.title,

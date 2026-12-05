@@ -1,3 +1,4 @@
+import { fixture } from '../../test/fixture';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -242,20 +243,21 @@ describe('Your metrics and where they come from (FR-MET-03, FR-MET-04, FR-MET-06
 
   // Made-up figures and a made-up device.
   const tiles: DayTile[] = [
-    { metric: 'activity.steps', label: 'Steps', value: 6420, unit: 'steps', average7: 8105 },
-    { metric: 'sleep.duration', label: 'Sleep', value: 6.5, unit: 'h' },
-    { metric: 'measurement.waist', label: 'Waist', value: null, unit: 'cm' },
-    { metric: 'heart.resting', label: 'Resting HR', value: 58, unit: 'bpm' },
-    { metric: 'heart.average', label: 'Average HR', value: 240, unit: 'bpm' },
+    fixture({ metric: 'activity.steps', label: 'Steps', value: 6420, unit: 'steps', average7: 8105 }),
+    fixture({ metric: 'sleep.duration', label: 'Sleep', value: 6.5, unit: 'h' }),
+    fixture({ metric: 'measurement.waist', label: 'Waist', value: null, unit: 'cm' }),
+    fixture({ metric: 'heart.resting', label: 'Resting HR', value: 58, unit: 'bpm' }),
+    fixture({ metric: 'heart.average', label: 'Average HR', value: 240, unit: 'bpm' }),
   ];
-  const view = (metric: string, extra: Partial<MetricStateView>): MetricStateView => ({
-    metric,
-    types: [{ key: 'sleepSession', health: 'STALE', ignored: false, error: null }],
-    logged: false,
-    inputs: [],
-    notTracked: false,
-    ...extra,
-  });
+  const view = (metric: string, extra: Partial<MetricStateView>): MetricStateView =>
+    fixture({
+      metric,
+      types: [{ key: 'sleepSession', health: 'STALE', ignored: false, error: null }],
+      logged: false,
+      inputs: [],
+      notTracked: false,
+      ...extra,
+    });
   const states: Record<string, MetricStateView> = {
     'activity.steps': view('activity.steps', { label: 'Steps', state: 'COMING_IN' }),
     'sleep.duration': view('sleep.duration', {

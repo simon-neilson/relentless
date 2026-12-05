@@ -4,35 +4,33 @@ import 'meal_suggestion_meal_slot.dart';
 
 class MealSuggestion {
   const MealSuggestion({
-    this.descriptions,
+    required this.descriptions,
     this.mealSlot,
-    this.times,
+    required this.times,
     this.additionalProperties = const {},
   });
 
   factory MealSuggestion.fromJson(Map<String, Object?> json) => MealSuggestion(
-    descriptions: json.containsKey("descriptions")
-        ? (json["descriptions"] as List<Object?>)
-              .map((item) => item as String)
-              .toList()
-        : null,
+    descriptions: (json["descriptions"] as List<Object?>)
+        .map((item) => item as String)
+        .toList(),
     mealSlot: json.containsKey("mealSlot")
         ? json["mealSlot"] == null
               ? null
               : MealSuggestionMealSlot.fromJson(json["mealSlot"])
         : null,
-    times: json.containsKey("times") ? json["times"] as int : null,
+    times: json["times"] as int,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     },
   );
 
-  final List<String>? descriptions;
+  final List<String> descriptions;
 
   final MealSuggestionMealSlot? mealSlot;
 
-  final int? times;
+  final int times;
 
   static const _knownKeys = <String>{"descriptions", "mealSlot", "times"};
 
@@ -41,9 +39,8 @@ class MealSuggestion {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.descriptions != null)
-      "descriptions": this.descriptions?.map((item) => item).toList(),
+    "descriptions": this.descriptions.map((item) => item).toList(),
     if (this.mealSlot != null) "mealSlot": this.mealSlot?.toJson(),
-    if (this.times != null) "times": this.times,
+    "times": this.times,
   };
 }

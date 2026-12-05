@@ -5,38 +5,29 @@ import 'meal_suggestion.dart';
 
 class SuggestionsResponse {
   const SuggestionsResponse({
-    this.foods,
-    this.meals,
+    required this.foods,
+    required this.meals,
     this.additionalProperties = const {},
   });
 
-  factory SuggestionsResponse.fromJson(Map<String, Object?> json) =>
-      SuggestionsResponse(
-        foods: json.containsKey("foods")
-            ? (json["foods"] as List<Object?>)
-                  .map(
-                    (item) =>
-                        FoodSuggestion.fromJson(item as Map<String, Object?>),
-                  )
-                  .toList()
-            : null,
-        meals: json.containsKey("meals")
-            ? (json["meals"] as List<Object?>)
-                  .map(
-                    (item) =>
-                        MealSuggestion.fromJson(item as Map<String, Object?>),
-                  )
-                  .toList()
-            : null,
-        additionalProperties: {
-          for (final entry in json.entries)
-            if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-        },
-      );
+  factory SuggestionsResponse.fromJson(
+    Map<String, Object?> json,
+  ) => SuggestionsResponse(
+    foods: (json["foods"] as List<Object?>)
+        .map((item) => FoodSuggestion.fromJson(item as Map<String, Object?>))
+        .toList(),
+    meals: (json["meals"] as List<Object?>)
+        .map((item) => MealSuggestion.fromJson(item as Map<String, Object?>))
+        .toList(),
+    additionalProperties: {
+      for (final entry in json.entries)
+        if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
+    },
+  );
 
-  final List<FoodSuggestion>? foods;
+  final List<FoodSuggestion> foods;
 
-  final List<MealSuggestion>? meals;
+  final List<MealSuggestion> meals;
 
   static const _knownKeys = <String>{"foods", "meals"};
 
@@ -45,9 +36,7 @@ class SuggestionsResponse {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.foods != null)
-      "foods": this.foods?.map((item) => item.toJson()).toList(),
-    if (this.meals != null)
-      "meals": this.meals?.map((item) => item.toJson()).toList(),
+    "foods": this.foods.map((item) => item.toJson()).toList(),
+    "meals": this.meals.map((item) => item.toJson()).toList(),
   };
 }

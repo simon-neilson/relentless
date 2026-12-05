@@ -2,7 +2,7 @@
 
 class AdminFirstRunRow {
   const AdminFirstRunRow({
-    this.beforeRecording,
+    required this.beforeRecording,
     this.consentMinutes,
     this.deviceMinutes,
     this.goalSeenMinutes,
@@ -17,9 +17,7 @@ class AdminFirstRunRow {
 
   factory AdminFirstRunRow.fromJson(Map<String, Object?> json) =>
       AdminFirstRunRow(
-        beforeRecording: json.containsKey("beforeRecording")
-            ? json["beforeRecording"] as bool
-            : null,
+        beforeRecording: json["beforeRecording"] as bool,
         consentMinutes: json.containsKey("consentMinutes")
             ? json["consentMinutes"] as int?
             : null,
@@ -49,7 +47,7 @@ class AdminFirstRunRow {
         },
       );
 
-  final bool? beforeRecording;
+  final bool beforeRecording;
 
   final int? consentMinutes;
 
@@ -87,7 +85,7 @@ class AdminFirstRunRow {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.beforeRecording != null) "beforeRecording": this.beforeRecording,
+    "beforeRecording": this.beforeRecording,
     if (this.consentMinutes != null) "consentMinutes": this.consentMinutes,
     if (this.deviceMinutes != null) "deviceMinutes": this.deviceMinutes,
     if (this.goalSeenMinutes != null) "goalSeenMinutes": this.goalSeenMinutes,

@@ -17,7 +17,7 @@ class GoalDetail extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final history = goal.history ?? const <GoalProgressHistoryItem>[];
+    final history = goal.history;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -55,7 +55,7 @@ class GoalDetail extends StatelessWidget {
             padding: const EdgeInsets.only(top: TokenSpace.s4),
             child: _GoalHistory(goal: goal, history: history),
           ),
-        if (goal.actions?.isNotEmpty ?? false) GoalActions(goal: goal),
+        if (goal.actions.isNotEmpty) GoalActions(goal: goal),
         _links(context, l10n),
       ],
     );
@@ -64,7 +64,7 @@ class GoalDetail extends StatelessWidget {
   Widget _links(BuildContext context, AppLocalizations l10n) => Wrap(
     spacing: TokenSpace.s8,
     children: [
-      if (goal.milestones != null || (goal.canBreakDown ?? false))
+      if (goal.milestones != null || (goal.canBreakDown))
         Consumer(
           builder: (context, ref, _) => TextButton(
             key: const ValueKey('goalMilestones'),
@@ -113,7 +113,7 @@ class GoalDetail extends StatelessWidget {
     },
     if (goal.judgedTo != null) (l10n.goalJudgedTo, _date(goal.judgedTo)),
     // A goal made of several, such as a budget's limits (FR-MON-11).
-    for (final part in goal.parts ?? const <GoalPart>[])
+    for (final part in goal.parts)
       (
         part.name ?? '',
         [

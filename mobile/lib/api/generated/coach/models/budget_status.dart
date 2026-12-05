@@ -6,7 +6,7 @@ class BudgetStatus {
   const BudgetStatus({
     this.limitAud,
     this.monthStart,
-    this.percentUsed,
+    required this.percentUsed,
     this.resetsOn,
     this.spentAud,
     this.state,
@@ -18,9 +18,7 @@ class BudgetStatus {
     monthStart: json.containsKey("monthStart")
         ? json["monthStart"] as String
         : null,
-    percentUsed: json.containsKey("percentUsed")
-        ? json["percentUsed"] as int
-        : null,
+    percentUsed: json["percentUsed"] as int,
     resetsOn: json.containsKey("resetsOn") ? json["resetsOn"] as String : null,
     spentAud: json.containsKey("spentAud") ? json["spentAud"] as num : null,
     state: json.containsKey("state")
@@ -36,7 +34,7 @@ class BudgetStatus {
 
   final String? monthStart;
 
-  final int? percentUsed;
+  final int percentUsed;
 
   final String? resetsOn;
 
@@ -60,7 +58,7 @@ class BudgetStatus {
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     if (this.limitAud != null) "limitAud": this.limitAud,
     if (this.monthStart != null) "monthStart": this.monthStart,
-    if (this.percentUsed != null) "percentUsed": this.percentUsed,
+    "percentUsed": this.percentUsed,
     if (this.resetsOn != null) "resetsOn": this.resetsOn,
     if (this.spentAud != null) "spentAud": this.spentAud,
     if (this.state != null) "state": this.state?.toJson(),

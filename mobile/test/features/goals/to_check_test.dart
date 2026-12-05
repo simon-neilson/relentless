@@ -1,4 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
+
+import '../../helpers/api_spec.dart';
+
 import 'package:material_ui/material_ui.dart'
     show Scrollable, TextButton, ValueKey;
 import 'package:relentless/api/generated/relentless_api.dart';
@@ -61,7 +64,7 @@ void main() {
 
   group('what changed comes first', () {
     GoalProgress progress(Map<String, Object?> json) =>
-        GoalProgress.fromJson(json);
+        GoalProgress.fromJson(apiJson('GoalProgress', json));
 
     test('slipped and back on track move up, the rest keep their order', () {
       final goals = [

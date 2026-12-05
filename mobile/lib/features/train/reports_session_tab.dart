@@ -21,8 +21,8 @@ class _BlockCard extends ConsumerWidget {
     // Volumes show in the gym-weights default (FR-TRN-49).
     final unit = ref.watch(gymWeightUnitProvider);
     final r = report;
-    final done = r.sessionsDone ?? 0;
-    final planned = r.sessionsPlanned ?? 0;
+    final done = r.sessionsDone;
+    final planned = r.sessionsPlanned;
     final previous = r.previousBlockVolume;
     return GlassCard(
       hero: true,
@@ -98,14 +98,10 @@ class _BlockCard extends ConsumerWidget {
 
   /// Sessions done against the plan, week by week.
   Widget _weekBars(AppLocalizations l10n, int done, int planned) {
-    final sessions = report.sessions ?? const <SessionSeries>[];
+    final sessions = report.sessions;
     final perWeek = weeks == 0 ? 0 : (planned / weeks).round();
     int doneIn(int week) => sessions
-        .where(
-          (s) => (s.weeks ?? const <SeriesWeek>[]).any(
-            (w) => w.week == week && w.volume != null,
-          ),
-        )
+        .where((s) => (s.weeks).any((w) => w.week == week && w.volume != null))
         .length;
     return Semantics(
       label: l10n.trainBlockProgressSemantics(done, planned, current, weeks),
@@ -195,10 +191,7 @@ class _SessionWeeksCard extends ConsumerWidget {
     final router = GoRouter.maybeOf(context);
     // Only sessions done at least once.
     final shown = sessions
-        .where(
-          (s) =>
-              (s.weeks ?? const <SeriesWeek>[]).any((w) => (w.volume ?? 0) > 0),
-        )
+        .where((s) => (s.weeks).any((w) => (w.volume ?? 0) > 0))
         .toList();
     return ReportCard(
       label: l10n.trainSessionsByWeek,
@@ -255,7 +248,7 @@ class _WeeksTable extends StatelessWidget {
       math.max(_minColumn, (width - _nameWidth) / math.max(1, weeks));
 
   static SeriesWeek? _at(SessionSeries s, int week) {
-    for (final w in s.weeks ?? const <SeriesWeek>[]) {
+    for (final w in s.weeks) {
       if (w.week == week) return w;
     }
     return null;
@@ -316,13 +309,10 @@ class _WeeksTable extends StatelessWidget {
 
   /// A session's weeks, each against its best week.
   Widget _sessionRow(SessionSeries s) {
-    final top = (s.weeks ?? const <SeriesWeek>[]).fold<num>(
-      0,
-      (m, w) => math.max(m, w.volume ?? 0),
-    );
-    final latestDone = (s.weeks ?? const <SeriesWeek>[])
+    final top = (s.weeks).fold<num>(0, (m, w) => math.max(m, w.volume ?? 0));
+    final latestDone = (s.weeks)
         .where((w) => w.volume != null)
-        .fold<int>(0, (m, w) => math.max(m, w.week ?? 0));
+        .fold<int>(0, (m, w) => math.max(m, w.week));
     return _weekCells(
       (w) => _WeekCell(
         week: _at(s, w),

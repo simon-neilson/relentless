@@ -7,14 +7,12 @@
 
 lib/features/auth/register_screen.dart _RegisterScreenState::build 17 91
 lib/features/auth/sign_in_screen.dart _SignInScreenState::build 24 84
-lib/features/body_photos/body_photo_screen.dart BodyPhotoScreen::_body 16 90
 lib/features/health_connect/probe_types.dart ProbeType::label 22 23
 lib/features/health_connect/sync/sync_types.dart SyncType::why 24 25
 lib/features/money/money_budget_sheet.dart _MoneyBudgetSheetState::build 20 98
-lib/features/money/money_screen.dart _Month::build 21 78
+lib/features/money/money_screen.dart _Month::build 20 78
 lib/features/profile/profile_screen.dart ProfileScreen::_summary 28 67
 lib/features/recap/recap_data.dart recapNextText 18 46
-lib/features/recap/recap_share.dart recapWithoutNames 16 51
 lib/routing/app_router.dart _redirect 26 41
 lib/theme/app_theme.dart AppTheme::dark 4 136
 lib/ui/markdown_text.dart MarkdownText::_block 16 35

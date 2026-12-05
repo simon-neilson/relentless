@@ -44,7 +44,7 @@ class _Comparison {
 
   String get value => switch (headline) {
     final h? => TrainFormat.load(h.value),
-    null when _minutes => '${workout.summary!.durationMinutes ?? 0}',
+    null when _minutes => '${workout.summary!.durationMinutes}',
     null => WeightFormat.volume(workout.volume, weightUnit),
   };
 
@@ -262,10 +262,10 @@ class _Tiles extends StatelessWidget {
       if (duration)
         _Tile(
           label: l10n.trainDuration,
-          value: l10n.trainMinutes(s.durationMinutes ?? 0),
+          value: l10n.trainMinutes(s.durationMinutes),
         ),
-      if (weights || (s.sets ?? 0) > 0)
-        _Tile(label: l10n.trainSets, value: '${s.sets ?? 0}'),
+      if (weights || (s.sets) > 0)
+        _Tile(label: l10n.trainSets, value: '${s.sets}'),
       ?_quantityTile(l10n, totals),
       if (burns) _Tile(label: l10n.trainActive, value: _active(l10n)),
     ];

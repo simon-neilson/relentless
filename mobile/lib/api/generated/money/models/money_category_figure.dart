@@ -4,7 +4,7 @@ class MoneyCategoryFigure {
   const MoneyCategoryFigure({
     this.categoryId,
     this.name,
-    this.spentCents,
+    required this.spentCents,
     this.usualCents,
     this.additionalProperties = const {},
   });
@@ -15,9 +15,7 @@ class MoneyCategoryFigure {
             ? json["categoryId"] as String
             : null,
         name: json.containsKey("name") ? json["name"] as String : null,
-        spentCents: json.containsKey("spentCents")
-            ? json["spentCents"] as int
-            : null,
+        spentCents: json["spentCents"] as int,
         usualCents: json.containsKey("usualCents")
             ? json["usualCents"] as int?
             : null,
@@ -31,7 +29,7 @@ class MoneyCategoryFigure {
 
   final String? name;
 
-  final int? spentCents;
+  final int spentCents;
 
   final int? usualCents;
 
@@ -49,7 +47,7 @@ class MoneyCategoryFigure {
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     if (this.categoryId != null) "categoryId": this.categoryId,
     if (this.name != null) "name": this.name,
-    if (this.spentCents != null) "spentCents": this.spentCents,
+    "spentCents": this.spentCents,
     if (this.usualCents != null) "usualCents": this.usualCents,
   };
 }

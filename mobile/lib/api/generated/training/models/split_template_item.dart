@@ -7,8 +7,8 @@ class SplitTemplateItem {
     this.description,
     this.key,
     this.name,
-    this.sessions,
-    this.weeks,
+    required this.sessions,
+    required this.weeks,
     this.additionalProperties = const {},
   });
 
@@ -19,16 +19,13 @@ class SplitTemplateItem {
             : null,
         key: json.containsKey("key") ? json["key"] as String : null,
         name: json.containsKey("name") ? json["name"] as String : null,
-        sessions: json.containsKey("sessions")
-            ? (json["sessions"] as List<Object?>)
-                  .map(
-                    (item) => SplitTemplateSession.fromJson(
-                      item as Map<String, Object?>,
-                    ),
-                  )
-                  .toList()
-            : null,
-        weeks: json.containsKey("weeks") ? json["weeks"] as int : null,
+        sessions: (json["sessions"] as List<Object?>)
+            .map(
+              (item) =>
+                  SplitTemplateSession.fromJson(item as Map<String, Object?>),
+            )
+            .toList(),
+        weeks: json["weeks"] as int,
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -41,9 +38,9 @@ class SplitTemplateItem {
 
   final String? name;
 
-  final List<SplitTemplateSession>? sessions;
+  final List<SplitTemplateSession> sessions;
 
-  final int? weeks;
+  final int weeks;
 
   static const _knownKeys = <String>{
     "description",
@@ -61,8 +58,7 @@ class SplitTemplateItem {
     if (this.description != null) "description": this.description,
     if (this.key != null) "key": this.key,
     if (this.name != null) "name": this.name,
-    if (this.sessions != null)
-      "sessions": this.sessions?.map((item) => item.toJson()).toList(),
-    if (this.weeks != null) "weeks": this.weeks,
+    "sessions": this.sessions.map((item) => item.toJson()).toList(),
+    "weeks": this.weeks,
   };
 }

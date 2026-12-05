@@ -4,7 +4,7 @@ class RepsAtLoad {
   const RepsAtLoad({
     this.load,
     this.occurredOn,
-    this.reps,
+    required this.reps,
     this.setId,
     this.workoutId,
     this.additionalProperties = const {},
@@ -15,7 +15,7 @@ class RepsAtLoad {
     occurredOn: json.containsKey("occurredOn")
         ? json["occurredOn"] as String
         : null,
-    reps: json.containsKey("reps") ? json["reps"] as int : null,
+    reps: json["reps"] as int,
     setId: json.containsKey("setId") ? json["setId"] as String? : null,
     workoutId: json.containsKey("workoutId")
         ? json["workoutId"] as String?
@@ -30,7 +30,7 @@ class RepsAtLoad {
 
   final String? occurredOn;
 
-  final int? reps;
+  final int reps;
 
   final String? setId;
 
@@ -51,7 +51,7 @@ class RepsAtLoad {
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     if (this.load != null) "load": this.load,
     if (this.occurredOn != null) "occurredOn": this.occurredOn,
-    if (this.reps != null) "reps": this.reps,
+    "reps": this.reps,
     if (this.setId != null) "setId": this.setId,
     if (this.workoutId != null) "workoutId": this.workoutId,
   };

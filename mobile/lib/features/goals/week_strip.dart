@@ -65,7 +65,7 @@ class GoalWeekStrip extends ConsumerWidget {
               day: day,
               today: day == today,
               counts: switch (ref.watch(goalsProvider(apiDate(day))).value) {
-                GoalsResponse(:final goals?) => goalDay(goals),
+                GoalsResponse(:final goals) => goalDay(goals),
                 _ => null,
               },
               letter: _letter.format(day).characters.first,

@@ -1,6 +1,7 @@
+import { fixture } from '../../test/fixture';
 import { describe, expect, it } from 'vitest';
 import { entryAmount } from '../entries/entryClass';
-import { bodyUnit, bodyValue, goalIn, normalsIn, readingIn, trendIn } from './bodyUnits';
+import { bodyUnit, bodyValue, goalIn, normalsIn, readingIn, trendIn, type Goal } from './bodyUnits';
 
 /** Body weight in pounds (FR-MEAS-02, D63). Made-up figures. */
 describe('body weight units', () => {
@@ -22,31 +23,41 @@ describe('body weight units', () => {
       unit: 'kg',
     });
     expect(
-      entryAmount({ kind: 'MEASUREMENT', measurement: { valueKind: 'NUMBER', value: 80, unit: 'kg' } }, 'LB'),
+      entryAmount(
+        fixture({
+          kind: 'MEASUREMENT',
+          measurement: fixture({ valueKind: 'NUMBER', value: 80, unit: 'kg' }),
+        }),
+        'LB',
+      ),
     ).toBe('176.4 lb');
   });
 
   it('converts a trend in kg, and only that', () => {
     const trend = trendIn(
-      { unit: 'kg', latest: 45.359237, series: [{ date: '2026-11-01', value: 45.359237, trend: 45.359237 }] },
+      fixture({
+        unit: 'kg',
+        latest: 45.359237,
+        series: [fixture({ date: '2026-11-01', value: 45.359237, trend: 45.359237 })],
+      }),
       'LB',
     );
     expect(trend.unit).toBe('lb');
     expect(trend.latest).toBeCloseTo(100, 9);
     expect(trend.series?.[0]?.trend).toBeCloseTo(100, 9);
-    const steps = { unit: 'steps', latest: 9000 };
+    const steps: Parameters<typeof trendIn>[0] = fixture({ unit: 'steps', latest: 9000 });
     expect(trendIn(steps, 'LB')).toBe(steps);
   });
 
   it('shows a goal in kg, its milestones and its parts in lb', () => {
     const goal = goalIn(
-      {
+      fixture<Goal>({
         unit: 'kg',
         value: 90.718474,
         target: 81.6466266,
         parts: [{ value: 45.359237 }],
         milestones: { toGo: 4.5359237, items: [{ value: 86.1825503 }] },
-      },
+      }),
       'LB',
     );
     expect(goal.unit).toBe('lb');
@@ -61,8 +72,8 @@ describe('body weight units', () => {
     const out = normalsIn(
       {
         normals: [
-          { metric: 'measurement.weight', unit: 'kg', low: 45.359237, high: 90.718474 },
-          { metric: 'measurement.waist', unit: 'cm', low: 80, high: 90 },
+          fixture({ metric: 'measurement.weight', unit: 'kg', low: 45.359237, high: 90.718474 }),
+          fixture({ metric: 'measurement.waist', unit: 'cm', low: 80, high: 90 }),
         ],
       },
       'LB',

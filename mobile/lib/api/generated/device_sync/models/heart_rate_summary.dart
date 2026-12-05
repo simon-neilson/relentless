@@ -6,7 +6,7 @@ class HeartRateSummary {
     this.maxBpm,
     this.minBpm,
     this.restingBpm,
-    this.samples,
+    required this.samples,
     this.additionalProperties = const {},
   });
 
@@ -18,7 +18,7 @@ class HeartRateSummary {
         restingBpm: json.containsKey("restingBpm")
             ? json["restingBpm"] as int?
             : null,
-        samples: json.containsKey("samples") ? json["samples"] as int : null,
+        samples: json["samples"] as int,
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -33,7 +33,7 @@ class HeartRateSummary {
 
   final int? restingBpm;
 
-  final int? samples;
+  final int samples;
 
   static const _knownKeys = <String>{
     "avgBpm",
@@ -52,6 +52,6 @@ class HeartRateSummary {
     if (this.maxBpm != null) "maxBpm": this.maxBpm,
     if (this.minBpm != null) "minBpm": this.minBpm,
     if (this.restingBpm != null) "restingBpm": this.restingBpm,
-    if (this.samples != null) "samples": this.samples,
+    "samples": this.samples,
   };
 }

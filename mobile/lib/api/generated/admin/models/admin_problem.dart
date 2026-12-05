@@ -2,10 +2,10 @@
 
 class AdminProblem {
   const AdminProblem({
-    this.actionable,
+    required this.actionable,
     this.build,
     this.client,
-    this.count,
+    required this.count,
     this.day,
     this.detail,
     this.firstAt,
@@ -19,12 +19,10 @@ class AdminProblem {
   });
 
   factory AdminProblem.fromJson(Map<String, Object?> json) => AdminProblem(
-    actionable: json.containsKey("actionable")
-        ? json["actionable"] as bool
-        : null,
+    actionable: json["actionable"] as bool,
     build: json.containsKey("build") ? json["build"] as String : null,
     client: json.containsKey("client") ? json["client"] as String : null,
-    count: json.containsKey("count") ? json["count"] as int : null,
+    count: json["count"] as int,
     day: json.containsKey("day") ? json["day"] as String : null,
     detail: json.containsKey("detail") ? json["detail"] as String : null,
     firstAt: json.containsKey("firstAt")
@@ -44,13 +42,13 @@ class AdminProblem {
     },
   );
 
-  final bool? actionable;
+  final bool actionable;
 
   final String? build;
 
   final String? client;
 
-  final int? count;
+  final int count;
 
   final String? day;
 
@@ -91,10 +89,10 @@ class AdminProblem {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.actionable != null) "actionable": this.actionable,
+    "actionable": this.actionable,
     if (this.build != null) "build": this.build,
     if (this.client != null) "client": this.client,
-    if (this.count != null) "count": this.count,
+    "count": this.count,
     if (this.day != null) "day": this.day,
     if (this.detail != null) "detail": this.detail,
     if (this.firstAt != null)

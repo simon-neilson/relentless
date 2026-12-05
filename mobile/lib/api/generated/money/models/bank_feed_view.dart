@@ -6,7 +6,7 @@ import 'bank_feed_view_status.dart';
 /// A connection to a bank feed
 class BankFeedView {
   const BankFeedView({
-    this.accounts,
+    required this.accounts,
 
     /// The last day the consent lasts to
     this.consentEndsOn,
@@ -21,14 +21,11 @@ class BankFeedView {
   });
 
   factory BankFeedView.fromJson(Map<String, Object?> json) => BankFeedView(
-    accounts: json.containsKey("accounts")
-        ? (json["accounts"] as List<Object?>)
-              .map(
-                (item) =>
-                    BankFeedAccountView.fromJson(item as Map<String, Object?>),
-              )
-              .toList()
-        : null,
+    accounts: (json["accounts"] as List<Object?>)
+        .map(
+          (item) => BankFeedAccountView.fromJson(item as Map<String, Object?>),
+        )
+        .toList(),
     consentEndsOn: json.containsKey("consentEndsOn")
         ? json["consentEndsOn"] as String?
         : null,
@@ -47,7 +44,7 @@ class BankFeedView {
     },
   );
 
-  final List<BankFeedAccountView>? accounts;
+  final List<BankFeedAccountView> accounts;
 
   /// The last day the consent lasts to
   final String? consentEndsOn;
@@ -73,8 +70,7 @@ class BankFeedView {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.accounts != null)
-      "accounts": this.accounts?.map((item) => item.toJson()).toList(),
+    "accounts": this.accounts.map((item) => item.toJson()).toList(),
     if (this.consentEndsOn != null) "consentEndsOn": this.consentEndsOn,
     if (this.id != null) "id": this.id,
     if (this.lastSyncedAt != null)

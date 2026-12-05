@@ -6,14 +6,14 @@ import 'calorie_budget_status.dart';
 class DayResponseBudget {
   const DayResponseBudget({
     this.basis,
-    this.budget,
-    this.burn,
-    this.deficit,
-    this.eaten,
-    this.left,
-    this.severity,
+    required this.budget,
+    required this.burn,
+    required this.deficit,
+    required this.eaten,
+    required this.left,
+    required this.severity,
     this.status,
-    this.targetDeficit,
+    required this.targetDeficit,
     this.additionalProperties = const {},
   });
 
@@ -22,18 +22,16 @@ class DayResponseBudget {
         basis: json.containsKey("basis")
             ? CalorieBudgetBasis.fromJson(json["basis"])
             : null,
-        budget: json.containsKey("budget") ? json["budget"] as num : null,
-        burn: json.containsKey("burn") ? json["burn"] as num : null,
-        deficit: json.containsKey("deficit") ? json["deficit"] as num : null,
-        eaten: json.containsKey("eaten") ? json["eaten"] as num : null,
-        left: json.containsKey("left") ? json["left"] as num : null,
-        severity: json.containsKey("severity") ? json["severity"] as num : null,
+        budget: json["budget"] as num,
+        burn: json["burn"] as num,
+        deficit: json["deficit"] as num,
+        eaten: json["eaten"] as num,
+        left: json["left"] as num,
+        severity: json["severity"] as num,
         status: json.containsKey("status")
             ? CalorieBudgetStatus.fromJson(json["status"])
             : null,
-        targetDeficit: json.containsKey("targetDeficit")
-            ? json["targetDeficit"] as num
-            : null,
+        targetDeficit: json["targetDeficit"] as num,
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -42,21 +40,21 @@ class DayResponseBudget {
 
   final CalorieBudgetBasis? basis;
 
-  final num? budget;
+  final num budget;
 
-  final num? burn;
+  final num burn;
 
-  final num? deficit;
+  final num deficit;
 
-  final num? eaten;
+  final num eaten;
 
-  final num? left;
+  final num left;
 
-  final num? severity;
+  final num severity;
 
   final CalorieBudgetStatus? status;
 
-  final num? targetDeficit;
+  final num targetDeficit;
 
   static const _knownKeys = <String>{
     "basis",
@@ -76,13 +74,13 @@ class DayResponseBudget {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     if (this.basis != null) "basis": this.basis?.toJson(),
-    if (this.budget != null) "budget": this.budget,
-    if (this.burn != null) "burn": this.burn,
-    if (this.deficit != null) "deficit": this.deficit,
-    if (this.eaten != null) "eaten": this.eaten,
-    if (this.left != null) "left": this.left,
-    if (this.severity != null) "severity": this.severity,
+    "budget": this.budget,
+    "burn": this.burn,
+    "deficit": this.deficit,
+    "eaten": this.eaten,
+    "left": this.left,
+    "severity": this.severity,
     if (this.status != null) "status": this.status?.toJson(),
-    if (this.targetDeficit != null) "targetDeficit": this.targetDeficit,
+    "targetDeficit": this.targetDeficit,
   };
 }

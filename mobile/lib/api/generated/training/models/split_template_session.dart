@@ -2,18 +2,16 @@
 
 class SplitTemplateSession {
   const SplitTemplateSession({
-    this.exercises,
+    required this.exercises,
     this.name,
     this.additionalProperties = const {},
   });
 
   factory SplitTemplateSession.fromJson(Map<String, Object?> json) =>
       SplitTemplateSession(
-        exercises: json.containsKey("exercises")
-            ? (json["exercises"] as List<Object?>)
-                  .map((item) => item as String)
-                  .toList()
-            : null,
+        exercises: (json["exercises"] as List<Object?>)
+            .map((item) => item as String)
+            .toList(),
         name: json.containsKey("name") ? json["name"] as String : null,
         additionalProperties: {
           for (final entry in json.entries)
@@ -21,7 +19,7 @@ class SplitTemplateSession {
         },
       );
 
-  final List<String>? exercises;
+  final List<String> exercises;
 
   final String? name;
 
@@ -32,8 +30,7 @@ class SplitTemplateSession {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.exercises != null)
-      "exercises": this.exercises?.map((item) => item).toList(),
+    "exercises": this.exercises.map((item) => item).toList(),
     if (this.name != null) "name": this.name,
   };
 }

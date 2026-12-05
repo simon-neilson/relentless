@@ -10,17 +10,17 @@ class Summary {
   const Summary({
     this.activeKcal,
     this.activityEntryId,
-    this.blockComplete,
-    this.byExercise,
-    this.durationMinutes,
+    required this.blockComplete,
+    required this.byExercise,
+    required this.durationMinutes,
     this.headline,
     this.heartRateAvg,
     this.heartRateMax,
     this.kcalSource,
     this.percentChange,
     this.quantities,
-    this.records,
-    this.sets,
+    required this.records,
+    required this.sets,
     this.additionalProperties = const {},
   });
 
@@ -31,19 +31,11 @@ class Summary {
     activityEntryId: json.containsKey("activityEntryId")
         ? json["activityEntryId"] as String?
         : null,
-    blockComplete: json.containsKey("blockComplete")
-        ? json["blockComplete"] as bool
-        : null,
-    byExercise: json.containsKey("byExercise")
-        ? (json["byExercise"] as List<Object?>)
-              .map(
-                (item) => ExerciseTotal.fromJson(item as Map<String, Object?>),
-              )
-              .toList()
-        : null,
-    durationMinutes: json.containsKey("durationMinutes")
-        ? json["durationMinutes"] as int
-        : null,
+    blockComplete: json["blockComplete"] as bool,
+    byExercise: (json["byExercise"] as List<Object?>)
+        .map((item) => ExerciseTotal.fromJson(item as Map<String, Object?>))
+        .toList(),
+    durationMinutes: json["durationMinutes"] as int,
     headline: json.containsKey("headline")
         ? json["headline"] == null
               ? null
@@ -68,12 +60,10 @@ class Summary {
     quantities: json.containsKey("quantities")
         ? SetTotals.fromJson(json["quantities"] as Map<String, Object?>)
         : null,
-    records: json.containsKey("records")
-        ? (json["records"] as List<Object?>)
-              .map((item) => RecordView.fromJson(item as Map<String, Object?>))
-              .toList()
-        : null,
-    sets: json.containsKey("sets") ? json["sets"] as int : null,
+    records: (json["records"] as List<Object?>)
+        .map((item) => RecordView.fromJson(item as Map<String, Object?>))
+        .toList(),
+    sets: json["sets"] as int,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -84,11 +74,11 @@ class Summary {
 
   final String? activityEntryId;
 
-  final bool? blockComplete;
+  final bool blockComplete;
 
-  final List<ExerciseTotal>? byExercise;
+  final List<ExerciseTotal> byExercise;
 
-  final int? durationMinutes;
+  final int durationMinutes;
 
   final WorkoutViewSummaryHeadline? headline;
 
@@ -102,9 +92,9 @@ class Summary {
 
   final SetTotals? quantities;
 
-  final List<RecordView>? records;
+  final List<RecordView> records;
 
-  final int? sets;
+  final int sets;
 
   static const _knownKeys = <String>{
     "activeKcal",
@@ -129,18 +119,16 @@ class Summary {
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     if (this.activeKcal != null) "activeKcal": this.activeKcal,
     if (this.activityEntryId != null) "activityEntryId": this.activityEntryId,
-    if (this.blockComplete != null) "blockComplete": this.blockComplete,
-    if (this.byExercise != null)
-      "byExercise": this.byExercise?.map((item) => item.toJson()).toList(),
-    if (this.durationMinutes != null) "durationMinutes": this.durationMinutes,
+    "blockComplete": this.blockComplete,
+    "byExercise": this.byExercise.map((item) => item.toJson()).toList(),
+    "durationMinutes": this.durationMinutes,
     if (this.headline != null) "headline": this.headline?.toJson(),
     if (this.heartRateAvg != null) "heartRateAvg": this.heartRateAvg,
     if (this.heartRateMax != null) "heartRateMax": this.heartRateMax,
     if (this.kcalSource != null) "kcalSource": this.kcalSource?.toJson(),
     if (this.percentChange != null) "percentChange": this.percentChange,
     if (this.quantities != null) "quantities": this.quantities?.toJson(),
-    if (this.records != null)
-      "records": this.records?.map((item) => item.toJson()).toList(),
-    if (this.sets != null) "sets": this.sets,
+    "records": this.records.map((item) => item.toJson()).toList(),
+    "sets": this.sets,
   };
 }

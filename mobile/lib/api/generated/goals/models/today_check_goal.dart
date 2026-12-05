@@ -12,14 +12,14 @@ import 'goal_progress_status.dart';
 
 class TodayCheckGoal {
   const TodayCheckGoal({
-    this.actions,
+    required this.actions,
     this.cadence,
-    this.canBreakDown,
+    required this.canBreakDown,
     this.comparator,
     this.coveredBy,
     this.due,
     this.expected,
-    this.history,
+    required this.history,
     this.id,
     this.judgedTo,
     this.kind,
@@ -27,23 +27,23 @@ class TodayCheckGoal {
     this.milestones,
     this.name,
     this.neededPerWeek,
-    this.onDeficit,
+    required this.onDeficit,
     this.paceShare,
-    this.parts,
+    required this.parts,
     this.pausedOn,
     this.periodFrom,
     this.periodTo,
-    this.progress,
+    required this.progress,
     this.recentChange,
     this.sectionId,
-    this.severity,
-    this.showOnToday,
+    required this.severity,
+    required this.showOnToday,
     this.showsCount,
     this.source,
     this.start,
     this.startedOn,
     this.status,
-    this.streak,
+    required this.streak,
     this.summary,
     this.target,
     this.targetHigh,
@@ -54,17 +54,13 @@ class TodayCheckGoal {
   });
 
   factory TodayCheckGoal.fromJson(Map<String, Object?> json) => TodayCheckGoal(
-    actions: json.containsKey("actions")
-        ? (json["actions"] as List<Object?>)
-              .map((item) => GoalProgressActionsItem.fromJson(item))
-              .toList()
-        : null,
+    actions: (json["actions"] as List<Object?>)
+        .map((item) => GoalProgressActionsItem.fromJson(item))
+        .toList(),
     cadence: json.containsKey("cadence")
         ? GoalProgressCadence.fromJson(json["cadence"])
         : null,
-    canBreakDown: json.containsKey("canBreakDown")
-        ? json["canBreakDown"] as bool
-        : null,
+    canBreakDown: json["canBreakDown"] as bool,
     comparator: json.containsKey("comparator")
         ? GoalProgressComparator.fromJson(json["comparator"])
         : null,
@@ -73,11 +69,9 @@ class TodayCheckGoal {
         : null,
     due: json.containsKey("due") ? json["due"] as String? : null,
     expected: json.containsKey("expected") ? json["expected"] as num? : null,
-    history: json.containsKey("history")
-        ? (json["history"] as List<Object?>)
-              .map((item) => GoalProgressHistoryItem.fromJson(item))
-              .toList()
-        : null,
+    history: (json["history"] as List<Object?>)
+        .map((item) => GoalProgressHistoryItem.fromJson(item))
+        .toList(),
     id: json.containsKey("id") ? json["id"] as String : null,
     judgedTo: json.containsKey("judgedTo") ? json["judgedTo"] as String? : null,
     kind: json.containsKey("kind")
@@ -95,29 +89,25 @@ class TodayCheckGoal {
     neededPerWeek: json.containsKey("neededPerWeek")
         ? json["neededPerWeek"] as num?
         : null,
-    onDeficit: json.containsKey("onDeficit") ? json["onDeficit"] as bool : null,
+    onDeficit: json["onDeficit"] as bool,
     paceShare: json.containsKey("paceShare") ? json["paceShare"] as num? : null,
-    parts: json.containsKey("parts")
-        ? (json["parts"] as List<Object?>)
-              .map((item) => GoalPart.fromJson(item as Map<String, Object?>))
-              .toList()
-        : null,
+    parts: (json["parts"] as List<Object?>)
+        .map((item) => GoalPart.fromJson(item as Map<String, Object?>))
+        .toList(),
     pausedOn: json.containsKey("pausedOn") ? json["pausedOn"] as String? : null,
     periodFrom: json.containsKey("periodFrom")
         ? json["periodFrom"] as String
         : null,
     periodTo: json.containsKey("periodTo") ? json["periodTo"] as String : null,
-    progress: json.containsKey("progress") ? json["progress"] as num : null,
+    progress: json["progress"] as num,
     recentChange: json.containsKey("recentChange")
         ? json["recentChange"] as num?
         : null,
     sectionId: json.containsKey("sectionId")
         ? json["sectionId"] as String
         : null,
-    severity: json.containsKey("severity") ? json["severity"] as num : null,
-    showOnToday: json.containsKey("showOnToday")
-        ? json["showOnToday"] as bool
-        : null,
+    severity: json["severity"] as num,
+    showOnToday: json["showOnToday"] as bool,
     showsCount: json.containsKey("showsCount")
         ? json["showsCount"] as bool
         : null,
@@ -135,7 +125,7 @@ class TodayCheckGoal {
     status: json.containsKey("status")
         ? GoalProgressStatus.fromJson(json["status"])
         : null,
-    streak: json.containsKey("streak") ? json["streak"] as int : null,
+    streak: json["streak"] as int,
     summary: json.containsKey("summary") ? json["summary"] as String : null,
     target: json.containsKey("target") ? json["target"] as num : null,
     targetHigh: json.containsKey("targetHigh")
@@ -150,11 +140,11 @@ class TodayCheckGoal {
     },
   );
 
-  final List<GoalProgressActionsItem>? actions;
+  final List<GoalProgressActionsItem> actions;
 
   final GoalProgressCadence? cadence;
 
-  final bool? canBreakDown;
+  final bool canBreakDown;
 
   final GoalProgressComparator? comparator;
 
@@ -164,7 +154,7 @@ class TodayCheckGoal {
 
   final num? expected;
 
-  final List<GoalProgressHistoryItem>? history;
+  final List<GoalProgressHistoryItem> history;
 
   final String? id;
 
@@ -180,11 +170,11 @@ class TodayCheckGoal {
 
   final num? neededPerWeek;
 
-  final bool? onDeficit;
+  final bool onDeficit;
 
   final num? paceShare;
 
-  final List<GoalPart>? parts;
+  final List<GoalPart> parts;
 
   final String? pausedOn;
 
@@ -192,15 +182,15 @@ class TodayCheckGoal {
 
   final String? periodTo;
 
-  final num? progress;
+  final num progress;
 
   final num? recentChange;
 
   final String? sectionId;
 
-  final num? severity;
+  final num severity;
 
-  final bool? showOnToday;
+  final bool showOnToday;
 
   final bool? showsCount;
 
@@ -212,7 +202,7 @@ class TodayCheckGoal {
 
   final GoalProgressStatus? status;
 
-  final int? streak;
+  final int streak;
 
   final String? summary;
 
@@ -272,16 +262,14 @@ class TodayCheckGoal {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.actions != null)
-      "actions": this.actions?.map((item) => item.toJson()).toList(),
+    "actions": this.actions.map((item) => item.toJson()).toList(),
     if (this.cadence != null) "cadence": this.cadence?.toJson(),
-    if (this.canBreakDown != null) "canBreakDown": this.canBreakDown,
+    "canBreakDown": this.canBreakDown,
     if (this.comparator != null) "comparator": this.comparator?.toJson(),
     if (this.coveredBy != null) "coveredBy": this.coveredBy,
     if (this.due != null) "due": this.due,
     if (this.expected != null) "expected": this.expected,
-    if (this.history != null)
-      "history": this.history?.map((item) => item.toJson()).toList(),
+    "history": this.history.map((item) => item.toJson()).toList(),
     if (this.id != null) "id": this.id,
     if (this.judgedTo != null) "judgedTo": this.judgedTo,
     if (this.kind != null) "kind": this.kind?.toJson(),
@@ -289,24 +277,23 @@ class TodayCheckGoal {
     if (this.milestones != null) "milestones": this.milestones?.toJson(),
     if (this.name != null) "name": this.name,
     if (this.neededPerWeek != null) "neededPerWeek": this.neededPerWeek,
-    if (this.onDeficit != null) "onDeficit": this.onDeficit,
+    "onDeficit": this.onDeficit,
     if (this.paceShare != null) "paceShare": this.paceShare,
-    if (this.parts != null)
-      "parts": this.parts?.map((item) => item.toJson()).toList(),
+    "parts": this.parts.map((item) => item.toJson()).toList(),
     if (this.pausedOn != null) "pausedOn": this.pausedOn,
     if (this.periodFrom != null) "periodFrom": this.periodFrom,
     if (this.periodTo != null) "periodTo": this.periodTo,
-    if (this.progress != null) "progress": this.progress,
+    "progress": this.progress,
     if (this.recentChange != null) "recentChange": this.recentChange,
     if (this.sectionId != null) "sectionId": this.sectionId,
-    if (this.severity != null) "severity": this.severity,
-    if (this.showOnToday != null) "showOnToday": this.showOnToday,
+    "severity": this.severity,
+    "showOnToday": this.showOnToday,
     if (this.showsCount != null) "showsCount": this.showsCount,
     if (this.source != null) "source": this.source?.toJson(),
     if (this.start != null) "start": this.start,
     if (this.startedOn != null) "startedOn": this.startedOn,
     if (this.status != null) "status": this.status?.toJson(),
-    if (this.streak != null) "streak": this.streak,
+    "streak": this.streak,
     if (this.summary != null) "summary": this.summary,
     if (this.target != null) "target": this.target,
     if (this.targetHigh != null) "targetHigh": this.targetHigh,

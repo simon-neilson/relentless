@@ -206,7 +206,7 @@ class WorkingPanel extends ConsumerWidget {
     const SizedBox(height: TokenSpace.s14),
     FigureWorkingView(explanation: e, picture: picture),
     // Suggestions only where the figure has settings to change.
-    if ((e.settings ?? const []).isNotEmpty) ...[
+    if ((e.settings).isNotEmpty) ...[
       const SizedBox(height: TokenLayout.cardGap),
       CoachSuggestionsCard(figure: e.figure ?? query.figure, date: e.date),
     ],
@@ -234,21 +234,21 @@ class WorkingPanel extends ConsumerWidget {
   /// Otherwise a figure without pictures lists the numbers that went in.
   static List<Widget> _madeOf(AppLocalizations l10n, Explanation e) {
     final pictures = e.bmr != null;
-    if ((e.parts ?? const []).isNotEmpty) {
+    if ((e.parts).isNotEmpty) {
       return [
         const SizedBox(height: TokenSpace.s20),
         // Resting burn's parts are how much of today's has gone by.
         SectionLabel(pictures ? l10n.workingTodaySoFar : l10n.workingBreakdown),
         const SizedBox(height: TokenSpace.s4),
-        for (final part in e.parts!) _PartRow(part: part, l10n: l10n),
+        for (final part in e.parts) _PartRow(part: part, l10n: l10n),
       ];
     }
-    if (pictures || (e.steps ?? const []).isEmpty) return const [];
+    if (pictures || (e.steps).isEmpty) return const [];
     return [
       const SizedBox(height: TokenSpace.s20),
       SectionLabel(l10n.workingYourNumbers),
       const SizedBox(height: TokenSpace.s4),
-      for (final step in e.steps!)
+      for (final step in e.steps)
         _Row(
           leading: '',
           title: step.label ?? '',
@@ -263,9 +263,9 @@ class WorkingPanel extends ConsumerWidget {
   static List<Widget> _fullLead(Explanation e) {
     if (e.bmr case final bmr?) {
       return [
-        for (final note in e.notes ?? const <String>[])
-          if (!(bmr.notes ?? const <String>[]).contains(note) &&
-              !(bmr.dayNotes ?? const <String>[]).contains(note)) ...[
+        for (final note in e.notes)
+          if (!(bmr.notes).contains(note) &&
+              !(bmr.dayNotes).contains(note)) ...[
             const SizedBox(height: TokenSpace.s10),
             WorkingNote(note),
           ],
@@ -328,7 +328,7 @@ class WorkingPanel extends ConsumerWidget {
     if ((e.formula ?? '').isNotEmpty) ..._formula(l10n, e),
     ..._window(l10n, e),
     ..._stepsAndDays(l10n, e, weightUnit),
-    if ((e.settings ?? const []).isNotEmpty) ..._settings(l10n, e),
+    if ((e.settings).isNotEmpty) ..._settings(l10n, e),
     const SizedBox(height: TokenSpace.s16),
     Text(
       l10n.workingParams(e.paramsHash ?? ''),
@@ -366,7 +366,7 @@ class WorkingPanel extends ConsumerWidget {
           l10n.workingWindowRange(
             dates.format(ApiDate.parse(window.from!)),
             dates.format(ApiDate.parse(window.to!)),
-            window.days ?? 0,
+            window.days,
           ),
           style: TokenText.bodyS,
         ),
@@ -375,10 +375,7 @@ class WorkingPanel extends ConsumerWidget {
       if (e.bmr == null) ...[
         const SizedBox(height: TokenSpace.s4),
         Text(
-          l10n.workingCoverage(
-            StatsFormat.percent(e.coverage),
-            e.daysUsed ?? 0,
-          ),
+          l10n.workingCoverage(StatsFormat.percent(e.coverage), e.daysUsed),
           style: TokenText.bodyS.copyWith(color: TokenColors.textMuted),
         ),
         if (e.provenanceMix case final Mix mix) ...[
@@ -395,18 +392,18 @@ class WorkingPanel extends ConsumerWidget {
     Explanation e,
     String weightUnit,
   ) => [
-    if ((e.steps ?? const []).isNotEmpty) ...[
+    if ((e.steps).isNotEmpty) ...[
       const SizedBox(height: TokenSpace.s20),
       SectionLabel(l10n.workingSteps),
       const SizedBox(height: TokenSpace.s4),
-      for (final step in e.steps!)
+      for (final step in e.steps)
         _Row(
           leading: step.symbol ?? '',
           title: step.label ?? '',
           trailing: _stepValue(step.value, step.unit),
         ),
     ],
-    if ((e.inputs ?? const []).isNotEmpty) ...[
+    if ((e.inputs).isNotEmpty) ...[
       const SizedBox(height: TokenSpace.s20),
       // Resting burn's rows say whether each day counts, not where it's from.
       SectionLabel(e.bmr == null ? l10n.workingDays : l10n.workingDaysOneByOne),
@@ -414,7 +411,7 @@ class WorkingPanel extends ConsumerWidget {
       // A trend's readings are in its own unit; elsewhere they're weigh-ins.
       ..._dayRows(
         l10n,
-        e.inputs!,
+        e.inputs,
         (e.figure ?? '').endsWith('.trend') ? e.unit ?? '' : weightUnit,
       ),
     ],
@@ -425,7 +422,7 @@ class WorkingPanel extends ConsumerWidget {
     const SizedBox(height: TokenSpace.s20),
     SectionLabel(l10n.workingSettings),
     const SizedBox(height: TokenSpace.s4),
-    for (final setting in e.settings!)
+    for (final setting in e.settings)
       _Row(
         leading: '',
         // In plain words, as the coach and its suggestions name it.
@@ -490,13 +487,9 @@ class ProvenanceBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final parts = [
-      (mix.precise ?? 0, TokenColors.textPrimary, l10n.provenancePrecise),
-      (mix.estimated ?? 0, TokenColors.accentLight, l10n.provenanceEstimated),
-      (
-        mix.reconstructed ?? 0,
-        TokenColors.accentBlue,
-        l10n.provenanceReconstructed,
-      ),
+      (mix.precise, TokenColors.textPrimary, l10n.provenancePrecise),
+      (mix.estimated, TokenColors.accentLight, l10n.provenanceEstimated),
+      (mix.reconstructed, TokenColors.accentBlue, l10n.provenanceReconstructed),
     ];
     final total = parts.fold<num>(0, (sum, p) => sum + p.$1);
     if (total <= 0) {
@@ -631,7 +624,7 @@ class _PartRow extends StatelessWidget {
   final BreakdownPart part;
   final AppLocalizations l10n;
 
-  bool get _entry => (part.level ?? 0) > 0;
+  bool get _entry => (part.level) > 0;
 
   /// The figure and its unit, or nothing.
   String get _value => part.value == null
@@ -776,7 +769,7 @@ class _DayRow extends StatelessWidget {
       day.active == null &&
       day.weighIn == null &&
       day.value == null &&
-      !(day.counted ?? false);
+      !(day.counted);
 
   @override
   Widget build(BuildContext context) {
@@ -794,7 +787,7 @@ class _DayRow extends StatelessWidget {
       if (day.intake == null && day.weighIn == null && day.value != null)
         StatsFormat.oneDp(day.value),
     ];
-    final counted = day.counted ?? false;
+    final counted = day.counted;
     return Semantics(
       label:
           '$date. ${parts.join(', ')}. ${counted ? l10n.workingCounted : l10n.workingNotCounted}. ${day.source ?? ''}',

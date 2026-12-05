@@ -108,8 +108,8 @@ class _BodyPhotoResultScreenState extends ConsumerState<BodyPhotoResultScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final problems = widget.preview.problems ?? const <BodyPhotoProblem>[];
-    final changes = widget.preview.changes ?? const <BodyPhotoChange>[];
+    final problems = widget.preview.problems;
+    final changes = widget.preview.changes;
     return SecureWindow(
       child: ScreenBackground(
         child: Scaffold(
@@ -152,9 +152,7 @@ class _BodyPhotoResultScreenState extends ConsumerState<BodyPhotoResultScreen> {
               ],
               const SizedBox(height: TokenLayout.cardGap),
               _section(l10n.bodyPhotoFigures, [
-                LevelsTable(
-                  levels: widget.preview.levels ?? const <BodyPhotoLevel>[],
-                ),
+                LevelsTable(levels: widget.preview.levels),
               ]),
               const SizedBox(height: TokenLayout.cardGap),
               ..._dayAndNote(l10n),

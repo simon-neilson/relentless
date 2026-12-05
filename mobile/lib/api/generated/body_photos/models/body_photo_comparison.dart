@@ -5,7 +5,7 @@ import 'body_photo_view.dart';
 
 class BodyPhotoComparison {
   const BodyPhotoComparison({
-    this.changes,
+    required this.changes,
     this.earlier,
     this.later,
     this.additionalProperties = const {},
@@ -13,14 +13,11 @@ class BodyPhotoComparison {
 
   factory BodyPhotoComparison.fromJson(Map<String, Object?> json) =>
       BodyPhotoComparison(
-        changes: json.containsKey("changes")
-            ? (json["changes"] as List<Object?>)
-                  .map(
-                    (item) =>
-                        BodyPhotoChange.fromJson(item as Map<String, Object?>),
-                  )
-                  .toList()
-            : null,
+        changes: (json["changes"] as List<Object?>)
+            .map(
+              (item) => BodyPhotoChange.fromJson(item as Map<String, Object?>),
+            )
+            .toList(),
         earlier: json.containsKey("earlier")
             ? BodyPhotoView.fromJson(json["earlier"] as Map<String, Object?>)
             : null,
@@ -33,7 +30,7 @@ class BodyPhotoComparison {
         },
       );
 
-  final List<BodyPhotoChange>? changes;
+  final List<BodyPhotoChange> changes;
 
   final BodyPhotoView? earlier;
 
@@ -46,8 +43,7 @@ class BodyPhotoComparison {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.changes != null)
-      "changes": this.changes?.map((item) => item.toJson()).toList(),
+    "changes": this.changes.map((item) => item.toJson()).toList(),
     if (this.earlier != null) "earlier": this.earlier?.toJson(),
     if (this.later != null) "later": this.later?.toJson(),
   };

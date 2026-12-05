@@ -4,7 +4,7 @@ class SeriesWeek {
   const SeriesWeek({
     this.percentChange,
     this.volume,
-    this.week,
+    required this.week,
     this.additionalProperties = const {},
   });
 
@@ -13,7 +13,7 @@ class SeriesWeek {
         ? json["percentChange"] as num?
         : null,
     volume: json.containsKey("volume") ? json["volume"] as num? : null,
-    week: json.containsKey("week") ? json["week"] as int : null,
+    week: json["week"] as int,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -24,7 +24,7 @@ class SeriesWeek {
 
   final num? volume;
 
-  final int? week;
+  final int week;
 
   static const _knownKeys = <String>{"percentChange", "volume", "week"};
 
@@ -35,6 +35,6 @@ class SeriesWeek {
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     if (this.percentChange != null) "percentChange": this.percentChange,
     if (this.volume != null) "volume": this.volume,
-    if (this.week != null) "week": this.week,
+    "week": this.week,
   };
 }

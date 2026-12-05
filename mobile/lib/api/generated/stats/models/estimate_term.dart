@@ -8,7 +8,7 @@ class EstimateTerm {
     this.label,
     this.measuredOn,
     this.unit,
-    this.value,
+    required this.value,
     this.additionalProperties = const {},
   });
 
@@ -25,7 +25,7 @@ class EstimateTerm {
         ? json["measuredOn"] as String?
         : null,
     unit: json.containsKey("unit") ? json["unit"] as String? : null,
-    value: json.containsKey("value") ? json["value"] as num : null,
+    value: json["value"] as num,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -44,7 +44,7 @@ class EstimateTerm {
 
   final String? unit;
 
-  final num? value;
+  final num value;
 
   static const _knownKeys = <String>{
     "coefficient",
@@ -67,6 +67,6 @@ class EstimateTerm {
     if (this.label != null) "label": this.label,
     if (this.measuredOn != null) "measuredOn": this.measuredOn,
     if (this.unit != null) "unit": this.unit,
-    if (this.value != null) "value": this.value,
+    "value": this.value,
   };
 }

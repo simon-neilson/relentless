@@ -24,8 +24,7 @@ class PersonSessionScreen extends ConsumerWidget {
         if (d.session == null) return const [];
         return [
           _summaryCard(l10n, d),
-          for (final e in d.exercises ?? const <PersonSessionExercise>[])
-            _exerciseCard(context, l10n, e),
+          for (final e in d.exercises) _exerciseCard(context, l10n, e),
         ];
       }),
     );
@@ -78,7 +77,7 @@ class PersonSessionScreen extends ConsumerWidget {
           child: Text(e.name ?? '', style: TokenText.title),
         ),
         const SizedBox(height: TokenSpace.s8),
-        for (final set in e.sets ?? const <PersonSet>[]) _setRow(l10n, e, set),
+        for (final set in e.sets) _setRow(l10n, e, set),
         const SizedBox(height: TokenSpace.s4),
         Text(
           e.bodyweightLeftOut == true
@@ -106,7 +105,7 @@ class PersonSessionScreen extends ConsumerWidget {
           width: 72,
           child: Text(
             [
-              '${set.setNo ?? ''}',
+              '${set.setNo}',
               if (set.kind case final kind? when kind != PersonSetKind.working)
                 kind == PersonSetKind.warmup
                     ? l10n.peopleWarmup
@@ -119,12 +118,7 @@ class PersonSessionScreen extends ConsumerWidget {
           child: Text(
             setFigures(
               l10n,
-              [
-                for (final m
-                    in e.measures ??
-                        const <PersonSessionExerciseMeasuresItem>[])
-                  m.value,
-              ],
+              [for (final m in e.measures) m.value],
               set,
               e.unit,
             ),
@@ -201,10 +195,7 @@ class PersonExerciseScreen extends ConsumerWidget {
       children: _loading(exercise, l10n, (e) {
         final r = e.records;
         final unit = _unit(e.weightUnit);
-        final measures = [
-          for (final m in e.measures ?? const <PersonExerciseMeasuresItem>[])
-            m.value,
-        ];
+        final measures = [for (final m in e.measures) m.value];
         return [
           GlassCard(
             child: e.bodyweightLeftOut == true
@@ -238,8 +229,7 @@ class PersonExerciseScreen extends ConsumerWidget {
                     ],
                   ),
           ),
-          for (final h
-              in (e.history ?? const <PersonExerciseSession>[]).reversed)
+          for (final h in (e.history).reversed)
             GlassCard(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -256,7 +246,7 @@ class PersonExerciseScreen extends ConsumerWidget {
                   const SizedBox(height: TokenSpace.s4),
                   Text(
                     [
-                      for (final s in h.sets ?? const <PersonSet>[])
+                      for (final s in h.sets)
                         setFigures(l10n, measures, s, null),
                     ].join(', '),
                     style: _muted,
@@ -301,13 +291,13 @@ class _PlanTab extends ConsumerWidget {
     return _TabList(
       children: _loading(ref.watch(_plan(shareId)), l10n, (p) {
         if (p == null) return [Text(l10n.peopleNoPlan, style: _muted)];
-        final weeks = [for (var w = 1; w <= (p.weeks ?? 0); w++) w];
+        final weeks = [for (var w = 1; w <= (p.weeks); w++) w];
         final unit = _unit(p.weightUnit);
         return [
           Text(p.name ?? '', style: TokenText.title),
           Text(
             [
-              l10n.peopleBlockDone(p.sessionsDone ?? 0, p.sessionsPlanned ?? 0),
+              l10n.peopleBlockDone(p.sessionsDone, p.sessionsPlanned),
               _weight(l10n, WeightFormat.volume(p.blockVolume, unit), unit),
               if (p.bodyweightLeftOut == true) l10n.peopleLeftOut,
             ].join(' · '),
@@ -328,7 +318,7 @@ class _PlanTab extends ConsumerWidget {
                     ),
                 ],
                 rows: [
-                  for (final s in p.sessions ?? const <PersonPlanSession>[])
+                  for (final s in p.sessions)
                     DataRow(
                       cells: [
                         DataCell(Text(s.name ?? '')),
@@ -337,7 +327,7 @@ class _PlanTab extends ConsumerWidget {
                             _cell(
                               context,
                               l10n,
-                              s.cells?.where((c) => c.week == w).firstOrNull,
+                              s.cells.where((c) => c.week == w).firstOrNull,
                               unit,
                             ),
                           ),
@@ -351,7 +341,7 @@ class _PlanTab extends ConsumerWidget {
                           Text(
                             WeightFormat.volume(
                               p.weekTotals
-                                  ?.where((t) => t.week == w)
+                                  .where((t) => t.week == w)
                                   .firstOrNull
                                   ?.volume,
                               unit,

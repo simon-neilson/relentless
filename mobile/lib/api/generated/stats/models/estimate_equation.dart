@@ -6,12 +6,12 @@ import 'estimate_line.dart';
 class EstimateEquation {
   const EstimateEquation({
     this.about,
-    this.decimals,
+    required this.decimals,
     this.errorNote,
-    this.inputs,
+    required this.inputs,
     this.key,
     this.label,
-    this.lines,
+    required this.lines,
     this.metric,
     this.population,
     this.source,
@@ -23,28 +23,18 @@ class EstimateEquation {
   factory EstimateEquation.fromJson(Map<String, Object?> json) =>
       EstimateEquation(
         about: json.containsKey("about") ? json["about"] as String : null,
-        decimals: json.containsKey("decimals") ? json["decimals"] as int : null,
+        decimals: json["decimals"] as int,
         errorNote: json.containsKey("errorNote")
             ? json["errorNote"] as String?
             : null,
-        inputs: json.containsKey("inputs")
-            ? (json["inputs"] as List<Object?>)
-                  .map(
-                    (item) =>
-                        EstimateInput.fromJson(item as Map<String, Object?>),
-                  )
-                  .toList()
-            : null,
+        inputs: (json["inputs"] as List<Object?>)
+            .map((item) => EstimateInput.fromJson(item as Map<String, Object?>))
+            .toList(),
         key: json.containsKey("key") ? json["key"] as String : null,
         label: json.containsKey("label") ? json["label"] as String : null,
-        lines: json.containsKey("lines")
-            ? (json["lines"] as List<Object?>)
-                  .map(
-                    (item) =>
-                        EstimateLine.fromJson(item as Map<String, Object?>),
-                  )
-                  .toList()
-            : null,
+        lines: (json["lines"] as List<Object?>)
+            .map((item) => EstimateLine.fromJson(item as Map<String, Object?>))
+            .toList(),
         metric: json.containsKey("metric") ? json["metric"] as String : null,
         population: json.containsKey("population")
             ? json["population"] as String?
@@ -62,17 +52,17 @@ class EstimateEquation {
 
   final String? about;
 
-  final int? decimals;
+  final int decimals;
 
   final String? errorNote;
 
-  final List<EstimateInput>? inputs;
+  final List<EstimateInput> inputs;
 
   final String? key;
 
   final String? label;
 
-  final List<EstimateLine>? lines;
+  final List<EstimateLine> lines;
 
   final String? metric;
 
@@ -105,14 +95,12 @@ class EstimateEquation {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     if (this.about != null) "about": this.about,
-    if (this.decimals != null) "decimals": this.decimals,
+    "decimals": this.decimals,
     if (this.errorNote != null) "errorNote": this.errorNote,
-    if (this.inputs != null)
-      "inputs": this.inputs?.map((item) => item.toJson()).toList(),
+    "inputs": this.inputs.map((item) => item.toJson()).toList(),
     if (this.key != null) "key": this.key,
     if (this.label != null) "label": this.label,
-    if (this.lines != null)
-      "lines": this.lines?.map((item) => item.toJson()).toList(),
+    "lines": this.lines.map((item) => item.toJson()).toList(),
     if (this.metric != null) "metric": this.metric,
     if (this.population != null) "population": this.population,
     if (this.source != null) "source": this.source,

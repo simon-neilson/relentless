@@ -62,7 +62,7 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
             ),
             ...switch (people) {
               AsyncValue(value: final response?) => [
-                if ((response.people ?? const []).isEmpty)
+                if ((response.people).isEmpty)
                   Text(l10n.peopleNoOne, style: muted)
                 else
                   GlassCard(
@@ -70,7 +70,7 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
                     child: Column(
                       children: [
                         for (final (i, person) in sortPeople(
-                          response.people!,
+                          response.people,
                           _sort,
                         ).indexed) ...[
                           if (i > 0) const Divider(height: 1),
@@ -79,7 +79,7 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
                       ],
                     ),
                   ),
-                Text(l10n.peopleJoined(response.joined ?? 0), style: muted),
+                Text(l10n.peopleJoined(response.joined), style: muted),
                 SectionLabel(l10n.peopleAddSomeone),
                 if (manager.termsAccepted == true)
                   _CodeCard(code: response.code)
@@ -128,12 +128,8 @@ class _PersonTile extends ConsumerWidget {
             lastSessionWords(l10n, last?.day, now),
             if (last?.name case final name? when last?.day != null) name,
           ].join(' · ');
-    final week = weekWords(
-      l10n,
-      person.sessionsThisWeek ?? 0,
-      person.weeklyTarget,
-    );
-    final records = person.recordsThisWeek ?? 0;
+    final week = weekWords(l10n, person.sessionsThisWeek, person.weeklyTarget);
+    final records = person.recordsThisWeek;
     return ListTile(
       leading: SizedBox(
         width: 8,
@@ -590,7 +586,7 @@ class _ProfileCardState extends ConsumerState<_ProfileCard> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final suggestions = widget.profile.titleSuggestions ?? const <String>[];
+    final suggestions = widget.profile.titleSuggestions;
     return GlassCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

@@ -8,38 +8,32 @@ import 'draft_view_status.dart';
 
 class DraftView {
   const DraftView({
-    this.changesets,
+    required this.changesets,
     this.conversationId,
     this.createdAt,
-    this.days,
+    required this.days,
     this.id,
     this.importJobId,
     this.origin,
-    this.proposals,
+    required this.proposals,
     this.status,
     this.title,
     this.additionalProperties = const {},
   });
 
   factory DraftView.fromJson(Map<String, Object?> json) => DraftView(
-    changesets: json.containsKey("changesets")
-        ? (json["changesets"] as List<Object?>)
-              .map(
-                (item) => ChangesetRef.fromJson(item as Map<String, Object?>),
-              )
-              .toList()
-        : null,
+    changesets: (json["changesets"] as List<Object?>)
+        .map((item) => ChangesetRef.fromJson(item as Map<String, Object?>))
+        .toList(),
     conversationId: json.containsKey("conversationId")
         ? json["conversationId"] as String?
         : null,
     createdAt: json.containsKey("createdAt")
         ? DateTime.parse(json["createdAt"] as String).toUtc()
         : null,
-    days: json.containsKey("days")
-        ? (json["days"] as List<Object?>)
-              .map((item) => DraftDay.fromJson(item as Map<String, Object?>))
-              .toList()
-        : null,
+    days: (json["days"] as List<Object?>)
+        .map((item) => DraftDay.fromJson(item as Map<String, Object?>))
+        .toList(),
     id: json.containsKey("id") ? json["id"] as String : null,
     importJobId: json.containsKey("importJobId")
         ? json["importJobId"] as String?
@@ -47,13 +41,9 @@ class DraftView {
     origin: json.containsKey("origin")
         ? DraftViewOrigin.fromJson(json["origin"])
         : null,
-    proposals: json.containsKey("proposals")
-        ? (json["proposals"] as List<Object?>)
-              .map(
-                (item) => DraftProposal.fromJson(item as Map<String, Object?>),
-              )
-              .toList()
-        : null,
+    proposals: (json["proposals"] as List<Object?>)
+        .map((item) => DraftProposal.fromJson(item as Map<String, Object?>))
+        .toList(),
     status: json.containsKey("status")
         ? DraftViewStatus.fromJson(json["status"])
         : null,
@@ -64,13 +54,13 @@ class DraftView {
     },
   );
 
-  final List<ChangesetRef>? changesets;
+  final List<ChangesetRef> changesets;
 
   final String? conversationId;
 
   final DateTime? createdAt;
 
-  final List<DraftDay>? days;
+  final List<DraftDay> days;
 
   final String? id;
 
@@ -78,7 +68,7 @@ class DraftView {
 
   final DraftViewOrigin? origin;
 
-  final List<DraftProposal>? proposals;
+  final List<DraftProposal> proposals;
 
   final DraftViewStatus? status;
 
@@ -102,18 +92,15 @@ class DraftView {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.changesets != null)
-      "changesets": this.changesets?.map((item) => item.toJson()).toList(),
+    "changesets": this.changesets.map((item) => item.toJson()).toList(),
     if (this.conversationId != null) "conversationId": this.conversationId,
     if (this.createdAt != null)
       "createdAt": this.createdAt?.toUtc().toIso8601String(),
-    if (this.days != null)
-      "days": this.days?.map((item) => item.toJson()).toList(),
+    "days": this.days.map((item) => item.toJson()).toList(),
     if (this.id != null) "id": this.id,
     if (this.importJobId != null) "importJobId": this.importJobId,
     if (this.origin != null) "origin": this.origin?.toJson(),
-    if (this.proposals != null)
-      "proposals": this.proposals?.map((item) => item.toJson()).toList(),
+    "proposals": this.proposals.map((item) => item.toJson()).toList(),
     if (this.status != null) "status": this.status?.toJson(),
     if (this.title != null) "title": this.title,
   };

@@ -28,7 +28,7 @@ class _MacrosCardState extends State<MacrosCard> {
   /// (FR-TRD-17).
   TargetView? _aim(String metric) {
     TargetView? fallback;
-    for (final target in widget.day.targets ?? const <TargetView>[]) {
+    for (final target in widget.day.targets) {
       if (target.metric != metric) continue;
       if (target.byDefault != true) return target;
       fallback ??= target;

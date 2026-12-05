@@ -35,9 +35,9 @@ Future<void> checkGoalsAfterSave(
           options: aiCall,
           sectionId: sectionId,
         );
-    if (!(found.checked ?? false)) return;
+    if (!(found.checked)) return;
     providers.read(goalsChangedProvider.notifier).changed();
-    final waiting = found.waiting ?? 0;
+    final waiting = found.waiting;
     messenger
       ..hideCurrentSnackBar()
       ..showSnackBar(
@@ -73,7 +73,7 @@ final sectionTargetsProvider = FutureProvider.autoDispose
           .watch(apiProvider)
           .targets
           .getContextTargets(sectionId: sectionId);
-      return response.targets ?? const [];
+      return response.targets;
     }, retry: (_, _) => null);
 
 extension TargetCopy on TargetStatus {
@@ -139,7 +139,7 @@ class _TargetsPanelState extends ConsumerState<TargetsPanel> {
         options: aiCall,
         sectionId: widget.sectionId,
       );
-      if ((response.targets?.length ?? 0) <= before) {
+      if ((response.targets.length) <= before) {
         messenger.showSnackBar(SnackBar(content: Text(l10n.targetsNoneFound)));
       }
     });
@@ -177,7 +177,7 @@ class _TargetsPanelState extends ConsumerState<TargetsPanel> {
     );
     if (action == null || !mounted) return;
     final id = target.id!;
-    final version = target.version ?? 1;
+    final version = target.version;
     Future<void> status(UpdateTargetRequestStatus status) => _send(
       () => _api.patchContextTargetsById(
         id: id,
@@ -253,7 +253,7 @@ class _TargetsPanelState extends ConsumerState<TargetsPanel> {
       () => _api.patchContextTargetsById(
         id: target.id!,
         body: UpdateTargetRequest(
-          expectedVersion: target.version ?? 1,
+          expectedVersion: target.version,
           name: edited.name,
           comparator: UpdateTargetRequestComparator.fromJson(edited.comparator),
           value: edited.value,
@@ -363,7 +363,7 @@ class _TargetCard extends StatelessWidget {
                         color: TokenColors.textMuted,
                       ),
                     ),
-                    if (target.sourceChanged ?? false) ...[
+                    if (target.sourceChanged) ...[
                       const SizedBox(height: TokenSpace.s4),
                       Text(
                         l10n.targetSourceChanged,

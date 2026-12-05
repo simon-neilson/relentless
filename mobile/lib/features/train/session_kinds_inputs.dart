@@ -50,7 +50,7 @@ class PromptRows {
         for (final p in start ?? const <SessionCategoryPrompt>[])
           (
             text: TextEditingController(text: p.text ?? ''),
-            every: p.everyMinutes ?? 30,
+            every: p.everyMinutes,
           ),
       ];
 

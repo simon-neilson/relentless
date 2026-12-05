@@ -20,17 +20,17 @@ class _Choice {
     : own = e,
       starter = null,
       name = e.name ?? '',
-      aliases = e.aliases ?? const [],
+      aliases = e.aliases,
       equipment = e.equipment?.value,
-      muscles = e.muscles ?? const [];
+      muscles = e.muscles;
 
   _Choice.starter(CatalogExerciseItem e)
     : own = null,
       starter = e,
       name = e.name ?? '',
-      aliases = e.aliases ?? const [],
+      aliases = e.aliases,
       equipment = e.equipment?.value,
-      muscles = e.muscles ?? const [];
+      muscles = e.muscles;
 
   final ExerciseItem? own;
   final CatalogExerciseItem? starter;
@@ -210,9 +210,8 @@ class _ExercisePickerState extends ConsumerState<ExercisePicker> {
     final blocks = ref.watch(blocksProvider).value ?? const <BlockItem>[];
     return <String>[
       for (final b in blocks)
-        for (final s in b.sessions ?? const <SessionItem>[])
-          for (final e in s.exercises ?? const <TemplateExerciseItem>[])
-            ?e.exerciseId,
+        for (final s in b.sessions)
+          for (final e in s.exercises) ?e.exerciseId,
     ];
   }
 

@@ -27,8 +27,8 @@ final draftEntriesProvider = FutureProvider.autoDispose
       if (draft.status != DraftViewStatus.committed) return const [];
       final entries = ref.watch(apiProvider).entries;
       final found = await Future.wait([
-        for (final day in draft.days ?? const <DraftDay>[])
-          for (final item in day.items ?? const <DraftItemView>[])
+        for (final day in draft.days)
+          for (final item in day.items)
             if (item.committedEntryId case final id?)
               entries
                   .getEntriesById(id: id)

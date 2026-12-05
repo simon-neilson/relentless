@@ -5,7 +5,7 @@ import 'coverage_item_status.dart';
 
 class CoverageItem {
   const CoverageItem({
-    this.custom,
+    required this.custom,
     this.hint,
     this.importance,
     this.key,
@@ -17,7 +17,7 @@ class CoverageItem {
   });
 
   factory CoverageItem.fromJson(Map<String, Object?> json) => CoverageItem(
-    custom: json.containsKey("custom") ? json["custom"] as bool : null,
+    custom: json["custom"] as bool,
     hint: json.containsKey("hint") ? json["hint"] as String : null,
     importance: json.containsKey("importance")
         ? CoverageItemImportance.fromJson(json["importance"])
@@ -37,7 +37,7 @@ class CoverageItem {
     },
   );
 
-  final bool? custom;
+  final bool custom;
 
   final String? hint;
 
@@ -69,7 +69,7 @@ class CoverageItem {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.custom != null) "custom": this.custom,
+    "custom": this.custom,
     if (this.hint != null) "hint": this.hint,
     if (this.importance != null) "importance": this.importance?.toJson(),
     if (this.key != null) "key": this.key,

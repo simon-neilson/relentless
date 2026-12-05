@@ -137,14 +137,14 @@ class _ExerciseLibraryScreenState extends ConsumerState<ExerciseLibraryScreen> {
   /// The exercises in the chosen muscle group that match the search.
   List<ExerciseItem> _shown(List<ExerciseItem> all) {
     final q = _query.trim().toLowerCase();
-    bool inGroup(ExerciseItem e, String group) => (e.muscles ?? const []).any(
+    bool inGroup(ExerciseItem e, String group) => (e.muscles).any(
       (m) => m.groupKey == group && m.role?.value == 'PRIMARY',
     );
     return all.where((e) {
       if (_group != null && !inGroup(e, _group!)) return false;
       if (q.isEmpty) return true;
       return (e.name ?? '').toLowerCase().contains(q) ||
-          (e.aliases ?? const []).any((a) => a.toLowerCase().contains(q));
+          (e.aliases).any((a) => a.toLowerCase().contains(q));
     }).toList();
   }
 
@@ -186,7 +186,7 @@ class _ExerciseLibraryScreenState extends ConsumerState<ExerciseLibraryScreen> {
   ) {
     final byGroup = <String, List<ExerciseItem>>{};
     for (final e in shown) {
-      final primary = (e.muscles ?? const [])
+      final primary = (e.muscles)
           .where((m) => m.role?.value == 'PRIMARY')
           .firstOrNull;
       byGroup.putIfAbsent(primary?.groupKey ?? '', () => []).add(e);
@@ -309,7 +309,7 @@ class _ExerciseTile extends ConsumerWidget {
   String _detail(AppLocalizations l10n) {
     final e = exercise;
     final rule = WeightRule.parse(e.weightRule?.value);
-    final muscles = (e.muscles ?? const []).map((m) => m.name ?? '').join(', ');
+    final muscles = (e.muscles).map((m) => m.name ?? '').join(', ');
     return [
       equipmentLabel(l10n, e.equipment?.value),
       if (muscles.isNotEmpty) muscles,
@@ -327,7 +327,7 @@ class _ExerciseTile extends ConsumerWidget {
         l10n.trainBestShort(
           TrainFormat.set(best.loadEntered ?? best.loadCounted, best.reps),
         ),
-      l10n.trainSessionsN(s.sessions ?? 0),
+      l10n.trainSessionsN(s.sessions),
     ].join(' · ');
   }
 

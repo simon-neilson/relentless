@@ -22,7 +22,7 @@ final openDraftsProvider = FutureProvider.autoDispose<List<DraftSummary>>((
 ) async {
   final response = await ref.watch(apiProvider).drafts.getDrafts();
   return [
-    for (final draft in response.drafts ?? const <DraftSummary>[])
+    for (final draft in response.drafts)
       if (draft.status == DraftSummaryStatus.open) draft,
   ];
 }, retry: (_, _) => null);
@@ -76,8 +76,8 @@ class DraftsScreen extends ConsumerWidget {
                         title: Text(draft.title ?? ''),
                         subtitle: Text(
                           [
-                            l10n.draftsDays(draft.days ?? 0),
-                            l10n.draftsItems(draft.items ?? 0),
+                            l10n.draftsDays(draft.days),
+                            l10n.draftsItems(draft.items),
                             if (draft.createdAt case final created?)
                               _created.format(created.toLocal()),
                           ].join(' · '),

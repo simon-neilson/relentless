@@ -2,30 +2,28 @@
 
 class BodyPhotoAnalysisLaterBodyFat {
   const BodyPhotoAnalysisLaterBodyFat({
-    this.confidence,
-    this.high,
-    this.low,
+    required this.confidence,
+    required this.high,
+    required this.low,
     this.additionalProperties = const {},
   });
 
   factory BodyPhotoAnalysisLaterBodyFat.fromJson(Map<String, Object?> json) =>
       BodyPhotoAnalysisLaterBodyFat(
-        confidence: json.containsKey("confidence")
-            ? json["confidence"] as num
-            : null,
-        high: json.containsKey("high") ? json["high"] as num : null,
-        low: json.containsKey("low") ? json["low"] as num : null,
+        confidence: json["confidence"] as num,
+        high: json["high"] as num,
+        low: json["low"] as num,
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
         },
       );
 
-  final num? confidence;
+  final num confidence;
 
-  final num? high;
+  final num high;
 
-  final num? low;
+  final num low;
 
   static const _knownKeys = <String>{"confidence", "high", "low"};
 
@@ -34,8 +32,8 @@ class BodyPhotoAnalysisLaterBodyFat {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.confidence != null) "confidence": this.confidence,
-    if (this.high != null) "high": this.high,
-    if (this.low != null) "low": this.low,
+    "confidence": this.confidence,
+    "high": this.high,
+    "low": this.low,
   };
 }

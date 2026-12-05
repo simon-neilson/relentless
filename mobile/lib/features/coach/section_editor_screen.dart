@@ -174,7 +174,7 @@ class _SectionEditorScreenState extends ConsumerState<SectionEditorScreen> {
             body: UpdateSectionRequest(
               // Saving an out-of-date draft replaces the newer text, as the
               // notice on the screen says.
-              expectedVersion: _section!.version ?? 1,
+              expectedVersion: _section!.version,
               title: _title.text.trim(),
               bodyMd: _body.text,
             ),
@@ -184,7 +184,7 @@ class _SectionEditorScreenState extends ConsumerState<SectionEditorScreen> {
       ref.invalidate(sectionDraftProvider(widget.sectionId));
       ref.invalidate(contextSectionsProvider);
       messenger.showSnackBar(
-        SnackBar(content: Text(l10n.coachEditorSaved(saved.version ?? 0))),
+        SnackBar(content: Text(l10n.coachEditorSaved(saved.version))),
       );
       router.pop();
       // Then look for changes to the goals the section holds (D78). It takes

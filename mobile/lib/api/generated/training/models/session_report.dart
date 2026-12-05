@@ -12,11 +12,11 @@ class SessionReport {
     this.previousBlockId,
     this.previousBlockName,
     this.previousBlockVolume,
-    this.sessions,
-    this.sessionsDone,
-    this.sessionsPlanned,
-    this.stallWeeks,
-    this.stalls,
+    required this.sessions,
+    required this.sessionsDone,
+    required this.sessionsPlanned,
+    required this.stallWeeks,
+    required this.stalls,
     this.additionalProperties = const {},
   });
 
@@ -40,27 +40,15 @@ class SessionReport {
     previousBlockVolume: json.containsKey("previousBlockVolume")
         ? json["previousBlockVolume"] as num?
         : null,
-    sessions: json.containsKey("sessions")
-        ? (json["sessions"] as List<Object?>)
-              .map(
-                (item) => SessionSeries.fromJson(item as Map<String, Object?>),
-              )
-              .toList()
-        : null,
-    sessionsDone: json.containsKey("sessionsDone")
-        ? json["sessionsDone"] as int
-        : null,
-    sessionsPlanned: json.containsKey("sessionsPlanned")
-        ? json["sessionsPlanned"] as int
-        : null,
-    stallWeeks: json.containsKey("stallWeeks")
-        ? json["stallWeeks"] as int
-        : null,
-    stalls: json.containsKey("stalls")
-        ? (json["stalls"] as List<Object?>)
-              .map((item) => Stall.fromJson(item as Map<String, Object?>))
-              .toList()
-        : null,
+    sessions: (json["sessions"] as List<Object?>)
+        .map((item) => SessionSeries.fromJson(item as Map<String, Object?>))
+        .toList(),
+    sessionsDone: json["sessionsDone"] as int,
+    sessionsPlanned: json["sessionsPlanned"] as int,
+    stallWeeks: json["stallWeeks"] as int,
+    stalls: (json["stalls"] as List<Object?>)
+        .map((item) => Stall.fromJson(item as Map<String, Object?>))
+        .toList(),
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -81,15 +69,15 @@ class SessionReport {
 
   final num? previousBlockVolume;
 
-  final List<SessionSeries>? sessions;
+  final List<SessionSeries> sessions;
 
-  final int? sessionsDone;
+  final int sessionsDone;
 
-  final int? sessionsPlanned;
+  final int sessionsPlanned;
 
-  final int? stallWeeks;
+  final int stallWeeks;
 
-  final List<Stall>? stalls;
+  final List<Stall> stalls;
 
   static const _knownKeys = <String>{
     "blockId",
@@ -121,12 +109,10 @@ class SessionReport {
       "previousBlockName": this.previousBlockName,
     if (this.previousBlockVolume != null)
       "previousBlockVolume": this.previousBlockVolume,
-    if (this.sessions != null)
-      "sessions": this.sessions?.map((item) => item.toJson()).toList(),
-    if (this.sessionsDone != null) "sessionsDone": this.sessionsDone,
-    if (this.sessionsPlanned != null) "sessionsPlanned": this.sessionsPlanned,
-    if (this.stallWeeks != null) "stallWeeks": this.stallWeeks,
-    if (this.stalls != null)
-      "stalls": this.stalls?.map((item) => item.toJson()).toList(),
+    "sessions": this.sessions.map((item) => item.toJson()).toList(),
+    "sessionsDone": this.sessionsDone,
+    "sessionsPlanned": this.sessionsPlanned,
+    "stallWeeks": this.stallWeeks,
+    "stalls": this.stalls.map((item) => item.toJson()).toList(),
   };
 }

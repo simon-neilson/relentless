@@ -4,27 +4,22 @@ import 'override_view.dart';
 
 class OverridesResponse {
   const OverridesResponse({
-    this.overrides,
+    required this.overrides,
     this.additionalProperties = const {},
   });
 
   factory OverridesResponse.fromJson(Map<String, Object?> json) =>
       OverridesResponse(
-        overrides: json.containsKey("overrides")
-            ? (json["overrides"] as List<Object?>)
-                  .map(
-                    (item) =>
-                        OverrideView.fromJson(item as Map<String, Object?>),
-                  )
-                  .toList()
-            : null,
+        overrides: (json["overrides"] as List<Object?>)
+            .map((item) => OverrideView.fromJson(item as Map<String, Object?>))
+            .toList(),
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
         },
       );
 
-  final List<OverrideView>? overrides;
+  final List<OverrideView> overrides;
 
   static const _knownKeys = <String>{"overrides"};
 
@@ -33,7 +28,6 @@ class OverridesResponse {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.overrides != null)
-      "overrides": this.overrides?.map((item) => item.toJson()).toList(),
+    "overrides": this.overrides.map((item) => item.toJson()).toList(),
   };
 }

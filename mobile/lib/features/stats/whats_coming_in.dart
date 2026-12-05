@@ -20,8 +20,8 @@ import 'metric_states.dart';
 ({int arrived, int total}) keyMetricsCount(MetricStates states) {
   var arrived = 0;
   var total = 0;
-  for (final s in states.states ?? const <MetricStateView>[]) {
-    if (s.notTracked ?? false) continue;
+  for (final s in states.states) {
+    if (s.notTracked) continue;
     total++;
     if (s.shown) arrived++;
   }
@@ -116,15 +116,14 @@ class _KeyMetricRowState extends ConsumerState<_KeyMetricRow> {
   );
 
   List<SyncType> get _types => [
-    for (final t in view.types ?? const <FeedingType>[])
-      ?SyncType.forKey(t.key ?? ''),
+    for (final t in view.types) ?SyncType.forKey(t.key ?? ''),
   ];
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final name = view.label ?? view.metric ?? '';
-    final notTracked = view.notTracked ?? false;
+    final notTracked = view.notTracked;
     final (icon, line) = _status(l10n, notTracked: notTracked);
     final fix = _fix(l10n, notTracked: notTracked);
 
@@ -215,7 +214,7 @@ class _KeyMetricRowState extends ConsumerState<_KeyMetricRow> {
               () => sync.allow(_types),
             ),
             MetricStateViewCause.notLogged || MetricStateViewCause.never
-                when view.logged ?? false =>
+                when view.logged =>
               (l10n.metricLogIt, () async => router.go(AppRoutes.log)),
             _ when _types.isNotEmpty => (l10n.syncNow, () => sync.syncNow()),
             _ => null,

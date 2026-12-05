@@ -6,50 +6,40 @@ import 'admin_retention_summary.dart';
 
 class AdminOverviewResponse {
   const AdminOverviewResponse({
-    this.active28,
-    this.active7,
-    this.activeInPeriod,
-    this.activeToday,
+    required this.active28,
+    required this.active7,
+    required this.activeInPeriod,
+    required this.activeToday,
     this.ai,
-    this.days,
+    required this.days,
     this.from,
-    this.people,
+    required this.people,
     this.retention,
-    this.stickinessPercent,
+    required this.stickinessPercent,
     this.to,
     this.additionalProperties = const {},
   });
 
   factory AdminOverviewResponse.fromJson(Map<String, Object?> json) =>
       AdminOverviewResponse(
-        active28: json.containsKey("active28") ? json["active28"] as int : null,
-        active7: json.containsKey("active7") ? json["active7"] as int : null,
-        activeInPeriod: json.containsKey("activeInPeriod")
-            ? json["activeInPeriod"] as int
-            : null,
-        activeToday: json.containsKey("activeToday")
-            ? json["activeToday"] as int
-            : null,
+        active28: json["active28"] as int,
+        active7: json["active7"] as int,
+        activeInPeriod: json["activeInPeriod"] as int,
+        activeToday: json["activeToday"] as int,
         ai: json.containsKey("ai")
             ? AdminAiSummary.fromJson(json["ai"] as Map<String, Object?>)
             : null,
-        days: json.containsKey("days")
-            ? (json["days"] as List<Object?>)
-                  .map(
-                    (item) => AdminDay.fromJson(item as Map<String, Object?>),
-                  )
-                  .toList()
-            : null,
+        days: (json["days"] as List<Object?>)
+            .map((item) => AdminDay.fromJson(item as Map<String, Object?>))
+            .toList(),
         from: json.containsKey("from") ? json["from"] as String : null,
-        people: json.containsKey("people") ? json["people"] as int : null,
+        people: json["people"] as int,
         retention: json.containsKey("retention")
             ? AdminRetentionSummary.fromJson(
                 json["retention"] as Map<String, Object?>,
               )
             : null,
-        stickinessPercent: json.containsKey("stickinessPercent")
-            ? json["stickinessPercent"] as int
-            : null,
+        stickinessPercent: json["stickinessPercent"] as int,
         to: json.containsKey("to") ? json["to"] as String : null,
         additionalProperties: {
           for (final entry in json.entries)
@@ -57,25 +47,25 @@ class AdminOverviewResponse {
         },
       );
 
-  final int? active28;
+  final int active28;
 
-  final int? active7;
+  final int active7;
 
-  final int? activeInPeriod;
+  final int activeInPeriod;
 
-  final int? activeToday;
+  final int activeToday;
 
   final AdminAiSummary? ai;
 
-  final List<AdminDay>? days;
+  final List<AdminDay> days;
 
   final String? from;
 
-  final int? people;
+  final int people;
 
   final AdminRetentionSummary? retention;
 
-  final int? stickinessPercent;
+  final int stickinessPercent;
 
   final String? to;
 
@@ -98,18 +88,16 @@ class AdminOverviewResponse {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.active28 != null) "active28": this.active28,
-    if (this.active7 != null) "active7": this.active7,
-    if (this.activeInPeriod != null) "activeInPeriod": this.activeInPeriod,
-    if (this.activeToday != null) "activeToday": this.activeToday,
+    "active28": this.active28,
+    "active7": this.active7,
+    "activeInPeriod": this.activeInPeriod,
+    "activeToday": this.activeToday,
     if (this.ai != null) "ai": this.ai?.toJson(),
-    if (this.days != null)
-      "days": this.days?.map((item) => item.toJson()).toList(),
+    "days": this.days.map((item) => item.toJson()).toList(),
     if (this.from != null) "from": this.from,
-    if (this.people != null) "people": this.people,
+    "people": this.people,
     if (this.retention != null) "retention": this.retention?.toJson(),
-    if (this.stickinessPercent != null)
-      "stickinessPercent": this.stickinessPercent,
+    "stickinessPercent": this.stickinessPercent,
     if (this.to != null) "to": this.to,
   };
 }

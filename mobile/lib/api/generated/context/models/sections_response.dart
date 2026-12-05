@@ -3,22 +3,23 @@
 import 'section.dart';
 
 class SectionsResponse {
-  const SectionsResponse({this.sections, this.additionalProperties = const {}});
+  const SectionsResponse({
+    required this.sections,
+    this.additionalProperties = const {},
+  });
 
   factory SectionsResponse.fromJson(Map<String, Object?> json) =>
       SectionsResponse(
-        sections: json.containsKey("sections")
-            ? (json["sections"] as List<Object?>)
-                  .map((item) => Section.fromJson(item as Map<String, Object?>))
-                  .toList()
-            : null,
+        sections: (json["sections"] as List<Object?>)
+            .map((item) => Section.fromJson(item as Map<String, Object?>))
+            .toList(),
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
         },
       );
 
-  final List<Section>? sections;
+  final List<Section> sections;
 
   static const _knownKeys = <String>{"sections"};
 
@@ -27,7 +28,6 @@ class SectionsResponse {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.sections != null)
-      "sections": this.sections?.map((item) => item.toJson()).toList(),
+    "sections": this.sections.map((item) => item.toJson()).toList(),
   };
 }

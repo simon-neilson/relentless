@@ -5,85 +5,69 @@ import 'money_category_figure.dart';
 
 class MoneySummaryResponse {
   const MoneySummaryResponse({
-    this.accounts,
-    this.byCategory,
+    required this.accounts,
+    required this.byCategory,
     this.from,
-    this.inCents,
+    required this.inCents,
     this.judgedTo,
-    this.missing,
-    this.savedCents,
-    this.spentCents,
+    required this.missing,
+    required this.savedCents,
+    required this.spentCents,
     this.to,
-    this.toReview,
-    this.uncategorisedCents,
+    required this.toReview,
+    required this.uncategorisedCents,
     this.additionalProperties = const {},
   });
 
   factory MoneySummaryResponse.fromJson(
     Map<String, Object?> json,
   ) => MoneySummaryResponse(
-    accounts: json.containsKey("accounts")
-        ? (json["accounts"] as List<Object?>)
-              .map(
-                (item) =>
-                    MoneyAccountView.fromJson(item as Map<String, Object?>),
-              )
-              .toList()
-        : null,
-    byCategory: json.containsKey("byCategory")
-        ? (json["byCategory"] as List<Object?>)
-              .map(
-                (item) =>
-                    MoneyCategoryFigure.fromJson(item as Map<String, Object?>),
-              )
-              .toList()
-        : null,
+    accounts: (json["accounts"] as List<Object?>)
+        .map((item) => MoneyAccountView.fromJson(item as Map<String, Object?>))
+        .toList(),
+    byCategory: (json["byCategory"] as List<Object?>)
+        .map(
+          (item) => MoneyCategoryFigure.fromJson(item as Map<String, Object?>),
+        )
+        .toList(),
     from: json.containsKey("from") ? json["from"] as String : null,
-    inCents: json.containsKey("inCents") ? json["inCents"] as int : null,
+    inCents: json["inCents"] as int,
     judgedTo: json.containsKey("judgedTo") ? json["judgedTo"] as String? : null,
-    missing: json.containsKey("missing")
-        ? (json["missing"] as List<Object?>)
-              .map((item) => item as String)
-              .toList()
-        : null,
-    savedCents: json.containsKey("savedCents")
-        ? json["savedCents"] as int
-        : null,
-    spentCents: json.containsKey("spentCents")
-        ? json["spentCents"] as int
-        : null,
+    missing: (json["missing"] as List<Object?>)
+        .map((item) => item as String)
+        .toList(),
+    savedCents: json["savedCents"] as int,
+    spentCents: json["spentCents"] as int,
     to: json.containsKey("to") ? json["to"] as String : null,
-    toReview: json.containsKey("toReview") ? json["toReview"] as int : null,
-    uncategorisedCents: json.containsKey("uncategorisedCents")
-        ? json["uncategorisedCents"] as int
-        : null,
+    toReview: json["toReview"] as int,
+    uncategorisedCents: json["uncategorisedCents"] as int,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     },
   );
 
-  final List<MoneyAccountView>? accounts;
+  final List<MoneyAccountView> accounts;
 
-  final List<MoneyCategoryFigure>? byCategory;
+  final List<MoneyCategoryFigure> byCategory;
 
   final String? from;
 
-  final int? inCents;
+  final int inCents;
 
   final String? judgedTo;
 
-  final List<String>? missing;
+  final List<String> missing;
 
-  final int? savedCents;
+  final int savedCents;
 
-  final int? spentCents;
+  final int spentCents;
 
   final String? to;
 
-  final int? toReview;
+  final int toReview;
 
-  final int? uncategorisedCents;
+  final int uncategorisedCents;
 
   static const _knownKeys = <String>{
     "accounts",
@@ -104,20 +88,16 @@ class MoneySummaryResponse {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.accounts != null)
-      "accounts": this.accounts?.map((item) => item.toJson()).toList(),
-    if (this.byCategory != null)
-      "byCategory": this.byCategory?.map((item) => item.toJson()).toList(),
+    "accounts": this.accounts.map((item) => item.toJson()).toList(),
+    "byCategory": this.byCategory.map((item) => item.toJson()).toList(),
     if (this.from != null) "from": this.from,
-    if (this.inCents != null) "inCents": this.inCents,
+    "inCents": this.inCents,
     if (this.judgedTo != null) "judgedTo": this.judgedTo,
-    if (this.missing != null)
-      "missing": this.missing?.map((item) => item).toList(),
-    if (this.savedCents != null) "savedCents": this.savedCents,
-    if (this.spentCents != null) "spentCents": this.spentCents,
+    "missing": this.missing.map((item) => item).toList(),
+    "savedCents": this.savedCents,
+    "spentCents": this.spentCents,
     if (this.to != null) "to": this.to,
-    if (this.toReview != null) "toReview": this.toReview,
-    if (this.uncategorisedCents != null)
-      "uncategorisedCents": this.uncategorisedCents,
+    "toReview": this.toReview,
+    "uncategorisedCents": this.uncategorisedCents,
   };
 }

@@ -142,8 +142,8 @@ class _CoachSuggestionsCardState extends ConsumerState<CoachSuggestionsCard> {
           ),
       ];
     }
-    final suggestions = s.suggestions ?? const <WorkingSuggestion>[];
-    final notes = s.notes ?? const <String>[];
+    final suggestions = s.suggestions;
+    final notes = s.notes;
     return [
       for (final suggestion in suggestions) ...[
         _SuggestionTile(

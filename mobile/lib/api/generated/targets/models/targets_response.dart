@@ -3,22 +3,23 @@
 import 'target.dart';
 
 class TargetsResponse {
-  const TargetsResponse({this.targets, this.additionalProperties = const {}});
+  const TargetsResponse({
+    required this.targets,
+    this.additionalProperties = const {},
+  });
 
   factory TargetsResponse.fromJson(Map<String, Object?> json) =>
       TargetsResponse(
-        targets: json.containsKey("targets")
-            ? (json["targets"] as List<Object?>)
-                  .map((item) => Target.fromJson(item as Map<String, Object?>))
-                  .toList()
-            : null,
+        targets: (json["targets"] as List<Object?>)
+            .map((item) => Target.fromJson(item as Map<String, Object?>))
+            .toList(),
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
         },
       );
 
-  final List<Target>? targets;
+  final List<Target> targets;
 
   static const _knownKeys = <String>{"targets"};
 
@@ -27,7 +28,6 @@ class TargetsResponse {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.targets != null)
-      "targets": this.targets?.map((item) => item.toJson()).toList(),
+    "targets": this.targets.map((item) => item.toJson()).toList(),
   };
 }

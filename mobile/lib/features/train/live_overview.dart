@@ -50,7 +50,7 @@ class LiveOverview extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final workout = state.workout!;
-    final exercises = workout.exercises ?? const [];
+    final exercises = workout.exercises;
     final index = state.exerciseIndex.clamp(
       0,
       exercises.isEmpty ? 0 : exercises.length - 1,
@@ -106,7 +106,7 @@ class LiveOverview extends ConsumerWidget {
     int index,
   ) {
     final workout = state.workout!;
-    final exercises = workout.exercises ?? const [];
+    final exercises = workout.exercises;
     final next = index + 1 < exercises.length ? exercises[index + 1] : null;
     final typeId = workout.sessionTypeId;
     final kind = kindOf(categories, typeId);
@@ -259,7 +259,7 @@ class _VolumeCard extends StatelessWidget {
         ),
       ),
       Text(
-        l10n.trainSetsOf(workout.setsDone ?? 0, workout.setsPlanned ?? 0),
+        l10n.trainSetsOf(workout.setsDone, workout.setsPlanned),
         style: TokenText.caption.copyWith(
           fontSize: 12,
           color: TokenColors.textMuted,
@@ -417,14 +417,10 @@ class _ExerciseChips extends ConsumerWidget {
       selected: active,
       button: true,
       label: change == null
-          ? l10n.trainChipSemantics(
-              e.name ?? '',
-              e.setsDone ?? 0,
-              e.plannedSets ?? 0,
-            )
+          ? l10n.trainChipSemantics(e.name ?? '', e.setsDone, e.plannedSets)
           : l10n.trainChipDoneSemantics(
               e.name ?? '',
-              e.setsDone ?? 0,
+              e.setsDone,
               TrainFormat.percent(change),
             ),
       excludeSemantics: true,
@@ -468,7 +464,7 @@ class _ExerciseChips extends ConsumerWidget {
       ),
       const SizedBox(width: 6),
       Text(
-        '${e.setsDone ?? 0}/${e.plannedSets ?? 0}',
+        '${e.setsDone}/${e.plannedSets}',
         style: TokenText.caption.copyWith(
           fontSize: 12,
           color: active ? TokenColors.accentLight : TokenColors.textMuted,
@@ -592,7 +588,7 @@ class _UpNext extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final last = exercise.lastTime ?? const [];
+    final last = exercise.lastTime;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(

@@ -8,10 +8,10 @@ import 'point.dart';
 class StatResponse {
   const StatResponse({
     this.aggregation,
-    this.available,
+    required this.available,
     this.confidence,
-    this.coverage,
-    this.daysUsed,
+    required this.coverage,
+    required this.daysUsed,
     this.label,
     this.metric,
     this.paramsHash,
@@ -28,12 +28,12 @@ class StatResponse {
     aggregation: json.containsKey("aggregation")
         ? json["aggregation"] as String
         : null,
-    available: json.containsKey("available") ? json["available"] as bool : null,
+    available: json["available"] as bool,
     confidence: json.containsKey("confidence")
         ? FigureConfidence.fromJson(json["confidence"] as Map<String, Object?>)
         : null,
-    coverage: json.containsKey("coverage") ? json["coverage"] as num : null,
-    daysUsed: json.containsKey("daysUsed") ? json["daysUsed"] as int : null,
+    coverage: json["coverage"] as num,
+    daysUsed: json["daysUsed"] as int,
     label: json.containsKey("label") ? json["label"] as String : null,
     metric: json.containsKey("metric") ? json["metric"] as String : null,
     paramsHash: json.containsKey("paramsHash")
@@ -65,13 +65,13 @@ class StatResponse {
 
   final String? aggregation;
 
-  final bool? available;
+  final bool available;
 
   final FigureConfidence? confidence;
 
-  final num? coverage;
+  final num coverage;
 
-  final int? daysUsed;
+  final int daysUsed;
 
   final String? label;
 
@@ -114,10 +114,10 @@ class StatResponse {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     if (this.aggregation != null) "aggregation": this.aggregation,
-    if (this.available != null) "available": this.available,
+    "available": this.available,
     if (this.confidence != null) "confidence": this.confidence?.toJson(),
-    if (this.coverage != null) "coverage": this.coverage,
-    if (this.daysUsed != null) "daysUsed": this.daysUsed,
+    "coverage": this.coverage,
+    "daysUsed": this.daysUsed,
     if (this.label != null) "label": this.label,
     if (this.metric != null) "metric": this.metric,
     if (this.paramsHash != null) "paramsHash": this.paramsHash,

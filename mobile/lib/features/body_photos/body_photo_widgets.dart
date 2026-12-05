@@ -87,7 +87,7 @@ class SavedPhotoImage extends ConsumerWidget {
       poseLabel(l10n, BodyPose.of(photo.pose?.value)),
       photoDay(photo.occurredOn),
     );
-    if (photo.purged ?? false) {
+    if (photo.purged) {
       return AspectRatio(
         aspectRatio: 720 / 960,
         child: Center(
@@ -136,7 +136,7 @@ class LevelsTable extends StatelessWidget {
                 ? excludedLabel(l10n, level.excluded)
                 : l10n.bodyPhotoRatio(
                     (level.ratio! * 100).toStringAsFixed(1),
-                    ((level.plusMinus ?? 0) * 100).toStringAsFixed(1),
+                    ((level.plusMinus) * 100).toStringAsFixed(1),
                   ),
             muted: level.ratio == null,
           ),
@@ -161,10 +161,10 @@ class ChangesTable extends StatelessWidget {
           _Row(
             label: levelLabel(l10n, change.level),
             value: l10n.bodyPhotoChange(
-              _signed((change.percent ?? 0).toDouble()),
-              (change.plusMinus ?? 0).toStringAsFixed(1),
+              _signed((change.percent).toDouble()),
+              (change.plusMinus).toStringAsFixed(1),
             ),
-            trailing: (change.real ?? false)
+            trailing: (change.real)
                 ? Tooltip(
                     message: l10n.bodyPhotoRealChange,
                     child: const Icon(
@@ -202,12 +202,12 @@ class CircumferencesTable extends StatelessWidget {
           _Row(
             label: levelLabel(l10n, c.site),
             value: l10n.bodyPhotoCm(
-              (c.cm ?? 0).toStringAsFixed(1),
-              (c.plusMinus ?? 0).toStringAsFixed(1),
+              (c.cm).toStringAsFixed(1),
+              (c.plusMinus).toStringAsFixed(1),
             ),
             trailing: Text(
-              (c.calibrated ?? false)
-                  ? l10n.bodyPhotoCalibrated(c.calibrationPairs ?? 0)
+              (c.calibrated)
+                  ? l10n.bodyPhotoCalibrated(c.calibrationPairs)
                   : l10n.bodyPhotoFromHeight,
               style: TokenText.caption.copyWith(color: TokenColors.textMuted),
             ),

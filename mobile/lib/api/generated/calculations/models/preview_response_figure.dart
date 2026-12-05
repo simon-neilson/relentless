@@ -7,10 +7,10 @@ import 'preview_move.dart';
 class PreviewResponseFigure {
   const PreviewResponseFigure({
     this.date,
-    this.days,
+    required this.days,
     this.figure,
     this.label,
-    this.moves,
+    required this.moves,
     this.now,
     this.proposed,
     this.unit,
@@ -23,21 +23,14 @@ class PreviewResponseFigure {
     Map<String, Object?> json,
   ) => PreviewResponseFigure(
     date: json.containsKey("date") ? json["date"] as String : null,
-    days: json.containsKey("days")
-        ? (json["days"] as List<Object?>)
-              .map(
-                (item) =>
-                    FigurePreviewDay.fromJson(item as Map<String, Object?>),
-              )
-              .toList()
-        : null,
+    days: (json["days"] as List<Object?>)
+        .map((item) => FigurePreviewDay.fromJson(item as Map<String, Object?>))
+        .toList(),
     figure: json.containsKey("figure") ? json["figure"] as String : null,
     label: json.containsKey("label") ? json["label"] as String : null,
-    moves: json.containsKey("moves")
-        ? (json["moves"] as List<Object?>)
-              .map((item) => PreviewMove.fromJson(item as Map<String, Object?>))
-              .toList()
-        : null,
+    moves: (json["moves"] as List<Object?>)
+        .map((item) => PreviewMove.fromJson(item as Map<String, Object?>))
+        .toList(),
     now: json.containsKey("now") ? json["now"] as num? : null,
     proposed: json.containsKey("proposed") ? json["proposed"] as num? : null,
     unit: json.containsKey("unit") ? json["unit"] as String : null,
@@ -55,13 +48,13 @@ class PreviewResponseFigure {
 
   final String? date;
 
-  final List<FigurePreviewDay>? days;
+  final List<FigurePreviewDay> days;
 
   final String? figure;
 
   final String? label;
 
-  final List<PreviewMove>? moves;
+  final List<PreviewMove> moves;
 
   final num? now;
 
@@ -92,12 +85,10 @@ class PreviewResponseFigure {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     if (this.date != null) "date": this.date,
-    if (this.days != null)
-      "days": this.days?.map((item) => item.toJson()).toList(),
+    "days": this.days.map((item) => item.toJson()).toList(),
     if (this.figure != null) "figure": this.figure,
     if (this.label != null) "label": this.label,
-    if (this.moves != null)
-      "moves": this.moves?.map((item) => item.toJson()).toList(),
+    "moves": this.moves.map((item) => item.toJson()).toList(),
     if (this.now != null) "now": this.now,
     if (this.proposed != null) "proposed": this.proposed,
     if (this.unit != null) "unit": this.unit,

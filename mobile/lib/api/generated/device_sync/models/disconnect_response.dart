@@ -2,28 +2,24 @@
 
 class DisconnectResponse {
   const DisconnectResponse({
-    this.dataDeleted,
-    this.deletedRecords,
+    required this.dataDeleted,
+    required this.deletedRecords,
     this.additionalProperties = const {},
   });
 
   factory DisconnectResponse.fromJson(Map<String, Object?> json) =>
       DisconnectResponse(
-        dataDeleted: json.containsKey("dataDeleted")
-            ? json["dataDeleted"] as bool
-            : null,
-        deletedRecords: json.containsKey("deletedRecords")
-            ? json["deletedRecords"] as int
-            : null,
+        dataDeleted: json["dataDeleted"] as bool,
+        deletedRecords: json["deletedRecords"] as int,
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
         },
       );
 
-  final bool? dataDeleted;
+  final bool dataDeleted;
 
-  final int? deletedRecords;
+  final int deletedRecords;
 
   static const _knownKeys = <String>{"dataDeleted", "deletedRecords"};
 
@@ -32,7 +28,7 @@ class DisconnectResponse {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.dataDeleted != null) "dataDeleted": this.dataDeleted,
-    if (this.deletedRecords != null) "deletedRecords": this.deletedRecords,
+    "dataDeleted": this.dataDeleted,
+    "deletedRecords": this.deletedRecords,
   };
 }

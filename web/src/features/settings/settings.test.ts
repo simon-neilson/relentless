@@ -1,3 +1,4 @@
+import { fixture } from '../../test/fixture';
 import { describe, expect, it } from 'vitest';
 import {
   ago,
@@ -12,8 +13,20 @@ import {
 } from './data';
 import { formatValue, groupLabel, plainDescription, profileChanges } from './SettingsPage';
 
-const integer: Setting = { key: 'web.lockAfterMinutes', type: 'INTEGER', min: 5, max: 240, nullable: false };
-const decimal: Setting = { key: 'ai.monthlyBudgetAud', type: 'DECIMAL', min: 0, max: 1000, nullable: false };
+const integer: Setting = fixture({
+  key: 'web.lockAfterMinutes',
+  type: 'INTEGER',
+  min: 5,
+  max: 240,
+  nullable: false,
+});
+const decimal: Setting = fixture({
+  key: 'ai.monthlyBudgetAud',
+  type: 'DECIMAL',
+  min: 0,
+  max: 1000,
+  nullable: false,
+});
 
 describe('numberProblem', () => {
   it('accepts a number in range', () => {
@@ -33,9 +46,9 @@ describe('numberProblem', () => {
 
 describe('settings', () => {
   const all: Setting[] = [
-    { key: 'day.cutoffHour', description: 'Entries logged after midnight', value: 3 },
-    { key: 'trend.weightAlpha', description: 'Smoothing for the weight trend', value: 0.1 },
-    { key: 'ai.skipExactRepeats', description: 'Log an exact repeat', value: false },
+    fixture({ key: 'day.cutoffHour', description: 'Entries logged after midnight', value: 3 }),
+    fixture({ key: 'trend.weightAlpha', description: 'Smoothing for the weight trend', value: 0.1 }),
+    fixture({ key: 'ai.skipExactRepeats', description: 'Log an exact repeat', value: false }),
   ];
 
   it('finds by key or description, every word', () => {
@@ -61,8 +74,8 @@ describe('settings', () => {
   });
 
   it('reads and writes list settings as text (FR-TRN-20)', () => {
-    const plates: Setting = { key: 'training.plates.kg', type: 'NUMBERS', min: 0.25, max: 50 };
-    const ramp: Setting = { key: 'training.warmupRamp', type: 'STEPS', min: 0, max: 95 };
+    const plates: Setting = fixture({ key: 'training.plates.kg', type: 'NUMBERS', min: 0.25, max: 50 });
+    const ramp: Setting = fixture({ key: 'training.warmupRamp', type: 'STEPS', min: 0, max: 95 });
     expect(listText(plates, [25, 20, 2.5])).toBe('25, 20, 2.5');
     expect(parseList(plates, '25, 20,2.5')).toEqual({ value: [25, 20, 2.5] });
     expect(parseList(plates, '25, 80')).toHaveProperty('problem');
@@ -77,11 +90,11 @@ describe('settings', () => {
   });
 
   it('reads values plainly', () => {
-    expect(formatValue({ key: 'x', type: 'BOOLEAN' }, true)).toBe('On');
-    expect(formatValue({ key: 'day.cutoffHour', type: 'INTEGER' }, 0)).toBe('Midnight');
-    expect(formatValue({ key: 'day.cutoffHour', type: 'INTEGER' }, 3)).toBe('3 am');
-    expect(formatValue({ key: 'photos.retention', type: 'CHOICE' }, '30d')).toBe('For 30 days');
-    expect(formatValue({ key: 'x', type: 'DECIMAL' }, null)).toBe('Not set');
+    expect(formatValue(fixture({ key: 'x', type: 'BOOLEAN' }), true)).toBe('On');
+    expect(formatValue(fixture({ key: 'day.cutoffHour', type: 'INTEGER' }), 0)).toBe('Midnight');
+    expect(formatValue(fixture({ key: 'day.cutoffHour', type: 'INTEGER' }), 3)).toBe('3 am');
+    expect(formatValue(fixture({ key: 'photos.retention', type: 'CHOICE' }), '30d')).toBe('For 30 days');
+    expect(formatValue(fixture({ key: 'x', type: 'DECIMAL' }), null)).toBe('Not set');
   });
 
   it('leaves spec references out of descriptions', () => {
@@ -141,7 +154,11 @@ describe('devices', () => {
   it('reads as the design has it', () => {
     expect(
       deviceLine(
-        { signedInAt: '2026-11-28T01:00:00Z', lastUsedAt: '2026-12-02T09:55:00Z', label: 'Chrome on macOS' },
+        fixture({
+          signedInAt: '2026-11-28T01:00:00Z',
+          lastUsedAt: '2026-12-02T09:55:00Z',
+          label: 'Chrome on macOS',
+        }),
         now,
       ),
     ).toBe('Signed in 28 Nov · used 5 minutes ago');

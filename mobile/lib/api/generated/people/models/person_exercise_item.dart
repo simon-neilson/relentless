@@ -5,24 +5,22 @@ import 'person_exercise_item_weight_unit.dart';
 
 class PersonExerciseItem {
   const PersonExerciseItem({
-    this.bodyweightLeftOut,
+    required this.bodyweightLeftOut,
     this.exerciseId,
     this.firstDone,
     this.heaviestLoad,
     this.lastBest,
     this.lastDone,
     this.name,
-    this.sessions,
-    this.sets,
+    required this.sessions,
+    required this.sets,
     this.weightUnit,
     this.additionalProperties = const {},
   });
 
   factory PersonExerciseItem.fromJson(Map<String, Object?> json) =>
       PersonExerciseItem(
-        bodyweightLeftOut: json.containsKey("bodyweightLeftOut")
-            ? json["bodyweightLeftOut"] as bool
-            : null,
+        bodyweightLeftOut: json["bodyweightLeftOut"] as bool,
         exerciseId: json.containsKey("exerciseId")
             ? json["exerciseId"] as String
             : null,
@@ -43,8 +41,8 @@ class PersonExerciseItem {
             ? json["lastDone"] as String
             : null,
         name: json.containsKey("name") ? json["name"] as String : null,
-        sessions: json.containsKey("sessions") ? json["sessions"] as int : null,
-        sets: json.containsKey("sets") ? json["sets"] as int : null,
+        sessions: json["sessions"] as int,
+        sets: json["sets"] as int,
         weightUnit: json.containsKey("weightUnit")
             ? PersonExerciseItemWeightUnit.fromJson(json["weightUnit"])
             : null,
@@ -54,7 +52,7 @@ class PersonExerciseItem {
         },
       );
 
-  final bool? bodyweightLeftOut;
+  final bool bodyweightLeftOut;
 
   final String? exerciseId;
 
@@ -68,9 +66,9 @@ class PersonExerciseItem {
 
   final String? name;
 
-  final int? sessions;
+  final int sessions;
 
-  final int? sets;
+  final int sets;
 
   final PersonExerciseItemWeightUnit? weightUnit;
 
@@ -92,16 +90,15 @@ class PersonExerciseItem {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.bodyweightLeftOut != null)
-      "bodyweightLeftOut": this.bodyweightLeftOut,
+    "bodyweightLeftOut": this.bodyweightLeftOut,
     if (this.exerciseId != null) "exerciseId": this.exerciseId,
     if (this.firstDone != null) "firstDone": this.firstDone,
     if (this.heaviestLoad != null) "heaviestLoad": this.heaviestLoad,
     if (this.lastBest != null) "lastBest": this.lastBest?.toJson(),
     if (this.lastDone != null) "lastDone": this.lastDone,
     if (this.name != null) "name": this.name,
-    if (this.sessions != null) "sessions": this.sessions,
-    if (this.sets != null) "sets": this.sets,
+    "sessions": this.sessions,
+    "sets": this.sets,
     if (this.weightUnit != null) "weightUnit": this.weightUnit?.toJson(),
   };
 }

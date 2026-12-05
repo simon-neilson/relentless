@@ -1,3 +1,5 @@
+import 'local_workout.dart';
+
 import 'dart:async';
 import 'dart:convert';
 
@@ -463,6 +465,19 @@ class LiveSessionController extends Notifier<LiveSessionState> {
     }
   }
 
+  /// Another device changed session [id], or the phone was away too long
+  /// to know (FR-SYNC-03): it's read again, or let go if it was [deleted]
+  /// there. Changes still waiting here go first: the server answers those,
+  /// and the session is read again after (FR-SYNC-01).
+  Future<void> changedElsewhere(String id, {bool deleted = false}) async {
+    if (state.view?['id'] != id || _box.read().isNotEmpty) return;
+    if (deleted) {
+      _gone(id, error: gone);
+      return;
+    }
+    await _reread(id);
+  }
+
   /// Reads session [id] again and shows the server's copy, keeping the
   /// place. If the server hasn't got it, it goes from the phone as on
   /// opening; any other failure leaves what's shown.
@@ -557,7 +572,7 @@ class LiveSessionController extends Notifier<LiveSessionState> {
       final finished = OverviewMath.finish(view, endedAt: endedAt);
       await TrainingCache.keepFinished(ref.read(deviceStoreProvider), finished);
       _clearSession();
-      return WorkoutView.fromJson(finished);
+      return workoutFromLocal(finished);
     } finally {
       if (ref.mounted) state = state.copyWith(busy: false);
     }

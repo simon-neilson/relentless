@@ -41,7 +41,7 @@ final sessionsProvider = FutureProvider.autoDispose
           .watch(apiProvider)
           .training
           .getWorkouts(from: days.from, to: days.to);
-      return response.workouts ?? const [];
+      return response.workouts;
     }, retry: (_, _) => null);
 
 /// Train → Sessions (FR-TRN-25): your sessions filtered by date and

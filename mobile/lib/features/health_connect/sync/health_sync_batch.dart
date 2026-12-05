@@ -340,9 +340,9 @@ extension _Batch on HealthSync {
         limit: sendTimeout,
       );
       sent.sent += chunk.size;
-      sent.created += (response.created ?? 0).toInt();
-      sent.updated += (response.updated ?? 0).toInt();
-      sent.deleted += (response.deleted ?? 0).toInt();
+      sent.created += (response.created).toInt();
+      sent.updated += (response.updated).toInt();
+      sent.deleted += (response.deleted).toInt();
     }
     return sent;
   }

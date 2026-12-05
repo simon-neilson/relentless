@@ -85,7 +85,7 @@ class GoalHero extends StatelessWidget {
     segments: [
       for (final g in goals)
         GoalRingSegment(
-          progress: (g.progress ?? 0).toDouble(),
+          progress: (g.progress).toDouble(),
           colour: goalStatusColour(g.status, g.severity),
         ),
     ],

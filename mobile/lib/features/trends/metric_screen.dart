@@ -111,7 +111,7 @@ class MetricScreen extends ConsumerWidget {
     AppLocalizations l10n,
     TrendResponse t,
   ) {
-    if (!(t.available ?? true)) return [_notAvailable(l10n)];
+    if (!(t.available)) return [_notAvailable(l10n)];
     final isMeasurement = metric.startsWith('measurement.');
     final smoothed = isSmoothed(metric);
     final range = ref.watch(trendRangeProvider);
@@ -154,7 +154,7 @@ class MetricScreen extends ConsumerWidget {
     final unit = t.unit;
     final isMeasurement = metric.startsWith('measurement.');
     final smoothed = isSmoothed(metric);
-    final series = t.series ?? const <TrendPoint>[];
+    final series = t.series;
     final lastDate = series.isEmpty ? null : DateTime.parse(series.last.date!);
     final (:lowest, :highest) = lowestAndHighest(t);
     return GridView.count(
@@ -219,7 +219,7 @@ class MetricScreen extends ConsumerWidget {
 /// bar is the Highest. With no day's figure in the window, the trend's.
 ({double? lowest, double? highest}) lowestAndHighest(TrendResponse t) {
   final figures = [
-    for (final p in t.series ?? const <TrendPoint>[])
+    for (final p in t.series)
       if (p.value case final value?) value.toDouble(),
   ];
   if (figures.isEmpty) {
@@ -264,14 +264,14 @@ class _MetricChartState extends ConsumerState<_MetricChart> {
       v.abs() >= 100 ? StatsFormat.whole(v) : StatsFormat.oneDp(v);
 
   static List<ChartPoint> _points(TrendResponse t) => [
-    for (final p in t.series ?? const <TrendPoint>[])
+    for (final p in t.series)
       if (DateTime.tryParse(p.date ?? '') case final date?)
         ChartPoint(
           date: date,
           value: p.value?.toDouble(),
           trend: p.trend?.toDouble(),
-          newLow: p.newLow ?? false,
-          newHigh: p.newHigh ?? false,
+          newLow: p.newLow,
+          newHigh: p.newHigh,
         ),
   ];
 
@@ -291,7 +291,7 @@ class _MetricChartState extends ConsumerState<_MetricChart> {
         )
         .value
         ?.normals
-        ?.map(yourNormal)
+        .map(yourNormal)
         .nonNulls
         .firstOrNull;
   }
@@ -404,7 +404,7 @@ class _MetricChartState extends ConsumerState<_MetricChart> {
       const SizedBox(height: TokenSpace.s4),
     ],
     Text(
-      l10n.metricCoverage(StatsFormat.percent(t.coverage), t.daysUsed ?? 0),
+      l10n.metricCoverage(StatsFormat.percent(t.coverage), t.daysUsed),
       style: TokenText.caption.copyWith(color: TokenColors.textMuted),
     ),
   ];
@@ -609,7 +609,7 @@ class _MetricSource extends ConsumerWidget {
     if (view == null) return const SizedBox.shrink();
     final hub = ref.watch(metricHubProvider);
     final muted = TokenText.caption.copyWith(color: TokenColors.textMuted);
-    final calculated = (view.from ?? const []).isNotEmpty;
+    final calculated = (view.from).isNotEmpty;
     return Padding(
       key: const ValueKey('metricSource'),
       padding: const EdgeInsets.only(top: TokenSpace.s10),
@@ -618,7 +618,7 @@ class _MetricSource extends ConsumerWidget {
           Icon(
             calculated
                 ? LucideIcons.calculator
-                : (view.types ?? const []).isNotEmpty
+                : (view.types).isNotEmpty
                 ? LucideIcons.watch
                 : LucideIcons.pencil,
             size: 16,

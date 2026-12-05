@@ -2,14 +2,14 @@
 
 class PersonWeekCount {
   const PersonWeekCount({
-    this.sessions,
+    required this.sessions,
     this.weekStart,
     this.additionalProperties = const {},
   });
 
   factory PersonWeekCount.fromJson(Map<String, Object?> json) =>
       PersonWeekCount(
-        sessions: json.containsKey("sessions") ? json["sessions"] as int : null,
+        sessions: json["sessions"] as int,
         weekStart: json.containsKey("weekStart")
             ? json["weekStart"] as String
             : null,
@@ -19,7 +19,7 @@ class PersonWeekCount {
         },
       );
 
-  final int? sessions;
+  final int sessions;
 
   final String? weekStart;
 
@@ -30,7 +30,7 @@ class PersonWeekCount {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.sessions != null) "sessions": this.sessions,
+    "sessions": this.sessions,
     if (this.weekStart != null) "weekStart": this.weekStart,
   };
 }

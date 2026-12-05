@@ -7,9 +7,9 @@ class GoalPart {
     this.expected,
     this.metric,
     this.name,
-    this.progress,
+    required this.progress,
     this.status,
-    this.target,
+    required this.target,
     this.value,
     this.additionalProperties = const {},
   });
@@ -18,11 +18,11 @@ class GoalPart {
     expected: json.containsKey("expected") ? json["expected"] as num? : null,
     metric: json.containsKey("metric") ? json["metric"] as String : null,
     name: json.containsKey("name") ? json["name"] as String : null,
-    progress: json.containsKey("progress") ? json["progress"] as num : null,
+    progress: json["progress"] as num,
     status: json.containsKey("status")
         ? GoalPartStatus.fromJson(json["status"])
         : null,
-    target: json.containsKey("target") ? json["target"] as num : null,
+    target: json["target"] as num,
     value: json.containsKey("value") ? json["value"] as num? : null,
     additionalProperties: {
       for (final entry in json.entries)
@@ -36,11 +36,11 @@ class GoalPart {
 
   final String? name;
 
-  final num? progress;
+  final num progress;
 
   final GoalPartStatus? status;
 
-  final num? target;
+  final num target;
 
   final num? value;
 
@@ -62,9 +62,9 @@ class GoalPart {
     if (this.expected != null) "expected": this.expected,
     if (this.metric != null) "metric": this.metric,
     if (this.name != null) "name": this.name,
-    if (this.progress != null) "progress": this.progress,
+    "progress": this.progress,
     if (this.status != null) "status": this.status?.toJson(),
-    if (this.target != null) "target": this.target,
+    "target": this.target,
     if (this.value != null) "value": this.value,
   };
 }

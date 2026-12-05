@@ -10,14 +10,14 @@ class TypeStatus {
   const TypeStatus({
     this.aggregation,
     this.changeToken,
-    this.claudeSees,
-    this.count,
-    this.countLast7Days,
+    required this.claudeSees,
+    required this.count,
+    required this.countLast7Days,
     this.defaultState,
-    this.enabled,
+    required this.enabled,
     this.health,
-    this.ignored,
-    this.importable,
+    required this.ignored,
+    required this.importable,
     this.key,
     this.lastArrivedAt,
     this.lastError,
@@ -27,7 +27,7 @@ class TypeStatus {
     this.quietAfterHours,
     this.record,
     this.retentionDays,
-    this.sources,
+    required this.sources,
     this.storedAs,
     this.unit,
     this.additionalProperties = const {},
@@ -40,24 +40,18 @@ class TypeStatus {
     changeToken: json.containsKey("changeToken")
         ? json["changeToken"] as String?
         : null,
-    claudeSees: json.containsKey("claudeSees")
-        ? json["claudeSees"] as bool
-        : null,
-    count: json.containsKey("count") ? json["count"] as int : null,
-    countLast7Days: json.containsKey("countLast7Days")
-        ? json["countLast7Days"] as int
-        : null,
+    claudeSees: json["claudeSees"] as bool,
+    count: json["count"] as int,
+    countLast7Days: json["countLast7Days"] as int,
     defaultState: json.containsKey("defaultState")
         ? TypeStatusDefaultState.fromJson(json["defaultState"])
         : null,
-    enabled: json.containsKey("enabled") ? json["enabled"] as bool : null,
+    enabled: json["enabled"] as bool,
     health: json.containsKey("health")
         ? TypeStatusHealth.fromJson(json["health"])
         : null,
-    ignored: json.containsKey("ignored") ? json["ignored"] as bool : null,
-    importable: json.containsKey("importable")
-        ? json["importable"] as bool
-        : null,
+    ignored: json["ignored"] as bool,
+    importable: json["importable"] as bool,
     key: json.containsKey("key") ? json["key"] as String : null,
     lastArrivedAt: json.containsKey("lastArrivedAt")
         ? json["lastArrivedAt"] == null
@@ -87,11 +81,9 @@ class TypeStatus {
     retentionDays: json.containsKey("retentionDays")
         ? json["retentionDays"] as int?
         : null,
-    sources: json.containsKey("sources")
-        ? (json["sources"] as List<Object?>)
-              .map((item) => TypeSource.fromJson(item as Map<String, Object?>))
-              .toList()
-        : null,
+    sources: (json["sources"] as List<Object?>)
+        .map((item) => TypeSource.fromJson(item as Map<String, Object?>))
+        .toList(),
     storedAs: json.containsKey("storedAs")
         ? TypeStatusStoredAs.fromJson(json["storedAs"])
         : null,
@@ -106,21 +98,21 @@ class TypeStatus {
 
   final String? changeToken;
 
-  final bool? claudeSees;
+  final bool claudeSees;
 
-  final int? count;
+  final int count;
 
-  final int? countLast7Days;
+  final int countLast7Days;
 
   final TypeStatusDefaultState? defaultState;
 
-  final bool? enabled;
+  final bool enabled;
 
   final TypeStatusHealth? health;
 
-  final bool? ignored;
+  final bool ignored;
 
-  final bool? importable;
+  final bool importable;
 
   final String? key;
 
@@ -140,7 +132,7 @@ class TypeStatus {
 
   final int? retentionDays;
 
-  final List<TypeSource>? sources;
+  final List<TypeSource> sources;
 
   final TypeStatusStoredAs? storedAs;
 
@@ -178,14 +170,14 @@ class TypeStatus {
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     if (this.aggregation != null) "aggregation": this.aggregation?.toJson(),
     if (this.changeToken != null) "changeToken": this.changeToken,
-    if (this.claudeSees != null) "claudeSees": this.claudeSees,
-    if (this.count != null) "count": this.count,
-    if (this.countLast7Days != null) "countLast7Days": this.countLast7Days,
+    "claudeSees": this.claudeSees,
+    "count": this.count,
+    "countLast7Days": this.countLast7Days,
     if (this.defaultState != null) "defaultState": this.defaultState?.toJson(),
-    if (this.enabled != null) "enabled": this.enabled,
+    "enabled": this.enabled,
     if (this.health != null) "health": this.health?.toJson(),
-    if (this.ignored != null) "ignored": this.ignored,
-    if (this.importable != null) "importable": this.importable,
+    "ignored": this.ignored,
+    "importable": this.importable,
     if (this.key != null) "key": this.key,
     if (this.lastArrivedAt != null)
       "lastArrivedAt": this.lastArrivedAt?.toUtc().toIso8601String(),
@@ -198,8 +190,7 @@ class TypeStatus {
     if (this.quietAfterHours != null) "quietAfterHours": this.quietAfterHours,
     if (this.record != null) "record": this.record,
     if (this.retentionDays != null) "retentionDays": this.retentionDays,
-    if (this.sources != null)
-      "sources": this.sources?.map((item) => item.toJson()).toList(),
+    "sources": this.sources.map((item) => item.toJson()).toList(),
     if (this.storedAs != null) "storedAs": this.storedAs?.toJson(),
     if (this.unit != null) "unit": this.unit,
   };

@@ -4,27 +4,24 @@ import 'interview_summary.dart';
 
 class InterviewsResponse {
   const InterviewsResponse({
-    this.interviews,
+    required this.interviews,
     this.additionalProperties = const {},
   });
 
   factory InterviewsResponse.fromJson(Map<String, Object?> json) =>
       InterviewsResponse(
-        interviews: json.containsKey("interviews")
-            ? (json["interviews"] as List<Object?>)
-                  .map(
-                    (item) =>
-                        InterviewSummary.fromJson(item as Map<String, Object?>),
-                  )
-                  .toList()
-            : null,
+        interviews: (json["interviews"] as List<Object?>)
+            .map(
+              (item) => InterviewSummary.fromJson(item as Map<String, Object?>),
+            )
+            .toList(),
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
         },
       );
 
-  final List<InterviewSummary>? interviews;
+  final List<InterviewSummary> interviews;
 
   static const _knownKeys = <String>{"interviews"};
 
@@ -33,7 +30,6 @@ class InterviewsResponse {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.interviews != null)
-      "interviews": this.interviews?.map((item) => item.toJson()).toList(),
+    "interviews": this.interviews.map((item) => item.toJson()).toList(),
   };
 }

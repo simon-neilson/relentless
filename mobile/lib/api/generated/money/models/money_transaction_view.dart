@@ -3,17 +3,17 @@
 class MoneyTransactionView {
   const MoneyTransactionView({
     this.accountId,
-    this.amountCents,
-    this.categoryConfirmed,
+    required this.amountCents,
+    required this.categoryConfirmed,
     this.categoryId,
     this.changesetId,
     this.description,
     this.id,
     this.note,
     this.occurredOn,
-    this.pending,
+    required this.pending,
     this.source,
-    this.transfer,
+    required this.transfer,
     this.additionalProperties = const {},
   });
 
@@ -22,12 +22,8 @@ class MoneyTransactionView {
         accountId: json.containsKey("accountId")
             ? json["accountId"] as String
             : null,
-        amountCents: json.containsKey("amountCents")
-            ? json["amountCents"] as int
-            : null,
-        categoryConfirmed: json.containsKey("categoryConfirmed")
-            ? json["categoryConfirmed"] as bool
-            : null,
+        amountCents: json["amountCents"] as int,
+        categoryConfirmed: json["categoryConfirmed"] as bool,
         categoryId: json.containsKey("categoryId")
             ? json["categoryId"] as String?
             : null,
@@ -42,11 +38,9 @@ class MoneyTransactionView {
         occurredOn: json.containsKey("occurredOn")
             ? json["occurredOn"] as String
             : null,
-        pending: json.containsKey("pending") ? json["pending"] as bool : null,
+        pending: json["pending"] as bool,
         source: json.containsKey("source") ? json["source"] as String : null,
-        transfer: json.containsKey("transfer")
-            ? json["transfer"] as bool
-            : null,
+        transfer: json["transfer"] as bool,
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -55,9 +49,9 @@ class MoneyTransactionView {
 
   final String? accountId;
 
-  final int? amountCents;
+  final int amountCents;
 
-  final bool? categoryConfirmed;
+  final bool categoryConfirmed;
 
   final String? categoryId;
 
@@ -71,11 +65,11 @@ class MoneyTransactionView {
 
   final String? occurredOn;
 
-  final bool? pending;
+  final bool pending;
 
   final String? source;
 
-  final bool? transfer;
+  final bool transfer;
 
   static const _knownKeys = <String>{
     "accountId",
@@ -98,17 +92,16 @@ class MoneyTransactionView {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     if (this.accountId != null) "accountId": this.accountId,
-    if (this.amountCents != null) "amountCents": this.amountCents,
-    if (this.categoryConfirmed != null)
-      "categoryConfirmed": this.categoryConfirmed,
+    "amountCents": this.amountCents,
+    "categoryConfirmed": this.categoryConfirmed,
     if (this.categoryId != null) "categoryId": this.categoryId,
     if (this.changesetId != null) "changesetId": this.changesetId,
     if (this.description != null) "description": this.description,
     if (this.id != null) "id": this.id,
     if (this.note != null) "note": this.note,
     if (this.occurredOn != null) "occurredOn": this.occurredOn,
-    if (this.pending != null) "pending": this.pending,
+    "pending": this.pending,
     if (this.source != null) "source": this.source,
-    if (this.transfer != null) "transfer": this.transfer,
+    "transfer": this.transfer,
   };
 }
