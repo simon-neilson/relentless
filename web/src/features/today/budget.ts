@@ -79,6 +79,17 @@ export function isHoldingSteady(day: DayResponse, goals: readonly GoalProgress[]
   return holdsWeight(goals);
 }
 
+/**
+ * Whether the energy ring shows the balance as a surplus the person isn't aiming for, in red: a
+ * surplus, unless they're holding steady or their target deficit is negative, so a surplus is the
+ * plan. As the phone's isUnplannedSurplus.
+ */
+export function isUnplannedSurplus(day: DayResponse, balance: number | null, holding: boolean): boolean {
+  if (balance == null || balance <= 0 || holding) return false;
+  const budget = energyBudget(day);
+  return !(budget?.basis === 'deficit' && budget.targetDeficit < 0);
+}
+
 /** A measured weight goal of about a figure, or between two, that isn't a loss or a gain. */
 export function holdsWeight(goals: readonly GoalProgress[] | undefined): boolean {
   for (const goal of goals ?? []) {

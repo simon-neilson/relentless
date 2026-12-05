@@ -160,12 +160,7 @@ class _Headline extends StatelessWidget {
             container: true,
             label: [
               '$figure $shownUnit'.trim(),
-              goalStatusLabel(
-                l10n,
-                goal.status,
-                source: goal.source,
-                onDeficit: goal.onDeficit ?? false,
-              ),
+              goalProgressLabel(l10n, goal),
             ].join(', '),
             excludeSemantics: true,
             child: Row(
@@ -194,15 +189,7 @@ class _Headline extends StatelessWidget {
             spacing: TokenSpace.s8,
             runSpacing: TokenSpace.s8,
             children: [
-              _Chip(
-                label: goalStatusLabel(
-                  l10n,
-                  goal.status,
-                  source: goal.source,
-                  onDeficit: goal.onDeficit ?? false,
-                ),
-                colour: colour,
-              ),
+              _Chip(label: goalProgressLabel(l10n, goal), colour: colour),
               if (goal.target != null && !habit)
                 _Chip(
                   label: l10n.goalPageTargetChip(
