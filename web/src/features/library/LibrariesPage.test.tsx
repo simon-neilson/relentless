@@ -116,8 +116,22 @@ describe('the Libraries screen', () => {
       sugarG: null,
       alcoholStd: null,
       servingNote: null,
+      serveSize: null,
       aliases: null,
       provenance: 'ESTIMATED',
+    });
+  });
+
+  it('sets a food’s standard serve, in its unit (D76)', async () => {
+    await open('/you/libraries', { 'PUT /api/v1/library/foods/:id': (call) => call.body });
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole('button', { name: 'Edit Test oats' }));
+    await user.type(screen.getByLabelText('One serve, g'), '40{Enter}');
+    await waitFor(() => expect(server.to('PUT /api/v1/library/foods/f1')).toHaveLength(1));
+    expect(server.to('PUT /api/v1/library/foods/f1')[0]!.body).toMatchObject({
+      basis: 'PER_100G',
+      serveSize: 40,
     });
   });
 

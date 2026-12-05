@@ -2,6 +2,7 @@ package app.relentless.sync;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -12,9 +13,9 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * Where device data and manual logging overlap (FR-DEV-06). Pure functions, so the rules are tested
- * on their own. Steps and active calories need no rule here: Health Connect's daily totals already
- * remove the overlap between apps, and the logging feature's effective values ({@code
- * OverrideService.effective}) take the device figure over the logged one, with overrides on top.
+ * on their own. Daily totals from several apps have theirs in {@link LargestApps}; the logging
+ * feature's effective values ({@code OverrideService.effective}) take the device figure over the
+ * logged one, with overrides on top.
  */
 public final class OverlapRules {
 
@@ -72,6 +73,63 @@ public final class OverlapRules {
                 winner = beatenBy.get(winner);
             }
             counts.put(reading.key(), winner);
+        }
+        return counts;
+    }
+
+    /**
+     * One session of a kind (a workout, a night's sleep), from one app, for {@link #longerSessionsWin}.
+     *
+     * @param key what the caller knows the session by
+     * @param origin the app that recorded it; sessions with the same origin (or both none) never
+     *     outrank each other
+     * @param fixed a session that always counts and outranks any it overlaps, such as one stored before
+     *     the server held what it would need to bring the session back
+     */
+    public record Session<K>(
+            K key, Instant start, Instant end, @Nullable String origin, boolean fixed) {
+
+        Duration length() {
+            return Duration.between(start, end);
+        }
+
+        boolean overlaps(Session<K> other) {
+            return start.isBefore(other.end) && other.start.isBefore(end);
+        }
+    }
+
+    /**
+     * Which session counts in each session's place, when several apps record the same one (SPEC
+     * FR-DEV-06, D74): sessions of a kind from different apps that overlap are the same session, and
+     * the longer wins, whatever the app. The longest are settled first, so each session that doesn't
+     * count maps to the one that does: the longest from another app that it overlaps. Sessions from
+     * the same app are all kept. The answer doesn't depend on the order of the list.
+     *
+     * @return for each session's key, the key of the session that counts in its place: its own when
+     *     it counts
+     */
+    public static <K extends Comparable<K>> Map<K, K> longerSessionsWin(Collection<Session<K>> sessions) {
+        Comparator<Session<K>> order = Comparator.<Session<K>, Boolean>comparing(s -> !s.fixed())
+                .thenComparing(Comparator.<Session<K>, Duration>comparing(Session::length)
+                        .reversed())
+                .thenComparing(Session::start)
+                .thenComparing(Session::key);
+        List<Session<K>> kept = new ArrayList<>();
+        Map<K, K> counts = new HashMap<>();
+        for (Session<K> session : sessions.stream().sorted(order).toList()) {
+            Session<K> winner = session.fixed()
+                    ? null
+                    : kept.stream()
+                            .filter(other ->
+                                    !Objects.equals(other.origin(), session.origin()) && other.overlaps(session))
+                            .findFirst()
+                            .orElse(null);
+            if (winner == null) {
+                kept.add(session);
+                counts.put(session.key(), session.key());
+            } else {
+                counts.put(session.key(), winner.key());
+            }
         }
         return counts;
     }

@@ -137,7 +137,9 @@ class BriefingIntegrationTest extends IntegrationTest {
         assertThat(messages.get(1).get("role").stringValue()).isEqualTo("system");
         assertThat(messages.get(1).get("content").stringValue())
                 .startsWith("Now: ")
-                .contains("Australia/Sydney");
+                .contains("Australia/Sydney")
+                // FR-COACH-10: a user who doesn't log food is coached on what they collect.
+                .contains("Food logging: not in use.");
 
         // §6.5: the second round replays the first answer as it came, thinking block included.
         JsonNode second = body(requests.get(1));

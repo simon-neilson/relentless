@@ -101,6 +101,13 @@ public class TodayLayouts {
         return resolve(stored.cards(), stored.metrics(), foodInUse(userId));
     }
 
+    /** As {@link #foodInUse}, binding the user: for the coach's facts (FR-COACH-10). */
+    @Transactional(readOnly = true)
+    public boolean foodInUseFor(UUID userId) {
+        rowLevelSecurity.bindUser(userId);
+        return foodInUse(userId);
+    }
+
     /**
      * Whether food is part of how the person uses the app (FR-TRD-12): food logged on any day in the
      * last {@code today.foodRecentDays}, or an active goal on energy, a deficit or a macro.

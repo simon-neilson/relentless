@@ -14,6 +14,7 @@ import 'models/chips_response.dart' as models show ChipsResponse;
 import 'models/food_item_input.dart' as models show FoodItemInput;
 import 'models/food_item_view.dart' as models show FoodItemView;
 import 'models/food_saved_from_entry.dart' as models show FoodSavedFromEntry;
+import 'models/foods_on_day_response.dart' as models show FoodsOnDayResponse;
 import 'models/foods_response.dart' as models show FoodsResponse;
 import 'models/get_api_v1_library_chips_slot.dart'
     as models
@@ -336,6 +337,41 @@ class LibraryClient {
     return models.FoodItemView.fromJson(response.data as Map<String, Object?>);
   }
 
+  /// Each library food's latest entry on a day, for its chip's count (D76)
+  Future<models.FoodsOnDayResponse> getLibraryFoodsDay({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "http://localhost", "description": "Generated server url"},
+      ],
+      "openapi.security": [
+        {"bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "bearer": {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    String? date,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/library/foods/day",
+      options: _options,
+      queryParameters: <String, Object?>{if (date != null) "date": date},
+      cancelToken: cancelToken,
+    );
+    return models.FoodsOnDayResponse.fromJson(
+      response.data as Map<String, Object?>,
+    );
+  }
+
   /// Save a logged food to your library, per 100 g, 100 ml, piece or serving, and link its entries
   Future<models.FoodSavedFromEntry> postLibraryFoodsFromEntryByEntryId({
     Map<String, Object?> extra = const {
@@ -455,6 +491,53 @@ class LibraryClient {
     );
   }
 
+  /// Set how much of a food the day holds, in serves or its unit; logs it when there's none (D76)
+  Future<models.EntryChangeResult> putLibraryFoodsByIdDay({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "http://localhost", "description": "Generated server url"},
+      ],
+      "openapi.security": [
+        {"bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "bearer": {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String id,
+    String? idempotencyKey,
+    required models.LogFoodRequest body,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(id))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "PUT",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "application/json",
+      headers: {
+        for (final entry
+            in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+        if (idempotencyKey != null) "Idempotency-Key": idempotencyKey,
+      },
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/library/foods/" + Uri.encodeComponent(id) + "/day",
+      options: _options,
+      data: convert.jsonEncode(body),
+      cancelToken: cancelToken,
+    );
+    return models.EntryChangeResult.fromJson(
+      response.data as Map<String, Object?>,
+    );
+  }
+
   /// Log a library food, with no AI call
   Future<models.EntryChangeResult> postLibraryFoodsByIdLog({
     Map<String, Object?> extra = const {
@@ -493,6 +576,53 @@ class LibraryClient {
     );
     final response = await _transport.request<dynamic>(
       "/api/v1/library/foods/" + Uri.encodeComponent(id) + "/log",
+      options: _options,
+      data: convert.jsonEncode(body),
+      cancelToken: cancelToken,
+    );
+    return models.EntryChangeResult.fromJson(
+      response.data as Map<String, Object?>,
+    );
+  }
+
+  /// A tap on a food's chip: one serve more on the day's entry of it, or one serve logged (D76)
+  Future<models.EntryChangeResult> postLibraryFoodsByIdTap({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "http://localhost", "description": "Generated server url"},
+      ],
+      "openapi.security": [
+        {"bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "bearer": {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String id,
+    String? idempotencyKey,
+    required models.LogFoodRequest body,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(id))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "POST",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "application/json",
+      headers: {
+        for (final entry
+            in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+        if (idempotencyKey != null) "Idempotency-Key": idempotencyKey,
+      },
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/library/foods/" + Uri.encodeComponent(id) + "/tap",
       options: _options,
       data: convert.jsonEncode(body),
       cancelToken: cancelToken,

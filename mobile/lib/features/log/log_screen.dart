@@ -416,6 +416,7 @@ class _LogScreenState extends ConsumerState<LogScreen> {
         favourite,
         ref.read(logDateProvider),
         l10n.logLoggedFavourite(favourite.described),
+        summaryOf: l10n.logLoggedFavourite,
       );
     } on Object catch (error) {
       messenger.showSnackBar(

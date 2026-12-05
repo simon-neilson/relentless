@@ -593,6 +593,7 @@ external_ref.active_kcal SEALED
 external_ref.total_kcal SEALED
 external_ref.reading_value SEALED
 external_ref.reading_value2 SEALED
+external_ref.held_record SEALED
 
 # food_entry
 food_entry.id READABLE
@@ -647,6 +648,7 @@ food_item.name SEALED
 food_item.aliases SEALED
 food_item.basis READABLE
 food_item.serving_note SEALED
+food_item.serve_size SEALED
 food_item.kcal SEALED
 food_item.protein_g SEALED
 food_item.carbs_g SEALED

@@ -96,6 +96,39 @@ class LibraryController {
         return library.logFood(user.id(), id, request, key);
     }
 
+    @GetMapping("/foods/day")
+    @Operation(
+            operationId = "getLibraryFoodsOnDay",
+            summary = "Each library food's latest entry on a day, for its chip's count (D76)")
+    LibraryApi.FoodsOnDayResponse foodsOnDay(
+            CurrentUser user, @RequestParam(required = false) java.time.LocalDate date) {
+        return library.foodsOnDay(user.id(), date);
+    }
+
+    @PostMapping("/foods/{id}/tap")
+    @Operation(
+            operationId = "tapLibraryFood",
+            summary = "A tap on a food's chip: one serve more on the day's entry of it, or one serve logged (D76)")
+    EntriesApi.ChangeResult tapFood(
+            CurrentUser user,
+            @PathVariable UUID id,
+            @RequestHeader(value = IDEMPOTENCY, required = false) String key,
+            @Valid @RequestBody LibraryApi.LogFoodRequest request) {
+        return library.tapFood(user.id(), id, request, key);
+    }
+
+    @PutMapping("/foods/{id}/day")
+    @Operation(
+            operationId = "setLibraryFoodOnDay",
+            summary = "Set how much of a food the day holds, in serves or its unit; logs it when there's none (D76)")
+    EntriesApi.ChangeResult setFoodOnDay(
+            CurrentUser user,
+            @PathVariable UUID id,
+            @RequestHeader(value = IDEMPOTENCY, required = false) String key,
+            @Valid @RequestBody LibraryApi.LogFoodRequest request) {
+        return library.setFoodOnDay(user.id(), id, request, key);
+    }
+
     // --- Meals ---
 
     @GetMapping("/meals")

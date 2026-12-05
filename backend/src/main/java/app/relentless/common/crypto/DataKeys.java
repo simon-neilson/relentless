@@ -108,6 +108,11 @@ class DataKeys {
         }
         if (Boolean.TRUE.equals(jdbc.queryForObject(
                 "select exists (select 1 from app.data_key_copy where user_id = ?)", Boolean.class, userId))) {
+            // Another request may have stored the first key, a KMS copy, between the two reads.
+            Optional<CopyRow> storedMeanwhile = kmsRow(userId);
+            if (storedMeanwhile.isPresent()) {
+                return unwrapKms(userId, storedMeanwhile.get().wrappedKey());
+            }
             throw new KeyLockedException();
         }
         return makeFirst(userId);

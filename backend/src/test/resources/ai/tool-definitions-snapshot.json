@@ -653,7 +653,7 @@
                 "type" : [ "number", "null" ]
               },
               "quantity" : {
-                "description" : "How much: grams, millilitres or a count",
+                "description" : "How much: grams, millilitres or a count; for a library food with a serve, a number of serves, with unit \"serve\"",
                 "type" : [ "number", "null" ]
               },
               "sugarG" : {
@@ -1357,8 +1357,12 @@
           "description" : "Protein per basis",
           "type" : [ "number", "null" ]
         },
+        "serveSize" : {
+          "description" : "For a food per 100 g or per 100 ml, its usual serve in g or ml, where one is known (a cup of coffee, a slice of bread)",
+          "type" : [ "number", "null" ]
+        },
         "servingNote" : {
-          "description" : "What one piece or serving is",
+          "description" : "What one piece or serving is, or what a usual serve is called",
           "type" : [ "string", "null" ]
         },
         "sugarG" : {
@@ -1366,7 +1370,7 @@
           "type" : [ "number", "null" ]
         }
       },
-      "required" : [ "alcoholStd", "aliases", "basis", "carbsG", "fatG", "fibreG", "fromLabel", "kcal", "name", "proteinG", "servingNote", "sugarG" ],
+      "required" : [ "alcoholStd", "aliases", "basis", "carbsG", "fatG", "fibreG", "fromLabel", "kcal", "name", "proteinG", "serveSize", "servingNote", "sugarG" ],
       "type" : "object"
     },
     "tasks" : [ "assistant", "photo" ]

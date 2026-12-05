@@ -17,4 +17,7 @@ public interface EntryReader {
 
     /** A device reading's entry as it stands; empty if it has no value to weigh. */
     Optional<StoredReading> deviceReading(UUID userId, UUID entryId);
+
+    /** Whether a device's entry is still there: the user hasn't deleted it in the app. */
+    boolean deviceEntryLive(UUID userId, UUID entryId);
 }

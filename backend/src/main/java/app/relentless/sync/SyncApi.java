@@ -88,6 +88,9 @@ public final class SyncApi {
      * @param activeKcal from active-calorie records only, where an app shares them; otherwise left out
      *     and worked out from total minus basal
      * @param dataOrigins the apps that contributed
+     * @param apps each app's own totals for the day, from a phone that leaves choosing to the server:
+     *     then the figures above are left out, and for each type the app with the largest total counts
+     *     (FR-DEV-06, D74). A phone from before sends the figures above, already chosen.
      */
     public record DeviceDayTotals(
             @NotNull LocalDate date,
@@ -98,7 +101,38 @@ public final class SyncApi {
             @DecimalMin("0") @DecimalMax("50000") Double activeKcal,
             @DecimalMin("0") @DecimalMax("1000000") Double distanceM,
             @DecimalMin("0") @DecimalMax("10000") Double floors,
-            @Size(max = 10) List<@NotBlank @Size(max = MAX_ORIGIN) String> dataOrigins) {}
+            @Size(max = 10) List<@NotBlank @Size(max = MAX_ORIGIN) String> dataOrigins,
+            @Size(max = 20) List<@Valid @NotNull AppDayTotals> apps) {
+
+        /** A phone's totals as before, already chosen. */
+        public DeviceDayTotals(
+                LocalDate date,
+                Instant asOf,
+                Integer steps,
+                List<Integer> stepsByHour,
+                Double totalKcal,
+                Double activeKcal,
+                Double distanceM,
+                Double floors,
+                List<String> dataOrigins) {
+            this(date, asOf, steps, stepsByHour, totalKcal, activeKcal, distanceM, floors, dataOrigins, null);
+        }
+    }
+
+    /**
+     * One app's totals for a day. Leave out a type it recorded none of.
+     *
+     * @param dataOrigin the app; left out when the hub doesn't say
+     * @param stepsByHour its 24 hourly step totals from midnight
+     */
+    public record AppDayTotals(
+            @Size(max = MAX_ORIGIN) String dataOrigin,
+            @Min(0) @Max(200_000) Integer steps,
+            @Size(min = 24, max = 24) List<@NotNull @Min(0) @Max(100_000) Integer> stepsByHour,
+            @DecimalMin("0") @DecimalMax("50000") Double totalKcal,
+            @DecimalMin("0") @DecimalMax("50000") Double activeKcal,
+            @DecimalMin("0") @DecimalMax("1000000") Double distanceM,
+            @DecimalMin("0") @DecimalMax("10000") Double floors) {}
 
     /**
      * An exercise session, with figures Health Connect aggregated over its time.

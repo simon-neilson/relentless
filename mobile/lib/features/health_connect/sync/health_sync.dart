@@ -158,8 +158,10 @@ class _StepFailed implements Exception {
 /// - **After that**, only what changed since the token, deletions included.
 ///   An expired token reads the type again from its last sync.
 /// - **Daily totals** (steps, calories, distance, floors) are each app's own
-///   hourly totals, and each day the app with the largest total wins (apps are
-///   never added up), for every day a change touched plus today and yesterday.
+///   hourly totals, for every day a change touched plus today and yesterday.
+/// - **Which app counts** is the server's to settle, across syncs and phones
+///   (FR-DEV-06, D74): readings, sessions and each app's totals go as each app
+///   recorded them.
 /// - **Heart rate** is summarised per day on the phone; raw samples are sent
 ///   only for `sync.hrRawRetentionDays`.
 /// - Each record's version is a hash of what's sent, so the server skips
@@ -567,28 +569,9 @@ class HealthSync {
   ) async {
     final request = _Request();
 
-    // Readings go as each app recorded them: the server settles which of
-    // several apps' readings counts, across syncs (FR-DEV-06, D74).
-    // Sessions from more than one app: the longer wins (FR-DEV-06).
-    // INTEGRATION(sync): sessions and daily totals move to the server too (D74).
-    _replace(
-      collected.exercises,
-      longerSessionsWin(
-        collected.exercises,
-        (e) => e.start,
-        (e) => e.end,
-        (e) => e.origin,
-      ),
-    );
-    _replace(
-      collected.sleep,
-      longerSessionsWin(
-        collected.sleep,
-        (s) => s.start,
-        (s) => s.end,
-        (s) => s.origin,
-      ),
-    );
+    // Readings, sessions and each app's daily totals go as each app recorded
+    // them: the server settles which of several apps' counts, across syncs and
+    // phones, so every platform gets the same answer (FR-DEV-06, D74).
 
     for (final (index, reading) in collected.readings.indexed) {
       if (index % 200 == 199) await _breathe();
@@ -741,123 +724,66 @@ class HealthSync {
         );
       }
     }
-    for (final type in types) {
-      hourly[type] = _largestWins(hourly[type]!);
+    // Each app's hours, by day: a year of hours looked through for every day
+    // froze the app (Android's "not responding").
+    final byDay = <DateTime, Map<String, Map<SyncType, List<HcTotal>>>>{};
+    for (final MapEntry(key: type, value: totals) in hourly.entries) {
+      for (final total in totals) {
+        byDay
+            .putIfAbsent(_day(total.start.toLocal()), () => {})
+            .putIfAbsent(total.origins.firstOrNull ?? '', () => {})
+            .putIfAbsent(type, () => [])
+            .add(total);
+      }
     }
-    // Each type's hours grouped by day once: looking through a year of hours
-    // for every day froze the app (Android's "not responding").
-    final byDay = <SyncType, Map<DateTime, List<HcTotal>>>{
-      for (final MapEntry(key: type, value: totals) in hourly.entries)
-        type: _groupByDay(totals),
-    };
     final result = <DeviceDayTotals>[];
     for (final (index, day) in days.indexed) {
       if (index % 50 == 49) await _breathe();
-      double? sum(SyncType type) {
-        final totals = byDay[type]?[day];
-        if (totals == null || totals.isEmpty) return null;
-        return totals.fold<double>(0, (s, t) => s + t.value);
-      }
-
-      final origins = <String>{
-        for (final days in byDay.values)
-          for (final total in days[day] ?? const <HcTotal>[]) ...total.origins,
-      };
-      final steps = sum(SyncType.steps);
-      List<int>? byHour;
-      if (steps != null) {
-        byHour = List.filled(24, 0);
-        for (final total in byDay[SyncType.steps]![day]!) {
-          byHour[total.start.toLocal().hour] += total.value.round();
-        }
-      }
-      final totals = DeviceDayTotals(
-        date: _date(day),
-        asOf: (now.isBefore(_next(day)) ? now : _next(day)).toUtc(),
-        steps: steps?.round(),
-        stepsByHour: byHour,
-        totalKcal: _round(sum(SyncType.totalCalories)),
-        activeKcal: _round(sum(SyncType.activeCalories)),
-        distanceM: _round(sum(SyncType.distance)),
-        floors: _round(sum(SyncType.floors)),
-        dataOrigins: origins.isEmpty ? null : (origins.toList()..sort()),
+      final apps = byDay[day];
+      if (apps == null) continue;
+      result.add(
+        DeviceDayTotals(
+          date: _date(day),
+          asOf: (now.isBefore(_next(day)) ? now : _next(day)).toUtc(),
+          apps: [
+            for (final MapEntry(key: app, value: totals) in apps.entries)
+              _appTotals(app, totals),
+          ],
+        ),
       );
-      if (totals.steps != null ||
-          totals.totalKcal != null ||
-          totals.activeKcal != null ||
-          totals.distanceM != null ||
-          totals.floors != null) {
-        result.add(totals);
-      }
     }
     return result;
-  }
-
-  static void _replace<T>(List<T> list, List<T> kept) {
-    if (kept.length == list.length) return;
-    list
-      ..clear()
-      ..addAll(kept);
-  }
-
-  /// Sessions (workouts, sleep) from different apps that overlap are the same
-  /// session, and the longer wins, whatever the app (FR-DEV-06).
-  static List<T> longerSessionsWin<T>(
-    List<T> sessions,
-    DateTime Function(T) start,
-    DateTime Function(T) end,
-    String? Function(T) origin,
-  ) {
-    final sorted = List.of(sessions)
-      ..sort((a, b) => start(a).compareTo(start(b)));
-    final out = <T>[];
-    Duration length(T s) => end(s).difference(start(s));
-    for (final session in sorted) {
-      final rival = out.lastIndexWhere(
-        (k) =>
-            origin(k) != origin(session) &&
-            start(session).isBefore(end(k)) &&
-            start(k).isBefore(end(session)),
-      );
-      if (rival < 0) {
-        out.add(session);
-      } else if (length(session) > length(out[rival])) {
-        out[rival] = session;
-      }
-    }
-    return out;
-  }
-
-  /// A daily total from more than one app (a watch and the phone, say) isn't
-  /// added up, and Health Connect's app priority isn't used: each day, the app
-  /// with the largest total wins, and its hours are the day's (FR-DEV-06).
-  static Map<DateTime, List<HcTotal>> _groupByDay(List<HcTotal> totals) {
-    final byDay = <DateTime, List<HcTotal>>{};
-    for (final total in totals) {
-      byDay.putIfAbsent(_day(total.start.toLocal()), () => []).add(total);
-    }
-    return byDay;
   }
 
   /// Lets the app draw a frame in the middle of long work, so the screen
   /// stays responsive.
   static Future<void> _breathe() => Future<void>.delayed(Duration.zero);
 
-  static List<HcTotal> _largestWins(List<HcTotal> byApp) {
-    final byDay = <DateTime, Map<String, List<HcTotal>>>{};
-    for (final total in byApp) {
-      final app = total.origins.firstOrNull ?? '';
-      byDay
-          .putIfAbsent(_day(total.start.toLocal()), () => {})
-          .putIfAbsent(app, () => [])
-          .add(total);
+  /// One app's totals for a day: the server takes the largest of each type
+  /// across apps, and never adds them up (FR-DEV-06, D74).
+  static AppDayTotals _appTotals(
+    String app,
+    Map<SyncType, List<HcTotal>> totals,
+  ) {
+    double? sum(SyncType type) =>
+        totals[type]?.fold<double>(0, (s, t) => s + t.value);
+    final steps = sum(SyncType.steps);
+    List<int>? byHour;
+    if (steps != null) {
+      byHour = List.filled(24, 0);
+      for (final total in totals[SyncType.steps]!) {
+        byHour[total.start.toLocal().hour] += total.value.round();
+      }
     }
-    double sum(List<HcTotal> totals) =>
-        totals.fold<double>(0, (s, t) => s + t.value);
-    return [
-      for (final apps in byDay.values)
-        ...apps.values.reduce((a, b) => sum(b) > sum(a) ? b : a),
-    ];
+    return AppDayTotals(
+      dataOrigin: app.isEmpty ? null : app,
+      steps: steps?.round(),
+      stepsByHour: byHour,
+      totalKcal: _round(sum(SyncType.totalCalories)),
+      activeKcal: _round(sum(SyncType.activeCalories)),
+      distanceM: _round(sum(SyncType.distance)),
+      floors: _round(sum(SyncType.floors)),
+    );
   }
 
   Future<ExerciseRecord> _exercise(

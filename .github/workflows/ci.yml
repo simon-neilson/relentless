@@ -65,14 +65,15 @@ jobs:
           # Changed files matching $1, leaving out those matching $2.
           changed_but() { [ "$all" = true ] || printf '%s\n' "$files" | grep -E "$1" | grep -qvE "$2"; }
           # The app's theme, icons and API client are generated from docs/design and openapi.json.
+          # testdata/ holds cases that the server, the app and the web all run (SPEC D74).
           backend=false; mobile=false; android=false; wear=false; web=false
-          if changed '^backend/'; then backend=true; fi
-          if changed '^(mobile/|docs/design/|backend/openapi\.json$)'; then mobile=true; fi
+          if changed '^(backend/|testdata/)'; then backend=true; fi
+          if changed '^(mobile/|docs/design/|backend/openapi\.json$|testdata/)'; then mobile=true; fi
           # The watch app is a Gradle build of its own, so it doesn't rebuild the phone's APK.
           if changed_but '^mobile/(android/|pubspec\.(yaml|lock)$)' '^mobile/android/wear/'; then android=true; fi
           # The watch app, and the set-flow cases its rules share with the phone's (SPEC §8.9).
           if changed '^mobile/(android/wear/|test/fixtures/set_flow/)'; then wear=true; fi
-          if changed '^(web/|docs/design/tokens\.json$|backend/openapi\.json$)'; then web=true; fi
+          if changed '^(web/|docs/design/tokens\.json$|backend/openapi\.json$|testdata/)'; then web=true; fi
           {
             echo "backend=$backend"
             echo "mobile=$mobile"

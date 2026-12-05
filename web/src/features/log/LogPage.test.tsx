@@ -236,41 +236,126 @@ describe('the Log page', () => {
     expect(screen.queryByText('soup')).not.toBeInTheDocument();
   });
 
-  it('logs a favourite in one click on the day being looked at', async () => {
+  it('logs a meal in one click on the day being looked at', async () => {
     await open({
       'GET /api/v1/library/chips': () => ({
-        meals: [],
-        foods: [{ id: 'f1', name: 'Porridge' }],
+        meals: [{ id: 'm1', name: 'Usual breakfast' }],
+        foods: [],
         activities: [],
       }),
-      'POST /api/v1/library/foods/:id/log': () => ({ changesetId: 'c3', entries: [] }),
+      'POST /api/v1/library/meals/:id/log': () => ({ changesetId: 'c3', entries: [] }),
     });
     const user = userEvent.setup();
 
-    await user.click(await screen.findByRole('button', { name: 'Porridge' }));
+    await user.click(await screen.findByRole('button', { name: 'Usual breakfast' }));
 
-    expect(await screen.findByText('Logged Porridge')).toBeInTheDocument();
-    expect(server.to('POST /api/v1/library/foods/f1/log')[0]!.body).toEqual({ occurredOn: '2025-03-03' });
+    expect(await screen.findByText('Logged Usual breakfast')).toBeInTheDocument();
+    expect(server.to('POST /api/v1/library/meals/m1/log')[0]!.body).toEqual({ occurredOn: '2025-03-03' });
   });
 
-  it('asks how much of a food measured by volume before logging it', async () => {
+  it('adds a serve with each click, and shows the day’s count on the chip (D76)', async () => {
+    let serves = 0;
+    await open({
+      'GET /api/v1/library/chips': () => ({
+        meals: [],
+        foods: [{ id: 'f1', name: 'Test bun', basis: 'PER_PIECE' }],
+        activities: [],
+      }),
+      'GET /api/v1/library/foods/day': () => ({
+        date: '2025-03-03',
+        foods: serves ? [{ foodItemId: 'f1', entryId: 'e1', serves }] : [],
+      }),
+      'POST /api/v1/library/foods/:id/tap': () => {
+        serves += 1;
+        return {
+          changesetId: `c${serves}`,
+          entries: [{ description: serves === 1 ? 'Test bun' : `${serves} × Test bun` }],
+        };
+      },
+    });
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole('button', { name: /Test bun/ }));
+    expect(await screen.findByText('Logged Test bun')).toBeInTheDocument();
+    await user.click(await screen.findByRole('button', { name: /Test bun.*1 today/ }));
+    expect(await screen.findByText('Logged 2 × Test bun')).toBeInTheDocument();
+    expect(await screen.findByLabelText('2 today')).toBeInTheDocument();
+    expect(server.to('POST /api/v1/library/foods/f1/tap').map((c) => c.body)).toEqual([
+      { occurredOn: '2025-03-03' },
+      { occurredOn: '2025-03-03' },
+    ]);
+  });
+
+  it('right-click sets how many with − and +, or deletes the day’s entry (D76)', async () => {
+    await open({
+      'GET /api/v1/library/chips': () => ({
+        meals: [],
+        foods: [{ id: 'f3', name: 'Test drink', basis: 'PER_100ML', servingNote: '1 cup', serveSize: 250 }],
+        activities: [],
+      }),
+      'GET /api/v1/library/foods/day': () => ({
+        date: '2025-03-03',
+        foods: [{ foodItemId: 'f3', entryId: 'e3', serves: 2 }],
+      }),
+      'PUT /api/v1/library/foods/:id/day': () => ({
+        changesetId: 'c5',
+        entries: [{ description: '3 × Test drink' }],
+      }),
+      'DELETE /api/v1/entries/:id': () => ({ changesetId: 'c6', entries: [] }),
+    });
+    const user = userEvent.setup();
+
+    const chip = await screen.findByRole('button', { name: /Test drink.*2 today/ });
+    await user.pointer({ keys: '[MouseRight]', target: chip });
+    await user.click(screen.getByRole('menuitem', { name: 'Set how many…' }));
+    expect(screen.getByText(/1 serve is 1 cup, 250 ml/)).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: /How many\?/ })).toHaveValue('2');
+    await user.click(screen.getByRole('button', { name: 'One more' }));
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    expect(await screen.findByText('Logged 3 × Test drink')).toBeInTheDocument();
+    expect(server.to('PUT /api/v1/library/foods/f3/day')[0]!.body).toEqual({
+      occurredOn: '2025-03-03',
+      quantity: 3,
+      unit: 'serve',
+    });
+
+    await user.pointer({ keys: '[MouseRight]', target: screen.getByRole('button', { name: /Test drink/ }) });
+    await user.click(screen.getByRole('menuitem', { name: 'Set how many…' }));
+    await user.click(screen.getByRole('radio', { name: 'ml' }));
+    await user.type(screen.getByRole('textbox', { name: /How much Test drink/ }), '450');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(server.to('PUT /api/v1/library/foods/f3/day')).toHaveLength(2));
+    expect(server.to('PUT /api/v1/library/foods/f3/day')[1]!.body).toMatchObject({
+      quantity: 450,
+      unit: 'ml',
+    });
+
+    await user.pointer({ keys: '[MouseRight]', target: screen.getByRole('button', { name: /Test drink/ }) });
+    await user.click(screen.getByRole('menuitem', { name: 'Delete today’s test drink' }));
+    await waitFor(() => expect(server.to('DELETE /api/v1/entries/e3')).toHaveLength(1));
+  });
+
+  it('asks how much of a food in ml with no serve yet, on its first click', async () => {
     await open({
       'GET /api/v1/library/chips': () => ({
         meals: [],
         foods: [{ id: 'f2', name: 'Latte', basis: 'PER_100ML' }],
         activities: [],
       }),
-      'POST /api/v1/library/foods/:id/log': () => ({ changesetId: 'c4', entries: [] }),
+      'GET /api/v1/library/foods/day': () => ({ date: '2025-03-03', foods: [] }),
+      'PUT /api/v1/library/foods/:id/day': () => ({
+        changesetId: 'c4',
+        entries: [{ description: 'Latte, 250 ml' }],
+      }),
     });
     const user = userEvent.setup();
 
-    await user.click(await screen.findByRole('button', { name: 'Latte' }));
-    expect(server.to('POST /api/v1/library/foods/f2/log')).toHaveLength(0);
+    await user.click(await screen.findByRole('button', { name: /Latte/ }));
     await user.type(screen.getByRole('textbox', { name: /How much Latte/ }), '250');
-    await user.click(screen.getByRole('button', { name: 'Log it' }));
+    await user.click(screen.getByRole('button', { name: 'Save' }));
 
-    expect(await screen.findByText('Logged 250 ml Latte')).toBeInTheDocument();
-    expect(server.to('POST /api/v1/library/foods/f2/log')[0]!.body).toEqual({
+    expect(await screen.findByText('Logged Latte, 250 ml')).toBeInTheDocument();
+    expect(server.to('PUT /api/v1/library/foods/f2/day')[0]!.body).toEqual({
       occurredOn: '2025-03-03',
       quantity: 250,
       unit: 'ml',

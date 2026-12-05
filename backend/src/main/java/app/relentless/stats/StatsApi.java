@@ -215,6 +215,8 @@ public final class StatsApi {
      * @param activeParts the active burn in its categories, which with the resting burn are the four
      *     a day's burn is shared out between; null when the setting isn't {@code added} or the burn
      *     was set by hand
+     * @param budget the day's calorie budget (FR-TRD-07); null with no burn, or with neither a target
+     *     deficit nor a daily calorie limit
      */
     public record DayResponse(
             LocalDate date,
@@ -232,7 +234,49 @@ public final class StatsApi {
             @Schema(nullable = true) Double steps,
             List<TargetView> targets,
             String paramsHash,
-            @Schema(nullable = true) ActiveParts activeParts) {}
+            @Schema(nullable = true) ActiveParts activeParts,
+            @Schema(nullable = true) CalorieBudget budget) {}
+
+    /** Where the day's calorie budget comes from (FR-TRD-07). */
+    public enum CalorieBudgetBasis {
+        /** The day's burn less a target deficit from the person's targets. */
+        DEFICIT,
+        /** A daily calorie limit, with no target deficit. */
+        INTAKE_LIMIT
+    }
+
+    /** How the day is going against its budget (FR-TRD-07): On track, Behind target, Over budget. */
+    public enum CalorieBudgetStatus {
+        /** Eaten no more than the budget. */
+        ON_TRACK,
+        /** Over the budget, with some of the target deficit left. */
+        BEHIND,
+        /** Over the budget by the whole target deficit or more. */
+        OVER
+    }
+
+    /**
+     * Today's calorie budget (FR-TRD-07, SPEC §5.4), worked out on the server so every screen and the
+     * coach agree (D74). The phone and the web show it and never sum it themselves.
+     *
+     * @param burn Estimated BMR for the whole day plus the active burn so far: the day's out
+     * @param targetDeficit the deficit aimed for, in kcal; with a limit, the deficit the limit implies
+     * @param budget burn less the target deficit, or the limit
+     * @param eaten the day's kcal so far
+     * @param left budget less eaten; negative once over
+     * @param deficit the deficit on course if nothing more is eaten: burn less eaten
+     * @param severity 0 while on track, rising to 1 as being over eats the whole target deficit
+     */
+    public record CalorieBudget(
+            CalorieBudgetBasis basis,
+            double burn,
+            double targetDeficit,
+            double budget,
+            double eaten,
+            double left,
+            double deficit,
+            double severity,
+            CalorieBudgetStatus status) {}
 
     /**
      * A day's active burn in its three categories (§5.4, FR-DEV-06), adding up to the active burn.

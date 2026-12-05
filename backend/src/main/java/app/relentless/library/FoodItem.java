@@ -42,6 +42,10 @@ class FoodItem extends AbstractEntity {
     @Sealed("food_item.serving_note")
     private String servingNote;
 
+    /** One standard serve in grams or millilitres, for a food per 100 g or per 100 ml (D76). */
+    @Sealed("food_item.serve_size")
+    private BigDecimal serveSize;
+
     @Sealed("food_item.kcal")
     @Column(nullable = false)
     private BigDecimal kcal;
@@ -88,6 +92,7 @@ class FoodItem extends AbstractEntity {
         ValueChecks.text("name", name, 1, 120);
         ValueChecks.text("serving note", servingNote, 0, 120);
         ValueChecks.required("kcal", kcal);
+        ValueChecks.atLeast("serve size", serveSize, 0);
         for (BigDecimal value : new BigDecimal[] {kcal, proteinG, carbsG, fatG, sugarG, fibreG, alcoholStd}) {
             ValueChecks.atLeast("nutrition", value, 0);
         }
@@ -105,6 +110,9 @@ class FoodItem extends AbstractEntity {
         aliases = new ArrayList<>(Library.cleanAliases(in.aliases()));
         basis = in.basis();
         servingNote = in.servingNote();
+        serveSize = basis == FoodBasis.PER_100G || basis == FoodBasis.PER_100ML
+                ? ValueChecks.scaled(in.serveSize(), 1)
+                : null;
         kcal = ValueChecks.scaled(in.kcal(), 1);
         proteinG = ValueChecks.scaled(in.proteinG(), 1);
         carbsG = ValueChecks.scaled(in.carbsG(), 1);
@@ -138,6 +146,15 @@ class FoodItem extends AbstractEntity {
 
     String getServingNote() {
         return servingNote;
+    }
+
+    BigDecimal getServeSize() {
+        return serveSize;
+    }
+
+    /** Sets the standard serve, for a food per 100 g or per 100 ml that has none yet (D76). */
+    void setServeSize(BigDecimal serveSize) {
+        this.serveSize = serveSize;
     }
 
     BigDecimal getKcal() {

@@ -165,6 +165,11 @@ export function lastUsed(instant: string | null | undefined, now: Date = new Dat
   return (day.getFullYear() === now.getFullYear() ? thisYear : otherYear).format(day);
 }
 
+/** The unit a food per 100 g or per 100 ml is measured in, for its serve; none for any other basis. */
+export function measuredBy(basis: string | undefined): 'g' | 'ml' | undefined {
+  return basis === 'PER_100G' ? 'g' : basis === 'PER_100ML' ? 'ml' : undefined;
+}
+
 // --- Drafts: what the editing row holds, as typed. ---
 
 export interface FoodDraft {
@@ -178,6 +183,8 @@ export interface FoodDraft {
   sugarG: string;
   alcoholStd: string;
   servingNote: string;
+  /** A food per 100 g or per 100 ml: its standard serve, in g or ml (D76). */
+  serveSize: string;
   /** Where the numbers came from: kept, not edited. */
   provenance: NonNullable<FoodInput['provenance']>;
 }
@@ -194,6 +201,7 @@ export function foodDraft(food?: Partial<FoodInput>): FoodDraft {
     sugarG: numberText(food?.sugarG),
     alcoholStd: numberText(food?.alcoholStd),
     servingNote: food?.servingNote ?? '',
+    serveSize: numberText(food?.serveSize),
     provenance: food?.provenance ?? 'PRECISE',
   };
 }
@@ -223,12 +231,18 @@ export function foodInput(draft: FoodDraft, kept?: Pick<Food, 'aliases'>): Check
     sugarG: grams('sugarG'),
     alcoholStd: null,
     servingNote: draft.servingNote.trim() || null,
+    serveSize: null,
     aliases: kept?.aliases ?? null,
     provenance: draft.provenance,
   };
   const alcohol = parseNumber(draft.alcoholStd, 0, 100);
   if (alcohol === undefined) problems.alcoholStd = 'From 0 to 100 standard drinks.';
   input.alcoholStd = alcohol ?? null;
+  if (measuredBy(draft.basis)) {
+    const serve = parseNumber(draft.serveSize, 0.1, 10000);
+    if (serve === undefined) problems.serveSize = 'From 0.1 to 10,000.';
+    input.serveSize = serve ?? null;
+  }
   return Object.keys(problems).length ? { ok: false, problems } : { ok: true, input };
 }
 

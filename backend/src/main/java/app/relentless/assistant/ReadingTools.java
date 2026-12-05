@@ -174,6 +174,14 @@ class ReadingTools {
                         putIfPresent(n, "fatG", f.fatG());
                         putIfPresent(n, "alcoholStd", f.alcoholStd());
                         n.put("quantityIn", quantityIn(f.basis()));
+                        if (f.serveSize() != null) {
+                            // A standard serve: log "two lattes" as quantity 2, unit "serve" (D76).
+                            n.put(
+                                    "serve",
+                                    f.serveSize().toPlainString() + (f.basis() == FoodBasis.PER_100G ? " g" : " ml")
+                                            + (f.servingNote() == null ? "" : " (" + f.servingNote() + ")")
+                                            + "; log a number of serves with unit \"serve\"");
+                        }
                     }
                     ArrayNode meals = out.putArray("meals");
                     for (LibraryApi.MealTemplateView m : library.searchMeals(call.userId(), query)) {

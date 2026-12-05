@@ -4,7 +4,9 @@ import { useNavigate } from 'react-router';
 import { CoachProblem } from '../coach/stream';
 import {
   dismissFailure,
-  logFavourite,
+  deleteEntry,
+  setFoodOnDay,
+  tapFavourite,
   described,
   preparePhoto,
   sendPhotos as postPhotos,
@@ -16,6 +18,7 @@ import {
   type AgentQuestion,
   type Answer,
   type Favourite,
+  type FoodAmount,
 } from './data';
 import {
   followed,
@@ -419,18 +422,25 @@ export function useLogChat(day: () => { screen: Record<string, string>; date: st
     [add, change, client, keys],
   );
 
-  /** Logs a favourite on the day being looked at, with no AI call (FR-FOOD-09). */
+  /**
+   * Logs a favourite on the day being looked at, with no AI call (FR-FOOD-09). A tap on a food adds
+   * a serve to the day's entry of it; with an [amount], the day's entry is set to it (D76).
+   */
   const logOne = useCallback(
-    async (favourite: Favourite, amount?: number) => {
+    async (favourite: Favourite, amount?: FoodAmount) => {
       try {
-        const result = await logFavourite(favourite, day().date, amount);
+        const date = day().date;
+        const result = amount
+          ? await setFoodOnDay(favourite, date, amount)
+          : await tapFavourite(favourite, date);
+        const entry = favourite.kind === 'food' ? result.entries?.[0]?.description : undefined;
         add([
           {
             kind: 'applied',
             key: keys.take(),
             applied: {
               kind: 'entries_logged',
-              summary: `Logged ${described(favourite, amount)}`,
+              summary: `Logged ${entry ?? described(favourite, amount)}`,
               changesetId: result.changesetId,
             },
           },
@@ -441,6 +451,30 @@ export function useLogChat(day: () => { screen: Record<string, string>; date: st
       }
     },
     [add, client, day, keys],
+  );
+
+  /** Deletes the day's entry of a food, from its chip (D76). */
+  const removeOne = useCallback(
+    async (favourite: Favourite, entryId: string) => {
+      try {
+        const result = await deleteEntry(entryId);
+        add([
+          {
+            kind: 'applied',
+            key: keys.take(),
+            applied: {
+              kind: 'entries_deleted',
+              summary: `Deleted ${favourite.name}`,
+              changesetId: result.changesetId,
+            },
+          },
+        ]);
+        void client.invalidateQueries();
+      } catch (error) {
+        add([{ kind: 'notice', key: keys.take(), tone: 'error', text: problemInWords(error) }]);
+      }
+    },
+    [add, client, keys],
   );
 
   return {
@@ -459,6 +493,9 @@ export function useLogChat(day: () => { screen: Record<string, string>; date: st
     remove,
     undo,
     logOne,
+    removeOne,
+    /** The day being looked at, as yyyy-MM-dd. */
+    logDate: () => day().date,
     endSide: () => setSide(null),
     startBackfill,
   };

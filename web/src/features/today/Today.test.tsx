@@ -25,6 +25,18 @@ const day = {
   out: 2400,
   intake: { kcal: 900 },
   targets: [{ name: 'Deficit', metric: 'energy.balance', comparator: 'atMost', value: -500, unit: 'kcal' }],
+  // As the server works it out (FR-TRD-07, D74).
+  budget: {
+    basis: 'DEFICIT',
+    burn: 2400,
+    targetDeficit: 500,
+    budget: 1900,
+    eaten: 900,
+    left: 1000,
+    deficit: 1500,
+    severity: 0,
+    status: 'ON_TRACK',
+  },
 } as DayResponse;
 
 const entry = (id: string, extra: Partial<Entry>): Entry =>
@@ -69,7 +81,11 @@ describe('Calories left', () => {
   });
 
   it('speaks of level, never a deficit, when holding steady', () => {
-    const level = { ...day, targets: [{ ...day.targets![0]!, value: 0 }] } as DayResponse;
+    const level = {
+      ...day,
+      targets: [{ ...day.targets![0]!, value: 0 }],
+      budget: { ...day.budget!, targetDeficit: 0, budget: 2400, left: 1500 },
+    } as DayResponse;
     render(wrap(<BudgetCard day={level} holding />));
     expect(
       screen.getByText(/Holding steady · on course to finish 1,500 kcal under level/),
