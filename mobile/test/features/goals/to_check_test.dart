@@ -97,8 +97,7 @@ void main() {
       status: 'DONE',
       actions: ['KEEP', 'RAISE', 'RETIRE'],
     );
-    final backend = FakeBackend(settings: {'ui.goalsLayout': true})
-      ..goals.add(reached);
+    final backend = FakeBackend()..goals.add(reached);
     backend.handlers['GET /api/v1/today/checks'] = (request) =>
         FakeBackend.json(200, {
           'date': request.options.queryParameters['date'],

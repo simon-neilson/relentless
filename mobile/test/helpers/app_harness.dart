@@ -5,11 +5,13 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:relentless/api/api_providers.dart';
 import 'package:relentless/app.dart';
 import 'package:relentless/core/device_store.dart';
 import 'package:relentless/core/view_cache.dart';
 import 'package:relentless/features/log/log_queue.dart';
+import 'package:relentless/features/shell/app_tab.dart';
 import 'package:relentless/features/startup/splash_screen.dart';
 import 'package:relentless/features/log/universal_input.dart';
 import 'package:relentless/features/problems/something_off_tab.dart';
@@ -229,6 +231,32 @@ extension AppHarness on WidgetTester {
     await pumpAndSettle();
     await tap(find.text(category));
     await pumpAndSettle();
+  }
+
+  /// The tab whose screens show, whether or not the bar has a button for it.
+  AppTab get currentTab =>
+      AppTab.values[widget<StatefulNavigationShell>(
+        find.byType(StatefulNavigationShell),
+      ).currentIndex];
+
+  /// Where the top screen is, pushed ones included.
+  String get location =>
+      GoRouter.of(element(find.byType(Navigator).last)).state.matchedLocation;
+
+  /// Scrolls [target] to the middle of its list, clear of the bottom bar,
+  /// then taps it.
+  Future<void> tapCentred(Finder target) async {
+    await Scrollable.ensureVisible(element(target), alignment: 0.5);
+    await pump();
+    await tap(target);
+  }
+
+  /// Goes to a place by its route, as a link in the app does. The Log and
+  /// Trends tabs have no button in the bar (D51): Add opens Log, and Goals
+  /// leads to the charts.
+  Future<void> goTo(String location) async {
+    GoRouter.of(element(find.byType(Navigator).last)).go(location);
+    await settle();
   }
 
   Future<void> skipSplash() async {

@@ -12,7 +12,6 @@ import '../lock/app_lock.dart';
 import '../lock/app_lock_settings.dart';
 import '../profile/profile_setup.dart';
 import '../setup/setup_step.dart';
-import '../shell/goals_layout.dart';
 import '../sharing/manager_only.dart';
 import '../train/effort.dart';
 import '../train/session_notice_controller.dart';
@@ -263,7 +262,6 @@ class SessionController extends Notifier<SessionStatus> {
       ref.read(consentsCompleteProvider.notifier).refresh().catchError((_) {}),
       ref.read(profileSetupDoneProvider.notifier).refresh().catchError((_) {}),
       ref.read(appLockSettingsProvider.notifier).sync().catchError((_) {}),
-      ref.read(goalsLayoutProvider.notifier).sync().catchError((_) {}),
       ref.read(effortScaleProvider.notifier).sync().catchError((_) {}),
       ref.read(watchEnabledProvider.notifier).sync().catchError((_) {}),
       ref.read(iosPreviewProvider.notifier).sync().catchError((_) {}),

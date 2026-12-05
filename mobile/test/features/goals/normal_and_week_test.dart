@@ -46,8 +46,7 @@ void main() {
   testWidgets('Today\'s tiles show your normal in the Goals layout', (
     tester,
   ) async {
-    final backend = FakeBackend(settings: {'ui.goalsLayout': true})
-      ..goals.add(heart);
+    final backend = FakeBackend()..goals.add(heart);
     backend.handlers['GET /api/v1/stats/normal'] = (request) =>
         FakeBackend.json(200, {
           'date': request.options.queryParameters['date'],
@@ -72,8 +71,7 @@ void main() {
   testWidgets('the Goals tab opens with a ring for each of the last 7 days', (
     tester,
   ) async {
-    final backend = FakeBackend(settings: {'ui.goalsLayout': true})
-      ..goals.add(heart);
+    final backend = FakeBackend()..goals.add(heart);
     tester.usePhoneScreen();
     await tester.pumpApp(backend: backend);
     await tester.skipSplash();

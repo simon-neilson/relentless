@@ -1,5 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:material_ui/material_ui.dart' show Scrollable, Switch, ValueKey;
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:relentless/l10n/app_localizations.dart';
+import 'package:relentless/routing/app_routes.dart';
 import 'package:relentless/api/generated/relentless_api.dart';
 import 'package:relentless/core/clock.dart';
 import 'package:relentless/features/today/edit_today_screen.dart';
@@ -231,19 +234,13 @@ void main() {
     expect(backend.sentTo('PUT /api/v1/goals/g1/ticks/$date'), hasLength(1));
   });
 
-  testWidgets('a tap opens how a goal is going', (tester) async {
+  testWidgets('a tap opens the goal\'s page (FR-GOAL-16)', (tester) async {
     await pumpToday(tester);
 
     await tester.tap(find.text('Waist to 90 cm'));
     await tester.settle();
 
-    expect(find.text('Started'), findsOneWidget);
-    expect(find.text('1 May · 100.0 cm'), findsOneWidget);
-    expect(find.text('96.0 cm · 1.0 cm behind'), findsOneWidget);
-    expect(find.text('−0.6 cm a week'), findsOneWidget);
-    expect(find.text('Last 3 weeks'), findsOneWidget);
-    expect(find.text('See in Trends'), findsOneWidget);
-    expect(find.text('Edit goal'), findsOneWidget);
+    expect(tester.location, AppRoutes.goal('g3'));
   });
 
   Map<String, Object?> weightGoal({
@@ -280,8 +277,30 @@ void main() {
     );
     expect(find.text('100.8 kg, last 7 days'), findsOneWidget);
 
-    await tester.tap(find.text('Target weight 95kg'));
-    await tester.settle();
+    // How it's going, as its page and an id-less row show it.
+    await tester.pumpWidget(
+      ProviderScope(
+        child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: GoalDetail(
+                goal: GoalProgress.fromJson(
+                  weightGoal(
+                    more: {
+                      'start': 102,
+                      'startedOn': '2026-05-15',
+                      'recentChange': -0.9,
+                    },
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
 
     expect(find.text('Target weight 95kg: 95 kg'), findsNothing);
     expect(find.text('Target'), findsOneWidget);
@@ -365,13 +384,11 @@ void main() {
     expect(backend.sentTo('PUT /api/v1/goals/order'), hasLength(1));
   });
 
-  testWidgets('Trends opens with the goals, their periods and hit rate', (
-    tester,
-  ) async {
+  testWidgets('Everything else opens with the goals, their periods and hit '
+      'rate', (tester) async {
     await pumpToday(tester);
 
-    await tester.tap(find.text('Trends'));
-    await tester.settle();
+    await tester.goTo(AppRoutes.trends);
 
     expect(find.byKey(const ValueKey('trendsGoals')), findsOneWidget);
     // Stretch: the 3 periods before (2 done, 1 off), and today still to go.

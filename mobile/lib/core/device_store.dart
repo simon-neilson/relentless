@@ -123,10 +123,6 @@ abstract final class DeviceKeys {
   /// The Add what you do card on Today was hidden (FR-TRN-46).
   static const addWhatYouDoHidden = 'menu.addWhatYouDoHidden';
 
-  /// The Goals layout is on (`ui.goalsLayout`, D51), kept so the bar is right
-  /// before the server answers.
-  static const goalsLayout = 'ui.goalsLayout';
-
   /// How a set's effort is entered (`training.effortScale`, FR-TRN-12): rpe
   /// or rir, kept so a session with no signal shows it right.
   static const effortScale = 'training.effortScale';
@@ -197,7 +193,6 @@ abstract final class DeviceKeys {
     healthWrittenSessions,
     demoAccount,
     addWhatYouDoHidden,
-    goalsLayout,
     effortScale,
     autoAdjust,
     milestoneMoments,

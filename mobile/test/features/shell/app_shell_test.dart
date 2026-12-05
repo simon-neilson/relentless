@@ -1,32 +1,14 @@
-import 'dart:async';
-
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:go_router/go_router.dart';
 import 'package:relentless/features/coaching/coach_screen.dart';
 import 'package:relentless/features/log/universal_input.dart';
 import 'package:relentless/features/profile/profile_screen.dart';
 import 'package:relentless/features/today/today_screen.dart';
 import 'package:relentless/features/trends/trends_screen.dart';
-import 'package:relentless/routing/app_routes.dart';
 
 import '../../helpers/app_harness.dart';
-import '../../helpers/fake_backend.dart';
 
 void main() {
-  testWidgets('the bottom bar has the five tabs in order', (tester) async {
-    await tester.pumpApp();
-    await tester.skipSplash();
-
-    final labels = ['Today', 'Log', 'Workout', 'Trends', 'Coach'];
-    for (final (index, label) in labels.indexed) {
-      expect(
-        find.bySemanticsLabel('$label, tab ${index + 1} of 5'),
-        findsOneWidget,
-      );
-    }
-  });
-
   testWidgets('tapping a tab shows it', (tester) async {
     await tester.pumpApp();
     await tester.skipSplash();
@@ -55,12 +37,10 @@ void main() {
     expect(find.byType(TodayScreen), findsOneWidget);
   });
 
-  group('the Goals layout (D51)', () {
+  group('the bottom bar (D51)', () {
     Future<void> pumpGoalsLayout(WidgetTester tester) async {
       tester.usePhoneScreen();
-      await tester.pumpApp(
-        backend: FakeBackend(settings: {'ui.goalsLayout': true}),
-      );
+      await tester.pumpApp();
       await tester.skipSplash();
       await tester.settle();
     }
@@ -126,32 +106,5 @@ void main() {
 
       expect(find.text('Measurements today: '), findsOneWidget);
     });
-  });
-
-  testWidgets('Settings → Menu switches the Goals layout on for the account', (
-    tester,
-  ) async {
-    tester.usePhoneScreen();
-    final backend = FakeBackend();
-    await tester.pumpApp(backend: backend);
-    await tester.skipSplash();
-    expect(find.bySemanticsLabel('Log, tab 2 of 5'), findsOneWidget);
-
-    unawaited(
-      GoRouter.of(tester.element(find.byType(TodayScreen)))
-          .push(AppRoutes.settingsMenu),
-    );
-    await tester.settle();
-    await tester.tap(find.byKey(const ValueKey('goalsLayoutSwitch')));
-    await tester.settle();
-
-    final patch = backend.requests.lastWhere(
-      (request) => request.key == 'PATCH /api/v1/settings',
-    );
-    expect(patch.body, {'ui.goalsLayout': true});
-
-    await tester.tap(find.byTooltip('Back'));
-    await tester.settle();
-    expect(find.bySemanticsLabel('Goals, tab 2 of 5'), findsOneWidget);
   });
 }

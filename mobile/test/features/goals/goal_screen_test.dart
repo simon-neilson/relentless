@@ -61,8 +61,7 @@ void main() {
     Map<String, Object?> more = const {},
   }) async {
     final goal = {...weight, ...more};
-    final backend = FakeBackend(settings: {'ui.goalsLayout': true})
-      ..goals.add(goal);
+    final backend = FakeBackend()..goals.add(goal);
     backend.handlers['GET /api/v1/goals/goal-weight/page'] = (request) =>
         FakeBackend.json(200, {
           'date': request.options.queryParameters['date'],
@@ -265,7 +264,7 @@ void main() {
 
   testWidgets('Past goals ends the Goals tab, and a past goal can be made '
       'active again', (tester) async {
-    final backend = FakeBackend(settings: {'ui.goalsLayout': true});
+    final backend = FakeBackend();
     backend.handlers['GET /api/v1/goals/past'] = (_) => FakeBackend.json(200, {
       'goals': [
         {

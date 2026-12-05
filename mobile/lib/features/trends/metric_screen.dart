@@ -19,7 +19,6 @@ import '../../ui/screen_background.dart';
 import '../stats/metric_states.dart';
 import '../stats/show_working.dart';
 import '../stats/stats_format.dart';
-import '../shell/goals_layout.dart';
 import '../today/metric_tiles.dart';
 import '../today/today_data.dart';
 import '../train/session_kinds_providers.dart';
@@ -276,28 +275,25 @@ class _MetricChartState extends ConsumerState<_MetricChart> {
         ),
   ];
 
-  // In the Goals layout, Everything else's charts have your normal
-  // (FR-GOAL-15, FR-TRD-13).
+  // Everything else's charts have your normal (FR-GOAL-15, FR-TRD-13).
   YourNormal? _normal() {
-    return ref.watch(goalsLayoutProvider)
-        ? ref
-              .watch(
-                normalsProvider((
-                  date: apiDate(
-                    todayAt(
-                      ref.watch(clockProvider)(),
-                      ref.watch(cutoffHourProvider).value ?? 3,
-                    ),
-                  ),
-                  metrics: widget.metric,
-                )),
-              )
-              .value
-              ?.normals
-              ?.map(yourNormal)
-              .nonNulls
-              .firstOrNull
-        : null;
+    return ref
+        .watch(
+          normalsProvider((
+            date: apiDate(
+              todayAt(
+                ref.watch(clockProvider)(),
+                ref.watch(cutoffHourProvider).value ?? 3,
+              ),
+            ),
+            metrics: widget.metric,
+          )),
+        )
+        .value
+        ?.normals
+        ?.map(yourNormal)
+        .nonNulls
+        .firstOrNull;
   }
 
   @override

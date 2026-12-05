@@ -5,7 +5,6 @@ import 'package:relentless/features/reminders/reminder_spec.dart';
 import 'package:relentless/features/settings/structure/category_screen.dart';
 import 'package:relentless/features/shell/app_tab.dart';
 import 'package:relentless/routing/app_routes.dart';
-import 'package:relentless/ui/bottom_nav.dart';
 
 import '../../helpers/app_harness.dart';
 import '../../helpers/fake_backend.dart';
@@ -32,11 +31,6 @@ void main() {
     'tie': tie,
     'tieId': tieId,
   };
-
-  AppTab currentTab(WidgetTester tester) =>
-      AppTab.values[tester
-          .widget<BottomNav>(find.byType(BottomNav))
-          .currentIndex];
 
   Future<void> openSettings(WidgetTester tester) async {
     await tester.tap(find.bySemanticsLabel('Profile'));
@@ -228,7 +222,7 @@ void main() {
     );
     await tester.settle();
 
-    expect(currentTab(tester), AppTab.log);
+    expect(tester.currentTab, AppTab.log);
     expect(find.text('Stretch every day'), findsOneWidget);
     await tester.tap(find.text('Tick it off'));
     await tester.settle();
@@ -252,7 +246,7 @@ void main() {
     notifications.tap(routePayload(AppRoutes.trainStartSession('s1', 'Push')));
     await tester.settle();
 
-    expect(currentTab(tester), AppTab.train);
+    expect(tester.currentTab, AppTab.train);
     expect(find.text('Ready for Push?'), findsOneWidget);
     await tester.tap(find.text('Not now'));
     await tester.settle();
@@ -265,11 +259,11 @@ void main() {
     await tester.skipSplash();
     notifications.tap('evening');
     await tester.settle();
-    expect(currentTab(tester), AppTab.log);
+    expect(tester.currentTab, AppTab.log);
 
     notifications.tap(routePayload(AppRoutes.today));
     await tester.settle();
 
-    expect(currentTab(tester), AppTab.today);
+    expect(tester.currentTab, AppTab.today);
   });
 }

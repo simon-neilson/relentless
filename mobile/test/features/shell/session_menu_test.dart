@@ -66,7 +66,7 @@ void main() {
     await tester.pumpApp(backend: _backend(['cat-workout', 'cat-kitecraft']));
     await tester.skipSplash();
 
-    final labels = ['Today', 'Log', 'Workout', 'Kitecraft', 'Trends', 'Coach'];
+    final labels = ['Today', 'Goals', 'Add', 'Workout', 'Kitecraft', 'Coach'];
     for (final (index, label) in labels.indexed) {
       expect(
         find.bySemanticsLabel('$label, tab ${index + 1} of 6'),
@@ -95,11 +95,11 @@ void main() {
       await tester.pumpApp(backend: backend);
       await tester.skipSplash();
 
-      expect(find.bySemanticsLabel('Kitecraft, tab 3 of 6'), findsOneWidget);
-      expect(find.bySemanticsLabel('More, tab 4 of 6'), findsOneWidget);
+      expect(find.bySemanticsLabel('Kitecraft, tab 4 of 6'), findsOneWidget);
+      expect(find.bySemanticsLabel('More, tab 5 of 6'), findsOneWidget);
       expect(find.bySemanticsLabel(RegExp('^Workout, tab')), findsNothing);
 
-      await tester.tap(find.bySemanticsLabel('More, tab 4 of 6'));
+      await tester.tap(find.bySemanticsLabel('More, tab 5 of 6'));
       await tester.settle();
       expect(find.text('Driftcraft'), findsOneWidget);
       expect(find.text('Main: Strength'), findsOneWidget);
@@ -111,7 +111,7 @@ void main() {
       expect(find.text('Start Raft tying'), findsOneWidget);
       expect(find.text('Build a block'), findsNothing);
 
-      await tester.tap(find.bySemanticsLabel('Kitecraft, tab 3 of 6'));
+      await tester.tap(find.bySemanticsLabel('Kitecraft, tab 4 of 6'));
       await tester.settle();
       await tester.tapText('Start Knotting');
       final start = backend.sentTo('POST /api/v1/workouts').single.body! as Map;
@@ -129,7 +129,7 @@ void main() {
       await tester.pumpApp(backend: backend);
       await tester.skipSplash();
 
-      expect(find.bySemanticsLabel('Trends, tab 3 of 4'), findsOneWidget);
+      expect(find.bySemanticsLabel('Coach, tab 4 of 4'), findsOneWidget);
       await tester.tapText('Choose what you do');
       expect(find.byType(MenuSettingsScreen), findsOneWidget);
       expect(find.text('NOT IN THE MENU'), findsOneWidget);
@@ -146,7 +146,7 @@ void main() {
 
       await tester.tap(find.byTooltip('Back'));
       await tester.settle();
-      expect(find.bySemanticsLabel('Kitecraft, tab 3 of 5'), findsOneWidget);
+      expect(find.bySemanticsLabel('Kitecraft, tab 4 of 5'), findsOneWidget);
       expect(find.text('Choose what you do'), findsNothing);
     },
   );
