@@ -176,69 +176,109 @@ class TodayScreen extends ConsumerWidget {
     // standard card is a plain one.
     final heroFree = goalsCard is! GoalsCard || goalsCard.goals.isEmpty;
     return [
-      // Only for someone new, until they're set up.
-      if (!isPast && ref.watch(gettingStartedProvider))
-        const GettingStartedCard(),
-      if (!isPast && ref.watch(showAddWhatYouDoProvider))
-        const AddWhatYouDoCard(),
-      // A milestone reached plays its moment once, above the goals.
-      if (goals?.goals case final all? when !isPast && all.isNotEmpty)
-        MilestoneMomentCard(goals: all, day: day),
+      if (!isPast) ..._leadCards(ref, goals, day),
       ?goalsCard,
-      // What's waiting on an answer, under Your goals (FR-TRD-16). In the
-      // standard layout too, once something is waiting, so a goal suggested
-      // from Your coach gets its tap (D78) without adding a gap otherwise.
-      if (!isPast &&
-          (goalsLayout ||
-              (ref.watch(todayChecksProvider(date)).value?.items?.isNotEmpty ??
-                  false)))
-        ToCheckCard(date: date),
-      // Dates from your calendars, never sessions (FR-SRC-08). Only there
-      // when something is coming up, so it adds no gap otherwise.
-      if (!isPast &&
-          (ref.watch(comingUpProvider).value?.items?.isNotEmpty ?? false))
-        const ComingUpCard(),
+      if (!isPast) ..._waitingCards(ref, date, goalsLayout: goalsLayout),
       for (final key in cards)
-        ...switch (key) {
-          'energy' => [
-            EnergyCard(
-              day: value,
-              date: day,
-              hero: heroFree && cards.firstOrNull == 'energy',
-              holding: holding,
-            ),
-            if (ref.watch(logQueueProvider).items.length case final waiting
-                when waiting > 0)
-              _WaitingToSync(count: waiting),
-          ],
-          'budget' => [
-            BudgetCard(
-              day: value,
-              partial: value.partial ?? false,
-              hero: heroFree && cards.firstOrNull == 'budget',
-              holding: holding,
-            ),
-          ],
-          'macros' => [MacrosCard(day: value)],
-          'metrics' when metrics.isNotEmpty => [
-            MetricsCard(
-              date: date,
-              metrics: metrics,
-              refreshingSteps: syncing,
-              onStepsTap: () => _refreshSteps(context, ref),
-              showNormal: goalsLayout,
-            ),
-          ],
-          'timeline' => [TodayTimeline(entries: entries, date: date)],
-          // Last week's story, for the first days of a week (FR-COACH-11).
-          'recap' when !isPast => [const RecapTodayCard()],
-          // The coach and the next session are about today.
-          'coach' when !isPast => [const CoachLineCard()],
-          'session' when !isPast => [const NextSessionCard()],
-          _ => const <Widget>[],
-        },
+        ..._standardCard(
+          context,
+          ref,
+          key,
+          value: value,
+          day: day,
+          isPast: isPast,
+          heroFree: heroFree && cards.firstOrNull == key,
+          holding: holding,
+          metrics: metrics,
+          entries: entries,
+          syncing: syncing,
+          goalsLayout: goalsLayout,
+        ),
       _DayActions(date: date),
     ];
+  }
+
+  /// Today's cards above your goals.
+  List<Widget> _leadCards(WidgetRef ref, GoalsResponse? goals, DateTime day) =>
+      [
+        // Only for someone new, until they're set up.
+        if (ref.watch(gettingStartedProvider)) const GettingStartedCard(),
+        if (ref.watch(showAddWhatYouDoProvider)) const AddWhatYouDoCard(),
+        // A milestone reached plays its moment once, above the goals.
+        if (goals?.goals case final all? when all.isNotEmpty)
+          MilestoneMomentCard(goals: all, day: day),
+      ];
+
+  /// Today's cards under your goals: what's waiting on an answer and what's
+  /// coming up.
+  List<Widget> _waitingCards(
+    WidgetRef ref,
+    String date, {
+    required bool goalsLayout,
+  }) => [
+    // What's waiting on an answer, under Your goals (FR-TRD-16). In the
+    // standard layout too, once something is waiting, so a goal suggested
+    // from Your coach gets its tap (D78) without adding a gap otherwise.
+    if (goalsLayout ||
+        (ref.watch(todayChecksProvider(date)).value?.items?.isNotEmpty ??
+            false))
+      ToCheckCard(date: date),
+    // Dates from your calendars, never sessions (FR-SRC-08). Only there
+    // when something is coming up, so it adds no gap otherwise.
+    if (ref.watch(comingUpProvider).value?.items?.isNotEmpty ?? false)
+      const ComingUpCard(),
+  ];
+
+  /// One of the standard cards, by its key; [heroFree] when it's the first
+  /// and no goal hero is up.
+  List<Widget> _standardCard(
+    BuildContext context,
+    WidgetRef ref,
+    String key, {
+    required DayResponse value,
+    required DateTime day,
+    required bool isPast,
+    required bool heroFree,
+    required bool holding,
+    required List<String> metrics,
+    required AsyncValue<DayView> entries,
+    required bool syncing,
+    required bool goalsLayout,
+  }) {
+    final date = apiDate(day);
+    return switch (key) {
+      'energy' => [
+        EnergyCard(day: value, date: day, hero: heroFree, holding: holding),
+        if (ref.watch(logQueueProvider).items.length case final waiting
+            when waiting > 0)
+          _WaitingToSync(count: waiting),
+      ],
+      'budget' => [
+        BudgetCard(
+          day: value,
+          partial: value.partial ?? false,
+          hero: heroFree,
+          holding: holding,
+        ),
+      ],
+      'macros' => [MacrosCard(day: value)],
+      'metrics' when metrics.isNotEmpty => [
+        MetricsCard(
+          date: date,
+          metrics: metrics,
+          refreshingSteps: syncing,
+          onStepsTap: () => _refreshSteps(context, ref),
+          showNormal: goalsLayout,
+        ),
+      ],
+      'timeline' => [TodayTimeline(entries: entries, date: date)],
+      // Last week's story, for the first days of a week (FR-COACH-11).
+      'recap' when !isPast => [const RecapTodayCard()],
+      // The coach and the next session are about today.
+      'coach' when !isPast => [const CoachLineCard()],
+      'session' when !isPast => [const NextSessionCard()],
+      _ => const <Widget>[],
+    };
   }
 
   /// Your goals, less any hidden from Today or already covered by a standard
