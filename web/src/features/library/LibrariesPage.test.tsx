@@ -129,7 +129,10 @@ describe('the Libraries screen', () => {
     await user.click(await screen.findByRole('button', { name: 'Edit Test oats' }));
     await user.type(screen.getByLabelText('One serve, g'), '40{Enter}');
     await waitFor(() => expect(server.to('PUT /api/v1/library/foods/f1')).toHaveLength(1));
-    expect(server.to('PUT /api/v1/library/foods/f1')[0]!.body).toMatchObject({ basis: 'PER_100G', serveSize: 40 });
+    expect(server.to('PUT /api/v1/library/foods/f1')[0]!.body).toMatchObject({
+      basis: 'PER_100G',
+      serveSize: 40,
+    });
   });
 
   it('archives only after asking, and says when it couldn’t', async () => {
