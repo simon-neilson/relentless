@@ -9,8 +9,10 @@ import app.relentless.history.HistoryApi.ChangesetView;
 import app.relentless.history.HistoryApi.EntityChange;
 import jakarta.persistence.EntityManager;
 import java.time.Clock;
+import java.time.DateTimeException;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -110,7 +112,9 @@ public class ChangesetService {
      * stays in order.
      */
     private Optional<Changeset> syncToCarryOn(UUID userId, String description) {
-        LocalDate today = LocalDate.ofInstant(clock.instant(), ZoneOffset.UTC);
+        // The person's day, not the server's: a UTC day would run 11 AM to 11 AM in Melbourne.
+        ZoneId zone = zoneOf(userId);
+        LocalDate today = LocalDate.ofInstant(clock.instant(), zone);
         return changesets
                 .findFirstByUserIdOrderByCreatedAtDesc(userId)
                 .filter(last -> last.getOrigin() == ChangeOrigin.SYNC
@@ -119,8 +123,7 @@ public class ChangesetService {
                         && last.getConversationId() == null
                         && Objects.equals(last.getDescription(), description)
                         && last.getCreatedAt() != null
-                        && LocalDate.ofInstant(last.getCreatedAt(), ZoneOffset.UTC)
-                                .equals(today))
+                        && LocalDate.ofInstant(last.getCreatedAt(), zone).equals(today))
                 .map(last -> {
                     last.continueAt(revisions
                             .maxSeq(userId, last.getId())
@@ -130,6 +133,15 @@ public class ChangesetService {
                 });
     }
 
+    /** The person's time zone, or UTC if it can't be read. Called inside a transaction bound to them. */
+    private ZoneId zoneOf(UUID userId) {
+        List<String> zones = jdbc.queryForList("select timezone from app_user where id = ?", String.class, userId);
+        try {
+            return zones.isEmpty() || zones.getFirst() == null ? ZoneOffset.UTC : ZoneId.of(zones.getFirst());
+        } catch (DateTimeException e) {
+            return ZoneOffset.UTC;
+        }
+    }
     /** The changeset already made with this idempotency key, if any, so a retry changes nothing. */
     @Transactional(propagation = Propagation.MANDATORY, readOnly = true)
     public Optional<Changeset> findByIdempotencyKey(UUID userId, String idempotencyKey) {

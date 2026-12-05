@@ -115,6 +115,7 @@ class MetricScreen extends ConsumerWidget {
     final unit = t.unit;
     final series = t.series ?? const <TrendPoint>[];
     final isMeasurement = metric.startsWith('measurement.');
+    final smoothed = isSmoothed(metric);
     final range = ref.watch(trendRangeProvider);
     final perWeek =
         _counts.contains(metric) ||
@@ -134,7 +135,8 @@ class MetricScreen extends ConsumerWidget {
         key: ValueKey('metricChart-$metric-${range.window}'),
         trend: t,
         metric: metric,
-        bars: !isMeasurement,
+        // Readings and their smoothed line draw as a line, not as bars.
+        bars: !isMeasurement && !smoothed,
         // The chart draws in the first time it's opened for a period.
         reveal: Entrances.firstTime('metric-$metric-${range.window}'),
       ),
@@ -148,14 +150,19 @@ class MetricScreen extends ConsumerWidget {
         childAspectRatio: 1.7,
         children: [
           MetricTile(
-            label: l10n.metricLatestTrend,
+            label: smoothed
+                ? l10n.metricLatestSmoothed
+                : l10n.metricLatestTrend,
             value: StatsFormat.inUnit(t.latest, unit),
             unit: unit,
             note: _confidenceNote(l10n, t.confidence),
-            onTap: isMeasurement && t.latest != null
+            onTap: (isMeasurement || smoothed) && t.latest != null
                 ? () => showWorking(
                     context,
-                    workingFor('$metric.trend', on: lastDate),
+                    workingFor(
+                      smoothed ? metric : '$metric.trend',
+                      on: lastDate,
+                    ),
                   )
                 : null,
           ),
@@ -313,7 +320,9 @@ class _MetricChartState extends ConsumerState<_MetricChart> {
               const Spacer(),
               Text(
                 scrubbed == null
-                    ? l10n.metricLatestTrend
+                    ? (isSmoothed(widget.metric)
+                          ? l10n.metricLatestSmoothed
+                          : l10n.metricLatestTrend)
                     : _day.format(scrubbed.date),
                 style: TokenText.caption.copyWith(color: TokenColors.textMuted),
               ),
@@ -359,6 +368,14 @@ class _MetricChartState extends ConsumerState<_MetricChart> {
             ),
           ],
           const SizedBox(height: TokenSpace.s8),
+          if (isSmoothed(widget.metric)) ...[
+            Text(
+              l10n.metricSmoothedExplained,
+              key: const ValueKey('metricSmoothedExplained'),
+              style: TokenText.caption.copyWith(color: TokenColors.textMuted),
+            ),
+            const SizedBox(height: TokenSpace.s4),
+          ],
           Text(
             l10n.metricCoverage(
               StatsFormat.percent(t.coverage),
@@ -371,6 +388,12 @@ class _MetricChartState extends ConsumerState<_MetricChart> {
     );
   }
 }
+
+/// Whether [metric] is a smoothed line through readings, such as the weight
+/// trend or a measurement's trend, rather than the readings themselves.
+bool isSmoothed(String metric) =>
+    metric == 'weight.trend' ||
+    (metric.startsWith('measurement.') && metric.endsWith('.trend'));
 
 /// A few words under the latest trend while few readings stand behind it
 /// (FR-COACH-13): used, and said to be early. Nothing once it's firm.

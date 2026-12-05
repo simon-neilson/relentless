@@ -187,6 +187,10 @@ class LogChatController extends Notifier<LogChatState> {
 
   DateTime _now() => ref.read(clockProvider)();
 
+  /// The conversation a message goes to now: the side one, if any, else the
+  /// chat's. A turn moves it on when it continues in a new conversation.
+  String? get _current => state.side?.id ?? state.conversationId;
+
   /// What's waiting on the phone, as chat items.
   List<ChatItem> _queuedItems() => [
     for (final log in ref.read(logQueueProvider).items)
@@ -224,6 +228,15 @@ class LogChatController extends Notifier<LogChatState> {
     final trimmed = text.trim();
     final id = state.side?.id ?? state.conversationId;
     if (trimmed.isEmpty || !canSend) return;
+    // The same words sent again are Try again: the copy that got nowhere
+    // goes, so it doesn't sit above what this one saves.
+    for (final failed in failedItems) {
+      if (failed is PersonSaid &&
+          failed.canRetry &&
+          failed.text.trim() == trimmed) {
+        removeFailed(failed);
+      }
+    }
     final logDate = isoDate(ref.read(logDateProvider));
     final shown = screen ?? {'screen': 'log', 'date': logDate};
     final clientId = TrainingIds.next();
@@ -268,7 +281,9 @@ class LogChatController extends Notifier<LogChatState> {
           saidAt: saidAt,
         ),
       );
-      _markNoReply(said);
+      // A turn after one with no reply runs in a new conversation, so Remove
+      // and Try again take the failure off the one it was in.
+      _markNoReply(said, _current ?? id);
     } on Object catch (error) {
       if (state.side == null && _goesAgain(error)) {
         // Not a failure: there's no connection, or it reached the server and
@@ -286,7 +301,12 @@ class LogChatController extends Notifier<LogChatState> {
         _problem(ProblemKind.logFailed, error);
         _replace(
           said,
-          PersonSaid(said.key, trimmed, failed: error, conversationId: id),
+          PersonSaid(
+            said.key,
+            trimmed,
+            failed: error,
+            conversationId: _current ?? id,
+          ),
         );
       }
     } finally {
@@ -659,7 +679,7 @@ class LogChatController extends Notifier<LogChatState> {
           said.key,
           said.text,
           failed: NoReply(items.whereType<Notice>().last.text),
-          conversationId: said.conversationId,
+          conversationId: _current ?? said.conversationId,
         ),
       );
       items = items.whereType<CareAlert>().toList();
@@ -934,7 +954,7 @@ class LogChatController extends Notifier<LogChatState> {
   /// A turn that ended with nothing but an error: the message is marked as
   /// having got no reply, with Retry and Remove, instead of a separate note.
   /// A prompt to seek care stays after it.
-  void _markNoReply(PersonSaid said) {
+  void _markNoReply(PersonSaid said, String conversationId) {
     final at = state.items.indexWhere((item) => item.key == said.key);
     if (at < 0) return;
     // Its reply, up to what's waiting to go after it.
@@ -948,7 +968,7 @@ class LogChatController extends Notifier<LogChatState> {
           said.key,
           said.text,
           failed: NoReply(after.whereType<Notice>().last.text),
-          conversationId: said.conversationId,
+          conversationId: conversationId,
         ),
         ...after.whereType<CareAlert>(),
         ...state.items.sublist(end),

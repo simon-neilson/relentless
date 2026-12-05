@@ -456,6 +456,25 @@ public class StatsService {
     /** The body and energy chart from a snapshot, for the preview (FR-ENG-02). */
     public ChartResponse bodyEnergy(Snapshot snapshot, ResolvedWindow window) {
         LocalDate end = window.to().isAfter(snapshot.today()) ? snapshot.today() : window.to();
+        List<ChartDay> days = chartDays(snapshot, window, end);
+        Integer startKcal = snapshot.params().bmrStartKcal();
+        Double startBmr = startKcal != null ? Double.valueOf(startKcal) : startingEstimate(snapshot, window.from());
+        return new ChartResponse(
+                WindowView.of(window),
+                days,
+                round(startBmr),
+                targets(snapshot, end),
+                chartSummary(snapshot, window, end, days),
+                chartCoverage(snapshot, window),
+                EngineSettings.hash(snapshot.params()),
+                snapshot.params().asSettings());
+    }
+
+    /**
+     * The chart's days in the window. Lows are counted from the first data, before the window, so a
+     * day only shows as a new low when it's the lowest yet.
+     */
+    private List<ChartDay> chartDays(Snapshot snapshot, ResolvedWindow window, LocalDate end) {
         LocalDate start = snapshot.earliest().orElse(window.from());
         NavigableMap<LocalDate, Double> waist = new TreeMap<>();
         Reading.firstPerDay(snapshot.readings(WAIST)).forEach(r -> waist.put(r.date(), r.value()));
@@ -479,33 +498,45 @@ public class StatsService {
             if (waistValue != null) {
                 waistLow = Math.min(waistLow, waistValue);
             }
-            if (!window.contains(day)) {
-                continue;
+            if (window.contains(day)) {
+                days.add(chartDay(snapshot, day, result, waistValue, waistTrend.get(day), weightNewLow, waistNewLow));
             }
-            DayStatus status = result == null ? snapshot.status(day) : result.status();
-            BmrPoint bmr = result == null ? null : result.bmr();
-            DayInput input = snapshot.inputs().get(day);
-            days.add(new ChartDay(
-                    day,
-                    status,
-                    input != null && input.intakeComplete(),
-                    status == DayStatus.RECONSTRUCTED,
-                    weight,
-                    result == null ? null : round(result.trendWeight()),
-                    waistValue,
-                    round(waistTrend.get(day)),
-                    result == null ? null : round(result.balance()),
-                    result == null ? null : round(result.balanceSmoothed()),
-                    bmr == null ? null : round(bmr.estimate()),
-                    bmr != null && bmr.lowConfidence(),
-                    bmr != null && bmr.leaningOnPrior(),
-                    StatsApi.BmrConfidence.of(bmr),
-                    weightNewLow,
-                    waistNewLow));
         }
+        return days;
+    }
 
-        Integer startKcal = snapshot.params().bmrStartKcal();
-        Double startBmr = startKcal != null ? Double.valueOf(startKcal) : startingEstimate(snapshot, window.from());
+    private static ChartDay chartDay(
+            Snapshot snapshot,
+            LocalDate day,
+            DayResult result,
+            Double waistValue,
+            Double waistTrend,
+            boolean weightNewLow,
+            boolean waistNewLow) {
+        DayStatus status = result == null ? snapshot.status(day) : result.status();
+        BmrPoint bmr = result == null ? null : result.bmr();
+        DayInput input = snapshot.inputs().get(day);
+        return new ChartDay(
+                day,
+                status,
+                input != null && input.intakeComplete(),
+                status == DayStatus.RECONSTRUCTED,
+                result == null ? null : result.weighIn(),
+                result == null ? null : round(result.trendWeight()),
+                waistValue,
+                round(waistTrend),
+                result == null ? null : round(result.balance()),
+                result == null ? null : round(result.balanceSmoothed()),
+                bmr == null ? null : round(bmr.estimate()),
+                bmr != null && bmr.lowConfidence(),
+                bmr != null && bmr.leaningOnPrior(),
+                StatsApi.BmrConfidence.of(bmr),
+                weightNewLow,
+                waistNewLow);
+    }
+
+    /** The weight's and waist's change over the window, and where resting burn and balance stand at its end. */
+    private ChartSummary chartSummary(Snapshot snapshot, ResolvedWindow window, LocalDate end, List<ChartDay> days) {
         // The weight's change runs from the trend's last restart inside the window (§5.2).
         LocalDate restart =
                 metrics.trendRestarts(SnapshotLoader.WEIGHT, snapshot).floor(end);
@@ -525,7 +556,7 @@ public class StatsService {
                 .findFirst()
                 .orElse(null);
         DayResult endResult = snapshot.timeline().on(end);
-        ChartSummary summary = new ChartSummary(
+        return new ChartSummary(
                 last == null ? null : last.weightTrend(),
                 first == null || last == null || first == last ? null : round(last.weightTrend() - first.weightTrend()),
                 lastWaist == null ? null : lastWaist.waistTrend(),
@@ -535,28 +566,19 @@ public class StatsService {
                 endResult == null ? null : round(endResult.bmr().estimate()),
                 endResult == null ? null : round(endResult.balanceSmoothed()),
                 endResult == null ? null : RestingBurnExplainer.note(endResult.bmr()));
-        ChartCoverage coverage = new ChartCoverage(
-                StatsApi.round(
-                        metrics.series("intake.kcal", snapshot, window.from(), window.to())
-                                .coverage(window, snapshot.today()),
-                        3),
-                StatsApi.round(
-                        metrics.series("measurement.weight", snapshot, window.from(), window.to())
-                                .coverage(window, snapshot.today()),
-                        3),
-                StatsApi.round(
-                        metrics.series("measurement.waist", snapshot, window.from(), window.to())
-                                .coverage(window, snapshot.today()),
-                        3));
-        return new ChartResponse(
-                WindowView.of(window),
-                days,
-                round(startBmr),
-                targets(snapshot, end),
-                summary,
-                coverage,
-                EngineSettings.hash(snapshot.params()),
-                snapshot.params().asSettings());
+    }
+
+    /** How much of the window has eating, weight and waist logged. */
+    private ChartCoverage chartCoverage(Snapshot snapshot, ResolvedWindow window) {
+        return new ChartCoverage(
+                coverage("intake.kcal", snapshot, window),
+                coverage("measurement.weight", snapshot, window),
+                coverage("measurement.waist", snapshot, window));
+    }
+
+    private double coverage(String metric, Snapshot snapshot, ResolvedWindow window) {
+        return StatsApi.round(
+                metrics.series(metric, snapshot, window.from(), window.to()).coverage(window, snapshot.today()), 3);
     }
 
     private static Double startingEstimate(Snapshot snapshot, LocalDate date) {

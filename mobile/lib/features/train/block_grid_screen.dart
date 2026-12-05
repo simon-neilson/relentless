@@ -314,7 +314,7 @@ class _NameCell extends StatelessWidget {
           right: 6,
         ),
         decoration: const BoxDecoration(
-          border: Border(top: BorderSide(color: Color(0x0FFFFFFF))),
+          border: Border(top: BorderSide(color: TokenColors.surfaceInset)),
         ),
         child: Row(
           children: [
@@ -397,7 +397,7 @@ class _ValueCell extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 8),
       decoration: BoxDecoration(
         color: shade,
-        border: const Border(top: BorderSide(color: Color(0x0FFFFFFF))),
+        border: const Border(top: BorderSide(color: TokenColors.surfaceInset)),
       ),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,

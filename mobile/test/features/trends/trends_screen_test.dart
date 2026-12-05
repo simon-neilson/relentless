@@ -1,6 +1,12 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart'
     show ListTile, Scrollable, ValueKey;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:relentless/features/trends/trends_screen.dart';
+import 'package:relentless/routing/app_routes.dart';
+import 'package:relentless/ui/goal_chart.dart';
 import 'package:relentless/features/stats/show_working.dart';
 import 'package:relentless/features/trends/body_energy_chart.dart';
 import 'package:relentless/features/trends/metric_screen.dart';
@@ -91,6 +97,29 @@ void main() {
 
     await tester.tapText('Sleep');
     expect(find.textContaining('No data from this source yet'), findsOneWidget);
+  });
+
+  testWidgets('a smoothed line says it is smoothed, draws as a line and '
+      'shows how', (tester) async {
+    await openTrends(tester);
+    unawaited(
+      GoRouter.of(tester.element(find.byType(TrendsScreen)))
+          .push(AppRoutes.trendsMetric('weight.trend')),
+    );
+    await tester.settle();
+
+    expect(find.byType(MetricScreen), findsOneWidget);
+    expect(find.text('Latest, smoothed'), findsWidgets);
+    expect(find.text('Latest trend'), findsNothing);
+    expect(
+      find.byKey(const ValueKey('metricSmoothedExplained')),
+      findsOneWidget,
+    );
+    expect(tester.widget<GoalChart>(find.byType(GoalChart)).bars, isFalse);
+
+    await tester.tap(find.text('Latest, smoothed').last);
+    await tester.settle();
+    expect(find.byType(WorkingPanel), findsOneWidget);
   });
 
   testWidgets('more charts lists only those with data in the period', (

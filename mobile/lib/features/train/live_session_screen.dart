@@ -767,7 +767,7 @@ class _RoundButton extends StatelessWidget {
       label: label,
       excludeSemantics: true,
       child: Material(
-        color: const Color(0xEB0C1634),
+        color: TokenColors.surfaceBar,
         shape: CircleBorder(side: BorderSide(color: TokenColors.borderGlass)),
         child: InkWell(
           customBorder: const CircleBorder(),

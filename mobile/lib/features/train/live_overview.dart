@@ -189,7 +189,7 @@ class _VolumeCard extends StatelessWidget {
         boxShadow: [
           celebrate
               ? const BoxShadow(
-                  color: Color(0xAA7FB2FF),
+                  color: TokenColors.selectedGlow,
                   blurRadius: 48,
                   spreadRadius: 4,
                 )
@@ -305,7 +305,7 @@ class _VolumeBar extends StatelessWidget {
             widthFactor: lastShare,
             child: Container(
               decoration: BoxDecoration(
-                color: const Color(0x73A3AFCC),
+                color: TokenColors.textFaint,
                 borderRadius: BorderRadius.circular(4),
               ),
             ),
@@ -412,11 +412,11 @@ class _ExerciseChips extends ConsumerWidget {
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(22),
                   color: active
-                      ? const Color(0x382E6BFF)
-                      : const Color(0x0FFFFFFF),
+                      ? TokenColors.selectedFillStrong
+                      : TokenColors.surfaceInset,
                   border: Border.all(
                     color: active
-                        ? const Color(0x997FB2FF)
+                        ? TokenColors.selectedBorderStrong
                         : TokenColors.borderGlass,
                   ),
                 ),
@@ -576,9 +576,9 @@ class _UpNext extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
-        color: const Color(0x08FFFFFF),
+        color: TokenColors.surfaceFaint,
         borderRadius: BorderRadius.circular(TokenRadius.tile),
-        border: Border.all(color: const Color(0x1FA0BEFF)),
+        border: Border.all(color: TokenColors.borderFaint),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
