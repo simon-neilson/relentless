@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useState } from 'react';
 import { api, data } from '../../api/client';
 import { Button } from '../../ui/Button';
 import { GlassCard } from '../../ui/GlassCard';
@@ -8,6 +9,10 @@ import styles from './Today.module.css';
  * Goals suggested from what you wrote in About you, or changes to goals you have, waiting for a
  * tap (FR-TRD-16, D78): the web's share of To check. Confirming a change updates the goal itself;
  * No thanks means it isn't suggested again. With nothing waiting, the card isn't there.
+ *
+ * An answer takes its row away at once, and only that row waits on the server, so the others stay
+ * live. A 409 means it was already answered (a second tap, or another device): the list is read
+ * again and the row stays gone.
  */
 export function GoalsToConfirmCard({ date }: { date: string }) {
   const client = useQueryClient();
@@ -15,6 +20,9 @@ export function GoalsToConfirmCard({ date }: { date: string }) {
     queryKey: ['today', 'checks', date],
     queryFn: async () => data(await api.GET('/api/v1/today/checks', { params: { query: { date } } })),
   });
+  // Rows answered here, hidden until the list read back no longer has them.
+  const [answered, setAnswered] = useState<ReadonlySet<string>>(new Set());
+  const [failed, setFailed] = useState(false);
   const decide = useMutation({
     mutationFn: async ({
       id,
@@ -31,13 +39,29 @@ export function GoalsToConfirmCard({ date }: { date: string }) {
           body: { expectedVersion: version, status },
         }),
       ),
+    onMutate: ({ id }) => {
+      setFailed(false);
+      setAnswered((current) => new Set(current).add(id));
+    },
+    onError: (error, { id }) => {
+      // Already answered: leave it gone. Anything else: bring the row back to try again.
+      if ((error as { status?: number }).status === 409) return;
+      setFailed(true);
+      setAnswered((current) => {
+        const next = new Set(current);
+        next.delete(id);
+        return next;
+      });
+    },
     onSettled: () => {
       void client.invalidateQueries({ queryKey: ['today', 'checks'] });
       void client.invalidateQueries({ queryKey: ['day'] });
       void client.invalidateQueries({ queryKey: ['context'] });
     },
   });
-  const items = (checks.data?.items ?? []).filter((c) => c.kind === 'GOAL_TO_CONFIRM' && c.target?.id);
+  const items = (checks.data?.items ?? []).filter(
+    (c) => c.kind === 'GOAL_TO_CONFIRM' && c.target?.id && !answered.has(c.target.id),
+  );
   if (!items.length) return null;
 
   return (
@@ -58,10 +82,10 @@ export function GoalsToConfirmCard({ date }: { date: string }) {
                   : `New goal from ${target.sectionTitle}: ${target.summary}`}
               </p>
               <div className={styles.toConfirmActions}>
-                <Button variant="primary" disabled={decide.isPending} onClick={() => answer('CONFIRMED')}>
+                <Button variant="primary" size="small" onClick={() => answer('CONFIRMED')}>
                   Confirm
                 </Button>
-                <Button disabled={decide.isPending} onClick={() => answer('REJECTED')}>
+                <Button size="small" onClick={() => answer('REJECTED')}>
                   No thanks
                 </Button>
               </div>
@@ -69,7 +93,7 @@ export function GoalsToConfirmCard({ date }: { date: string }) {
           );
         })}
       </ul>
-      {decide.isError && <p className="caption muted">That didn’t save. Try again.</p>}
+      {failed && <p className="caption muted">That didn’t save. Try again.</p>}
     </GlassCard>
   );
 }

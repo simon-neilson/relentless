@@ -24,7 +24,7 @@ interface Props {
 export function BlockGridTable({ grid }: Props) {
   const panel = usePanel();
   const navigate = useNavigate();
-  const [open, setOpen] = useState(() => initiallyOpen(grid));
+  const [open, setOpen] = useState(() => initiallyOpen());
   const [sortWeek, setSortWeek] = useState<number | null>(null);
   const weeks = weekNumbers(grid);
   const unit = useGymUnit();

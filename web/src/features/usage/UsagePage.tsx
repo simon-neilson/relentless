@@ -3,13 +3,11 @@ import { Bar } from '../../ui/Bar';
 import { Button } from '../../ui/Button';
 import { GlassCard } from '../../ui/GlassCard';
 import { Page } from '../../ui/Page';
-import { Segmented } from '../../ui/Segmented';
 import { useSaveSetting } from '../settings/data';
 import {
   ALL_TIME,
   aud,
   dayName,
-  lastMonthKey,
   monthKey,
   monthName,
   savingName,
@@ -23,21 +21,17 @@ import {
 } from './data';
 import styles from './Usage.module.css';
 
-type Choice = 'this' | 'last' | 'all' | '';
-
 /**
  * What the AI costs, by task (FR-AI-05), and the monthly budget (FR-SET-04), as on the phone. The
  * budget starts again each month, but the use it counted is kept, so the history lists every month.
+ * Picking a month, or All time, in By month sets the period the cards under it show.
  */
 export default function UsagePage() {
   /** A yyyy-MM month, {@link ALL_TIME}, or null for this month. */
   const [period, setPeriod] = useState<string | null>(null);
   const thisMonth = monthKey(new Date());
-  const lastMonth = lastMonthKey();
   const show = (next: string | null) => setPeriod(next === thisMonth ? null : next);
   const usage = useUsage(period);
-  const choice: Choice =
-    period == null ? 'this' : period === ALL_TIME ? 'all' : period === lastMonth ? 'last' : '';
   const label = period == null ? 'This month' : period === ALL_TIME ? 'All time' : monthName(period);
 
   return (
@@ -56,16 +50,6 @@ export default function UsagePage() {
           <>
             <BudgetCard usage={usage.data} />
             <HistoryCard months={usage.data.months ?? []} selected={period ?? thisMonth} onSelect={show} />
-            <Segmented<Choice>
-              label="Period"
-              segments={[
-                { value: 'this', label: 'This month' },
-                { value: 'last', label: 'Last month' },
-                { value: 'all', label: 'All time' },
-              ]}
-              value={choice}
-              onChange={(next) => show(next === 'this' ? null : next === 'last' ? lastMonth : ALL_TIME)}
-            />
             <TasksCard usage={usage.data} period={label} thisMonth={period == null} />
             {(usage.data.cache?.length ?? 0) > 0 && (
               <SavingsCard savings={usage.data.cache ?? []} period={label} />
