@@ -287,7 +287,8 @@ export function earlyRead(trend: import('./data').TrendResponse): string {
   return restarted ? ` · ${restarted.slice(2)}` : '';
 }
 
-function Summary({
+/** Each metric's change in the period, with its working where the server has one (FR-TRD-06). */
+export function Summary({
   series,
   trends,
   onExplain,
@@ -334,12 +335,16 @@ function Summary({
                 </span>
               </dd>
               {source(s.metric) && <dd>{source(s.metric)}</dd>}
-              <dd>
-                <button type="button" className={styles.linkButton} onClick={() => onExplain(s)}>
-                  <Info aria-hidden />
-                  How the trend is worked out
-                </button>
-              </dd>
+              {workingFigure(s.metric) && (
+                // Only figures with their own working get the link: a trend without one (a daily
+                // total such as steps) would open nothing.
+                <dd>
+                  <button type="button" className={styles.linkButton} onClick={() => onExplain(s)}>
+                    <Info aria-hidden />
+                    How the trend is worked out
+                  </button>
+                </dd>
+              )}
             </div>
           );
         }
