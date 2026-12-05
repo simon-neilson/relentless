@@ -6,12 +6,12 @@ class ComingUpItemView {
     /// When it starts; null when it lasts all day
     this.at,
     this.categoryId,
-    this.day,
-    this.feedId,
-    this.feedName,
-    this.hidden,
-    this.id,
-    this.title,
+    required this.day,
+    required this.feedId,
+    required this.feedName,
+    required this.hidden,
+    required this.id,
+    required this.title,
     this.additionalProperties = const {},
   });
 
@@ -25,14 +25,12 @@ class ComingUpItemView {
         categoryId: json.containsKey("categoryId")
             ? json["categoryId"] as String?
             : null,
-        day: json.containsKey("day") ? json["day"] as String : null,
-        feedId: json.containsKey("feedId") ? json["feedId"] as String : null,
-        feedName: json.containsKey("feedName")
-            ? json["feedName"] as String
-            : null,
-        hidden: json.containsKey("hidden") ? json["hidden"] as bool : null,
-        id: json.containsKey("id") ? json["id"] as String : null,
-        title: json.containsKey("title") ? json["title"] as String : null,
+        day: json["day"] as String,
+        feedId: json["feedId"] as String,
+        feedName: json["feedName"] as String,
+        hidden: json["hidden"] as bool,
+        id: json["id"] as String,
+        title: json["title"] as String,
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -44,17 +42,17 @@ class ComingUpItemView {
 
   final String? categoryId;
 
-  final String? day;
+  final String day;
 
-  final String? feedId;
+  final String feedId;
 
-  final String? feedName;
+  final String feedName;
 
-  final bool? hidden;
+  final bool hidden;
 
-  final String? id;
+  final String id;
 
-  final String? title;
+  final String title;
 
   static const _knownKeys = <String>{
     "at",
@@ -74,11 +72,11 @@ class ComingUpItemView {
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     if (this.at != null) "at": this.at?.toUtc().toIso8601String(),
     if (this.categoryId != null) "categoryId": this.categoryId,
-    if (this.day != null) "day": this.day,
-    if (this.feedId != null) "feedId": this.feedId,
-    if (this.feedName != null) "feedName": this.feedName,
-    if (this.hidden != null) "hidden": this.hidden,
-    if (this.id != null) "id": this.id,
-    if (this.title != null) "title": this.title,
+    "day": this.day,
+    "feedId": this.feedId,
+    "feedName": this.feedName,
+    "hidden": this.hidden,
+    "id": this.id,
+    "title": this.title,
   };
 }

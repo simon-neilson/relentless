@@ -4,44 +4,37 @@ import 'person_plan_exercise_cell.dart';
 
 class PersonPlanExercise {
   const PersonPlanExercise({
-    this.bodyweightLeftOut,
-    this.cells,
-    this.exerciseId,
-    this.name,
+    required this.bodyweightLeftOut,
+    required this.cells,
+    required this.exerciseId,
+    required this.name,
     this.additionalProperties = const {},
   });
 
   factory PersonPlanExercise.fromJson(Map<String, Object?> json) =>
       PersonPlanExercise(
-        bodyweightLeftOut: json.containsKey("bodyweightLeftOut")
-            ? json["bodyweightLeftOut"] as bool
-            : null,
-        cells: json.containsKey("cells")
-            ? (json["cells"] as List<Object?>)
-                  .map(
-                    (item) => PersonPlanExerciseCell.fromJson(
-                      item as Map<String, Object?>,
-                    ),
-                  )
-                  .toList()
-            : null,
-        exerciseId: json.containsKey("exerciseId")
-            ? json["exerciseId"] as String
-            : null,
-        name: json.containsKey("name") ? json["name"] as String : null,
+        bodyweightLeftOut: json["bodyweightLeftOut"] as bool,
+        cells: (json["cells"] as List<Object?>)
+            .map(
+              (item) =>
+                  PersonPlanExerciseCell.fromJson(item as Map<String, Object?>),
+            )
+            .toList(),
+        exerciseId: json["exerciseId"] as String,
+        name: json["name"] as String,
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
         },
       );
 
-  final bool? bodyweightLeftOut;
+  final bool bodyweightLeftOut;
 
-  final List<PersonPlanExerciseCell>? cells;
+  final List<PersonPlanExerciseCell> cells;
 
-  final String? exerciseId;
+  final String exerciseId;
 
-  final String? name;
+  final String name;
 
   static const _knownKeys = <String>{
     "bodyweightLeftOut",
@@ -55,11 +48,9 @@ class PersonPlanExercise {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.bodyweightLeftOut != null)
-      "bodyweightLeftOut": this.bodyweightLeftOut,
-    if (this.cells != null)
-      "cells": this.cells?.map((item) => item.toJson()).toList(),
-    if (this.exerciseId != null) "exerciseId": this.exerciseId,
-    if (this.name != null) "name": this.name,
+    "bodyweightLeftOut": this.bodyweightLeftOut,
+    "cells": this.cells.map((item) => item.toJson()).toList(),
+    "exerciseId": this.exerciseId,
+    "name": this.name,
   };
 }

@@ -5,58 +5,51 @@ import 'history_set.dart';
 class ExerciseSession {
   const ExerciseSession({
     this.bestE1rm,
-    this.occurredOn,
-    this.sessionName,
-    this.sets,
-    this.topLoad,
-    this.volume,
+    required this.occurredOn,
+    required this.sessionName,
+    required this.sets,
+    required this.topLoad,
+    required this.volume,
     this.weekNo,
-    this.workoutId,
+    required this.workoutId,
     this.additionalProperties = const {},
   });
 
-  factory ExerciseSession.fromJson(
-    Map<String, Object?> json,
-  ) => ExerciseSession(
-    bestE1rm: json.containsKey("bestE1rm") ? json["bestE1rm"] as num? : null,
-    occurredOn: json.containsKey("occurredOn")
-        ? json["occurredOn"] as String
-        : null,
-    sessionName: json.containsKey("sessionName")
-        ? json["sessionName"] as String
-        : null,
-    sets: json.containsKey("sets")
-        ? (json["sets"] as List<Object?>)
-              .map((item) => HistorySet.fromJson(item as Map<String, Object?>))
-              .toList()
-        : null,
-    topLoad: json.containsKey("topLoad") ? json["topLoad"] as num : null,
-    volume: json.containsKey("volume") ? json["volume"] as num : null,
-    weekNo: json.containsKey("weekNo") ? json["weekNo"] as int? : null,
-    workoutId: json.containsKey("workoutId")
-        ? json["workoutId"] as String
-        : null,
-    additionalProperties: {
-      for (final entry in json.entries)
-        if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    },
-  );
+  factory ExerciseSession.fromJson(Map<String, Object?> json) =>
+      ExerciseSession(
+        bestE1rm: json.containsKey("bestE1rm")
+            ? json["bestE1rm"] as num?
+            : null,
+        occurredOn: json["occurredOn"] as String,
+        sessionName: json["sessionName"] as String,
+        sets: (json["sets"] as List<Object?>)
+            .map((item) => HistorySet.fromJson(item as Map<String, Object?>))
+            .toList(),
+        topLoad: json["topLoad"] as num,
+        volume: json["volume"] as num,
+        weekNo: json.containsKey("weekNo") ? json["weekNo"] as int? : null,
+        workoutId: json["workoutId"] as String,
+        additionalProperties: {
+          for (final entry in json.entries)
+            if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
+        },
+      );
 
   final num? bestE1rm;
 
-  final String? occurredOn;
+  final String occurredOn;
 
-  final String? sessionName;
+  final String sessionName;
 
-  final List<HistorySet>? sets;
+  final List<HistorySet> sets;
 
-  final num? topLoad;
+  final num topLoad;
 
-  final num? volume;
+  final num volume;
 
   final int? weekNo;
 
-  final String? workoutId;
+  final String workoutId;
 
   static const _knownKeys = <String>{
     "bestE1rm",
@@ -75,13 +68,12 @@ class ExerciseSession {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     if (this.bestE1rm != null) "bestE1rm": this.bestE1rm,
-    if (this.occurredOn != null) "occurredOn": this.occurredOn,
-    if (this.sessionName != null) "sessionName": this.sessionName,
-    if (this.sets != null)
-      "sets": this.sets?.map((item) => item.toJson()).toList(),
-    if (this.topLoad != null) "topLoad": this.topLoad,
-    if (this.volume != null) "volume": this.volume,
+    "occurredOn": this.occurredOn,
+    "sessionName": this.sessionName,
+    "sets": this.sets.map((item) => item.toJson()).toList(),
+    "topLoad": this.topLoad,
+    "volume": this.volume,
     if (this.weekNo != null) "weekNo": this.weekNo,
-    if (this.workoutId != null) "workoutId": this.workoutId,
+    "workoutId": this.workoutId,
   };
 }

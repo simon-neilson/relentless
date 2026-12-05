@@ -4,54 +4,46 @@ import 'interview_summary_status.dart';
 
 class InterviewSummary {
   const InterviewSummary({
-    this.answered,
+    required this.answered,
     this.focusItemKey,
-    this.id,
-    this.sectionId,
-    this.sectionTitle,
-    this.status,
-    this.updatedAt,
+    required this.id,
+    required this.sectionId,
+    required this.sectionTitle,
+    required this.status,
+    required this.updatedAt,
     this.additionalProperties = const {},
   });
 
   factory InterviewSummary.fromJson(Map<String, Object?> json) =>
       InterviewSummary(
-        answered: json.containsKey("answered") ? json["answered"] as int : null,
+        answered: json["answered"] as int,
         focusItemKey: json.containsKey("focusItemKey")
             ? json["focusItemKey"] as String?
             : null,
-        id: json.containsKey("id") ? json["id"] as String : null,
-        sectionId: json.containsKey("sectionId")
-            ? json["sectionId"] as String
-            : null,
-        sectionTitle: json.containsKey("sectionTitle")
-            ? json["sectionTitle"] as String
-            : null,
-        status: json.containsKey("status")
-            ? InterviewSummaryStatus.fromJson(json["status"])
-            : null,
-        updatedAt: json.containsKey("updatedAt")
-            ? DateTime.parse(json["updatedAt"] as String).toUtc()
-            : null,
+        id: json["id"] as String,
+        sectionId: json["sectionId"] as String,
+        sectionTitle: json["sectionTitle"] as String,
+        status: InterviewSummaryStatus.fromJson(json["status"]),
+        updatedAt: DateTime.parse(json["updatedAt"] as String).toUtc(),
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
         },
       );
 
-  final int? answered;
+  final int answered;
 
   final String? focusItemKey;
 
-  final String? id;
+  final String id;
 
-  final String? sectionId;
+  final String sectionId;
 
-  final String? sectionTitle;
+  final String sectionTitle;
 
-  final InterviewSummaryStatus? status;
+  final InterviewSummaryStatus status;
 
-  final DateTime? updatedAt;
+  final DateTime updatedAt;
 
   static const _knownKeys = <String>{
     "answered",
@@ -68,13 +60,12 @@ class InterviewSummary {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.answered != null) "answered": this.answered,
+    "answered": this.answered,
     if (this.focusItemKey != null) "focusItemKey": this.focusItemKey,
-    if (this.id != null) "id": this.id,
-    if (this.sectionId != null) "sectionId": this.sectionId,
-    if (this.sectionTitle != null) "sectionTitle": this.sectionTitle,
-    if (this.status != null) "status": this.status?.toJson(),
-    if (this.updatedAt != null)
-      "updatedAt": this.updatedAt?.toUtc().toIso8601String(),
+    "id": this.id,
+    "sectionId": this.sectionId,
+    "sectionTitle": this.sectionTitle,
+    "status": this.status.toJson(),
+    "updatedAt": this.updatedAt.toUtc().toIso8601String(),
   };
 }

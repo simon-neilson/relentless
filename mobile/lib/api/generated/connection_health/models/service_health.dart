@@ -6,7 +6,7 @@ import 'service_health_state.dart';
 
 class ServiceHealth {
   const ServiceHealth({
-    this.key,
+    required this.key,
     this.lastFailureAt,
     this.lastOkAt,
     this.lastSyncedAt,
@@ -15,14 +15,12 @@ class ServiceHealth {
     this.percentUsed,
     this.reason,
     this.resetsOn,
-    this.state,
+    required this.state,
     this.additionalProperties = const {},
   });
 
   factory ServiceHealth.fromJson(Map<String, Object?> json) => ServiceHealth(
-    key: json.containsKey("key")
-        ? ServiceHealthKey.fromJson(json["key"])
-        : null,
+    key: ServiceHealthKey.fromJson(json["key"]),
     lastFailureAt: json.containsKey("lastFailureAt")
         ? json["lastFailureAt"] == null
               ? null
@@ -49,16 +47,14 @@ class ServiceHealth {
               : ServiceHealthReason.fromJson(json["reason"])
         : null,
     resetsOn: json.containsKey("resetsOn") ? json["resetsOn"] as String? : null,
-    state: json.containsKey("state")
-        ? ServiceHealthState.fromJson(json["state"])
-        : null,
+    state: ServiceHealthState.fromJson(json["state"]),
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     },
   );
 
-  final ServiceHealthKey? key;
+  final ServiceHealthKey key;
 
   final DateTime? lastFailureAt;
 
@@ -76,7 +72,7 @@ class ServiceHealth {
 
   final String? resetsOn;
 
-  final ServiceHealthState? state;
+  final ServiceHealthState state;
 
   static const _knownKeys = <String>{
     "key",
@@ -96,7 +92,7 @@ class ServiceHealth {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.key != null) "key": this.key?.toJson(),
+    "key": this.key.toJson(),
     if (this.lastFailureAt != null)
       "lastFailureAt": this.lastFailureAt?.toUtc().toIso8601String(),
     if (this.lastOkAt != null)
@@ -108,6 +104,6 @@ class ServiceHealth {
     if (this.percentUsed != null) "percentUsed": this.percentUsed,
     if (this.reason != null) "reason": this.reason?.toJson(),
     if (this.resetsOn != null) "resetsOn": this.resetsOn,
-    if (this.state != null) "state": this.state?.toJson(),
+    "state": this.state.toJson(),
   };
 }

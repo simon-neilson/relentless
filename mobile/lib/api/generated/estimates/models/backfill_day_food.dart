@@ -3,11 +3,11 @@
 class BackfillDayFood {
   const BackfillDayFood({
     this.alcoholStd,
-    this.carbsG,
-    this.fatG,
+    required this.carbsG,
+    required this.fatG,
     this.fibreG,
-    this.kcal,
-    this.proteinG,
+    required this.kcal,
+    required this.proteinG,
     this.sugarG,
     this.additionalProperties = const {},
   });
@@ -17,11 +17,11 @@ class BackfillDayFood {
         alcoholStd: json.containsKey("alcoholStd")
             ? json["alcoholStd"] as num?
             : null,
-        carbsG: json.containsKey("carbsG") ? json["carbsG"] as num : null,
-        fatG: json.containsKey("fatG") ? json["fatG"] as num : null,
+        carbsG: json["carbsG"] as num,
+        fatG: json["fatG"] as num,
         fibreG: json.containsKey("fibreG") ? json["fibreG"] as num? : null,
-        kcal: json.containsKey("kcal") ? json["kcal"] as num : null,
-        proteinG: json.containsKey("proteinG") ? json["proteinG"] as num : null,
+        kcal: json["kcal"] as num,
+        proteinG: json["proteinG"] as num,
         sugarG: json.containsKey("sugarG") ? json["sugarG"] as num? : null,
         additionalProperties: {
           for (final entry in json.entries)
@@ -31,15 +31,15 @@ class BackfillDayFood {
 
   final num? alcoholStd;
 
-  final num? carbsG;
+  final num carbsG;
 
-  final num? fatG;
+  final num fatG;
 
   final num? fibreG;
 
-  final num? kcal;
+  final num kcal;
 
-  final num? proteinG;
+  final num proteinG;
 
   final num? sugarG;
 
@@ -59,11 +59,11 @@ class BackfillDayFood {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     if (this.alcoholStd != null) "alcoholStd": this.alcoholStd,
-    if (this.carbsG != null) "carbsG": this.carbsG,
-    if (this.fatG != null) "fatG": this.fatG,
+    "carbsG": this.carbsG,
+    "fatG": this.fatG,
     if (this.fibreG != null) "fibreG": this.fibreG,
-    if (this.kcal != null) "kcal": this.kcal,
-    if (this.proteinG != null) "proteinG": this.proteinG,
+    "kcal": this.kcal,
+    "proteinG": this.proteinG,
     if (this.sugarG != null) "sugarG": this.sugarG,
   };
 }

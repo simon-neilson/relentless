@@ -37,8 +37,8 @@ Map<String, Object?> watchSessionItem(
     'session': running
         ? {
             'id': workout.id,
-            'name': workout.name ?? '',
-            'startedAt': workout.startedAt?.toUtc().toIso8601String(),
+            'name': workout.name,
+            'startedAt': workout.startedAt.toUtc().toIso8601String(),
             'exercises': [for (final e in exercises) _exercise(e)],
             if (setNo != null && exercises.isNotEmpty)
               'at': {
@@ -100,34 +100,32 @@ Map<String, Object?>? _next(NextSession? next) {
 /// Every session of the block (FR-TRN-07).
 List<Map<String, Object?>> _sessions(BlockGrid? grid) => [
   for (final s in grid?.sessions ?? const <BlockGridSession>[])
-    if (s.sessionTemplateId != null)
-      {'ref': s.sessionTemplateId, 'name': s.name ?? ''},
+    {'ref': s.sessionTemplateId, 'name': s.name},
 ];
 
 /// The person's other workout types that start on the watch (FR-TRN-46).
 List<Map<String, Object?>> _types(List<SessionCategoryView> categories) => [
   for (final c in categories)
     if (c.archived != true && _runsAProgramme(c))
-      for (final t in c.types ?? const <SessionTypeView>[])
+      for (final t in c.types)
         if (t.archived != true && t.id != null && startsOnWatch(t))
-          {'ref': t.id, 'name': t.name ?? ''},
+          {'ref': t.id, 'name': t.name},
 ];
 
 /// The quantities [type]'s sets record, in lower case as the server names
 /// them.
 Set<String> _records(SessionTypeView type) => {
-  for (final r in type.setRecords ?? const <String>[]) r.toLowerCase(),
+  for (final r in type.setRecords) r.toLowerCase(),
 };
 
 /// Whether [category] runs a programme: one of its types logs sets of weight
 /// and reps, so its sessions are logged set by set, as the watch does.
-bool _runsAProgramme(SessionCategoryView category) =>
-    (category.types ?? const <SessionTypeView>[]).any((t) {
-      final records = _records(t);
-      return t.archived != true &&
-          records.contains('weight') &&
-          records.contains('reps');
-    });
+bool _runsAProgramme(SessionCategoryView category) => (category.types).any((t) {
+  final records = _records(t);
+  return t.archived != true &&
+      records.contains('weight') &&
+      records.contains('reps');
+});
 
 /// Whether [type], in a category that runs a programme, is offered on its own
 /// in the watch's start list. Not one whose sets record weight: the next
@@ -143,25 +141,25 @@ bool startsOnWatch(SessionTypeView type) {
 Map<String, Object?> _exercise(ExerciseView e) => {
   'id': e.id,
   'exerciseId': e.exerciseId,
-  'name': e.name ?? '',
-  'weightUnit': e.weightUnit?.value,
+  'name': e.name,
+  'weightUnit': e.weightUnit.value,
   'weightStep': e.weightStep,
-  'records': [for (final r in e.records ?? const []) r.value],
-  'supersetWithNext': e.supersetWithNext ?? false,
+  'records': [for (final r in e.records) r.value],
+  'supersetWithNext': e.supersetWithNext,
   'restSeconds': e.restSeconds,
-  'restAfter': e.restAfter ?? true,
+  'restAfter': e.restAfter,
   'targetSeconds': e.targetSeconds,
   'previousVolume': e.previousVolume,
   'volume': e.volume,
   'sets': [
-    for (final s in e.sets ?? const <SetView>[])
+    for (final s in e.sets)
       {
         'setNo': s.setNo,
         'id': s.id,
-        'done': s.done ?? false,
+        'done': s.done,
         'kind': s.kind?.value,
         'restSeconds': s.restSeconds,
-        'restOff': s.restOff ?? false,
+        'restOff': s.restOff,
         'enteredAmount': s.enteredAmount,
         'loadCounted': s.loadCounted,
         'reps': s.reps,
@@ -186,7 +184,7 @@ Map<String, Object?> _exercise(ExerciseView e) => {
             'distanceMeters': l.distanceMeters,
             'count': l.count,
             'value': l.value,
-            'kind': l.kind?.value,
+            'kind': l.kind.value,
           },
       },
   ],

@@ -4,31 +4,26 @@ import '../../calculations/models/setting_value.dart';
 
 class SettingsResponse {
   const SettingsResponse({
-    this.settings,
-    this.version,
+    required this.settings,
+    required this.version,
     this.additionalProperties = const {},
   });
 
   factory SettingsResponse.fromJson(Map<String, Object?> json) =>
       SettingsResponse(
-        settings: json.containsKey("settings")
-            ? (json["settings"] as List<Object?>)
-                  .map(
-                    (item) =>
-                        SettingValue.fromJson(item as Map<String, Object?>),
-                  )
-                  .toList()
-            : null,
-        version: json.containsKey("version") ? json["version"] as int : null,
+        settings: (json["settings"] as List<Object?>)
+            .map((item) => SettingValue.fromJson(item as Map<String, Object?>))
+            .toList(),
+        version: json["version"] as int,
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
         },
       );
 
-  final List<SettingValue>? settings;
+  final List<SettingValue> settings;
 
-  final int? version;
+  final int version;
 
   static const _knownKeys = <String>{"settings", "version"};
 
@@ -37,8 +32,7 @@ class SettingsResponse {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.settings != null)
-      "settings": this.settings?.map((item) => item.toJson()).toList(),
-    if (this.version != null) "version": this.version,
+    "settings": this.settings.map((item) => item.toJson()).toList(),
+    "version": this.version,
   };
 }

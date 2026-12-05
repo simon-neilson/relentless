@@ -6,14 +6,14 @@ import 'admin_app_version_latest.dart';
 class AdminAppVersion {
   const AdminAppVersion({
     /// The minimum in the server's configuration; 0 for none
-    this.floorBuild,
+    required this.floorBuild,
 
     /// The latest published build, when it's known
     this.latest,
 
     /// The minimum in force: the larger of the two
     this.minimumBuild,
-    this.platform,
+    required this.platform,
 
     /// When it was set
     this.setAt,
@@ -23,37 +23,36 @@ class AdminAppVersion {
     this.additionalProperties = const {},
   });
 
-  factory AdminAppVersion.fromJson(
-    Map<String, Object?> json,
-  ) => AdminAppVersion(
-    floorBuild: json.containsKey("floorBuild")
-        ? json["floorBuild"] as int
-        : null,
-    latest: json.containsKey("latest")
-        ? json["latest"] == null
-              ? null
-              : AdminAppVersionLatest.fromJson(
-                  json["latest"] as Map<String, Object?>,
-                )
-        : null,
-    minimumBuild: json.containsKey("minimumBuild")
-        ? json["minimumBuild"] as int?
-        : null,
-    platform: json.containsKey("platform") ? json["platform"] as String : null,
-    setAt: json.containsKey("setAt")
-        ? json["setAt"] == null
-              ? null
-              : DateTime.parse(json["setAt"] as String).toUtc()
-        : null,
-    setBuild: json.containsKey("setBuild") ? json["setBuild"] as int? : null,
-    additionalProperties: {
-      for (final entry in json.entries)
-        if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    },
-  );
+  factory AdminAppVersion.fromJson(Map<String, Object?> json) =>
+      AdminAppVersion(
+        floorBuild: json["floorBuild"] as int,
+        latest: json.containsKey("latest")
+            ? json["latest"] == null
+                  ? null
+                  : AdminAppVersionLatest.fromJson(
+                      json["latest"] as Map<String, Object?>,
+                    )
+            : null,
+        minimumBuild: json.containsKey("minimumBuild")
+            ? json["minimumBuild"] as int?
+            : null,
+        platform: json["platform"] as String,
+        setAt: json.containsKey("setAt")
+            ? json["setAt"] == null
+                  ? null
+                  : DateTime.parse(json["setAt"] as String).toUtc()
+            : null,
+        setBuild: json.containsKey("setBuild")
+            ? json["setBuild"] as int?
+            : null,
+        additionalProperties: {
+          for (final entry in json.entries)
+            if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
+        },
+      );
 
   /// The minimum in the server's configuration; 0 for none
-  final int? floorBuild;
+  final int floorBuild;
 
   /// The latest published build, when it's known
   final AdminAppVersionLatest? latest;
@@ -61,7 +60,7 @@ class AdminAppVersion {
   /// The minimum in force: the larger of the two
   final int? minimumBuild;
 
-  final String? platform;
+  final String platform;
 
   /// When it was set
   final DateTime? setAt;
@@ -83,10 +82,10 @@ class AdminAppVersion {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.floorBuild != null) "floorBuild": this.floorBuild,
+    "floorBuild": this.floorBuild,
     if (this.latest != null) "latest": this.latest?.toJson(),
     if (this.minimumBuild != null) "minimumBuild": this.minimumBuild,
-    if (this.platform != null) "platform": this.platform,
+    "platform": this.platform,
     if (this.setAt != null) "setAt": this.setAt?.toUtc().toIso8601String(),
     if (this.setBuild != null) "setBuild": this.setBuild,
   };

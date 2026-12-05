@@ -5,24 +5,22 @@ import 'person_point.dart';
 class PersonTrend {
   const PersonTrend({
     this.change,
-    this.key,
-    this.label,
+    required this.key,
+    required this.label,
     this.latest,
-    this.series,
+    required this.series,
     this.unit,
     this.additionalProperties = const {},
   });
 
   factory PersonTrend.fromJson(Map<String, Object?> json) => PersonTrend(
     change: json.containsKey("change") ? json["change"] as num? : null,
-    key: json.containsKey("key") ? json["key"] as String : null,
-    label: json.containsKey("label") ? json["label"] as String : null,
+    key: json["key"] as String,
+    label: json["label"] as String,
     latest: json.containsKey("latest") ? json["latest"] as num? : null,
-    series: json.containsKey("series")
-        ? (json["series"] as List<Object?>)
-              .map((item) => PersonPoint.fromJson(item as Map<String, Object?>))
-              .toList()
-        : null,
+    series: (json["series"] as List<Object?>)
+        .map((item) => PersonPoint.fromJson(item as Map<String, Object?>))
+        .toList(),
     unit: json.containsKey("unit") ? json["unit"] as String? : null,
     additionalProperties: {
       for (final entry in json.entries)
@@ -32,13 +30,13 @@ class PersonTrend {
 
   final num? change;
 
-  final String? key;
+  final String key;
 
-  final String? label;
+  final String label;
 
   final num? latest;
 
-  final List<PersonPoint>? series;
+  final List<PersonPoint> series;
 
   final String? unit;
 
@@ -57,11 +55,10 @@ class PersonTrend {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     if (this.change != null) "change": this.change,
-    if (this.key != null) "key": this.key,
-    if (this.label != null) "label": this.label,
+    "key": this.key,
+    "label": this.label,
     if (this.latest != null) "latest": this.latest,
-    if (this.series != null)
-      "series": this.series?.map((item) => item.toJson()).toList(),
+    "series": this.series.map((item) => item.toJson()).toList(),
     if (this.unit != null) "unit": this.unit,
   };
 }

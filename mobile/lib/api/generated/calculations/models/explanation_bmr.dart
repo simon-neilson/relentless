@@ -12,54 +12,54 @@ import 'bmr_working_weigh_in_to_check.dart';
 
 class ExplanationBmr {
   const ExplanationBmr({
-    this.about,
+    required this.about,
     this.bandHigh,
     this.bandLow,
     this.confidence,
     this.confidenceLabel,
-    this.dayNotes,
-    this.days,
-    this.daysLogged,
+    required this.dayNotes,
+    required this.days,
+    required this.daysLogged,
     this.daysTitle,
-    this.equation,
+    required this.equation,
     this.flag,
-    this.fromWeighIns,
+    required this.fromWeighIns,
     this.gap,
     this.giveOrTakeNote,
-    this.held,
-    this.history,
+    required this.held,
+    required this.history,
     this.historyNote,
     this.historyTitle,
-    this.kcalPerKg,
+    required this.kcalPerKg,
     this.lastChecked,
-    this.lookBack,
-    this.method,
+    required this.lookBack,
+    required this.method,
     this.movedNote,
-    this.next,
-    this.notes,
+    required this.next,
+    required this.notes,
     this.periodDays,
     this.periodFrom,
     this.periodTo,
     this.plusMinus,
     this.prior,
-    this.priorFromProfile,
-    this.scale,
-    this.segments,
-    this.trendOff,
+    required this.priorFromProfile,
+    required this.scale,
+    required this.segments,
+    required this.trendOff,
     this.weighInToCheck,
-    this.weighIns,
-    this.weighInsApart,
-    this.weighInsLeftOut,
+    required this.weighIns,
+    required this.weighInsApart,
+    required this.weighInsLeftOut,
     this.weighInsNote,
     this.weightChange,
     this.weightEnd,
     this.weightStart,
-    this.why,
+    required this.why,
     this.additionalProperties = const {},
   });
 
   factory ExplanationBmr.fromJson(Map<String, Object?> json) => ExplanationBmr(
-    about: json.containsKey("about") ? json["about"] as String : null,
+    about: json["about"] as String,
     bandHigh: json.containsKey("bandHigh") ? json["bandHigh"] as num? : null,
     bandLow: json.containsKey("bandLow") ? json["bandLow"] as num? : null,
     confidence: json.containsKey("confidence")
@@ -70,66 +70,48 @@ class ExplanationBmr {
     confidenceLabel: json.containsKey("confidenceLabel")
         ? json["confidenceLabel"] as String?
         : null,
-    dayNotes: json.containsKey("dayNotes")
-        ? (json["dayNotes"] as List<Object?>)
-              .map((item) => item as String)
-              .toList()
-        : null,
-    days: json.containsKey("days")
-        ? (json["days"] as List<Object?>)
-              .map((item) => BmrDay.fromJson(item as Map<String, Object?>))
-              .toList()
-        : null,
-    daysLogged: json.containsKey("daysLogged")
-        ? json["daysLogged"] as int
-        : null,
+    dayNotes: (json["dayNotes"] as List<Object?>)
+        .map((item) => item as String)
+        .toList(),
+    days: (json["days"] as List<Object?>)
+        .map((item) => BmrDay.fromJson(item as Map<String, Object?>))
+        .toList(),
+    daysLogged: json["daysLogged"] as int,
     daysTitle: json.containsKey("daysTitle")
         ? json["daysTitle"] as String?
         : null,
-    equation: json.containsKey("equation")
-        ? BmrEquation.fromJson(json["equation"] as Map<String, Object?>)
-        : null,
+    equation: BmrEquation.fromJson(json["equation"] as Map<String, Object?>),
     flag: json.containsKey("flag") ? json["flag"] as String? : null,
-    fromWeighIns: json.containsKey("fromWeighIns")
-        ? json["fromWeighIns"] as bool
-        : null,
+    fromWeighIns: json["fromWeighIns"] as bool,
     gap: json.containsKey("gap") ? json["gap"] as String? : null,
     giveOrTakeNote: json.containsKey("giveOrTakeNote")
         ? json["giveOrTakeNote"] as String?
         : null,
-    held: json.containsKey("held") ? json["held"] as bool : null,
-    history: json.containsKey("history")
-        ? (json["history"] as List<Object?>)
-              .map(
-                (item) => BmrHistoryDay.fromJson(item as Map<String, Object?>),
-              )
-              .toList()
-        : null,
+    held: json["held"] as bool,
+    history: (json["history"] as List<Object?>)
+        .map((item) => BmrHistoryDay.fromJson(item as Map<String, Object?>))
+        .toList(),
     historyNote: json.containsKey("historyNote")
         ? json["historyNote"] as String?
         : null,
     historyTitle: json.containsKey("historyTitle")
         ? json["historyTitle"] as String?
         : null,
-    kcalPerKg: json.containsKey("kcalPerKg") ? json["kcalPerKg"] as int : null,
+    kcalPerKg: json["kcalPerKg"] as int,
     lastChecked: json.containsKey("lastChecked")
         ? json["lastChecked"] as String?
         : null,
-    lookBack: json.containsKey("lookBack")
-        ? (json["lookBack"] as List<Object?>)
-              .map((item) => BmrLookBack.fromJson(item as Map<String, Object?>))
-              .toList()
-        : null,
-    method: json.containsKey("method") ? json["method"] as String : null,
+    lookBack: (json["lookBack"] as List<Object?>)
+        .map((item) => BmrLookBack.fromJson(item as Map<String, Object?>))
+        .toList(),
+    method: json["method"] as String,
     movedNote: json.containsKey("movedNote")
         ? json["movedNote"] as String?
         : null,
-    next: json.containsKey("next") ? json["next"] as String : null,
-    notes: json.containsKey("notes")
-        ? (json["notes"] as List<Object?>)
-              .map((item) => item as String)
-              .toList()
-        : null,
+    next: json["next"] as String,
+    notes: (json["notes"] as List<Object?>)
+        .map((item) => item as String)
+        .toList(),
     periodDays: json.containsKey("periodDays")
         ? json["periodDays"] as int?
         : null,
@@ -139,22 +121,14 @@ class ExplanationBmr {
     periodTo: json.containsKey("periodTo") ? json["periodTo"] as String? : null,
     plusMinus: json.containsKey("plusMinus") ? json["plusMinus"] as num? : null,
     prior: json.containsKey("prior") ? json["prior"] as num? : null,
-    priorFromProfile: json.containsKey("priorFromProfile")
-        ? json["priorFromProfile"] as bool
-        : null,
-    scale: json.containsKey("scale")
-        ? (json["scale"] as List<Object?>)
-              .map((item) => BmrScaleRow.fromJson(item as Map<String, Object?>))
-              .toList()
-        : null,
-    segments: json.containsKey("segments")
-        ? (json["segments"] as List<Object?>)
-              .map(
-                (item) => BmrLineSegment.fromJson(item as Map<String, Object?>),
-              )
-              .toList()
-        : null,
-    trendOff: json.containsKey("trendOff") ? json["trendOff"] as bool : null,
+    priorFromProfile: json["priorFromProfile"] as bool,
+    scale: (json["scale"] as List<Object?>)
+        .map((item) => BmrScaleRow.fromJson(item as Map<String, Object?>))
+        .toList(),
+    segments: (json["segments"] as List<Object?>)
+        .map((item) => BmrLineSegment.fromJson(item as Map<String, Object?>))
+        .toList(),
+    trendOff: json["trendOff"] as bool,
     weighInToCheck: json.containsKey("weighInToCheck")
         ? json["weighInToCheck"] == null
               ? null
@@ -162,21 +136,15 @@ class ExplanationBmr {
                   json["weighInToCheck"] as Map<String, Object?>,
                 )
         : null,
-    weighIns: json.containsKey("weighIns")
-        ? (json["weighIns"] as List<Object?>)
-              .map((item) => BmrWeighIn.fromJson(item as Map<String, Object?>))
-              .toList()
-        : null,
-    weighInsApart: json.containsKey("weighInsApart")
-        ? (json["weighInsApart"] as List<Object?>)
-              .map((item) => BmrWeighIn.fromJson(item as Map<String, Object?>))
-              .toList()
-        : null,
-    weighInsLeftOut: json.containsKey("weighInsLeftOut")
-        ? (json["weighInsLeftOut"] as List<Object?>)
-              .map((item) => BmrWeighIn.fromJson(item as Map<String, Object?>))
-              .toList()
-        : null,
+    weighIns: (json["weighIns"] as List<Object?>)
+        .map((item) => BmrWeighIn.fromJson(item as Map<String, Object?>))
+        .toList(),
+    weighInsApart: (json["weighInsApart"] as List<Object?>)
+        .map((item) => BmrWeighIn.fromJson(item as Map<String, Object?>))
+        .toList(),
+    weighInsLeftOut: (json["weighInsLeftOut"] as List<Object?>)
+        .map((item) => BmrWeighIn.fromJson(item as Map<String, Object?>))
+        .toList(),
     weighInsNote: json.containsKey("weighInsNote")
         ? json["weighInsNote"] as String?
         : null,
@@ -187,16 +155,14 @@ class ExplanationBmr {
     weightStart: json.containsKey("weightStart")
         ? json["weightStart"] as num?
         : null,
-    why: json.containsKey("why")
-        ? (json["why"] as List<Object?>).map((item) => item as String).toList()
-        : null,
+    why: (json["why"] as List<Object?>).map((item) => item as String).toList(),
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     },
   );
 
-  final String? about;
+  final String about;
 
   final num? bandHigh;
 
@@ -206,45 +172,45 @@ class ExplanationBmr {
 
   final String? confidenceLabel;
 
-  final List<String>? dayNotes;
+  final List<String> dayNotes;
 
-  final List<BmrDay>? days;
+  final List<BmrDay> days;
 
-  final int? daysLogged;
+  final int daysLogged;
 
   final String? daysTitle;
 
-  final BmrEquation? equation;
+  final BmrEquation equation;
 
   final String? flag;
 
-  final bool? fromWeighIns;
+  final bool fromWeighIns;
 
   final String? gap;
 
   final String? giveOrTakeNote;
 
-  final bool? held;
+  final bool held;
 
-  final List<BmrHistoryDay>? history;
+  final List<BmrHistoryDay> history;
 
   final String? historyNote;
 
   final String? historyTitle;
 
-  final int? kcalPerKg;
+  final int kcalPerKg;
 
   final String? lastChecked;
 
-  final List<BmrLookBack>? lookBack;
+  final List<BmrLookBack> lookBack;
 
-  final String? method;
+  final String method;
 
   final String? movedNote;
 
-  final String? next;
+  final String next;
 
-  final List<String>? notes;
+  final List<String> notes;
 
   final int? periodDays;
 
@@ -256,21 +222,21 @@ class ExplanationBmr {
 
   final num? prior;
 
-  final bool? priorFromProfile;
+  final bool priorFromProfile;
 
-  final List<BmrScaleRow>? scale;
+  final List<BmrScaleRow> scale;
 
-  final List<BmrLineSegment>? segments;
+  final List<BmrLineSegment> segments;
 
-  final bool? trendOff;
+  final bool trendOff;
 
   final BmrWorkingWeighInToCheck? weighInToCheck;
 
-  final List<BmrWeighIn>? weighIns;
+  final List<BmrWeighIn> weighIns;
 
-  final List<BmrWeighIn>? weighInsApart;
+  final List<BmrWeighIn> weighInsApart;
 
-  final List<BmrWeighIn>? weighInsLeftOut;
+  final List<BmrWeighIn> weighInsLeftOut;
 
   final String? weighInsNote;
 
@@ -280,7 +246,7 @@ class ExplanationBmr {
 
   final num? weightStart;
 
-  final List<String>? why;
+  final List<String> why;
 
   static const _knownKeys = <String>{
     "about",
@@ -333,63 +299,51 @@ class ExplanationBmr {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.about != null) "about": this.about,
+    "about": this.about,
     if (this.bandHigh != null) "bandHigh": this.bandHigh,
     if (this.bandLow != null) "bandLow": this.bandLow,
     if (this.confidence != null) "confidence": this.confidence?.toJson(),
     if (this.confidenceLabel != null) "confidenceLabel": this.confidenceLabel,
-    if (this.dayNotes != null)
-      "dayNotes": this.dayNotes?.map((item) => item).toList(),
-    if (this.days != null)
-      "days": this.days?.map((item) => item.toJson()).toList(),
-    if (this.daysLogged != null) "daysLogged": this.daysLogged,
+    "dayNotes": this.dayNotes.map((item) => item).toList(),
+    "days": this.days.map((item) => item.toJson()).toList(),
+    "daysLogged": this.daysLogged,
     if (this.daysTitle != null) "daysTitle": this.daysTitle,
-    if (this.equation != null) "equation": this.equation?.toJson(),
+    "equation": this.equation.toJson(),
     if (this.flag != null) "flag": this.flag,
-    if (this.fromWeighIns != null) "fromWeighIns": this.fromWeighIns,
+    "fromWeighIns": this.fromWeighIns,
     if (this.gap != null) "gap": this.gap,
     if (this.giveOrTakeNote != null) "giveOrTakeNote": this.giveOrTakeNote,
-    if (this.held != null) "held": this.held,
-    if (this.history != null)
-      "history": this.history?.map((item) => item.toJson()).toList(),
+    "held": this.held,
+    "history": this.history.map((item) => item.toJson()).toList(),
     if (this.historyNote != null) "historyNote": this.historyNote,
     if (this.historyTitle != null) "historyTitle": this.historyTitle,
-    if (this.kcalPerKg != null) "kcalPerKg": this.kcalPerKg,
+    "kcalPerKg": this.kcalPerKg,
     if (this.lastChecked != null) "lastChecked": this.lastChecked,
-    if (this.lookBack != null)
-      "lookBack": this.lookBack?.map((item) => item.toJson()).toList(),
-    if (this.method != null) "method": this.method,
+    "lookBack": this.lookBack.map((item) => item.toJson()).toList(),
+    "method": this.method,
     if (this.movedNote != null) "movedNote": this.movedNote,
-    if (this.next != null) "next": this.next,
-    if (this.notes != null) "notes": this.notes?.map((item) => item).toList(),
+    "next": this.next,
+    "notes": this.notes.map((item) => item).toList(),
     if (this.periodDays != null) "periodDays": this.periodDays,
     if (this.periodFrom != null) "periodFrom": this.periodFrom,
     if (this.periodTo != null) "periodTo": this.periodTo,
     if (this.plusMinus != null) "plusMinus": this.plusMinus,
     if (this.prior != null) "prior": this.prior,
-    if (this.priorFromProfile != null)
-      "priorFromProfile": this.priorFromProfile,
-    if (this.scale != null)
-      "scale": this.scale?.map((item) => item.toJson()).toList(),
-    if (this.segments != null)
-      "segments": this.segments?.map((item) => item.toJson()).toList(),
-    if (this.trendOff != null) "trendOff": this.trendOff,
+    "priorFromProfile": this.priorFromProfile,
+    "scale": this.scale.map((item) => item.toJson()).toList(),
+    "segments": this.segments.map((item) => item.toJson()).toList(),
+    "trendOff": this.trendOff,
     if (this.weighInToCheck != null)
       "weighInToCheck": this.weighInToCheck?.toJson(),
-    if (this.weighIns != null)
-      "weighIns": this.weighIns?.map((item) => item.toJson()).toList(),
-    if (this.weighInsApart != null)
-      "weighInsApart": this.weighInsApart
-          ?.map((item) => item.toJson())
-          .toList(),
-    if (this.weighInsLeftOut != null)
-      "weighInsLeftOut": this.weighInsLeftOut
-          ?.map((item) => item.toJson())
-          .toList(),
+    "weighIns": this.weighIns.map((item) => item.toJson()).toList(),
+    "weighInsApart": this.weighInsApart.map((item) => item.toJson()).toList(),
+    "weighInsLeftOut": this.weighInsLeftOut
+        .map((item) => item.toJson())
+        .toList(),
     if (this.weighInsNote != null) "weighInsNote": this.weighInsNote,
     if (this.weightChange != null) "weightChange": this.weightChange,
     if (this.weightEnd != null) "weightEnd": this.weightEnd,
     if (this.weightStart != null) "weightStart": this.weightStart,
-    if (this.why != null) "why": this.why?.map((item) => item).toList(),
+    "why": this.why.map((item) => item).toList(),
   };
 }

@@ -3,25 +3,25 @@
 import 'ai_task_settings.dart';
 
 class AiTasksResponse {
-  const AiTasksResponse({this.tasks, this.additionalProperties = const {}});
+  const AiTasksResponse({
+    required this.tasks,
+    this.additionalProperties = const {},
+  });
 
   factory AiTasksResponse.fromJson(Map<String, Object?> json) =>
       AiTasksResponse(
-        tasks: json.containsKey("tasks")
-            ? (json["tasks"] as List<Object?>)
-                  .map(
-                    (item) =>
-                        AiTaskSettings.fromJson(item as Map<String, Object?>),
-                  )
-                  .toList()
-            : null,
+        tasks: (json["tasks"] as List<Object?>)
+            .map(
+              (item) => AiTaskSettings.fromJson(item as Map<String, Object?>),
+            )
+            .toList(),
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
         },
       );
 
-  final List<AiTaskSettings>? tasks;
+  final List<AiTaskSettings> tasks;
 
   static const _knownKeys = <String>{"tasks"};
 
@@ -30,7 +30,6 @@ class AiTasksResponse {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.tasks != null)
-      "tasks": this.tasks?.map((item) => item.toJson()).toList(),
+    "tasks": this.tasks.map((item) => item.toJson()).toList(),
   };
 }

@@ -2,33 +2,34 @@
 
 class BlockInterviewGroupSets {
   const BlockInterviewGroupSets({
-    this.groupKey,
+    required this.groupKey,
     this.lastWeeks,
-    this.name,
-    this.sets,
+    required this.name,
+    required this.sets,
     this.additionalProperties = const {},
   });
 
-  factory BlockInterviewGroupSets.fromJson(
-    Map<String, Object?> json,
-  ) => BlockInterviewGroupSets(
-    groupKey: json.containsKey("groupKey") ? json["groupKey"] as String : null,
-    lastWeeks: json.containsKey("lastWeeks") ? json["lastWeeks"] as num? : null,
-    name: json.containsKey("name") ? json["name"] as String : null,
-    sets: json.containsKey("sets") ? json["sets"] as num : null,
-    additionalProperties: {
-      for (final entry in json.entries)
-        if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    },
-  );
+  factory BlockInterviewGroupSets.fromJson(Map<String, Object?> json) =>
+      BlockInterviewGroupSets(
+        groupKey: json["groupKey"] as String,
+        lastWeeks: json.containsKey("lastWeeks")
+            ? json["lastWeeks"] as num?
+            : null,
+        name: json["name"] as String,
+        sets: json["sets"] as num,
+        additionalProperties: {
+          for (final entry in json.entries)
+            if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
+        },
+      );
 
-  final String? groupKey;
+  final String groupKey;
 
   final num? lastWeeks;
 
-  final String? name;
+  final String name;
 
-  final num? sets;
+  final num sets;
 
   static const _knownKeys = <String>{"groupKey", "lastWeeks", "name", "sets"};
 
@@ -37,9 +38,9 @@ class BlockInterviewGroupSets {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.groupKey != null) "groupKey": this.groupKey,
+    "groupKey": this.groupKey,
     if (this.lastWeeks != null) "lastWeeks": this.lastWeeks,
-    if (this.name != null) "name": this.name,
-    if (this.sets != null) "sets": this.sets,
+    "name": this.name,
+    "sets": this.sets,
   };
 }

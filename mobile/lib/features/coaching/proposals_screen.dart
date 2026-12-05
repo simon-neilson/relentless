@@ -21,7 +21,7 @@ final pendingEditsProvider = FutureProvider.autoDispose<List<ContextEdit>>((
       .watch(apiProvider)
       .proposals
       .getContextProposals(status: GetApiV1ContextProposalsStatus.pending);
-  return response.proposals ?? const [];
+  return response.proposals;
 }, retry: (_, _) => null);
 
 /// Each suggested change as one column of lines, removed marked − and added
@@ -85,8 +85,8 @@ class _EditCard extends ConsumerStatefulWidget {
 
 class _EditCardState extends ConsumerState<_EditCard> {
   late final List<DiffLine> _lines = diffLines(
-    widget.edit.currentBodyMd ?? '',
-    widget.edit.proposedBodyMd ?? '',
+    widget.edit.currentBodyMd,
+    widget.edit.proposedBodyMd,
   );
 
   /// The changed lines the user has left out, by position.
@@ -106,7 +106,7 @@ class _EditCardState extends ConsumerState<_EditCard> {
   Future<void> _decide({required bool accept}) async {
     final l10n = AppLocalizations.of(context);
     final proposals = ref.read(apiProvider).proposals;
-    final id = widget.edit.id!;
+    final id = widget.edit.id;
     setState(() => _busy = true);
     try {
       if (accept) {
@@ -147,9 +147,9 @@ class _EditCardState extends ConsumerState<_EditCard> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          SectionLabel(edit.sectionTitle ?? ''),
+          SectionLabel(edit.sectionTitle),
           const SizedBox(height: TokenSpace.s8),
-          Text(edit.reason ?? '', style: TokenText.body),
+          Text(edit.reason, style: TokenText.body),
           if (stale) ...[
             const SizedBox(height: TokenSpace.s8),
             ErrorMessage(l10n.proposalsStale),

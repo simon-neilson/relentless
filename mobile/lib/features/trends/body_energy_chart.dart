@@ -81,7 +81,7 @@ class _BodyEnergyChartState extends State<BodyEnergyChart> {
   @override
   void didUpdateWidget(BodyEnergyChart old) {
     super.didUpdateWidget(old);
-    if (old.chart.window?.spec != widget.chart.window?.spec) {
+    if (old.chart.window.spec != widget.chart.window.spec) {
       _start = 0;
       _end = 1;
     }
@@ -89,7 +89,7 @@ class _BodyEnergyChartState extends State<BodyEnergyChart> {
 
   @override
   Widget build(BuildContext context) {
-    final days = widget.chart.days ?? const <ChartDay>[];
+    final days = widget.chart.days;
     return Semantics(
       label: widget.semanticLabel,
       image: true,
@@ -159,7 +159,7 @@ class BodyEnergyPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final all = chart.days ?? const <ChartDay>[];
+    final all = chart.days;
     if (all.isEmpty) return;
     final f = _Frame(chart, lines, start, end, size);
     _paintDayMarks(canvas, f);
@@ -196,7 +196,7 @@ class BodyEnergyPainter extends CustomPainter {
     final band = Paint()..color = TokenColors.surfaceFaint;
     final dayWidth = f.n <= 1 ? f.plot.width : f.plot.width / (f.n - 1);
     for (var i = 0; i < f.n; i++) {
-      if (!(f.days[i].logged ?? false)) {
+      if (!(f.days[i].logged)) {
         canvas.drawRect(
           Rect.fromLTWH(
             f.x(i) - dayWidth / 2,
@@ -207,7 +207,7 @@ class BodyEnergyPainter extends CustomPainter {
           band,
         );
       }
-      if (f.days[i].reconstructed ?? false) {
+      if (f.days[i].reconstructed) {
         final p = Offset(f.x(i), f.plot.bottom + 4);
         canvas.drawPath(
           Path()
@@ -282,17 +282,16 @@ class BodyEnergyPainter extends CustomPainter {
     }
     for (final t in f.weightTargets) {
       dashed(
-        f.yLeft(t.value!),
-        '${t.name ?? ''} ${StatsFormat.oneDp(t.value)}',
+        f.yLeft(t.value),
+        '${t.name} ${StatsFormat.oneDp(t.value)}',
         onRight: false,
       );
     }
     if (lines.contains(ChartLine.deficit)) {
       for (final t in f.energyTargets) {
-        if (t.value == null) continue;
         dashed(
-          f.yRight(t.value!),
-          '${t.name ?? ''} ${StatsFormat.whole(t.value)}',
+          f.yRight(t.value),
+          '${t.name} ${StatsFormat.whole(t.value)}',
           onRight: true,
         );
       }
@@ -329,7 +328,7 @@ class BodyEnergyPainter extends CustomPainter {
       final warn = Paint()..color = TokenColors.statusWarning;
       for (var i = 0; i < f.n; i++) {
         final day = f.days[i];
-        if ((day.bmrLowConfidence ?? false) && day.bmr != null) {
+        if ((day.bmrLowConfidence) && day.bmr != null) {
           canvas.drawCircle(Offset(f.x(i), f.yRight(day.bmr!)), 1.8, warn);
         }
       }
@@ -362,7 +361,7 @@ class BodyEnergyPainter extends CustomPainter {
 
   /// Dates along the bottom, and the units at the top of each axis.
   void _paintDatesAndUnits(Canvas canvas, _Frame f, Size size) {
-    final dates = [for (final d in f.days) DateTime.parse(d.date!)];
+    final dates = [for (final d in f.days) DateTime.parse(d.date)];
     final labelCount = math.min(5, f.n);
     final spanDays = dates.last.difference(dates.first).inDays;
     final format = spanDays > 70
@@ -613,7 +612,7 @@ class _Frame {
     double end,
     Size size,
   ) {
-    final all = chart.days ?? const <ChartDay>[];
+    final all = chart.days;
     final first = (start * (all.length - 1)).floor();
     final last = (end * (all.length - 1)).ceil();
     final days = all.sublist(first, last + 1);
@@ -649,15 +648,13 @@ class _Frame {
     Set<ChartLine> lines,
   ) => [
     if (lines.contains(ChartLine.weight))
-      for (final t in chart.targets ?? const <TargetView>[])
-        if ((t.metric == 'weight.trend' || t.metric == 'weight') &&
-            t.value != null)
-          t,
+      for (final t in chart.targets)
+        if ((t.metric == 'weight.trend' || t.metric == 'weight')) t,
   ];
 
   /// The deficit goals, drawn when the deficit is shown.
   static List<TargetView> _energyTargets(ChartResponse chart) => [
-    for (final t in chart.targets ?? const <TargetView>[])
+    for (final t in chart.targets)
       if (t.metric == 'energy.balanceSmoothed' || t.metric == 'energy.balance')
         t,
   ];
@@ -672,7 +669,7 @@ class _Frame {
       if (lines.contains(ChartLine.weight)) ...[?d.weight, ?d.weightTrend],
       if (lines.contains(ChartLine.waist)) ...[?d.waist, ?d.waistTrend],
     ],
-    for (final t in weightTargets) t.value!,
+    for (final t in weightTargets) t.value,
   ];
 
   /// Right axis: kcal, always including 0.
@@ -692,7 +689,7 @@ class _Frame {
     ],
     if (lines.contains(ChartLine.bmr)) ?chart.startBmr,
     if (lines.contains(ChartLine.deficit))
-      for (final t in energyTargets) ?t.value,
+      for (final t in energyTargets) t.value,
   ];
 
   _Frame._({

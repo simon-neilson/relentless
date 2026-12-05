@@ -2,36 +2,32 @@
 
 class SignInProviders {
   const SignInProviders({
-    this.apple,
-    this.appleInBrowser,
-    this.google,
-    this.microsoft,
+    required this.apple,
+    required this.appleInBrowser,
+    required this.google,
+    required this.microsoft,
     this.additionalProperties = const {},
   });
 
   factory SignInProviders.fromJson(Map<String, Object?> json) =>
       SignInProviders(
-        apple: json.containsKey("apple") ? json["apple"] as bool : null,
-        appleInBrowser: json.containsKey("appleInBrowser")
-            ? json["appleInBrowser"] as bool
-            : null,
-        google: json.containsKey("google") ? json["google"] as bool : null,
-        microsoft: json.containsKey("microsoft")
-            ? json["microsoft"] as bool
-            : null,
+        apple: json["apple"] as bool,
+        appleInBrowser: json["appleInBrowser"] as bool,
+        google: json["google"] as bool,
+        microsoft: json["microsoft"] as bool,
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
         },
       );
 
-  final bool? apple;
+  final bool apple;
 
-  final bool? appleInBrowser;
+  final bool appleInBrowser;
 
-  final bool? google;
+  final bool google;
 
-  final bool? microsoft;
+  final bool microsoft;
 
   static const _knownKeys = <String>{
     "apple",
@@ -45,9 +41,9 @@ class SignInProviders {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.apple != null) "apple": this.apple,
-    if (this.appleInBrowser != null) "appleInBrowser": this.appleInBrowser,
-    if (this.google != null) "google": this.google,
-    if (this.microsoft != null) "microsoft": this.microsoft,
+    "apple": this.apple,
+    "appleInBrowser": this.appleInBrowser,
+    "google": this.google,
+    "microsoft": this.microsoft,
   };
 }

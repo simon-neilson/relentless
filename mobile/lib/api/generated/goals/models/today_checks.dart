@@ -4,27 +4,25 @@ import 'today_check.dart';
 
 class TodayChecks {
   const TodayChecks({
-    this.date,
-    this.items,
+    required this.date,
+    required this.items,
     this.additionalProperties = const {},
   });
 
   factory TodayChecks.fromJson(Map<String, Object?> json) => TodayChecks(
-    date: json.containsKey("date") ? json["date"] as String : null,
-    items: json.containsKey("items")
-        ? (json["items"] as List<Object?>)
-              .map((item) => TodayCheck.fromJson(item as Map<String, Object?>))
-              .toList()
-        : null,
+    date: json["date"] as String,
+    items: (json["items"] as List<Object?>)
+        .map((item) => TodayCheck.fromJson(item as Map<String, Object?>))
+        .toList(),
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     },
   );
 
-  final String? date;
+  final String date;
 
-  final List<TodayCheck>? items;
+  final List<TodayCheck> items;
 
   static const _knownKeys = <String>{"date", "items"};
 
@@ -33,8 +31,7 @@ class TodayChecks {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.date != null) "date": this.date,
-    if (this.items != null)
-      "items": this.items?.map((item) => item.toJson()).toList(),
+    "date": this.date,
+    "items": this.items.map((item) => item.toJson()).toList(),
   };
 }

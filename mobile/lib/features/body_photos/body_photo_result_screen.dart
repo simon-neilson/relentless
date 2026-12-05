@@ -44,7 +44,7 @@ class BodyPhotoResultScreen extends ConsumerStatefulWidget {
 }
 
 class _BodyPhotoResultScreenState extends ConsumerState<BodyPhotoResultScreen> {
-  late final Uint8List _png = base64Decode(widget.preview.image ?? '');
+  late final Uint8List _png = base64Decode(widget.preview.image);
   late DateTime _day;
   final _note = TextEditingController();
   bool _saving = false;
@@ -88,7 +88,7 @@ class _BodyPhotoResultScreenState extends ConsumerState<BodyPhotoResultScreen> {
           .bodyPhotos
           .postBodyPhotos(
             body: BodyPhotoSaveRequest(
-              token: widget.preview.token!,
+              token: widget.preview.token,
               occurredOn: apiDay(_day),
               note: _note.text.trim().isEmpty ? null : _note.text.trim(),
             ),
@@ -108,8 +108,8 @@ class _BodyPhotoResultScreenState extends ConsumerState<BodyPhotoResultScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final problems = widget.preview.problems ?? const <BodyPhotoProblem>[];
-    final changes = widget.preview.changes ?? const <BodyPhotoChange>[];
+    final problems = widget.preview.problems;
+    final changes = widget.preview.changes;
     final save = problems.isEmpty
         ? GradientButton(
             label: l10n.bodyPhotoSave,
@@ -133,9 +133,7 @@ class _BodyPhotoResultScreenState extends ConsumerState<BodyPhotoResultScreen> {
                   l10n,
                   // A photo that clearly shows the other pose is measured
                   // as that one.
-                  widget.preview.pose == null
-                      ? widget.pose
-                      : BodyPose.of(widget.preview.pose!.value),
+                  BodyPose.of(widget.preview.pose.value),
                 ),
               ),
             ),
@@ -187,7 +185,7 @@ class _BodyPhotoResultScreenState extends ConsumerState<BodyPhotoResultScreen> {
                               const SizedBox(width: TokenSpace.s10),
                               Expanded(
                                 child: Text(
-                                  problem.advice ?? '',
+                                  problem.advice,
                                   style: TokenText.body,
                                 ),
                               ),
@@ -218,9 +216,7 @@ class _BodyPhotoResultScreenState extends ConsumerState<BodyPhotoResultScreen> {
                   children: [
                     SectionLabel(l10n.bodyPhotoFigures),
                     const SizedBox(height: TokenSpace.s8),
-                    LevelsTable(
-                      levels: widget.preview.levels ?? const <BodyPhotoLevel>[],
-                    ),
+                    LevelsTable(levels: widget.preview.levels),
                   ],
                 ),
               ),

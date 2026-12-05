@@ -6,13 +6,13 @@ class WorkoutItem {
   const WorkoutItem({
     this.activeKcal,
     this.endedAt,
-    this.id,
-    this.name,
-    this.occurredOn,
+    required this.id,
+    required this.name,
+    required this.occurredOn,
     this.previousVolume,
     this.sessionTypeId,
-    this.startedAt,
-    this.status,
+    required this.startedAt,
+    required this.status,
     this.volume,
     this.weekNo,
     this.additionalProperties = const {},
@@ -27,23 +27,17 @@ class WorkoutItem {
               ? null
               : DateTime.parse(json["endedAt"] as String).toUtc()
         : null,
-    id: json.containsKey("id") ? json["id"] as String : null,
-    name: json.containsKey("name") ? json["name"] as String : null,
-    occurredOn: json.containsKey("occurredOn")
-        ? json["occurredOn"] as String
-        : null,
+    id: json["id"] as String,
+    name: json["name"] as String,
+    occurredOn: json["occurredOn"] as String,
     previousVolume: json.containsKey("previousVolume")
         ? json["previousVolume"] as num?
         : null,
     sessionTypeId: json.containsKey("sessionTypeId")
         ? json["sessionTypeId"] as String?
         : null,
-    startedAt: json.containsKey("startedAt")
-        ? DateTime.parse(json["startedAt"] as String).toUtc()
-        : null,
-    status: json.containsKey("status")
-        ? WorkoutItemStatus.fromJson(json["status"])
-        : null,
+    startedAt: DateTime.parse(json["startedAt"] as String).toUtc(),
+    status: WorkoutItemStatus.fromJson(json["status"]),
     volume: json.containsKey("volume") ? json["volume"] as num? : null,
     weekNo: json.containsKey("weekNo") ? json["weekNo"] as int? : null,
     additionalProperties: {
@@ -56,19 +50,19 @@ class WorkoutItem {
 
   final DateTime? endedAt;
 
-  final String? id;
+  final String id;
 
-  final String? name;
+  final String name;
 
-  final String? occurredOn;
+  final String occurredOn;
 
   final num? previousVolume;
 
   final String? sessionTypeId;
 
-  final DateTime? startedAt;
+  final DateTime startedAt;
 
-  final WorkoutItemStatus? status;
+  final WorkoutItemStatus status;
 
   final num? volume;
 
@@ -96,14 +90,13 @@ class WorkoutItem {
     if (this.activeKcal != null) "activeKcal": this.activeKcal,
     if (this.endedAt != null)
       "endedAt": this.endedAt?.toUtc().toIso8601String(),
-    if (this.id != null) "id": this.id,
-    if (this.name != null) "name": this.name,
-    if (this.occurredOn != null) "occurredOn": this.occurredOn,
+    "id": this.id,
+    "name": this.name,
+    "occurredOn": this.occurredOn,
     if (this.previousVolume != null) "previousVolume": this.previousVolume,
     if (this.sessionTypeId != null) "sessionTypeId": this.sessionTypeId,
-    if (this.startedAt != null)
-      "startedAt": this.startedAt?.toUtc().toIso8601String(),
-    if (this.status != null) "status": this.status?.toJson(),
+    "startedAt": this.startedAt.toUtc().toIso8601String(),
+    "status": this.status.toJson(),
     if (this.volume != null) "volume": this.volume,
     if (this.weekNo != null) "weekNo": this.weekNo,
   };

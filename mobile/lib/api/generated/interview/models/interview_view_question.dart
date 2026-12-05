@@ -4,57 +4,54 @@ import 'option_view.dart';
 
 class InterviewViewQuestion {
   const InterviewViewQuestion({
-    this.fields,
-    this.followUp,
-    this.id,
+    required this.fields,
+    required this.followUp,
+    required this.id,
     this.itemKey,
     this.itemLabel,
     this.max,
     this.min,
-    this.options,
-    this.prompt,
-    this.type,
+    required this.options,
+    required this.prompt,
+    required this.type,
     this.unit,
-    this.why,
+    required this.why,
     this.additionalProperties = const {},
   });
 
-  factory InterviewViewQuestion.fromJson(
-    Map<String, Object?> json,
-  ) => InterviewViewQuestion(
-    fields: json.containsKey("fields")
-        ? (json["fields"] as List<Object?>)
-              .map((item) => item as String)
-              .toList()
-        : null,
-    followUp: json.containsKey("followUp") ? json["followUp"] as bool : null,
-    id: json.containsKey("id") ? json["id"] as String : null,
-    itemKey: json.containsKey("itemKey") ? json["itemKey"] as String? : null,
-    itemLabel: json.containsKey("itemLabel")
-        ? json["itemLabel"] as String?
-        : null,
-    max: json.containsKey("max") ? json["max"] as num? : null,
-    min: json.containsKey("min") ? json["min"] as num? : null,
-    options: json.containsKey("options")
-        ? (json["options"] as List<Object?>)
-              .map((item) => OptionView.fromJson(item as Map<String, Object?>))
-              .toList()
-        : null,
-    prompt: json.containsKey("prompt") ? json["prompt"] as String : null,
-    type: json.containsKey("type") ? json["type"] as String : null,
-    unit: json.containsKey("unit") ? json["unit"] as String? : null,
-    why: json.containsKey("why") ? json["why"] as String : null,
-    additionalProperties: {
-      for (final entry in json.entries)
-        if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    },
-  );
+  factory InterviewViewQuestion.fromJson(Map<String, Object?> json) =>
+      InterviewViewQuestion(
+        fields: (json["fields"] as List<Object?>)
+            .map((item) => item as String)
+            .toList(),
+        followUp: json["followUp"] as bool,
+        id: json["id"] as String,
+        itemKey: json.containsKey("itemKey")
+            ? json["itemKey"] as String?
+            : null,
+        itemLabel: json.containsKey("itemLabel")
+            ? json["itemLabel"] as String?
+            : null,
+        max: json.containsKey("max") ? json["max"] as num? : null,
+        min: json.containsKey("min") ? json["min"] as num? : null,
+        options: (json["options"] as List<Object?>)
+            .map((item) => OptionView.fromJson(item as Map<String, Object?>))
+            .toList(),
+        prompt: json["prompt"] as String,
+        type: json["type"] as String,
+        unit: json.containsKey("unit") ? json["unit"] as String? : null,
+        why: json["why"] as String,
+        additionalProperties: {
+          for (final entry in json.entries)
+            if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
+        },
+      );
 
-  final List<String>? fields;
+  final List<String> fields;
 
-  final bool? followUp;
+  final bool followUp;
 
-  final String? id;
+  final String id;
 
   final String? itemKey;
 
@@ -64,15 +61,15 @@ class InterviewViewQuestion {
 
   final num? min;
 
-  final List<OptionView>? options;
+  final List<OptionView> options;
 
-  final String? prompt;
+  final String prompt;
 
-  final String? type;
+  final String type;
 
   final String? unit;
 
-  final String? why;
+  final String why;
 
   static const _knownKeys = <String>{
     "fields",
@@ -94,19 +91,17 @@ class InterviewViewQuestion {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.fields != null)
-      "fields": this.fields?.map((item) => item).toList(),
-    if (this.followUp != null) "followUp": this.followUp,
-    if (this.id != null) "id": this.id,
+    "fields": this.fields.map((item) => item).toList(),
+    "followUp": this.followUp,
+    "id": this.id,
     if (this.itemKey != null) "itemKey": this.itemKey,
     if (this.itemLabel != null) "itemLabel": this.itemLabel,
     if (this.max != null) "max": this.max,
     if (this.min != null) "min": this.min,
-    if (this.options != null)
-      "options": this.options?.map((item) => item.toJson()).toList(),
-    if (this.prompt != null) "prompt": this.prompt,
-    if (this.type != null) "type": this.type,
+    "options": this.options.map((item) => item.toJson()).toList(),
+    "prompt": this.prompt,
+    "type": this.type,
     if (this.unit != null) "unit": this.unit,
-    if (this.why != null) "why": this.why,
+    "why": this.why,
   };
 }

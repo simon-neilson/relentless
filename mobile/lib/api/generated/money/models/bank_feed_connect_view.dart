@@ -3,24 +3,24 @@
 /// Where to send the person to consent at the provider
 class BankFeedConnectView {
   const BankFeedConnectView({
-    this.id,
-    this.url,
+    required this.id,
+    required this.url,
     this.additionalProperties = const {},
   });
 
   factory BankFeedConnectView.fromJson(Map<String, Object?> json) =>
       BankFeedConnectView(
-        id: json.containsKey("id") ? json["id"] as String : null,
-        url: json.containsKey("url") ? json["url"] as String : null,
+        id: json["id"] as String,
+        url: json["url"] as String,
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
         },
       );
 
-  final String? id;
+  final String id;
 
-  final String? url;
+  final String url;
 
   static const _knownKeys = <String>{"id", "url"};
 
@@ -29,7 +29,7 @@ class BankFeedConnectView {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.id != null) "id": this.id,
-    if (this.url != null) "url": this.url,
+    "id": this.id,
+    "url": this.url,
   };
 }

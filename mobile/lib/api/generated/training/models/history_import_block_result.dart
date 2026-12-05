@@ -4,38 +4,36 @@ import 'history_import_block_result_outcome.dart';
 
 class HistoryImportBlockResult {
   const HistoryImportBlockResult({
-    this.first,
-    this.last,
-    this.name,
-    this.outcome,
-    this.sessions,
+    required this.first,
+    required this.last,
+    required this.name,
+    required this.outcome,
+    required this.sessions,
     this.additionalProperties = const {},
   });
 
   factory HistoryImportBlockResult.fromJson(Map<String, Object?> json) =>
       HistoryImportBlockResult(
-        first: json.containsKey("first") ? json["first"] as String : null,
-        last: json.containsKey("last") ? json["last"] as String : null,
-        name: json.containsKey("name") ? json["name"] as String : null,
-        outcome: json.containsKey("outcome")
-            ? HistoryImportBlockResultOutcome.fromJson(json["outcome"])
-            : null,
-        sessions: json.containsKey("sessions") ? json["sessions"] as int : null,
+        first: json["first"] as String,
+        last: json["last"] as String,
+        name: json["name"] as String,
+        outcome: HistoryImportBlockResultOutcome.fromJson(json["outcome"]),
+        sessions: json["sessions"] as int,
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
         },
       );
 
-  final String? first;
+  final String first;
 
-  final String? last;
+  final String last;
 
-  final String? name;
+  final String name;
 
-  final HistoryImportBlockResultOutcome? outcome;
+  final HistoryImportBlockResultOutcome outcome;
 
-  final int? sessions;
+  final int sessions;
 
   static const _knownKeys = <String>{
     "first",
@@ -50,10 +48,10 @@ class HistoryImportBlockResult {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.first != null) "first": this.first,
-    if (this.last != null) "last": this.last,
-    if (this.name != null) "name": this.name,
-    if (this.outcome != null) "outcome": this.outcome?.toJson(),
-    if (this.sessions != null) "sessions": this.sessions,
+    "first": this.first,
+    "last": this.last,
+    "name": this.name,
+    "outcome": this.outcome.toJson(),
+    "sessions": this.sessions,
   };
 }

@@ -5,40 +5,33 @@ import 'working_suggestions_status.dart';
 
 class WorkingSuggestions {
   const WorkingSuggestions({
-    this.date,
-    this.figure,
-    this.notes,
+    required this.date,
+    required this.figure,
+    required this.notes,
     this.settingsLookRight,
-    this.status,
-    this.suggestions,
+    required this.status,
+    required this.suggestions,
     this.writtenAt,
     this.additionalProperties = const {},
   });
 
   factory WorkingSuggestions.fromJson(Map<String, Object?> json) =>
       WorkingSuggestions(
-        date: json.containsKey("date") ? json["date"] as String : null,
-        figure: json.containsKey("figure") ? json["figure"] as String : null,
-        notes: json.containsKey("notes")
-            ? (json["notes"] as List<Object?>)
-                  .map((item) => item as String)
-                  .toList()
-            : null,
+        date: json["date"] as String,
+        figure: json["figure"] as String,
+        notes: (json["notes"] as List<Object?>)
+            .map((item) => item as String)
+            .toList(),
         settingsLookRight: json.containsKey("settingsLookRight")
             ? json["settingsLookRight"] as String?
             : null,
-        status: json.containsKey("status")
-            ? WorkingSuggestionsStatus.fromJson(json["status"])
-            : null,
-        suggestions: json.containsKey("suggestions")
-            ? (json["suggestions"] as List<Object?>)
-                  .map(
-                    (item) => WorkingSuggestion.fromJson(
-                      item as Map<String, Object?>,
-                    ),
-                  )
-                  .toList()
-            : null,
+        status: WorkingSuggestionsStatus.fromJson(json["status"]),
+        suggestions: (json["suggestions"] as List<Object?>)
+            .map(
+              (item) =>
+                  WorkingSuggestion.fromJson(item as Map<String, Object?>),
+            )
+            .toList(),
         writtenAt: json.containsKey("writtenAt")
             ? json["writtenAt"] == null
                   ? null
@@ -50,17 +43,17 @@ class WorkingSuggestions {
         },
       );
 
-  final String? date;
+  final String date;
 
-  final String? figure;
+  final String figure;
 
-  final List<String>? notes;
+  final List<String> notes;
 
   final String? settingsLookRight;
 
-  final WorkingSuggestionsStatus? status;
+  final WorkingSuggestionsStatus status;
 
-  final List<WorkingSuggestion>? suggestions;
+  final List<WorkingSuggestion> suggestions;
 
   final DateTime? writtenAt;
 
@@ -79,14 +72,13 @@ class WorkingSuggestions {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.date != null) "date": this.date,
-    if (this.figure != null) "figure": this.figure,
-    if (this.notes != null) "notes": this.notes?.map((item) => item).toList(),
+    "date": this.date,
+    "figure": this.figure,
+    "notes": this.notes.map((item) => item).toList(),
     if (this.settingsLookRight != null)
       "settingsLookRight": this.settingsLookRight,
-    if (this.status != null) "status": this.status?.toJson(),
-    if (this.suggestions != null)
-      "suggestions": this.suggestions?.map((item) => item.toJson()).toList(),
+    "status": this.status.toJson(),
+    "suggestions": this.suggestions.map((item) => item.toJson()).toList(),
     if (this.writtenAt != null)
       "writtenAt": this.writtenAt?.toUtc().toIso8601String(),
   };

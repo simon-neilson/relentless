@@ -2,17 +2,15 @@
 
 class ChangesetRef {
   const ChangesetRef({
-    this.createdAt,
-    this.id,
+    required this.createdAt,
+    required this.id,
     this.revertedAt,
     this.additionalProperties = const {},
   });
 
   factory ChangesetRef.fromJson(Map<String, Object?> json) => ChangesetRef(
-    createdAt: json.containsKey("createdAt")
-        ? DateTime.parse(json["createdAt"] as String).toUtc()
-        : null,
-    id: json.containsKey("id") ? json["id"] as String : null,
+    createdAt: DateTime.parse(json["createdAt"] as String).toUtc(),
+    id: json["id"] as String,
     revertedAt: json.containsKey("revertedAt")
         ? json["revertedAt"] == null
               ? null
@@ -24,9 +22,9 @@ class ChangesetRef {
     },
   );
 
-  final DateTime? createdAt;
+  final DateTime createdAt;
 
-  final String? id;
+  final String id;
 
   final DateTime? revertedAt;
 
@@ -37,9 +35,8 @@ class ChangesetRef {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.createdAt != null)
-      "createdAt": this.createdAt?.toUtc().toIso8601String(),
-    if (this.id != null) "id": this.id,
+    "createdAt": this.createdAt.toUtc().toIso8601String(),
+    "id": this.id,
     if (this.revertedAt != null)
       "revertedAt": this.revertedAt?.toUtc().toIso8601String(),
   };

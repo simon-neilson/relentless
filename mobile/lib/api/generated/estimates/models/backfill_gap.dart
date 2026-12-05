@@ -4,91 +4,79 @@ import 'backfill_day.dart';
 
 class BackfillGap {
   const BackfillGap({
-    this.balance,
-    this.bmr,
-    this.capped,
-    this.days,
-    this.estimatedKcal,
-    this.from,
-    this.kgPerDay,
-    this.macroDays,
+    required this.balance,
+    required this.bmr,
+    required this.capped,
+    required this.days,
+    required this.estimatedKcal,
+    required this.from,
+    required this.kgPerDay,
+    required this.macroDays,
     this.recentBalance,
-    this.to,
-    this.trustPercent,
-    this.weighIns,
-    this.weighInsFrom,
-    this.weighInsTo,
-    this.weightBalance,
+    required this.to,
+    required this.trustPercent,
+    required this.weighIns,
+    required this.weighInsFrom,
+    required this.weighInsTo,
+    required this.weightBalance,
     this.additionalProperties = const {},
   });
 
   factory BackfillGap.fromJson(Map<String, Object?> json) => BackfillGap(
-    balance: json.containsKey("balance") ? json["balance"] as int : null,
-    bmr: json.containsKey("bmr") ? json["bmr"] as int : null,
-    capped: json.containsKey("capped") ? json["capped"] as bool : null,
-    days: json.containsKey("days")
-        ? (json["days"] as List<Object?>)
-              .map((item) => BackfillDay.fromJson(item as Map<String, Object?>))
-              .toList()
-        : null,
-    estimatedKcal: json.containsKey("estimatedKcal")
-        ? json["estimatedKcal"] as int
-        : null,
-    from: json.containsKey("from") ? json["from"] as String : null,
-    kgPerDay: json.containsKey("kgPerDay") ? json["kgPerDay"] as num : null,
-    macroDays: json.containsKey("macroDays") ? json["macroDays"] as int : null,
+    balance: json["balance"] as int,
+    bmr: json["bmr"] as int,
+    capped: json["capped"] as bool,
+    days: (json["days"] as List<Object?>)
+        .map((item) => BackfillDay.fromJson(item as Map<String, Object?>))
+        .toList(),
+    estimatedKcal: json["estimatedKcal"] as int,
+    from: json["from"] as String,
+    kgPerDay: json["kgPerDay"] as num,
+    macroDays: json["macroDays"] as int,
     recentBalance: json.containsKey("recentBalance")
         ? json["recentBalance"] as int?
         : null,
-    to: json.containsKey("to") ? json["to"] as String : null,
-    trustPercent: json.containsKey("trustPercent")
-        ? json["trustPercent"] as int
-        : null,
-    weighIns: json.containsKey("weighIns") ? json["weighIns"] as int : null,
-    weighInsFrom: json.containsKey("weighInsFrom")
-        ? json["weighInsFrom"] as String
-        : null,
-    weighInsTo: json.containsKey("weighInsTo")
-        ? json["weighInsTo"] as String
-        : null,
-    weightBalance: json.containsKey("weightBalance")
-        ? json["weightBalance"] as int
-        : null,
+    to: json["to"] as String,
+    trustPercent: json["trustPercent"] as int,
+    weighIns: json["weighIns"] as int,
+    weighInsFrom: json["weighInsFrom"] as String,
+    weighInsTo: json["weighInsTo"] as String,
+    weightBalance: json["weightBalance"] as int,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     },
   );
 
-  final int? balance;
+  final int balance;
 
-  final int? bmr;
+  final int bmr;
 
-  final bool? capped;
+  final bool capped;
 
-  final List<BackfillDay>? days;
+  final List<BackfillDay> days;
 
-  final int? estimatedKcal;
+  final int estimatedKcal;
 
-  final String? from;
+  final String from;
 
-  final num? kgPerDay;
+  final num kgPerDay;
 
-  final int? macroDays;
+  final int macroDays;
 
   final int? recentBalance;
 
-  final String? to;
+  final String to;
 
-  final int? trustPercent;
+  final int trustPercent;
 
-  final int? weighIns;
+  final int weighIns;
 
-  final String? weighInsFrom;
+  final String weighInsFrom;
 
-  final String? weighInsTo;
+  final String weighInsTo;
 
-  final int? weightBalance;
+  final int weightBalance;
 
   static const _knownKeys = <String>{
     "balance",
@@ -113,21 +101,20 @@ class BackfillGap {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.balance != null) "balance": this.balance,
-    if (this.bmr != null) "bmr": this.bmr,
-    if (this.capped != null) "capped": this.capped,
-    if (this.days != null)
-      "days": this.days?.map((item) => item.toJson()).toList(),
-    if (this.estimatedKcal != null) "estimatedKcal": this.estimatedKcal,
-    if (this.from != null) "from": this.from,
-    if (this.kgPerDay != null) "kgPerDay": this.kgPerDay,
-    if (this.macroDays != null) "macroDays": this.macroDays,
+    "balance": this.balance,
+    "bmr": this.bmr,
+    "capped": this.capped,
+    "days": this.days.map((item) => item.toJson()).toList(),
+    "estimatedKcal": this.estimatedKcal,
+    "from": this.from,
+    "kgPerDay": this.kgPerDay,
+    "macroDays": this.macroDays,
     if (this.recentBalance != null) "recentBalance": this.recentBalance,
-    if (this.to != null) "to": this.to,
-    if (this.trustPercent != null) "trustPercent": this.trustPercent,
-    if (this.weighIns != null) "weighIns": this.weighIns,
-    if (this.weighInsFrom != null) "weighInsFrom": this.weighInsFrom,
-    if (this.weighInsTo != null) "weighInsTo": this.weighInsTo,
-    if (this.weightBalance != null) "weightBalance": this.weightBalance,
+    "to": this.to,
+    "trustPercent": this.trustPercent,
+    "weighIns": this.weighIns,
+    "weighInsFrom": this.weighInsFrom,
+    "weighInsTo": this.weighInsTo,
+    "weightBalance": this.weightBalance,
   };
 }

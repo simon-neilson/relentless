@@ -5,49 +5,41 @@ import 'upload_view_status.dart';
 
 class UploadView {
   const UploadView({
-    this.createdAt,
-    this.fileName,
-    this.id,
-    this.proposals,
-    this.status,
-    this.unmapped,
+    required this.createdAt,
+    required this.fileName,
+    required this.id,
+    required this.proposals,
+    required this.status,
+    required this.unmapped,
     this.additionalProperties = const {},
   });
 
   factory UploadView.fromJson(Map<String, Object?> json) => UploadView(
-    createdAt: json.containsKey("createdAt")
-        ? DateTime.parse(json["createdAt"] as String).toUtc()
-        : null,
-    fileName: json.containsKey("fileName") ? json["fileName"] as String : null,
-    id: json.containsKey("id") ? json["id"] as String : null,
-    proposals: json.containsKey("proposals")
-        ? (json["proposals"] as List<Object?>)
-              .map(
-                (item) => ProposalView.fromJson(item as Map<String, Object?>),
-              )
-              .toList()
-        : null,
-    status: json.containsKey("status")
-        ? UploadViewStatus.fromJson(json["status"])
-        : null,
-    unmapped: json.containsKey("unmapped") ? json["unmapped"] as String : null,
+    createdAt: DateTime.parse(json["createdAt"] as String).toUtc(),
+    fileName: json["fileName"] as String,
+    id: json["id"] as String,
+    proposals: (json["proposals"] as List<Object?>)
+        .map((item) => ProposalView.fromJson(item as Map<String, Object?>))
+        .toList(),
+    status: UploadViewStatus.fromJson(json["status"]),
+    unmapped: json["unmapped"] as String,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     },
   );
 
-  final DateTime? createdAt;
+  final DateTime createdAt;
 
-  final String? fileName;
+  final String fileName;
 
-  final String? id;
+  final String id;
 
-  final List<ProposalView>? proposals;
+  final List<ProposalView> proposals;
 
-  final UploadViewStatus? status;
+  final UploadViewStatus status;
 
-  final String? unmapped;
+  final String unmapped;
 
   static const _knownKeys = <String>{
     "createdAt",
@@ -63,13 +55,11 @@ class UploadView {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.createdAt != null)
-      "createdAt": this.createdAt?.toUtc().toIso8601String(),
-    if (this.fileName != null) "fileName": this.fileName,
-    if (this.id != null) "id": this.id,
-    if (this.proposals != null)
-      "proposals": this.proposals?.map((item) => item.toJson()).toList(),
-    if (this.status != null) "status": this.status?.toJson(),
-    if (this.unmapped != null) "unmapped": this.unmapped,
+    "createdAt": this.createdAt.toUtc().toIso8601String(),
+    "fileName": this.fileName,
+    "id": this.id,
+    "proposals": this.proposals.map((item) => item.toJson()).toList(),
+    "status": this.status.toJson(),
+    "unmapped": this.unmapped,
   };
 }

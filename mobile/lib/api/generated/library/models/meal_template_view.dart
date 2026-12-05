@@ -5,27 +5,23 @@ import 'meal_template_view_meal_slot.dart';
 
 class MealTemplateView {
   const MealTemplateView({
-    this.id,
-    this.items,
-    this.kcal,
+    required this.id,
+    required this.items,
+    required this.kcal,
     this.lastUsedAt,
     this.mealSlot,
-    this.name,
-    this.useCount,
+    required this.name,
+    required this.useCount,
     this.additionalProperties = const {},
   });
 
   factory MealTemplateView.fromJson(Map<String, Object?> json) =>
       MealTemplateView(
-        id: json.containsKey("id") ? json["id"] as String : null,
-        items: json.containsKey("items")
-            ? (json["items"] as List<Object?>)
-                  .map(
-                    (item) => MealItem.fromJson(item as Map<String, Object?>),
-                  )
-                  .toList()
-            : null,
-        kcal: json.containsKey("kcal") ? json["kcal"] as num : null,
+        id: json["id"] as String,
+        items: (json["items"] as List<Object?>)
+            .map((item) => MealItem.fromJson(item as Map<String, Object?>))
+            .toList(),
+        kcal: json["kcal"] as num,
         lastUsedAt: json.containsKey("lastUsedAt")
             ? json["lastUsedAt"] == null
                   ? null
@@ -36,27 +32,27 @@ class MealTemplateView {
                   ? null
                   : MealTemplateViewMealSlot.fromJson(json["mealSlot"])
             : null,
-        name: json.containsKey("name") ? json["name"] as String : null,
-        useCount: json.containsKey("useCount") ? json["useCount"] as int : null,
+        name: json["name"] as String,
+        useCount: json["useCount"] as int,
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
         },
       );
 
-  final String? id;
+  final String id;
 
-  final List<MealItem>? items;
+  final List<MealItem> items;
 
-  final num? kcal;
+  final num kcal;
 
   final DateTime? lastUsedAt;
 
   final MealTemplateViewMealSlot? mealSlot;
 
-  final String? name;
+  final String name;
 
-  final int? useCount;
+  final int useCount;
 
   static const _knownKeys = <String>{
     "id",
@@ -73,14 +69,13 @@ class MealTemplateView {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.id != null) "id": this.id,
-    if (this.items != null)
-      "items": this.items?.map((item) => item.toJson()).toList(),
-    if (this.kcal != null) "kcal": this.kcal,
+    "id": this.id,
+    "items": this.items.map((item) => item.toJson()).toList(),
+    "kcal": this.kcal,
     if (this.lastUsedAt != null)
       "lastUsedAt": this.lastUsedAt?.toUtc().toIso8601String(),
     if (this.mealSlot != null) "mealSlot": this.mealSlot?.toJson(),
-    if (this.name != null) "name": this.name,
-    if (this.useCount != null) "useCount": this.useCount,
+    "name": this.name,
+    "useCount": this.useCount,
   };
 }

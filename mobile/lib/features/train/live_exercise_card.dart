@@ -44,9 +44,9 @@ class LiveExerciseCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final controller = ref.read(liveSessionProvider.notifier);
-    final rule = WeightRule.parse(exercise.weightRule?.value);
+    final rule = WeightRule.parse(exercise.weightRule.value);
     final current = state.currentSetNo;
-    final sets = exercise.sets ?? const <SetView>[];
+    final sets = exercise.sets;
     final previous = controller.stepTarget(-1);
     final next = controller.stepTarget(1);
     final muted = TokenText.caption.copyWith(
@@ -58,9 +58,9 @@ class LiveExerciseCard extends ConsumerWidget {
     final quantities = quantitiesOf(exercise);
     final weights = isWeightAndReps(quantities);
     final subtitle = [
-      ...?exercise.muscles,
+      ...exercise.muscles,
       if (quantities.contains(SetQuantity.reps))
-        l10n.trainRepRange(exercise.repMin ?? 0, exercise.repMax ?? 0),
+        l10n.trainRepRange(exercise.repMin, exercise.repMax),
     ].join(' · ');
     return Container(
       padding: const EdgeInsets.all(12),
@@ -79,16 +79,14 @@ class LiveExerciseCard extends ConsumerWidget {
                 // The name opens the exercise's page (FR-TRN-47).
                 child: InkWell(
                   borderRadius: BorderRadius.circular(TokenRadius.chip),
-                  onTap: exercise.exerciseId == null
-                      ? null
-                      : () => context.push(
-                          AppRoutes.trainExercise(exercise.exerciseId!),
-                        ),
+                  onTap: () => context.push(
+                    AppRoutes.trainExercise(exercise.exerciseId),
+                  ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        exercise.name ?? '',
+                        exercise.name,
                         style: TokenText.title.copyWith(fontSize: 16),
                       ),
                       const SizedBox(height: 2),
@@ -132,10 +130,10 @@ class LiveExerciseCard extends ConsumerWidget {
                         ],
                       ),
                     ),
-                    if (exercise.pace?.percent != null)
+                    if (exercise.pace.percent != null)
                       Text(
                         l10n.trainSameSets(
-                          TrainFormat.percent(exercise.pace!.percent),
+                          TrainFormat.percent(exercise.pace.percent),
                         ),
                         style: TokenText.caption.copyWith(
                           fontSize: 11,
@@ -147,7 +145,7 @@ class LiveExerciseCard extends ConsumerWidget {
                 ),
             ],
           ),
-          if ((exercise.notes?.trim() ?? '').isNotEmpty) ...[
+          if ((exercise.notes.trim()).isNotEmpty) ...[
             const SizedBox(height: 8),
             ExerciseNote(exercise: exercise),
           ],
@@ -206,10 +204,10 @@ class LiveExerciseCard extends ConsumerWidget {
               _SetRow(
                 exercise: exercise,
                 set: s,
-                onTap: () => controller.selectSet(s.setNo!),
+                onTap: () => controller.selectSet(s.setNo),
                 onTick: onTick == null || !controller.canTick(exercise, s)
                     ? null
-                    : () => onTick!(s.setNo!),
+                    : () => onTick!(s.setNo),
               ),
             const SizedBox(height: 6),
           ],
@@ -297,11 +295,11 @@ class _SetRow extends ConsumerWidget {
       button: true,
       label: done
           ? l10n.trainSetDoneSemantics(
-              set.setNo ?? 0,
+              set.setNo,
               today,
               last == null ? '' : figuresOf(l10n, exercise, last.toJson()),
             )
-          : l10n.trainSetToDoSemantics(set.setNo ?? 0, today),
+          : l10n.trainSetToDoSemantics(set.setNo, today),
       // The tick is a button of its own, so only the figures are left out.
       container: true,
       child: InkWell(
@@ -376,7 +374,7 @@ class _SetRow extends ConsumerWidget {
               ),
               _Tick(
                 done: done,
-                label: l10n.trainTickSet(set.setNo ?? 0, today),
+                label: l10n.trainTickSet(set.setNo, today),
                 onTap: onTick,
               ),
             ],
@@ -543,8 +541,8 @@ class _CurrentSet extends ConsumerWidget {
             onCount: controller.setCount,
             onValue: controller.setValue,
             timerWords: (
-              title: exercise.name ?? l10n.trainTime,
-              body: l10n.trainSetN(set.setNo ?? 1),
+              title: exercise.name,
+              body: l10n.trainSetN(set.setNo),
               pause: l10n.trainTimerPauseShort,
               resume: l10n.trainTimerResume,
               finish: l10n.trainTimerFinish,
@@ -570,17 +568,17 @@ class _CurrentSet extends ConsumerWidget {
             rpe: state.draftRpe,
             onRpe: controller.setRpe,
             // The unit the exercise's weights are in (FR-TRN-49).
-            unitChip: weight && exercise.exerciseId != null
+            unitChip: weight
                 ? WeightUnitChip(
-                    exerciseId: exercise.exerciseId!,
-                    exerciseName: exercise.name ?? '',
+                    exerciseId: exercise.exerciseId,
+                    exerciseName: exercise.name,
                     unit: weightUnit,
                     onChanged: controller.reloadForUnit,
                   )
                 : null,
           ),
           _RestAfter(
-            seconds: state.draftRest ?? exercise.restSeconds ?? 90,
+            seconds: state.draftRest ?? exercise.restSeconds,
             off: state.draftRestOff,
           ),
           // A set already logged: Save set in the dock puts changes right,
@@ -592,7 +590,7 @@ class _CurrentSet extends ConsumerWidget {
                 key: const ValueKey('trainDoAgain'),
                 icon: const Icon(LucideIcons.repeat, size: 14),
                 label: Text(l10n.trainDoAgain),
-                onPressed: (exercise.sets?.length ?? 0) >= 12
+                onPressed: (exercise.sets.length) >= 12
                     ? null
                     : controller.repeatSet,
               ),
@@ -604,7 +602,7 @@ class _CurrentSet extends ConsumerWidget {
 
   num? _bodyweight() {
     for (final e in state.workout?.exercises ?? const <ExerciseView>[]) {
-      for (final s in e.sets ?? const <SetView>[]) {
+      for (final s in e.sets) {
         if (s.bodyweightUsed != null) return s.bodyweightUsed;
       }
     }

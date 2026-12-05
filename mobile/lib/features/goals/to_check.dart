@@ -153,7 +153,7 @@ class _Item extends ConsumerWidget {
     GoalProgress? goal,
   ) => [
     if (goal != null)
-      for (final action in item.actions ?? const <TodayCheckActionsItem>[])
+      for (final action in item.actions)
         _goalButton(context, ref, l10n, goal, action),
     if (item.draftId case final id?)
       TextButton(
@@ -161,14 +161,14 @@ class _Item extends ConsumerWidget {
         onPressed: () => context.push(AppRoutes.logDraft(id)),
         child: Text(l10n.toCheckReview),
       ),
-    if (item.target case TodayCheckTarget(:final id?, :final version))
+    if (item.target case TodayCheckTarget(:final id, :final version))
       for (final (answer, label) in [
         (UpdateTargetRequestStatus.confirmed, l10n.toCheckConfirm),
         (UpdateTargetRequestStatus.rejected, l10n.toCheckNoThanks),
       ])
         TextButton(
           key: ValueKey('toCheck-${item.key}-${answer.value}'),
-          onPressed: () => _decide(context, ref, id, version ?? 1, answer),
+          onPressed: () => _decide(context, ref, id, version, answer),
           child: Text(label),
         ),
     if (item.kind == TodayCheckKind.coachQuestion && item.day != null)

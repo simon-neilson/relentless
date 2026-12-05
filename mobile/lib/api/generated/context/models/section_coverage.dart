@@ -5,79 +5,67 @@ import 'section_coverage_section_status.dart';
 
 class SectionCoverage {
   const SectionCoverage({
-    this.coreCovered,
-    this.coreTotal,
-    this.items,
+    required this.coreCovered,
+    required this.coreTotal,
+    required this.items,
     this.percent,
     this.reviewIntervalDays,
-    this.sectionId,
-    this.sectionStatus,
-    this.sectionUpdatedAt,
-    this.stale,
-    this.title,
-    this.type,
+    required this.sectionId,
+    required this.sectionStatus,
+    required this.sectionUpdatedAt,
+    required this.stale,
+    required this.title,
+    required this.type,
     this.additionalProperties = const {},
   });
 
   factory SectionCoverage.fromJson(Map<String, Object?> json) =>
       SectionCoverage(
-        coreCovered: json.containsKey("coreCovered")
-            ? json["coreCovered"] as int
-            : null,
-        coreTotal: json.containsKey("coreTotal")
-            ? json["coreTotal"] as int
-            : null,
-        items: json.containsKey("items")
-            ? (json["items"] as List<Object?>)
-                  .map(
-                    (item) =>
-                        CoverageItem.fromJson(item as Map<String, Object?>),
-                  )
-                  .toList()
-            : null,
+        coreCovered: json["coreCovered"] as int,
+        coreTotal: json["coreTotal"] as int,
+        items: (json["items"] as List<Object?>)
+            .map((item) => CoverageItem.fromJson(item as Map<String, Object?>))
+            .toList(),
         percent: json.containsKey("percent") ? json["percent"] as int? : null,
         reviewIntervalDays: json.containsKey("reviewIntervalDays")
             ? json["reviewIntervalDays"] as int?
             : null,
-        sectionId: json.containsKey("sectionId")
-            ? json["sectionId"] as String
-            : null,
-        sectionStatus: json.containsKey("sectionStatus")
-            ? SectionCoverageSectionStatus.fromJson(json["sectionStatus"])
-            : null,
-        sectionUpdatedAt: json.containsKey("sectionUpdatedAt")
-            ? DateTime.parse(json["sectionUpdatedAt"] as String).toUtc()
-            : null,
-        stale: json.containsKey("stale") ? json["stale"] as bool : null,
-        title: json.containsKey("title") ? json["title"] as String : null,
-        type: json.containsKey("type") ? json["type"] as String : null,
+        sectionId: json["sectionId"] as String,
+        sectionStatus: SectionCoverageSectionStatus.fromJson(
+          json["sectionStatus"],
+        ),
+        sectionUpdatedAt: DateTime.parse(json["sectionUpdatedAt"] as String)
+            .toUtc(),
+        stale: json["stale"] as bool,
+        title: json["title"] as String,
+        type: json["type"] as String,
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
         },
       );
 
-  final int? coreCovered;
+  final int coreCovered;
 
-  final int? coreTotal;
+  final int coreTotal;
 
-  final List<CoverageItem>? items;
+  final List<CoverageItem> items;
 
   final int? percent;
 
   final int? reviewIntervalDays;
 
-  final String? sectionId;
+  final String sectionId;
 
-  final SectionCoverageSectionStatus? sectionStatus;
+  final SectionCoverageSectionStatus sectionStatus;
 
-  final DateTime? sectionUpdatedAt;
+  final DateTime sectionUpdatedAt;
 
-  final bool? stale;
+  final bool stale;
 
-  final String? title;
+  final String title;
 
-  final String? type;
+  final String type;
 
   static const _knownKeys = <String>{
     "coreCovered",
@@ -98,20 +86,17 @@ class SectionCoverage {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.coreCovered != null) "coreCovered": this.coreCovered,
-    if (this.coreTotal != null) "coreTotal": this.coreTotal,
-    if (this.items != null)
-      "items": this.items?.map((item) => item.toJson()).toList(),
+    "coreCovered": this.coreCovered,
+    "coreTotal": this.coreTotal,
+    "items": this.items.map((item) => item.toJson()).toList(),
     if (this.percent != null) "percent": this.percent,
     if (this.reviewIntervalDays != null)
       "reviewIntervalDays": this.reviewIntervalDays,
-    if (this.sectionId != null) "sectionId": this.sectionId,
-    if (this.sectionStatus != null)
-      "sectionStatus": this.sectionStatus?.toJson(),
-    if (this.sectionUpdatedAt != null)
-      "sectionUpdatedAt": this.sectionUpdatedAt?.toUtc().toIso8601String(),
-    if (this.stale != null) "stale": this.stale,
-    if (this.title != null) "title": this.title,
-    if (this.type != null) "type": this.type,
+    "sectionId": this.sectionId,
+    "sectionStatus": this.sectionStatus.toJson(),
+    "sectionUpdatedAt": this.sectionUpdatedAt.toUtc().toIso8601String(),
+    "stale": this.stale,
+    "title": this.title,
+    "type": this.type,
   };
 }

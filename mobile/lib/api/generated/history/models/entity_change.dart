@@ -4,25 +4,19 @@ import 'entity_change_action.dart';
 
 class EntityChange {
   const EntityChange({
-    this.action,
-    this.description,
-    this.entityId,
-    this.entityType,
+    required this.action,
+    required this.description,
+    required this.entityId,
+    required this.entityType,
     this.occurredOn,
     this.additionalProperties = const {},
   });
 
   factory EntityChange.fromJson(Map<String, Object?> json) => EntityChange(
-    action: json.containsKey("action")
-        ? EntityChangeAction.fromJson(json["action"])
-        : null,
-    description: json.containsKey("description")
-        ? json["description"] as String
-        : null,
-    entityId: json.containsKey("entityId") ? json["entityId"] as String : null,
-    entityType: json.containsKey("entityType")
-        ? json["entityType"] as String
-        : null,
+    action: EntityChangeAction.fromJson(json["action"]),
+    description: json["description"] as String,
+    entityId: json["entityId"] as String,
+    entityType: json["entityType"] as String,
     occurredOn: json.containsKey("occurredOn")
         ? json["occurredOn"] as String?
         : null,
@@ -32,13 +26,13 @@ class EntityChange {
     },
   );
 
-  final EntityChangeAction? action;
+  final EntityChangeAction action;
 
-  final String? description;
+  final String description;
 
-  final String? entityId;
+  final String entityId;
 
-  final String? entityType;
+  final String entityType;
 
   final String? occurredOn;
 
@@ -55,10 +49,10 @@ class EntityChange {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.action != null) "action": this.action?.toJson(),
-    if (this.description != null) "description": this.description,
-    if (this.entityId != null) "entityId": this.entityId,
-    if (this.entityType != null) "entityType": this.entityType,
+    "action": this.action.toJson(),
+    "description": this.description,
+    "entityId": this.entityId,
+    "entityType": this.entityType,
     if (this.occurredOn != null) "occurredOn": this.occurredOn,
   };
 }

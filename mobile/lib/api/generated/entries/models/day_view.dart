@@ -6,53 +6,45 @@ import 'entry.dart';
 
 class DayView {
   const DayView({
-    this.autoClosed,
+    required this.autoClosed,
     this.closedAt,
-    this.date,
-    this.entries,
-    this.status,
-    this.totals,
+    required this.date,
+    required this.entries,
+    required this.status,
+    required this.totals,
     this.additionalProperties = const {},
   });
 
   factory DayView.fromJson(Map<String, Object?> json) => DayView(
-    autoClosed: json.containsKey("autoClosed")
-        ? json["autoClosed"] as bool
-        : null,
+    autoClosed: json["autoClosed"] as bool,
     closedAt: json.containsKey("closedAt")
         ? json["closedAt"] == null
               ? null
               : DateTime.parse(json["closedAt"] as String).toUtc()
         : null,
-    date: json.containsKey("date") ? json["date"] as String : null,
-    entries: json.containsKey("entries")
-        ? (json["entries"] as List<Object?>)
-              .map((item) => Entry.fromJson(item as Map<String, Object?>))
-              .toList()
-        : null,
-    status: json.containsKey("status")
-        ? DayViewStatus.fromJson(json["status"])
-        : null,
-    totals: json.containsKey("totals")
-        ? DayTotals.fromJson(json["totals"] as Map<String, Object?>)
-        : null,
+    date: json["date"] as String,
+    entries: (json["entries"] as List<Object?>)
+        .map((item) => Entry.fromJson(item as Map<String, Object?>))
+        .toList(),
+    status: DayViewStatus.fromJson(json["status"]),
+    totals: DayTotals.fromJson(json["totals"] as Map<String, Object?>),
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     },
   );
 
-  final bool? autoClosed;
+  final bool autoClosed;
 
   final DateTime? closedAt;
 
-  final String? date;
+  final String date;
 
-  final List<Entry>? entries;
+  final List<Entry> entries;
 
-  final DayViewStatus? status;
+  final DayViewStatus status;
 
-  final DayTotals? totals;
+  final DayTotals totals;
 
   static const _knownKeys = <String>{
     "autoClosed",
@@ -68,13 +60,12 @@ class DayView {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.autoClosed != null) "autoClosed": this.autoClosed,
+    "autoClosed": this.autoClosed,
     if (this.closedAt != null)
       "closedAt": this.closedAt?.toUtc().toIso8601String(),
-    if (this.date != null) "date": this.date,
-    if (this.entries != null)
-      "entries": this.entries?.map((item) => item.toJson()).toList(),
-    if (this.status != null) "status": this.status?.toJson(),
-    if (this.totals != null) "totals": this.totals?.toJson(),
+    "date": this.date,
+    "entries": this.entries.map((item) => item.toJson()).toList(),
+    "status": this.status.toJson(),
+    "totals": this.totals.toJson(),
   };
 }

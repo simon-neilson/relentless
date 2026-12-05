@@ -27,6 +27,12 @@ void main() {
 
   PersonSummary person(String name, String? day, {bool ended = false}) =>
       PersonSummary(
+        newSinceLook: false,
+        privateAccount: false,
+        recordsThisWeek: 0,
+        sessionsThisWeek: 0,
+        shares: const [],
+        since: DateTime.utc(2026),
         shareId: name,
         name: name,
         lastSession: day == null
@@ -86,6 +92,8 @@ void main() {
           l10n,
           measures,
           const PersonSet(
+            kind: PersonSetKind.warmup,
+            setNo: 0,
             loadEntered: 61.23,
             reps: 8,
             enteredAmount: 135,
@@ -100,7 +108,12 @@ void main() {
         setFigures(
           l10n,
           measures,
-          const PersonSet(loadEntered: 60, reps: 5),
+          const PersonSet(
+            kind: PersonSetKind.warmup,
+            setNo: 0,
+            loadEntered: 60,
+            reps: 5,
+          ),
           null,
         ),
         '60 kg × 5',
@@ -109,10 +122,36 @@ void main() {
 
     test('puts the manager’s own label after the name', () {
       expect(
-        personTitle(const PersonSummary(name: 'Riley', label: 'Tuesday 6am')),
+        personTitle(
+          PersonSummary(
+            newSinceLook: false,
+            privateAccount: false,
+            recordsThisWeek: 0,
+            sessionsThisWeek: 0,
+            shareId: '',
+            shares: [],
+            since: DateTime.utc(2026),
+            name: 'Riley',
+            label: 'Tuesday 6am',
+          ),
+        ),
         'Riley · Tuesday 6am',
       );
-      expect(personTitle(const PersonSummary(name: 'Riley')), 'Riley');
+      expect(
+        personTitle(
+          PersonSummary(
+            newSinceLook: false,
+            privateAccount: false,
+            recordsThisWeek: 0,
+            sessionsThisWeek: 0,
+            shareId: '',
+            shares: [],
+            since: DateTime.utc(2026),
+            name: 'Riley',
+          ),
+        ),
+        'Riley',
+      );
     });
 
     test('makes a link that opens Sharing with the code', () {

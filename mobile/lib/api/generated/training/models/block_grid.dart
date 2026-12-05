@@ -6,88 +6,73 @@ import 'grid_week.dart';
 
 class BlockGrid {
   const BlockGrid({
-    this.blockId,
+    required this.blockId,
     this.blockPercentChange,
-    this.blockVolume,
-    this.name,
+    required this.blockVolume,
+    required this.name,
     this.previousBlockId,
     this.previousBlockVolume,
-    this.sessions,
-    this.sessionsDone,
-    this.sessionsPlanned,
-    this.status,
-    this.weekTotals,
-    this.weeks,
+    required this.sessions,
+    required this.sessionsDone,
+    required this.sessionsPlanned,
+    required this.status,
+    required this.weekTotals,
+    required this.weeks,
     this.additionalProperties = const {},
   });
 
   factory BlockGrid.fromJson(Map<String, Object?> json) => BlockGrid(
-    blockId: json.containsKey("blockId") ? json["blockId"] as String : null,
+    blockId: json["blockId"] as String,
     blockPercentChange: json.containsKey("blockPercentChange")
         ? json["blockPercentChange"] as num?
         : null,
-    blockVolume: json.containsKey("blockVolume")
-        ? json["blockVolume"] as num
-        : null,
-    name: json.containsKey("name") ? json["name"] as String : null,
+    blockVolume: json["blockVolume"] as num,
+    name: json["name"] as String,
     previousBlockId: json.containsKey("previousBlockId")
         ? json["previousBlockId"] as String?
         : null,
     previousBlockVolume: json.containsKey("previousBlockVolume")
         ? json["previousBlockVolume"] as num?
         : null,
-    sessions: json.containsKey("sessions")
-        ? (json["sessions"] as List<Object?>)
-              .map(
-                (item) =>
-                    BlockGridSession.fromJson(item as Map<String, Object?>),
-              )
-              .toList()
-        : null,
-    sessionsDone: json.containsKey("sessionsDone")
-        ? json["sessionsDone"] as int
-        : null,
-    sessionsPlanned: json.containsKey("sessionsPlanned")
-        ? json["sessionsPlanned"] as int
-        : null,
-    status: json.containsKey("status")
-        ? BlockGridStatus.fromJson(json["status"])
-        : null,
-    weekTotals: json.containsKey("weekTotals")
-        ? (json["weekTotals"] as List<Object?>)
-              .map((item) => GridWeek.fromJson(item as Map<String, Object?>))
-              .toList()
-        : null,
-    weeks: json.containsKey("weeks") ? json["weeks"] as int : null,
+    sessions: (json["sessions"] as List<Object?>)
+        .map((item) => BlockGridSession.fromJson(item as Map<String, Object?>))
+        .toList(),
+    sessionsDone: json["sessionsDone"] as int,
+    sessionsPlanned: json["sessionsPlanned"] as int,
+    status: BlockGridStatus.fromJson(json["status"]),
+    weekTotals: (json["weekTotals"] as List<Object?>)
+        .map((item) => GridWeek.fromJson(item as Map<String, Object?>))
+        .toList(),
+    weeks: json["weeks"] as int,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     },
   );
 
-  final String? blockId;
+  final String blockId;
 
   final num? blockPercentChange;
 
-  final num? blockVolume;
+  final num blockVolume;
 
-  final String? name;
+  final String name;
 
   final String? previousBlockId;
 
   final num? previousBlockVolume;
 
-  final List<BlockGridSession>? sessions;
+  final List<BlockGridSession> sessions;
 
-  final int? sessionsDone;
+  final int sessionsDone;
 
-  final int? sessionsPlanned;
+  final int sessionsPlanned;
 
-  final BlockGridStatus? status;
+  final BlockGridStatus status;
 
-  final List<GridWeek>? weekTotals;
+  final List<GridWeek> weekTotals;
 
-  final int? weeks;
+  final int weeks;
 
   static const _knownKeys = <String>{
     "blockId",
@@ -109,21 +94,19 @@ class BlockGrid {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.blockId != null) "blockId": this.blockId,
+    "blockId": this.blockId,
     if (this.blockPercentChange != null)
       "blockPercentChange": this.blockPercentChange,
-    if (this.blockVolume != null) "blockVolume": this.blockVolume,
-    if (this.name != null) "name": this.name,
+    "blockVolume": this.blockVolume,
+    "name": this.name,
     if (this.previousBlockId != null) "previousBlockId": this.previousBlockId,
     if (this.previousBlockVolume != null)
       "previousBlockVolume": this.previousBlockVolume,
-    if (this.sessions != null)
-      "sessions": this.sessions?.map((item) => item.toJson()).toList(),
-    if (this.sessionsDone != null) "sessionsDone": this.sessionsDone,
-    if (this.sessionsPlanned != null) "sessionsPlanned": this.sessionsPlanned,
-    if (this.status != null) "status": this.status?.toJson(),
-    if (this.weekTotals != null)
-      "weekTotals": this.weekTotals?.map((item) => item.toJson()).toList(),
-    if (this.weeks != null) "weeks": this.weeks,
+    "sessions": this.sessions.map((item) => item.toJson()).toList(),
+    "sessionsDone": this.sessionsDone,
+    "sessionsPlanned": this.sessionsPlanned,
+    "status": this.status.toJson(),
+    "weekTotals": this.weekTotals.map((item) => item.toJson()).toList(),
+    "weeks": this.weeks,
   };
 }

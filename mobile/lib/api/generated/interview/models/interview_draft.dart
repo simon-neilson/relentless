@@ -4,35 +4,33 @@ import 'draft_target.dart';
 
 class InterviewDraft {
   const InterviewDraft({
-    this.bodyMd,
-    this.covered,
-    this.missing,
-    this.targets,
+    required this.bodyMd,
+    required this.covered,
+    required this.missing,
+    required this.targets,
     this.additionalProperties = const {},
   });
 
   factory InterviewDraft.fromJson(Map<String, Object?> json) => InterviewDraft(
-    bodyMd: json.containsKey("bodyMd") ? json["bodyMd"] as String : null,
-    covered: json.containsKey("covered") ? json["covered"] as String : null,
-    missing: json.containsKey("missing") ? json["missing"] as String : null,
-    targets: json.containsKey("targets")
-        ? (json["targets"] as List<Object?>)
-              .map((item) => DraftTarget.fromJson(item as Map<String, Object?>))
-              .toList()
-        : null,
+    bodyMd: json["bodyMd"] as String,
+    covered: json["covered"] as String,
+    missing: json["missing"] as String,
+    targets: (json["targets"] as List<Object?>)
+        .map((item) => DraftTarget.fromJson(item as Map<String, Object?>))
+        .toList(),
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     },
   );
 
-  final String? bodyMd;
+  final String bodyMd;
 
-  final String? covered;
+  final String covered;
 
-  final String? missing;
+  final String missing;
 
-  final List<DraftTarget>? targets;
+  final List<DraftTarget> targets;
 
   static const _knownKeys = <String>{"bodyMd", "covered", "missing", "targets"};
 
@@ -41,10 +39,9 @@ class InterviewDraft {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.bodyMd != null) "bodyMd": this.bodyMd,
-    if (this.covered != null) "covered": this.covered,
-    if (this.missing != null) "missing": this.missing,
-    if (this.targets != null)
-      "targets": this.targets?.map((item) => item.toJson()).toList(),
+    "bodyMd": this.bodyMd,
+    "covered": this.covered,
+    "missing": this.missing,
+    "targets": this.targets.map((item) => item.toJson()).toList(),
   };
 }

@@ -4,36 +4,30 @@ import 'agent_event.dart';
 
 class ConversationTurnResult {
   const ConversationTurnResult({
-    this.conversationId,
-    this.events,
-    this.status,
+    required this.conversationId,
+    required this.events,
+    required this.status,
     this.additionalProperties = const {},
   });
 
   factory ConversationTurnResult.fromJson(Map<String, Object?> json) =>
       ConversationTurnResult(
-        conversationId: json.containsKey("conversationId")
-            ? json["conversationId"] as String
-            : null,
-        events: json.containsKey("events")
-            ? (json["events"] as List<Object?>)
-                  .map(
-                    (item) => AgentEvent.fromJson(item as Map<String, Object?>),
-                  )
-                  .toList()
-            : null,
-        status: json.containsKey("status") ? json["status"] as String : null,
+        conversationId: json["conversationId"] as String,
+        events: (json["events"] as List<Object?>)
+            .map((item) => AgentEvent.fromJson(item as Map<String, Object?>))
+            .toList(),
+        status: json["status"] as String,
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
         },
       );
 
-  final String? conversationId;
+  final String conversationId;
 
-  final List<AgentEvent>? events;
+  final List<AgentEvent> events;
 
-  final String? status;
+  final String status;
 
   static const _knownKeys = <String>{"conversationId", "events", "status"};
 
@@ -42,9 +36,8 @@ class ConversationTurnResult {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.conversationId != null) "conversationId": this.conversationId,
-    if (this.events != null)
-      "events": this.events?.map((item) => item.toJson()).toList(),
-    if (this.status != null) "status": this.status,
+    "conversationId": this.conversationId,
+    "events": this.events.map((item) => item.toJson()).toList(),
+    "status": this.status,
   };
 }

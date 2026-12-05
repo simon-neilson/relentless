@@ -5,31 +5,23 @@ import 'term.dart';
 
 class FigurePicture {
   const FigurePicture({
-    this.daysLogged,
-    this.history,
-    this.result,
-    this.terms,
+    required this.daysLogged,
+    required this.history,
+    required this.result,
+    required this.terms,
     this.untrusted,
     this.additionalProperties = const {},
   });
 
   factory FigurePicture.fromJson(Map<String, Object?> json) => FigurePicture(
-    daysLogged: json.containsKey("daysLogged")
-        ? json["daysLogged"] as int
-        : null,
-    history: json.containsKey("history")
-        ? (json["history"] as List<Object?>)
-              .map((item) => HistoryDay.fromJson(item as Map<String, Object?>))
-              .toList()
-        : null,
-    result: json.containsKey("result")
-        ? Term.fromJson(json["result"] as Map<String, Object?>)
-        : null,
-    terms: json.containsKey("terms")
-        ? (json["terms"] as List<Object?>)
-              .map((item) => Term.fromJson(item as Map<String, Object?>))
-              .toList()
-        : null,
+    daysLogged: json["daysLogged"] as int,
+    history: (json["history"] as List<Object?>)
+        .map((item) => HistoryDay.fromJson(item as Map<String, Object?>))
+        .toList(),
+    result: Term.fromJson(json["result"] as Map<String, Object?>),
+    terms: (json["terms"] as List<Object?>)
+        .map((item) => Term.fromJson(item as Map<String, Object?>))
+        .toList(),
     untrusted: json.containsKey("untrusted")
         ? json["untrusted"] as String?
         : null,
@@ -39,13 +31,13 @@ class FigurePicture {
     },
   );
 
-  final int? daysLogged;
+  final int daysLogged;
 
-  final List<HistoryDay>? history;
+  final List<HistoryDay> history;
 
-  final Term? result;
+  final Term result;
 
-  final List<Term>? terms;
+  final List<Term> terms;
 
   final String? untrusted;
 
@@ -62,12 +54,10 @@ class FigurePicture {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.daysLogged != null) "daysLogged": this.daysLogged,
-    if (this.history != null)
-      "history": this.history?.map((item) => item.toJson()).toList(),
-    if (this.result != null) "result": this.result?.toJson(),
-    if (this.terms != null)
-      "terms": this.terms?.map((item) => item.toJson()).toList(),
+    "daysLogged": this.daysLogged,
+    "history": this.history.map((item) => item.toJson()).toList(),
+    "result": this.result.toJson(),
+    "terms": this.terms.map((item) => item.toJson()).toList(),
     if (this.untrusted != null) "untrusted": this.untrusted,
   };
 }

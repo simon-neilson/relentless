@@ -106,7 +106,7 @@ class _MoneyBudgetSheetState extends ConsumerState<MoneyBudgetSheet> {
     try {
       if (budget != null) {
         await api.putMoneyBudgetsByIdLimits(
-          id: budget.id!,
+          id: budget.id,
           body: MoneyBudgetLimitsRequest(limits: limits),
         );
       } else {
@@ -120,7 +120,7 @@ class _MoneyBudgetSheetState extends ConsumerState<MoneyBudgetSheet> {
         }
         await api.postMoneyBudgets(
           body: MoneyBudgetRequest(
-            sectionId: goals!.id!,
+            sectionId: goals!.id,
             name: _name.text.trim().isEmpty
                 ? l10n.moneyBudgetDefaultName
                 : _name.text.trim(),
@@ -164,7 +164,7 @@ class _MoneyBudgetSheetState extends ConsumerState<MoneyBudgetSheet> {
       await ref
           .read(apiProvider)
           .money
-          .deleteMoneyBudgetsById(id: widget.budget!.id!);
+          .deleteMoneyBudgetsById(id: widget.budget!.id);
       if (mounted) Navigator.of(context).pop(MoneyBudgetOutcome.removed);
     } on Object catch (error) {
       if (mounted) {
@@ -182,7 +182,7 @@ class _MoneyBudgetSheetState extends ConsumerState<MoneyBudgetSheet> {
       for (final c
           in ref.watch(moneyCategoriesProvider).value ??
               const <MoneyCategoryView>[])
-        if (c.archived != true && c.kind == 'SPENDING' && c.id != null) c,
+        if (c.archived != true && c.kind == 'SPENDING') c,
     ];
     final editing = widget.budget != null;
     return ListView(
@@ -308,7 +308,7 @@ class _LineRow extends StatelessWidget {
               for (final c in choices)
                 DropdownMenuItem(
                   value: c.id,
-                  child: Text(c.name ?? '', overflow: TextOverflow.ellipsis),
+                  child: Text(c.name, overflow: TextOverflow.ellipsis),
                 ),
               if (everythingFree)
                 DropdownMenuItem(

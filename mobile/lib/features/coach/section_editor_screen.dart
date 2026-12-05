@@ -91,8 +91,8 @@ class _SectionEditorScreenState extends ConsumerState<SectionEditorScreen> {
     if (!mounted || _section != null) return;
     setState(() {
       _section = section;
-      _title.text = draft?.title ?? section.title ?? '';
-      _body.text = draft?.body ?? section.bodyMd ?? '';
+      _title.text = draft?.title ?? section.title;
+      _body.text = draft?.body ?? section.bodyMd;
       _fromDraft = draft != null;
       _draftOutOfDate = draft != null && draft.baseVersion != section.version;
     });
@@ -145,8 +145,8 @@ class _SectionEditorScreenState extends ConsumerState<SectionEditorScreen> {
 
   Future<void> _discardDraft() async {
     final section = _section!;
-    _title.text = section.title ?? '';
-    _body.text = section.bodyMd ?? '';
+    _title.text = section.title;
+    _body.text = section.bodyMd;
     _draftTimer?.cancel();
     await _keepDraft();
     if (!mounted) return;
@@ -174,7 +174,7 @@ class _SectionEditorScreenState extends ConsumerState<SectionEditorScreen> {
             body: UpdateSectionRequest(
               // Saving an out-of-date draft replaces the newer text, as the
               // notice on the screen says.
-              expectedVersion: _section!.version ?? 1,
+              expectedVersion: _section!.version,
               title: _title.text.trim(),
               bodyMd: _body.text,
             ),
@@ -184,13 +184,13 @@ class _SectionEditorScreenState extends ConsumerState<SectionEditorScreen> {
       ref.invalidate(sectionDraftProvider(widget.sectionId));
       ref.invalidate(contextSectionsProvider);
       messenger.showSnackBar(
-        SnackBar(content: Text(l10n.coachEditorSaved(saved.version ?? 0))),
+        SnackBar(content: Text(l10n.coachEditorSaved(saved.version))),
       );
       router.pop();
       // Then look for changes to the goals the section holds (D78). It takes
       // a few seconds, so it runs once the editor has closed, says what it
       // found, and Today reloads.
-      if (_body.text != (_section!.bodyMd ?? '')) {
+      if (_body.text != (_section!.bodyMd)) {
         unawaited(
           checkGoalsAfterSave(
             _providers,

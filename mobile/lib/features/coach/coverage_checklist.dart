@@ -67,11 +67,11 @@ class CoverageChecklist extends ConsumerWidget {
       (api) => choice.remove
           ? api.deleteContextCoverageBySectionIdItemsByItemKey(
               sectionId: sectionId,
-              itemKey: item.key!,
+              itemKey: item.key,
             )
           : api.putContextCoverageBySectionIdItemsByItemKey(
               sectionId: sectionId,
-              itemKey: item.key!,
+              itemKey: item.key,
               body: SetCoverageItemRequest(
                 status: SetCoverageItemRequestStatus.fromJson(
                   choice.status.value,
@@ -119,7 +119,7 @@ class CoverageChecklist extends ConsumerWidget {
         _ => const SizedBox.shrink(),
       };
     }
-    final items = section.items ?? const [];
+    final items = section.items;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -165,8 +165,8 @@ class _ItemRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final status = item.status ?? CoverageItemStatus.notCovered;
-    final note = item.note ?? '';
+    final status = item.status;
+    final note = item.note;
     final done = status == CoverageItemStatus.notRelevant;
     final details = [
       item.importance == CoverageItemImportance.core
@@ -179,7 +179,7 @@ class _ItemRow extends StatelessWidget {
       onTap: onTap,
       leading: Icon(status.icon, color: status.color),
       title: Text(
-        item.label ?? '',
+        item.label,
         style: TokenText.bodyS.copyWith(
           color: done ? TokenColors.textMuted : TokenColors.textPrimary,
         ),
@@ -211,9 +211,8 @@ class _ItemSheet extends StatefulWidget {
 }
 
 class _ItemSheetState extends State<_ItemSheet> {
-  late CoverageItemStatus _status =
-      widget.item.status ?? CoverageItemStatus.notCovered;
-  late final _note = TextEditingController(text: widget.item.note ?? '');
+  late CoverageItemStatus _status = widget.item.status;
+  late final _note = TextEditingController(text: widget.item.note);
 
   static const _choices = [
     CoverageItemStatus.covered,
@@ -233,7 +232,7 @@ class _ItemSheetState extends State<_ItemSheet> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final item = widget.item;
-    final hint = item.hint ?? '';
+    final hint = item.hint;
     final cleared = _status == CoverageItemStatus.notCovered;
 
     return SafeArea(
@@ -249,7 +248,7 @@ class _ItemSheetState extends State<_ItemSheet> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(item.label ?? '', style: TokenText.title),
+              Text(item.label, style: TokenText.title),
               if (hint.isNotEmpty) ...[
                 const SizedBox(height: TokenSpace.s4),
                 Text(
@@ -299,7 +298,7 @@ class _ItemSheetState extends State<_ItemSheet> {
               const SizedBox(height: TokenSpace.s8),
               Row(
                 children: [
-                  if (item.custom ?? false)
+                  if (item.custom)
                     TextButton(
                       onPressed: () => Navigator.pop<_ItemChoice>(context, (
                         status: _status,

@@ -46,7 +46,7 @@ class WatchEnabledController extends Notifier<bool> {
   Future<void> sync() async {
     final response = await ref.read(apiProvider).settings.getSettings();
     final value = response.settings
-        ?.where((setting) => setting.key == key)
+        .where((setting) => setting.key == key)
         .firstOrNull
         ?.value;
     final on = value is bool ? value : state;

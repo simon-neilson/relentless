@@ -1,3 +1,4 @@
+import { fixture } from '../../test/fixture';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClientProvider } from '@tanstack/react-query';
@@ -288,12 +289,17 @@ describe('Money files and accounts', () => {
   });
 
   it('saves a draft only with an account, a way to read it and something new', () => {
-    const ready = { status: 'DRAFT', format: 'OFX', accountId: 'a2', newRecords: 2 };
+    const ready: Parameters<typeof canSave>[0] = fixture({
+      status: 'DRAFT',
+      format: 'OFX',
+      accountId: 'a2',
+      newRecords: 2,
+    });
     expect(canSave(ready)).toBe(true);
-    expect(canSave({ ...ready, accountId: null })).toBe(false);
-    expect(canSave({ ...ready, newRecords: 0 })).toBe(false);
-    expect(canSave({ ...ready, format: 'CSV' })).toBe(false);
-    expect(columnNames({ headers: [], sample: [['a', 'b']] })).toEqual(['Column 1', 'Column 2']);
+    expect(canSave(fixture({ ...ready, accountId: null }))).toBe(false);
+    expect(canSave(fixture({ ...ready, newRecords: 0 }))).toBe(false);
+    expect(canSave(fixture({ ...ready, format: 'CSV' }))).toBe(false);
+    expect(columnNames(fixture({ headers: [], sample: [['a', 'b']] }))).toEqual(['Column 1', 'Column 2']);
   });
 });
 
@@ -406,11 +412,11 @@ describe('Money figures', () => {
   });
 
   it('turns a category orange once it is ahead of the month’s pace', () => {
-    expect(categoryBar({ spentCents: 600, usualCents: 1_000 }, 600, 0.5)).toEqual({
+    expect(categoryBar(fixture({ spentCents: 600, usualCents: 1_000 }), 600, 0.5)).toEqual({
       value: 0.6,
       ahead: true,
     });
-    expect(categoryBar({ spentCents: 400, usualCents: 1_000 }, 400, 0.5)).toEqual({
+    expect(categoryBar(fixture({ spentCents: 400, usualCents: 1_000 }), 400, 0.5)).toEqual({
       value: 0.4,
       ahead: false,
     });
@@ -419,13 +425,13 @@ describe('Money figures', () => {
   it('writes the records as CSV with quoted cells', () => {
     const text = recordsText(
       [
-        {
+        fixture({
           occurredOn: '2026-12-01',
           accountId: 'a1',
           description: 'Pies, "hot"',
           categoryId: 'c1',
           amountCents: -450,
-        },
+        }),
       ],
       new Map([['a1', 'Wallet']]),
       new Map([['c1', 'Food']]),

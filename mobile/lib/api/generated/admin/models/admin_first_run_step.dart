@@ -2,38 +2,38 @@
 
 class AdminFirstRunStep {
   const AdminFirstRunStep({
-    this.key,
-    this.label,
+    required this.key,
+    required this.label,
     this.medianMinutes,
-    this.of2,
-    this.reached,
+    required this.of2,
+    required this.reached,
     this.additionalProperties = const {},
   });
 
   factory AdminFirstRunStep.fromJson(Map<String, Object?> json) =>
       AdminFirstRunStep(
-        key: json.containsKey("key") ? json["key"] as String : null,
-        label: json.containsKey("label") ? json["label"] as String : null,
+        key: json["key"] as String,
+        label: json["label"] as String,
         medianMinutes: json.containsKey("medianMinutes")
             ? json["medianMinutes"] as int?
             : null,
-        of2: json.containsKey("of") ? json["of"] as int : null,
-        reached: json.containsKey("reached") ? json["reached"] as int : null,
+        of2: json["of"] as int,
+        reached: json["reached"] as int,
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
         },
       );
 
-  final String? key;
+  final String key;
 
-  final String? label;
+  final String label;
 
   final int? medianMinutes;
 
-  final int? of2;
+  final int of2;
 
-  final int? reached;
+  final int reached;
 
   static const _knownKeys = <String>{
     "key",
@@ -48,10 +48,10 @@ class AdminFirstRunStep {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.key != null) "key": this.key,
-    if (this.label != null) "label": this.label,
+    "key": this.key,
+    "label": this.label,
     if (this.medianMinutes != null) "medianMinutes": this.medianMinutes,
-    if (this.of2 != null) "of": this.of2,
-    if (this.reached != null) "reached": this.reached,
+    "of": this.of2,
+    "reached": this.reached,
   };
 }

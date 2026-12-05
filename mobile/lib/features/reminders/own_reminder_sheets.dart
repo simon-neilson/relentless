@@ -317,8 +317,8 @@ class _TiePicker extends ConsumerWidget {
     final sessions = ref.watch(blockGridProvider).value?.sessions ?? const [];
     final named = [
       for (final s in sessions)
-        if (s.sessionTemplateId case final id?)
-          _Tie(OwnReminderTie.session, id, s.name ?? ''),
+        if (s.sessionTemplateId case final id)
+          _Tie(OwnReminderTie.session, id, s.name),
     ];
 
     Widget option(IconData icon, String title, _Tie? tie) => ListTile(
@@ -376,7 +376,7 @@ class _TiePicker extends ConsumerWidget {
     return [
       for (final goal in goals)
         if ((goal.kind == GoalProgressKind.habit) == habit)
-          if (goal.id case final id?) _Tie(kind, id, goal.name ?? ''),
+          if (goal.id case final id) _Tie(kind, id, goal.name),
     ];
   }
 }

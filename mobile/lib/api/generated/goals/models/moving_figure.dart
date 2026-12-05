@@ -4,53 +4,51 @@ import 'moving_figure_verdict.dart';
 
 class MovingFigure {
   const MovingFigure({
-    this.helpsUp,
-    this.label,
-    this.metric,
-    this.ownGoal,
-    this.recent,
-    this.size,
-    this.unit,
-    this.usual,
-    this.verdict,
+    required this.helpsUp,
+    required this.label,
+    required this.metric,
+    required this.ownGoal,
+    required this.recent,
+    required this.size,
+    required this.unit,
+    required this.usual,
+    required this.verdict,
     this.additionalProperties = const {},
   });
 
   factory MovingFigure.fromJson(Map<String, Object?> json) => MovingFigure(
-    helpsUp: json.containsKey("helpsUp") ? json["helpsUp"] as bool : null,
-    label: json.containsKey("label") ? json["label"] as String : null,
-    metric: json.containsKey("metric") ? json["metric"] as String : null,
-    ownGoal: json.containsKey("ownGoal") ? json["ownGoal"] as bool : null,
-    recent: json.containsKey("recent") ? json["recent"] as num : null,
-    size: json.containsKey("size") ? json["size"] as num : null,
-    unit: json.containsKey("unit") ? json["unit"] as String : null,
-    usual: json.containsKey("usual") ? json["usual"] as num : null,
-    verdict: json.containsKey("verdict")
-        ? MovingFigureVerdict.fromJson(json["verdict"])
-        : null,
+    helpsUp: json["helpsUp"] as bool,
+    label: json["label"] as String,
+    metric: json["metric"] as String,
+    ownGoal: json["ownGoal"] as bool,
+    recent: json["recent"] as num,
+    size: json["size"] as num,
+    unit: json["unit"] as String,
+    usual: json["usual"] as num,
+    verdict: MovingFigureVerdict.fromJson(json["verdict"]),
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     },
   );
 
-  final bool? helpsUp;
+  final bool helpsUp;
 
-  final String? label;
+  final String label;
 
-  final String? metric;
+  final String metric;
 
-  final bool? ownGoal;
+  final bool ownGoal;
 
-  final num? recent;
+  final num recent;
 
-  final num? size;
+  final num size;
 
-  final String? unit;
+  final String unit;
 
-  final num? usual;
+  final num usual;
 
-  final MovingFigureVerdict? verdict;
+  final MovingFigureVerdict verdict;
 
   static const _knownKeys = <String>{
     "helpsUp",
@@ -69,14 +67,14 @@ class MovingFigure {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.helpsUp != null) "helpsUp": this.helpsUp,
-    if (this.label != null) "label": this.label,
-    if (this.metric != null) "metric": this.metric,
-    if (this.ownGoal != null) "ownGoal": this.ownGoal,
-    if (this.recent != null) "recent": this.recent,
-    if (this.size != null) "size": this.size,
-    if (this.unit != null) "unit": this.unit,
-    if (this.usual != null) "usual": this.usual,
-    if (this.verdict != null) "verdict": this.verdict?.toJson(),
+    "helpsUp": this.helpsUp,
+    "label": this.label,
+    "metric": this.metric,
+    "ownGoal": this.ownGoal,
+    "recent": this.recent,
+    "size": this.size,
+    "unit": this.unit,
+    "usual": this.usual,
+    "verdict": this.verdict.toJson(),
   };
 }

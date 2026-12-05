@@ -51,12 +51,11 @@ class _DemoSheetState extends ConsumerState<_DemoSheet> {
 
   Future<void> _open(DemoProfileOption profile) async {
     final id = profile.id;
-    if (id == null) return;
     final l10n = AppLocalizations.of(context);
     final navigator = Navigator.of(context);
     setState(() {
       _opening = id;
-      _openingName = (profile.name ?? '').split(',').first;
+      _openingName = (profile.name).split(',').first;
       _error = null;
     });
     // A demo nobody has opened since an update is built on the spot, which can
@@ -124,8 +123,8 @@ class _DemoSheetState extends ConsumerState<_DemoSheet> {
                       Icons.person_outline,
                       color: TokenColors.accentLight,
                     ),
-                    title: Text(profile.name ?? ''),
-                    subtitle: Text(profile.summary ?? ''),
+                    title: Text(profile.name),
+                    subtitle: Text(profile.summary),
                     trailing: _opening == profile.id
                         ? const SizedBox.square(
                             dimension: 20,

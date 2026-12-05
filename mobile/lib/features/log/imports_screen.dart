@@ -23,9 +23,7 @@ import 'request_progress.dart';
 
 /// Your imports, newest first (FR-BACK-06).
 final importsProvider = FutureProvider.autoDispose<List<ImportSummary>>(
-  (ref) async =>
-      (await ref.watch(apiProvider).imports.getImports()).imports ??
-      const <ImportSummary>[],
+  (ref) async => (await ref.watch(apiProvider).imports.getImports()).imports,
   retry: (_, _) => null,
 );
 
@@ -108,7 +106,7 @@ class _ImportsScreenState extends ConsumerState<ImportsScreen> {
         _busy = false;
         _follower = null;
       });
-      await context.push(AppRoutes.logImport(view.id!));
+      await context.push(AppRoutes.logImport(view.id));
       ref.invalidate(importsProvider);
     } on Exception catch (error) {
       follower.stop();
@@ -210,11 +208,11 @@ class _ImportsScreenState extends ConsumerState<ImportsScreen> {
                         if (index > 0) const Divider(height: 1),
                         ListTile(
                           leading: Icon(_icon(job.kind)),
-                          title: Text(job.fileName ?? ''),
+                          title: Text(job.fileName),
                           subtitle: Text(
                             [
-                              importStatusLabel(l10n, job.status?.value),
-                              if (job.createdAt case final created?)
+                              importStatusLabel(l10n, job.status.value),
+                              if (job.createdAt case final created)
                                 _created.format(created.toLocal()),
                             ].join(' · '),
                             style: TokenText.caption.copyWith(
@@ -223,7 +221,7 @@ class _ImportsScreenState extends ConsumerState<ImportsScreen> {
                           ),
                           trailing: const Icon(LucideIcons.chevronRight),
                           onTap: () async {
-                            await context.push(AppRoutes.logImport(job.id!));
+                            await context.push(AppRoutes.logImport(job.id));
                             ref.invalidate(importsProvider);
                           },
                         ),

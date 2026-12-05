@@ -5,47 +5,36 @@ import 'setting_value.dart';
 
 class ProfilesResponse {
   const ProfilesResponse({
-    this.current,
-    this.defaults,
-    this.history,
-    this.settings,
+    required this.current,
+    required this.defaults,
+    required this.history,
+    required this.settings,
     this.additionalProperties = const {},
   });
 
   factory ProfilesResponse.fromJson(Map<String, Object?> json) =>
       ProfilesResponse(
-        current: json.containsKey("current")
-            ? Profile.fromJson(json["current"] as Map<String, Object?>)
-            : null,
-        defaults: json.containsKey("defaults")
-            ? Profile.fromJson(json["defaults"] as Map<String, Object?>)
-            : null,
-        history: json.containsKey("history")
-            ? (json["history"] as List<Object?>)
-                  .map((item) => Profile.fromJson(item as Map<String, Object?>))
-                  .toList()
-            : null,
-        settings: json.containsKey("settings")
-            ? (json["settings"] as List<Object?>)
-                  .map(
-                    (item) =>
-                        SettingValue.fromJson(item as Map<String, Object?>),
-                  )
-                  .toList()
-            : null,
+        current: Profile.fromJson(json["current"] as Map<String, Object?>),
+        defaults: Profile.fromJson(json["defaults"] as Map<String, Object?>),
+        history: (json["history"] as List<Object?>)
+            .map((item) => Profile.fromJson(item as Map<String, Object?>))
+            .toList(),
+        settings: (json["settings"] as List<Object?>)
+            .map((item) => SettingValue.fromJson(item as Map<String, Object?>))
+            .toList(),
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
         },
       );
 
-  final Profile? current;
+  final Profile current;
 
-  final Profile? defaults;
+  final Profile defaults;
 
-  final List<Profile>? history;
+  final List<Profile> history;
 
-  final List<SettingValue>? settings;
+  final List<SettingValue> settings;
 
   static const _knownKeys = <String>{
     "current",
@@ -59,11 +48,9 @@ class ProfilesResponse {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.current != null) "current": this.current?.toJson(),
-    if (this.defaults != null) "defaults": this.defaults?.toJson(),
-    if (this.history != null)
-      "history": this.history?.map((item) => item.toJson()).toList(),
-    if (this.settings != null)
-      "settings": this.settings?.map((item) => item.toJson()).toList(),
+    "current": this.current.toJson(),
+    "defaults": this.defaults.toJson(),
+    "history": this.history.map((item) => item.toJson()).toList(),
+    "settings": this.settings.map((item) => item.toJson()).toList(),
   };
 }

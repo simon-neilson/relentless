@@ -9,16 +9,16 @@ class HistorySet {
     this.distanceMeters,
     this.durationSeconds,
     this.enteredAmount,
-    this.enteredUnit,
-    this.id,
-    this.kind,
+    required this.enteredUnit,
+    required this.id,
+    required this.kind,
     this.loadCounted,
     this.loadEntered,
     this.reps,
     this.rpe,
-    this.setNo,
+    required this.setNo,
     this.value,
-    this.workoutExerciseId,
+    required this.workoutExerciseId,
     this.additionalProperties = const {},
   });
 
@@ -33,13 +33,9 @@ class HistorySet {
     enteredAmount: json.containsKey("enteredAmount")
         ? json["enteredAmount"] as num?
         : null,
-    enteredUnit: json.containsKey("enteredUnit")
-        ? HistorySetEnteredUnit.fromJson(json["enteredUnit"])
-        : null,
-    id: json.containsKey("id") ? json["id"] as String : null,
-    kind: json.containsKey("kind")
-        ? HistorySetKind.fromJson(json["kind"])
-        : null,
+    enteredUnit: HistorySetEnteredUnit.fromJson(json["enteredUnit"]),
+    id: json["id"] as String,
+    kind: HistorySetKind.fromJson(json["kind"]),
     loadCounted: json.containsKey("loadCounted")
         ? json["loadCounted"] as num?
         : null,
@@ -48,11 +44,9 @@ class HistorySet {
         : null,
     reps: json.containsKey("reps") ? json["reps"] as int? : null,
     rpe: json.containsKey("rpe") ? json["rpe"] as num? : null,
-    setNo: json.containsKey("setNo") ? json["setNo"] as int : null,
+    setNo: json["setNo"] as int,
     value: json.containsKey("value") ? json["value"] as num? : null,
-    workoutExerciseId: json.containsKey("workoutExerciseId")
-        ? json["workoutExerciseId"] as String
-        : null,
+    workoutExerciseId: json["workoutExerciseId"] as String,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -67,11 +61,11 @@ class HistorySet {
 
   final num? enteredAmount;
 
-  final HistorySetEnteredUnit? enteredUnit;
+  final HistorySetEnteredUnit enteredUnit;
 
-  final String? id;
+  final String id;
 
-  final HistorySetKind? kind;
+  final HistorySetKind kind;
 
   final num? loadCounted;
 
@@ -81,11 +75,11 @@ class HistorySet {
 
   final num? rpe;
 
-  final int? setNo;
+  final int setNo;
 
   final num? value;
 
-  final String? workoutExerciseId;
+  final String workoutExerciseId;
 
   static const _knownKeys = <String>{
     "count",
@@ -113,16 +107,15 @@ class HistorySet {
     if (this.distanceMeters != null) "distanceMeters": this.distanceMeters,
     if (this.durationSeconds != null) "durationSeconds": this.durationSeconds,
     if (this.enteredAmount != null) "enteredAmount": this.enteredAmount,
-    if (this.enteredUnit != null) "enteredUnit": this.enteredUnit?.toJson(),
-    if (this.id != null) "id": this.id,
-    if (this.kind != null) "kind": this.kind?.toJson(),
+    "enteredUnit": this.enteredUnit.toJson(),
+    "id": this.id,
+    "kind": this.kind.toJson(),
     if (this.loadCounted != null) "loadCounted": this.loadCounted,
     if (this.loadEntered != null) "loadEntered": this.loadEntered,
     if (this.reps != null) "reps": this.reps,
     if (this.rpe != null) "rpe": this.rpe,
-    if (this.setNo != null) "setNo": this.setNo,
+    "setNo": this.setNo,
     if (this.value != null) "value": this.value,
-    if (this.workoutExerciseId != null)
-      "workoutExerciseId": this.workoutExerciseId,
+    "workoutExerciseId": this.workoutExerciseId,
   };
 }

@@ -24,6 +24,11 @@ Entry _food(
   EntryProvenance provenance = EntryProvenance.estimated,
   EntrySource source = EntrySource.chat,
 }) => Entry(
+  assumptions: const [],
+  createdAt: DateTime.utc(2026),
+  deleted: false,
+  excluded: false,
+  occurredOn: '',
   id: description,
   kind: EntryKind.food,
   description: description,
@@ -65,6 +70,11 @@ Entry _activity(
   EntryProvenance provenance = EntryProvenance.precise,
   EntrySource source = EntrySource.chat,
 }) => Entry(
+  assumptions: const [],
+  createdAt: DateTime.utc(2026),
+  deleted: false,
+  excluded: false,
+  occurredOn: '',
   id: description,
   kind: EntryKind.activity,
   description: description,
@@ -72,7 +82,7 @@ Entry _activity(
   provenance: provenance,
   source: source,
   activity: EntryActivity(
-    type: type,
+    type: type ?? '',
     activeKcal: kcal,
     steps: steps,
     durationMin: minutes,
@@ -86,15 +96,23 @@ Entry _measurement(
   num? value,
   String? text,
 }) => Entry(
+  assumptions: const [],
+  createdAt: DateTime.utc(2026),
+  deleted: false,
+  excluded: false,
+  occurredOn: '',
   id: description,
   kind: EntryKind.measurement,
   description: description,
   source: EntrySource.chat,
   measurement: EntryMeasurement(
+    definitionVersion: 0,
+    label: '',
+    valueKind: EntryMeasurementValueKind.number,
     typeKey: type,
     value: value,
     text: text,
-    unit: value == null ? null : 'kg',
+    unit: value == null ? '' : 'kg',
   ),
 );
 

@@ -3,24 +3,22 @@
 import 'meal_template_view.dart';
 
 class MealsResponse {
-  const MealsResponse({this.meals, this.additionalProperties = const {}});
+  const MealsResponse({
+    required this.meals,
+    this.additionalProperties = const {},
+  });
 
   factory MealsResponse.fromJson(Map<String, Object?> json) => MealsResponse(
-    meals: json.containsKey("meals")
-        ? (json["meals"] as List<Object?>)
-              .map(
-                (item) =>
-                    MealTemplateView.fromJson(item as Map<String, Object?>),
-              )
-              .toList()
-        : null,
+    meals: (json["meals"] as List<Object?>)
+        .map((item) => MealTemplateView.fromJson(item as Map<String, Object?>))
+        .toList(),
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     },
   );
 
-  final List<MealTemplateView>? meals;
+  final List<MealTemplateView> meals;
 
   static const _knownKeys = <String>{"meals"};
 
@@ -29,7 +27,6 @@ class MealsResponse {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.meals != null)
-      "meals": this.meals?.map((item) => item.toJson()).toList(),
+    "meals": this.meals.map((item) => item.toJson()).toList(),
   };
 }

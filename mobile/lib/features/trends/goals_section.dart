@@ -58,9 +58,8 @@ class GoalsSection extends ConsumerWidget {
 /// The periods a goal's strip shows, oldest first: the 7 before, then this
 /// one.
 List<GoalProgressStatus> goalStrip(GoalProgress goal) => [
-  for (final item in goal.history ?? const <GoalProgressHistoryItem>[])
-    GoalProgressStatus.fromJson(item.value),
-  ?goal.status,
+  for (final item in goal.history) GoalProgressStatus.fromJson(item.value),
+  goal.status,
 ];
 
 /// How many of a goal's judged periods were on track, and of how many. An
@@ -102,14 +101,14 @@ class _GoalTrend extends StatelessWidget {
       GoalProgressCadence.weekly => l10n.trendsGoalsHitWeeks(hits, total),
       _ => l10n.trendsGoalsHitPeriods(hits, total),
     };
-    final streak = goal.kind == GoalProgressKind.habit && (goal.streak ?? 0) > 0
-        ? l10n.trendsGoalsStreak(goal.streak!)
+    final streak = goal.kind == GoalProgressKind.habit && (goal.streak) > 0
+        ? l10n.trendsGoalsStreak(goal.streak)
         : null;
     final caption = [hitText, ?streak].join(' · ');
-    final name = goal.name ?? '';
+    final name = goal.name;
     final metric = goal.metric;
     final id = goal.id;
-    final VoidCallback? open = openPage && id != null
+    final VoidCallback? open = openPage
         ? () => context.push(AppRoutes.goal(id))
         : metric == null
         ? null

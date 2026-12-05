@@ -2,44 +2,40 @@
 
 class AdminOwnAiProvider {
   const AdminOwnAiProvider({
-    this.calls,
-    this.inputTokens,
-    this.key,
-    this.label,
-    this.outputTokens,
-    this.people,
+    required this.calls,
+    required this.inputTokens,
+    required this.key,
+    required this.label,
+    required this.outputTokens,
+    required this.people,
     this.additionalProperties = const {},
   });
 
   factory AdminOwnAiProvider.fromJson(Map<String, Object?> json) =>
       AdminOwnAiProvider(
-        calls: json.containsKey("calls") ? json["calls"] as int : null,
-        inputTokens: json.containsKey("inputTokens")
-            ? json["inputTokens"] as int
-            : null,
-        key: json.containsKey("key") ? json["key"] as String : null,
-        label: json.containsKey("label") ? json["label"] as String : null,
-        outputTokens: json.containsKey("outputTokens")
-            ? json["outputTokens"] as int
-            : null,
-        people: json.containsKey("people") ? json["people"] as int : null,
+        calls: json["calls"] as int,
+        inputTokens: json["inputTokens"] as int,
+        key: json["key"] as String,
+        label: json["label"] as String,
+        outputTokens: json["outputTokens"] as int,
+        people: json["people"] as int,
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
         },
       );
 
-  final int? calls;
+  final int calls;
 
-  final int? inputTokens;
+  final int inputTokens;
 
-  final String? key;
+  final String key;
 
-  final String? label;
+  final String label;
 
-  final int? outputTokens;
+  final int outputTokens;
 
-  final int? people;
+  final int people;
 
   static const _knownKeys = <String>{
     "calls",
@@ -55,11 +51,11 @@ class AdminOwnAiProvider {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.calls != null) "calls": this.calls,
-    if (this.inputTokens != null) "inputTokens": this.inputTokens,
-    if (this.key != null) "key": this.key,
-    if (this.label != null) "label": this.label,
-    if (this.outputTokens != null) "outputTokens": this.outputTokens,
-    if (this.people != null) "people": this.people,
+    "calls": this.calls,
+    "inputTokens": this.inputTokens,
+    "key": this.key,
+    "label": this.label,
+    "outputTokens": this.outputTokens,
+    "people": this.people,
   };
 }

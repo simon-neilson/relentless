@@ -32,21 +32,21 @@ class CoachOutputView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final stats = output.stats ?? const <StatRef>[];
-    final uncited = output.uncitedFigures ?? const <String>[];
+    final stats = output.stats;
+    final uncited = output.uncitedFigures;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        for (final alert in output.alerts ?? const <MedicalAlert>[]) ...[
+        for (final alert in output.alerts) ...[
           MedicalAlertCard(alert: alert),
           const SizedBox(height: TokenSpace.s12),
         ],
         CoachMarkdown(
-          output.bodyMd ?? '',
+          output.bodyMd,
           chartBuilder: (chart) => ChartEmbed(chart: chart),
           previewBuilder: previewBuilder,
         ),
-        if ((output.proposals ?? const []).isNotEmpty) ...[
+        if ((output.proposals).isNotEmpty) ...[
           const SizedBox(height: TokenSpace.s8),
           Align(
             alignment: Alignment.centerLeft,
@@ -121,16 +121,16 @@ class MedicalAlertCard extends StatelessWidget {
                     urgent ? l10n.coachAlertUrgent : l10n.coachAlertSoon,
                     style: TokenText.body.copyWith(fontWeight: FontWeight.w600),
                   ),
-                  if ((alert.signs ?? '').isNotEmpty)
-                    Text(alert.signs!, style: TokenText.bodyS),
-                  if ((alert.advice ?? '').isNotEmpty) ...[
+                  if ((alert.signs).isNotEmpty)
+                    Text(alert.signs, style: TokenText.bodyS),
+                  if ((alert.advice).isNotEmpty) ...[
                     const SizedBox(height: TokenSpace.s4),
-                    Text(alert.advice!, style: TokenText.body),
+                    Text(alert.advice, style: TokenText.body),
                   ],
-                  if ((alert.careLine ?? '').isNotEmpty) ...[
+                  if ((alert.careLine).isNotEmpty) ...[
                     const SizedBox(height: TokenSpace.s8),
                     Text(
-                      alert.careLine!,
+                      alert.careLine,
                       style: TokenText.body.copyWith(
                         fontWeight: FontWeight.w600,
                       ),
@@ -271,7 +271,7 @@ class _StatDetail extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(stat.label ?? stat.tool ?? '', style: TokenText.bodyS),
+        Text(stat.label, style: TokenText.bodyS),
         if (value != null)
           Text(
             '${_number(value)} ${stat.unit ?? ''}'.trim(),

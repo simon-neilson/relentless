@@ -2,41 +2,39 @@
 
 class CacheSaving {
   const CacheSaving({
-    this.hitRate,
-    this.hits,
-    this.misses,
-    this.savedAud,
-    this.task,
-    this.tokensSaved,
+    required this.hitRate,
+    required this.hits,
+    required this.misses,
+    required this.savedAud,
+    required this.task,
+    required this.tokensSaved,
     this.additionalProperties = const {},
   });
 
   factory CacheSaving.fromJson(Map<String, Object?> json) => CacheSaving(
-    hitRate: json.containsKey("hitRate") ? json["hitRate"] as num : null,
-    hits: json.containsKey("hits") ? json["hits"] as int : null,
-    misses: json.containsKey("misses") ? json["misses"] as int : null,
-    savedAud: json.containsKey("savedAud") ? json["savedAud"] as num : null,
-    task: json.containsKey("task") ? json["task"] as String : null,
-    tokensSaved: json.containsKey("tokensSaved")
-        ? json["tokensSaved"] as int
-        : null,
+    hitRate: json["hitRate"] as num,
+    hits: json["hits"] as int,
+    misses: json["misses"] as int,
+    savedAud: json["savedAud"] as num,
+    task: json["task"] as String,
+    tokensSaved: json["tokensSaved"] as int,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     },
   );
 
-  final num? hitRate;
+  final num hitRate;
 
-  final int? hits;
+  final int hits;
 
-  final int? misses;
+  final int misses;
 
-  final num? savedAud;
+  final num savedAud;
 
-  final String? task;
+  final String task;
 
-  final int? tokensSaved;
+  final int tokensSaved;
 
   static const _knownKeys = <String>{
     "hitRate",
@@ -52,11 +50,11 @@ class CacheSaving {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.hitRate != null) "hitRate": this.hitRate,
-    if (this.hits != null) "hits": this.hits,
-    if (this.misses != null) "misses": this.misses,
-    if (this.savedAud != null) "savedAud": this.savedAud,
-    if (this.task != null) "task": this.task,
-    if (this.tokensSaved != null) "tokensSaved": this.tokensSaved,
+    "hitRate": this.hitRate,
+    "hits": this.hits,
+    "misses": this.misses,
+    "savedAud": this.savedAud,
+    "task": this.task,
+    "tokensSaved": this.tokensSaved,
   };
 }

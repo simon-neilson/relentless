@@ -266,7 +266,7 @@ class _WorkingPreviewScreenState extends ConsumerState<WorkingPreviewScreen> {
   }
 
   List<Widget> _cards(AppLocalizations l10n, PreviewResponseFigure f) {
-    final unit = f.unit == 'kcal' ? l10n.workingPerDay : (f.unit ?? '');
+    final unit = f.unit == 'kcal' ? l10n.workingPerDay : (f.unit);
     final now = f.now;
     final next = f.proposed;
     // From the two figures as they're shown, so the three numbers add up.
@@ -317,7 +317,7 @@ class _WorkingPreviewScreenState extends ConsumerState<WorkingPreviewScreen> {
               ),
             ],
           ),
-          if (f.workingProposed?.bmr?.equation case final equation?
+          if (f.workingProposed.bmr?.equation case final equation?
               when equation.resting != null) ...[
             const SizedBox(height: TokenSpace.s10),
             Text(
@@ -340,55 +340,56 @@ class _WorkingPreviewScreenState extends ConsumerState<WorkingPreviewScreen> {
   }
 
   /// The past days with the change and without.
-  Widget _pastDaysCard(
-    AppLocalizations l10n,
-    PreviewResponseFigure f,
-  ) => GlassCard(
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        SectionLabel(l10n.workingPreviewPastDays),
-        const SizedBox(height: TokenSpace.s4),
-        Text(
-          l10n.workingPreviewPastDaysCaption,
-          style: TokenText.caption.copyWith(color: TokenColors.textMuted),
-        ),
-        const SizedBox(height: TokenSpace.s10),
-        Segmented<PreviewRange>(
-          semanticLabel: l10n.workingPreviewPastDays,
-          segments: [
-            (PreviewRange.weeks4, l10n.workingRange4Weeks),
-            (PreviewRange.months3, l10n.workingRange3Months),
-            (PreviewRange.year1, l10n.workingRange1Year),
-            (PreviewRange.all, l10n.workingRangeAll),
-          ],
-          selected: _range,
-          onSelected: (r) => setState(() => _range = r),
-        ),
-        const SizedBox(height: TokenSpace.s12),
-        Semantics(
-          label: l10n.workingPreviewChartLabel,
-          child: SizedBox(
-            height: 170,
-            width: double.infinity,
-            child: CustomPaint(painter: _PastDaysPainter(f.days ?? const [])),
-          ),
-        ),
-        const SizedBox(height: TokenSpace.s8),
-        Wrap(
-          spacing: TokenSpace.s14,
+  Widget _pastDaysCard(AppLocalizations l10n, PreviewResponseFigure f) =>
+      GlassCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _Key(colour: TokenColors.chartBmr, label: l10n.workingPreviewNow),
-            _Key(
-              colour: TokenColors.accentLight,
-              label: l10n.workingPreviewWith,
-              dashed: true,
+            SectionLabel(l10n.workingPreviewPastDays),
+            const SizedBox(height: TokenSpace.s4),
+            Text(
+              l10n.workingPreviewPastDaysCaption,
+              style: TokenText.caption.copyWith(color: TokenColors.textMuted),
+            ),
+            const SizedBox(height: TokenSpace.s10),
+            Segmented<PreviewRange>(
+              semanticLabel: l10n.workingPreviewPastDays,
+              segments: [
+                (PreviewRange.weeks4, l10n.workingRange4Weeks),
+                (PreviewRange.months3, l10n.workingRange3Months),
+                (PreviewRange.year1, l10n.workingRange1Year),
+                (PreviewRange.all, l10n.workingRangeAll),
+              ],
+              selected: _range,
+              onSelected: (r) => setState(() => _range = r),
+            ),
+            const SizedBox(height: TokenSpace.s12),
+            Semantics(
+              label: l10n.workingPreviewChartLabel,
+              child: SizedBox(
+                height: 170,
+                width: double.infinity,
+                child: CustomPaint(painter: _PastDaysPainter(f.days)),
+              ),
+            ),
+            const SizedBox(height: TokenSpace.s8),
+            Wrap(
+              spacing: TokenSpace.s14,
+              children: [
+                _Key(
+                  colour: TokenColors.chartBmr,
+                  label: l10n.workingPreviewNow,
+                ),
+                _Key(
+                  colour: TokenColors.accentLight,
+                  label: l10n.workingPreviewWith,
+                  dashed: true,
+                ),
+              ],
             ),
           ],
         ),
-      ],
-    ),
-  );
+      );
 
   /// The settings that move, from now to with the change.
   Widget _movesCard(AppLocalizations l10n, PreviewResponseFigure f) =>
@@ -398,7 +399,7 @@ class _WorkingPreviewScreenState extends ConsumerState<WorkingPreviewScreen> {
           children: [
             SectionLabel(l10n.workingPreviewMoves),
             const SizedBox(height: TokenSpace.s8),
-            for (final m in f.moves ?? const <PreviewMove>[])
+            for (final m in f.moves)
               if (_moveLabel(l10n, m.key) != null)
                 _MoveRow(
                   label: _moveLabel(l10n, m.key)!,
@@ -414,9 +415,9 @@ class _WorkingPreviewScreenState extends ConsumerState<WorkingPreviewScreen> {
   /// the figure above.
   String _equation(AppLocalizations l10n, BmrEquation e) =>
       l10n.workingPreviewEquation(
-        e.heading ?? '',
+        e.heading,
         StatsFormat.whole(e.eaten),
-        e.restingLabel ?? l10n.workingTermResting,
+        e.restingLabel,
         StatsFormat.whole(e.resting),
         StatsFormat.whole(e.active),
         StatsFormat.change(e.weightChange, places: 0),
@@ -435,7 +436,7 @@ class _WorkingPreviewScreenState extends ConsumerState<WorkingPreviewScreen> {
     if (v == null) return StatsFormat.missing;
     if (m.unit == 'days') return l10n.workingNDays(v.round());
     if (m.key == 'balance') return '${StatsFormat.change(v, places: 0)} kcal';
-    return '${StatsFormat.whole(v)} ${m.unit ?? ''}'.trim();
+    return '${StatsFormat.whole(v)} ${m.unit}'.trim();
   }
 }
 
@@ -598,7 +599,7 @@ class _PastDaysPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final points = days.where((d) => d.date != null).toList();
+    final points = days.toList();
     final values = [
       for (final d in points) ...[
         if (d.now != null) d.now!.toDouble(),
@@ -606,8 +607,8 @@ class _PastDaysPainter extends CustomPainter {
       ],
     ];
     if (points.length < 2 || values.isEmpty) return;
-    final first = ApiDate.parse(points.first.date!);
-    final last = ApiDate.parse(points.last.date!);
+    final first = ApiDate.parse(points.first.date);
+    final last = ApiDate.parse(points.last.date);
     final span = math.max(1, last.difference(first).inDays);
     final rawLo = values.reduce(math.min);
     final rawHi = values.reduce(math.max);
@@ -699,8 +700,8 @@ class _PastDaysPainter extends CustomPainter {
     double Function(DateTime) x,
   ) {
     for (final d in points) {
-      if (d.flaggedProposed ?? false) {
-        final at = x(ApiDate.parse(d.date!));
+      if (d.flaggedProposed) {
+        final at = x(ApiDate.parse(d.date));
         canvas.drawCircle(
           Offset(at, dotY),
           1.8,
@@ -725,7 +726,7 @@ class _PastDaysPainter extends CustomPainter {
         started = false;
         continue;
       }
-      final p = Offset(x(ApiDate.parse(d.date!)), y(v.toDouble()));
+      final p = Offset(x(ApiDate.parse(d.date)), y(v.toDouble()));
       if (started) {
         path.lineTo(p.dx, p.dy);
       } else {

@@ -79,14 +79,14 @@ class _MoreSheet extends ConsumerWidget {
           ListTile(
             contentPadding: EdgeInsets.zero,
             leading: Icon(sessionIcon(item.icon)),
-            title: Text(item.name ?? ''),
+            title: Text(item.name),
             subtitle: item.mainTypeName == null
                 ? null
                 : Text(l10n.menuMainType(item.mainTypeName!), style: muted),
             trailing: const Icon(LucideIcons.chevronRight),
             onTap: () {
               Navigator.of(context).pop();
-              open(item.categoryId!);
+              open(item.categoryId);
             },
           ),
         if (outside.isNotEmpty) ...[
@@ -96,10 +96,10 @@ class _MoreSheet extends ConsumerWidget {
             ListTile(
               contentPadding: EdgeInsets.zero,
               leading: Icon(sessionIcon(category.icon)),
-              title: Text(category.name ?? ''),
+              title: Text(category.name),
               trailing: Icon(
                 LucideIcons.plus,
-                semanticLabel: l10n.menuPutInNamed(category.name ?? ''),
+                semanticLabel: l10n.menuPutInNamed(category.name),
               ),
               onTap: () => putIn(category),
             ),

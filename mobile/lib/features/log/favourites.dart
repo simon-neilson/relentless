@@ -221,32 +221,26 @@ final foodsOnDayProvider =
             .watch(apiProvider)
             .library2
             .getLibraryFoodsDay(date: date);
-        return {
-          for (final food in day.foods ?? const <FoodOnDay>[])
-            if (food.foodItemId != null) food.foodItemId!: food,
-        };
+        return {for (final food in day.foods) food.foodItemId: food};
       } on Object {
         return const {};
       }
     });
 
 List<Favourite> _favourites(ChipsResponse chips) => [
-  for (final meal in chips.meals ?? const <MealTemplateView>[])
-    if (meal.id != null)
-      Favourite(FavouriteKind.meal, meal.id!, meal.name ?? ''),
-  for (final food in chips.foods ?? const <FoodItemView>[])
-    if (food.id != null)
-      Favourite(
-        FavouriteKind.food,
-        food.id!,
-        food.name ?? '',
-        measure: FoodMeasure.of(food.basis),
-        serveSize: food.serveSize,
-        serveNote: food.servingNote,
-      ),
-  for (final activity in chips.activities ?? const <ActivityItemView>[])
-    if (activity.id != null)
-      Favourite(FavouriteKind.activity, activity.id!, activity.name ?? ''),
+  for (final meal in chips.meals)
+    Favourite(FavouriteKind.meal, meal.id, meal.name),
+  for (final food in chips.foods)
+    Favourite(
+      FavouriteKind.food,
+      food.id,
+      food.name,
+      measure: FoodMeasure.of(food.basis),
+      serveSize: food.serveSize,
+      serveNote: food.servingNote,
+    ),
+  for (final activity in chips.activities)
+    Favourite(FavouriteKind.activity, activity.id, activity.name),
 ];
 
 /// The favourites as a row of chips, scrolling sideways (D76). A tap on a

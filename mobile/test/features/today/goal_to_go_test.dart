@@ -1,4 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
+
+import '../../helpers/api_spec.dart';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:relentless/api/generated/relentless_api.dart';
 import 'package:relentless/features/today/goals_card.dart';
@@ -14,14 +17,16 @@ void main() {
     num? target = 4,
     num? value = 3,
     String unit = 'sessions',
-  }) => GoalProgress.fromJson({
-    'id': 'g1',
-    'kind': 'MEASURED',
-    'status': status,
-    'target': ?target,
-    'value': ?value,
-    'unit': unit,
-  });
+  }) => GoalProgress.fromJson(
+    apiJson('GoalProgress', {
+      'id': 'g1',
+      'kind': 'MEASURED',
+      'status': status,
+      'target': ?target,
+      'value': ?value,
+      'unit': unit,
+    }),
+  );
 
   test('counts say the number alone, measures keep their unit', () {
     expect(goalProgressLabel(l10n, goal()), '1 to go');

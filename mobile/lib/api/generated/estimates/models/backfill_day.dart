@@ -6,23 +6,21 @@ import 'backfill_day_food.dart';
 
 class BackfillDay {
   const BackfillDay({
-    this.activeKcal,
+    required this.activeKcal,
     this.activity,
-    this.activityBasis,
-    this.activityWorking,
-    this.burn,
-    this.date,
+    required this.activityBasis,
+    required this.activityWorking,
+    required this.burn,
+    required this.date,
     this.food,
-    this.loggedKcal,
-    this.targetKcal,
-    this.working,
+    required this.loggedKcal,
+    required this.targetKcal,
+    required this.working,
     this.additionalProperties = const {},
   });
 
   factory BackfillDay.fromJson(Map<String, Object?> json) => BackfillDay(
-    activeKcal: json.containsKey("activeKcal")
-        ? json["activeKcal"] as int
-        : null,
+    activeKcal: json["activeKcal"] as int,
     activity: json.containsKey("activity")
         ? json["activity"] == null
               ? null
@@ -30,57 +28,47 @@ class BackfillDay {
                   json["activity"] as Map<String, Object?>,
                 )
         : null,
-    activityBasis: json.containsKey("activityBasis")
-        ? BackfillDayActivityBasis.fromJson(json["activityBasis"])
-        : null,
-    activityWorking: json.containsKey("activityWorking")
-        ? (json["activityWorking"] as List<Object?>)
-              .map((item) => item as String)
-              .toList()
-        : null,
-    burn: json.containsKey("burn") ? json["burn"] as int : null,
-    date: json.containsKey("date") ? json["date"] as String : null,
+    activityBasis: BackfillDayActivityBasis.fromJson(json["activityBasis"]),
+    activityWorking: (json["activityWorking"] as List<Object?>)
+        .map((item) => item as String)
+        .toList(),
+    burn: json["burn"] as int,
+    date: json["date"] as String,
     food: json.containsKey("food")
         ? json["food"] == null
               ? null
               : BackfillDayFood.fromJson(json["food"] as Map<String, Object?>)
         : null,
-    loggedKcal: json.containsKey("loggedKcal")
-        ? json["loggedKcal"] as int
-        : null,
-    targetKcal: json.containsKey("targetKcal")
-        ? json["targetKcal"] as int
-        : null,
-    working: json.containsKey("working")
-        ? (json["working"] as List<Object?>)
-              .map((item) => item as String)
-              .toList()
-        : null,
+    loggedKcal: json["loggedKcal"] as int,
+    targetKcal: json["targetKcal"] as int,
+    working: (json["working"] as List<Object?>)
+        .map((item) => item as String)
+        .toList(),
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     },
   );
 
-  final int? activeKcal;
+  final int activeKcal;
 
   final BackfillDayActivity? activity;
 
-  final BackfillDayActivityBasis? activityBasis;
+  final BackfillDayActivityBasis activityBasis;
 
-  final List<String>? activityWorking;
+  final List<String> activityWorking;
 
-  final int? burn;
+  final int burn;
 
-  final String? date;
+  final String date;
 
   final BackfillDayFood? food;
 
-  final int? loggedKcal;
+  final int loggedKcal;
 
-  final int? targetKcal;
+  final int targetKcal;
 
-  final List<String>? working;
+  final List<String> working;
 
   static const _knownKeys = <String>{
     "activeKcal",
@@ -100,18 +88,15 @@ class BackfillDay {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.activeKcal != null) "activeKcal": this.activeKcal,
+    "activeKcal": this.activeKcal,
     if (this.activity != null) "activity": this.activity?.toJson(),
-    if (this.activityBasis != null)
-      "activityBasis": this.activityBasis?.toJson(),
-    if (this.activityWorking != null)
-      "activityWorking": this.activityWorking?.map((item) => item).toList(),
-    if (this.burn != null) "burn": this.burn,
-    if (this.date != null) "date": this.date,
+    "activityBasis": this.activityBasis.toJson(),
+    "activityWorking": this.activityWorking.map((item) => item).toList(),
+    "burn": this.burn,
+    "date": this.date,
     if (this.food != null) "food": this.food?.toJson(),
-    if (this.loggedKcal != null) "loggedKcal": this.loggedKcal,
-    if (this.targetKcal != null) "targetKcal": this.targetKcal,
-    if (this.working != null)
-      "working": this.working?.map((item) => item).toList(),
+    "loggedKcal": this.loggedKcal,
+    "targetKcal": this.targetKcal,
+    "working": this.working.map((item) => item).toList(),
   };
 }

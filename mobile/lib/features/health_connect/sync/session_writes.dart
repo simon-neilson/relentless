@@ -246,9 +246,7 @@ class SessionWrites {
     final id = s.id;
     final start = s.startedAt;
     final end = s.endedAt;
-    if (id == null ||
-        start == null ||
-        end == null ||
+    if (end == null ||
         !end.isAfter(start) ||
         s.status != WorkoutItemStatus.finished) {
       return null;
@@ -272,7 +270,7 @@ class SessionWrites {
   ) async {
     final title = s.name;
     final fingerprint =
-        '${type.name}|${title ?? ''}|${start.toUtc().toIso8601String()}|'
+        '${type.name}|$title|${start.toUtc().toIso8601String()}|'
         '${end.toUtc().toIso8601String()}';
     if (written[id] == fingerprint) return false;
     final ok = await sink.write(
@@ -298,21 +296,19 @@ class SessionWrites {
         ? _firstWeights(categories)
         : kindOf(categories, typeId);
     if (kind == null) return null;
-    final exercise = kind.type.exercise ?? kind.category.exercise ?? false;
+    final exercise = kind.type.exercise;
     if (!exercise) return null;
     return workoutTypeFor([
-      kind.type.key ?? '',
-      ...?kind.type.aliases,
+      kind.type.key,
+      ...kind.type.aliases,
     ], android: _android);
   }
 
   static SessionKind? _firstWeights(List<SessionCategoryView> categories) {
     for (final category in categories) {
-      for (final type in category.types ?? const <SessionTypeView>[]) {
+      for (final type in category.types) {
         if (type.archived != true &&
-            (type.setRecords ?? const <String>[]).any(
-              (r) => r.toUpperCase() == 'WEIGHT',
-            )) {
+            (type.setRecords).any((r) => r.toUpperCase() == 'WEIGHT')) {
           return (category: category, type: type);
         }
       }
@@ -359,11 +355,9 @@ class SessionWritesOn extends Notifier<bool> {
         store: ref.read(deviceStoreProvider),
         clock: ref.read(clockProvider),
         sessions: (from, to) async =>
-            (await api.training.getWorkouts(from: from, to: to)).workouts ??
-            const [],
+            (await api.training.getWorkouts(from: from, to: to)).workouts,
         categories: () async =>
-            (await api.sessionCategories.getSessionCategories()).categories ??
-            const [],
+            (await api.sessionCategories.getSessionCategories()).categories,
       ).run();
     } on Object {
       return null;

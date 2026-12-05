@@ -5,9 +5,9 @@ import 'workout_csv_exercise_source.dart';
 class WorkoutCsvExercise {
   const WorkoutCsvExercise({
     this.matched,
-    this.name,
-    this.sets,
-    this.source,
+    required this.name,
+    required this.sets,
+    required this.source,
     this.additionalProperties = const {},
   });
 
@@ -16,11 +16,9 @@ class WorkoutCsvExercise {
         matched: json.containsKey("matched")
             ? json["matched"] as String?
             : null,
-        name: json.containsKey("name") ? json["name"] as String : null,
-        sets: json.containsKey("sets") ? json["sets"] as int : null,
-        source: json.containsKey("source")
-            ? WorkoutCsvExerciseSource.fromJson(json["source"])
-            : null,
+        name: json["name"] as String,
+        sets: json["sets"] as int,
+        source: WorkoutCsvExerciseSource.fromJson(json["source"]),
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -29,11 +27,11 @@ class WorkoutCsvExercise {
 
   final String? matched;
 
-  final String? name;
+  final String name;
 
-  final int? sets;
+  final int sets;
 
-  final WorkoutCsvExerciseSource? source;
+  final WorkoutCsvExerciseSource source;
 
   static const _knownKeys = <String>{"matched", "name", "sets", "source"};
 
@@ -43,8 +41,8 @@ class WorkoutCsvExercise {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     if (this.matched != null) "matched": this.matched,
-    if (this.name != null) "name": this.name,
-    if (this.sets != null) "sets": this.sets,
-    if (this.source != null) "source": this.source?.toJson(),
+    "name": this.name,
+    "sets": this.sets,
+    "source": this.source.toJson(),
   };
 }

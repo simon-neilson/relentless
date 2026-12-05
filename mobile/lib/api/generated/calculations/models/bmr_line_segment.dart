@@ -2,31 +2,31 @@
 
 class BmrLineSegment {
   const BmrLineSegment({
-    this.end,
-    this.from,
-    this.start,
-    this.to,
+    required this.end,
+    required this.from,
+    required this.start,
+    required this.to,
     this.additionalProperties = const {},
   });
 
   factory BmrLineSegment.fromJson(Map<String, Object?> json) => BmrLineSegment(
-    end: json.containsKey("end") ? json["end"] as num : null,
-    from: json.containsKey("from") ? json["from"] as String : null,
-    start: json.containsKey("start") ? json["start"] as num : null,
-    to: json.containsKey("to") ? json["to"] as String : null,
+    end: json["end"] as num,
+    from: json["from"] as String,
+    start: json["start"] as num,
+    to: json["to"] as String,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     },
   );
 
-  final num? end;
+  final num end;
 
-  final String? from;
+  final String from;
 
-  final num? start;
+  final num start;
 
-  final String? to;
+  final String to;
 
   static const _knownKeys = <String>{"end", "from", "start", "to"};
 
@@ -35,9 +35,9 @@ class BmrLineSegment {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.end != null) "end": this.end,
-    if (this.from != null) "from": this.from,
-    if (this.start != null) "start": this.start,
-    if (this.to != null) "to": this.to,
+    "end": this.end,
+    "from": this.from,
+    "start": this.start,
+    "to": this.to,
   };
 }

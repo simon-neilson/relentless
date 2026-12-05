@@ -5,40 +5,33 @@ import 'person_sessions_weight_unit.dart';
 
 class PersonSessions {
   const PersonSessions({
-    this.from,
-    this.sessions,
-    this.to,
-    this.weightUnit,
+    required this.from,
+    required this.sessions,
+    required this.to,
+    required this.weightUnit,
     this.additionalProperties = const {},
   });
 
   factory PersonSessions.fromJson(Map<String, Object?> json) => PersonSessions(
-    from: json.containsKey("from") ? json["from"] as String : null,
-    sessions: json.containsKey("sessions")
-        ? (json["sessions"] as List<Object?>)
-              .map(
-                (item) =>
-                    PersonSessionItem.fromJson(item as Map<String, Object?>),
-              )
-              .toList()
-        : null,
-    to: json.containsKey("to") ? json["to"] as String : null,
-    weightUnit: json.containsKey("weightUnit")
-        ? PersonSessionsWeightUnit.fromJson(json["weightUnit"])
-        : null,
+    from: json["from"] as String,
+    sessions: (json["sessions"] as List<Object?>)
+        .map((item) => PersonSessionItem.fromJson(item as Map<String, Object?>))
+        .toList(),
+    to: json["to"] as String,
+    weightUnit: PersonSessionsWeightUnit.fromJson(json["weightUnit"]),
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     },
   );
 
-  final String? from;
+  final String from;
 
-  final List<PersonSessionItem>? sessions;
+  final List<PersonSessionItem> sessions;
 
-  final String? to;
+  final String to;
 
-  final PersonSessionsWeightUnit? weightUnit;
+  final PersonSessionsWeightUnit weightUnit;
 
   static const _knownKeys = <String>{"from", "sessions", "to", "weightUnit"};
 
@@ -47,10 +40,9 @@ class PersonSessions {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.from != null) "from": this.from,
-    if (this.sessions != null)
-      "sessions": this.sessions?.map((item) => item.toJson()).toList(),
-    if (this.to != null) "to": this.to,
-    if (this.weightUnit != null) "weightUnit": this.weightUnit?.toJson(),
+    "from": this.from,
+    "sessions": this.sessions.map((item) => item.toJson()).toList(),
+    "to": this.to,
+    "weightUnit": this.weightUnit.toJson(),
   };
 }

@@ -1,4 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
+
+import '../../helpers/api_spec.dart';
+
 import 'package:material_ui/material_ui.dart' show ValueKey;
 import 'package:relentless/api/generated/relentless_api.dart';
 import 'package:relentless/features/goals/week_strip.dart';
@@ -89,8 +92,9 @@ void main() {
   });
 
   group('a day on the strip', () {
-    GoalProgress goal(String status) =>
-        GoalProgress.fromJson({...heart, 'status': status});
+    GoalProgress goal(String status) => GoalProgress.fromJson(
+      apiJson('GoalProgress', {...heart, 'status': status}),
+    );
 
     test('counts goals on track or done, of those being judged', () {
       final day = goalDay([
@@ -109,13 +113,17 @@ void main() {
 
   group('your normal', () {
     final band = yourNormal(
-      MetricNormal.fromJson(normal('heart.resting', 50, 56)),
-    )!;
+      MetricNormal.fromJson(
+        apiJson('MetricNormal', normal('heart.resting', 50, 56)),
+      ),
+    );
 
     test('is on a goal\'s wrong side only past the band on that side', () {
-      final atMost = [GoalProgress.fromJson(heart)];
+      final atMost = [GoalProgress.fromJson(apiJson('GoalProgress', heart))];
       final atLeast = [
-        GoalProgress.fromJson({...heart, 'comparator': 'AT_LEAST'}),
+        GoalProgress.fromJson(
+          apiJson('GoalProgress', {...heart, 'comparator': 'AT_LEAST'}),
+        ),
       ];
 
       expect(normalWrongSide(band, 58, atMost), isTrue);
@@ -123,13 +131,6 @@ void main() {
       expect(normalWrongSide(band, 48, atLeast), isTrue);
       expect(normalWrongSide(band, 53, atLeast), isFalse);
       expect(normalWrongSide(band, 58, const []), isFalse);
-    });
-
-    test('is left out when the server leaves a figure out', () {
-      expect(
-        yourNormal(MetricNormal.fromJson({'metric': 'heart.resting'})),
-        isNull,
-      );
     });
   });
 }

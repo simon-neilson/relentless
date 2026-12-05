@@ -330,13 +330,13 @@ class _Ghost extends ConsumerWidget {
     final last = photos.reversed
         .where(
           (p) =>
-              BodyPose.of(p.pose?.value) == pose &&
-              !(p.purged ?? false) &&
+              BodyPose.of(p.pose.value) == pose &&
+              !(p.purged) &&
               p.frame != null,
         )
         .firstOrNull;
     if (last == null) return const SizedBox.shrink();
-    final png = ref.watch(bodyPhotoImageProvider(last.id!)).value;
+    final png = ref.watch(bodyPhotoImageProvider(last.id)).value;
     if (png == null) return const SizedBox.shrink();
     return IgnorePointer(
       child: GhostPhoto(png: png, frame: last.frame!),

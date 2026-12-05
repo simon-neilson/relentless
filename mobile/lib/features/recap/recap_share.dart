@@ -27,12 +27,12 @@ WeekRecap recapWithoutNames(AppLocalizations l10n, WeekRecap recap) {
   final labels = <String, String>{};
   final used = <String, int>{};
   final goals = [
-    for (final goal in recap.goals ?? const <RecapGoal>[])
+    for (final goal in recap.goals)
       () {
         final kind = goalKindLabel(l10n, goal.kind, goal.cadence);
         final n = used.update(kind, (v) => v + 1, ifAbsent: () => 1);
         final label = n == 1 ? kind : l10n.recapKindNumbered(kind, n);
-        if (goal.id != null) labels[goal.id!] = label;
+        labels[goal.id] = label;
         return {...goal.toJson(), 'name': label};
       }(),
   ];
@@ -42,10 +42,10 @@ WeekRecap recapWithoutNames(AppLocalizations l10n, WeekRecap recap) {
     ...json,
     'goals': goals,
     'moments': [
-      for (final m in recap.moments ?? const <RecapMoment>[])
+      for (final m in recap.moments)
         {...m.toJson(), 'name': goalLabel(m.goalId)},
     ],
-    if (recap.next case final next?)
+    if (recap.next case final next)
       'next': {
         ...next.toJson(),
         if (next.name != null) 'name': goalLabel(next.goalId),
@@ -54,14 +54,13 @@ WeekRecap recapWithoutNames(AppLocalizations l10n, WeekRecap recap) {
       'sessions': {
         ...sessions.toJson(),
         'categories': [
-          for (final (i, c)
-              in (sessions.categories ?? const <RecapCategory>[]).indexed)
+          for (final (i, c) in (sessions.categories).indexed)
             {
               ...c.toJson(),
               'key': 'kind-${i + 1}',
               'name': l10n.recapShareSessionKind(i + 1),
               'types': [
-                for (final (j, t) in (c.types ?? const <RecapType>[]).indexed)
+                for (final (j, t) in (c.types).indexed)
                   {
                     ...t.toJson(),
                     'key': 'type-${j + 1}',
@@ -135,7 +134,7 @@ class _RecapShareDialogState extends ConsumerState<RecapShareDialog> {
       image.dispose();
       if (data == null) throw StateError('No image');
       await ref.read(shareFileProvider)(
-        name: 'your-week-${widget.recap.weekStart ?? ''}.png',
+        name: 'your-week-${widget.recap.weekStart}.png',
         mimeType: 'image/png',
         bytes: Uint8List.view(data.buffer),
       );

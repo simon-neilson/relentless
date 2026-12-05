@@ -21,11 +21,33 @@ void main() {
   test('the exercise page finds the exercise by id, name or alias', () {
     final all = [
       const ExerciseItem(
+        defaultRestSeconds: 0,
+        equipment: ExerciseItemEquipment.machine,
+        muscles: [],
+        notes: '',
+        records: [],
+        reviewed: false,
+        weightRule: ExerciseItemWeightRule.asShown,
+        weightStep: 0,
+        weightUnit: ExerciseItemWeightUnit.kg,
         id: 'a',
         name: 'Incline smith press',
         aliases: ['ISP'],
       ),
-      const ExerciseItem(id: 'b', name: 'Bench press'),
+      const ExerciseItem(
+        aliases: [],
+        defaultRestSeconds: 0,
+        equipment: ExerciseItemEquipment.machine,
+        muscles: [],
+        notes: '',
+        records: [],
+        reviewed: false,
+        weightRule: ExerciseItemWeightRule.asShown,
+        weightStep: 0,
+        weightUnit: ExerciseItemWeightUnit.kg,
+        id: 'b',
+        name: 'Bench press',
+      ),
     ];
 
     expect(matching(all, 'b')?.name, 'Bench press');

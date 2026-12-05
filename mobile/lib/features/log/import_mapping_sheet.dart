@@ -89,19 +89,19 @@ class _ImportMappingSheetState extends ConsumerState<ImportMappingSheet> {
 
   /// The sheets that can be imported here; a gym grid is imported from Train.
   List<SheetView> get _sheets => [
-    for (final sheet in widget.job.sheets ?? const <SheetView>[])
+    for (final sheet in widget.job.sheets)
       if (sheet.gymGrid != true) sheet,
   ];
 
   List<String> get _headers {
     for (final sheet in _sheets) {
-      if (sheet.name == _sheet) return sheet.headers ?? const [];
+      if (sheet.name == _sheet) return sheet.headers;
     }
-    return widget.job.headers ?? const [];
+    return widget.job.headers;
   }
 
   String? _guessDate() {
-    for (final header in widget.job.headers ?? const <String>[]) {
+    for (final header in widget.job.headers) {
       if (header.toLowerCase().contains('date')) return header;
     }
     return null;
@@ -204,9 +204,7 @@ class _ImportMappingSheetState extends ConsumerState<ImportMappingSheet> {
       for (final type
           in ref.watch(measurementTypesProvider).value ??
               const <MeasurementTypeView>[])
-        if (type.valueKind == MeasurementTypeViewValueKind.number &&
-            type.key != null)
-          type,
+        if (type.valueKind == MeasurementTypeViewValueKind.number) type,
     ];
 
     return ListView(
@@ -293,7 +291,7 @@ class _ImportMappingSheetState extends ConsumerState<ImportMappingSheet> {
       decoration: InputDecoration(labelText: l10n.importFieldSheet),
       items: [
         for (final sheet in _sheets)
-          DropdownMenuItem(value: sheet.name, child: Text(sheet.name ?? '')),
+          DropdownMenuItem(value: sheet.name, child: Text(sheet.name)),
       ],
       onChanged: _pickSheet,
     ),
@@ -418,8 +416,8 @@ class _ImportMappingSheetState extends ConsumerState<ImportMappingSheet> {
               value: type.key,
               child: Text(
                 [
-                  type.label ?? type.key!,
-                  if (type.unit case final unit?) '($unit)',
+                  type.label,
+                  if (type.unit case final unit) '($unit)',
                 ].join(' '),
               ),
             ),

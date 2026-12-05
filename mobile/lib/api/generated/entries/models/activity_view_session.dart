@@ -2,49 +2,44 @@
 
 class ActivityViewSession {
   const ActivityViewSession({
-    this.burnsEnergy,
-    this.category,
-    this.categoryName,
-    this.exercise,
-    this.icon,
-    this.type,
-    this.typeName,
+    required this.burnsEnergy,
+    required this.category,
+    required this.categoryName,
+    required this.exercise,
+    required this.icon,
+    required this.type,
+    required this.typeName,
     this.additionalProperties = const {},
   });
 
-  factory ActivityViewSession.fromJson(
-    Map<String, Object?> json,
-  ) => ActivityViewSession(
-    burnsEnergy: json.containsKey("burnsEnergy")
-        ? json["burnsEnergy"] as bool
-        : null,
-    category: json.containsKey("category") ? json["category"] as String : null,
-    categoryName: json.containsKey("categoryName")
-        ? json["categoryName"] as String
-        : null,
-    exercise: json.containsKey("exercise") ? json["exercise"] as bool : null,
-    icon: json.containsKey("icon") ? json["icon"] as String : null,
-    type: json.containsKey("type") ? json["type"] as String : null,
-    typeName: json.containsKey("typeName") ? json["typeName"] as String : null,
-    additionalProperties: {
-      for (final entry in json.entries)
-        if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    },
-  );
+  factory ActivityViewSession.fromJson(Map<String, Object?> json) =>
+      ActivityViewSession(
+        burnsEnergy: json["burnsEnergy"] as bool,
+        category: json["category"] as String,
+        categoryName: json["categoryName"] as String,
+        exercise: json["exercise"] as bool,
+        icon: json["icon"] as String,
+        type: json["type"] as String,
+        typeName: json["typeName"] as String,
+        additionalProperties: {
+          for (final entry in json.entries)
+            if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
+        },
+      );
 
-  final bool? burnsEnergy;
+  final bool burnsEnergy;
 
-  final String? category;
+  final String category;
 
-  final String? categoryName;
+  final String categoryName;
 
-  final bool? exercise;
+  final bool exercise;
 
-  final String? icon;
+  final String icon;
 
-  final String? type;
+  final String type;
 
-  final String? typeName;
+  final String typeName;
 
   static const _knownKeys = <String>{
     "burnsEnergy",
@@ -61,12 +56,12 @@ class ActivityViewSession {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.burnsEnergy != null) "burnsEnergy": this.burnsEnergy,
-    if (this.category != null) "category": this.category,
-    if (this.categoryName != null) "categoryName": this.categoryName,
-    if (this.exercise != null) "exercise": this.exercise,
-    if (this.icon != null) "icon": this.icon,
-    if (this.type != null) "type": this.type,
-    if (this.typeName != null) "typeName": this.typeName,
+    "burnsEnergy": this.burnsEnergy,
+    "category": this.category,
+    "categoryName": this.categoryName,
+    "exercise": this.exercise,
+    "icon": this.icon,
+    "type": this.type,
+    "typeName": this.typeName,
   };
 }

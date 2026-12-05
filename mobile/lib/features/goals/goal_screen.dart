@@ -63,11 +63,7 @@ class _GoalScreenState extends ConsumerState<GoalScreen> {
             TokenSpace.s24,
           ).clearSystemBar(context),
           children: switch (page) {
-            AsyncData(:final value) when value.goal != null => _content(
-              l10n,
-              value.goal!,
-              value.moving ?? const [],
-            ),
+            AsyncData(:final value) => _content(l10n, value.goal, value.moving),
             AsyncError(:final error) => [
               ErrorMessage(ApiProblem.from(error).message(l10n)),
               TextButton(
@@ -113,7 +109,7 @@ class _GoalScreenState extends ConsumerState<GoalScreen> {
       _MovingWith(moving: moving),
       gap,
       _Figures(goal: goal),
-      if (goal.milestones != null || (goal.canBreakDown ?? false)) ...[
+      if (goal.milestones != null || (goal.canBreakDown)) ...[
         gap,
         _Milestones(goal: goal),
       ],
@@ -143,11 +139,11 @@ class _Headline extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final unit = goal.unit ?? '';
+    final unit = goal.unit;
     final colour = goalStatusColour(goal.status, goal.severity);
     final habit = goal.kind == GoalProgressKind.habit;
     final figure = habit
-        ? '${goal.streak ?? 0}'
+        ? '${goal.streak}'
         : goal.value == null
         ? StatsFormat.missing
         : goalAmount(goal.value, unit);
@@ -191,7 +187,7 @@ class _Headline extends StatelessWidget {
             runSpacing: TokenSpace.s8,
             children: [
               _Chip(label: goalProgressLabel(l10n, goal), colour: colour),
-              if (goal.target != null && !habit)
+              if (!habit)
                 _Chip(
                   label: l10n.goalPageTargetChip(
                     '${goalAmount(goal.target, unit)} $unit'.trim(),
@@ -200,10 +196,10 @@ class _Headline extends StatelessWidget {
                 ),
             ],
           ),
-          if (!habit && goal.progress != null) ...[
+          if (!habit) ...[
             const SizedBox(height: TokenSpace.s12),
             GoalBar(
-              progress: goal.progress!.toDouble(),
+              progress: goal.progress.toDouble(),
               colour: colour,
               pace: paceShare(goal),
             ),
@@ -267,13 +263,13 @@ class _GoalChartCardState extends ConsumerState<_GoalChartCard> {
 
   static List<ChartPoint> _points(TrendResponse? t) => [
     for (final p in t?.series ?? const <TrendPoint>[])
-      if (DateTime.tryParse(p.date ?? '') case final date?)
+      if (DateTime.tryParse(p.date) case final date?)
         ChartPoint(
           date: date,
           value: p.value?.toDouble(),
           trend: p.trend?.toDouble(),
-          newLow: p.newLow ?? false,
-          newHigh: p.newHigh ?? false,
+          newLow: p.newLow,
+          newHigh: p.newHigh,
         ),
   ];
 
@@ -352,7 +348,7 @@ class _GoalChartCardState extends ConsumerState<_GoalChartCard> {
             format: _figure,
             formatDate: _day.format,
             colour: goalStatusColour(goal.status, goal.severity),
-            target: flipped ? null : goal.target?.toDouble(),
+            target: flipped ? null : goal.target.toDouble(),
             corridor: flipped ? const [] : goalCorridor(goal),
             markers: flipped ? const [] : milestoneMarkers(goal),
             comparison: hasLastYear ? lastYear : const [],
@@ -364,7 +360,7 @@ class _GoalChartCardState extends ConsumerState<_GoalChartCard> {
               readingAndTrend: l10n.chartReadingAndTrend,
             ),
             semanticsLabel: l10n.metricChartSemantics(
-              t.label ?? widget.metric,
+              t.label,
               StatsFormat.inUnit(t.latest, t.unit),
               StatsFormat.change(t.change),
             ),
@@ -374,7 +370,7 @@ class _GoalChartCardState extends ConsumerState<_GoalChartCard> {
             _AtThisRate(
               goal: goal,
               projection: projection,
-              unit: t.unit ?? goal.unit ?? '',
+              unit: t.unit ?? goal.unit,
               figure: _figure,
             ),
         ],
@@ -406,7 +402,7 @@ class _AtThisRate extends StatelessWidget {
     final muted = TokenText.caption.copyWith(color: TokenColors.textMuted);
     final p = projection;
     final rate = StatsFormat.change(p.perWeek, places: 2);
-    final target = goal.target?.toDouble();
+    final target = goal.target.toDouble();
     final start = (goal.start ?? goal.value)?.toDouble();
     final words = !p.reachesDate
         ? l10n.goalRateShown(
@@ -421,7 +417,7 @@ class _AtThisRate extends StatelessWidget {
               figure(p.toValue),
               _date.format(p.to),
             ),
-            if (target != null && start != null)
+            if (start != null)
               p.lands(target, start)
                   ? l10n.goalAtThisRateReaches
                   : l10n.goalAtThisRateShort(
@@ -493,14 +489,13 @@ List<CorridorPoint> goalCorridor(GoalProgress goal) {
   // With milestones, the corridor runs to the next one (FR-GOAL-20).
   final next = nextMilestone(goal);
   final due = DateTime.tryParse(next?.due ?? goal.due ?? '');
-  final to = DateTime.tryParse(goal.periodTo ?? '');
-  final target = (next?.value ?? goal.target)?.toDouble();
+  final to = DateTime.tryParse(goal.periodTo);
+  final target = (next?.value ?? goal.target).toDouble();
   final value = goal.value?.toDouble();
   final expected = goal.expected?.toDouble() ?? value;
   if (goal.cadence != GoalProgressCadence.byDate ||
       due == null ||
       to == null ||
-      target == null ||
       value == null ||
       expected == null ||
       !due.isAfter(to)) {
@@ -520,11 +515,8 @@ List<CorridorPoint> goalCorridor(GoalProgress goal) {
 /// itself, the last, has the target line already.
 List<ChartMarker> milestoneMarkers(GoalProgress goal) => [
   for (final m in goal.milestones?.items ?? const <GoalMilestone>[])
-    if (!(m.last ?? false))
-      if ((DateTime.tryParse(m.due ?? ''), m.value) case (
-        final date?,
-        final value?,
-      ))
+    if (!(m.last))
+      if ((DateTime.tryParse(m.due), m.value) case (final date?, final value))
         (
           date: date,
           value: value.toDouble(),
@@ -606,7 +598,7 @@ class _MovingRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final unit = figure.unit ?? '';
+    final unit = figure.unit;
     final (verdict, colour) = switch (figure.verdict) {
       MovingFigureVerdict.helping => (
         l10n.goalPageHelping,
@@ -622,7 +614,7 @@ class _MovingRow extends StatelessWidget {
       _amount(figure.recent, unit),
       _amount(figure.usual, unit),
     );
-    final label = figure.label ?? figure.metric ?? '';
+    final label = figure.label;
     return Semantics(
       container: true,
       label: '$label, $words, $verdict',
@@ -649,10 +641,7 @@ class _MovingRow extends StatelessWidget {
             const SizedBox(width: TokenSpace.s8),
             Expanded(
               flex: 2,
-              child: _MiddleBar(
-                size: (figure.size ?? 0).toDouble(),
-                colour: colour,
-              ),
+              child: _MiddleBar(size: (figure.size).toDouble(), colour: colour),
             ),
             const SizedBox(width: TokenSpace.s8),
             SizedBox(
@@ -824,7 +813,6 @@ class _CoachAndEdit extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final messenger = ScaffoldMessenger.of(context);
     final id = goal.id;
-    if (id == null) return;
     var shift = false;
     final pausedOn = DateTime.tryParse(goal.pausedOn ?? '');
     final today = ref.read(currentDayProvider);
@@ -867,7 +855,7 @@ class _CoachAndEdit extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final name = goal.name ?? '';
+    final name = goal.name;
     final paused = goal.pausedOn != null;
     // INTEGRATION(goal-page): the goal's line from today's briefing above
     // Ask, once the briefing names lines by goal (FR-GOAL-16 step 5).
@@ -881,7 +869,7 @@ class _CoachAndEdit extends ConsumerWidget {
               context.push(AppRoutes.coachAsk(l10n.goalPageAskQuestion(name))),
           child: Text(l10n.goalPageAsk),
         ),
-        if (goal.sectionId case final section?)
+        if (goal.sectionId case final section)
           TextButton(
             key: const ValueKey('goalPageEdit'),
             onPressed: () => context.push(AppRoutes.coachSection(section)),

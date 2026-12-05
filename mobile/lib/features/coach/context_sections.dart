@@ -13,12 +13,12 @@ final contextSectionsProvider = FutureProvider.autoDispose<List<Section>>((
   ref,
 ) async {
   final response = await ref.watch(apiProvider).context.getContextSections();
-  return response.sections ?? const [];
+  return response.sections;
 }, retry: (_, _) => null);
 
 extension SectionCopy on Section {
   /// Nothing has been written in the section yet.
-  bool get isEmpty => (bodyMd ?? '').trim().isEmpty;
+  bool get isEmpty => (bodyMd).trim().isEmpty;
 
   /// The status in words. A draft with nothing in it reads "Not started".
   String statusLabel(AppLocalizations l10n) => switch (status) {

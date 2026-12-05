@@ -2,41 +2,37 @@
 
 class PersonHeader {
   const PersonHeader({
-    this.body,
-    this.name,
-    this.shareId,
-    this.shares,
-    this.since,
+    required this.body,
+    required this.name,
+    required this.shareId,
+    required this.shares,
+    required this.since,
     this.additionalProperties = const {},
   });
 
   factory PersonHeader.fromJson(Map<String, Object?> json) => PersonHeader(
-    body: json.containsKey("body") ? json["body"] as bool : null,
-    name: json.containsKey("name") ? json["name"] as String : null,
-    shareId: json.containsKey("shareId") ? json["shareId"] as String : null,
-    shares: json.containsKey("shares")
-        ? (json["shares"] as List<Object?>)
-              .map((item) => item as String)
-              .toList()
-        : null,
-    since: json.containsKey("since")
-        ? DateTime.parse(json["since"] as String).toUtc()
-        : null,
+    body: json["body"] as bool,
+    name: json["name"] as String,
+    shareId: json["shareId"] as String,
+    shares: (json["shares"] as List<Object?>)
+        .map((item) => item as String)
+        .toList(),
+    since: DateTime.parse(json["since"] as String).toUtc(),
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     },
   );
 
-  final bool? body;
+  final bool body;
 
-  final String? name;
+  final String name;
 
-  final String? shareId;
+  final String shareId;
 
-  final List<String>? shares;
+  final List<String> shares;
 
-  final DateTime? since;
+  final DateTime since;
 
   static const _knownKeys = <String>{
     "body",
@@ -51,11 +47,10 @@ class PersonHeader {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.body != null) "body": this.body,
-    if (this.name != null) "name": this.name,
-    if (this.shareId != null) "shareId": this.shareId,
-    if (this.shares != null)
-      "shares": this.shares?.map((item) => item).toList(),
-    if (this.since != null) "since": this.since?.toUtc().toIso8601String(),
+    "body": this.body,
+    "name": this.name,
+    "shareId": this.shareId,
+    "shares": this.shares.map((item) => item).toList(),
+    "since": this.since.toUtc().toIso8601String(),
   };
 }

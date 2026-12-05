@@ -118,7 +118,7 @@ class SessionKindsScreen extends ConsumerWidget {
     required bool archived,
   }) {
     final l10n = AppLocalizations.of(context);
-    final name = category.name ?? '';
+    final name = category.name;
     return _run(
       context,
       ref,
@@ -216,7 +216,7 @@ class SessionKindsScreen extends ConsumerWidget {
     required bool archived,
   }) {
     final l10n = AppLocalizations.of(context);
-    final name = type.name ?? '';
+    final name = type.name;
     return _run(
       context,
       ref,
@@ -248,10 +248,10 @@ class SessionKindsScreen extends ConsumerWidget {
       ref,
       (api) => accept
           ? api.postSessionCategoriesProposalsByProposalIdAccept(
-              proposalId: proposal.id!,
+              proposalId: proposal.id,
             )
           : api.postSessionCategoriesProposalsByProposalIdReject(
-              proposalId: proposal.id!,
+              proposalId: proposal.id,
             ),
       accept ? l10n.kindsAccepted(name) : l10n.kindsRejected,
     );
@@ -365,16 +365,16 @@ class SessionKindsScreen extends ConsumerWidget {
         if (category.archived == true)
           _ArchivedRow(
             icon: category.icon,
-            name: category.name ?? '',
+            name: category.name,
             onRestore: () =>
                 _archiveCategory(context, ref, category, archived: false),
           )
         else
-          for (final type in category.types ?? const <SessionTypeView>[])
+          for (final type in category.types)
             if (type.archived == true)
               _ArchivedRow(
                 icon: type.icon,
-                name: type.name ?? '',
+                name: type.name,
                 detail: category.name,
                 onRestore: () =>
                     _archiveType(context, ref, type, archived: false),
@@ -443,7 +443,7 @@ class _CategoryCard extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final muted = TokenText.caption.copyWith(color: TokenColors.textMuted);
     final types = [
-      for (final type in category.types ?? const <SessionTypeView>[])
+      for (final type in category.types)
         if (type.archived != true) type,
     ];
     final switches = _switches(l10n, category.burnsEnergy, category.exercise);
@@ -455,14 +455,12 @@ class _CategoryCard extends StatelessWidget {
             children: [
               Icon(sessionIcon(category.icon), color: TokenColors.accentBlue),
               const SizedBox(width: TokenSpace.s12),
-              Expanded(
-                child: Text(category.name ?? '', style: TokenText.title),
-              ),
+              Expanded(child: Text(category.name, style: TokenText.title)),
             ],
           ),
-          if ((category.description ?? '').isNotEmpty) ...[
+          if ((category.description).isNotEmpty) ...[
             const SizedBox(height: TokenSpace.s4),
-            Text(category.description!, style: TokenText.bodyS),
+            Text(category.description, style: TokenText.bodyS),
           ],
           if (switches.isNotEmpty) ...[
             const SizedBox(height: TokenSpace.s4),
@@ -476,8 +474,8 @@ class _CategoryCard extends StatelessWidget {
               ListTile(
                 contentPadding: EdgeInsets.zero,
                 dense: true,
-                leading: Icon(sessionIcon(type.icon ?? category.icon)),
-                title: Text(type.name ?? ''),
+                leading: Icon(sessionIcon(type.icon)),
+                title: Text(type.name),
                 subtitle: Text(
                   [
                     _recordsText(l10n, type.setRecords),
@@ -612,9 +610,9 @@ class ProposalCard extends StatelessWidget {
             const SizedBox(height: TokenSpace.s4),
             Text(_recordsText(l10n, type.setRecords), style: muted),
           ],
-          if ((proposal.reason ?? '').isNotEmpty) ...[
+          if ((proposal.reason).isNotEmpty) ...[
             const SizedBox(height: TokenSpace.s8),
-            Text(proposal.reason!, style: TokenText.bodyS),
+            Text(proposal.reason, style: TokenText.bodyS),
           ],
           if (page) ..._page(l10n, muted),
           ..._session(l10n),
@@ -750,7 +748,7 @@ class _CategoryFormState extends State<_CategoryForm> {
         Text(
           category == null
               ? l10n.kindsNewCategory
-              : l10n.kindsEditTitle(category.name ?? ''),
+              : l10n.kindsEditTitle(category.name),
           style: TokenText.title,
         ),
         const SizedBox(height: TokenSpace.s16),
@@ -853,10 +851,8 @@ class _TypeFormState extends State<_TypeForm> {
         if (q.name == name.toLowerCase()) q,
   };
   late bool _own = widget.type?.ownSwitches ?? false;
-  late bool _burns =
-      widget.type?.burnsEnergy ?? widget.category.burnsEnergy ?? false;
-  late bool _exercise =
-      widget.type?.exercise ?? widget.category.exercise ?? false;
+  late bool _burns = widget.type?.burnsEnergy ?? widget.category.burnsEnergy;
+  late bool _exercise = widget.type?.exercise ?? widget.category.exercise;
   late final _prompts = PromptRows(
     widget.type?.prompts ?? widget.category.prompts,
   );
@@ -978,8 +974,8 @@ class _TypeFormState extends State<_TypeForm> {
       children: [
         Text(
           type == null
-              ? l10n.kindsNewType(widget.category.name ?? '')
-              : l10n.kindsEditTitle(type.name ?? ''),
+              ? l10n.kindsNewType(widget.category.name)
+              : l10n.kindsEditTitle(type.name),
           style: TokenText.title,
         ),
         const SizedBox(height: TokenSpace.s16),
@@ -994,7 +990,7 @@ class _TypeFormState extends State<_TypeForm> {
             decoration: InputDecoration(labelText: l10n.kindsCategory),
             items: [
               for (final c in widget.categories)
-                DropdownMenuItem(value: c.id, child: Text(c.name ?? '')),
+                DropdownMenuItem(value: c.id, child: Text(c.name)),
             ],
             onChanged: (id) => setState(() => _categoryId = id ?? _categoryId),
           ),
@@ -1087,10 +1083,7 @@ class PromptRows {
   PromptRows(List<SessionCategoryPrompt>? start)
     : rows = [
         for (final p in start ?? const <SessionCategoryPrompt>[])
-          (
-            text: TextEditingController(text: p.text ?? ''),
-            every: p.everyMinutes ?? 30,
-          ),
+          (text: TextEditingController(text: p.text), every: p.everyMinutes),
       ];
 
   final List<({TextEditingController text, int every})> rows;

@@ -5,45 +5,39 @@ import 'import_summary_status.dart';
 
 class ImportSummary {
   const ImportSummary({
-    this.createdAt,
+    required this.createdAt,
     this.draftId,
-    this.fileName,
-    this.id,
-    this.kind,
-    this.status,
+    required this.fileName,
+    required this.id,
+    required this.kind,
+    required this.status,
     this.additionalProperties = const {},
   });
 
   factory ImportSummary.fromJson(Map<String, Object?> json) => ImportSummary(
-    createdAt: json.containsKey("createdAt")
-        ? DateTime.parse(json["createdAt"] as String).toUtc()
-        : null,
+    createdAt: DateTime.parse(json["createdAt"] as String).toUtc(),
     draftId: json.containsKey("draftId") ? json["draftId"] as String? : null,
-    fileName: json.containsKey("fileName") ? json["fileName"] as String : null,
-    id: json.containsKey("id") ? json["id"] as String : null,
-    kind: json.containsKey("kind")
-        ? ImportSummaryKind.fromJson(json["kind"])
-        : null,
-    status: json.containsKey("status")
-        ? ImportSummaryStatus.fromJson(json["status"])
-        : null,
+    fileName: json["fileName"] as String,
+    id: json["id"] as String,
+    kind: ImportSummaryKind.fromJson(json["kind"]),
+    status: ImportSummaryStatus.fromJson(json["status"]),
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     },
   );
 
-  final DateTime? createdAt;
+  final DateTime createdAt;
 
   final String? draftId;
 
-  final String? fileName;
+  final String fileName;
 
-  final String? id;
+  final String id;
 
-  final ImportSummaryKind? kind;
+  final ImportSummaryKind kind;
 
-  final ImportSummaryStatus? status;
+  final ImportSummaryStatus status;
 
   static const _knownKeys = <String>{
     "createdAt",
@@ -59,12 +53,11 @@ class ImportSummary {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.createdAt != null)
-      "createdAt": this.createdAt?.toUtc().toIso8601String(),
+    "createdAt": this.createdAt.toUtc().toIso8601String(),
     if (this.draftId != null) "draftId": this.draftId,
-    if (this.fileName != null) "fileName": this.fileName,
-    if (this.id != null) "id": this.id,
-    if (this.kind != null) "kind": this.kind?.toJson(),
-    if (this.status != null) "status": this.status?.toJson(),
+    "fileName": this.fileName,
+    "id": this.id,
+    "kind": this.kind.toJson(),
+    "status": this.status.toJson(),
   };
 }

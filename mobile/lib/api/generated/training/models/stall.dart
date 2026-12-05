@@ -7,11 +7,11 @@ import 'stall_target2.dart';
 class Stall {
   const Stall({
     this.best,
-    this.exerciseId,
+    required this.exerciseId,
     this.latest,
-    this.name,
+    required this.name,
     this.target,
-    this.weeks,
+    required this.weeks,
     this.additionalProperties = const {},
   });
 
@@ -21,21 +21,19 @@ class Stall {
               ? null
               : StallBest.fromJson(json["best"] as Map<String, Object?>)
         : null,
-    exerciseId: json.containsKey("exerciseId")
-        ? json["exerciseId"] as String
-        : null,
+    exerciseId: json["exerciseId"] as String,
     latest: json.containsKey("latest")
         ? json["latest"] == null
               ? null
               : StallLatest.fromJson(json["latest"] as Map<String, Object?>)
         : null,
-    name: json.containsKey("name") ? json["name"] as String : null,
+    name: json["name"] as String,
     target: json.containsKey("target")
         ? json["target"] == null
               ? null
               : StallTarget2.fromJson(json["target"] as Map<String, Object?>)
         : null,
-    weeks: json.containsKey("weeks") ? json["weeks"] as int : null,
+    weeks: json["weeks"] as int,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -44,15 +42,15 @@ class Stall {
 
   final StallBest? best;
 
-  final String? exerciseId;
+  final String exerciseId;
 
   final StallLatest? latest;
 
-  final String? name;
+  final String name;
 
   final StallTarget2? target;
 
-  final int? weeks;
+  final int weeks;
 
   static const _knownKeys = <String>{
     "best",
@@ -69,10 +67,10 @@ class Stall {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     if (this.best != null) "best": this.best?.toJson(),
-    if (this.exerciseId != null) "exerciseId": this.exerciseId,
+    "exerciseId": this.exerciseId,
     if (this.latest != null) "latest": this.latest?.toJson(),
-    if (this.name != null) "name": this.name,
+    "name": this.name,
     if (this.target != null) "target": this.target?.toJson(),
-    if (this.weeks != null) "weeks": this.weeks,
+    "weeks": this.weeks,
   };
 }

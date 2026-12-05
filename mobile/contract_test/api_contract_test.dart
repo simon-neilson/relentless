@@ -50,10 +50,10 @@ void main() {
     await api.consents.postMeConsents(
       body: RecordConsentsRequest(
         decisions: [
-          for (final consent in current.consents ?? const <ConsentStatus>[])
-            if (wanted.contains(consent.kind?.toJson()))
+          for (final consent in current.consents)
+            if (wanted.contains(consent.kind.toJson()))
               ConsentDecision(
-                kind: ConsentDecisionKind.fromJson(consent.kind!.toJson()),
+                kind: ConsentDecisionKind.fromJson(consent.kind.toJson()),
                 action: ConsentDecisionAction.grant,
                 version: consent.currentVersion,
               ),
@@ -108,7 +108,7 @@ void main() {
     expect(entries.entries, hasLength(1));
 
     final day = await api.stats.getStatsDaysByDate(date: yesterday);
-    expect(day.weight?.value, 80.5);
+    expect(day.weight.value, 80.5);
   }, skip: skip);
 
   test('a Health Connect batch is stored and read back as the day', () async {
@@ -200,7 +200,7 @@ void main() {
     await replay(
       TrainingOp.addExercise(
         workoutId,
-        AddWorkoutExerciseRequest(id: entryId, exerciseId: exercise.id!),
+        AddWorkoutExerciseRequest(id: entryId, exerciseId: exercise.id),
       ),
     );
     await replay(
@@ -265,7 +265,7 @@ void main() {
     );
     await replay(
       TrainingOp.updateLibraryExercise(
-        exercise.id!,
+        exercise.id,
         const UpdateExerciseRequest(notes: 'Grip wide', barLoad: 20),
       ),
     );
@@ -277,12 +277,12 @@ void main() {
     );
 
     final view = await api.training.getWorkoutsById(id: workoutId);
-    expect(view.status?.toJson(), 'FINISHED');
+    expect(view.status.toJson(), 'FINISHED');
     expect(view.notes, 'Felt strong');
-    final entry = view.exercises!.single;
+    final entry = view.exercises.single;
     expect(entry.id, entryId);
     expect(entry.warmupSets, 1);
-    final set = entry.sets!.firstWhere((s) => s.id == setId);
+    final set = entry.sets.firstWhere((s) => s.id == setId);
     expect(set.done, isTrue);
     expect(set.loadEntered, 62.5);
     expect(set.reps, 7);

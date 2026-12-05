@@ -2,14 +2,14 @@
 
 class AdminFirstRunRow {
   const AdminFirstRunRow({
-    this.beforeRecording,
+    required this.beforeRecording,
     this.consentMinutes,
     this.deviceMinutes,
     this.goalSeenMinutes,
     this.goalSetMinutes,
-    this.joinedOn,
-    this.key,
-    this.label,
+    required this.joinedOn,
+    required this.key,
+    required this.label,
     this.loggedMinutes,
     this.returnedDays,
     this.additionalProperties = const {},
@@ -17,9 +17,7 @@ class AdminFirstRunRow {
 
   factory AdminFirstRunRow.fromJson(Map<String, Object?> json) =>
       AdminFirstRunRow(
-        beforeRecording: json.containsKey("beforeRecording")
-            ? json["beforeRecording"] as bool
-            : null,
+        beforeRecording: json["beforeRecording"] as bool,
         consentMinutes: json.containsKey("consentMinutes")
             ? json["consentMinutes"] as int?
             : null,
@@ -32,11 +30,9 @@ class AdminFirstRunRow {
         goalSetMinutes: json.containsKey("goalSetMinutes")
             ? json["goalSetMinutes"] as int?
             : null,
-        joinedOn: json.containsKey("joinedOn")
-            ? json["joinedOn"] as String
-            : null,
-        key: json.containsKey("key") ? json["key"] as String : null,
-        label: json.containsKey("label") ? json["label"] as String : null,
+        joinedOn: json["joinedOn"] as String,
+        key: json["key"] as String,
+        label: json["label"] as String,
         loggedMinutes: json.containsKey("loggedMinutes")
             ? json["loggedMinutes"] as int?
             : null,
@@ -49,7 +45,7 @@ class AdminFirstRunRow {
         },
       );
 
-  final bool? beforeRecording;
+  final bool beforeRecording;
 
   final int? consentMinutes;
 
@@ -59,11 +55,11 @@ class AdminFirstRunRow {
 
   final int? goalSetMinutes;
 
-  final String? joinedOn;
+  final String joinedOn;
 
-  final String? key;
+  final String key;
 
-  final String? label;
+  final String label;
 
   final int? loggedMinutes;
 
@@ -87,14 +83,14 @@ class AdminFirstRunRow {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.beforeRecording != null) "beforeRecording": this.beforeRecording,
+    "beforeRecording": this.beforeRecording,
     if (this.consentMinutes != null) "consentMinutes": this.consentMinutes,
     if (this.deviceMinutes != null) "deviceMinutes": this.deviceMinutes,
     if (this.goalSeenMinutes != null) "goalSeenMinutes": this.goalSeenMinutes,
     if (this.goalSetMinutes != null) "goalSetMinutes": this.goalSetMinutes,
-    if (this.joinedOn != null) "joinedOn": this.joinedOn,
-    if (this.key != null) "key": this.key,
-    if (this.label != null) "label": this.label,
+    "joinedOn": this.joinedOn,
+    "key": this.key,
+    "label": this.label,
     if (this.loggedMinutes != null) "loggedMinutes": this.loggedMinutes,
     if (this.returnedDays != null) "returnedDays": this.returnedDays,
   };

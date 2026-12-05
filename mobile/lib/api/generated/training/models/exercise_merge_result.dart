@@ -4,26 +4,26 @@ import 'exercise_item.dart';
 
 class ExerciseMergeResult {
   const ExerciseMergeResult({
-    this.exercise,
-    this.mergeId,
+    required this.exercise,
+    required this.mergeId,
     this.additionalProperties = const {},
   });
 
   factory ExerciseMergeResult.fromJson(Map<String, Object?> json) =>
       ExerciseMergeResult(
-        exercise: json.containsKey("exercise")
-            ? ExerciseItem.fromJson(json["exercise"] as Map<String, Object?>)
-            : null,
-        mergeId: json.containsKey("mergeId") ? json["mergeId"] as String : null,
+        exercise: ExerciseItem.fromJson(
+          json["exercise"] as Map<String, Object?>,
+        ),
+        mergeId: json["mergeId"] as String,
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
         },
       );
 
-  final ExerciseItem? exercise;
+  final ExerciseItem exercise;
 
-  final String? mergeId;
+  final String mergeId;
 
   static const _knownKeys = <String>{"exercise", "mergeId"};
 
@@ -32,7 +32,7 @@ class ExerciseMergeResult {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.exercise != null) "exercise": this.exercise?.toJson(),
-    if (this.mergeId != null) "mergeId": this.mergeId,
+    "exercise": this.exercise.toJson(),
+    "mergeId": this.mergeId,
   };
 }

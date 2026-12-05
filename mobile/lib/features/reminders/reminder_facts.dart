@@ -146,7 +146,7 @@ class ApiReminderFacts implements ReminderFactsSource {
         to: _date(today),
         kinds: const [GetApiV1EntriesKindsItem.food],
       );
-      return [...?response.entries]
+      return [...response.entries]
           .any((e) => e.kind == EntryKind.food && e.deleted != true);
     } on Object {
       return true;
@@ -163,7 +163,7 @@ class ApiReminderFacts implements ReminderFactsSource {
     } on Object {
       return null;
     }
-    for (final goal in [...?response.goals]) {
+    for (final goal in [...response.goals]) {
       if (goal.showOnToday == false ||
           goal.cadence != GoalProgressCadence.daily ||
           goal.status != GoalProgressStatus.toGo) {
@@ -171,7 +171,7 @@ class ApiReminderFacts implements ReminderFactsSource {
       }
       final close = goal.kind == GoalProgressKind.habit
           ? goal.ticked != true
-          : (goal.progress ?? 0) >= 0.5;
+          : (goal.progress) >= 0.5;
       if (close) return goal.name;
     }
     return null;
@@ -190,8 +190,8 @@ class ApiReminderFacts implements ReminderFactsSource {
     final fromDevice = {...deviceKeys};
     final byHand = <String, String>{}; // key → label, most recent first
     final takenToday = <String>{};
-    final entries = [...?response.entries]
-      ..sort((a, b) => (b.occurredOn ?? '').compareTo(a.occurredOn ?? ''));
+    final entries = [...response.entries]
+      ..sort((a, b) => (b.occurredOn).compareTo(a.occurredOn));
     for (final entry in entries) {
       final measurement = entry.measurement;
       final key = measurement?.typeKey;
@@ -215,7 +215,7 @@ class ApiReminderFacts implements ReminderFactsSource {
   /// asked about the time before they'd logged anything (FR-BACK-07).
   Future<int> _unloggedDays() async {
     final gaps = await api.entries.getDaysGaps();
-    return gaps.days?.length ?? 0;
+    return gaps.days.length;
   }
 
   static String _date(DateTime day) =>

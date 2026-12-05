@@ -36,7 +36,7 @@ final askOptionsProvider = FutureProvider.autoDispose<List<PeopleAsk>>((
   ref,
 ) async {
   final response = await ref.watch(apiProvider).people.getPeopleCodeOptions();
-  return response.categories ?? const [];
+  return response.categories;
 });
 
 /// How the list is ordered (FR-SHR-06).
@@ -47,7 +47,7 @@ enum PeopleSort { recent, longest, name }
 List<PersonSummary> sortPeople(List<PersonSummary> people, PeopleSort sort) {
   String last(PersonSummary p) => p.lastSession?.day ?? '';
   int byName(PersonSummary a, PersonSummary b) =>
-      (a.name ?? '').toLowerCase().compareTo((b.name ?? '').toLowerCase());
+      (a.name).toLowerCase().compareTo((b.name).toLowerCase());
   int order(PersonSummary a, PersonSummary b) => switch (sort) {
     PeopleSort.name => byName(a, b),
     PeopleSort.longest => _or(last(a).compareTo(last(b)), () => byName(a, b)),

@@ -2,18 +2,18 @@
 
 class Term {
   const Term({
-    this.label,
+    required this.label,
     this.op,
-    this.role,
+    required this.role,
     this.unit,
     this.value,
     this.additionalProperties = const {},
   });
 
   factory Term.fromJson(Map<String, Object?> json) => Term(
-    label: json.containsKey("label") ? json["label"] as String : null,
+    label: json["label"] as String,
     op: json.containsKey("op") ? json["op"] as String? : null,
-    role: json.containsKey("role") ? json["role"] as String : null,
+    role: json["role"] as String,
     unit: json.containsKey("unit") ? json["unit"] as String? : null,
     value: json.containsKey("value") ? json["value"] as num? : null,
     additionalProperties: {
@@ -22,11 +22,11 @@ class Term {
     },
   );
 
-  final String? label;
+  final String label;
 
   final String? op;
 
-  final String? role;
+  final String role;
 
   final String? unit;
 
@@ -39,9 +39,9 @@ class Term {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.label != null) "label": this.label,
+    "label": this.label,
     if (this.op != null) "op": this.op,
-    if (this.role != null) "role": this.role,
+    "role": this.role,
     if (this.unit != null) "unit": this.unit,
     if (this.value != null) "value": this.value,
   };

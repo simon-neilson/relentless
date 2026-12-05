@@ -5,23 +5,18 @@ import 'history_apply_result_changeset.dart';
 
 class HistoryApplyResult {
   const HistoryApplyResult({
-    this.changes,
+    required this.changes,
     this.changeset,
-    this.conflicts,
-    this.dryRun,
+    required this.conflicts,
+    required this.dryRun,
     this.additionalProperties = const {},
   });
 
   factory HistoryApplyResult.fromJson(Map<String, Object?> json) =>
       HistoryApplyResult(
-        changes: json.containsKey("changes")
-            ? (json["changes"] as List<Object?>)
-                  .map(
-                    (item) =>
-                        EntityChange.fromJson(item as Map<String, Object?>),
-                  )
-                  .toList()
-            : null,
+        changes: (json["changes"] as List<Object?>)
+            .map((item) => EntityChange.fromJson(item as Map<String, Object?>))
+            .toList(),
         changeset: json.containsKey("changeset")
             ? json["changeset"] == null
                   ? null
@@ -29,28 +24,23 @@ class HistoryApplyResult {
                       json["changeset"] as Map<String, Object?>,
                     )
             : null,
-        conflicts: json.containsKey("conflicts")
-            ? (json["conflicts"] as List<Object?>)
-                  .map(
-                    (item) =>
-                        EntityChange.fromJson(item as Map<String, Object?>),
-                  )
-                  .toList()
-            : null,
-        dryRun: json.containsKey("dryRun") ? json["dryRun"] as bool : null,
+        conflicts: (json["conflicts"] as List<Object?>)
+            .map((item) => EntityChange.fromJson(item as Map<String, Object?>))
+            .toList(),
+        dryRun: json["dryRun"] as bool,
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
         },
       );
 
-  final List<EntityChange>? changes;
+  final List<EntityChange> changes;
 
   final HistoryApplyResultChangeset? changeset;
 
-  final List<EntityChange>? conflicts;
+  final List<EntityChange> conflicts;
 
-  final bool? dryRun;
+  final bool dryRun;
 
   static const _knownKeys = <String>{
     "changes",
@@ -64,11 +54,9 @@ class HistoryApplyResult {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.changes != null)
-      "changes": this.changes?.map((item) => item.toJson()).toList(),
+    "changes": this.changes.map((item) => item.toJson()).toList(),
     if (this.changeset != null) "changeset": this.changeset?.toJson(),
-    if (this.conflicts != null)
-      "conflicts": this.conflicts?.map((item) => item.toJson()).toList(),
-    if (this.dryRun != null) "dryRun": this.dryRun,
+    "conflicts": this.conflicts.map((item) => item.toJson()).toList(),
+    "dryRun": this.dryRun,
   };
 }

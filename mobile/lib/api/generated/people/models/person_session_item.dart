@@ -2,11 +2,11 @@
 
 class PersonSessionItem {
   const PersonSessionItem({
-    this.bodyweightLeftOut,
-    this.day,
+    required this.bodyweightLeftOut,
+    required this.day,
     this.endedAt,
-    this.id,
-    this.name,
+    required this.id,
+    required this.name,
     this.previousVolume,
     this.startedAt,
     this.type,
@@ -17,17 +17,15 @@ class PersonSessionItem {
 
   factory PersonSessionItem.fromJson(Map<String, Object?> json) =>
       PersonSessionItem(
-        bodyweightLeftOut: json.containsKey("bodyweightLeftOut")
-            ? json["bodyweightLeftOut"] as bool
-            : null,
-        day: json.containsKey("day") ? json["day"] as String : null,
+        bodyweightLeftOut: json["bodyweightLeftOut"] as bool,
+        day: json["day"] as String,
         endedAt: json.containsKey("endedAt")
             ? json["endedAt"] == null
                   ? null
                   : DateTime.parse(json["endedAt"] as String).toUtc()
             : null,
-        id: json.containsKey("id") ? json["id"] as String : null,
-        name: json.containsKey("name") ? json["name"] as String : null,
+        id: json["id"] as String,
+        name: json["name"] as String,
         previousVolume: json.containsKey("previousVolume")
             ? json["previousVolume"] as num?
             : null,
@@ -45,15 +43,15 @@ class PersonSessionItem {
         },
       );
 
-  final bool? bodyweightLeftOut;
+  final bool bodyweightLeftOut;
 
-  final String? day;
+  final String day;
 
   final DateTime? endedAt;
 
-  final String? id;
+  final String id;
 
-  final String? name;
+  final String name;
 
   final num? previousVolume;
 
@@ -83,13 +81,12 @@ class PersonSessionItem {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.bodyweightLeftOut != null)
-      "bodyweightLeftOut": this.bodyweightLeftOut,
-    if (this.day != null) "day": this.day,
+    "bodyweightLeftOut": this.bodyweightLeftOut,
+    "day": this.day,
     if (this.endedAt != null)
       "endedAt": this.endedAt?.toUtc().toIso8601String(),
-    if (this.id != null) "id": this.id,
-    if (this.name != null) "name": this.name,
+    "id": this.id,
+    "name": this.name,
     if (this.previousVolume != null) "previousVolume": this.previousVolume,
     if (this.startedAt != null)
       "startedAt": this.startedAt?.toUtc().toIso8601String(),

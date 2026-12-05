@@ -215,8 +215,30 @@ abstract final class OverviewMath {
         'records': const <Object?>[],
         'activeKcal': null,
         'blockComplete': false,
+        'quantities': _quantities(exercises),
       };
     return copy;
+  }
+
+  /// The time, distance and count in the done sets, as the server totals
+  /// them for a session's summary.
+  static Map<String, Object?> _quantities(
+    List<Map<String, Object?>> exercises,
+  ) {
+    var seconds = 0;
+    num meters = 0;
+    var count = 0;
+    for (final exercise in exercises) {
+      for (final row
+          in (exercise['sets'] as List? ?? const [])
+              .cast<Map<String, Object?>>()) {
+        if (row['done'] != true) continue;
+        seconds += row['durationSeconds'] as int? ?? 0;
+        meters += row['distanceMeters'] as num? ?? 0;
+        count += row['count'] as int? ?? 0;
+      }
+    }
+    return {'seconds': seconds, 'meters': meters, 'count': count};
   }
 
   static Map<String, Object?> _pace(List<Map<String, Object?>> exercises) {

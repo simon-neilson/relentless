@@ -22,7 +22,7 @@ final backfillGapsProvider = FutureProvider<List<BackfillGap>>((ref) async {
   ref.watch(entriesChangedProvider);
   try {
     final response = await ref.watch(apiProvider).estimates.getEstimatesGaps();
-    return response.gaps ?? const [];
+    return response.gaps;
   } on Object {
     return const [];
   }
@@ -35,8 +35,8 @@ String _kcal(num? value) => _number.format((value ?? 0).round());
 
 /// "Fri 20 Nov to Thu 26 Nov", or the one day.
 String backfillRange(AppLocalizations l10n, BackfillGap gap) {
-  final from = parseIsoDate(gap.from!);
-  final to = parseIsoDate(gap.to!);
+  final from = parseIsoDate(gap.from);
+  final to = parseIsoDate(gap.to);
   return from == to
       ? _day.format(from)
       : l10n.backfillRange(_day.format(from), _day.format(to));
@@ -71,8 +71,8 @@ class BackfillCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final from = parseIsoDate(gap.from!);
-    final to = parseIsoDate(gap.to!);
+    final from = parseIsoDate(gap.from);
+    final to = parseIsoDate(gap.to);
     final title = from == to
         ? l10n.backfillCardOneDay(_day.format(from))
         : l10n.backfillCardDays(_day.format(from), _day.format(to));
@@ -112,7 +112,7 @@ class BackfillCard extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.only(left: 32, right: TokenSpace.s12),
               child: Text(
-                backfillBalanceText(l10n, gap.balance ?? 0),
+                backfillBalanceText(l10n, gap.balance),
                 style: TokenText.caption.copyWith(color: TokenColors.textMuted),
               ),
             ),
@@ -189,7 +189,7 @@ class _BackfillReviewState extends ConsumerState<BackfillReview> {
           .read(apiProvider)
           .estimates
           .postEstimates(
-            body: BackfillRequest(from: widget.gap.from!, to: widget.gap.to!),
+            body: BackfillRequest(from: widget.gap.from, to: widget.gap.to),
           );
       navigator.pop(result);
     } on Object catch (error) {
@@ -207,11 +207,11 @@ class _BackfillReviewState extends ConsumerState<BackfillReview> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final gap = widget.gap;
-    final days = gap.days ?? const <BackfillDay>[];
+    final days = gap.days;
     final saving = days.where((d) => d.food != null || d.activity != null);
     final working = days.isEmpty
         ? const <String>[]
-        : (days.first.working ?? const <String>[]).take(2).toList();
+        : (days.first.working).take(2).toList();
     return Column(
       children: [
         _header(context, l10n, gap),
@@ -312,7 +312,7 @@ class _BackfillReviewState extends ConsumerState<BackfillReview> {
             Expanded(
               child: StatLine(
                 label: l10n.backfillBalanceLabel,
-                value: _signed(gap.balance ?? 0),
+                value: _signed(gap.balance),
                 unit: l10n.backfillPerDay,
                 note: gap.capped == true ? l10n.backfillCapped : null,
                 warning: gap.capped == true,
@@ -384,11 +384,11 @@ class _BackfillDayRowState extends State<BackfillDayRow> {
               ),
       _ => l10n.backfillActivityNone,
     };
-    final logged = (day.loggedKcal ?? 0) > 0
+    final logged = (day.loggedKcal) > 0
         ? ' · ${l10n.backfillLogged(_kcal(day.loggedKcal))}'
         : '';
     final muted = TokenText.caption.copyWith(color: TokenColors.textMuted);
-    final lines = [...?day.working, ...?day.activityWorking];
+    final lines = [...day.working, ...day.activityWorking];
     return Semantics(
       button: true,
       expanded: _open,
@@ -408,7 +408,7 @@ class _BackfillDayRowState extends State<BackfillDayRow> {
                   SizedBox(
                     width: 92,
                     child: Text(
-                      _day.format(parseIsoDate(day.date!)),
+                      _day.format(parseIsoDate(day.date)),
                       style: TokenText.bodyS.copyWith(
                         fontWeight: FontWeight.w600,
                       ),

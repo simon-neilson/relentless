@@ -4,60 +4,50 @@ import 'coach_output_summary_task.dart';
 
 class CoachOutputSummary {
   const CoachOutputSummary({
-    this.hasAlert,
-    this.id,
-    this.periodEnd,
-    this.periodStart,
-    this.startedAt,
+    required this.hasAlert,
+    required this.id,
+    required this.periodEnd,
+    required this.periodStart,
+    required this.startedAt,
     this.subjectId,
-    this.task,
-    this.title,
+    required this.task,
+    required this.title,
     this.additionalProperties = const {},
   });
 
   factory CoachOutputSummary.fromJson(Map<String, Object?> json) =>
       CoachOutputSummary(
-        hasAlert: json.containsKey("hasAlert")
-            ? json["hasAlert"] as bool
-            : null,
-        id: json.containsKey("id") ? json["id"] as String : null,
-        periodEnd: json.containsKey("periodEnd")
-            ? json["periodEnd"] as String
-            : null,
-        periodStart: json.containsKey("periodStart")
-            ? json["periodStart"] as String
-            : null,
-        startedAt: json.containsKey("startedAt")
-            ? DateTime.parse(json["startedAt"] as String).toUtc()
-            : null,
+        hasAlert: json["hasAlert"] as bool,
+        id: json["id"] as String,
+        periodEnd: json["periodEnd"] as String,
+        periodStart: json["periodStart"] as String,
+        startedAt: DateTime.parse(json["startedAt"] as String).toUtc(),
         subjectId: json.containsKey("subjectId")
             ? json["subjectId"] as String?
             : null,
-        task: json.containsKey("task")
-            ? CoachOutputSummaryTask.fromJson(json["task"])
-            : null,
-        title: json.containsKey("title") ? json["title"] as String : null,
+        task: CoachOutputSummaryTask.fromJson(json["task"]),
+        title: json["title"] as String,
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
         },
       );
 
-  final bool? hasAlert;
+  final bool hasAlert;
 
-  final String? id;
+  final String id;
 
-  final String? periodEnd;
+  final String periodEnd;
 
-  final String? periodStart;
+  final String periodStart;
 
-  final DateTime? startedAt;
+  final DateTime startedAt;
 
   final String? subjectId;
 
-  final CoachOutputSummaryTask? task;
+  final CoachOutputSummaryTask task;
 
-  final String? title;
+  final String title;
 
   static const _knownKeys = <String>{
     "hasAlert",
@@ -75,14 +65,13 @@ class CoachOutputSummary {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.hasAlert != null) "hasAlert": this.hasAlert,
-    if (this.id != null) "id": this.id,
-    if (this.periodEnd != null) "periodEnd": this.periodEnd,
-    if (this.periodStart != null) "periodStart": this.periodStart,
-    if (this.startedAt != null)
-      "startedAt": this.startedAt?.toUtc().toIso8601String(),
+    "hasAlert": this.hasAlert,
+    "id": this.id,
+    "periodEnd": this.periodEnd,
+    "periodStart": this.periodStart,
+    "startedAt": this.startedAt.toUtc().toIso8601String(),
     if (this.subjectId != null) "subjectId": this.subjectId,
-    if (this.task != null) "task": this.task?.toJson(),
-    if (this.title != null) "title": this.title,
+    "task": this.task.toJson(),
+    "title": this.title,
   };
 }

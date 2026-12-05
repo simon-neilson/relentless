@@ -2,71 +2,63 @@
 
 class DayTotals {
   const DayTotals({
-    this.activeKcal,
-    this.activityCount,
-    this.alcoholStd,
-    this.carbsG,
-    this.fatG,
-    this.fibreG,
-    this.foodCount,
-    this.kcal,
-    this.measurementCount,
-    this.proteinG,
-    this.steps,
-    this.sugarG,
+    required this.activeKcal,
+    required this.activityCount,
+    required this.alcoholStd,
+    required this.carbsG,
+    required this.fatG,
+    required this.fibreG,
+    required this.foodCount,
+    required this.kcal,
+    required this.measurementCount,
+    required this.proteinG,
+    required this.steps,
+    required this.sugarG,
     this.additionalProperties = const {},
   });
 
   factory DayTotals.fromJson(Map<String, Object?> json) => DayTotals(
-    activeKcal: json.containsKey("activeKcal")
-        ? json["activeKcal"] as num
-        : null,
-    activityCount: json.containsKey("activityCount")
-        ? json["activityCount"] as int
-        : null,
-    alcoholStd: json.containsKey("alcoholStd")
-        ? json["alcoholStd"] as num
-        : null,
-    carbsG: json.containsKey("carbsG") ? json["carbsG"] as num : null,
-    fatG: json.containsKey("fatG") ? json["fatG"] as num : null,
-    fibreG: json.containsKey("fibreG") ? json["fibreG"] as num : null,
-    foodCount: json.containsKey("foodCount") ? json["foodCount"] as int : null,
-    kcal: json.containsKey("kcal") ? json["kcal"] as num : null,
-    measurementCount: json.containsKey("measurementCount")
-        ? json["measurementCount"] as int
-        : null,
-    proteinG: json.containsKey("proteinG") ? json["proteinG"] as num : null,
-    steps: json.containsKey("steps") ? json["steps"] as int : null,
-    sugarG: json.containsKey("sugarG") ? json["sugarG"] as num : null,
+    activeKcal: json["activeKcal"] as num,
+    activityCount: json["activityCount"] as int,
+    alcoholStd: json["alcoholStd"] as num,
+    carbsG: json["carbsG"] as num,
+    fatG: json["fatG"] as num,
+    fibreG: json["fibreG"] as num,
+    foodCount: json["foodCount"] as int,
+    kcal: json["kcal"] as num,
+    measurementCount: json["measurementCount"] as int,
+    proteinG: json["proteinG"] as num,
+    steps: json["steps"] as int,
+    sugarG: json["sugarG"] as num,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     },
   );
 
-  final num? activeKcal;
+  final num activeKcal;
 
-  final int? activityCount;
+  final int activityCount;
 
-  final num? alcoholStd;
+  final num alcoholStd;
 
-  final num? carbsG;
+  final num carbsG;
 
-  final num? fatG;
+  final num fatG;
 
-  final num? fibreG;
+  final num fibreG;
 
-  final int? foodCount;
+  final int foodCount;
 
-  final num? kcal;
+  final num kcal;
 
-  final int? measurementCount;
+  final int measurementCount;
 
-  final num? proteinG;
+  final num proteinG;
 
-  final int? steps;
+  final int steps;
 
-  final num? sugarG;
+  final num sugarG;
 
   static const _knownKeys = <String>{
     "activeKcal",
@@ -88,18 +80,17 @@ class DayTotals {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.activeKcal != null) "activeKcal": this.activeKcal,
-    if (this.activityCount != null) "activityCount": this.activityCount,
-    if (this.alcoholStd != null) "alcoholStd": this.alcoholStd,
-    if (this.carbsG != null) "carbsG": this.carbsG,
-    if (this.fatG != null) "fatG": this.fatG,
-    if (this.fibreG != null) "fibreG": this.fibreG,
-    if (this.foodCount != null) "foodCount": this.foodCount,
-    if (this.kcal != null) "kcal": this.kcal,
-    if (this.measurementCount != null)
-      "measurementCount": this.measurementCount,
-    if (this.proteinG != null) "proteinG": this.proteinG,
-    if (this.steps != null) "steps": this.steps,
-    if (this.sugarG != null) "sugarG": this.sugarG,
+    "activeKcal": this.activeKcal,
+    "activityCount": this.activityCount,
+    "alcoholStd": this.alcoholStd,
+    "carbsG": this.carbsG,
+    "fatG": this.fatG,
+    "fibreG": this.fibreG,
+    "foodCount": this.foodCount,
+    "kcal": this.kcal,
+    "measurementCount": this.measurementCount,
+    "proteinG": this.proteinG,
+    "steps": this.steps,
+    "sugarG": this.sugarG,
   };
 }

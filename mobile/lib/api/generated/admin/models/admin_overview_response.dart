@@ -6,78 +6,64 @@ import 'admin_retention_summary.dart';
 
 class AdminOverviewResponse {
   const AdminOverviewResponse({
-    this.active28,
-    this.active7,
-    this.activeInPeriod,
-    this.activeToday,
-    this.ai,
-    this.days,
-    this.from,
-    this.people,
-    this.retention,
-    this.stickinessPercent,
-    this.to,
+    required this.active28,
+    required this.active7,
+    required this.activeInPeriod,
+    required this.activeToday,
+    required this.ai,
+    required this.days,
+    required this.from,
+    required this.people,
+    required this.retention,
+    required this.stickinessPercent,
+    required this.to,
     this.additionalProperties = const {},
   });
 
   factory AdminOverviewResponse.fromJson(Map<String, Object?> json) =>
       AdminOverviewResponse(
-        active28: json.containsKey("active28") ? json["active28"] as int : null,
-        active7: json.containsKey("active7") ? json["active7"] as int : null,
-        activeInPeriod: json.containsKey("activeInPeriod")
-            ? json["activeInPeriod"] as int
-            : null,
-        activeToday: json.containsKey("activeToday")
-            ? json["activeToday"] as int
-            : null,
-        ai: json.containsKey("ai")
-            ? AdminAiSummary.fromJson(json["ai"] as Map<String, Object?>)
-            : null,
-        days: json.containsKey("days")
-            ? (json["days"] as List<Object?>)
-                  .map(
-                    (item) => AdminDay.fromJson(item as Map<String, Object?>),
-                  )
-                  .toList()
-            : null,
-        from: json.containsKey("from") ? json["from"] as String : null,
-        people: json.containsKey("people") ? json["people"] as int : null,
-        retention: json.containsKey("retention")
-            ? AdminRetentionSummary.fromJson(
-                json["retention"] as Map<String, Object?>,
-              )
-            : null,
-        stickinessPercent: json.containsKey("stickinessPercent")
-            ? json["stickinessPercent"] as int
-            : null,
-        to: json.containsKey("to") ? json["to"] as String : null,
+        active28: json["active28"] as int,
+        active7: json["active7"] as int,
+        activeInPeriod: json["activeInPeriod"] as int,
+        activeToday: json["activeToday"] as int,
+        ai: AdminAiSummary.fromJson(json["ai"] as Map<String, Object?>),
+        days: (json["days"] as List<Object?>)
+            .map((item) => AdminDay.fromJson(item as Map<String, Object?>))
+            .toList(),
+        from: json["from"] as String,
+        people: json["people"] as int,
+        retention: AdminRetentionSummary.fromJson(
+          json["retention"] as Map<String, Object?>,
+        ),
+        stickinessPercent: json["stickinessPercent"] as int,
+        to: json["to"] as String,
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
         },
       );
 
-  final int? active28;
+  final int active28;
 
-  final int? active7;
+  final int active7;
 
-  final int? activeInPeriod;
+  final int activeInPeriod;
 
-  final int? activeToday;
+  final int activeToday;
 
-  final AdminAiSummary? ai;
+  final AdminAiSummary ai;
 
-  final List<AdminDay>? days;
+  final List<AdminDay> days;
 
-  final String? from;
+  final String from;
 
-  final int? people;
+  final int people;
 
-  final AdminRetentionSummary? retention;
+  final AdminRetentionSummary retention;
 
-  final int? stickinessPercent;
+  final int stickinessPercent;
 
-  final String? to;
+  final String to;
 
   static const _knownKeys = <String>{
     "active28",
@@ -98,18 +84,16 @@ class AdminOverviewResponse {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.active28 != null) "active28": this.active28,
-    if (this.active7 != null) "active7": this.active7,
-    if (this.activeInPeriod != null) "activeInPeriod": this.activeInPeriod,
-    if (this.activeToday != null) "activeToday": this.activeToday,
-    if (this.ai != null) "ai": this.ai?.toJson(),
-    if (this.days != null)
-      "days": this.days?.map((item) => item.toJson()).toList(),
-    if (this.from != null) "from": this.from,
-    if (this.people != null) "people": this.people,
-    if (this.retention != null) "retention": this.retention?.toJson(),
-    if (this.stickinessPercent != null)
-      "stickinessPercent": this.stickinessPercent,
-    if (this.to != null) "to": this.to,
+    "active28": this.active28,
+    "active7": this.active7,
+    "activeInPeriod": this.activeInPeriod,
+    "activeToday": this.activeToday,
+    "ai": this.ai.toJson(),
+    "days": this.days.map((item) => item.toJson()).toList(),
+    "from": this.from,
+    "people": this.people,
+    "retention": this.retention.toJson(),
+    "stickinessPercent": this.stickinessPercent,
+    "to": this.to,
   };
 }

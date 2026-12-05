@@ -10,23 +10,23 @@ import 'recap_goal_status.dart';
 class RecapGoal {
   const RecapGoal({
     this.aheadOfLine,
-    this.cadence,
+    required this.cadence,
     this.change,
-    this.comparator,
-    this.days,
-    this.daysJudged,
+    required this.comparator,
+    required this.days,
+    required this.daysJudged,
     this.daysMet,
     this.due,
-    this.figure,
-    this.id,
-    this.kind,
+    required this.figure,
+    required this.id,
+    required this.kind,
     this.metric,
-    this.name,
-    this.status,
-    this.streak,
-    this.target,
+    required this.name,
+    required this.status,
+    required this.streak,
+    required this.target,
     this.targetHigh,
-    this.unit,
+    required this.unit,
     this.value,
     this.additionalProperties = const {},
   });
@@ -35,41 +35,27 @@ class RecapGoal {
     aheadOfLine: json.containsKey("aheadOfLine")
         ? json["aheadOfLine"] as num?
         : null,
-    cadence: json.containsKey("cadence")
-        ? RecapGoalCadence.fromJson(json["cadence"])
-        : null,
+    cadence: RecapGoalCadence.fromJson(json["cadence"]),
     change: json.containsKey("change") ? json["change"] as num? : null,
-    comparator: json.containsKey("comparator")
-        ? RecapGoalComparator.fromJson(json["comparator"])
-        : null,
-    days: json.containsKey("days")
-        ? (json["days"] as List<Object?>)
-              .map((item) => RecapDay.fromJson(item as Map<String, Object?>))
-              .toList()
-        : null,
-    daysJudged: json.containsKey("daysJudged")
-        ? json["daysJudged"] as int
-        : null,
+    comparator: RecapGoalComparator.fromJson(json["comparator"]),
+    days: (json["days"] as List<Object?>)
+        .map((item) => RecapDay.fromJson(item as Map<String, Object?>))
+        .toList(),
+    daysJudged: json["daysJudged"] as int,
     daysMet: json.containsKey("daysMet") ? json["daysMet"] as int? : null,
     due: json.containsKey("due") ? json["due"] as String? : null,
-    figure: json.containsKey("figure")
-        ? RecapGoalFigure.fromJson(json["figure"])
-        : null,
-    id: json.containsKey("id") ? json["id"] as String : null,
-    kind: json.containsKey("kind")
-        ? RecapGoalKind.fromJson(json["kind"])
-        : null,
+    figure: RecapGoalFigure.fromJson(json["figure"]),
+    id: json["id"] as String,
+    kind: RecapGoalKind.fromJson(json["kind"]),
     metric: json.containsKey("metric") ? json["metric"] as String? : null,
-    name: json.containsKey("name") ? json["name"] as String : null,
-    status: json.containsKey("status")
-        ? RecapGoalStatus.fromJson(json["status"])
-        : null,
-    streak: json.containsKey("streak") ? json["streak"] as int : null,
-    target: json.containsKey("target") ? json["target"] as num : null,
+    name: json["name"] as String,
+    status: RecapGoalStatus.fromJson(json["status"]),
+    streak: json["streak"] as int,
+    target: json["target"] as num,
     targetHigh: json.containsKey("targetHigh")
         ? json["targetHigh"] as num?
         : null,
-    unit: json.containsKey("unit") ? json["unit"] as String : null,
+    unit: json["unit"] as String,
     value: json.containsKey("value") ? json["value"] as num? : null,
     additionalProperties: {
       for (final entry in json.entries)
@@ -79,39 +65,39 @@ class RecapGoal {
 
   final num? aheadOfLine;
 
-  final RecapGoalCadence? cadence;
+  final RecapGoalCadence cadence;
 
   final num? change;
 
-  final RecapGoalComparator? comparator;
+  final RecapGoalComparator comparator;
 
-  final List<RecapDay>? days;
+  final List<RecapDay> days;
 
-  final int? daysJudged;
+  final int daysJudged;
 
   final int? daysMet;
 
   final String? due;
 
-  final RecapGoalFigure? figure;
+  final RecapGoalFigure figure;
 
-  final String? id;
+  final String id;
 
-  final RecapGoalKind? kind;
+  final RecapGoalKind kind;
 
   final String? metric;
 
-  final String? name;
+  final String name;
 
-  final RecapGoalStatus? status;
+  final RecapGoalStatus status;
 
-  final int? streak;
+  final int streak;
 
-  final num? target;
+  final num target;
 
   final num? targetHigh;
 
-  final String? unit;
+  final String unit;
 
   final num? value;
 
@@ -143,24 +129,23 @@ class RecapGoal {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     if (this.aheadOfLine != null) "aheadOfLine": this.aheadOfLine,
-    if (this.cadence != null) "cadence": this.cadence?.toJson(),
+    "cadence": this.cadence.toJson(),
     if (this.change != null) "change": this.change,
-    if (this.comparator != null) "comparator": this.comparator?.toJson(),
-    if (this.days != null)
-      "days": this.days?.map((item) => item.toJson()).toList(),
-    if (this.daysJudged != null) "daysJudged": this.daysJudged,
+    "comparator": this.comparator.toJson(),
+    "days": this.days.map((item) => item.toJson()).toList(),
+    "daysJudged": this.daysJudged,
     if (this.daysMet != null) "daysMet": this.daysMet,
     if (this.due != null) "due": this.due,
-    if (this.figure != null) "figure": this.figure?.toJson(),
-    if (this.id != null) "id": this.id,
-    if (this.kind != null) "kind": this.kind?.toJson(),
+    "figure": this.figure.toJson(),
+    "id": this.id,
+    "kind": this.kind.toJson(),
     if (this.metric != null) "metric": this.metric,
-    if (this.name != null) "name": this.name,
-    if (this.status != null) "status": this.status?.toJson(),
-    if (this.streak != null) "streak": this.streak,
-    if (this.target != null) "target": this.target,
+    "name": this.name,
+    "status": this.status.toJson(),
+    "streak": this.streak,
+    "target": this.target,
     if (this.targetHigh != null) "targetHigh": this.targetHigh,
-    if (this.unit != null) "unit": this.unit,
+    "unit": this.unit,
     if (this.value != null) "value": this.value,
   };
 }

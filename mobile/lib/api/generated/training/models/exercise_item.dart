@@ -9,35 +9,33 @@ import 'exercise_muscle_item.dart';
 
 class ExerciseItem {
   const ExerciseItem({
-    this.aliases,
+    required this.aliases,
     this.archivedAt,
     this.barLoad,
     this.baseLoad,
     this.catalogKey,
-    this.defaultRestSeconds,
-    this.equipment,
-    this.id,
+    required this.defaultRestSeconds,
+    required this.equipment,
+    required this.id,
     this.mergedIntoId,
-    this.muscles,
-    this.name,
-    this.notes,
+    required this.muscles,
+    required this.name,
+    required this.notes,
     this.ownWeightUnit,
-    this.records,
-    this.reviewed,
+    required this.records,
+    required this.reviewed,
     this.sessionTypeId,
     this.unit,
-    this.weightRule,
-    this.weightStep,
-    this.weightUnit,
+    required this.weightRule,
+    required this.weightStep,
+    required this.weightUnit,
     this.additionalProperties = const {},
   });
 
   factory ExerciseItem.fromJson(Map<String, Object?> json) => ExerciseItem(
-    aliases: json.containsKey("aliases")
-        ? (json["aliases"] as List<Object?>)
-              .map((item) => item as String)
-              .toList()
-        : null,
+    aliases: (json["aliases"] as List<Object?>)
+        .map((item) => item as String)
+        .toList(),
     archivedAt: json.containsKey("archivedAt")
         ? json["archivedAt"] == null
               ? null
@@ -48,57 +46,42 @@ class ExerciseItem {
     catalogKey: json.containsKey("catalogKey")
         ? json["catalogKey"] as String?
         : null,
-    defaultRestSeconds: json.containsKey("defaultRestSeconds")
-        ? json["defaultRestSeconds"] as int
-        : null,
-    equipment: json.containsKey("equipment")
-        ? ExerciseItemEquipment.fromJson(json["equipment"])
-        : null,
-    id: json.containsKey("id") ? json["id"] as String : null,
+    defaultRestSeconds: json["defaultRestSeconds"] as int,
+    equipment: ExerciseItemEquipment.fromJson(json["equipment"]),
+    id: json["id"] as String,
     mergedIntoId: json.containsKey("mergedIntoId")
         ? json["mergedIntoId"] as String?
         : null,
-    muscles: json.containsKey("muscles")
-        ? (json["muscles"] as List<Object?>)
-              .map(
-                (item) =>
-                    ExerciseMuscleItem.fromJson(item as Map<String, Object?>),
-              )
-              .toList()
-        : null,
-    name: json.containsKey("name") ? json["name"] as String : null,
-    notes: json.containsKey("notes") ? json["notes"] as String : null,
+    muscles: (json["muscles"] as List<Object?>)
+        .map(
+          (item) => ExerciseMuscleItem.fromJson(item as Map<String, Object?>),
+        )
+        .toList(),
+    name: json["name"] as String,
+    notes: json["notes"] as String,
     ownWeightUnit: json.containsKey("ownWeightUnit")
         ? json["ownWeightUnit"] == null
               ? null
               : ExerciseItemOwnWeightUnit.fromJson(json["ownWeightUnit"])
         : null,
-    records: json.containsKey("records")
-        ? (json["records"] as List<Object?>)
-              .map((item) => ExerciseItemRecordsItem.fromJson(item))
-              .toList()
-        : null,
-    reviewed: json.containsKey("reviewed") ? json["reviewed"] as bool : null,
+    records: (json["records"] as List<Object?>)
+        .map((item) => ExerciseItemRecordsItem.fromJson(item))
+        .toList(),
+    reviewed: json["reviewed"] as bool,
     sessionTypeId: json.containsKey("sessionTypeId")
         ? json["sessionTypeId"] as String?
         : null,
     unit: json.containsKey("unit") ? json["unit"] as String? : null,
-    weightRule: json.containsKey("weightRule")
-        ? ExerciseItemWeightRule.fromJson(json["weightRule"])
-        : null,
-    weightStep: json.containsKey("weightStep")
-        ? json["weightStep"] as num
-        : null,
-    weightUnit: json.containsKey("weightUnit")
-        ? ExerciseItemWeightUnit.fromJson(json["weightUnit"])
-        : null,
+    weightRule: ExerciseItemWeightRule.fromJson(json["weightRule"]),
+    weightStep: json["weightStep"] as num,
+    weightUnit: ExerciseItemWeightUnit.fromJson(json["weightUnit"]),
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     },
   );
 
-  final List<String>? aliases;
+  final List<String> aliases;
 
   final DateTime? archivedAt;
 
@@ -108,35 +91,35 @@ class ExerciseItem {
 
   final String? catalogKey;
 
-  final int? defaultRestSeconds;
+  final int defaultRestSeconds;
 
-  final ExerciseItemEquipment? equipment;
+  final ExerciseItemEquipment equipment;
 
-  final String? id;
+  final String id;
 
   final String? mergedIntoId;
 
-  final List<ExerciseMuscleItem>? muscles;
+  final List<ExerciseMuscleItem> muscles;
 
-  final String? name;
+  final String name;
 
-  final String? notes;
+  final String notes;
 
   final ExerciseItemOwnWeightUnit? ownWeightUnit;
 
-  final List<ExerciseItemRecordsItem>? records;
+  final List<ExerciseItemRecordsItem> records;
 
-  final bool? reviewed;
+  final bool reviewed;
 
   final String? sessionTypeId;
 
   final String? unit;
 
-  final ExerciseItemWeightRule? weightRule;
+  final ExerciseItemWeightRule weightRule;
 
-  final num? weightStep;
+  final num weightStep;
 
-  final ExerciseItemWeightUnit? weightUnit;
+  final ExerciseItemWeightUnit weightUnit;
 
   static const _knownKeys = <String>{
     "aliases",
@@ -166,31 +149,27 @@ class ExerciseItem {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.aliases != null)
-      "aliases": this.aliases?.map((item) => item).toList(),
+    "aliases": this.aliases.map((item) => item).toList(),
     if (this.archivedAt != null)
       "archivedAt": this.archivedAt?.toUtc().toIso8601String(),
     if (this.barLoad != null) "barLoad": this.barLoad,
     if (this.baseLoad != null) "baseLoad": this.baseLoad,
     if (this.catalogKey != null) "catalogKey": this.catalogKey,
-    if (this.defaultRestSeconds != null)
-      "defaultRestSeconds": this.defaultRestSeconds,
-    if (this.equipment != null) "equipment": this.equipment?.toJson(),
-    if (this.id != null) "id": this.id,
+    "defaultRestSeconds": this.defaultRestSeconds,
+    "equipment": this.equipment.toJson(),
+    "id": this.id,
     if (this.mergedIntoId != null) "mergedIntoId": this.mergedIntoId,
-    if (this.muscles != null)
-      "muscles": this.muscles?.map((item) => item.toJson()).toList(),
-    if (this.name != null) "name": this.name,
-    if (this.notes != null) "notes": this.notes,
+    "muscles": this.muscles.map((item) => item.toJson()).toList(),
+    "name": this.name,
+    "notes": this.notes,
     if (this.ownWeightUnit != null)
       "ownWeightUnit": this.ownWeightUnit?.toJson(),
-    if (this.records != null)
-      "records": this.records?.map((item) => item.toJson()).toList(),
-    if (this.reviewed != null) "reviewed": this.reviewed,
+    "records": this.records.map((item) => item.toJson()).toList(),
+    "reviewed": this.reviewed,
     if (this.sessionTypeId != null) "sessionTypeId": this.sessionTypeId,
     if (this.unit != null) "unit": this.unit,
-    if (this.weightRule != null) "weightRule": this.weightRule?.toJson(),
-    if (this.weightStep != null) "weightStep": this.weightStep,
-    if (this.weightUnit != null) "weightUnit": this.weightUnit?.toJson(),
+    "weightRule": this.weightRule.toJson(),
+    "weightStep": this.weightStep,
+    "weightUnit": this.weightUnit.toJson(),
   };
 }

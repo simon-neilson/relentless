@@ -5,12 +5,12 @@ import 'best_set_entered_unit.dart';
 class ExerciseRecordsBestE1rmSet {
   const ExerciseRecordsBestE1rmSet({
     this.e1rm,
-    this.enteredAmount,
-    this.enteredUnit,
-    this.loadCounted,
-    this.loadEntered,
-    this.occurredOn,
-    this.reps,
+    required this.enteredAmount,
+    required this.enteredUnit,
+    required this.loadCounted,
+    required this.loadEntered,
+    required this.occurredOn,
+    required this.reps,
     this.setId,
     this.workoutId,
     this.additionalProperties = const {},
@@ -19,22 +19,12 @@ class ExerciseRecordsBestE1rmSet {
   factory ExerciseRecordsBestE1rmSet.fromJson(Map<String, Object?> json) =>
       ExerciseRecordsBestE1rmSet(
         e1rm: json.containsKey("e1rm") ? json["e1rm"] as num? : null,
-        enteredAmount: json.containsKey("enteredAmount")
-            ? json["enteredAmount"] as num
-            : null,
-        enteredUnit: json.containsKey("enteredUnit")
-            ? BestSetEnteredUnit.fromJson(json["enteredUnit"])
-            : null,
-        loadCounted: json.containsKey("loadCounted")
-            ? json["loadCounted"] as num
-            : null,
-        loadEntered: json.containsKey("loadEntered")
-            ? json["loadEntered"] as num
-            : null,
-        occurredOn: json.containsKey("occurredOn")
-            ? json["occurredOn"] as String
-            : null,
-        reps: json.containsKey("reps") ? json["reps"] as int : null,
+        enteredAmount: json["enteredAmount"] as num,
+        enteredUnit: BestSetEnteredUnit.fromJson(json["enteredUnit"]),
+        loadCounted: json["loadCounted"] as num,
+        loadEntered: json["loadEntered"] as num,
+        occurredOn: json["occurredOn"] as String,
+        reps: json["reps"] as int,
         setId: json.containsKey("setId") ? json["setId"] as String? : null,
         workoutId: json.containsKey("workoutId")
             ? json["workoutId"] as String?
@@ -47,17 +37,17 @@ class ExerciseRecordsBestE1rmSet {
 
   final num? e1rm;
 
-  final num? enteredAmount;
+  final num enteredAmount;
 
-  final BestSetEnteredUnit? enteredUnit;
+  final BestSetEnteredUnit enteredUnit;
 
-  final num? loadCounted;
+  final num loadCounted;
 
-  final num? loadEntered;
+  final num loadEntered;
 
-  final String? occurredOn;
+  final String occurredOn;
 
-  final int? reps;
+  final int reps;
 
   final String? setId;
 
@@ -81,12 +71,12 @@ class ExerciseRecordsBestE1rmSet {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     if (this.e1rm != null) "e1rm": this.e1rm,
-    if (this.enteredAmount != null) "enteredAmount": this.enteredAmount,
-    if (this.enteredUnit != null) "enteredUnit": this.enteredUnit?.toJson(),
-    if (this.loadCounted != null) "loadCounted": this.loadCounted,
-    if (this.loadEntered != null) "loadEntered": this.loadEntered,
-    if (this.occurredOn != null) "occurredOn": this.occurredOn,
-    if (this.reps != null) "reps": this.reps,
+    "enteredAmount": this.enteredAmount,
+    "enteredUnit": this.enteredUnit.toJson(),
+    "loadCounted": this.loadCounted,
+    "loadEntered": this.loadEntered,
+    "occurredOn": this.occurredOn,
+    "reps": this.reps,
     if (this.setId != null) "setId": this.setId,
     if (this.workoutId != null) "workoutId": this.workoutId,
   };

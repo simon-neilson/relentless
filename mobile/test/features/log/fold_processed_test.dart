@@ -1,4 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
+
+import '../../helpers/api_spec.dart';
+
 import 'package:relentless/api/generated/relentless_api.dart';
 import 'package:relentless/features/log/conversation.dart';
 import 'package:relentless/features/log/log_chat.dart';
@@ -6,12 +9,14 @@ import 'package:relentless/features/log/log_chat.dart';
 /// How the Log chat folds a message and what came of it into one processed
 /// message (§7.4 Log).
 void main() {
-  Entry food(String id, num kcal) => Entry.fromJson({
-    'id': id,
-    'kind': 'FOOD',
-    'description': id,
-    'food': {'kcal': kcal},
-  });
+  Entry food(String id, num kcal) => Entry.fromJson(
+    apiJson('Entry', {
+      'id': id,
+      'kind': 'FOOD',
+      'description': id,
+      'food': {'kcal': kcal},
+    }),
+  );
 
   AppliedCard card(
     int key,
@@ -139,7 +144,7 @@ void main() {
   });
 
   Entry deleted(Entry entry) =>
-      Entry.fromJson({...entry.toJson(), 'deleted': true});
+      Entry.fromJson(apiJson('Entry', {...entry.toJson(), 'deleted': true}));
 
   test('a message whose entries were all deleted goes from the chat', () {
     final shown = foldProcessed([

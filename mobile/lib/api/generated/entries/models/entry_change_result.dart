@@ -4,36 +4,30 @@ import 'entry.dart';
 
 class EntryChangeResult {
   const EntryChangeResult({
-    this.changesetId,
-    this.entries,
-    this.undoSeconds,
+    required this.changesetId,
+    required this.entries,
+    required this.undoSeconds,
     this.additionalProperties = const {},
   });
 
   factory EntryChangeResult.fromJson(Map<String, Object?> json) =>
       EntryChangeResult(
-        changesetId: json.containsKey("changesetId")
-            ? json["changesetId"] as String
-            : null,
-        entries: json.containsKey("entries")
-            ? (json["entries"] as List<Object?>)
-                  .map((item) => Entry.fromJson(item as Map<String, Object?>))
-                  .toList()
-            : null,
-        undoSeconds: json.containsKey("undoSeconds")
-            ? json["undoSeconds"] as int
-            : null,
+        changesetId: json["changesetId"] as String,
+        entries: (json["entries"] as List<Object?>)
+            .map((item) => Entry.fromJson(item as Map<String, Object?>))
+            .toList(),
+        undoSeconds: json["undoSeconds"] as int,
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
         },
       );
 
-  final String? changesetId;
+  final String changesetId;
 
-  final List<Entry>? entries;
+  final List<Entry> entries;
 
-  final int? undoSeconds;
+  final int undoSeconds;
 
   static const _knownKeys = <String>{"changesetId", "entries", "undoSeconds"};
 
@@ -42,9 +36,8 @@ class EntryChangeResult {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.changesetId != null) "changesetId": this.changesetId,
-    if (this.entries != null)
-      "entries": this.entries?.map((item) => item.toJson()).toList(),
-    if (this.undoSeconds != null) "undoSeconds": this.undoSeconds,
+    "changesetId": this.changesetId,
+    "entries": this.entries.map((item) => item.toJson()).toList(),
+    "undoSeconds": this.undoSeconds,
   };
 }

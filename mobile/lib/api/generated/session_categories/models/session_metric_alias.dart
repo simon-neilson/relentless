@@ -2,32 +2,32 @@
 
 class SessionMetricAlias {
   const SessionMetricAlias({
-    this.label,
-    this.means,
-    this.metric,
-    this.unit,
+    required this.label,
+    required this.means,
+    required this.metric,
+    required this.unit,
     this.additionalProperties = const {},
   });
 
   factory SessionMetricAlias.fromJson(Map<String, Object?> json) =>
       SessionMetricAlias(
-        label: json.containsKey("label") ? json["label"] as String : null,
-        means: json.containsKey("means") ? json["means"] as String : null,
-        metric: json.containsKey("metric") ? json["metric"] as String : null,
-        unit: json.containsKey("unit") ? json["unit"] as String : null,
+        label: json["label"] as String,
+        means: json["means"] as String,
+        metric: json["metric"] as String,
+        unit: json["unit"] as String,
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
         },
       );
 
-  final String? label;
+  final String label;
 
-  final String? means;
+  final String means;
 
-  final String? metric;
+  final String metric;
 
-  final String? unit;
+  final String unit;
 
   static const _knownKeys = <String>{"label", "means", "metric", "unit"};
 
@@ -36,9 +36,9 @@ class SessionMetricAlias {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.label != null) "label": this.label,
-    if (this.means != null) "means": this.means,
-    if (this.metric != null) "metric": this.metric,
-    if (this.unit != null) "unit": this.unit,
+    "label": this.label,
+    "means": this.means,
+    "metric": this.metric,
+    "unit": this.unit,
   };
 }

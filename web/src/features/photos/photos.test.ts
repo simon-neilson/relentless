@@ -1,3 +1,4 @@
+import { fixture } from '../../test/fixture';
 import { describe, expect, it } from 'vitest';
 import { dayFromFileName, exifDay, onlyImages } from './clean';
 import { confidenceLabel, defaultPair, levelLabel, range, share, signed, step, type BodyPhoto } from './data';
@@ -94,7 +95,7 @@ describe('figures', () => {
 });
 
 describe('choosing photos', () => {
-  const photos: BodyPhoto[] = ['a', 'b', 'c'].map((id) => ({ id }));
+  const photos = ['a', 'b', 'c'].map((id) => fixture<BodyPhoto>({ id }));
 
   it('compares the first with the latest at first', () => {
     expect(defaultPair(photos)).toEqual(['a', 'c']);

@@ -4,26 +4,22 @@ import 'people_ask.dart';
 
 class PeopleAskOptions {
   const PeopleAskOptions({
-    this.categories,
+    required this.categories,
     this.additionalProperties = const {},
   });
 
   factory PeopleAskOptions.fromJson(Map<String, Object?> json) =>
       PeopleAskOptions(
-        categories: json.containsKey("categories")
-            ? (json["categories"] as List<Object?>)
-                  .map(
-                    (item) => PeopleAsk.fromJson(item as Map<String, Object?>),
-                  )
-                  .toList()
-            : null,
+        categories: (json["categories"] as List<Object?>)
+            .map((item) => PeopleAsk.fromJson(item as Map<String, Object?>))
+            .toList(),
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
         },
       );
 
-  final List<PeopleAsk>? categories;
+  final List<PeopleAsk> categories;
 
   static const _knownKeys = <String>{"categories"};
 
@@ -32,7 +28,6 @@ class PeopleAskOptions {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.categories != null)
-      "categories": this.categories?.map((item) => item.toJson()).toList(),
+    "categories": this.categories.map((item) => item.toJson()).toList(),
   };
 }

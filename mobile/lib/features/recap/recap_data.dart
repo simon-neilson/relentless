@@ -26,7 +26,7 @@ final weekRecapProvider = FutureProvider.autoDispose.family<WeekRecap, String>((
 /// loads or if it can't.
 final recapOnTodayProvider = Provider.autoDispose<bool>((ref) {
   final recap = ref.watch(weekRecapProvider('')).value;
-  return recap != null && (recap.onToday ?? false) && (recap.hasStory ?? false);
+  return recap != null && (recap.onToday) && (recap.hasStory);
 });
 
 /// The weeks with a story, newest first, for Earlier weeks.
@@ -117,8 +117,8 @@ String recapStatusWord(AppLocalizations l10n, RecapGoalStatus? status) =>
 
 /// A moment in a line.
 String recapMomentText(AppLocalizations l10n, RecapMoment m) {
-  final name = m.name ?? '';
-  final unit = m.unit ?? '';
+  final name = m.name;
+  final unit = m.unit;
   final value = goalAmount(m.value, unit);
   final count = m.count ?? 0;
   final weeks = m.cadence == RecapMomentCadence.weekly;
@@ -133,7 +133,7 @@ String recapMomentText(AppLocalizations l10n, RecapMoment m) {
     RecapMomentKind.newLow => l10n.recapMomentNewLow(name, value, unit),
     RecapMomentKind.newHigh => l10n.recapMomentNewHigh(name, value, unit),
     RecapMomentKind.bestWeek => l10n.recapMomentBestWeek(name, value, unit),
-    RecapMomentKind.streak || null =>
+    RecapMomentKind.streak =>
       weeks
           ? l10n.recapMomentStreakWeeks(name, count)
           : l10n.recapMomentStreakDays(name, count),
@@ -184,6 +184,6 @@ String recapNextText(AppLocalizations l10n, RecapNext next) {
     ),
     RecapNextKind.setGoals => l10n.recapNextSetGoals,
     RecapNextKind.nothingJudged => l10n.recapNextNothingJudged,
-    RecapNextKind.keepGoing || null => l10n.recapNextKeepGoing,
+    RecapNextKind.keepGoing => l10n.recapNextKeepGoing,
   }.replaceAll('  ', ' ').trim();
 }

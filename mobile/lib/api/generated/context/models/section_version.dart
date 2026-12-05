@@ -5,63 +5,55 @@ import 'section_version_status.dart';
 
 class SectionVersion {
   const SectionVersion({
-    this.bodyMd,
-    this.changedAt,
-    this.changedBy,
-    this.status,
-    this.taskScope,
-    this.title,
+    required this.bodyMd,
+    required this.changedAt,
+    required this.changedBy,
+    required this.status,
+    required this.taskScope,
+    required this.title,
     this.validFrom,
     this.validTo,
-    this.version,
+    required this.version,
     this.additionalProperties = const {},
   });
 
   factory SectionVersion.fromJson(Map<String, Object?> json) => SectionVersion(
-    bodyMd: json.containsKey("bodyMd") ? json["bodyMd"] as String : null,
-    changedAt: json.containsKey("changedAt")
-        ? DateTime.parse(json["changedAt"] as String).toUtc()
-        : null,
-    changedBy: json.containsKey("changedBy")
-        ? SectionVersionChangedBy.fromJson(json["changedBy"])
-        : null,
-    status: json.containsKey("status")
-        ? SectionVersionStatus.fromJson(json["status"])
-        : null,
-    taskScope: json.containsKey("taskScope")
-        ? (json["taskScope"] as List<Object?>)
-              .map((item) => item as String)
-              .toList()
-        : null,
-    title: json.containsKey("title") ? json["title"] as String : null,
+    bodyMd: json["bodyMd"] as String,
+    changedAt: DateTime.parse(json["changedAt"] as String).toUtc(),
+    changedBy: SectionVersionChangedBy.fromJson(json["changedBy"]),
+    status: SectionVersionStatus.fromJson(json["status"]),
+    taskScope: (json["taskScope"] as List<Object?>)
+        .map((item) => item as String)
+        .toList(),
+    title: json["title"] as String,
     validFrom: json.containsKey("validFrom")
         ? json["validFrom"] as String?
         : null,
     validTo: json.containsKey("validTo") ? json["validTo"] as String? : null,
-    version: json.containsKey("version") ? json["version"] as int : null,
+    version: json["version"] as int,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     },
   );
 
-  final String? bodyMd;
+  final String bodyMd;
 
-  final DateTime? changedAt;
+  final DateTime changedAt;
 
-  final SectionVersionChangedBy? changedBy;
+  final SectionVersionChangedBy changedBy;
 
-  final SectionVersionStatus? status;
+  final SectionVersionStatus status;
 
-  final List<String>? taskScope;
+  final List<String> taskScope;
 
-  final String? title;
+  final String title;
 
   final String? validFrom;
 
   final String? validTo;
 
-  final int? version;
+  final int version;
 
   static const _knownKeys = <String>{
     "bodyMd",
@@ -80,16 +72,14 @@ class SectionVersion {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.bodyMd != null) "bodyMd": this.bodyMd,
-    if (this.changedAt != null)
-      "changedAt": this.changedAt?.toUtc().toIso8601String(),
-    if (this.changedBy != null) "changedBy": this.changedBy?.toJson(),
-    if (this.status != null) "status": this.status?.toJson(),
-    if (this.taskScope != null)
-      "taskScope": this.taskScope?.map((item) => item).toList(),
-    if (this.title != null) "title": this.title,
+    "bodyMd": this.bodyMd,
+    "changedAt": this.changedAt.toUtc().toIso8601String(),
+    "changedBy": this.changedBy.toJson(),
+    "status": this.status.toJson(),
+    "taskScope": this.taskScope.map((item) => item).toList(),
+    "title": this.title,
     if (this.validFrom != null) "validFrom": this.validFrom,
     if (this.validTo != null) "validTo": this.validTo,
-    if (this.version != null) "version": this.version,
+    "version": this.version,
   };
 }

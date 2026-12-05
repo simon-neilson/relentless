@@ -5,43 +5,35 @@ import 'person_plan_set_kind.dart';
 
 class PersonPlanSet {
   const PersonPlanSet({
-    this.enteredAmount,
-    this.enteredUnit,
-    this.kind,
-    this.loadEntered,
-    this.reps,
+    required this.enteredAmount,
+    required this.enteredUnit,
+    required this.kind,
+    required this.loadEntered,
+    required this.reps,
     this.additionalProperties = const {},
   });
 
   factory PersonPlanSet.fromJson(Map<String, Object?> json) => PersonPlanSet(
-    enteredAmount: json.containsKey("enteredAmount")
-        ? json["enteredAmount"] as num
-        : null,
-    enteredUnit: json.containsKey("enteredUnit")
-        ? PersonPlanSetEnteredUnit.fromJson(json["enteredUnit"])
-        : null,
-    kind: json.containsKey("kind")
-        ? PersonPlanSetKind.fromJson(json["kind"])
-        : null,
-    loadEntered: json.containsKey("loadEntered")
-        ? json["loadEntered"] as num
-        : null,
-    reps: json.containsKey("reps") ? json["reps"] as int : null,
+    enteredAmount: json["enteredAmount"] as num,
+    enteredUnit: PersonPlanSetEnteredUnit.fromJson(json["enteredUnit"]),
+    kind: PersonPlanSetKind.fromJson(json["kind"]),
+    loadEntered: json["loadEntered"] as num,
+    reps: json["reps"] as int,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     },
   );
 
-  final num? enteredAmount;
+  final num enteredAmount;
 
-  final PersonPlanSetEnteredUnit? enteredUnit;
+  final PersonPlanSetEnteredUnit enteredUnit;
 
-  final PersonPlanSetKind? kind;
+  final PersonPlanSetKind kind;
 
-  final num? loadEntered;
+  final num loadEntered;
 
-  final int? reps;
+  final int reps;
 
   static const _knownKeys = <String>{
     "enteredAmount",
@@ -56,10 +48,10 @@ class PersonPlanSet {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.enteredAmount != null) "enteredAmount": this.enteredAmount,
-    if (this.enteredUnit != null) "enteredUnit": this.enteredUnit?.toJson(),
-    if (this.kind != null) "kind": this.kind?.toJson(),
-    if (this.loadEntered != null) "loadEntered": this.loadEntered,
-    if (this.reps != null) "reps": this.reps,
+    "enteredAmount": this.enteredAmount,
+    "enteredUnit": this.enteredUnit.toJson(),
+    "kind": this.kind.toJson(),
+    "loadEntered": this.loadEntered,
+    "reps": this.reps,
   };
 }

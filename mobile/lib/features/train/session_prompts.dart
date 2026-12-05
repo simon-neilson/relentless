@@ -27,13 +27,13 @@ List<DuePrompt> duePrompts(
   final end = start.add(promptHorizon);
   final due = <DuePrompt>[
     for (final p in prompts)
-      if ((p.everyMinutes ?? 0) > 0 && (p.text ?? '').trim().isNotEmpty)
+      if ((p.everyMinutes) > 0 && (p.text).trim().isNotEmpty)
         for (
-          var at = start.add(Duration(minutes: p.everyMinutes!));
+          var at = start.add(Duration(minutes: p.everyMinutes));
           !at.isAfter(end);
-          at = at.add(Duration(minutes: p.everyMinutes!))
+          at = at.add(Duration(minutes: p.everyMinutes))
         )
-          if (at.isAfter(now)) (at: at, text: p.text!.trim()),
+          if (at.isAfter(now)) (at: at, text: p.text.trim()),
   ]..sort((a, b) => a.at.compareTo(b.at));
   return due.take(maxPrompts).toList();
 }

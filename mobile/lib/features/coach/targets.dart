@@ -35,9 +35,9 @@ Future<void> checkGoalsAfterSave(
           options: aiCall,
           sectionId: sectionId,
         );
-    if (!(found.checked ?? false)) return;
+    if (!(found.checked)) return;
     providers.read(goalsChangedProvider.notifier).changed();
-    final waiting = found.waiting ?? 0;
+    final waiting = found.waiting;
     messenger
       ..hideCurrentSnackBar()
       ..showSnackBar(
@@ -73,7 +73,7 @@ final sectionTargetsProvider = FutureProvider.autoDispose
           .watch(apiProvider)
           .targets
           .getContextTargets(sectionId: sectionId);
-      return response.targets ?? const [];
+      return response.targets;
     }, retry: (_, _) => null);
 
 extension TargetCopy on TargetStatus {
@@ -139,7 +139,7 @@ class _TargetsPanelState extends ConsumerState<TargetsPanel> {
         options: aiCall,
         sectionId: widget.sectionId,
       );
-      if ((response.targets?.length ?? 0) <= before) {
+      if ((response.targets.length) <= before) {
         messenger.showSnackBar(SnackBar(content: Text(l10n.targetsNoneFound)));
       }
     });
@@ -176,8 +176,8 @@ class _TargetsPanelState extends ConsumerState<TargetsPanel> {
       builder: (context) => _actionSheet(context, target),
     );
     if (action == null || !mounted) return;
-    final id = target.id!;
-    final version = target.version ?? 1;
+    final id = target.id;
+    final version = target.version;
     Future<void> status(UpdateTargetRequestStatus status) => _send(
       () => _api.patchContextTargetsById(
         id: id,
@@ -231,11 +231,11 @@ class _TargetsPanelState extends ConsumerState<TargetsPanel> {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(target.summary ?? '', style: TokenText.title),
-        if ((target.rationale ?? '').isNotEmpty) ...[
+        Text(target.summary, style: TokenText.title),
+        if ((target.rationale).isNotEmpty) ...[
           const SizedBox(height: TokenSpace.s4),
           Text(
-            target.rationale!,
+            target.rationale,
             style: TokenText.bodyS.copyWith(color: TokenColors.textMuted),
           ),
         ],
@@ -251,9 +251,9 @@ class _TargetsPanelState extends ConsumerState<TargetsPanel> {
     if (edited == null) return;
     await _send(
       () => _api.patchContextTargetsById(
-        id: target.id!,
+        id: target.id,
         body: UpdateTargetRequest(
-          expectedVersion: target.version ?? 1,
+          expectedVersion: target.version,
           name: edited.name,
           comparator: UpdateTargetRequestComparator.fromJson(edited.comparator),
           value: edited.value,
@@ -333,7 +333,7 @@ class _TargetCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final status = target.status ?? TargetStatus.proposed;
+    final status = target.status;
     final confirmed = status == TargetStatus.confirmed;
     return GlassCard(
       padding: EdgeInsets.zero,
@@ -355,7 +355,7 @@ class _TargetCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(target.summary ?? '', style: TokenText.bodyS),
+                    Text(target.summary, style: TokenText.bodyS),
                     const SizedBox(height: TokenSpace.s4),
                     Text(
                       status.label(l10n),
@@ -363,7 +363,7 @@ class _TargetCard extends StatelessWidget {
                         color: TokenColors.textMuted,
                       ),
                     ),
-                    if (target.sourceChanged ?? false) ...[
+                    if (target.sourceChanged) ...[
                       const SizedBox(height: TokenSpace.s4),
                       Text(
                         l10n.targetSourceChanged,
@@ -422,14 +422,14 @@ class _TargetDialog extends StatefulWidget {
 class _TargetDialogState extends State<_TargetDialog> {
   late final _name = TextEditingController(text: widget.target?.name);
   late final _value = TextEditingController(
-    text: widget.target?.value?.toString(),
+    text: widget.target?.value.toString(),
   );
   late final _high = TextEditingController(
     text: widget.target?.valueHigh?.toString(),
   );
   late final _unit = TextEditingController(text: widget.target?.unit);
-  late String _comparator = widget.target?.comparator?.value ?? 'AT_LEAST';
-  late String _cadence = widget.target?.cadence?.value ?? 'DAILY';
+  late String _comparator = widget.target?.comparator.value ?? 'AT_LEAST';
+  late String _cadence = widget.target?.cadence.value ?? 'DAILY';
   late DateTime? _due = widget.target?.validTo == null
       ? null
       : DateTime.tryParse(widget.target!.validTo!);

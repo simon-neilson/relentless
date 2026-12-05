@@ -23,7 +23,7 @@ final allMeasurementTypesProvider =
           .watch(apiProvider)
           .measurementTypes
           .getMeasurementTypes();
-      return response.types ?? const <MeasurementTypeView>[];
+      return response.types;
     }, retry: (_, _) => null);
 
 /// Your measurement types, archived ones left out.
@@ -42,8 +42,8 @@ final definitionVersionsProvider = FutureProvider.autoDispose
           .watch(apiProvider)
           .measurementTypes
           .getMeasurementTypesByIdVersions(id: id);
-      final versions = [...?response.versions]
-        ..sort((a, b) => (b.version ?? 0).compareTo(a.version ?? 0));
+      final versions = [...response.versions]
+        ..sort((a, b) => (b.version).compareTo(a.version));
       return versions;
     }, retry: (_, _) => null);
 
@@ -67,10 +67,10 @@ class MeasurementTypesScreen extends ConsumerWidget {
       await ref
           .read(apiProvider)
           .measurementTypes
-          .patchMeasurementTypesById(id: type.id!, body: change);
+          .patchMeasurementTypesById(id: type.id, body: change);
       ref
         ..invalidate(allMeasurementTypesProvider)
-        ..invalidate(definitionVersionsProvider(type.id!));
+        ..invalidate(definitionVersionsProvider(type.id));
       messenger.showSnackBar(SnackBar(content: Text(done)));
     } on Object catch (error) {
       messenger.showSnackBar(
@@ -97,7 +97,7 @@ class MeasurementTypesScreen extends ConsumerWidget {
       ref,
       type,
       change,
-      l10n.measurementSavedVersion((type.definitionVersion ?? 0) + 1),
+      l10n.measurementSavedVersion((type.definitionVersion) + 1),
     );
   }
 
@@ -214,7 +214,7 @@ class MeasurementTypesScreen extends ConsumerWidget {
       ref,
       type,
       const UpdateMeasurementTypeRequest(confirm: true),
-      l10n.measurementConfirmedToast(type.label ?? ''),
+      l10n.measurementConfirmedToast(type.label),
     ),
     onEdit: () => _edit(context, ref, type),
     onArchive: () => _change(
@@ -222,7 +222,7 @@ class MeasurementTypesScreen extends ConsumerWidget {
       ref,
       type,
       const UpdateMeasurementTypeRequest(archived: true),
-      l10n.measurementArchivedToast(type.label ?? ''),
+      l10n.measurementArchivedToast(type.label),
     ),
     onHistory: () => showAppSheet<void>(
       context: context,
@@ -244,15 +244,15 @@ class MeasurementTypesScreen extends ConsumerWidget {
         for (final (index, type) in archived.indexed) ...[
           if (index > 0) const Divider(height: 1),
           ListTile(
-            title: Text(type.label ?? ''),
-            subtitle: (type.unit ?? '').isEmpty ? null : Text(type.unit!),
+            title: Text(type.label),
+            subtitle: (type.unit).isEmpty ? null : Text(type.unit),
             trailing: TextButton(
               onPressed: () => _change(
                 context,
                 ref,
                 type,
                 const UpdateMeasurementTypeRequest(archived: false),
-                l10n.measurementRestoredToast(type.label ?? ''),
+                l10n.measurementRestoredToast(type.label),
               ),
               child: Text(l10n.measurementRestore),
             ),
@@ -282,7 +282,7 @@ class _TypeCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final confirmed = type.definitionConfirmed == true;
-    final unit = type.unit ?? '';
+    final unit = type.unit;
     return GlassCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -291,12 +291,12 @@ class _TypeCard extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  unit.isEmpty ? type.label ?? '' : '${type.label} ($unit)',
+                  unit.isEmpty ? type.label : '${type.label} ($unit)',
                   style: TokenText.title,
                 ),
               ),
               Text(
-                l10n.measurementVersion(type.definitionVersion ?? 1),
+                l10n.measurementVersion(type.definitionVersion),
                 style: TokenText.caption.copyWith(color: TokenColors.textMuted),
               ),
             ],
@@ -403,11 +403,11 @@ class _DefinitionForm extends StatefulWidget {
 }
 
 class _DefinitionFormState extends State<_DefinitionForm> {
-  late final MeasurementDefinition? _start = widget.type.definition;
-  late final _what = TextEditingController(text: _start?.what ?? '');
-  late final _how = TextEditingController(text: _start?.how ?? '');
-  late final _timing = TextEditingController(text: _start?.timing ?? '');
-  late final _equipment = TextEditingController(text: _start?.equipment ?? '');
+  late final MeasurementDefinition _start = widget.type.definition;
+  late final _what = TextEditingController(text: _start.what);
+  late final _how = TextEditingController(text: _start.how);
+  late final _timing = TextEditingController(text: _start.timing);
+  late final _equipment = TextEditingController(text: _start.equipment);
   bool _equivalent = false;
 
   @override
@@ -426,8 +426,7 @@ class _DefinitionFormState extends State<_DefinitionForm> {
       equipment: _equipment.text.trim(),
     );
     final start = _start;
-    if (start != null &&
-        definition.what == start.what &&
+    if (definition.what == start.what &&
         definition.how == start.how &&
         definition.timing == start.timing &&
         definition.equipment == start.equipment) {
@@ -466,7 +465,7 @@ class _DefinitionFormState extends State<_DefinitionForm> {
       ),
       children: [
         Text(
-          l10n.measurementEditTitle(widget.type.label ?? ''),
+          l10n.measurementEditTitle(widget.type.label),
           style: TokenText.title,
         ),
         const SizedBox(height: TokenSpace.s8),
@@ -508,7 +507,7 @@ class _VersionsSheet extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final versions = ref.watch(definitionVersionsProvider(type.id!));
+    final versions = ref.watch(definitionVersionsProvider(type.id));
     final muted = TokenText.caption.copyWith(color: TokenColors.textMuted);
     return ListView(
       shrinkWrap: true,
@@ -519,19 +518,16 @@ class _VersionsSheet extends ConsumerWidget {
         TokenSpace.s24,
       ),
       children: [
-        Text(
-          l10n.measurementHistoryTitle(type.label ?? ''),
-          style: TokenText.title,
-        ),
+        Text(l10n.measurementHistoryTitle(type.label), style: TokenText.title),
         const SizedBox(height: TokenSpace.s12),
         ...switch (versions) {
           AsyncData(:final value) => [
             for (final version in value) ...[
-              SectionLabel(l10n.measurementVersion(version.version ?? 1)),
+              SectionLabel(l10n.measurementVersion(version.version)),
               const SizedBox(height: TokenSpace.s4),
               Text(
                 [
-                  if (version.changedAt case final at?)
+                  if (version.changedAt case final at)
                     _changed.format(at.toLocal()),
                   if (version.equivalentToPrevious == true)
                     l10n.measurementEquivalentShort,

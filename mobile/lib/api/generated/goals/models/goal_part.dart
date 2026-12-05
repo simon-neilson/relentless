@@ -5,24 +5,22 @@ import 'goal_part_status.dart';
 class GoalPart {
   const GoalPart({
     this.expected,
-    this.metric,
-    this.name,
-    this.progress,
-    this.status,
-    this.target,
+    required this.metric,
+    required this.name,
+    required this.progress,
+    required this.status,
+    required this.target,
     this.value,
     this.additionalProperties = const {},
   });
 
   factory GoalPart.fromJson(Map<String, Object?> json) => GoalPart(
     expected: json.containsKey("expected") ? json["expected"] as num? : null,
-    metric: json.containsKey("metric") ? json["metric"] as String : null,
-    name: json.containsKey("name") ? json["name"] as String : null,
-    progress: json.containsKey("progress") ? json["progress"] as num : null,
-    status: json.containsKey("status")
-        ? GoalPartStatus.fromJson(json["status"])
-        : null,
-    target: json.containsKey("target") ? json["target"] as num : null,
+    metric: json["metric"] as String,
+    name: json["name"] as String,
+    progress: json["progress"] as num,
+    status: GoalPartStatus.fromJson(json["status"]),
+    target: json["target"] as num,
     value: json.containsKey("value") ? json["value"] as num? : null,
     additionalProperties: {
       for (final entry in json.entries)
@@ -32,15 +30,15 @@ class GoalPart {
 
   final num? expected;
 
-  final String? metric;
+  final String metric;
 
-  final String? name;
+  final String name;
 
-  final num? progress;
+  final num progress;
 
-  final GoalPartStatus? status;
+  final GoalPartStatus status;
 
-  final num? target;
+  final num target;
 
   final num? value;
 
@@ -60,11 +58,11 @@ class GoalPart {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     if (this.expected != null) "expected": this.expected,
-    if (this.metric != null) "metric": this.metric,
-    if (this.name != null) "name": this.name,
-    if (this.progress != null) "progress": this.progress,
-    if (this.status != null) "status": this.status?.toJson(),
-    if (this.target != null) "target": this.target,
+    "metric": this.metric,
+    "name": this.name,
+    "progress": this.progress,
+    "status": this.status.toJson(),
+    "target": this.target,
     if (this.value != null) "value": this.value,
   };
 }

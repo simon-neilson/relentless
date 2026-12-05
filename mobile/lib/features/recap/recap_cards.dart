@@ -65,7 +65,7 @@ final class RecapGoalCard extends RecapCard {
     return switch (goal.figure) {
       RecapGoalFigure.changeByDate ||
       RecapGoalFigure.changeOngoing => RecapMood.level,
-      RecapGoalFigure.noData || null => RecapMood.plain,
+      RecapGoalFigure.noData => RecapMood.plain,
       _ => RecapMood.good,
     };
   }
@@ -121,17 +121,16 @@ final class RecapNextCard extends RecapCard {
 List<RecapCard> recapCards(WeekRecap recap) {
   final sessions = recap.sessions;
   final food = recap.food;
-  final moments = recap.moments ?? const <RecapMoment>[];
-  final figures = recap.figures ?? const <RecapFigure>[];
+  final moments = recap.moments;
+  final figures = recap.figures;
   return [
     const RecapWeekCard(),
-    for (final goal in recap.goals ?? const <RecapGoal>[]) RecapGoalCard(goal),
+    for (final goal in recap.goals) RecapGoalCard(goal),
     if (moments.isNotEmpty) RecapMomentsCard(moments),
-    if (sessions != null && (sessions.count ?? 0) > 0)
-      RecapSessionsCard(sessions),
+    if (sessions != null && (sessions.count) > 0) RecapSessionsCard(sessions),
     if (figures.isNotEmpty) RecapFiguresCard(figures),
-    if (food != null && (food.daysLogged ?? 0) > 0) RecapFoodCard(food),
-    RecapNextCard(recap.next ?? const RecapNext(kind: RecapNextKind.keepGoing)),
+    if (food != null && (food.daysLogged) > 0) RecapFoodCard(food),
+    RecapNextCard(recap.next),
   ];
 }
 
@@ -169,12 +168,12 @@ class RecapCardView extends StatelessWidget {
   }
 
   Widget _weekCard(AppLocalizations l10n, bool animate) {
-    final total = recap.goalsTotal ?? 0;
-    final onTrack = recap.goalsOnTrack ?? 0;
-    final more = recap.moreGoals ?? 0;
+    final total = recap.goalsTotal;
+    final onTrack = recap.goalsOnTrack;
+    final more = recap.moreGoals;
     final dates = recapDates(recap.weekStart, recap.weekEnd);
     if (total == 0) {
-      final days = recap.daysWithData ?? 0;
+      final days = recap.daysWithData;
       return _Layout(
         label: '${l10n.recapTitle} · $dates',
         hero: _Hero(value: days, animate: animate),
@@ -190,9 +189,7 @@ class RecapCardView extends StatelessWidget {
         ),
       );
     }
-    final statuses = [
-      for (final g in recap.goals ?? const <RecapGoal>[]) g.status,
-    ];
+    final statuses = [for (final g in recap.goals) g.status];
     return _Layout(
       label: '${l10n.recapTitle} · $dates',
       hero: _Hero(
@@ -214,17 +211,17 @@ class RecapCardView extends StatelessWidget {
     RecapGoal goal,
     bool animate,
   ) {
-    final unit = goal.unit ?? '';
-    final days = goal.days ?? const <RecapDay>[];
+    final unit = goal.unit;
+    final days = goal.days;
     final target = recapTarget(
       l10n,
-      comparator: goal.comparator?.value ?? 'AT_LEAST',
+      comparator: goal.comparator.value,
       target: goal.target,
       targetHigh: goal.targetHigh,
       unit: unit,
     );
     final met = goal.daysMet ?? 0;
-    final judged = goal.daysJudged ?? 0;
+    final judged = goal.daysJudged;
     final (
       Widget hero,
       String sub,
@@ -285,16 +282,16 @@ class RecapCardView extends StatelessWidget {
             ? _lineText(l10n, goal)
             : null,
       ),
-      RecapGoalFigure.noData || null => (
+      RecapGoalFigure.noData => (
         const _Hero(value: 0, text: StatsFormat.missing, animate: false),
         l10n.recapNoDataSub,
         null,
         null,
       ),
     };
-    final streak = goal.streak ?? 0;
+    final streak = goal.streak;
     return _Layout(
-      label: goal.name ?? '',
+      label: goal.name,
       hero: hero,
       sub: sub,
       picture: picture,
@@ -318,10 +315,10 @@ class RecapCardView extends StatelessWidget {
             colour: TokenColors.accentLight,
           ),
       ],
-      action: goal.id == null || forImage
+      action: forImage
           ? null
           : TextButton(
-              onPressed: () => context.push(AppRoutes.todayGoal(goal.id!)),
+              onPressed: () => context.push(AppRoutes.todayGoal(goal.id)),
               child: Text(l10n.recapOpenGoal),
             ),
     );
@@ -330,7 +327,7 @@ class RecapCardView extends StatelessWidget {
   String? _lineText(AppLocalizations l10n, RecapGoal goal) {
     final ahead = goal.aheadOfLine;
     if (ahead == null) return null;
-    final unit = goal.unit ?? '';
+    final unit = goal.unit;
     final due = recapDue(goal.due);
     if (ahead.abs() < 0.05) return l10n.recapOnTheLine(due);
     final amount = goalAmount(ahead.abs(), unit);
@@ -344,7 +341,7 @@ class RecapCardView extends StatelessWidget {
     final heroText = switch (first.kind) {
       RecapMomentKind.streak => '${first.count ?? 0}',
       RecapMomentKind.goalReached => null,
-      _ => goalAmount(first.value, first.unit ?? ''),
+      _ => goalAmount(first.value, first.unit),
     };
     return _Layout(
       label: l10n.recapMomentsTitle,
@@ -361,22 +358,22 @@ class RecapCardView extends StatelessWidget {
   }
 
   Widget _sessionsCard(AppLocalizations l10n, WeekRecapSessions sessions) {
-    final count = sessions.count ?? 0;
-    final start = DateTime.tryParse(recap.weekStart ?? '');
+    final count = sessions.count;
+    final start = DateTime.tryParse(recap.weekStart);
     return _Layout(
       label: l10n.recapSessionsTitle,
       hero: _Hero(value: count, animate: play),
       sub: l10n.recapSessionsSub(count, recapDuration(l10n, sessions.minutes)),
       picture: start == null
           ? null
-          : RecapSessionDays(weekStart: start, days: {...?sessions.days}),
+          : RecapSessionDays(weekStart: start, days: {...sessions.days}),
       rows: [
-        for (final c in sessions.categories ?? const <RecapCategory>[])
+        for (final c in sessions.categories)
           _Row(
             icon: sessionIcon(c.icon),
-            name: c.name ?? '',
+            name: c.name,
             value: l10n.recapSessionLine(
-              c.count ?? 0,
+              c.count,
               recapDuration(l10n, c.minutes),
             ),
           ),
@@ -386,12 +383,12 @@ class RecapCardView extends StatelessWidget {
 
   Widget _figuresCard(AppLocalizations l10n, List<RecapFigure> figures) {
     String against(RecapFigure f) {
-      final amount = goalAmount(f.change?.abs(), f.unit ?? '');
+      final amount = goalAmount(f.change?.abs(), f.unit);
       return switch (f.against) {
         RecapFigureAgainst.above => l10n.recapAboveUsual(amount),
         RecapFigureAgainst.below => l10n.recapBelowUsual(amount),
         RecapFigureAgainst.within => l10n.recapWithinUsual,
-        RecapFigureAgainst.unknown || null => l10n.recapUsualUnknown,
+        RecapFigureAgainst.unknown => l10n.recapUsualUnknown,
       };
     }
 
@@ -399,20 +396,17 @@ class RecapCardView extends StatelessWidget {
     return _Layout(
       label: l10n.recapFiguresTitle,
       hero: _Hero(
-        value: first.average ?? 0,
-        text: goalAmount(first.average, first.unit ?? ''),
+        value: first.average,
+        text: goalAmount(first.average, first.unit),
         animate: false,
       ),
-      sub: '${first.name ?? ''} · ${against(first)}',
+      sub: '${first.name} · ${against(first)}',
       rows: [
         for (final f in figures.skip(1))
           _Row(
-            name: f.name ?? '',
+            name: f.name,
             value: l10n
-                .recapFigureADay(
-                  goalAmount(f.average, f.unit ?? ''),
-                  f.unit ?? '',
-                )
+                .recapFigureADay(goalAmount(f.average, f.unit), f.unit)
                 .replaceAll('  ', ' '),
             note: against(f),
           ),
@@ -425,11 +419,11 @@ class RecapCardView extends StatelessWidget {
     return _Layout(
       label: l10n.recapFoodTitle,
       hero: _Hero(
-        value: food.averageKcal ?? 0,
+        value: food.averageKcal,
         text: StatsFormat.whole(food.averageKcal),
         animate: false,
       ),
-      sub: l10n.recapFoodSub(food.daysLogged ?? 0),
+      sub: l10n.recapFoodSub(food.daysLogged),
       lines: [
         if (food.averageProtein case final p?)
           l10n.recapFoodProtein(StatsFormat.whole(p)),

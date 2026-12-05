@@ -4,33 +4,31 @@ import 'bmr_scale_row_role.dart';
 
 class BmrScaleRow {
   const BmrScaleRow({
-    this.label,
+    required this.label,
     this.plusMinus,
-    this.role,
-    this.value,
+    required this.role,
+    required this.value,
     this.additionalProperties = const {},
   });
 
   factory BmrScaleRow.fromJson(Map<String, Object?> json) => BmrScaleRow(
-    label: json.containsKey("label") ? json["label"] as String : null,
+    label: json["label"] as String,
     plusMinus: json.containsKey("plusMinus") ? json["plusMinus"] as num? : null,
-    role: json.containsKey("role")
-        ? BmrScaleRowRole.fromJson(json["role"])
-        : null,
-    value: json.containsKey("value") ? json["value"] as num : null,
+    role: BmrScaleRowRole.fromJson(json["role"]),
+    value: json["value"] as num,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     },
   );
 
-  final String? label;
+  final String label;
 
   final num? plusMinus;
 
-  final BmrScaleRowRole? role;
+  final BmrScaleRowRole role;
 
-  final num? value;
+  final num value;
 
   static const _knownKeys = <String>{"label", "plusMinus", "role", "value"};
 
@@ -39,9 +37,9 @@ class BmrScaleRow {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.label != null) "label": this.label,
+    "label": this.label,
     if (this.plusMinus != null) "plusMinus": this.plusMinus,
-    if (this.role != null) "role": this.role?.toJson(),
-    if (this.value != null) "value": this.value,
+    "role": this.role.toJson(),
+    "value": this.value,
   };
 }

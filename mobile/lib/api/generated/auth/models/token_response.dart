@@ -2,43 +2,35 @@
 
 class TokenResponse {
   const TokenResponse({
-    this.accessToken,
-    this.expiresIn,
-    this.refreshToken,
-    this.refreshTokenExpiresIn,
-    this.tokenType,
+    required this.accessToken,
+    required this.expiresIn,
+    required this.refreshToken,
+    required this.refreshTokenExpiresIn,
+    required this.tokenType,
     this.additionalProperties = const {},
   });
 
   factory TokenResponse.fromJson(Map<String, Object?> json) => TokenResponse(
-    accessToken: json.containsKey("accessToken")
-        ? json["accessToken"] as String
-        : null,
-    expiresIn: json.containsKey("expiresIn") ? json["expiresIn"] as int : null,
-    refreshToken: json.containsKey("refreshToken")
-        ? json["refreshToken"] as String
-        : null,
-    refreshTokenExpiresIn: json.containsKey("refreshTokenExpiresIn")
-        ? json["refreshTokenExpiresIn"] as int
-        : null,
-    tokenType: json.containsKey("tokenType")
-        ? json["tokenType"] as String
-        : null,
+    accessToken: json["accessToken"] as String,
+    expiresIn: json["expiresIn"] as int,
+    refreshToken: json["refreshToken"] as String,
+    refreshTokenExpiresIn: json["refreshTokenExpiresIn"] as int,
+    tokenType: json["tokenType"] as String,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     },
   );
 
-  final String? accessToken;
+  final String accessToken;
 
-  final int? expiresIn;
+  final int expiresIn;
 
-  final String? refreshToken;
+  final String refreshToken;
 
-  final int? refreshTokenExpiresIn;
+  final int refreshTokenExpiresIn;
 
-  final String? tokenType;
+  final String tokenType;
 
   static const _knownKeys = <String>{
     "accessToken",
@@ -53,11 +45,10 @@ class TokenResponse {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.accessToken != null) "accessToken": this.accessToken,
-    if (this.expiresIn != null) "expiresIn": this.expiresIn,
-    if (this.refreshToken != null) "refreshToken": this.refreshToken,
-    if (this.refreshTokenExpiresIn != null)
-      "refreshTokenExpiresIn": this.refreshTokenExpiresIn,
-    if (this.tokenType != null) "tokenType": this.tokenType,
+    "accessToken": this.accessToken,
+    "expiresIn": this.expiresIn,
+    "refreshToken": this.refreshToken,
+    "refreshTokenExpiresIn": this.refreshTokenExpiresIn,
+    "tokenType": this.tokenType,
   };
 }

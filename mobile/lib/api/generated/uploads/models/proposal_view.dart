@@ -5,67 +5,53 @@ import 'proposed_item.dart';
 
 class ProposalView {
   const ProposalView({
-    this.bodyMd,
-    this.decision,
-    this.items,
-    this.position,
-    this.sectionHasText,
-    this.sectionId,
-    this.sectionTitle,
-    this.sectionType,
-    this.summary,
+    required this.bodyMd,
+    required this.decision,
+    required this.items,
+    required this.position,
+    required this.sectionHasText,
+    required this.sectionId,
+    required this.sectionTitle,
+    required this.sectionType,
+    required this.summary,
     this.additionalProperties = const {},
   });
 
   factory ProposalView.fromJson(Map<String, Object?> json) => ProposalView(
-    bodyMd: json.containsKey("bodyMd") ? json["bodyMd"] as String : null,
-    decision: json.containsKey("decision")
-        ? ProposalViewDecision.fromJson(json["decision"])
-        : null,
-    items: json.containsKey("items")
-        ? (json["items"] as List<Object?>)
-              .map(
-                (item) => ProposedItem.fromJson(item as Map<String, Object?>),
-              )
-              .toList()
-        : null,
-    position: json.containsKey("position") ? json["position"] as int : null,
-    sectionHasText: json.containsKey("sectionHasText")
-        ? json["sectionHasText"] as bool
-        : null,
-    sectionId: json.containsKey("sectionId")
-        ? json["sectionId"] as String
-        : null,
-    sectionTitle: json.containsKey("sectionTitle")
-        ? json["sectionTitle"] as String
-        : null,
-    sectionType: json.containsKey("sectionType")
-        ? json["sectionType"] as String
-        : null,
-    summary: json.containsKey("summary") ? json["summary"] as String : null,
+    bodyMd: json["bodyMd"] as String,
+    decision: ProposalViewDecision.fromJson(json["decision"]),
+    items: (json["items"] as List<Object?>)
+        .map((item) => ProposedItem.fromJson(item as Map<String, Object?>))
+        .toList(),
+    position: json["position"] as int,
+    sectionHasText: json["sectionHasText"] as bool,
+    sectionId: json["sectionId"] as String,
+    sectionTitle: json["sectionTitle"] as String,
+    sectionType: json["sectionType"] as String,
+    summary: json["summary"] as String,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     },
   );
 
-  final String? bodyMd;
+  final String bodyMd;
 
-  final ProposalViewDecision? decision;
+  final ProposalViewDecision decision;
 
-  final List<ProposedItem>? items;
+  final List<ProposedItem> items;
 
-  final int? position;
+  final int position;
 
-  final bool? sectionHasText;
+  final bool sectionHasText;
 
-  final String? sectionId;
+  final String sectionId;
 
-  final String? sectionTitle;
+  final String sectionTitle;
 
-  final String? sectionType;
+  final String sectionType;
 
-  final String? summary;
+  final String summary;
 
   static const _knownKeys = <String>{
     "bodyMd",
@@ -84,15 +70,14 @@ class ProposalView {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.bodyMd != null) "bodyMd": this.bodyMd,
-    if (this.decision != null) "decision": this.decision?.toJson(),
-    if (this.items != null)
-      "items": this.items?.map((item) => item.toJson()).toList(),
-    if (this.position != null) "position": this.position,
-    if (this.sectionHasText != null) "sectionHasText": this.sectionHasText,
-    if (this.sectionId != null) "sectionId": this.sectionId,
-    if (this.sectionTitle != null) "sectionTitle": this.sectionTitle,
-    if (this.sectionType != null) "sectionType": this.sectionType,
-    if (this.summary != null) "summary": this.summary,
+    "bodyMd": this.bodyMd,
+    "decision": this.decision.toJson(),
+    "items": this.items.map((item) => item.toJson()).toList(),
+    "position": this.position,
+    "sectionHasText": this.sectionHasText,
+    "sectionId": this.sectionId,
+    "sectionTitle": this.sectionTitle,
+    "sectionType": this.sectionType,
+    "summary": this.summary,
   };
 }

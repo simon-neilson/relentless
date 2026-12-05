@@ -43,7 +43,7 @@ class _SignedInDevicesScreenState extends ConsumerState<SignedInDevicesScreen> {
     final list = devices.value ?? const <SignedInDevice>[];
     final others = [
       for (final device in list)
-        if (device.current != true && device.id != null) device,
+        if (device.current != true) device,
     ];
 
     return ScreenBackground(
@@ -151,7 +151,7 @@ class _SignedInDevicesScreenState extends ConsumerState<SignedInDevicesScreen> {
     Object? failed;
     for (final device in devices) {
       try {
-        await api.deleteMeSessionsById(id: device.id!);
+        await api.deleteMeSessionsById(id: device.id);
       } on Object catch (error) {
         // Already signed out elsewhere: that's what was wanted.
         if (ApiProblem.from(error).status != 404) failed = error;
@@ -186,7 +186,7 @@ class _DeviceRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final label = device.label ?? '';
+    final label = device.label;
     return ListTile(
       leading: Icon(
         device.kind == SignedInDeviceKind.app
@@ -214,14 +214,14 @@ class _DeviceRow extends StatelessWidget {
 /// "Signed in 2 Dec · used 5 minutes ago", as the web shows it.
 String deviceLine(AppLocalizations l10n, SignedInDevice device, DateTime now) {
   final parts = <String>[];
-  if (device.signedInAt case final at?) {
+  if (device.signedInAt case final at) {
     final local = at.toLocal();
     final format = local.year == now.year
         ? DateFormat('d MMM')
         : DateFormat('d MMM yyyy');
     parts.add(l10n.devicesSignedIn(format.format(local)));
   }
-  if (device.lastUsedAt case final at?) {
+  if (device.lastUsedAt case final at) {
     parts.add(l10n.devicesUsed(_ago(l10n, now.difference(at.toLocal()))));
   }
   return parts.join(' · ');

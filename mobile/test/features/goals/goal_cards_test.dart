@@ -1,4 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
+
+import '../../helpers/api_spec.dart';
+
 import 'package:material_ui/material_ui.dart' show Scrollable, ValueKey;
 import 'package:relentless/api/generated/relentless_api.dart';
 import 'package:relentless/features/goals/goal_cards.dart';
@@ -56,12 +59,14 @@ void main() {
 
   test('a sparkline has a figure per day, the trend where there is one', () {
     final values = sparklineValues(
-      TrendResponse.fromJson({
-        'series': [
-          {'date': '2026-06-13', 'value': 84.0, 'trend': 84.4},
-          {'date': '2026-06-15', 'value': 83.8},
-        ],
-      }),
+      TrendResponse.fromJson(
+        apiJson('TrendResponse', {
+          'series': [
+            {'date': '2026-06-13', 'value': 84.0, 'trend': 84.4},
+            {'date': '2026-06-15', 'value': 83.8},
+          ],
+        }),
+      ),
       DateTime(2026, 6, 15),
       3,
     );
@@ -70,8 +75,9 @@ void main() {
   });
 
   test('paused goals and reached dated goals are folded', () {
-    GoalProgress of(String status, String cadence) =>
-        GoalProgress.fromJson({...goal('g', 'G', status), 'cadence': cadence});
+    GoalProgress of(String status, String cadence) => GoalProgress.fromJson(
+      apiJson('GoalProgress', {...goal('g', 'G', status), 'cadence': cadence}),
+    );
 
     expect(foldedGoal(of('PAUSED', 'DAILY')), isTrue);
     expect(foldedGoal(of('DONE', 'BY_DATE')), isTrue);

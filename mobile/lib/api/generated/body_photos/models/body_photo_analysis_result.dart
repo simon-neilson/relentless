@@ -6,8 +6,8 @@ class BodyPhotoAnalysisResult {
   const BodyPhotoAnalysisResult({
     this.analysis,
     this.comparedWith,
-    this.photoId,
-    this.status,
+    required this.photoId,
+    required this.status,
     this.additionalProperties = const {},
   });
 
@@ -23,8 +23,8 @@ class BodyPhotoAnalysisResult {
         comparedWith: json.containsKey("comparedWith")
             ? json["comparedWith"] as String?
             : null,
-        photoId: json.containsKey("photoId") ? json["photoId"] as String : null,
-        status: json.containsKey("status") ? json["status"] as String : null,
+        photoId: json["photoId"] as String,
+        status: json["status"] as String,
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -35,9 +35,9 @@ class BodyPhotoAnalysisResult {
 
   final String? comparedWith;
 
-  final String? photoId;
+  final String photoId;
 
-  final String? status;
+  final String status;
 
   static const _knownKeys = <String>{
     "analysis",
@@ -53,7 +53,7 @@ class BodyPhotoAnalysisResult {
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     if (this.analysis != null) "analysis": this.analysis?.toJson(),
     if (this.comparedWith != null) "comparedWith": this.comparedWith,
-    if (this.photoId != null) "photoId": this.photoId,
-    if (this.status != null) "status": this.status,
+    "photoId": this.photoId,
+    "status": this.status,
   };
 }

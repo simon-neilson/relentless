@@ -25,9 +25,9 @@ class _ScaleCard extends StatelessWidget {
       : l10n.workingGiveOrTakeValue(_kcal(row.value), _kcal(row.plusMinus));
 
   _ScaleLine _line(AppLocalizations l10n, BmrScaleRow row) => _ScaleLine(
-    label: row.label ?? '',
+    label: row.label,
     text: _text(l10n, row),
-    value: row.value!.toDouble(),
+    value: row.value.toDouble(),
     give: row.plusMinus?.toDouble(),
     color: _color(row),
     strong: row.role == BmrScaleRowRole.figure,
@@ -36,10 +36,7 @@ class _ScaleCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final rows = [
-      for (final row in b.scale ?? const <BmrScaleRow>[])
-        if (row.value != null) row,
-    ];
+    final rows = [for (final row in b.scale) row];
     final range = b.flag != null && b.bandLow != null && b.bandHigh != null;
     final heading = rows.length > 1
         ? l10n.workingScaleHeading

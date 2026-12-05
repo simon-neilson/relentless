@@ -29,13 +29,10 @@ class OwnReminder {
   });
 
   factory OwnReminder.fromApi(CustomReminder r) => OwnReminder(
-    id: r.id ?? '',
-    name: r.name ?? '',
-    days: {
-      for (final day in r.days ?? const <CustomReminderDaysItem>[])
-        day.index + 1,
-    },
-    minuteOfDay: r.minuteOfDay ?? 0,
+    id: r.id,
+    name: r.name,
+    days: {for (final day in r.days) day.index + 1},
+    minuteOfDay: r.minuteOfDay,
     tie: switch (r.tie) {
       CustomReminderTie.habit => OwnReminderTie.habit,
       CustomReminderTie.goal => OwnReminderTie.goal,
@@ -44,7 +41,7 @@ class OwnReminder {
     },
     tieId: r.tieId,
     tieName: r.tieName,
-    done: r.doneOnDate ?? false,
+    done: r.doneOnDate,
   );
 
   final String id;
@@ -123,22 +120,16 @@ class OwnReminders {
 
   factory OwnReminders.fromApi(RemindersResponse response, {String? date}) =>
       OwnReminders(
-        reminders: [
-          for (final r in response.reminders ?? const <CustomReminder>[])
-            OwnReminder.fromApi(r),
-        ],
+        reminders: [for (final r in response.reminders) OwnReminder.fromApi(r)],
         quietHours: [
-          for (final q in response.quietHours ?? const <QuietPeriod>[])
+          for (final q in response.quietHours)
             QuietSpan(
-              days: {
-                for (final day in q.days ?? const <QuietPeriodDaysItem>[])
-                  day.index + 1,
-              },
-              startMinute: q.startMinute ?? 0,
-              endMinute: q.endMinute ?? 0,
+              days: {for (final day in q.days) day.index + 1},
+              startMinute: q.startMinute,
+              endMinute: q.endMinute,
             ),
         ],
-        maxCustom: response.maxCustom ?? 8,
+        maxCustom: response.maxCustom,
         date: date,
       );
 
@@ -272,10 +263,7 @@ class OwnRemindersController extends Notifier<OwnReminders> {
           )
         : RemindersResponse.fromJson({
             ...(raw['response']! as Map).cast<String, Object?>(),
-            'quietHours': [
-              for (final period in saved.periods ?? const <QuietPeriod>[])
-                period.toJson(),
-            ],
+            'quietHours': [for (final period in saved.periods) period.toJson()],
           });
     await _save(response, state.date);
   }

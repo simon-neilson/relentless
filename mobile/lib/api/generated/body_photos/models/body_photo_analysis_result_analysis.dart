@@ -8,93 +8,77 @@ import 'body_photo_region.dart';
 
 class BodyPhotoAnalysisResultAnalysis {
   const BodyPhotoAnalysisResultAnalysis({
-    this.analysedAt,
+    required this.analysedAt,
     this.composition,
-    this.confidence,
+    required this.confidence,
     this.daysApart,
     this.earlierBodyFat,
     this.earlierOn,
     this.laterBodyFat,
-    this.laterOn,
-    this.limits,
-    this.pose,
-    this.qualityCap,
-    this.regions,
-    this.reused,
-    this.summary,
-    this.verdict,
+    required this.laterOn,
+    required this.limits,
+    required this.pose,
+    required this.qualityCap,
+    required this.regions,
+    required this.reused,
+    required this.summary,
+    required this.verdict,
     this.additionalProperties = const {},
   });
 
-  factory BodyPhotoAnalysisResultAnalysis.fromJson(Map<String, Object?> json) =>
-      BodyPhotoAnalysisResultAnalysis(
-        analysedAt: json.containsKey("analysedAt")
-            ? DateTime.parse(json["analysedAt"] as String).toUtc()
-            : null,
-        composition: json.containsKey("composition")
-            ? json["composition"] == null
-                  ? null
-                  : BodyPhotoAnalysisComposition.fromJson(
-                      json["composition"] as Map<String, Object?>,
-                    )
-            : null,
-        confidence: json.containsKey("confidence")
-            ? json["confidence"] as num
-            : null,
-        daysApart: json.containsKey("daysApart")
-            ? json["daysApart"] as int?
-            : null,
-        earlierBodyFat: json.containsKey("earlierBodyFat")
-            ? json["earlierBodyFat"] == null
-                  ? null
-                  : BodyPhotoAnalysisEarlierBodyFat.fromJson(
-                      json["earlierBodyFat"] as Map<String, Object?>,
-                    )
-            : null,
-        earlierOn: json.containsKey("earlierOn")
-            ? json["earlierOn"] as String?
-            : null,
-        laterBodyFat: json.containsKey("laterBodyFat")
-            ? json["laterBodyFat"] == null
-                  ? null
-                  : BodyPhotoAnalysisLaterBodyFat.fromJson(
-                      json["laterBodyFat"] as Map<String, Object?>,
-                    )
-            : null,
-        laterOn: json.containsKey("laterOn") ? json["laterOn"] as String : null,
-        limits: json.containsKey("limits")
-            ? (json["limits"] as List<Object?>)
-                  .map((item) => item as String)
-                  .toList()
-            : null,
-        pose: json.containsKey("pose")
-            ? BodyPhotoAnalysisPose.fromJson(json["pose"])
-            : null,
-        qualityCap: json.containsKey("qualityCap")
-            ? json["qualityCap"] as num
-            : null,
-        regions: json.containsKey("regions")
-            ? (json["regions"] as List<Object?>)
-                  .map(
-                    (item) =>
-                        BodyPhotoRegion.fromJson(item as Map<String, Object?>),
-                  )
-                  .toList()
-            : null,
-        reused: json.containsKey("reused") ? json["reused"] as bool : null,
-        summary: json.containsKey("summary") ? json["summary"] as String : null,
-        verdict: json.containsKey("verdict") ? json["verdict"] as String : null,
-        additionalProperties: {
-          for (final entry in json.entries)
-            if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-        },
-      );
+  factory BodyPhotoAnalysisResultAnalysis.fromJson(
+    Map<String, Object?> json,
+  ) => BodyPhotoAnalysisResultAnalysis(
+    analysedAt: DateTime.parse(json["analysedAt"] as String).toUtc(),
+    composition: json.containsKey("composition")
+        ? json["composition"] == null
+              ? null
+              : BodyPhotoAnalysisComposition.fromJson(
+                  json["composition"] as Map<String, Object?>,
+                )
+        : null,
+    confidence: json["confidence"] as num,
+    daysApart: json.containsKey("daysApart") ? json["daysApart"] as int? : null,
+    earlierBodyFat: json.containsKey("earlierBodyFat")
+        ? json["earlierBodyFat"] == null
+              ? null
+              : BodyPhotoAnalysisEarlierBodyFat.fromJson(
+                  json["earlierBodyFat"] as Map<String, Object?>,
+                )
+        : null,
+    earlierOn: json.containsKey("earlierOn")
+        ? json["earlierOn"] as String?
+        : null,
+    laterBodyFat: json.containsKey("laterBodyFat")
+        ? json["laterBodyFat"] == null
+              ? null
+              : BodyPhotoAnalysisLaterBodyFat.fromJson(
+                  json["laterBodyFat"] as Map<String, Object?>,
+                )
+        : null,
+    laterOn: json["laterOn"] as String,
+    limits: (json["limits"] as List<Object?>)
+        .map((item) => item as String)
+        .toList(),
+    pose: BodyPhotoAnalysisPose.fromJson(json["pose"]),
+    qualityCap: json["qualityCap"] as num,
+    regions: (json["regions"] as List<Object?>)
+        .map((item) => BodyPhotoRegion.fromJson(item as Map<String, Object?>))
+        .toList(),
+    reused: json["reused"] as bool,
+    summary: json["summary"] as String,
+    verdict: json["verdict"] as String,
+    additionalProperties: {
+      for (final entry in json.entries)
+        if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
+    },
+  );
 
-  final DateTime? analysedAt;
+  final DateTime analysedAt;
 
   final BodyPhotoAnalysisComposition? composition;
 
-  final num? confidence;
+  final num confidence;
 
   final int? daysApart;
 
@@ -104,21 +88,21 @@ class BodyPhotoAnalysisResultAnalysis {
 
   final BodyPhotoAnalysisLaterBodyFat? laterBodyFat;
 
-  final String? laterOn;
+  final String laterOn;
 
-  final List<String>? limits;
+  final List<String> limits;
 
-  final BodyPhotoAnalysisPose? pose;
+  final BodyPhotoAnalysisPose pose;
 
-  final num? qualityCap;
+  final num qualityCap;
 
-  final List<BodyPhotoRegion>? regions;
+  final List<BodyPhotoRegion> regions;
 
-  final bool? reused;
+  final bool reused;
 
-  final String? summary;
+  final String summary;
 
-  final String? verdict;
+  final String verdict;
 
   static const _knownKeys = <String>{
     "analysedAt",
@@ -143,24 +127,21 @@ class BodyPhotoAnalysisResultAnalysis {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.analysedAt != null)
-      "analysedAt": this.analysedAt?.toUtc().toIso8601String(),
+    "analysedAt": this.analysedAt.toUtc().toIso8601String(),
     if (this.composition != null) "composition": this.composition?.toJson(),
-    if (this.confidence != null) "confidence": this.confidence,
+    "confidence": this.confidence,
     if (this.daysApart != null) "daysApart": this.daysApart,
     if (this.earlierBodyFat != null)
       "earlierBodyFat": this.earlierBodyFat?.toJson(),
     if (this.earlierOn != null) "earlierOn": this.earlierOn,
     if (this.laterBodyFat != null) "laterBodyFat": this.laterBodyFat?.toJson(),
-    if (this.laterOn != null) "laterOn": this.laterOn,
-    if (this.limits != null)
-      "limits": this.limits?.map((item) => item).toList(),
-    if (this.pose != null) "pose": this.pose?.toJson(),
-    if (this.qualityCap != null) "qualityCap": this.qualityCap,
-    if (this.regions != null)
-      "regions": this.regions?.map((item) => item.toJson()).toList(),
-    if (this.reused != null) "reused": this.reused,
-    if (this.summary != null) "summary": this.summary,
-    if (this.verdict != null) "verdict": this.verdict,
+    "laterOn": this.laterOn,
+    "limits": this.limits.map((item) => item).toList(),
+    "pose": this.pose.toJson(),
+    "qualityCap": this.qualityCap,
+    "regions": this.regions.map((item) => item.toJson()).toList(),
+    "reused": this.reused,
+    "summary": this.summary,
+    "verdict": this.verdict,
   };
 }

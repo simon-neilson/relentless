@@ -45,7 +45,7 @@ class YourCoachScreen extends ConsumerWidget {
           .context
           .postContextSections(body: CreateSectionRequest(title: title));
       ref.invalidate(contextSectionsProvider);
-      unawaited(router.push(AppRoutes.coachSection(created.id!)));
+      unawaited(router.push(AppRoutes.coachSection(created.id)));
     } on Object catch (error) {
       messenger.showSnackBar(
         SnackBar(content: Text(ApiProblem.from(error).message(l10n))),
@@ -100,7 +100,7 @@ class YourCoachScreen extends ConsumerWidget {
                 for (final section in value) ...[
                   _SectionCard(
                     section: section,
-                    coverage: coverageOf(coverage, section.id!),
+                    coverage: coverageOf(coverage, section.id),
                   ),
                   const SizedBox(height: TokenLayout.cardGap),
                 ],
@@ -152,7 +152,7 @@ class _SectionCard extends ConsumerWidget {
     return GlassCard(
       padding: EdgeInsets.zero,
       child: InkWell(
-        onTap: () => context.push(AppRoutes.coachSection(section.id!)),
+        onTap: () => context.push(AppRoutes.coachSection(section.id)),
         child: Padding(
           padding: const EdgeInsets.all(TokenSpace.s18),
           child: Row(
@@ -163,12 +163,12 @@ class _SectionCard extends ConsumerWidget {
                   children: [
                     SectionStatusPill(section),
                     const SizedBox(height: TokenSpace.s8),
-                    Text(section.title ?? '', style: TokenText.title),
+                    Text(section.title, style: TokenText.title),
                     const SizedBox(height: TokenSpace.s4),
                     Text(
                       section.isEmpty
                           ? section.covers ?? ''
-                          : section.bodyMd!.trim(),
+                          : section.bodyMd.trim(),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: muted,
@@ -184,7 +184,7 @@ class _SectionCard extends ConsumerWidget {
                     ],
                     // A section nobody has written in was only "updated" when
                     // the server created it, which isn't worth showing.
-                    if (!section.isEmpty && updatedAt != null) ...[
+                    if (!section.isEmpty) ...[
                       const SizedBox(height: TokenSpace.s8),
                       Text(
                         l10n.coachSectionUpdated(
@@ -216,7 +216,7 @@ class _SectionCard extends ConsumerWidget {
                                 icon: const Icon(LucideIcons.messagesSquare),
                                 label: Text(l10n.interviewStart),
                                 onPressed: () => context.push(
-                                  AppRoutes.coachInterview(section.id!),
+                                  AppRoutes.coachInterview(section.id),
                                 ),
                               ),
                       ),

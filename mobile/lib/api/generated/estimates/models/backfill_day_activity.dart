@@ -2,16 +2,14 @@
 
 class BackfillDayActivity {
   const BackfillDayActivity({
-    this.activeKcal,
+    required this.activeKcal,
     this.steps,
     this.additionalProperties = const {},
   });
 
   factory BackfillDayActivity.fromJson(Map<String, Object?> json) =>
       BackfillDayActivity(
-        activeKcal: json.containsKey("activeKcal")
-            ? json["activeKcal"] as num
-            : null,
+        activeKcal: json["activeKcal"] as num,
         steps: json.containsKey("steps") ? json["steps"] as int? : null,
         additionalProperties: {
           for (final entry in json.entries)
@@ -19,7 +17,7 @@ class BackfillDayActivity {
         },
       );
 
-  final num? activeKcal;
+  final num activeKcal;
 
   final int? steps;
 
@@ -30,7 +28,7 @@ class BackfillDayActivity {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.activeKcal != null) "activeKcal": this.activeKcal,
+    "activeKcal": this.activeKcal,
     if (this.steps != null) "steps": this.steps,
   };
 }

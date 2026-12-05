@@ -5,30 +5,24 @@ import 'person_exercise_item_weight_unit.dart';
 
 class PersonExerciseItem {
   const PersonExerciseItem({
-    this.bodyweightLeftOut,
-    this.exerciseId,
-    this.firstDone,
+    required this.bodyweightLeftOut,
+    required this.exerciseId,
+    required this.firstDone,
     this.heaviestLoad,
     this.lastBest,
-    this.lastDone,
-    this.name,
-    this.sessions,
-    this.sets,
-    this.weightUnit,
+    required this.lastDone,
+    required this.name,
+    required this.sessions,
+    required this.sets,
+    required this.weightUnit,
     this.additionalProperties = const {},
   });
 
   factory PersonExerciseItem.fromJson(Map<String, Object?> json) =>
       PersonExerciseItem(
-        bodyweightLeftOut: json.containsKey("bodyweightLeftOut")
-            ? json["bodyweightLeftOut"] as bool
-            : null,
-        exerciseId: json.containsKey("exerciseId")
-            ? json["exerciseId"] as String
-            : null,
-        firstDone: json.containsKey("firstDone")
-            ? json["firstDone"] as String
-            : null,
+        bodyweightLeftOut: json["bodyweightLeftOut"] as bool,
+        exerciseId: json["exerciseId"] as String,
+        firstDone: json["firstDone"] as String,
         heaviestLoad: json.containsKey("heaviestLoad")
             ? json["heaviestLoad"] as num?
             : null,
@@ -39,40 +33,36 @@ class PersonExerciseItem {
                       json["lastBest"] as Map<String, Object?>,
                     )
             : null,
-        lastDone: json.containsKey("lastDone")
-            ? json["lastDone"] as String
-            : null,
-        name: json.containsKey("name") ? json["name"] as String : null,
-        sessions: json.containsKey("sessions") ? json["sessions"] as int : null,
-        sets: json.containsKey("sets") ? json["sets"] as int : null,
-        weightUnit: json.containsKey("weightUnit")
-            ? PersonExerciseItemWeightUnit.fromJson(json["weightUnit"])
-            : null,
+        lastDone: json["lastDone"] as String,
+        name: json["name"] as String,
+        sessions: json["sessions"] as int,
+        sets: json["sets"] as int,
+        weightUnit: PersonExerciseItemWeightUnit.fromJson(json["weightUnit"]),
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
         },
       );
 
-  final bool? bodyweightLeftOut;
+  final bool bodyweightLeftOut;
 
-  final String? exerciseId;
+  final String exerciseId;
 
-  final String? firstDone;
+  final String firstDone;
 
   final num? heaviestLoad;
 
   final PersonExerciseItemLastBest? lastBest;
 
-  final String? lastDone;
+  final String lastDone;
 
-  final String? name;
+  final String name;
 
-  final int? sessions;
+  final int sessions;
 
-  final int? sets;
+  final int sets;
 
-  final PersonExerciseItemWeightUnit? weightUnit;
+  final PersonExerciseItemWeightUnit weightUnit;
 
   static const _knownKeys = <String>{
     "bodyweightLeftOut",
@@ -92,16 +82,15 @@ class PersonExerciseItem {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.bodyweightLeftOut != null)
-      "bodyweightLeftOut": this.bodyweightLeftOut,
-    if (this.exerciseId != null) "exerciseId": this.exerciseId,
-    if (this.firstDone != null) "firstDone": this.firstDone,
+    "bodyweightLeftOut": this.bodyweightLeftOut,
+    "exerciseId": this.exerciseId,
+    "firstDone": this.firstDone,
     if (this.heaviestLoad != null) "heaviestLoad": this.heaviestLoad,
     if (this.lastBest != null) "lastBest": this.lastBest?.toJson(),
-    if (this.lastDone != null) "lastDone": this.lastDone,
-    if (this.name != null) "name": this.name,
-    if (this.sessions != null) "sessions": this.sessions,
-    if (this.sets != null) "sets": this.sets,
-    if (this.weightUnit != null) "weightUnit": this.weightUnit?.toJson(),
+    "lastDone": this.lastDone,
+    "name": this.name,
+    "sessions": this.sessions,
+    "sets": this.sets,
+    "weightUnit": this.weightUnit.toJson(),
   };
 }

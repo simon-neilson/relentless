@@ -5,49 +5,43 @@ import 'draft_summary_status.dart';
 
 class DraftSummary {
   const DraftSummary({
-    this.createdAt,
-    this.days,
-    this.id,
-    this.items,
-    this.origin,
-    this.status,
-    this.title,
+    required this.createdAt,
+    required this.days,
+    required this.id,
+    required this.items,
+    required this.origin,
+    required this.status,
+    required this.title,
     this.additionalProperties = const {},
   });
 
   factory DraftSummary.fromJson(Map<String, Object?> json) => DraftSummary(
-    createdAt: json.containsKey("createdAt")
-        ? DateTime.parse(json["createdAt"] as String).toUtc()
-        : null,
-    days: json.containsKey("days") ? json["days"] as int : null,
-    id: json.containsKey("id") ? json["id"] as String : null,
-    items: json.containsKey("items") ? json["items"] as int : null,
-    origin: json.containsKey("origin")
-        ? DraftSummaryOrigin.fromJson(json["origin"])
-        : null,
-    status: json.containsKey("status")
-        ? DraftSummaryStatus.fromJson(json["status"])
-        : null,
-    title: json.containsKey("title") ? json["title"] as String : null,
+    createdAt: DateTime.parse(json["createdAt"] as String).toUtc(),
+    days: json["days"] as int,
+    id: json["id"] as String,
+    items: json["items"] as int,
+    origin: DraftSummaryOrigin.fromJson(json["origin"]),
+    status: DraftSummaryStatus.fromJson(json["status"]),
+    title: json["title"] as String,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     },
   );
 
-  final DateTime? createdAt;
+  final DateTime createdAt;
 
-  final int? days;
+  final int days;
 
-  final String? id;
+  final String id;
 
-  final int? items;
+  final int items;
 
-  final DraftSummaryOrigin? origin;
+  final DraftSummaryOrigin origin;
 
-  final DraftSummaryStatus? status;
+  final DraftSummaryStatus status;
 
-  final String? title;
+  final String title;
 
   static const _knownKeys = <String>{
     "createdAt",
@@ -64,13 +58,12 @@ class DraftSummary {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.createdAt != null)
-      "createdAt": this.createdAt?.toUtc().toIso8601String(),
-    if (this.days != null) "days": this.days,
-    if (this.id != null) "id": this.id,
-    if (this.items != null) "items": this.items,
-    if (this.origin != null) "origin": this.origin?.toJson(),
-    if (this.status != null) "status": this.status?.toJson(),
-    if (this.title != null) "title": this.title,
+    "createdAt": this.createdAt.toUtc().toIso8601String(),
+    "days": this.days,
+    "id": this.id,
+    "items": this.items,
+    "origin": this.origin.toJson(),
+    "status": this.status.toJson(),
+    "title": this.title,
   };
 }

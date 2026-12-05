@@ -91,7 +91,7 @@ TaskStatus requestStatus(
   Duration? elapsed,
 }) {
   final steps = before + (progress?.steps ?? serverSteps);
-  if (progress == null || progress.stage == null) {
+  if (progress == null) {
     return TaskStatus(
       label: waiting,
       fraction: before / steps,
@@ -100,15 +100,15 @@ TaskStatus requestStatus(
       elapsed: elapsed,
     );
   }
-  final done = progress.done ?? 0;
-  final total = progress.total ?? 0;
+  final done = progress.done;
+  final total = progress.total;
   final within = progress.finished == true
       ? 1.0
       : (total == 0 ? 0.0 : done / total);
-  final step = before + (progress.step ?? 1);
+  final step = before + (progress.step);
   return TaskStatus(
-    label: stageLabel(l10n, progress.stage!),
-    detail: _count(l10n, progress.stage!, done, total, progress.detail),
+    label: stageLabel(l10n, progress.stage),
+    detail: _count(l10n, progress.stage, done, total, progress.detail),
     fraction: (step - 1 + within) / steps,
     step: step,
     steps: steps,

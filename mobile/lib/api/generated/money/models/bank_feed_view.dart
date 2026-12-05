@@ -6,59 +6,54 @@ import 'bank_feed_view_status.dart';
 /// A connection to a bank feed
 class BankFeedView {
   const BankFeedView({
-    this.accounts,
+    required this.accounts,
 
     /// The last day the consent lasts to
     this.consentEndsOn,
-    this.id,
+    required this.id,
 
     /// When records were last fetched
     this.lastSyncedAt,
 
     /// ACTIVE, EXPIRING (consent ends within 14 days), ENDED or FAILED
-    this.status,
+    required this.status,
     this.additionalProperties = const {},
   });
 
   factory BankFeedView.fromJson(Map<String, Object?> json) => BankFeedView(
-    accounts: json.containsKey("accounts")
-        ? (json["accounts"] as List<Object?>)
-              .map(
-                (item) =>
-                    BankFeedAccountView.fromJson(item as Map<String, Object?>),
-              )
-              .toList()
-        : null,
+    accounts: (json["accounts"] as List<Object?>)
+        .map(
+          (item) => BankFeedAccountView.fromJson(item as Map<String, Object?>),
+        )
+        .toList(),
     consentEndsOn: json.containsKey("consentEndsOn")
         ? json["consentEndsOn"] as String?
         : null,
-    id: json.containsKey("id") ? json["id"] as String : null,
+    id: json["id"] as String,
     lastSyncedAt: json.containsKey("lastSyncedAt")
         ? json["lastSyncedAt"] == null
               ? null
               : DateTime.parse(json["lastSyncedAt"] as String).toUtc()
         : null,
-    status: json.containsKey("status")
-        ? BankFeedViewStatus.fromJson(json["status"])
-        : null,
+    status: BankFeedViewStatus.fromJson(json["status"]),
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     },
   );
 
-  final List<BankFeedAccountView>? accounts;
+  final List<BankFeedAccountView> accounts;
 
   /// The last day the consent lasts to
   final String? consentEndsOn;
 
-  final String? id;
+  final String id;
 
   /// When records were last fetched
   final DateTime? lastSyncedAt;
 
   /// ACTIVE, EXPIRING (consent ends within 14 days), ENDED or FAILED
-  final BankFeedViewStatus? status;
+  final BankFeedViewStatus status;
 
   static const _knownKeys = <String>{
     "accounts",
@@ -73,12 +68,11 @@ class BankFeedView {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.accounts != null)
-      "accounts": this.accounts?.map((item) => item.toJson()).toList(),
+    "accounts": this.accounts.map((item) => item.toJson()).toList(),
     if (this.consentEndsOn != null) "consentEndsOn": this.consentEndsOn,
-    if (this.id != null) "id": this.id,
+    "id": this.id,
     if (this.lastSyncedAt != null)
       "lastSyncedAt": this.lastSyncedAt?.toUtc().toIso8601String(),
-    if (this.status != null) "status": this.status?.toJson(),
+    "status": this.status.toJson(),
   };
 }

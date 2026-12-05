@@ -109,7 +109,7 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
           .drafts
           .getDraftsById(id: draftId);
       if (mounted) {
-        setState(() => _saved = draft.changesets ?? const <ChangesetRef>[]);
+        setState(() => _saved = draft.changesets);
       }
     } on Exception {
       // Without them there's just no "put back" button; the day history
@@ -122,14 +122,14 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
   Future<void> _putBack(List<ChangesetRef> saved) async {
     final l10n = AppLocalizations.of(context);
     final first = saved
-        .map((changeset) => changeset.createdAt!)
+        .map((changeset) => changeset.createdAt)
         .reduce((a, b) => a.isBefore(b) ? a : b);
     await putBack(
       context,
       ref,
       scope: RevertScope(
         kind: RevertScopeKind.changesets,
-        changesetIds: [for (final changeset in saved) changeset.id!],
+        changesetIds: [for (final changeset in saved) changeset.id],
       ),
       at: first.subtract(const Duration(milliseconds: 1)),
       title: l10n.importPutBackTitle,
@@ -288,14 +288,14 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
   /// The file's header, its notes, why it failed and its gym grids.
   List<Widget> _top(ImportView job) => [
     _Header(job: job),
-    for (final note in job.notes ?? const <String>[]) _Note(note),
+    for (final note in job.notes) _Note(note),
     if (job.error case final error? when job.status == ImportViewStatus.failed)
       Padding(
         padding: const EdgeInsets.only(top: TokenSpace.s12),
         child: ErrorMessage(error),
       ),
-    for (final sheet in job.sheets ?? const <SheetView>[])
-      if (sheet.gymGrid == true && (sheet.sessions ?? const []).isNotEmpty)
+    for (final sheet in job.sheets)
+      if (sheet.gymGrid == true && (sheet.sessions).isNotEmpty)
         Padding(
           padding: const EdgeInsets.only(top: TokenSpace.s16),
           child: GymGridCard(importId: widget.importId, sheet: sheet),
@@ -303,11 +303,11 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
   ];
 
   List<Widget> _previewSection(AppLocalizations l10n, ImportView job) => [
-    if ((job.headers ?? const []).isNotEmpty) ...[
+    if ((job.headers).isNotEmpty) ...[
       const SizedBox(height: TokenSpace.s24),
       SectionLabel(l10n.importPreviewSection),
       const SizedBox(height: TokenSpace.s8),
-      _Preview(headers: job.headers!, rows: job.preview ?? const []),
+      _Preview(headers: job.headers, rows: job.preview),
     ],
   ];
 
@@ -404,10 +404,7 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
         onPressed: () => _review(draftId),
       ),
     ],
-    if (_saved.any(
-      (changeset) =>
-          changeset.revertedAt == null && changeset.createdAt != null,
-    )) ...[
+    if (_saved.any((changeset) => changeset.revertedAt == null)) ...[
       const SizedBox(height: TokenSpace.s20),
       Text(
         l10n.importPutBackHint,
@@ -417,10 +414,8 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
         alignment: AlignmentDirectional.centerStart,
         child: TextButton.icon(
           icon: const Icon(LucideIcons.rotateCcw, size: 18),
-          onPressed: () => _putBack([
-            for (final changeset in _saved)
-              if (changeset.createdAt != null) changeset,
-          ]),
+          onPressed: () =>
+              _putBack([for (final changeset in _saved) changeset]),
           label: Text(l10n.importPutBack),
         ),
       ),
@@ -479,15 +474,15 @@ class _Header extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(job.fileName ?? '', style: TokenText.title),
+                Text(job.fileName, style: TokenText.title),
                 const SizedBox(height: TokenSpace.s4),
                 Text(
                   [
                     if (job.sheet case final sheet?
                         when job.kind == ImportViewKind.xlsx)
                       sheet,
-                    l10n.importRows(job.rows ?? 0),
-                    importStatusLabel(l10n, job.status?.value),
+                    l10n.importRows(job.rows),
+                    importStatusLabel(l10n, job.status.value),
                   ].join(' · '),
                   style: TokenText.caption.copyWith(
                     color: TokenColors.textMuted,

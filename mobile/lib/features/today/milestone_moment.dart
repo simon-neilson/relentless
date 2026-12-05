@@ -53,7 +53,7 @@ List<ReachedMilestone> recentMilestones(
 
 /// When a milestone before the goal itself was reached, or null.
 DateTime? _reachedOn(GoalMilestone m) {
-  if (m.state != GoalMilestoneState.reached || (m.last ?? false)) return null;
+  if (m.state != GoalMilestoneState.reached || (m.last)) return null;
   return m.reachedOn == null ? null : ApiDate.parse(m.reachedOn!);
 }
 
@@ -140,7 +140,7 @@ class _MilestoneMomentCardState extends ConsumerState<MilestoneMomentCard> {
     final l10n = AppLocalizations.of(context);
     final goal = shown.goal;
     final m = shown.milestone;
-    final unit = goal.unit ?? '';
+    final unit = goal.unit;
     final count = goal.milestones?.count ?? 0;
     final early = m.daysEarly ?? 0;
     final when = early < 0
@@ -153,10 +153,10 @@ class _MilestoneMomentCardState extends ConsumerState<MilestoneMomentCard> {
       child: ReachedMoment(
         size: MomentSize.milestone,
         play: play,
-        label: l10n.milestoneOf(m.number ?? 0, count),
+        label: l10n.milestoneOf(m.number, count),
         figure: goalAmount(m.value, unit),
         unit: unit.isEmpty ? null : unit,
-        subtitle: TextSpan(text: '${goal.name ?? ''} · $when'),
+        subtitle: TextSpan(text: '${goal.name} · $when'),
         facts: [
           (
             value: l10n.milestonesReached(goal.milestones?.reached ?? 0, count),
@@ -165,7 +165,7 @@ class _MilestoneMomentCardState extends ConsumerState<MilestoneMomentCard> {
           if (after != null)
             (
               value: '${goalAmount(after.value, unit)} $unit'.trim(),
-              label: after.last ?? false
+              label: after.last
                   ? l10n.milestoneMomentGoalBy(_date(after.due))
                   : l10n.milestoneMomentNextBy(_date(after.due)),
             ),
@@ -190,8 +190,7 @@ class _MilestoneMomentCardState extends ConsumerState<MilestoneMomentCard> {
     return items
         .where(
           (i) =>
-              (i.number ?? 0) > (m.number ?? 0) &&
-              i.state != GoalMilestoneState.reached,
+              (i.number) > (m.number) && i.state != GoalMilestoneState.reached,
         )
         .firstOrNull;
   }

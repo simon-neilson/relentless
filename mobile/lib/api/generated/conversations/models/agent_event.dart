@@ -16,7 +16,7 @@ class AgentEvent {
     this.navigation,
     this.question,
     this.text,
-    this.type,
+    required this.type,
     this.additionalProperties = const {},
   });
 
@@ -58,9 +58,7 @@ class AgentEvent {
                 )
         : null,
     text: json.containsKey("text") ? json["text"] as String? : null,
-    type: json.containsKey("type")
-        ? AgentEventType.fromJson(json["type"])
-        : null,
+    type: AgentEventType.fromJson(json["type"]),
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -81,7 +79,7 @@ class AgentEvent {
 
   final String? text;
 
-  final AgentEventType? type;
+  final AgentEventType type;
 
   static const _knownKeys = <String>{
     "alert",
@@ -106,6 +104,6 @@ class AgentEvent {
     if (this.navigation != null) "navigation": this.navigation?.toJson(),
     if (this.question != null) "question": this.question?.toJson(),
     if (this.text != null) "text": this.text,
-    if (this.type != null) "type": this.type?.toJson(),
+    "type": this.type.toJson(),
   };
 }

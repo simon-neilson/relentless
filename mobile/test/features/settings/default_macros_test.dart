@@ -13,16 +13,68 @@ import '../../helpers/goldens.dart';
 // Made-up figures throughout.
 const _settings = [
   SettingValue(
+    also: [],
+    category: SettingValueCategory.details,
+    choices: [],
+    clients: [],
+    description: '',
+    level: SettingValueLevel.everyday,
+    nullable: false,
+    overridden: false,
+    title: '',
+    type: SettingValueType.integer,
     key: 'macros.defaultProteinShare',
     value: 0.25,
     min: 0.1,
     max: 0.5,
   ),
-  SettingValue(key: 'macros.defaultFatShare', value: 0.3, min: 0.15, max: 0.5),
-  SettingValue(key: 'macros.fibrePerThousandKcal', value: 14, min: 5, max: 30),
+  SettingValue(
+    also: [],
+    category: SettingValueCategory.details,
+    choices: [],
+    clients: [],
+    description: '',
+    level: SettingValueLevel.everyday,
+    nullable: false,
+    overridden: false,
+    title: '',
+    type: SettingValueType.integer,
+    key: 'macros.defaultFatShare',
+    value: 0.3,
+    min: 0.15,
+    max: 0.5,
+  ),
+  SettingValue(
+    also: [],
+    category: SettingValueCategory.details,
+    choices: [],
+    clients: [],
+    description: '',
+    level: SettingValueLevel.everyday,
+    nullable: false,
+    overridden: false,
+    title: '',
+    type: SettingValueType.integer,
+    key: 'macros.fibrePerThousandKcal',
+    value: 14,
+    min: 5,
+    max: 30,
+  ),
 ];
 
 DayResponse _day({List<TargetView> targets = const []}) => DayResponse(
+  activeSource: '',
+  date: '',
+  estimatedBmr: BmrView(
+    coverage: 0,
+    leaningOnPrior: false,
+    lowConfidence: false,
+  ),
+  paramsHash: '',
+  partial: false,
+  status: DayResponseStatus.open,
+  waist: MeasureView(),
+  weight: MeasureView(),
   budget: const DayResponseBudget(
     basis: CalorieBudgetBasis.deficit,
     budget: 2000,
@@ -163,8 +215,17 @@ void main() {
         tester,
         _day(
           targets: const [
-            TargetView(metric: 'intake.protein', value: 160, unit: 'g'),
             TargetView(
+              byDefault: false,
+              comparator: '',
+              name: '',
+              metric: 'intake.protein',
+              value: 160,
+              unit: 'g',
+            ),
+            TargetView(
+              comparator: '',
+              name: '',
               metric: 'intake.fat',
               value: 67,
               unit: 'g',
@@ -200,7 +261,14 @@ void main() {
       tester,
       _day(
         targets: const [
-          TargetView(metric: 'intake.protein', value: 160, unit: 'g'),
+          TargetView(
+            byDefault: false,
+            comparator: '',
+            name: '',
+            metric: 'intake.protein',
+            value: 160,
+            unit: 'g',
+          ),
         ],
       ),
     );

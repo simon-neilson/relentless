@@ -36,7 +36,7 @@ class _Added extends _Item {
   final bool removed;
   final bool busy;
 
-  BodyPhotoView get photo => result.photo!;
+  BodyPhotoView get photo => result.photo;
 }
 
 class _NotAdded extends _Item {
@@ -145,7 +145,7 @@ class _BodyPhotoBatchScreenState extends ConsumerState<BodyPhotoBatchScreen> {
     _set(i, _Added(item.result, removed: item.removed, busy: true));
     try {
       final bodyPhotos = ref.read(apiProvider).bodyPhotos;
-      final id = item.photo.id!;
+      final id = item.photo.id;
       if (restore) {
         await bodyPhotos.postBodyPhotosByIdRestore(id: id);
       } else {
@@ -274,8 +274,8 @@ class _BodyPhotoBatchScreenState extends ConsumerState<BodyPhotoBatchScreen> {
 
   Widget _added(AppLocalizations l10n, int i, _Added item) {
     final photo = item.photo;
-    final pose = poseLabel(l10n, BodyPose.of(photo.pose?.value));
-    final problems = item.result.problems ?? const <BodyPhotoProblem>[];
+    final pose = poseLabel(l10n, BodyPose.of(photo.pose.value));
+    final problems = item.result.problems;
     return Opacity(
       opacity: item.removed ? 0.5 : 1,
       child: Row(
@@ -306,7 +306,7 @@ class _BodyPhotoBatchScreenState extends ConsumerState<BodyPhotoBatchScreen> {
                   )
                 else
                   for (final problem in problems)
-                    if (problem.advice case final advice?)
+                    if (problem.advice case final advice)
                       Text(
                         advice,
                         style: TokenText.caption.copyWith(

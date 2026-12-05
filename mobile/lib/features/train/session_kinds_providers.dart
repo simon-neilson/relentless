@@ -17,8 +17,7 @@ final sessionCatalogProvider =
 final sessionCategoriesProvider =
     FutureProvider.autoDispose<List<SessionCategoryView>>(
       (ref) async =>
-          (await ref.watch(sessionCatalogProvider.future)).categories ??
-          const [],
+          (await ref.watch(sessionCatalogProvider.future)).categories,
       retry: (_, _) => null,
     );
 
@@ -30,8 +29,7 @@ final sessionProposalsProvider =
                   .watch(apiProvider)
                   .sessionCategories
                   .getSessionCategoriesProposals())
-              .proposals ??
-          const [],
+              .proposals,
       retry: (_, _) => null,
     );
 
@@ -48,7 +46,7 @@ typedef SessionKind = ({SessionCategoryView category, SessionTypeView type});
 SessionKind? kindOf(List<SessionCategoryView> categories, String? typeId) {
   if (typeId == null) return null;
   for (final category in categories) {
-    for (final type in category.types ?? const <SessionTypeView>[]) {
+    for (final type in category.types) {
       if (type.id == typeId) return (category: category, type: type);
     }
   }
@@ -70,11 +68,11 @@ List<SessionMetricOf> liveSessionMetrics(
 ) => [
   for (final category in catalog?.categories ?? const <SessionCategoryView>[])
     if (category.archived != true) ...[
-      for (final m in category.metrics ?? const <SessionMetricView>[])
+      for (final m in category.metrics)
         (metric: m, category: category, type: null),
-      for (final type in category.types ?? const <SessionTypeView>[])
+      for (final type in category.types)
         if (type.archived != true)
-          for (final m in type.metrics ?? const <SessionMetricView>[])
+          for (final m in type.metrics)
             (metric: m, category: category, type: type),
     ],
 ];
@@ -82,7 +80,7 @@ List<SessionMetricOf> liveSessionMetrics(
 /// What [metric] means: itself, or the figure an older name stands for.
 String sessionMetricMeaning(SessionCategoriesResponse? catalog, String metric) {
   for (final alias in catalog?.olderMetrics ?? const <SessionMetricAlias>[]) {
-    if (alias.metric == metric && alias.means != null) return alias.means!;
+    if (alias.metric == metric) return alias.means;
   }
   return metric;
 }
@@ -95,13 +93,13 @@ SessionMetricOf? sessionMetricOf(
 ) {
   final meaning = sessionMetricMeaning(catalog, metric);
   for (final category in catalog?.categories ?? const <SessionCategoryView>[]) {
-    for (final m in category.metrics ?? const <SessionMetricView>[]) {
+    for (final m in category.metrics) {
       if (m.metric == meaning) {
         return (metric: m, category: category, type: null);
       }
     }
-    for (final type in category.types ?? const <SessionTypeView>[]) {
-      for (final m in type.metrics ?? const <SessionMetricView>[]) {
+    for (final type in category.types) {
+      for (final m in type.metrics) {
         if (m.metric == meaning) {
           return (metric: m, category: category, type: type);
         }
@@ -125,10 +123,7 @@ bool isSessionCount(SessionCategoriesResponse? catalog, String metric) {
 /// types (FR-TRN-39). The server names quantities in lower case, so case
 /// doesn't count.
 bool recordsWeight(SessionTypeView? type) =>
-    type == null ||
-    (type.setRecords ?? const <String>[]).any(
-      (r) => r.toUpperCase() == 'WEIGHT',
-    );
+    type == null || (type.setRecords).any((r) => r.toUpperCase() == 'WEIGHT');
 
 /// Whether the session of [typeId] is weights, as [recordsWeight]: null
 /// while your types are loading, and true when they can't be had, so a
@@ -151,7 +146,7 @@ bool? showsWeights(
   WorkoutView workout,
   AsyncValue<List<SessionCategoryView>> categories,
 ) {
-  final exercises = workout.exercises ?? const <ExerciseView>[];
+  final exercises = workout.exercises;
   if (exercises.any((e) => isWeightAndReps(quantitiesOf(e)))) return true;
   return sessionRecordsWeight(categories, workout.sessionTypeId);
 }

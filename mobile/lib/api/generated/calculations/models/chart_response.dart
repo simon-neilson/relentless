@@ -8,67 +8,53 @@ import 'window_view.dart';
 
 class ChartResponse {
   const ChartResponse({
-    this.coverage,
-    this.days,
-    this.params,
-    this.paramsHash,
+    required this.coverage,
+    required this.days,
+    required this.params,
+    required this.paramsHash,
     this.startBmr,
-    this.summary,
-    this.targets,
-    this.window,
+    required this.summary,
+    required this.targets,
+    required this.window,
     this.additionalProperties = const {},
   });
 
   factory ChartResponse.fromJson(Map<String, Object?> json) => ChartResponse(
-    coverage: json.containsKey("coverage")
-        ? ChartCoverage.fromJson(json["coverage"] as Map<String, Object?>)
-        : null,
-    days: json.containsKey("days")
-        ? (json["days"] as List<Object?>)
-              .map((item) => ChartDay.fromJson(item as Map<String, Object?>))
-              .toList()
-        : null,
-    params: json.containsKey("params")
-        ? (json["params"] as Map<String, Object?>).map(
-            (key, item) => MapEntry(key, item),
-          )
-        : null,
-    paramsHash: json.containsKey("paramsHash")
-        ? json["paramsHash"] as String
-        : null,
+    coverage: ChartCoverage.fromJson(json["coverage"] as Map<String, Object?>),
+    days: (json["days"] as List<Object?>)
+        .map((item) => ChartDay.fromJson(item as Map<String, Object?>))
+        .toList(),
+    params: (json["params"] as Map<String, Object?>).map(
+      (key, item) => MapEntry(key, item),
+    ),
+    paramsHash: json["paramsHash"] as String,
     startBmr: json.containsKey("startBmr") ? json["startBmr"] as num? : null,
-    summary: json.containsKey("summary")
-        ? ChartSummary.fromJson(json["summary"] as Map<String, Object?>)
-        : null,
-    targets: json.containsKey("targets")
-        ? (json["targets"] as List<Object?>)
-              .map((item) => TargetView.fromJson(item as Map<String, Object?>))
-              .toList()
-        : null,
-    window: json.containsKey("window")
-        ? WindowView.fromJson(json["window"] as Map<String, Object?>)
-        : null,
+    summary: ChartSummary.fromJson(json["summary"] as Map<String, Object?>),
+    targets: (json["targets"] as List<Object?>)
+        .map((item) => TargetView.fromJson(item as Map<String, Object?>))
+        .toList(),
+    window: WindowView.fromJson(json["window"] as Map<String, Object?>),
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     },
   );
 
-  final ChartCoverage? coverage;
+  final ChartCoverage coverage;
 
-  final List<ChartDay>? days;
+  final List<ChartDay> days;
 
-  final Map<String, Object?>? params;
+  final Map<String, Object?> params;
 
-  final String? paramsHash;
+  final String paramsHash;
 
   final num? startBmr;
 
-  final ChartSummary? summary;
+  final ChartSummary summary;
 
-  final List<TargetView>? targets;
+  final List<TargetView> targets;
 
-  final WindowView? window;
+  final WindowView window;
 
   static const _knownKeys = <String>{
     "coverage",
@@ -86,16 +72,13 @@ class ChartResponse {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.coverage != null) "coverage": this.coverage?.toJson(),
-    if (this.days != null)
-      "days": this.days?.map((item) => item.toJson()).toList(),
-    if (this.params != null)
-      "params": this.params?.map((key, item) => MapEntry(key, item)),
-    if (this.paramsHash != null) "paramsHash": this.paramsHash,
+    "coverage": this.coverage.toJson(),
+    "days": this.days.map((item) => item.toJson()).toList(),
+    "params": this.params.map((key, item) => MapEntry(key, item)),
+    "paramsHash": this.paramsHash,
     if (this.startBmr != null) "startBmr": this.startBmr,
-    if (this.summary != null) "summary": this.summary?.toJson(),
-    if (this.targets != null)
-      "targets": this.targets?.map((item) => item.toJson()).toList(),
-    if (this.window != null) "window": this.window?.toJson(),
+    "summary": this.summary.toJson(),
+    "targets": this.targets.map((item) => item.toJson()).toList(),
+    "window": this.window.toJson(),
   };
 }

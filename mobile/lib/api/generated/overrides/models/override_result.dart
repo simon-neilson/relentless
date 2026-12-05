@@ -4,15 +4,13 @@ import 'override_result_override.dart';
 
 class OverrideResult {
   const OverrideResult({
-    this.changesetId,
+    required this.changesetId,
     this.override,
     this.additionalProperties = const {},
   });
 
   factory OverrideResult.fromJson(Map<String, Object?> json) => OverrideResult(
-    changesetId: json.containsKey("changesetId")
-        ? json["changesetId"] as String
-        : null,
+    changesetId: json["changesetId"] as String,
     override: json.containsKey("override")
         ? json["override"] == null
               ? null
@@ -26,7 +24,7 @@ class OverrideResult {
     },
   );
 
-  final String? changesetId;
+  final String changesetId;
 
   final OverrideResultOverride? override;
 
@@ -37,7 +35,7 @@ class OverrideResult {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.changesetId != null) "changesetId": this.changesetId,
+    "changesetId": this.changesetId,
     if (this.override != null) "override": this.override?.toJson(),
   };
 }

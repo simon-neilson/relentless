@@ -4,27 +4,24 @@ import 'activity_item_view.dart';
 
 class ActivitiesResponse {
   const ActivitiesResponse({
-    this.activities,
+    required this.activities,
     this.additionalProperties = const {},
   });
 
   factory ActivitiesResponse.fromJson(Map<String, Object?> json) =>
       ActivitiesResponse(
-        activities: json.containsKey("activities")
-            ? (json["activities"] as List<Object?>)
-                  .map(
-                    (item) =>
-                        ActivityItemView.fromJson(item as Map<String, Object?>),
-                  )
-                  .toList()
-            : null,
+        activities: (json["activities"] as List<Object?>)
+            .map(
+              (item) => ActivityItemView.fromJson(item as Map<String, Object?>),
+            )
+            .toList(),
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
         },
       );
 
-  final List<ActivityItemView>? activities;
+  final List<ActivityItemView> activities;
 
   static const _knownKeys = <String>{"activities"};
 
@@ -33,7 +30,6 @@ class ActivitiesResponse {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.activities != null)
-      "activities": this.activities?.map((item) => item.toJson()).toList(),
+    "activities": this.activities.map((item) => item.toJson()).toList(),
   };
 }

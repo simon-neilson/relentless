@@ -25,7 +25,7 @@ final sectionVersionsProvider = FutureProvider.autoDispose
           .watch(apiProvider)
           .context
           .getContextSectionsByIdVersions(id: sectionId);
-      return response.versions ?? const [];
+      return response.versions;
     }, retry: (_, _) => null);
 
 /// A section's history (FR-CTX-10: history and changes): every version as a
@@ -53,14 +53,12 @@ class SectionHistoryScreen extends ConsumerWidget {
           .context
           .postContextSectionsByIdVersionsByVersionRestore(
             id: sectionId,
-            version: version.version ?? 0,
+            version: version.version,
           );
       ref.invalidate(contextSectionsProvider);
       ref.invalidate(sectionVersionsProvider(sectionId));
       messenger.showSnackBar(
-        SnackBar(
-          content: Text(l10n.coachHistoryRestored(restored.version ?? 0)),
-        ),
+        SnackBar(content: Text(l10n.coachHistoryRestored(restored.version))),
       );
     } on Object catch (error) {
       messenger.showSnackBar(
@@ -171,14 +169,12 @@ class _VersionCard extends StatelessWidget {
                       const SizedBox(height: TokenSpace.s4),
                     ],
                     Text(
-                      l10n.coachHistoryVersion(version.version ?? 0),
+                      l10n.coachHistoryVersion(version.version),
                       style: TokenText.title,
                     ),
                     const SizedBox(height: TokenSpace.s4),
                     Text(
-                      changedAt == null
-                          ? by
-                          : '${_shownTime.format(changedAt.toLocal())} · $by',
+                      '${_shownTime.format(changedAt.toLocal())} · $by',
                       style: muted,
                     ),
                   ],
@@ -206,14 +202,14 @@ class _VersionCard extends StatelessWidget {
     if (before == null) {
       return [Text(l10n.coachHistoryFirst, style: muted)];
     }
-    final lines = diffLines(before.bodyMd ?? '', version.bodyMd ?? '');
+    final lines = diffLines(before.bodyMd, version.bodyMd);
     final textChanged = lines.any((line) => line.kind != DiffKind.same);
     final titleChanged = before.title != version.title;
 
     return [
       if (titleChanged)
         Text(
-          l10n.coachHistoryTitleChange(before.title ?? '', version.title ?? ''),
+          l10n.coachHistoryTitleChange(before.title, version.title),
           style: TokenText.bodyS,
         ),
       if (textChanged)

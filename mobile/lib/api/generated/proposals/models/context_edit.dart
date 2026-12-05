@@ -4,91 +4,73 @@ import 'context_edit_status.dart';
 
 class ContextEdit {
   const ContextEdit({
-    this.baseVersion,
-    this.createdAt,
-    this.currentBodyMd,
-    this.currentVersion,
+    required this.baseVersion,
+    required this.createdAt,
+    required this.currentBodyMd,
+    required this.currentVersion,
     this.decidedAt,
-    this.id,
-    this.proposedBodyMd,
-    this.reason,
-    this.sectionId,
-    this.sectionTitle,
-    this.sectionType,
+    required this.id,
+    required this.proposedBodyMd,
+    required this.reason,
+    required this.sectionId,
+    required this.sectionTitle,
+    required this.sectionType,
     this.sourceOutputId,
-    this.status,
+    required this.status,
     this.additionalProperties = const {},
   });
 
   factory ContextEdit.fromJson(Map<String, Object?> json) => ContextEdit(
-    baseVersion: json.containsKey("baseVersion")
-        ? json["baseVersion"] as int
-        : null,
-    createdAt: json.containsKey("createdAt")
-        ? DateTime.parse(json["createdAt"] as String).toUtc()
-        : null,
-    currentBodyMd: json.containsKey("currentBodyMd")
-        ? json["currentBodyMd"] as String
-        : null,
-    currentVersion: json.containsKey("currentVersion")
-        ? json["currentVersion"] as int
-        : null,
+    baseVersion: json["baseVersion"] as int,
+    createdAt: DateTime.parse(json["createdAt"] as String).toUtc(),
+    currentBodyMd: json["currentBodyMd"] as String,
+    currentVersion: json["currentVersion"] as int,
     decidedAt: json.containsKey("decidedAt")
         ? json["decidedAt"] == null
               ? null
               : DateTime.parse(json["decidedAt"] as String).toUtc()
         : null,
-    id: json.containsKey("id") ? json["id"] as String : null,
-    proposedBodyMd: json.containsKey("proposedBodyMd")
-        ? json["proposedBodyMd"] as String
-        : null,
-    reason: json.containsKey("reason") ? json["reason"] as String : null,
-    sectionId: json.containsKey("sectionId")
-        ? json["sectionId"] as String
-        : null,
-    sectionTitle: json.containsKey("sectionTitle")
-        ? json["sectionTitle"] as String
-        : null,
-    sectionType: json.containsKey("sectionType")
-        ? json["sectionType"] as String
-        : null,
+    id: json["id"] as String,
+    proposedBodyMd: json["proposedBodyMd"] as String,
+    reason: json["reason"] as String,
+    sectionId: json["sectionId"] as String,
+    sectionTitle: json["sectionTitle"] as String,
+    sectionType: json["sectionType"] as String,
     sourceOutputId: json.containsKey("sourceOutputId")
         ? json["sourceOutputId"] as String?
         : null,
-    status: json.containsKey("status")
-        ? ContextEditStatus.fromJson(json["status"])
-        : null,
+    status: ContextEditStatus.fromJson(json["status"]),
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     },
   );
 
-  final int? baseVersion;
+  final int baseVersion;
 
-  final DateTime? createdAt;
+  final DateTime createdAt;
 
-  final String? currentBodyMd;
+  final String currentBodyMd;
 
-  final int? currentVersion;
+  final int currentVersion;
 
   final DateTime? decidedAt;
 
-  final String? id;
+  final String id;
 
-  final String? proposedBodyMd;
+  final String proposedBodyMd;
 
-  final String? reason;
+  final String reason;
 
-  final String? sectionId;
+  final String sectionId;
 
-  final String? sectionTitle;
+  final String sectionTitle;
 
-  final String? sectionType;
+  final String sectionType;
 
   final String? sourceOutputId;
 
-  final ContextEditStatus? status;
+  final ContextEditStatus status;
 
   static const _knownKeys = <String>{
     "baseVersion",
@@ -111,20 +93,19 @@ class ContextEdit {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.baseVersion != null) "baseVersion": this.baseVersion,
-    if (this.createdAt != null)
-      "createdAt": this.createdAt?.toUtc().toIso8601String(),
-    if (this.currentBodyMd != null) "currentBodyMd": this.currentBodyMd,
-    if (this.currentVersion != null) "currentVersion": this.currentVersion,
+    "baseVersion": this.baseVersion,
+    "createdAt": this.createdAt.toUtc().toIso8601String(),
+    "currentBodyMd": this.currentBodyMd,
+    "currentVersion": this.currentVersion,
     if (this.decidedAt != null)
       "decidedAt": this.decidedAt?.toUtc().toIso8601String(),
-    if (this.id != null) "id": this.id,
-    if (this.proposedBodyMd != null) "proposedBodyMd": this.proposedBodyMd,
-    if (this.reason != null) "reason": this.reason,
-    if (this.sectionId != null) "sectionId": this.sectionId,
-    if (this.sectionTitle != null) "sectionTitle": this.sectionTitle,
-    if (this.sectionType != null) "sectionType": this.sectionType,
+    "id": this.id,
+    "proposedBodyMd": this.proposedBodyMd,
+    "reason": this.reason,
+    "sectionId": this.sectionId,
+    "sectionTitle": this.sectionTitle,
+    "sectionType": this.sectionType,
     if (this.sourceOutputId != null) "sourceOutputId": this.sourceOutputId,
-    if (this.status != null) "status": this.status?.toJson(),
+    "status": this.status.toJson(),
   };
 }

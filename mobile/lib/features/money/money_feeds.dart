@@ -34,7 +34,7 @@ final bankFeedsProvider = FutureProvider.autoDispose<BankFeedsResponse>((
   return feeds;
 });
 
-bool _live(BankFeedsResponse feeds) => (feeds.feeds ?? const []).any(
+bool _live(BankFeedsResponse feeds) => (feeds.feeds).any(
   (f) =>
       f.status == BankFeedViewStatus.active ||
       f.status == BankFeedViewStatus.expiring,
@@ -63,7 +63,7 @@ class MoneyFeedsCard extends ConsumerWidget {
     final api = ref.read(apiProvider).money;
     try {
       final started = await api.postMoneyFeedsConnect();
-      final url = Uri.parse(started.url ?? '');
+      final url = Uri.parse(started.url);
       if (url.scheme != moneyFeedsReturnScheme) {
         // INTEGRATION(money-feeds): open the provider's consent pages in the
         // browser and finish when its link back to the app arrives.
@@ -117,12 +117,12 @@ class MoneyFeedsCard extends ConsumerWidget {
         ],
       ),
     );
-    if (keep == null || feed.id == null) return;
+    if (keep == null) return;
     try {
       await ref
           .read(apiProvider)
           .money
-          .deleteMoneyFeedsById(id: feed.id!, keepRecords: keep);
+          .deleteMoneyFeedsById(id: feed.id, keepRecords: keep);
       ref
         ..invalidate(bankFeedsProvider)
         ..invalidate(moneySummaryProvider)
@@ -143,7 +143,7 @@ class MoneyFeedsCard extends ConsumerWidget {
     final feeds = ref.watch(bankFeedsProvider).value;
     if (feeds == null) return const SizedBox.shrink();
     final shown = [
-      for (final f in feeds.feeds ?? const <BankFeedView>[])
+      for (final f in feeds.feeds)
         if (f.status != BankFeedViewStatus.ended) f,
     ];
     if (shown.isEmpty && feeds.available != true) {
@@ -188,10 +188,7 @@ class _FeedRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final names = [
-      for (final a in feed.accounts ?? const <BankFeedAccountView>[])
-        a.name ?? '',
-    ].join(', ');
+    final names = [for (final a in feed.accounts) a.name].join(', ');
     final ends = DateTime.tryParse(feed.consentEndsOn ?? '');
     final synced = feed.lastSyncedAt?.toLocal();
     final line = switch (feed.status) {

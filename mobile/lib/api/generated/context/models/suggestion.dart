@@ -5,26 +5,20 @@ import 'suggestion_reason.dart';
 class Suggestion {
   const Suggestion({
     this.date,
-    this.message,
-    this.reason,
-    this.sectionId,
-    this.sectionTitle,
+    required this.message,
+    required this.reason,
+    required this.sectionId,
+    required this.sectionTitle,
     this.targetId,
     this.additionalProperties = const {},
   });
 
   factory Suggestion.fromJson(Map<String, Object?> json) => Suggestion(
     date: json.containsKey("date") ? json["date"] as String? : null,
-    message: json.containsKey("message") ? json["message"] as String : null,
-    reason: json.containsKey("reason")
-        ? SuggestionReason.fromJson(json["reason"])
-        : null,
-    sectionId: json.containsKey("sectionId")
-        ? json["sectionId"] as String
-        : null,
-    sectionTitle: json.containsKey("sectionTitle")
-        ? json["sectionTitle"] as String
-        : null,
+    message: json["message"] as String,
+    reason: SuggestionReason.fromJson(json["reason"]),
+    sectionId: json["sectionId"] as String,
+    sectionTitle: json["sectionTitle"] as String,
     targetId: json.containsKey("targetId") ? json["targetId"] as String? : null,
     additionalProperties: {
       for (final entry in json.entries)
@@ -34,13 +28,13 @@ class Suggestion {
 
   final String? date;
 
-  final String? message;
+  final String message;
 
-  final SuggestionReason? reason;
+  final SuggestionReason reason;
 
-  final String? sectionId;
+  final String sectionId;
 
-  final String? sectionTitle;
+  final String sectionTitle;
 
   final String? targetId;
 
@@ -59,10 +53,10 @@ class Suggestion {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     if (this.date != null) "date": this.date,
-    if (this.message != null) "message": this.message,
-    if (this.reason != null) "reason": this.reason?.toJson(),
-    if (this.sectionId != null) "sectionId": this.sectionId,
-    if (this.sectionTitle != null) "sectionTitle": this.sectionTitle,
+    "message": this.message,
+    "reason": this.reason.toJson(),
+    "sectionId": this.sectionId,
+    "sectionTitle": this.sectionTitle,
     if (this.targetId != null) "targetId": this.targetId,
   };
 }

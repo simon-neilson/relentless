@@ -2,40 +2,36 @@
 
 class ImportViewEstimate {
   const ImportViewEstimate({
-    this.costAud,
-    this.days,
-    this.inputTokens,
-    this.model,
-    this.outputTokens,
+    required this.costAud,
+    required this.days,
+    required this.inputTokens,
+    required this.model,
+    required this.outputTokens,
     this.additionalProperties = const {},
   });
 
   factory ImportViewEstimate.fromJson(Map<String, Object?> json) =>
       ImportViewEstimate(
-        costAud: json.containsKey("costAud") ? json["costAud"] as num : null,
-        days: json.containsKey("days") ? json["days"] as int : null,
-        inputTokens: json.containsKey("inputTokens")
-            ? json["inputTokens"] as int
-            : null,
-        model: json.containsKey("model") ? json["model"] as String : null,
-        outputTokens: json.containsKey("outputTokens")
-            ? json["outputTokens"] as int
-            : null,
+        costAud: json["costAud"] as num,
+        days: json["days"] as int,
+        inputTokens: json["inputTokens"] as int,
+        model: json["model"] as String,
+        outputTokens: json["outputTokens"] as int,
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
         },
       );
 
-  final num? costAud;
+  final num costAud;
 
-  final int? days;
+  final int days;
 
-  final int? inputTokens;
+  final int inputTokens;
 
-  final String? model;
+  final String model;
 
-  final int? outputTokens;
+  final int outputTokens;
 
   static const _knownKeys = <String>{
     "costAud",
@@ -50,10 +46,10 @@ class ImportViewEstimate {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.costAud != null) "costAud": this.costAud,
-    if (this.days != null) "days": this.days,
-    if (this.inputTokens != null) "inputTokens": this.inputTokens,
-    if (this.model != null) "model": this.model,
-    if (this.outputTokens != null) "outputTokens": this.outputTokens,
+    "costAud": this.costAud,
+    "days": this.days,
+    "inputTokens": this.inputTokens,
+    "model": this.model,
+    "outputTokens": this.outputTokens,
   };
 }

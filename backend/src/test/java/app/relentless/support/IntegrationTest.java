@@ -31,7 +31,12 @@ import tools.jackson.databind.json.JsonMapper;
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
-@Import({FakeGoogleIdTokens.Config.class, FakeAppleSignIn.Config.class, FakeMicrosoftIdTokens.Config.class})
+@Import({
+    FakeGoogleIdTokens.Config.class,
+    FakeAppleSignIn.Config.class,
+    FakeMicrosoftIdTokens.Config.class,
+    ResponsesMatchTheSpec.class
+})
 public abstract class IntegrationTest {
 
     private static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:18")

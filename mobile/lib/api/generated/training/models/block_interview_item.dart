@@ -5,88 +5,83 @@ import 'block_interview_option.dart';
 
 class BlockInterviewItem {
   const BlockInterviewItem({
-    this.answer,
-    this.answerText,
-    this.answered,
-    this.id,
-    this.kind,
-    this.label,
+    required this.answer,
+    required this.answerText,
+    required this.answered,
+    required this.id,
+    required this.kind,
+    required this.label,
     this.max,
     this.min,
-    this.optional,
-    this.options,
-    this.prompt,
-    this.source,
-    this.type,
+    required this.optional,
+    required this.options,
+    required this.prompt,
+    required this.source,
+    required this.type,
     this.unit,
-    this.why,
+    required this.why,
     this.additionalProperties = const {},
   });
 
-  factory BlockInterviewItem.fromJson(
-    Map<String, Object?> json,
-  ) => BlockInterviewItem(
-    answer: json.containsKey("answer")
-        ? BlockInterviewAnswer.fromJson(json["answer"] as Map<String, Object?>)
-        : null,
-    answerText: json.containsKey("answerText")
-        ? json["answerText"] as String
-        : null,
-    answered: json.containsKey("answered") ? json["answered"] as bool : null,
-    id: json.containsKey("id") ? json["id"] as String : null,
-    kind: json.containsKey("kind") ? json["kind"] as String : null,
-    label: json.containsKey("label") ? json["label"] as String : null,
-    max: json.containsKey("max") ? json["max"] as num? : null,
-    min: json.containsKey("min") ? json["min"] as num? : null,
-    optional: json.containsKey("optional") ? json["optional"] as bool : null,
-    options: json.containsKey("options")
-        ? (json["options"] as List<Object?>)
-              .map(
-                (item) =>
-                    BlockInterviewOption.fromJson(item as Map<String, Object?>),
-              )
-              .toList()
-        : null,
-    prompt: json.containsKey("prompt") ? json["prompt"] as String : null,
-    source: json.containsKey("source") ? json["source"] as String : null,
-    type: json.containsKey("type") ? json["type"] as String : null,
-    unit: json.containsKey("unit") ? json["unit"] as String? : null,
-    why: json.containsKey("why") ? json["why"] as String : null,
-    additionalProperties: {
-      for (final entry in json.entries)
-        if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    },
-  );
+  factory BlockInterviewItem.fromJson(Map<String, Object?> json) =>
+      BlockInterviewItem(
+        answer: BlockInterviewAnswer.fromJson(
+          json["answer"] as Map<String, Object?>,
+        ),
+        answerText: json["answerText"] as String,
+        answered: json["answered"] as bool,
+        id: json["id"] as String,
+        kind: json["kind"] as String,
+        label: json["label"] as String,
+        max: json.containsKey("max") ? json["max"] as num? : null,
+        min: json.containsKey("min") ? json["min"] as num? : null,
+        optional: json["optional"] as bool,
+        options: (json["options"] as List<Object?>)
+            .map(
+              (item) =>
+                  BlockInterviewOption.fromJson(item as Map<String, Object?>),
+            )
+            .toList(),
+        prompt: json["prompt"] as String,
+        source: json["source"] as String,
+        type: json["type"] as String,
+        unit: json.containsKey("unit") ? json["unit"] as String? : null,
+        why: json["why"] as String,
+        additionalProperties: {
+          for (final entry in json.entries)
+            if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
+        },
+      );
 
-  final BlockInterviewAnswer? answer;
+  final BlockInterviewAnswer answer;
 
-  final String? answerText;
+  final String answerText;
 
-  final bool? answered;
+  final bool answered;
 
-  final String? id;
+  final String id;
 
-  final String? kind;
+  final String kind;
 
-  final String? label;
+  final String label;
 
   final num? max;
 
   final num? min;
 
-  final bool? optional;
+  final bool optional;
 
-  final List<BlockInterviewOption>? options;
+  final List<BlockInterviewOption> options;
 
-  final String? prompt;
+  final String prompt;
 
-  final String? source;
+  final String source;
 
-  final String? type;
+  final String type;
 
   final String? unit;
 
-  final String? why;
+  final String why;
 
   static const _knownKeys = <String>{
     "answer",
@@ -111,21 +106,20 @@ class BlockInterviewItem {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.answer != null) "answer": this.answer?.toJson(),
-    if (this.answerText != null) "answerText": this.answerText,
-    if (this.answered != null) "answered": this.answered,
-    if (this.id != null) "id": this.id,
-    if (this.kind != null) "kind": this.kind,
-    if (this.label != null) "label": this.label,
+    "answer": this.answer.toJson(),
+    "answerText": this.answerText,
+    "answered": this.answered,
+    "id": this.id,
+    "kind": this.kind,
+    "label": this.label,
     if (this.max != null) "max": this.max,
     if (this.min != null) "min": this.min,
-    if (this.optional != null) "optional": this.optional,
-    if (this.options != null)
-      "options": this.options?.map((item) => item.toJson()).toList(),
-    if (this.prompt != null) "prompt": this.prompt,
-    if (this.source != null) "source": this.source,
-    if (this.type != null) "type": this.type,
+    "optional": this.optional,
+    "options": this.options.map((item) => item.toJson()).toList(),
+    "prompt": this.prompt,
+    "source": this.source,
+    "type": this.type,
     if (this.unit != null) "unit": this.unit,
-    if (this.why != null) "why": this.why,
+    "why": this.why,
   };
 }

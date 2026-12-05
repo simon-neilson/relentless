@@ -2,41 +2,39 @@
 
 class TargetView {
   const TargetView({
-    this.byDefault,
-    this.comparator,
-    this.metric,
-    this.name,
-    this.unit,
-    this.value,
+    required this.byDefault,
+    required this.comparator,
+    required this.metric,
+    required this.name,
+    required this.unit,
+    required this.value,
     this.additionalProperties = const {},
   });
 
   factory TargetView.fromJson(Map<String, Object?> json) => TargetView(
-    byDefault: json.containsKey("byDefault") ? json["byDefault"] as bool : null,
-    comparator: json.containsKey("comparator")
-        ? json["comparator"] as String
-        : null,
-    metric: json.containsKey("metric") ? json["metric"] as String : null,
-    name: json.containsKey("name") ? json["name"] as String : null,
-    unit: json.containsKey("unit") ? json["unit"] as String : null,
-    value: json.containsKey("value") ? json["value"] as num : null,
+    byDefault: json["byDefault"] as bool,
+    comparator: json["comparator"] as String,
+    metric: json["metric"] as String,
+    name: json["name"] as String,
+    unit: json["unit"] as String,
+    value: json["value"] as num,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     },
   );
 
-  final bool? byDefault;
+  final bool byDefault;
 
-  final String? comparator;
+  final String comparator;
 
-  final String? metric;
+  final String metric;
 
-  final String? name;
+  final String name;
 
-  final String? unit;
+  final String unit;
 
-  final num? value;
+  final num value;
 
   static const _knownKeys = <String>{
     "byDefault",
@@ -52,11 +50,11 @@ class TargetView {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.byDefault != null) "byDefault": this.byDefault,
-    if (this.comparator != null) "comparator": this.comparator,
-    if (this.metric != null) "metric": this.metric,
-    if (this.name != null) "name": this.name,
-    if (this.unit != null) "unit": this.unit,
-    if (this.value != null) "value": this.value,
+    "byDefault": this.byDefault,
+    "comparator": this.comparator,
+    "metric": this.metric,
+    "name": this.name,
+    "unit": this.unit,
+    "value": this.value,
   };
 }

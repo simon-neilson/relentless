@@ -11,7 +11,7 @@ final openInterviewsProvider =
           .watch(apiProvider)
           .interview
           .getContextInterviews();
-      return response.interviews ?? const [];
+      return response.interviews;
     }, retry: (_, _) => null);
 
 /// Uploads still waiting for review (FR-INT-07).
@@ -19,14 +19,14 @@ final openUploadsProvider = FutureProvider.autoDispose<List<UploadView>>((
   ref,
 ) async {
   final response = await ref.watch(apiProvider).uploads.getContextUploads();
-  return response.uploads ?? const [];
+  return response.uploads;
 }, retry: (_, _) => null);
 
 /// Parts of the context worth bringing up to date (FR-CTX-07).
 final refreshSuggestionsProvider = FutureProvider.autoDispose<List<Suggestion>>(
   (ref) async {
     final response = await ref.watch(apiProvider).context.getContextRefresh();
-    return response.suggestions ?? const [];
+    return response.suggestions;
   },
   retry: (_, _) => null,
 );

@@ -5,79 +5,69 @@ import 'block_interview_session.dart';
 
 class BlockInterviewViewDraft {
   const BlockInterviewViewDraft({
-    this.changed,
-    this.groups,
-    this.name,
-    this.purpose,
-    this.question,
-    this.request,
-    this.sessions,
-    this.version,
-    this.weeks,
-    this.why,
+    required this.changed,
+    required this.groups,
+    required this.name,
+    required this.purpose,
+    required this.question,
+    required this.request,
+    required this.sessions,
+    required this.version,
+    required this.weeks,
+    required this.why,
     this.additionalProperties = const {},
   });
 
   factory BlockInterviewViewDraft.fromJson(
     Map<String, Object?> json,
   ) => BlockInterviewViewDraft(
-    changed: json.containsKey("changed")
-        ? (json["changed"] as List<Object?>)
-              .map((item) => item as String)
-              .toList()
-        : null,
-    groups: json.containsKey("groups")
-        ? (json["groups"] as List<Object?>)
-              .map(
-                (item) => BlockInterviewGroupSets.fromJson(
-                  item as Map<String, Object?>,
-                ),
-              )
-              .toList()
-        : null,
-    name: json.containsKey("name") ? json["name"] as String : null,
-    purpose: json.containsKey("purpose") ? json["purpose"] as String : null,
-    question: json.containsKey("question") ? json["question"] as String : null,
-    request: json.containsKey("request") ? json["request"] as String : null,
-    sessions: json.containsKey("sessions")
-        ? (json["sessions"] as List<Object?>)
-              .map(
-                (item) => BlockInterviewSession.fromJson(
-                  item as Map<String, Object?>,
-                ),
-              )
-              .toList()
-        : null,
-    version: json.containsKey("version") ? json["version"] as int : null,
-    weeks: json.containsKey("weeks") ? json["weeks"] as int : null,
-    why: json.containsKey("why")
-        ? (json["why"] as List<Object?>).map((item) => item as String).toList()
-        : null,
+    changed: (json["changed"] as List<Object?>)
+        .map((item) => item as String)
+        .toList(),
+    groups: (json["groups"] as List<Object?>)
+        .map(
+          (item) =>
+              BlockInterviewGroupSets.fromJson(item as Map<String, Object?>),
+        )
+        .toList(),
+    name: json["name"] as String,
+    purpose: json["purpose"] as String,
+    question: json["question"] as String,
+    request: json["request"] as String,
+    sessions: (json["sessions"] as List<Object?>)
+        .map(
+          (item) =>
+              BlockInterviewSession.fromJson(item as Map<String, Object?>),
+        )
+        .toList(),
+    version: json["version"] as int,
+    weeks: json["weeks"] as int,
+    why: (json["why"] as List<Object?>).map((item) => item as String).toList(),
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     },
   );
 
-  final List<String>? changed;
+  final List<String> changed;
 
-  final List<BlockInterviewGroupSets>? groups;
+  final List<BlockInterviewGroupSets> groups;
 
-  final String? name;
+  final String name;
 
-  final String? purpose;
+  final String purpose;
 
-  final String? question;
+  final String question;
 
-  final String? request;
+  final String request;
 
-  final List<BlockInterviewSession>? sessions;
+  final List<BlockInterviewSession> sessions;
 
-  final int? version;
+  final int version;
 
-  final int? weeks;
+  final int weeks;
 
-  final List<String>? why;
+  final List<String> why;
 
   static const _knownKeys = <String>{
     "changed",
@@ -97,18 +87,15 @@ class BlockInterviewViewDraft {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.changed != null)
-      "changed": this.changed?.map((item) => item).toList(),
-    if (this.groups != null)
-      "groups": this.groups?.map((item) => item.toJson()).toList(),
-    if (this.name != null) "name": this.name,
-    if (this.purpose != null) "purpose": this.purpose,
-    if (this.question != null) "question": this.question,
-    if (this.request != null) "request": this.request,
-    if (this.sessions != null)
-      "sessions": this.sessions?.map((item) => item.toJson()).toList(),
-    if (this.version != null) "version": this.version,
-    if (this.weeks != null) "weeks": this.weeks,
-    if (this.why != null) "why": this.why?.map((item) => item).toList(),
+    "changed": this.changed.map((item) => item).toList(),
+    "groups": this.groups.map((item) => item.toJson()).toList(),
+    "name": this.name,
+    "purpose": this.purpose,
+    "question": this.question,
+    "request": this.request,
+    "sessions": this.sessions.map((item) => item.toJson()).toList(),
+    "version": this.version,
+    "weeks": this.weeks,
+    "why": this.why.map((item) => item).toList(),
   };
 }

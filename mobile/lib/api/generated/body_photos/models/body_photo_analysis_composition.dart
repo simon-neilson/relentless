@@ -2,52 +2,40 @@
 
 class BodyPhotoAnalysisComposition {
   const BodyPhotoAnalysisComposition({
-    this.earlierWeightKg,
-    this.fatChangeKg,
-    this.laterWeightKg,
-    this.leanChangeKg,
-    this.plusMinusKg,
-    this.weightChangeKg,
+    required this.earlierWeightKg,
+    required this.fatChangeKg,
+    required this.laterWeightKg,
+    required this.leanChangeKg,
+    required this.plusMinusKg,
+    required this.weightChangeKg,
     this.additionalProperties = const {},
   });
 
   factory BodyPhotoAnalysisComposition.fromJson(Map<String, Object?> json) =>
       BodyPhotoAnalysisComposition(
-        earlierWeightKg: json.containsKey("earlierWeightKg")
-            ? json["earlierWeightKg"] as num
-            : null,
-        fatChangeKg: json.containsKey("fatChangeKg")
-            ? json["fatChangeKg"] as num
-            : null,
-        laterWeightKg: json.containsKey("laterWeightKg")
-            ? json["laterWeightKg"] as num
-            : null,
-        leanChangeKg: json.containsKey("leanChangeKg")
-            ? json["leanChangeKg"] as num
-            : null,
-        plusMinusKg: json.containsKey("plusMinusKg")
-            ? json["plusMinusKg"] as num
-            : null,
-        weightChangeKg: json.containsKey("weightChangeKg")
-            ? json["weightChangeKg"] as num
-            : null,
+        earlierWeightKg: json["earlierWeightKg"] as num,
+        fatChangeKg: json["fatChangeKg"] as num,
+        laterWeightKg: json["laterWeightKg"] as num,
+        leanChangeKg: json["leanChangeKg"] as num,
+        plusMinusKg: json["plusMinusKg"] as num,
+        weightChangeKg: json["weightChangeKg"] as num,
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
         },
       );
 
-  final num? earlierWeightKg;
+  final num earlierWeightKg;
 
-  final num? fatChangeKg;
+  final num fatChangeKg;
 
-  final num? laterWeightKg;
+  final num laterWeightKg;
 
-  final num? leanChangeKg;
+  final num leanChangeKg;
 
-  final num? plusMinusKg;
+  final num plusMinusKg;
 
-  final num? weightChangeKg;
+  final num weightChangeKg;
 
   static const _knownKeys = <String>{
     "earlierWeightKg",
@@ -63,11 +51,11 @@ class BodyPhotoAnalysisComposition {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.earlierWeightKg != null) "earlierWeightKg": this.earlierWeightKg,
-    if (this.fatChangeKg != null) "fatChangeKg": this.fatChangeKg,
-    if (this.laterWeightKg != null) "laterWeightKg": this.laterWeightKg,
-    if (this.leanChangeKg != null) "leanChangeKg": this.leanChangeKg,
-    if (this.plusMinusKg != null) "plusMinusKg": this.plusMinusKg,
-    if (this.weightChangeKg != null) "weightChangeKg": this.weightChangeKg,
+    "earlierWeightKg": this.earlierWeightKg,
+    "fatChangeKg": this.fatChangeKg,
+    "laterWeightKg": this.laterWeightKg,
+    "leanChangeKg": this.leanChangeKg,
+    "plusMinusKg": this.plusMinusKg,
+    "weightChangeKg": this.weightChangeKg,
   };
 }

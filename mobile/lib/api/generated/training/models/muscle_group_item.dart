@@ -4,42 +4,38 @@ import 'muscle_item.dart';
 
 class MuscleGroupItem {
   const MuscleGroupItem({
-    this.custom,
-    this.id,
-    this.key,
-    this.muscles,
-    this.name,
+    required this.custom,
+    required this.id,
+    required this.key,
+    required this.muscles,
+    required this.name,
     this.additionalProperties = const {},
   });
 
   factory MuscleGroupItem.fromJson(Map<String, Object?> json) =>
       MuscleGroupItem(
-        custom: json.containsKey("custom") ? json["custom"] as bool : null,
-        id: json.containsKey("id") ? json["id"] as String : null,
-        key: json.containsKey("key") ? json["key"] as String : null,
-        muscles: json.containsKey("muscles")
-            ? (json["muscles"] as List<Object?>)
-                  .map(
-                    (item) => MuscleItem.fromJson(item as Map<String, Object?>),
-                  )
-                  .toList()
-            : null,
-        name: json.containsKey("name") ? json["name"] as String : null,
+        custom: json["custom"] as bool,
+        id: json["id"] as String,
+        key: json["key"] as String,
+        muscles: (json["muscles"] as List<Object?>)
+            .map((item) => MuscleItem.fromJson(item as Map<String, Object?>))
+            .toList(),
+        name: json["name"] as String,
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
         },
       );
 
-  final bool? custom;
+  final bool custom;
 
-  final String? id;
+  final String id;
 
-  final String? key;
+  final String key;
 
-  final List<MuscleItem>? muscles;
+  final List<MuscleItem> muscles;
 
-  final String? name;
+  final String name;
 
   static const _knownKeys = <String>{"custom", "id", "key", "muscles", "name"};
 
@@ -48,11 +44,10 @@ class MuscleGroupItem {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.custom != null) "custom": this.custom,
-    if (this.id != null) "id": this.id,
-    if (this.key != null) "key": this.key,
-    if (this.muscles != null)
-      "muscles": this.muscles?.map((item) => item.toJson()).toList(),
-    if (this.name != null) "name": this.name,
+    "custom": this.custom,
+    "id": this.id,
+    "key": this.key,
+    "muscles": this.muscles.map((item) => item.toJson()).toList(),
+    "name": this.name,
   };
 }

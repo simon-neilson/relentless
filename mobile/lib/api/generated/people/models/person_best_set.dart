@@ -4,33 +4,27 @@ import 'person_best_set_entered_unit.dart';
 
 class PersonBestSet {
   const PersonBestSet({
-    this.day,
+    required this.day,
     this.e1rm,
-    this.enteredAmount,
-    this.enteredUnit,
+    required this.enteredAmount,
+    required this.enteredUnit,
     this.loadCounted,
-    this.loadEntered,
-    this.reps,
+    required this.loadEntered,
+    required this.reps,
     this.sessionId,
     this.additionalProperties = const {},
   });
 
   factory PersonBestSet.fromJson(Map<String, Object?> json) => PersonBestSet(
-    day: json.containsKey("day") ? json["day"] as String : null,
+    day: json["day"] as String,
     e1rm: json.containsKey("e1rm") ? json["e1rm"] as num? : null,
-    enteredAmount: json.containsKey("enteredAmount")
-        ? json["enteredAmount"] as num
-        : null,
-    enteredUnit: json.containsKey("enteredUnit")
-        ? PersonBestSetEnteredUnit.fromJson(json["enteredUnit"])
-        : null,
+    enteredAmount: json["enteredAmount"] as num,
+    enteredUnit: PersonBestSetEnteredUnit.fromJson(json["enteredUnit"]),
     loadCounted: json.containsKey("loadCounted")
         ? json["loadCounted"] as num?
         : null,
-    loadEntered: json.containsKey("loadEntered")
-        ? json["loadEntered"] as num
-        : null,
-    reps: json.containsKey("reps") ? json["reps"] as int : null,
+    loadEntered: json["loadEntered"] as num,
+    reps: json["reps"] as int,
     sessionId: json.containsKey("sessionId")
         ? json["sessionId"] as String?
         : null,
@@ -40,19 +34,19 @@ class PersonBestSet {
     },
   );
 
-  final String? day;
+  final String day;
 
   final num? e1rm;
 
-  final num? enteredAmount;
+  final num enteredAmount;
 
-  final PersonBestSetEnteredUnit? enteredUnit;
+  final PersonBestSetEnteredUnit enteredUnit;
 
   final num? loadCounted;
 
-  final num? loadEntered;
+  final num loadEntered;
 
-  final int? reps;
+  final int reps;
 
   final String? sessionId;
 
@@ -72,13 +66,13 @@ class PersonBestSet {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.day != null) "day": this.day,
+    "day": this.day,
     if (this.e1rm != null) "e1rm": this.e1rm,
-    if (this.enteredAmount != null) "enteredAmount": this.enteredAmount,
-    if (this.enteredUnit != null) "enteredUnit": this.enteredUnit?.toJson(),
+    "enteredAmount": this.enteredAmount,
+    "enteredUnit": this.enteredUnit.toJson(),
     if (this.loadCounted != null) "loadCounted": this.loadCounted,
-    if (this.loadEntered != null) "loadEntered": this.loadEntered,
-    if (this.reps != null) "reps": this.reps,
+    "loadEntered": this.loadEntered,
+    "reps": this.reps,
     if (this.sessionId != null) "sessionId": this.sessionId,
   };
 }

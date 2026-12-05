@@ -424,9 +424,9 @@ class HealthConnectScreen extends ConsumerWidget {
 
   /// The registry's types the app can read, in the server's order.
   static List<(SyncType, TypeStatus)> _types(SyncStatus status) => [
-    for (final s in status.types ?? const <TypeStatus>[])
+    for (final s in status.types)
       if (s.importable == true)
-        if (SyncType.forKey(s.key ?? '') case final type?) (type, s),
+        if (SyncType.forKey(s.key) case final type?) (type, s),
   ];
 }
 
@@ -602,10 +602,10 @@ class _TypeRow extends ConsumerWidget {
       };
 
   String _details(AppLocalizations l10n, String words) {
-    final count = status.count ?? 0;
+    final count = status.count;
     return [
       words,
-      if (count > 0) l10n.syncCounts(count, status.countLast7Days ?? 0),
+      if (count > 0) l10n.syncCounts(count, status.countLast7Days),
       if (status.lastArrivedAt case final at?)
         l10n.syncLastArrived(_when(at.toLocal(), now)),
       if (lastSource(status)?.name case final name?) l10n.syncFrom(name),

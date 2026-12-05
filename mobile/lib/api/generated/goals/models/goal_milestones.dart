@@ -4,41 +4,31 @@ import 'goal_milestone.dart';
 
 class GoalMilestones {
   const GoalMilestones({
-    this.count,
-    this.items,
+    required this.count,
+    required this.items,
     this.next,
     this.nextNeededPerWeek,
-    this.nextProgress,
-    this.plannedFrom,
-    this.plannedOn,
-    this.reached,
+    required this.nextProgress,
+    required this.plannedFrom,
+    required this.plannedOn,
+    required this.reached,
     this.toGo,
     this.additionalProperties = const {},
   });
 
   factory GoalMilestones.fromJson(Map<String, Object?> json) => GoalMilestones(
-    count: json.containsKey("count") ? json["count"] as int : null,
-    items: json.containsKey("items")
-        ? (json["items"] as List<Object?>)
-              .map(
-                (item) => GoalMilestone.fromJson(item as Map<String, Object?>),
-              )
-              .toList()
-        : null,
+    count: json["count"] as int,
+    items: (json["items"] as List<Object?>)
+        .map((item) => GoalMilestone.fromJson(item as Map<String, Object?>))
+        .toList(),
     next: json.containsKey("next") ? json["next"] as int? : null,
     nextNeededPerWeek: json.containsKey("nextNeededPerWeek")
         ? json["nextNeededPerWeek"] as num?
         : null,
-    nextProgress: json.containsKey("nextProgress")
-        ? json["nextProgress"] as num
-        : null,
-    plannedFrom: json.containsKey("plannedFrom")
-        ? json["plannedFrom"] as num
-        : null,
-    plannedOn: json.containsKey("plannedOn")
-        ? json["plannedOn"] as String
-        : null,
-    reached: json.containsKey("reached") ? json["reached"] as int : null,
+    nextProgress: json["nextProgress"] as num,
+    plannedFrom: json["plannedFrom"] as num,
+    plannedOn: json["plannedOn"] as String,
+    reached: json["reached"] as int,
     toGo: json.containsKey("toGo") ? json["toGo"] as num? : null,
     additionalProperties: {
       for (final entry in json.entries)
@@ -46,21 +36,21 @@ class GoalMilestones {
     },
   );
 
-  final int? count;
+  final int count;
 
-  final List<GoalMilestone>? items;
+  final List<GoalMilestone> items;
 
   final int? next;
 
   final num? nextNeededPerWeek;
 
-  final num? nextProgress;
+  final num nextProgress;
 
-  final num? plannedFrom;
+  final num plannedFrom;
 
-  final String? plannedOn;
+  final String plannedOn;
 
-  final int? reached;
+  final int reached;
 
   final num? toGo;
 
@@ -81,16 +71,15 @@ class GoalMilestones {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.count != null) "count": this.count,
-    if (this.items != null)
-      "items": this.items?.map((item) => item.toJson()).toList(),
+    "count": this.count,
+    "items": this.items.map((item) => item.toJson()).toList(),
     if (this.next != null) "next": this.next,
     if (this.nextNeededPerWeek != null)
       "nextNeededPerWeek": this.nextNeededPerWeek,
-    if (this.nextProgress != null) "nextProgress": this.nextProgress,
-    if (this.plannedFrom != null) "plannedFrom": this.plannedFrom,
-    if (this.plannedOn != null) "plannedOn": this.plannedOn,
-    if (this.reached != null) "reached": this.reached,
+    "nextProgress": this.nextProgress,
+    "plannedFrom": this.plannedFrom,
+    "plannedOn": this.plannedOn,
+    "reached": this.reached,
     if (this.toGo != null) "toGo": this.toGo,
   };
 }

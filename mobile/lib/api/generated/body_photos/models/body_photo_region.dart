@@ -2,48 +2,44 @@
 
 class BodyPhotoRegion {
   const BodyPhotoRegion({
-    this.confidence,
-    this.definition,
-    this.fat,
-    this.muscle,
-    this.note,
-    this.region,
-    this.visible,
+    required this.confidence,
+    required this.definition,
+    required this.fat,
+    required this.muscle,
+    required this.note,
+    required this.region,
+    required this.visible,
     this.additionalProperties = const {},
   });
 
   factory BodyPhotoRegion.fromJson(Map<String, Object?> json) =>
       BodyPhotoRegion(
-        confidence: json.containsKey("confidence")
-            ? json["confidence"] as num
-            : null,
-        definition: json.containsKey("definition")
-            ? json["definition"] as String
-            : null,
-        fat: json.containsKey("fat") ? json["fat"] as String : null,
-        muscle: json.containsKey("muscle") ? json["muscle"] as String : null,
-        note: json.containsKey("note") ? json["note"] as String : null,
-        region: json.containsKey("region") ? json["region"] as String : null,
-        visible: json.containsKey("visible") ? json["visible"] as bool : null,
+        confidence: json["confidence"] as num,
+        definition: json["definition"] as String,
+        fat: json["fat"] as String,
+        muscle: json["muscle"] as String,
+        note: json["note"] as String,
+        region: json["region"] as String,
+        visible: json["visible"] as bool,
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
         },
       );
 
-  final num? confidence;
+  final num confidence;
 
-  final String? definition;
+  final String definition;
 
-  final String? fat;
+  final String fat;
 
-  final String? muscle;
+  final String muscle;
 
-  final String? note;
+  final String note;
 
-  final String? region;
+  final String region;
 
-  final bool? visible;
+  final bool visible;
 
   static const _knownKeys = <String>{
     "confidence",
@@ -60,12 +56,12 @@ class BodyPhotoRegion {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.confidence != null) "confidence": this.confidence,
-    if (this.definition != null) "definition": this.definition,
-    if (this.fat != null) "fat": this.fat,
-    if (this.muscle != null) "muscle": this.muscle,
-    if (this.note != null) "note": this.note,
-    if (this.region != null) "region": this.region,
-    if (this.visible != null) "visible": this.visible,
+    "confidence": this.confidence,
+    "definition": this.definition,
+    "fat": this.fat,
+    "muscle": this.muscle,
+    "note": this.note,
+    "region": this.region,
+    "visible": this.visible,
   };
 }

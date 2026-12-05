@@ -5,22 +5,20 @@ import 'person_record_weight_unit.dart';
 
 class PersonRecord {
   const PersonRecord({
-    this.achievedAt,
+    required this.achievedAt,
     this.atLoad,
     this.exerciseId,
     this.exerciseName,
-    this.kind,
+    required this.kind,
     this.previousValue,
-    this.sessionId,
-    this.value,
-    this.weightUnit,
+    required this.sessionId,
+    required this.value,
+    required this.weightUnit,
     this.additionalProperties = const {},
   });
 
   factory PersonRecord.fromJson(Map<String, Object?> json) => PersonRecord(
-    achievedAt: json.containsKey("achievedAt")
-        ? DateTime.parse(json["achievedAt"] as String).toUtc()
-        : null,
+    achievedAt: DateTime.parse(json["achievedAt"] as String).toUtc(),
     atLoad: json.containsKey("atLoad") ? json["atLoad"] as num? : null,
     exerciseId: json.containsKey("exerciseId")
         ? json["exerciseId"] as String?
@@ -28,26 +26,20 @@ class PersonRecord {
     exerciseName: json.containsKey("exerciseName")
         ? json["exerciseName"] as String?
         : null,
-    kind: json.containsKey("kind")
-        ? PersonRecordKind.fromJson(json["kind"])
-        : null,
+    kind: PersonRecordKind.fromJson(json["kind"]),
     previousValue: json.containsKey("previousValue")
         ? json["previousValue"] as num?
         : null,
-    sessionId: json.containsKey("sessionId")
-        ? json["sessionId"] as String
-        : null,
-    value: json.containsKey("value") ? json["value"] as num : null,
-    weightUnit: json.containsKey("weightUnit")
-        ? PersonRecordWeightUnit.fromJson(json["weightUnit"])
-        : null,
+    sessionId: json["sessionId"] as String,
+    value: json["value"] as num,
+    weightUnit: PersonRecordWeightUnit.fromJson(json["weightUnit"]),
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     },
   );
 
-  final DateTime? achievedAt;
+  final DateTime achievedAt;
 
   final num? atLoad;
 
@@ -55,15 +47,15 @@ class PersonRecord {
 
   final String? exerciseName;
 
-  final PersonRecordKind? kind;
+  final PersonRecordKind kind;
 
   final num? previousValue;
 
-  final String? sessionId;
+  final String sessionId;
 
-  final num? value;
+  final num value;
 
-  final PersonRecordWeightUnit? weightUnit;
+  final PersonRecordWeightUnit weightUnit;
 
   static const _knownKeys = <String>{
     "achievedAt",
@@ -82,15 +74,14 @@ class PersonRecord {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.achievedAt != null)
-      "achievedAt": this.achievedAt?.toUtc().toIso8601String(),
+    "achievedAt": this.achievedAt.toUtc().toIso8601String(),
     if (this.atLoad != null) "atLoad": this.atLoad,
     if (this.exerciseId != null) "exerciseId": this.exerciseId,
     if (this.exerciseName != null) "exerciseName": this.exerciseName,
-    if (this.kind != null) "kind": this.kind?.toJson(),
+    "kind": this.kind.toJson(),
     if (this.previousValue != null) "previousValue": this.previousValue,
-    if (this.sessionId != null) "sessionId": this.sessionId,
-    if (this.value != null) "value": this.value,
-    if (this.weightUnit != null) "weightUnit": this.weightUnit?.toJson(),
+    "sessionId": this.sessionId,
+    "value": this.value,
+    "weightUnit": this.weightUnit.toJson(),
   };
 }

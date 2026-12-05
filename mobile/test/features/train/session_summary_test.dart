@@ -1,5 +1,7 @@
 import 'dart:io';
 
+import '../../helpers/api_spec.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -260,8 +262,8 @@ void main() {
     final lines = StringBuffer();
     for (final (name, fromList, onPhone, quantitiesOn, json) in scenarios) {
       TrainFeatures.quantities = quantitiesOn;
-      final view = WorkoutView.fromJson(json);
-      final id = view.id!;
+      final view = WorkoutView.fromJson(apiJson('WorkoutView', json));
+      final id = view.id;
       await tester.pumpWidget(
         ProviderScope(
           key: UniqueKey(),

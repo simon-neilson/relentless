@@ -131,7 +131,7 @@ class GoalsCard extends StatelessWidget {
               key: ValueKey('goal-${goal.id}'),
               goal: goal,
               date: date,
-              initiallyOpen: goal.id != null && goal.id == openGoal,
+              initiallyOpen: goal.id == openGoal,
               reveal: reveal,
             ),
           ],
@@ -210,7 +210,7 @@ String goalProgressLabel(AppLocalizations l10n, GoalProgress goal) =>
       l10n,
       goal.status,
       source: goal.source,
-      onDeficit: goal.onDeficit ?? false,
+      onDeficit: goal.onDeficit,
       toGo: goalToGo(goal),
     );
 
@@ -219,10 +219,10 @@ String goalProgressLabel(AppLocalizations l10n, GoalProgress goal) =>
 /// with its unit ("41 g"). Null when the goal isn't [GoalProgressStatus.toGo]
 /// or nothing is left.
 String? goalToGo(GoalProgress goal) {
-  final target = goal.target?.toDouble();
-  if (goal.status != GoalProgressStatus.toGo || target == null) return null;
+  final target = goal.target.toDouble();
+  if (goal.status != GoalProgressStatus.toGo) return null;
   final left = target - (goal.value?.toDouble() ?? 0);
-  final unit = goal.unit ?? '';
+  final unit = goal.unit;
   final amount = goalAmount(left, unit);
   if (left <= 0 || amount == '0') return null;
   const counts = {'sessions', 'times', 'days', 'workouts'};
@@ -275,10 +275,10 @@ String goalFigure(AppLocalizations l10n, GoalProgress goal) {
 
 String _habitFigure(AppLocalizations l10n, GoalProgress goal) {
   if (goal.cadence == GoalProgressCadence.weekly) {
-    final target = goalAmount(goal.target, goal.unit ?? '');
+    final target = goalAmount(goal.target, goal.unit);
     return l10n.goalHabitWeek((goal.value ?? 0).round(), target);
   }
-  if (goal.ticked ?? false) return l10n.goalHabitTicked(goal.streak ?? 1);
+  if (goal.ticked ?? false) return l10n.goalHabitTicked(goal.streak);
   return goal.status == GoalProgressStatus.offTrack
       ? l10n.goalHabitMissed
       : l10n.goalHabitNotYet;
@@ -286,12 +286,12 @@ String _habitFigure(AppLocalizations l10n, GoalProgress goal) {
 
 /// A goal held by its metric's source (FR-MET-07), or null.
 String? _heldFigure(AppLocalizations l10n, GoalProgress goal) {
-  if (goal.source case GoalProgressSource(:final hold?, metric: final view?)) {
+  if (goal.source case GoalProgressSource(:final hold, metric: final view)) {
     if (hold == GoalProgressSourceHold.waitingForData) {
       return l10n.goalFigureWaiting(metricNoSourceLine(l10n, view));
     }
     if (hold == GoalProgressSourceHold.paused) {
-      return l10n.goalFigureSourcePaused(view.label ?? view.metric ?? '');
+      return l10n.goalFigureSourcePaused(view.label);
     }
   }
   return null;
@@ -311,7 +311,7 @@ String _valueFigure(
   String metric,
   num value,
 ) {
-  final unit = goal.unit ?? '';
+  final unit = goal.unit;
   final target = goalAmount(goal.target, unit);
   final shown = goalAmount(value, unit);
   if (goal.cadence == GoalProgressCadence.ongoing &&
@@ -326,7 +326,7 @@ String _valueFigure(
     GoalProgressCadence.byDate => l10n.goalFigureByDate(
       shown,
       unit,
-      StatsFormat.percent((goal.progress ?? 0).clamp(0, 1)),
+      StatsFormat.percent((goal.progress).clamp(0, 1)),
     ),
     GoalProgressCadence.ongoing => l10n.goalFigureOngoing(shown, unit),
     _ => l10n.goalFigureDay(shown, target, unit),
@@ -342,7 +342,6 @@ double? paceShare(GoalProgress goal) {
   if (goal.cadence != GoalProgressCadence.byDate ||
       start == null ||
       expected == null ||
-      target == null ||
       target == start) {
     return null;
   }
@@ -397,7 +396,7 @@ class _GoalRowState extends ConsumerState<GoalRow> {
     try {
       await tickHabit(
         ref,
-        goalId: widget.goal.id!,
+        goalId: widget.goal.id,
         date: widget.date,
         done: done,
       );
@@ -415,7 +414,7 @@ class _GoalRowState extends ConsumerState<GoalRow> {
     final habit = goal.kind == GoalProgressKind.habit;
     final ticked = _ticking ?? goal.ticked ?? false;
     final noAnimation = MediaQuery.of(context).disableAnimations;
-    final name = goal.name ?? '';
+    final name = goal.name;
     final figure = milestoneFigure(l10n, goal) ?? goalFigure(l10n, goal);
 
     return Column(
@@ -437,8 +436,8 @@ class _GoalRowState extends ConsumerState<GoalRow> {
                 ].join(', '),
                 child: InkWell(
                   // In the Goals layout a goal opens its page (FR-GOAL-16).
-                  onTap: ref.watch(goalsLayoutProvider) && goal.id != null
-                      ? () => context.push(AppRoutes.goal(goal.id!))
+                  onTap: ref.watch(goalsLayoutProvider)
+                      ? () => context.push(AppRoutes.goal(goal.id))
                       : () => setState(() => _open = !_open),
                   borderRadius: BorderRadius.circular(TokenRadius.chip),
                   child: ConstrainedBox(
@@ -452,7 +451,7 @@ class _GoalRowState extends ConsumerState<GoalRow> {
                 ),
               ),
             ),
-            if (habit && goal.id != null) ...[
+            if (habit) ...[
               const SizedBox(width: TokenSpace.s10),
               _TickButton(
                 ticked: ticked,
@@ -528,7 +527,7 @@ class _GoalRowState extends ConsumerState<GoalRow> {
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
       Text(
-        goal.name ?? '',
+        goal.name,
         style: TokenText.body.copyWith(fontWeight: FontWeight.w600),
         maxLines: 2,
         overflow: TextOverflow.ellipsis,
@@ -554,7 +553,7 @@ class _GoalRowState extends ConsumerState<GoalRow> {
       return MilestoneTrack(goal: goal, colour: colour);
     }
     return GoalBar(
-      progress: (goal.progress ?? 0).toDouble(),
+      progress: (goal.progress).toDouble(),
       colour: colour,
       pace: paceShare(goal),
       mood: goalIsGood(goal.status) ? MotionMood.win : MotionMood.soft,
@@ -569,7 +568,7 @@ class _GoalRowState extends ConsumerState<GoalRow> {
         _StatusPill(label: _statusLabel(l10n, goal), colour: colour),
         if (goal.source case GoalProgressSource(
           hold: GoalProgressSourceHold.late2,
-          metric: final view?,
+          metric: final view,
         )) ...[
           const SizedBox(width: TokenSpace.s8),
           MetricLateBadge(
@@ -586,7 +585,7 @@ class _GoalRowState extends ConsumerState<GoalRow> {
         if (cadence == GoalProgressCadence.daily ||
             cadence == GoalProgressCadence.weekly)
           StreakChip(
-            count: goal.streak ?? 0,
+            count: goal.streak,
             unit: cadence == GoalProgressCadence.weekly
                 ? StreakUnit.weeks
                 : StreakUnit.days,
@@ -617,12 +616,10 @@ class _HeadlineFigure extends StatelessWidget {
   static _HeadlineFigure? forGoal(AppLocalizations l10n, GoalProgress goal) {
     final value = goal.value;
     final goalTarget = goal.target;
-    if (value == null ||
-        goalTarget == null ||
-        goal.status == GoalProgressStatus.paused) {
+    if (value == null || goal.status == GoalProgressStatus.paused) {
       return null;
     }
-    final unit = goal.unit ?? '';
+    final unit = goal.unit;
     final target = goalAmount(goalTarget, unit);
     final words = switch (goal.cadence) {
       GoalProgressCadence.daily => l10n.goalTargetDay(target, unit),
@@ -757,7 +754,7 @@ class GoalDetail extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final history = goal.history ?? const <GoalProgressHistoryItem>[];
+    final history = goal.history;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -795,7 +792,7 @@ class GoalDetail extends StatelessWidget {
             padding: const EdgeInsets.only(top: TokenSpace.s4),
             child: _GoalHistory(goal: goal, history: history),
           ),
-        if (goal.actions?.isNotEmpty ?? false) GoalActions(goal: goal),
+        if (goal.actions.isNotEmpty) GoalActions(goal: goal),
         _links(context, l10n),
       ],
     );
@@ -804,7 +801,7 @@ class GoalDetail extends StatelessWidget {
   Widget _links(BuildContext context, AppLocalizations l10n) => Wrap(
     spacing: TokenSpace.s8,
     children: [
-      if (goal.milestones != null || (goal.canBreakDown ?? false))
+      if (goal.milestones != null || (goal.canBreakDown))
         Consumer(
           builder: (context, ref, _) => TextButton(
             key: const ValueKey('goalMilestones'),
@@ -816,7 +813,7 @@ class GoalDetail extends StatelessWidget {
             ),
           ),
         ),
-      if (goal.sectionId case final section?)
+      if (goal.sectionId case final section)
         TextButton(
           key: const ValueKey('editGoal'),
           onPressed: () => context.push(AppRoutes.coachSection(section)),
@@ -853,18 +850,13 @@ class GoalDetail extends StatelessWidget {
     },
     if (goal.judgedTo != null) (l10n.goalJudgedTo, _date(goal.judgedTo)),
     // A goal made of several, such as a budget's limits (FR-MON-11).
-    for (final part in goal.parts ?? const <GoalPart>[])
+    for (final part in goal.parts)
       (
-        part.name ?? '',
+        part.name,
         [
-          '${goalAmount(part.value, goal.unit ?? '')} '
+          '${goalAmount(part.value, goal.unit)} '
               '${l10n.goalFigureOf(_amount(goal, part.target))}',
-          goalStatusLabel(
-            l10n,
-            part.status == null
-                ? null
-                : GoalProgressStatus.fromJson(part.status!.value),
-          ),
+          goalStatusLabel(l10n, GoalProgressStatus.fromJson(part.status.value)),
         ].join(' · '),
       ),
   ];
@@ -875,7 +867,7 @@ class GoalDetail extends StatelessWidget {
     GoalProgress goal,
   ) {
     final summary = goal.summary;
-    if (summary == null || summary.isEmpty) return null;
+    if (summary.isEmpty) return null;
     final prefix = '${goal.name}: ';
     final aim = summary.startsWith(prefix)
         ? summary.substring(prefix.length)
@@ -887,7 +879,7 @@ class GoalDetail extends StatelessWidget {
   }
 
   static String _amount(GoalProgress goal, num? v) {
-    final unit = goal.unit ?? '';
+    final unit = goal.unit;
     return '${goalAmount(v, unit)} $unit'.trim();
   }
 
@@ -896,7 +888,7 @@ class GoalDetail extends StatelessWidget {
     AppLocalizations l10n,
     GoalProgress goal,
   ) {
-    final unit = goal.unit ?? '';
+    final unit = goal.unit;
     return [
       (
         l10n.goalStarted,
@@ -917,7 +909,7 @@ class GoalDetail extends StatelessWidget {
     final pace = _amount(goal, expected);
     final value = goal.value;
     if (value == null) return pace;
-    final losing = (goal.target ?? 0) < (goal.start ?? 0);
+    final losing = (goal.target) < (goal.start ?? 0);
     final gap = value - expected;
     if (gap == 0) return pace;
     final ahead = losing ? gap < 0 : gap > 0;
@@ -938,7 +930,7 @@ class GoalDetail extends StatelessWidget {
     if (goal.recentChange case final change?)
       (
         l10n.goalLastTwoWeeks,
-        '${StatsFormat.change(change)} ${goal.unit ?? ''}'.trim(),
+        '${StatsFormat.change(change)} ${goal.unit}'.trim(),
       ),
   ];
 

@@ -76,9 +76,9 @@ class _BlockGridScreenState extends ConsumerState<BlockGridScreen> {
   Widget _table(BuildContext context, BlockGrid grid) {
     final l10n = AppLocalizations.of(context);
     final unit = _unit;
-    final sessions = grid.sessions ?? const <BlockGridSession>[];
+    final sessions = grid.sessions;
     if (_first && sessions.isNotEmpty) {
-      _open.add(sessions.first.sessionTemplateId ?? '');
+      _open.add(sessions.first.sessionTemplateId);
       _first = false;
     }
     final rows = <_Row>[];
@@ -86,7 +86,7 @@ class _BlockGridScreenState extends ConsumerState<BlockGridScreen> {
       final open = _open.contains(s.sessionTemplateId);
       rows.add(_Row.session(s, open));
       if (open) {
-        for (final e in s.exercises ?? const <GridExercise>[]) {
+        for (final e in s.exercises) {
           rows.add(_Row.exercise(e));
         }
       }
@@ -98,7 +98,7 @@ class _BlockGridScreenState extends ConsumerState<BlockGridScreen> {
     return ListView(
       padding: const EdgeInsets.fromLTRB(12, 4, 12, 24).clearSystemBar(context),
       children: [
-        Text(grid.name ?? '', style: TokenText.title),
+        Text(grid.name, style: TokenText.title),
         Text(l10n.trainGridSubtitle(unit.symbol(l10n)), style: muted),
         const SizedBox(height: 10),
         Container(
@@ -159,7 +159,7 @@ class _BlockGridScreenState extends ConsumerState<BlockGridScreen> {
           ),
         _NameCell.total(
           l10n.trainBlockTotal,
-          '${grid.sessionsDone ?? 0} / ${grid.sessionsPlanned ?? 0}',
+          '${grid.sessionsDone} / ${grid.sessionsPlanned}',
         ),
       ],
     ),
@@ -173,7 +173,7 @@ class _BlockGridScreenState extends ConsumerState<BlockGridScreen> {
     List<_Row> rows,
     WeightUnit unit,
   ) {
-    final weeks = grid.weeks ?? 0;
+    final weeks = grid.weeks;
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
       child: Column(
@@ -196,14 +196,14 @@ class _BlockGridScreenState extends ConsumerState<BlockGridScreen> {
             ),
           Row(
             children: [
-              for (final week in grid.weekTotals ?? const <GridWeek>[])
+              for (final week in grid.weekTotals)
                 _ValueCell(
                   volume: week.volume,
                   unit: unit,
                   percent: week.percentChange,
                   note: l10n.trainSessionsOf(
-                    week.sessionsDone ?? 0,
-                    week.sessionsPlanned ?? 0,
+                    week.sessionsDone,
+                    week.sessionsPlanned,
                   ),
                   bold: true,
                 ),
@@ -216,16 +216,14 @@ class _BlockGridScreenState extends ConsumerState<BlockGridScreen> {
 
   /// Opens or closes a session's exercises.
   void _toggle(BlockGridSession session) => setState(() {
-    final id = session.sessionTemplateId ?? '';
+    final id = session.sessionTemplateId;
     _open.contains(id) ? _open.remove(id) : _open.add(id);
   });
 
   Widget _sessionCell(BuildContext context, BlockGridSession s, int week) {
     final l10n = AppLocalizations.of(context);
-    final cell = (s.cells ?? const <GridCell>[])
-        .where((c) => c.week == week)
-        .firstOrNull;
-    final live = cell?.status?.value == 'LIVE';
+    final cell = (s.cells).where((c) => c.week == week).firstOrNull;
+    final live = cell?.status.value == 'LIVE';
     return _ValueCell(
       volume: cell?.volume,
       unit: _unit,
@@ -240,9 +238,7 @@ class _BlockGridScreenState extends ConsumerState<BlockGridScreen> {
   }
 
   Widget _exerciseCell(BuildContext context, GridExercise e, int week) {
-    final cell = (e.cells ?? const <GridExerciseCell>[])
-        .where((c) => c.week == week)
-        .firstOrNull;
+    final cell = (e.cells).where((c) => c.week == week).firstOrNull;
     final l10n = AppLocalizations.of(context);
     final unit = _unit;
     // Each set as typed, with its unit when that isn't the default's.
@@ -268,9 +264,7 @@ class _BlockGridScreenState extends ConsumerState<BlockGridScreen> {
   /// An exercise's row and its weeks open its page, where every set can be
   /// changed (FR-TRN-47, FR-TRN-48).
   VoidCallback? _openExercise(BuildContext context, GridExercise e) =>
-      e.exerciseId == null
-      ? null
-      : () => context.push(AppRoutes.trainExercise(e.exerciseId!));
+      () => context.push(AppRoutes.trainExercise(e.exerciseId));
 }
 
 class _Row {

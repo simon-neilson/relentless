@@ -2,36 +2,36 @@
 
 class MoneyAccountKindView {
   const MoneyAccountKindView({
-    this.byHand,
-    this.key,
-    this.name,
-    this.owed,
-    this.savings,
+    required this.byHand,
+    required this.key,
+    required this.name,
+    required this.owed,
+    required this.savings,
     this.additionalProperties = const {},
   });
 
   factory MoneyAccountKindView.fromJson(Map<String, Object?> json) =>
       MoneyAccountKindView(
-        byHand: json.containsKey("byHand") ? json["byHand"] as bool : null,
-        key: json.containsKey("key") ? json["key"] as String : null,
-        name: json.containsKey("name") ? json["name"] as String : null,
-        owed: json.containsKey("owed") ? json["owed"] as bool : null,
-        savings: json.containsKey("savings") ? json["savings"] as bool : null,
+        byHand: json["byHand"] as bool,
+        key: json["key"] as String,
+        name: json["name"] as String,
+        owed: json["owed"] as bool,
+        savings: json["savings"] as bool,
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
         },
       );
 
-  final bool? byHand;
+  final bool byHand;
 
-  final String? key;
+  final String key;
 
-  final String? name;
+  final String name;
 
-  final bool? owed;
+  final bool owed;
 
-  final bool? savings;
+  final bool savings;
 
   static const _knownKeys = <String>{
     "byHand",
@@ -46,10 +46,10 @@ class MoneyAccountKindView {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.byHand != null) "byHand": this.byHand,
-    if (this.key != null) "key": this.key,
-    if (this.name != null) "name": this.name,
-    if (this.owed != null) "owed": this.owed,
-    if (this.savings != null) "savings": this.savings,
+    "byHand": this.byHand,
+    "key": this.key,
+    "name": this.name,
+    "owed": this.owed,
+    "savings": this.savings,
   };
 }

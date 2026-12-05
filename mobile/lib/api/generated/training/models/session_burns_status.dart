@@ -2,26 +2,24 @@
 
 class SessionBurnsStatus {
   const SessionBurnsStatus({
-    this.remaining,
-    this.running,
+    required this.remaining,
+    required this.running,
     this.additionalProperties = const {},
   });
 
   factory SessionBurnsStatus.fromJson(Map<String, Object?> json) =>
       SessionBurnsStatus(
-        remaining: json.containsKey("remaining")
-            ? json["remaining"] as int
-            : null,
-        running: json.containsKey("running") ? json["running"] as bool : null,
+        remaining: json["remaining"] as int,
+        running: json["running"] as bool,
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
         },
       );
 
-  final int? remaining;
+  final int remaining;
 
-  final bool? running;
+  final bool running;
 
   static const _knownKeys = <String>{"remaining", "running"};
 
@@ -30,7 +28,7 @@ class SessionBurnsStatus {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.remaining != null) "remaining": this.remaining,
-    if (this.running != null) "running": this.running,
+    "remaining": this.remaining,
+    "running": this.running,
   };
 }

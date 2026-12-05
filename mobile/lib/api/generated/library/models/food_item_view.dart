@@ -6,21 +6,21 @@ import 'food_item_view_provenance.dart';
 class FoodItemView {
   const FoodItemView({
     this.alcoholStd,
-    this.aliases,
-    this.basis,
+    required this.aliases,
+    required this.basis,
     this.carbsG,
     this.fatG,
     this.fibreG,
-    this.id,
-    this.kcal,
+    required this.id,
+    required this.kcal,
     this.lastUsedAt,
-    this.name,
+    required this.name,
     this.proteinG,
-    this.provenance,
+    required this.provenance,
     this.serveSize,
     this.servingNote,
     this.sugarG,
-    this.useCount,
+    required this.useCount,
     this.additionalProperties = const {},
   });
 
@@ -28,35 +28,29 @@ class FoodItemView {
     alcoholStd: json.containsKey("alcoholStd")
         ? json["alcoholStd"] as num?
         : null,
-    aliases: json.containsKey("aliases")
-        ? (json["aliases"] as List<Object?>)
-              .map((item) => item as String)
-              .toList()
-        : null,
-    basis: json.containsKey("basis")
-        ? FoodItemViewBasis.fromJson(json["basis"])
-        : null,
+    aliases: (json["aliases"] as List<Object?>)
+        .map((item) => item as String)
+        .toList(),
+    basis: FoodItemViewBasis.fromJson(json["basis"]),
     carbsG: json.containsKey("carbsG") ? json["carbsG"] as num? : null,
     fatG: json.containsKey("fatG") ? json["fatG"] as num? : null,
     fibreG: json.containsKey("fibreG") ? json["fibreG"] as num? : null,
-    id: json.containsKey("id") ? json["id"] as String : null,
-    kcal: json.containsKey("kcal") ? json["kcal"] as num : null,
+    id: json["id"] as String,
+    kcal: json["kcal"] as num,
     lastUsedAt: json.containsKey("lastUsedAt")
         ? json["lastUsedAt"] == null
               ? null
               : DateTime.parse(json["lastUsedAt"] as String).toUtc()
         : null,
-    name: json.containsKey("name") ? json["name"] as String : null,
+    name: json["name"] as String,
     proteinG: json.containsKey("proteinG") ? json["proteinG"] as num? : null,
-    provenance: json.containsKey("provenance")
-        ? FoodItemViewProvenance.fromJson(json["provenance"])
-        : null,
+    provenance: FoodItemViewProvenance.fromJson(json["provenance"]),
     serveSize: json.containsKey("serveSize") ? json["serveSize"] as num? : null,
     servingNote: json.containsKey("servingNote")
         ? json["servingNote"] as String?
         : null,
     sugarG: json.containsKey("sugarG") ? json["sugarG"] as num? : null,
-    useCount: json.containsKey("useCount") ? json["useCount"] as int : null,
+    useCount: json["useCount"] as int,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -65,9 +59,9 @@ class FoodItemView {
 
   final num? alcoholStd;
 
-  final List<String>? aliases;
+  final List<String> aliases;
 
-  final FoodItemViewBasis? basis;
+  final FoodItemViewBasis basis;
 
   final num? carbsG;
 
@@ -75,17 +69,17 @@ class FoodItemView {
 
   final num? fibreG;
 
-  final String? id;
+  final String id;
 
-  final num? kcal;
+  final num kcal;
 
   final DateTime? lastUsedAt;
 
-  final String? name;
+  final String name;
 
   final num? proteinG;
 
-  final FoodItemViewProvenance? provenance;
+  final FoodItemViewProvenance provenance;
 
   final num? serveSize;
 
@@ -93,7 +87,7 @@ class FoodItemView {
 
   final num? sugarG;
 
-  final int? useCount;
+  final int useCount;
 
   static const _knownKeys = <String>{
     "alcoholStd",
@@ -120,22 +114,21 @@ class FoodItemView {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     if (this.alcoholStd != null) "alcoholStd": this.alcoholStd,
-    if (this.aliases != null)
-      "aliases": this.aliases?.map((item) => item).toList(),
-    if (this.basis != null) "basis": this.basis?.toJson(),
+    "aliases": this.aliases.map((item) => item).toList(),
+    "basis": this.basis.toJson(),
     if (this.carbsG != null) "carbsG": this.carbsG,
     if (this.fatG != null) "fatG": this.fatG,
     if (this.fibreG != null) "fibreG": this.fibreG,
-    if (this.id != null) "id": this.id,
-    if (this.kcal != null) "kcal": this.kcal,
+    "id": this.id,
+    "kcal": this.kcal,
     if (this.lastUsedAt != null)
       "lastUsedAt": this.lastUsedAt?.toUtc().toIso8601String(),
-    if (this.name != null) "name": this.name,
+    "name": this.name,
     if (this.proteinG != null) "proteinG": this.proteinG,
-    if (this.provenance != null) "provenance": this.provenance?.toJson(),
+    "provenance": this.provenance.toJson(),
     if (this.serveSize != null) "serveSize": this.serveSize,
     if (this.servingNote != null) "servingNote": this.servingNote,
     if (this.sugarG != null) "sugarG": this.sugarG,
-    if (this.useCount != null) "useCount": this.useCount,
+    "useCount": this.useCount,
   };
 }

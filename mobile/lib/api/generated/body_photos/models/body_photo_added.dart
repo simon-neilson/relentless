@@ -5,48 +5,37 @@ import 'body_photo_view.dart';
 
 class BodyPhotoAdded {
   const BodyPhotoAdded({
-    this.changesetId,
-    this.checked,
-    this.photo,
-    this.problems,
-    this.undoSeconds,
+    required this.changesetId,
+    required this.checked,
+    required this.photo,
+    required this.problems,
+    required this.undoSeconds,
     this.additionalProperties = const {},
   });
 
   factory BodyPhotoAdded.fromJson(Map<String, Object?> json) => BodyPhotoAdded(
-    changesetId: json.containsKey("changesetId")
-        ? json["changesetId"] as String
-        : null,
-    checked: json.containsKey("checked") ? json["checked"] as bool : null,
-    photo: json.containsKey("photo")
-        ? BodyPhotoView.fromJson(json["photo"] as Map<String, Object?>)
-        : null,
-    problems: json.containsKey("problems")
-        ? (json["problems"] as List<Object?>)
-              .map(
-                (item) =>
-                    BodyPhotoProblem.fromJson(item as Map<String, Object?>),
-              )
-              .toList()
-        : null,
-    undoSeconds: json.containsKey("undoSeconds")
-        ? json["undoSeconds"] as int
-        : null,
+    changesetId: json["changesetId"] as String,
+    checked: json["checked"] as bool,
+    photo: BodyPhotoView.fromJson(json["photo"] as Map<String, Object?>),
+    problems: (json["problems"] as List<Object?>)
+        .map((item) => BodyPhotoProblem.fromJson(item as Map<String, Object?>))
+        .toList(),
+    undoSeconds: json["undoSeconds"] as int,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     },
   );
 
-  final String? changesetId;
+  final String changesetId;
 
-  final bool? checked;
+  final bool checked;
 
-  final BodyPhotoView? photo;
+  final BodyPhotoView photo;
 
-  final List<BodyPhotoProblem>? problems;
+  final List<BodyPhotoProblem> problems;
 
-  final int? undoSeconds;
+  final int undoSeconds;
 
   static const _knownKeys = <String>{
     "changesetId",
@@ -61,11 +50,10 @@ class BodyPhotoAdded {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.changesetId != null) "changesetId": this.changesetId,
-    if (this.checked != null) "checked": this.checked,
-    if (this.photo != null) "photo": this.photo?.toJson(),
-    if (this.problems != null)
-      "problems": this.problems?.map((item) => item.toJson()).toList(),
-    if (this.undoSeconds != null) "undoSeconds": this.undoSeconds,
+    "changesetId": this.changesetId,
+    "checked": this.checked,
+    "photo": this.photo.toJson(),
+    "problems": this.problems.map((item) => item.toJson()).toList(),
+    "undoSeconds": this.undoSeconds,
   };
 }

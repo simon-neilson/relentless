@@ -6,45 +6,36 @@ import 'key_status_response_custody.dart';
 /// The account's key: its custody and copies
 class KeyStatusResponse {
   const KeyStatusResponse({
-    this.copies,
+    required this.copies,
 
     /// Who can unlock the account's data (FR-KEY-02)
-    this.custody,
+    required this.custody,
 
     /// Whether Private can be chosen yet (FR-KEY-14)
-    this.privateOffered,
+    required this.privateOffered,
     this.additionalProperties = const {},
   });
 
   factory KeyStatusResponse.fromJson(Map<String, Object?> json) =>
       KeyStatusResponse(
-        copies: json.containsKey("copies")
-            ? (json["copies"] as List<Object?>)
-                  .map(
-                    (item) =>
-                        KeyCopyView.fromJson(item as Map<String, Object?>),
-                  )
-                  .toList()
-            : null,
-        custody: json.containsKey("custody")
-            ? KeyStatusResponseCustody.fromJson(json["custody"])
-            : null,
-        privateOffered: json.containsKey("privateOffered")
-            ? json["privateOffered"] as bool
-            : null,
+        copies: (json["copies"] as List<Object?>)
+            .map((item) => KeyCopyView.fromJson(item as Map<String, Object?>))
+            .toList(),
+        custody: KeyStatusResponseCustody.fromJson(json["custody"]),
+        privateOffered: json["privateOffered"] as bool,
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
         },
       );
 
-  final List<KeyCopyView>? copies;
+  final List<KeyCopyView> copies;
 
   /// Who can unlock the account's data (FR-KEY-02)
-  final KeyStatusResponseCustody? custody;
+  final KeyStatusResponseCustody custody;
 
   /// Whether Private can be chosen yet (FR-KEY-14)
-  final bool? privateOffered;
+  final bool privateOffered;
 
   static const _knownKeys = <String>{"copies", "custody", "privateOffered"};
 
@@ -53,9 +44,8 @@ class KeyStatusResponse {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.copies != null)
-      "copies": this.copies?.map((item) => item.toJson()).toList(),
-    if (this.custody != null) "custody": this.custody?.toJson(),
-    if (this.privateOffered != null) "privateOffered": this.privateOffered,
+    "copies": this.copies.map((item) => item.toJson()).toList(),
+    "custody": this.custody.toJson(),
+    "privateOffered": this.privateOffered,
   };
 }

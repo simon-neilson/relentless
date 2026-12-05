@@ -75,16 +75,13 @@ class SectionScreen extends ConsumerWidget {
   ) async {
     final tasks = await showTaskScopeDialog(
       context,
-      current: section.taskScope ?? const [],
+      current: section.taskScope,
     );
     if (tasks == null || !context.mounted) return;
     await _save(
       context,
       ref,
-      UpdateSectionRequest(
-        expectedVersion: section.version ?? 1,
-        taskScope: tasks,
-      ),
+      UpdateSectionRequest(expectedVersion: section.version, taskScope: tasks),
     );
   }
 
@@ -107,7 +104,7 @@ class SectionScreen extends ConsumerWidget {
       context,
       ref,
       UpdateSectionRequest(
-        expectedVersion: section.version ?? 1,
+        expectedVersion: section.version,
         // Both dates are sent together; one left out is cleared.
         validity: Validity(from: sent(dates.from), to: sent(dates.to)),
       ),
@@ -127,7 +124,7 @@ class SectionScreen extends ConsumerWidget {
       context: context,
       builder: (context) => AlertDialog(
         title: Text(l10n.coachSectionDelete),
-        content: Text(l10n.coachSectionDeleteBody(section.title ?? '')),
+        content: Text(l10n.coachSectionDeleteBody(section.title)),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
@@ -250,10 +247,7 @@ class SectionScreen extends ConsumerWidget {
     void setStatus(UpdateSectionRequestStatus status) => _save(
       context,
       ref,
-      UpdateSectionRequest(
-        expectedVersion: section.version ?? 1,
-        status: status,
-      ),
+      UpdateSectionRequest(expectedVersion: section.version, status: status),
     );
     return [
       if (section.status != SectionStatus.active)
@@ -277,7 +271,7 @@ class SectionScreen extends ConsumerWidget {
           child: Text(l10n.coachSectionClear),
         ),
       // Default sections can be archived, not deleted.
-      if (section.custom ?? false)
+      if (section.custom)
         PopupMenuItem(
           value: () => _delete(context, ref, section),
           child: Text(l10n.coachSectionDelete),
@@ -300,13 +294,13 @@ class SectionScreen extends ConsumerWidget {
   }) {
     const sectionGap = SizedBox(height: TokenSpace.s24);
     final covers = section.covers;
-    final tasks = section.taskScope ?? const [];
+    final tasks = section.taskScope;
 
     return [
       Row(
         children: [
           SectionStatusPill(section),
-          if (section.sensitive ?? false) ...[
+          if (section.sensitive) ...[
             const SizedBox(width: TokenSpace.s12),
             const Icon(
               LucideIcons.lock,
@@ -481,7 +475,7 @@ class SectionScreen extends ConsumerWidget {
               ),
             ],
           )
-        : SelectionArea(child: MarkdownText(section.bodyMd!.trim())),
+        : SelectionArea(child: MarkdownText(section.bodyMd.trim())),
   );
 }
 

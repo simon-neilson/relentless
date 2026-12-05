@@ -95,7 +95,7 @@ class _YourKeyScreenState extends ConsumerState<YourKeyScreen> {
     String? thisCopy,
   ) {
     final private = status.custody == KeyStatusResponseCustody.private;
-    final copies = status.copies ?? const <KeyCopyView>[];
+    final copies = status.copies;
     return [
       GlassCard(
         child: Column(
@@ -133,7 +133,7 @@ class _YourKeyScreenState extends ConsumerState<YourKeyScreen> {
               if (index > 0) const Divider(height: 1),
               _CopyRow(
                 copy: copy,
-                thisPhone: copy.id != null && copy.id == thisCopy,
+                thisPhone: copy.id == thisCopy,
                 busy: _busy,
                 onRemove: () => _remove(copy),
               ),
@@ -251,7 +251,7 @@ class _YourKeyScreenState extends ConsumerState<YourKeyScreen> {
     )) {
       return;
     }
-    await _run(() => _keys.remove(copy.id!));
+    await _run(() => _keys.remove(copy.id));
   }
 
   Future<void> _approveDevice() async {
@@ -381,7 +381,7 @@ class _CopyRow extends StatelessWidget {
     final name = _copyName(l10n, copy);
     final format = DateFormat('d MMM yyyy');
     final line = [
-      if (copy.createdAt case final at?)
+      if (copy.createdAt case final at)
         l10n.keyCopyAdded(format.format(at.toLocal())),
       if (copy.lastUsedAt case final at?)
         l10n.keyCopyUsed(format.format(at.toLocal())),

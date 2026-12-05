@@ -64,7 +64,7 @@ class InterviewCard extends ConsumerWidget {
           const SizedBox(height: TokenSpace.s8),
           Text(
             open != null
-                ? l10n.interviewAnswered(open.answered ?? 0)
+                ? l10n.interviewAnswered(open.answered)
                 : empty
                 ? l10n.interviewCardBody
                 : l10n.interviewCardBodyMore,

@@ -2,31 +2,31 @@
 
 class PreviewMove {
   const PreviewMove({
-    this.key,
+    required this.key,
     this.now,
     this.proposed,
-    this.unit,
+    required this.unit,
     this.additionalProperties = const {},
   });
 
   factory PreviewMove.fromJson(Map<String, Object?> json) => PreviewMove(
-    key: json.containsKey("key") ? json["key"] as String : null,
+    key: json["key"] as String,
     now: json.containsKey("now") ? json["now"] as num? : null,
     proposed: json.containsKey("proposed") ? json["proposed"] as num? : null,
-    unit: json.containsKey("unit") ? json["unit"] as String : null,
+    unit: json["unit"] as String,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     },
   );
 
-  final String? key;
+  final String key;
 
   final num? now;
 
   final num? proposed;
 
-  final String? unit;
+  final String unit;
 
   static const _knownKeys = <String>{"key", "now", "proposed", "unit"};
 
@@ -35,9 +35,9 @@ class PreviewMove {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.key != null) "key": this.key,
+    "key": this.key,
     if (this.now != null) "now": this.now,
     if (this.proposed != null) "proposed": this.proposed,
-    if (this.unit != null) "unit": this.unit,
+    "unit": this.unit,
   };
 }

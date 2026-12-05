@@ -184,7 +184,7 @@ class MoneyPanel extends ConsumerWidget {
     final summary = ref.watch(moneySummaryProvider).value;
     if (summary == null) return const SizedBox.shrink();
     final today = isoDate(todayBy(ref.watch(clockProvider)));
-    final toReview = summary.toReview ?? 0;
+    final toReview = summary.toReview;
     void open() => context.push(AppRoutes.money);
     return Column(
       key: const ValueKey('moneyPanel'),
@@ -232,7 +232,7 @@ class _Body extends ConsumerWidget {
       for (final c
           in ref.watch(moneyCategoriesProvider).value ??
               const <MoneyCategoryView>[])
-        c.id: c.name ?? '',
+        c.id: c.name,
     };
     const gap = SizedBox(height: TokenLayout.cardGap);
     return ListView(
@@ -250,16 +250,14 @@ class _Body extends ConsumerWidget {
           const SizedBox(height: TokenSpace.s8),
           _Goals(goals: goals),
         ],
-        if ((summary.toReview ?? 0) > 0) ...[
+        if ((summary.toReview) > 0) ...[
           gap,
           GlassCard(
             child: Row(
               children: [
                 const Icon(LucideIcons.listChecks),
                 const SizedBox(width: TokenSpace.s12),
-                Expanded(
-                  child: Text(l10n.moneyToReview(summary.toReview ?? 0)),
-                ),
+                Expanded(child: Text(l10n.moneyToReview(summary.toReview))),
                 if (moneyCheckInStarter(ref) case final type?)
                   TextButton(
                     onPressed: () => startMoneyCheckIn(context, ref, type),
@@ -269,7 +267,7 @@ class _Body extends ConsumerWidget {
             ),
           ),
         ],
-        if ((summary.byCategory ?? const []).isNotEmpty) ...[
+        if ((summary.byCategory).isNotEmpty) ...[
           gap,
           SectionLabel(l10n.moneyByCategory),
           const SizedBox(height: TokenSpace.s8),
@@ -278,7 +276,7 @@ class _Body extends ConsumerWidget {
         gap,
         SectionLabel(l10n.moneyAccounts),
         const SizedBox(height: TokenSpace.s8),
-        _Accounts(accounts: summary.accounts ?? const []),
+        _Accounts(accounts: summary.accounts),
         const SizedBox(height: TokenSpace.s8),
         const MoneyFeedsCard(),
         gap,
@@ -302,13 +300,13 @@ class _Month extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final from = DateTime.tryParse(summary.from ?? '');
-    final to = DateTime.tryParse(summary.to ?? '');
+    final from = DateTime.tryParse(summary.from);
+    final to = DateTime.tryParse(summary.to);
     final now = DateUtils.dateOnly(ref.watch(clockProvider)());
     final daysLeft = to == null ? null : to.difference(now).inDays + 1;
     final budget = this.budget;
-    final target = budget?.target?.toDouble();
-    final missing = summary.missing ?? const <String>[];
+    final target = budget?.target.toDouble();
+    final missing = summary.missing;
     final judged = DateTime.tryParse(summary.judgedTo ?? '');
     final note = switch ((judged, missing.isEmpty)) {
       (null, _) => l10n.moneyNothingLoaded,
@@ -396,10 +394,10 @@ class _Goals extends StatelessWidget {
             if (i > 0) const SizedBox(height: TokenSpace.s12),
             Row(
               children: [
-                Expanded(child: Text(g.name ?? '')),
+                Expanded(child: Text(g.name)),
                 Text(
                   '${moneyWhole(g.value == null ? null : g.value! * 100)}'
-                  ' / ${moneyWhole((g.target ?? 0) * 100)}',
+                  ' / ${moneyWhole((g.target) * 100)}',
                   style: TokenText.bodyS.copyWith(color: TokenColors.textMuted),
                 ),
                 const SizedBox(width: TokenSpace.s12),
@@ -429,14 +427,14 @@ class _ByCategory extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final from = DateTime.tryParse(summary.from ?? '');
-    final to = DateTime.tryParse(summary.to ?? '');
+    final from = DateTime.tryParse(summary.from);
+    final to = DateTime.tryParse(summary.to);
     final now = DateUtils.dateOnly(ref.watch(clockProvider)());
     final gone = from == null || to == null
         ? 1.0
         : ((now.difference(from).inDays + 1) / (to.difference(from).inDays + 1))
               .clamp(0.0, 1.0);
-    final figures = summary.byCategory ?? const <MoneyCategoryFigure>[];
+    final figures = summary.byCategory;
     final hasUsual = figures.any((f) => f.usualCents != null);
     return GlassCard(
       child: Column(
@@ -450,7 +448,7 @@ class _ByCategory extends ConsumerWidget {
                   SizedBox(
                     width: 104,
                     child: Text(
-                      f.name ?? '',
+                      f.name,
                       overflow: TextOverflow.ellipsis,
                       style: TokenText.bodyS,
                     ),
@@ -481,10 +479,10 @@ class _ByCategory extends ConsumerWidget {
   }
 
   Widget _bar(MoneyCategoryFigure f, double gone) {
-    final spent = (f.spentCents ?? 0).toDouble();
+    final spent = (f.spentCents).toDouble();
     final usual = f.usualCents?.toDouble();
-    final biggest = (summary.byCategory ?? const <MoneyCategoryFigure>[])
-        .map((c) => (c.spentCents ?? 0).toDouble())
+    final biggest = (summary.byCategory)
+        .map((c) => (c.spentCents).toDouble())
         .fold(1.0, (a, b) => a > b ? a : b);
     final scale = usual != null && usual > 0
         ? (usual > spent ? usual : spent)
@@ -535,10 +533,7 @@ class _Accounts extends StatelessWidget {
               children: [
                 Expanded(
                   child: Text(
-                    [
-                      a.name ?? '',
-                      if (a.last4 != null) '··${a.last4}',
-                    ].join(' '),
+                    [a.name, if (a.last4 != null) '··${a.last4}'].join(' '),
                   ),
                 ),
                 Text(
@@ -607,7 +602,7 @@ class _Records extends StatelessWidget {
               subtitle: Text(
                 [
                   _day.format(
-                    DateTime.tryParse(r.occurredOn ?? '') ?? DateTime(2000),
+                    DateTime.tryParse(r.occurredOn) ?? DateTime(2000),
                   ),
                   if (r.transfer == true)
                     l10n.moneyTransfer
@@ -619,7 +614,7 @@ class _Records extends StatelessWidget {
               trailing: Text(
                 moneyExact(r.amountCents),
                 style: TokenText.body.copyWith(
-                  color: (r.amountCents ?? 0) > 0
+                  color: (r.amountCents) > 0
                       ? TokenColors.statusGood
                       : TokenColors.textPrimary,
                 ),

@@ -2,45 +2,39 @@
 
 class OwnAiSpend {
   const OwnAiSpend({
-    this.calls,
-    this.inputTokens,
-    this.model,
-    this.outputTokens,
-    this.provider,
-    this.providerLabel,
+    required this.calls,
+    required this.inputTokens,
+    required this.model,
+    required this.outputTokens,
+    required this.provider,
+    required this.providerLabel,
     this.additionalProperties = const {},
   });
 
   factory OwnAiSpend.fromJson(Map<String, Object?> json) => OwnAiSpend(
-    calls: json.containsKey("calls") ? json["calls"] as int : null,
-    inputTokens: json.containsKey("inputTokens")
-        ? json["inputTokens"] as int
-        : null,
-    model: json.containsKey("model") ? json["model"] as String : null,
-    outputTokens: json.containsKey("outputTokens")
-        ? json["outputTokens"] as int
-        : null,
-    provider: json.containsKey("provider") ? json["provider"] as String : null,
-    providerLabel: json.containsKey("providerLabel")
-        ? json["providerLabel"] as String
-        : null,
+    calls: json["calls"] as int,
+    inputTokens: json["inputTokens"] as int,
+    model: json["model"] as String,
+    outputTokens: json["outputTokens"] as int,
+    provider: json["provider"] as String,
+    providerLabel: json["providerLabel"] as String,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     },
   );
 
-  final int? calls;
+  final int calls;
 
-  final int? inputTokens;
+  final int inputTokens;
 
-  final String? model;
+  final String model;
 
-  final int? outputTokens;
+  final int outputTokens;
 
-  final String? provider;
+  final String provider;
 
-  final String? providerLabel;
+  final String providerLabel;
 
   static const _knownKeys = <String>{
     "calls",
@@ -56,11 +50,11 @@ class OwnAiSpend {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.calls != null) "calls": this.calls,
-    if (this.inputTokens != null) "inputTokens": this.inputTokens,
-    if (this.model != null) "model": this.model,
-    if (this.outputTokens != null) "outputTokens": this.outputTokens,
-    if (this.provider != null) "provider": this.provider,
-    if (this.providerLabel != null) "providerLabel": this.providerLabel,
+    "calls": this.calls,
+    "inputTokens": this.inputTokens,
+    "model": this.model,
+    "outputTokens": this.outputTokens,
+    "provider": this.provider,
+    "providerLabel": this.providerLabel,
   };
 }

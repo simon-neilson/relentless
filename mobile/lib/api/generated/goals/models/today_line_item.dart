@@ -7,26 +7,22 @@ class TodayLineItem {
   const TodayLineItem({
     this.amount,
     this.due,
-    this.fix,
-    this.goalId,
-    this.name,
-    this.status,
-    this.unit,
+    required this.fix,
+    required this.goalId,
+    required this.name,
+    required this.status,
+    required this.unit,
     this.additionalProperties = const {},
   });
 
   factory TodayLineItem.fromJson(Map<String, Object?> json) => TodayLineItem(
     amount: json.containsKey("amount") ? json["amount"] as num? : null,
     due: json.containsKey("due") ? json["due"] as String? : null,
-    fix: json.containsKey("fix")
-        ? TodayLineItemFix.fromJson(json["fix"])
-        : null,
-    goalId: json.containsKey("goalId") ? json["goalId"] as String : null,
-    name: json.containsKey("name") ? json["name"] as String : null,
-    status: json.containsKey("status")
-        ? TodayLineItemStatus.fromJson(json["status"])
-        : null,
-    unit: json.containsKey("unit") ? json["unit"] as String : null,
+    fix: TodayLineItemFix.fromJson(json["fix"]),
+    goalId: json["goalId"] as String,
+    name: json["name"] as String,
+    status: TodayLineItemStatus.fromJson(json["status"]),
+    unit: json["unit"] as String,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -37,15 +33,15 @@ class TodayLineItem {
 
   final String? due;
 
-  final TodayLineItemFix? fix;
+  final TodayLineItemFix fix;
 
-  final String? goalId;
+  final String goalId;
 
-  final String? name;
+  final String name;
 
-  final TodayLineItemStatus? status;
+  final TodayLineItemStatus status;
 
-  final String? unit;
+  final String unit;
 
   static const _knownKeys = <String>{
     "amount",
@@ -64,10 +60,10 @@ class TodayLineItem {
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     if (this.amount != null) "amount": this.amount,
     if (this.due != null) "due": this.due,
-    if (this.fix != null) "fix": this.fix?.toJson(),
-    if (this.goalId != null) "goalId": this.goalId,
-    if (this.name != null) "name": this.name,
-    if (this.status != null) "status": this.status?.toJson(),
-    if (this.unit != null) "unit": this.unit,
+    "fix": this.fix.toJson(),
+    "goalId": this.goalId,
+    "name": this.name,
+    "status": this.status.toJson(),
+    "unit": this.unit,
   };
 }

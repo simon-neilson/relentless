@@ -5,32 +5,26 @@ import 'metric_days.dart';
 
 class MetricsWithData {
   const MetricsWithData({
-    this.metrics,
-    this.window,
+    required this.metrics,
+    required this.window,
     this.additionalProperties = const {},
   });
 
   factory MetricsWithData.fromJson(Map<String, Object?> json) =>
       MetricsWithData(
-        metrics: json.containsKey("metrics")
-            ? (json["metrics"] as List<Object?>)
-                  .map(
-                    (item) => MetricDays.fromJson(item as Map<String, Object?>),
-                  )
-                  .toList()
-            : null,
-        window: json.containsKey("window")
-            ? WindowView.fromJson(json["window"] as Map<String, Object?>)
-            : null,
+        metrics: (json["metrics"] as List<Object?>)
+            .map((item) => MetricDays.fromJson(item as Map<String, Object?>))
+            .toList(),
+        window: WindowView.fromJson(json["window"] as Map<String, Object?>),
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
         },
       );
 
-  final List<MetricDays>? metrics;
+  final List<MetricDays> metrics;
 
-  final WindowView? window;
+  final WindowView window;
 
   static const _knownKeys = <String>{"metrics", "window"};
 
@@ -39,8 +33,7 @@ class MetricsWithData {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.metrics != null)
-      "metrics": this.metrics?.map((item) => item.toJson()).toList(),
-    if (this.window != null) "window": this.window?.toJson(),
+    "metrics": this.metrics.map((item) => item.toJson()).toList(),
+    "window": this.window.toJson(),
   };
 }

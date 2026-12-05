@@ -2,44 +2,44 @@
 
 class SessionTypeTotal {
   const SessionTypeTotal({
-    this.better,
-    this.from,
-    this.key,
-    this.name,
+    required this.better,
+    required this.from,
+    required this.key,
+    required this.name,
     this.per,
-    this.report,
-    this.unit,
+    required this.report,
+    required this.unit,
     this.additionalProperties = const {},
   });
 
   factory SessionTypeTotal.fromJson(Map<String, Object?> json) =>
       SessionTypeTotal(
-        better: json.containsKey("better") ? json["better"] as String : null,
-        from: json.containsKey("from") ? json["from"] as String : null,
-        key: json.containsKey("key") ? json["key"] as String : null,
-        name: json.containsKey("name") ? json["name"] as String : null,
+        better: json["better"] as String,
+        from: json["from"] as String,
+        key: json["key"] as String,
+        name: json["name"] as String,
         per: json.containsKey("per") ? json["per"] as String? : null,
-        report: json.containsKey("report") ? json["report"] as String : null,
-        unit: json.containsKey("unit") ? json["unit"] as String : null,
+        report: json["report"] as String,
+        unit: json["unit"] as String,
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
         },
       );
 
-  final String? better;
+  final String better;
 
-  final String? from;
+  final String from;
 
-  final String? key;
+  final String key;
 
-  final String? name;
+  final String name;
 
   final String? per;
 
-  final String? report;
+  final String report;
 
-  final String? unit;
+  final String unit;
 
   static const _knownKeys = <String>{
     "better",
@@ -56,12 +56,12 @@ class SessionTypeTotal {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.better != null) "better": this.better,
-    if (this.from != null) "from": this.from,
-    if (this.key != null) "key": this.key,
-    if (this.name != null) "name": this.name,
+    "better": this.better,
+    "from": this.from,
+    "key": this.key,
+    "name": this.name,
     if (this.per != null) "per": this.per,
-    if (this.report != null) "report": this.report,
-    if (this.unit != null) "unit": this.unit,
+    "report": this.report,
+    "unit": this.unit,
   };
 }

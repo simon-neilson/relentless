@@ -45,7 +45,7 @@ class EstimateScreen extends ConsumerWidget {
         appBar: AppBar(
           backgroundColor: Colors.transparent,
           title: Text(
-            estimate.value?.equation?.label ?? '',
+            estimate.value?.equation.label ?? '',
             style: TokenText.title,
           ),
         ),
@@ -77,10 +77,10 @@ class EstimateScreen extends ConsumerWidget {
     AppLocalizations l10n,
     EstimateResponse e,
   ) {
-    final equation = e.equation!;
+    final equation = e.equation;
     final latest = e.latest;
-    final decimals = (equation.decimals ?? 0).toInt();
-    final points = e.points ?? const <EstimatePoint>[];
+    final decimals = (equation.decimals).toInt();
+    final points = e.points;
     return [
       const _EstimatedBadge(),
       const SizedBox(height: TokenSpace.s8),
@@ -112,12 +112,11 @@ class EstimateScreen extends ConsumerWidget {
   ) {
     final latest = e.latest;
     return [
-      if (e.mayBeMuscle ?? false) ...[
+      if (e.mayBeMuscle) ...[
         _MuscleCard(equation: equation, change: e.change),
         const SizedBox(height: TokenLayout.cardGap),
       ],
-      if (e.change case final change?
-          when (change.drivers ?? []).isNotEmpty) ...[
+      if (e.change case final change? when (change.drivers).isNotEmpty) ...[
         _Drivers(change: change, decimals: decimals),
         const SizedBox(height: TokenLayout.cardGap),
       ],
@@ -137,7 +136,7 @@ class EstimateScreen extends ConsumerWidget {
           children: [
             SectionLabel(l10n.estimateSourceTitle),
             const SizedBox(height: TokenSpace.s8),
-            Text(equation.about ?? '', style: TokenText.bodyS),
+            Text(equation.about, style: TokenText.bodyS),
             const SizedBox(height: TokenSpace.s8),
             Text(
               [
@@ -171,8 +170,8 @@ class EstimateScreen extends ConsumerWidget {
     EstimateResponseLatest latest,
     num value,
   ) {
-    final unit = equation.unit ?? '';
-    final decimals = (equation.decimals ?? 0).toInt();
+    final unit = equation.unit;
+    final decimals = (equation.decimals).toInt();
     String fmt(num? v) => v == null ? '–' : _number(v, decimals);
     return [
       Text.rich(
@@ -194,23 +193,17 @@ class EstimateScreen extends ConsumerWidget {
       ),
       const SizedBox(height: TokenSpace.s4),
       Text(
-        l10n.estimateFrom(
-          _inputNames(latest.terms ?? const []),
-          _date(latest.date),
-        ),
+        l10n.estimateFrom(_inputNames(latest.terms), _date(latest.date)),
         style: TokenText.caption.copyWith(color: TokenColors.textMuted),
       ),
-      for (final caution in latest.cautions ?? const <String>[])
+      for (final caution in latest.cautions)
         _Warning(text: _caution(l10n, caution)),
       Align(
         alignment: Alignment.centerLeft,
         child: TextButton.icon(
           onPressed: () => showWorking(
             context,
-            workingFor(
-              equation.metric!,
-              on: DateTime.tryParse(latest.date ?? ''),
-            ),
+            workingFor(equation.metric, on: DateTime.tryParse(latest.date)),
           ),
           icon: const Icon(LucideIcons.info, size: 16),
           label: Text(l10n.workingTitle),
@@ -245,8 +238,8 @@ class EstimateScreen extends ConsumerWidget {
                 size: Size.infinite,
                 painter: EstimateChartPainter(
                   points: points,
-                  scans: e.scans ?? const [],
-                  lines: equation.lines ?? const [],
+                  scans: e.scans,
+                  lines: equation.lines,
                   decimals: decimals,
                 ),
               ),
@@ -274,7 +267,7 @@ class EstimateScreen extends ConsumerWidget {
                   ),
                   label: l10n.estimateLegendRange,
                 ),
-              if ((e.scans ?? const []).isNotEmpty)
+              if ((e.scans).isNotEmpty)
                 _Legend(
                   sample: Transform.rotate(
                     angle: math.pi / 4,
@@ -300,7 +293,7 @@ class EstimateScreen extends ConsumerWidget {
 
   /// The change over the window beside the companion figure.
   Widget _tiles(AppLocalizations l10n, EstimateResponse e, int decimals) {
-    final unit = e.equation?.unit ?? '';
+    final unit = e.equation.unit;
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -308,26 +301,22 @@ class EstimateScreen extends ConsumerWidget {
           Expanded(
             child: MetricTile(
               label: l10n.estimateSince(_date(change.from)),
-              value: _signed(change.change ?? 0, decimals),
+              value: _signed(change.change, decimals),
               unit: _unit(unit),
               note: _mostly(l10n, change),
             ),
           ),
         if (e.change != null && e.companion?.latest != null)
           const SizedBox(width: TokenSpace.s10),
-        if (e.companion case EstimateResponseCompanion(:final latest?)
-            when latest.value != null)
+        if (e.companion case EstimateResponseCompanion(:final latest?))
           Expanded(
             child: MetricTile(
-              label: e.companion!.label ?? '',
-              value: _number(
-                latest.value!,
-                (e.companion!.decimals ?? 2).toInt(),
-              ),
-              note: (e.companion!.lines ?? const []).isEmpty
+              label: e.companion!.label,
+              value: _number(latest.value, (e.companion!.decimals).toInt()),
+              note: (e.companion!.lines).isEmpty
                   ? null
                   : l10n.estimateLineAt(
-                      _number(e.companion!.lines!.first.value ?? 0, 1),
+                      _number(e.companion!.lines.first.value, 1),
                     ),
             ),
           ),
@@ -336,16 +325,14 @@ class EstimateScreen extends ConsumerWidget {
   }
 
   String _mostly(AppLocalizations l10n, EstimateResponseChange change) {
-    final drivers = [...?change.drivers]
-      ..sort(
-        (a, b) =>
-            (b.contribution ?? 0).abs().compareTo((a.contribution ?? 0).abs()),
-      );
+    final drivers = [
+      ...change.drivers,
+    ]..sort((a, b) => (b.contribution).abs().compareTo((a.contribution).abs()));
     if (drivers.isEmpty) return '';
     final top = drivers.first;
     return l10n.estimateMostly(
-      (top.label ?? '').toLowerCase(),
-      '${_signed(top.inputChange ?? 0, 1)} ${top.unit ?? ''}'.trim(),
+      (top.label).toLowerCase(),
+      '${_signed(top.inputChange, 1)} ${top.unit ?? ''}'.trim(),
     );
   }
 }
@@ -469,8 +456,8 @@ class _MuscleCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final grew = [...?change?.drivers]
-        .where((d) => (d.inputChange ?? 0) > 0 && (d.contribution ?? 0) < 0);
-    final input = grew.isEmpty ? '' : (grew.first.label ?? '').toLowerCase();
+        .where((d) => (d.inputChange) > 0 && (d.contribution) < 0);
+    final input = grew.isEmpty ? '' : (grew.first.label).toLowerCase();
     return Container(
       padding: const EdgeInsets.all(TokenSpace.s14),
       decoration: BoxDecoration(
@@ -501,7 +488,7 @@ class _MuscleCard extends StatelessWidget {
                 Text(
                   l10n.estimateMuscleBody(
                     input,
-                    (equation.label ?? '').toLowerCase(),
+                    (equation.label).toLowerCase(),
                   ),
                   style: TokenText.caption.copyWith(
                     color: TokenColors.textMuted,
@@ -527,10 +514,10 @@ class _Drivers extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final drivers = change.drivers ?? const <EstimateDriver>[];
+    final drivers = change.drivers;
     final biggest = drivers.fold<double>(
       0,
-      (m, d) => math.max(m, (d.contribution ?? 0).abs().toDouble()),
+      (m, d) => math.max(m, (d.contribution).abs().toDouble()),
     );
     return GlassCard(
       child: Column(
@@ -546,7 +533,7 @@ class _Drivers extends StatelessWidget {
                   SizedBox(
                     width: 132,
                     child: Text(
-                      '${d.label} ${_signed(d.inputChange ?? 0, 1)}',
+                      '${d.label} ${_signed(d.inputChange, 1)}',
                       style: TokenText.bodyS,
                     ),
                   ),
@@ -554,13 +541,13 @@ class _Drivers extends StatelessWidget {
                     child: _DriverBar(
                       share: biggest == 0
                           ? 0
-                          : (d.contribution ?? 0).toDouble() / biggest,
+                          : (d.contribution).toDouble() / biggest,
                     ),
                   ),
                   SizedBox(
                     width: 56,
                     child: Text(
-                      _signed(d.contribution ?? 0, 1),
+                      _signed(d.contribution, 1),
                       textAlign: TextAlign.end,
                       style: TokenText.bodyS.copyWith(
                         fontWeight: FontWeight.w600,
@@ -653,11 +640,8 @@ class _HowSure extends StatelessWidget {
                 painter: _RangePainter(
                   low: low,
                   high: high,
-                  value: (latest.value ?? 0).toDouble(),
-                  lines: [
-                    for (final l in equation.lines ?? const <EstimateLine>[])
-                      (l.value ?? 0).toDouble(),
-                  ],
+                  value: (latest.value).toDouble(),
+                  lines: [for (final l in equation.lines) (l.value).toDouble()],
                   decimals: decimals,
                 ),
               ),
@@ -753,8 +737,8 @@ class EstimateChartPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final dates = [
-      for (final p in points) DateTime.parse(p.date!),
-      for (final s in scans) DateTime.parse(s.date!),
+      for (final p in points) DateTime.parse(p.date),
+      for (final s in scans) DateTime.parse(s.date),
     ]..sort();
     final scale = _scale(size, dates);
     _paintGrid(canvas, size, scale);
@@ -779,12 +763,12 @@ class EstimateChartPainter extends CustomPainter {
   _EstimateScale _scale(Size size, List<DateTime> dates) {
     final values = <double>[
       for (final p in points) ...[
-        (p.value ?? 0).toDouble(),
+        (p.value).toDouble(),
         if (p.low != null) p.low!.toDouble(),
         if (p.high != null) p.high!.toDouble(),
       ],
-      for (final s in scans) (s.value ?? 0).toDouble(),
-      for (final l in lines) (l.value ?? 0).toDouble(),
+      for (final s in scans) (s.value).toDouble(),
+      for (final l in lines) (l.value).toDouble(),
     ];
     var lo = values.reduce(math.min);
     var hi = values.reduce(math.max);
@@ -818,7 +802,7 @@ class EstimateChartPainter extends CustomPainter {
 
   /// The likely range: a band, or a pill on its one day.
   void _paintRange(Canvas canvas, _EstimateScale s) {
-    double x(EstimatePoint p) => s.x(DateTime.parse(p.date!));
+    double x(EstimatePoint p) => s.x(DateTime.parse(p.date));
     final banded = points.where((p) => p.low != null && p.high != null);
     if (banded.length > 1) {
       final band = Path();
@@ -857,7 +841,7 @@ class EstimateChartPainter extends CustomPainter {
       ..color = TokenColors.chartReference
       ..strokeWidth = 1;
     for (final line in lines) {
-      final ly = s.y((line.value ?? 0).toDouble());
+      final ly = s.y((line.value).toDouble());
       for (var d = _left; d < size.width; d += 8) {
         canvas.drawLine(
           Offset(d, ly),
@@ -867,7 +851,7 @@ class EstimateChartPainter extends CustomPainter {
       }
       _text(
         canvas,
-        '${_number(line.value ?? 0, decimals)} · ${line.label ?? ''}',
+        '${_number(line.value, decimals)} · ${line.label}',
         Offset(_left + 4, ly - 15),
       );
     }
@@ -876,7 +860,7 @@ class EstimateChartPainter extends CustomPainter {
   /// The estimates, as a line with a dot on each day.
   void _paintEstimates(Canvas canvas, _EstimateScale s) {
     Offset at(EstimatePoint p) =>
-        Offset(s.x(DateTime.parse(p.date!)), s.y((p.value ?? 0).toDouble()));
+        Offset(s.x(DateTime.parse(p.date)), s.y((p.value).toDouble()));
     final stroke = Paint()
       ..color = TokenColors.accentLight
       ..strokeWidth = 2.5
@@ -903,8 +887,8 @@ class EstimateChartPainter extends CustomPainter {
       ..style = PaintingStyle.stroke;
     for (final scan in scans) {
       final o = Offset(
-        s.x(DateTime.parse(scan.date!)),
-        s.y((scan.value ?? 0).toDouble()),
+        s.x(DateTime.parse(scan.date)),
+        s.y((scan.value).toDouble()),
       );
       canvas.drawPath(
         Path()
@@ -980,14 +964,14 @@ class _Needs extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final profile = _profile(l10n);
-    final inputs = equation.inputs ?? const <EstimateInput>[];
+    final inputs = equation.inputs;
     return GlassCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           SectionLabel(l10n.estimateNeedsTitle),
           const SizedBox(height: TokenSpace.s8),
-          Text(equation.about ?? '', style: TokenText.bodyS),
+          Text(equation.about, style: TokenText.bodyS),
           if (needs?.underAge ?? false) ...[
             const SizedBox(height: TokenSpace.s10),
             Text(l10n.estimateNeedsUnderAge, style: TokenText.bodyS),
@@ -1050,7 +1034,7 @@ class _InputRow extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  input.label ?? input.key ?? '',
+                  input.label,
                   style: TokenText.bodyS.copyWith(fontWeight: FontWeight.w600),
                 ),
                 if (input.site case final site?) Text(site, style: muted),
@@ -1077,7 +1061,7 @@ String _caution(AppLocalizations l10n, String caution) => switch (caution) {
 String _inputNames(List<EstimateTerm> terms) {
   final names = [
     for (final t in terms)
-      if (t.measuredOn != null) (t.label ?? t.input ?? '').toLowerCase(),
+      if (t.measuredOn != null) (t.label).toLowerCase(),
   ];
   if (names.length < 2) return names.join();
   return '${names.sublist(0, names.length - 1).join(', ')} and ${names.last}';

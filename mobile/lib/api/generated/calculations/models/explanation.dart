@@ -12,25 +12,25 @@ import 'window_view.dart';
 class Explanation {
   const Explanation({
     this.bmr,
-    this.coverage,
-    this.date,
-    this.daysUsed,
-    this.figure,
-    this.formula,
-    this.inputs,
-    this.label,
-    this.notes,
-    this.paramsHash,
-    this.parts,
+    required this.coverage,
+    required this.date,
+    required this.daysUsed,
+    required this.figure,
+    required this.formula,
+    required this.inputs,
+    required this.label,
+    required this.notes,
+    required this.paramsHash,
+    required this.parts,
     this.picture,
-    this.provenanceMix,
-    this.settings,
-    this.steps,
-    this.summary,
+    required this.provenanceMix,
+    required this.settings,
+    required this.steps,
+    required this.summary,
     this.unit,
     this.value,
-    this.window,
-    this.worked,
+    required this.window,
+    required this.worked,
     this.additionalProperties = const {},
   });
 
@@ -40,32 +40,22 @@ class Explanation {
               ? null
               : ExplanationBmr.fromJson(json["bmr"] as Map<String, Object?>)
         : null,
-    coverage: json.containsKey("coverage") ? json["coverage"] as num : null,
-    date: json.containsKey("date") ? json["date"] as String : null,
-    daysUsed: json.containsKey("daysUsed") ? json["daysUsed"] as int : null,
-    figure: json.containsKey("figure") ? json["figure"] as String : null,
-    formula: json.containsKey("formula") ? json["formula"] as String : null,
-    inputs: json.containsKey("inputs")
-        ? (json["inputs"] as List<Object?>)
-              .map((item) => InputDay.fromJson(item as Map<String, Object?>))
-              .toList()
-        : null,
-    label: json.containsKey("label") ? json["label"] as String : null,
-    notes: json.containsKey("notes")
-        ? (json["notes"] as List<Object?>)
-              .map((item) => item as String)
-              .toList()
-        : null,
-    paramsHash: json.containsKey("paramsHash")
-        ? json["paramsHash"] as String
-        : null,
-    parts: json.containsKey("parts")
-        ? (json["parts"] as List<Object?>)
-              .map(
-                (item) => BreakdownPart.fromJson(item as Map<String, Object?>),
-              )
-              .toList()
-        : null,
+    coverage: json["coverage"] as num,
+    date: json["date"] as String,
+    daysUsed: json["daysUsed"] as int,
+    figure: json["figure"] as String,
+    formula: json["formula"] as String,
+    inputs: (json["inputs"] as List<Object?>)
+        .map((item) => InputDay.fromJson(item as Map<String, Object?>))
+        .toList(),
+    label: json["label"] as String,
+    notes: (json["notes"] as List<Object?>)
+        .map((item) => item as String)
+        .toList(),
+    paramsHash: json["paramsHash"] as String,
+    parts: (json["parts"] as List<Object?>)
+        .map((item) => BreakdownPart.fromJson(item as Map<String, Object?>))
+        .toList(),
     picture: json.containsKey("picture")
         ? json["picture"] == null
               ? null
@@ -73,26 +63,18 @@ class Explanation {
                   json["picture"] as Map<String, Object?>,
                 )
         : null,
-    provenanceMix: json.containsKey("provenanceMix")
-        ? Mix.fromJson(json["provenanceMix"] as Map<String, Object?>)
-        : null,
-    settings: json.containsKey("settings")
-        ? (json["settings"] as List<Object?>)
-              .map((item) => SettingUsed.fromJson(item as Map<String, Object?>))
-              .toList()
-        : null,
-    steps: json.containsKey("steps")
-        ? (json["steps"] as List<Object?>)
-              .map((item) => Step.fromJson(item as Map<String, Object?>))
-              .toList()
-        : null,
-    summary: json.containsKey("summary") ? json["summary"] as String : null,
+    provenanceMix: Mix.fromJson(json["provenanceMix"] as Map<String, Object?>),
+    settings: (json["settings"] as List<Object?>)
+        .map((item) => SettingUsed.fromJson(item as Map<String, Object?>))
+        .toList(),
+    steps: (json["steps"] as List<Object?>)
+        .map((item) => Step.fromJson(item as Map<String, Object?>))
+        .toList(),
+    summary: json["summary"] as String,
     unit: json.containsKey("unit") ? json["unit"] as String? : null,
     value: json.containsKey("value") ? json["value"] as num? : null,
-    window: json.containsKey("window")
-        ? WindowView.fromJson(json["window"] as Map<String, Object?>)
-        : null,
-    worked: json.containsKey("worked") ? json["worked"] as String : null,
+    window: WindowView.fromJson(json["window"] as Map<String, Object?>),
+    worked: json["worked"] as String,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -101,43 +83,43 @@ class Explanation {
 
   final ExplanationBmr? bmr;
 
-  final num? coverage;
+  final num coverage;
 
-  final String? date;
+  final String date;
 
-  final int? daysUsed;
+  final int daysUsed;
 
-  final String? figure;
+  final String figure;
 
-  final String? formula;
+  final String formula;
 
-  final List<InputDay>? inputs;
+  final List<InputDay> inputs;
 
-  final String? label;
+  final String label;
 
-  final List<String>? notes;
+  final List<String> notes;
 
-  final String? paramsHash;
+  final String paramsHash;
 
-  final List<BreakdownPart>? parts;
+  final List<BreakdownPart> parts;
 
   final ExplanationPicture? picture;
 
-  final Mix? provenanceMix;
+  final Mix provenanceMix;
 
-  final List<SettingUsed>? settings;
+  final List<SettingUsed> settings;
 
-  final List<Step>? steps;
+  final List<Step> steps;
 
-  final String? summary;
+  final String summary;
 
   final String? unit;
 
   final num? value;
 
-  final WindowView? window;
+  final WindowView window;
 
-  final String? worked;
+  final String worked;
 
   static const _knownKeys = <String>{
     "bmr",
@@ -168,29 +150,24 @@ class Explanation {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     if (this.bmr != null) "bmr": this.bmr?.toJson(),
-    if (this.coverage != null) "coverage": this.coverage,
-    if (this.date != null) "date": this.date,
-    if (this.daysUsed != null) "daysUsed": this.daysUsed,
-    if (this.figure != null) "figure": this.figure,
-    if (this.formula != null) "formula": this.formula,
-    if (this.inputs != null)
-      "inputs": this.inputs?.map((item) => item.toJson()).toList(),
-    if (this.label != null) "label": this.label,
-    if (this.notes != null) "notes": this.notes?.map((item) => item).toList(),
-    if (this.paramsHash != null) "paramsHash": this.paramsHash,
-    if (this.parts != null)
-      "parts": this.parts?.map((item) => item.toJson()).toList(),
+    "coverage": this.coverage,
+    "date": this.date,
+    "daysUsed": this.daysUsed,
+    "figure": this.figure,
+    "formula": this.formula,
+    "inputs": this.inputs.map((item) => item.toJson()).toList(),
+    "label": this.label,
+    "notes": this.notes.map((item) => item).toList(),
+    "paramsHash": this.paramsHash,
+    "parts": this.parts.map((item) => item.toJson()).toList(),
     if (this.picture != null) "picture": this.picture?.toJson(),
-    if (this.provenanceMix != null)
-      "provenanceMix": this.provenanceMix?.toJson(),
-    if (this.settings != null)
-      "settings": this.settings?.map((item) => item.toJson()).toList(),
-    if (this.steps != null)
-      "steps": this.steps?.map((item) => item.toJson()).toList(),
-    if (this.summary != null) "summary": this.summary,
+    "provenanceMix": this.provenanceMix.toJson(),
+    "settings": this.settings.map((item) => item.toJson()).toList(),
+    "steps": this.steps.map((item) => item.toJson()).toList(),
+    "summary": this.summary,
     if (this.unit != null) "unit": this.unit,
     if (this.value != null) "value": this.value,
-    if (this.window != null) "window": this.window?.toJson(),
-    if (this.worked != null) "worked": this.worked,
+    "window": this.window.toJson(),
+    "worked": this.worked,
   };
 }

@@ -2,27 +2,27 @@
 
 class Pace {
   const Pace({
-    this.last,
+    required this.last,
     this.percent,
-    this.today,
+    required this.today,
     this.additionalProperties = const {},
   });
 
   factory Pace.fromJson(Map<String, Object?> json) => Pace(
-    last: json.containsKey("last") ? json["last"] as num : null,
+    last: json["last"] as num,
     percent: json.containsKey("percent") ? json["percent"] as num? : null,
-    today: json.containsKey("today") ? json["today"] as num : null,
+    today: json["today"] as num,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     },
   );
 
-  final num? last;
+  final num last;
 
   final num? percent;
 
-  final num? today;
+  final num today;
 
   static const _knownKeys = <String>{"last", "percent", "today"};
 
@@ -31,8 +31,8 @@ class Pace {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.last != null) "last": this.last,
+    "last": this.last,
     if (this.percent != null) "percent": this.percent,
-    if (this.today != null) "today": this.today,
+    "today": this.today,
   };
 }

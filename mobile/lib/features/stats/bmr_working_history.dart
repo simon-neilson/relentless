@@ -10,9 +10,9 @@ class _HistoryCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final days = b.history ?? const <BmrHistoryDay>[];
+    final days = b.history;
     final gives = days.any((d) => d.plusMinus != null);
-    final doubted = days.any((d) => d.held ?? false);
+    final doubted = days.any((d) => d.held);
     final heading = b.historyTitle ?? '';
     return GlassCard(
       child: Column(
@@ -49,7 +49,7 @@ class _HistoryCard extends StatelessWidget {
                 _Mark.dashed,
                 TokenColors.chartReference,
                 // Named as the top of the sheet names it, never by two names.
-                (b.priorFromProfile ?? true)
+                (b.priorFromProfile)
                     ? l10n.workingKeyUsual(_kcal(b.prior))
                     : l10n.workingKeyStartSet(_kcal(b.prior)),
               ),
@@ -57,9 +57,7 @@ class _HistoryCard extends StatelessWidget {
               _KeyItem(
                 _Mark.dot,
                 TokenColors.statusWarning,
-                (b.fromWeighIns ?? true)
-                    ? l10n.workingKeyFarOut
-                    : l10n.workingKeyHeld,
+                (b.fromWeighIns) ? l10n.workingKeyFarOut : l10n.workingKeyHeld,
               ),
           ]),
           // What the line is, where it shows the figure leaving what it started
@@ -80,8 +78,8 @@ class _HistoryPainter extends CustomPainter {
   final ExplanationBmr b;
 
   static List<BmrHistoryDay> _days(ExplanationBmr b) => [
-    for (final d in b.history ?? const <BmrHistoryDay>[])
-      if (d.date != null && d.estimate != null) d,
+    for (final d in b.history)
+      if (d.estimate != null) d,
   ];
 
   /// The figure's range over the days, give or take included.
@@ -149,8 +147,8 @@ class _HistoryPainter extends CustomPainter {
     (double, double) range,
     double? start,
   ) {
-    final first = _dayNumber(ApiDate.parse(days.first.date!));
-    final last = _dayNumber(ApiDate.parse(days.last.date!));
+    final first = _dayNumber(ApiDate.parse(days.first.date));
+    final last = _dayNumber(ApiDate.parse(days.last.date));
     var (lo, hi) = range;
     if (start != null) {
       lo = math.min(lo, start);
@@ -248,13 +246,13 @@ class _HistoryPainter extends CustomPainter {
         ..strokeJoin = StrokeJoin.round,
     );
     for (final d in days) {
-      if (!(d.held ?? false)) continue;
+      if (!(d.held)) continue;
       final at = Offset(s.x(d), s.y(d.estimate!));
       canvas.drawCircle(at, 4, Paint()..color = TokenColors.bgBase);
       canvas.drawCircle(at, 3, Paint()..color = TokenColors.statusWarning);
     }
     final end = Offset(s.x(days.last), s.y(days.last.estimate!));
-    if (!(days.last.held ?? false)) {
+    if (!(days.last.held)) {
       canvas.drawCircle(end, 5, Paint()..color = TokenColors.chartWeight);
     }
   }
@@ -290,7 +288,7 @@ class _HistoryScale {
 
   double x(BmrHistoryDay d) =>
       _HistoryPainter._left +
-      w * (_dayNumber(ApiDate.parse(d.date!)) - first) / span;
+      w * (_dayNumber(ApiDate.parse(d.date)) - first) / span;
 
   double y(num v) => _HistoryPainter._top + h - (v - lo) / (hi - lo) * h;
 }

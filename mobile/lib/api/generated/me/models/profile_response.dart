@@ -9,43 +9,39 @@ import 'profile_response_week_start.dart';
 class ProfileResponse {
   const ProfileResponse({
     /// Body weight's unit (FR-MEAS-02)
-    this.bodyWeightUnit,
-    this.createdAt,
+    required this.bodyWeightUnit,
+    required this.createdAt,
 
     /// A shared demo account of made-up data (FR-ACC-12)
-    this.demo,
+    required this.demo,
     this.dob,
-    this.email,
+    required this.email,
 
     /// Gym weights' default unit; an exercise can have its own (FR-TRN-49)
-    this.gymWeightUnit,
+    required this.gymWeightUnit,
     this.heightCm,
-    this.id,
+    required this.id,
     this.preferredName,
     this.sex,
-    this.timezone,
-    this.units,
-    this.weekStart,
+    required this.timezone,
+    required this.units,
+    required this.weekStart,
     this.additionalProperties = const {},
   });
 
   factory ProfileResponse.fromJson(
     Map<String, Object?> json,
   ) => ProfileResponse(
-    bodyWeightUnit: json.containsKey("bodyWeightUnit")
-        ? ProfileResponseBodyWeightUnit.fromJson(json["bodyWeightUnit"])
-        : null,
-    createdAt: json.containsKey("createdAt")
-        ? DateTime.parse(json["createdAt"] as String).toUtc()
-        : null,
-    demo: json.containsKey("demo") ? json["demo"] as bool : null,
+    bodyWeightUnit: ProfileResponseBodyWeightUnit.fromJson(
+      json["bodyWeightUnit"],
+    ),
+    createdAt: DateTime.parse(json["createdAt"] as String).toUtc(),
+    demo: json["demo"] as bool,
     dob: json.containsKey("dob") ? json["dob"] as String? : null,
-    email: json.containsKey("email") ? json["email"] as String : null,
-    gymWeightUnit: json.containsKey("gymWeightUnit")
-        ? ProfileResponseGymWeightUnit.fromJson(json["gymWeightUnit"])
-        : null,
+    email: json["email"] as String,
+    gymWeightUnit: ProfileResponseGymWeightUnit.fromJson(json["gymWeightUnit"]),
     heightCm: json.containsKey("heightCm") ? json["heightCm"] as num? : null,
-    id: json.containsKey("id") ? json["id"] as String : null,
+    id: json["id"] as String,
     preferredName: json.containsKey("preferredName")
         ? json["preferredName"] as String?
         : null,
@@ -54,13 +50,9 @@ class ProfileResponse {
               ? null
               : ProfileResponseSex.fromJson(json["sex"])
         : null,
-    timezone: json.containsKey("timezone") ? json["timezone"] as String : null,
-    units: json.containsKey("units")
-        ? ProfileResponseUnits.fromJson(json["units"])
-        : null,
-    weekStart: json.containsKey("weekStart")
-        ? ProfileResponseWeekStart.fromJson(json["weekStart"])
-        : null,
+    timezone: json["timezone"] as String,
+    units: ProfileResponseUnits.fromJson(json["units"]),
+    weekStart: ProfileResponseWeekStart.fromJson(json["weekStart"]),
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -68,33 +60,33 @@ class ProfileResponse {
   );
 
   /// Body weight's unit (FR-MEAS-02)
-  final ProfileResponseBodyWeightUnit? bodyWeightUnit;
+  final ProfileResponseBodyWeightUnit bodyWeightUnit;
 
-  final DateTime? createdAt;
+  final DateTime createdAt;
 
   /// A shared demo account of made-up data (FR-ACC-12)
-  final bool? demo;
+  final bool demo;
 
   final String? dob;
 
-  final String? email;
+  final String email;
 
   /// Gym weights' default unit; an exercise can have its own (FR-TRN-49)
-  final ProfileResponseGymWeightUnit? gymWeightUnit;
+  final ProfileResponseGymWeightUnit gymWeightUnit;
 
   final num? heightCm;
 
-  final String? id;
+  final String id;
 
   final String? preferredName;
 
   final ProfileResponseSex? sex;
 
-  final String? timezone;
+  final String timezone;
 
-  final ProfileResponseUnits? units;
+  final ProfileResponseUnits units;
 
-  final ProfileResponseWeekStart? weekStart;
+  final ProfileResponseWeekStart weekStart;
 
   static const _knownKeys = <String>{
     "bodyWeightUnit",
@@ -117,21 +109,18 @@ class ProfileResponse {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.bodyWeightUnit != null)
-      "bodyWeightUnit": this.bodyWeightUnit?.toJson(),
-    if (this.createdAt != null)
-      "createdAt": this.createdAt?.toUtc().toIso8601String(),
-    if (this.demo != null) "demo": this.demo,
+    "bodyWeightUnit": this.bodyWeightUnit.toJson(),
+    "createdAt": this.createdAt.toUtc().toIso8601String(),
+    "demo": this.demo,
     if (this.dob != null) "dob": this.dob,
-    if (this.email != null) "email": this.email,
-    if (this.gymWeightUnit != null)
-      "gymWeightUnit": this.gymWeightUnit?.toJson(),
+    "email": this.email,
+    "gymWeightUnit": this.gymWeightUnit.toJson(),
     if (this.heightCm != null) "heightCm": this.heightCm,
-    if (this.id != null) "id": this.id,
+    "id": this.id,
     if (this.preferredName != null) "preferredName": this.preferredName,
     if (this.sex != null) "sex": this.sex?.toJson(),
-    if (this.timezone != null) "timezone": this.timezone,
-    if (this.units != null) "units": this.units?.toJson(),
-    if (this.weekStart != null) "weekStart": this.weekStart?.toJson(),
+    "timezone": this.timezone,
+    "units": this.units.toJson(),
+    "weekStart": this.weekStart.toJson(),
   };
 }

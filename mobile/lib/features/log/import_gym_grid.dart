@@ -29,14 +29,12 @@ class _GymGridCardState extends ConsumerState<GymGridCard> {
   ImportExercisesResponse? _added;
   String? _error;
 
-  List<GridSession> get _sessions =>
-      widget.sheet.sessions ?? const <GridSession>[];
+  List<GridSession> get _sessions => widget.sheet.sessions;
 
   /// Distinct exercise names, as Train counts them.
   int get _exercises => {
     for (final session in _sessions)
-      for (final name in session.exercises ?? const <String>[])
-        name.toLowerCase(),
+      for (final name in session.exercises) name.toLowerCase(),
   }.length;
 
   Future<void> _add() async {
@@ -51,7 +49,7 @@ class _GymGridCardState extends ConsumerState<GymGridCard> {
           .imports
           .postImportsByIdGymGrid(
             id: widget.importId,
-            body: GymGridRequest(sheet: widget.sheet.name!),
+            body: GymGridRequest(sheet: widget.sheet.name),
           );
       if (mounted) setState(() => _added = added);
     } on Exception catch (error) {
@@ -78,7 +76,7 @@ class _GymGridCardState extends ConsumerState<GymGridCard> {
               const SizedBox(width: TokenSpace.s10),
               Expanded(
                 child: Text(
-                  l10n.importGymTitle(widget.sheet.name ?? ''),
+                  l10n.importGymTitle(widget.sheet.name),
                   style: TokenText.title,
                 ),
               ),
@@ -90,7 +88,7 @@ class _GymGridCardState extends ConsumerState<GymGridCard> {
               padding: const EdgeInsets.only(bottom: TokenSpace.s4),
               child: Text(
                 '${session.name}: '
-                '${(session.exercises ?? const []).join(', ')}',
+                '${(session.exercises).join(', ')}',
                 maxLines: 3,
                 overflow: TextOverflow.ellipsis,
                 style: TokenText.bodyS,
@@ -105,16 +103,15 @@ class _GymGridCardState extends ConsumerState<GymGridCard> {
             )
           else ...[
             Text(
-              l10n.importGymAdded((added.created ?? const []).length),
+              l10n.importGymAdded((added.created).length),
               style: TokenText.bodyS,
             ),
-            if ((added.existing ?? const []).isNotEmpty &&
-                (added.created ?? const []).isNotEmpty)
+            if ((added.existing).isNotEmpty && (added.created).isNotEmpty)
               Text(
-                l10n.importGymExisting(added.existing!.length),
+                l10n.importGymExisting(added.existing.length),
                 style: TokenText.bodyS,
               ),
-            if ((added.created ?? const []).isNotEmpty) ...[
+            if ((added.created).isNotEmpty) ...[
               const SizedBox(height: TokenSpace.s4),
               Text(
                 added.proposedByCoach == true

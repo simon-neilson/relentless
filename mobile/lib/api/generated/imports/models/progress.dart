@@ -2,23 +2,23 @@
 
 class Progress {
   const Progress({
-    this.daysDone,
-    this.daysTotal,
+    required this.daysDone,
+    required this.daysTotal,
     this.additionalProperties = const {},
   });
 
   factory Progress.fromJson(Map<String, Object?> json) => Progress(
-    daysDone: json.containsKey("daysDone") ? json["daysDone"] as int : null,
-    daysTotal: json.containsKey("daysTotal") ? json["daysTotal"] as int : null,
+    daysDone: json["daysDone"] as int,
+    daysTotal: json["daysTotal"] as int,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     },
   );
 
-  final int? daysDone;
+  final int daysDone;
 
-  final int? daysTotal;
+  final int daysTotal;
 
   static const _knownKeys = <String>{"daysDone", "daysTotal"};
 
@@ -27,7 +27,7 @@ class Progress {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.daysDone != null) "daysDone": this.daysDone,
-    if (this.daysTotal != null) "daysTotal": this.daysTotal,
+    "daysDone": this.daysDone,
+    "daysTotal": this.daysTotal,
   };
 }

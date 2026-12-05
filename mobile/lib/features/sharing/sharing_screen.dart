@@ -39,7 +39,7 @@ class SharingScreen extends ConsumerWidget {
     final room =
         value != null &&
         value.available == true &&
-        (value.shares?.length ?? 0) < (value.maxManagers ?? 0);
+        (value.shares.length) < (value.maxManagers);
 
     return ScreenBackground(
       child: Scaffold(
@@ -104,22 +104,19 @@ class SharingScreen extends ConsumerWidget {
       Text(response.unavailableReason!, style: TokenText.bodyS),
       const SizedBox(height: TokenLayout.cardGap),
     ],
-    for (final share in response.shares ?? const <SharingEntry>[])
+    for (final share in response.shares)
       Padding(
         padding: const EdgeInsets.only(bottom: TokenLayout.cardGap),
-        child: _ShareCard(
-          share: share,
-          categories: response.categories ?? const [],
-        ),
+        child: _ShareCard(share: share, categories: response.categories),
       ),
-    if ((response.shares ?? const []).isEmpty)
+    if ((response.shares).isEmpty)
       Text(
         l10n.sharingNoOne,
         style: TokenText.bodyS.copyWith(color: TokenColors.textMuted),
       ),
     if (response.available == true && !room)
       Text(
-        l10n.sharingFull(response.maxManagers ?? 0),
+        l10n.sharingFull(response.maxManagers),
         style: TokenText.bodyS.copyWith(color: TokenColors.textMuted),
       ),
   ];
@@ -151,8 +148,8 @@ class _ShareCard extends ConsumerWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(manager?.displayName ?? '', style: TokenText.title),
-                    if (manager?.title case final title? when title.isNotEmpty)
+                    Text(manager.displayName, style: TokenText.title),
+                    if (manager.title case final title when title.isNotEmpty)
                       Text(title, style: muted),
                   ],
                 ),
@@ -167,7 +164,7 @@ class _ShareCard extends ConsumerWidget {
           const SizedBox(height: TokenSpace.s4),
           Text(
             [
-              if (share.since case final since?)
+              if (share.since case final since)
                 l10n.sharingSince(_day.format(since.toLocal())),
               lookedWords(l10n, share.lastViewedAt, now),
             ].join(' · '),
@@ -220,7 +217,7 @@ class _ShareCard extends ConsumerWidget {
   Future<void> _stop(BuildContext context, WidgetRef ref) async {
     final l10n = AppLocalizations.of(context);
     final messenger = ScaffoldMessenger.of(context);
-    final name = share.manager?.displayName ?? '';
+    final name = share.manager.displayName;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
@@ -240,7 +237,7 @@ class _ShareCard extends ConsumerWidget {
     );
     if (confirmed != true) return;
     try {
-      await ref.read(sharingRepositoryProvider).stop(share.id!);
+      await ref.read(sharingRepositoryProvider).stop(share.id);
       ref.invalidate(sharingProvider);
       messenger.showSnackBar(
         SnackBar(content: Text(l10n.sharingStopped(name))),
@@ -265,10 +262,8 @@ class _ChangeSheet extends ConsumerStatefulWidget {
 }
 
 class _ChangeSheetState extends ConsumerState<_ChangeSheet> {
-  late Set<String> _chosen = {
-    for (final c in widget.share.categories ?? const <SharingCategory>[]) ?c.id,
-  };
-  late bool _body = widget.share.body ?? false;
+  late Set<String> _chosen = {for (final c in widget.share.categories) c.id};
+  late bool _body = widget.share.body;
   bool _saving = false;
   String? _problem;
 
@@ -281,7 +276,7 @@ class _ChangeSheetState extends ConsumerState<_ChangeSheet> {
     try {
       await ref
           .read(sharingRepositoryProvider)
-          .change(widget.share.id!, categoryIds: [..._chosen], body: _body);
+          .change(widget.share.id, categoryIds: [..._chosen], body: _body);
       if (mounted) Navigator.pop(context, true);
     } on Object catch (error) {
       setState(() {
@@ -305,14 +300,14 @@ class _ChangeSheetState extends ConsumerState<_ChangeSheet> {
       ),
       children: [
         Text(
-          l10n.sharingChangeTitle(widget.share.manager?.displayName ?? ''),
+          l10n.sharingChangeTitle(widget.share.manager.displayName),
           style: TokenText.title,
         ),
         const SizedBox(height: TokenSpace.s16),
         SharingChoices(
           areas: [
             for (final c in widget.categories)
-              if (c.id != null) (id: c.id!, name: c.name ?? '', icon: c.icon),
+              (id: c.id, name: c.name, icon: c.icon),
           ],
           chosen: _chosen,
           body: _body,
@@ -361,7 +356,7 @@ class _LooksSheet extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final looks = ref.watch(sharingLooksProvider(share.id!));
+    final looks = ref.watch(sharingLooksProvider(share.id));
     final time = DateFormat.jm();
     final muted = TokenText.bodyS.copyWith(color: TokenColors.textMuted);
     return ListView(
@@ -374,7 +369,7 @@ class _LooksSheet extends ConsumerWidget {
       ),
       children: [
         Text(
-          l10n.sharingLooksTitle(share.manager?.displayName ?? ''),
+          l10n.sharingLooksTitle(share.manager.displayName),
           style: TokenText.title,
         ),
         const SizedBox(height: TokenSpace.s4),
@@ -386,7 +381,7 @@ class _LooksSheet extends ConsumerWidget {
           ],
           AsyncValue(value: final list?) => [
             for (final look in list)
-              if (look.at case final at?)
+              if (look.at case final at)
                 ListTile(
                   contentPadding: EdgeInsets.zero,
                   title: Text(lookedPage(l10n, look.page)),

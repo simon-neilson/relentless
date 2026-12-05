@@ -6,32 +6,25 @@ import 'workout_view.dart';
 
 class PlanRecord {
   const PlanRecord({
-    this.name,
-    this.plan,
-    this.planned,
-    this.sessions,
+    required this.name,
+    required this.plan,
+    required this.planned,
+    required this.sessions,
     this.since,
     this.additionalProperties = const {},
   });
 
   factory PlanRecord.fromJson(Map<String, Object?> json) => PlanRecord(
-    name: json.containsKey("name") ? json["name"] as String : null,
-    plan: json.containsKey("plan")
-        ? ClinicianPlan.fromJson(json["plan"] as Map<String, Object?>)
-        : null,
-    planned: json.containsKey("planned")
-        ? (json["planned"] as List<Object?>)
-              .map(
-                (item) =>
-                    TemplateExerciseItem.fromJson(item as Map<String, Object?>),
-              )
-              .toList()
-        : null,
-    sessions: json.containsKey("sessions")
-        ? (json["sessions"] as List<Object?>)
-              .map((item) => WorkoutView.fromJson(item as Map<String, Object?>))
-              .toList()
-        : null,
+    name: json["name"] as String,
+    plan: ClinicianPlan.fromJson(json["plan"] as Map<String, Object?>),
+    planned: (json["planned"] as List<Object?>)
+        .map(
+          (item) => TemplateExerciseItem.fromJson(item as Map<String, Object?>),
+        )
+        .toList(),
+    sessions: (json["sessions"] as List<Object?>)
+        .map((item) => WorkoutView.fromJson(item as Map<String, Object?>))
+        .toList(),
     since: json.containsKey("since") ? json["since"] as String? : null,
     additionalProperties: {
       for (final entry in json.entries)
@@ -39,13 +32,13 @@ class PlanRecord {
     },
   );
 
-  final String? name;
+  final String name;
 
-  final ClinicianPlan? plan;
+  final ClinicianPlan plan;
 
-  final List<TemplateExerciseItem>? planned;
+  final List<TemplateExerciseItem> planned;
 
-  final List<WorkoutView>? sessions;
+  final List<WorkoutView> sessions;
 
   final String? since;
 
@@ -62,12 +55,10 @@ class PlanRecord {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.name != null) "name": this.name,
-    if (this.plan != null) "plan": this.plan?.toJson(),
-    if (this.planned != null)
-      "planned": this.planned?.map((item) => item.toJson()).toList(),
-    if (this.sessions != null)
-      "sessions": this.sessions?.map((item) => item.toJson()).toList(),
+    "name": this.name,
+    "plan": this.plan.toJson(),
+    "planned": this.planned.map((item) => item.toJson()).toList(),
+    "sessions": this.sessions.map((item) => item.toJson()).toList(),
     if (this.since != null) "since": this.since,
   };
 }

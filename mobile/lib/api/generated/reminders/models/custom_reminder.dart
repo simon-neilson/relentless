@@ -5,11 +5,11 @@ import 'custom_reminder_tie.dart';
 
 class CustomReminder {
   const CustomReminder({
-    this.days,
-    this.doneOnDate,
-    this.id,
-    this.minuteOfDay,
-    this.name,
+    required this.days,
+    required this.doneOnDate,
+    required this.id,
+    required this.minuteOfDay,
+    required this.name,
     this.tie,
     this.tieId,
     this.tieName,
@@ -17,19 +17,13 @@ class CustomReminder {
   });
 
   factory CustomReminder.fromJson(Map<String, Object?> json) => CustomReminder(
-    days: json.containsKey("days")
-        ? (json["days"] as List<Object?>)
-              .map((item) => CustomReminderDaysItem.fromJson(item))
-              .toList()
-        : null,
-    doneOnDate: json.containsKey("doneOnDate")
-        ? json["doneOnDate"] as bool
-        : null,
-    id: json.containsKey("id") ? json["id"] as String : null,
-    minuteOfDay: json.containsKey("minuteOfDay")
-        ? json["minuteOfDay"] as int
-        : null,
-    name: json.containsKey("name") ? json["name"] as String : null,
+    days: (json["days"] as List<Object?>)
+        .map((item) => CustomReminderDaysItem.fromJson(item))
+        .toList(),
+    doneOnDate: json["doneOnDate"] as bool,
+    id: json["id"] as String,
+    minuteOfDay: json["minuteOfDay"] as int,
+    name: json["name"] as String,
     tie: json.containsKey("tie")
         ? json["tie"] == null
               ? null
@@ -43,15 +37,15 @@ class CustomReminder {
     },
   );
 
-  final List<CustomReminderDaysItem>? days;
+  final List<CustomReminderDaysItem> days;
 
-  final bool? doneOnDate;
+  final bool doneOnDate;
 
-  final String? id;
+  final String id;
 
-  final int? minuteOfDay;
+  final int minuteOfDay;
 
-  final String? name;
+  final String name;
 
   final CustomReminderTie? tie;
 
@@ -75,12 +69,11 @@ class CustomReminder {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.days != null)
-      "days": this.days?.map((item) => item.toJson()).toList(),
-    if (this.doneOnDate != null) "doneOnDate": this.doneOnDate,
-    if (this.id != null) "id": this.id,
-    if (this.minuteOfDay != null) "minuteOfDay": this.minuteOfDay,
-    if (this.name != null) "name": this.name,
+    "days": this.days.map((item) => item.toJson()).toList(),
+    "doneOnDate": this.doneOnDate,
+    "id": this.id,
+    "minuteOfDay": this.minuteOfDay,
+    "name": this.name,
     if (this.tie != null) "tie": this.tie?.toJson(),
     if (this.tieId != null) "tieId": this.tieId,
     if (this.tieName != null) "tieName": this.tieName,

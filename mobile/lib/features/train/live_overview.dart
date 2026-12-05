@@ -50,7 +50,7 @@ class LiveOverview extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final workout = state.workout!;
-    final exercises = workout.exercises ?? const [];
+    final exercises = workout.exercises;
     final index = state.exerciseIndex.clamp(
       0,
       exercises.isEmpty ? 0 : exercises.length - 1,
@@ -100,7 +100,7 @@ class LiveOverview extends ConsumerWidget {
           const SizedBox(height: 10),
           SessionNotesCard(
             key: ValueKey(('notes', workout.id)),
-            notes: workout.notes ?? '',
+            notes: workout.notes,
             onChanged: ref.read(liveSessionProvider.notifier).setNotes,
           ),
           if (exercises.isEmpty && library) ...[
@@ -169,15 +169,15 @@ class _VolumeCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final volume = workout.volume ?? 0;
+    final volume = workout.volume;
     final previous = workout.previousVolume;
     final pace = workout.pace;
     final share = previous == null || previous == 0
         ? 0.0
         : (volume / previous).clamp(0, 1).toDouble();
-    final lastShare = previous == null || previous == 0 || pace?.last == null
+    final lastShare = previous == null || previous == 0
         ? 0.0
-        : (pace!.last! / previous).clamp(0, 1).toDouble();
+        : (pace.last / previous).clamp(0, 1).toDouble();
     return AnimatedContainer(
       duration: TokenMotion.slow,
       curve: TokenMotion.ease,
@@ -216,7 +216,7 @@ class _VolumeCard extends StatelessWidget {
                       ? unit.symbol(l10n)
                       : l10n.trainOfLast(
                           WeightFormat.volume(previous, unit),
-                          workout.name ?? '',
+                          workout.name,
                           unit.symbol(l10n),
                         ),
                   maxLines: 1,
@@ -225,10 +225,7 @@ class _VolumeCard extends StatelessWidget {
                 ),
               ),
               Text(
-                l10n.trainSetsOf(
-                  workout.setsDone ?? 0,
-                  workout.setsPlanned ?? 0,
-                ),
+                l10n.trainSetsOf(workout.setsDone, workout.setsPlanned),
                 style: TokenText.caption.copyWith(
                   fontSize: 12,
                   color: TokenColors.textMuted,
@@ -238,22 +235,22 @@ class _VolumeCard extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           _VolumeBar(share: share, lastShare: lastShare),
-          if (pace?.percent != null) ...[
+          if (pace.percent != null) ...[
             const SizedBox(height: 8),
             Row(
               children: [
-                _Badge(TrainFormat.percent(pace!.percent)),
+                _Badge(TrainFormat.percent(pace.percent)),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
                     (pace.percent ?? 0) >= 0
                         ? l10n.trainAheadOfLast(
-                            workout.name ?? '',
+                            workout.name,
                             WeightFormat.volume(pace.last, unit),
                             unit.symbol(l10n),
                           )
                         : l10n.trainBehindLast(
-                            workout.name ?? '',
+                            workout.name,
                             WeightFormat.volume(pace.last, unit),
                             unit.symbol(l10n),
                           ),
@@ -391,14 +388,10 @@ class _ExerciseChips extends ConsumerWidget {
             selected: active,
             button: true,
             label: change == null
-                ? l10n.trainChipSemantics(
-                    e.name ?? '',
-                    e.setsDone ?? 0,
-                    e.plannedSets ?? 0,
-                  )
+                ? l10n.trainChipSemantics(e.name, e.setsDone, e.plannedSets)
                 : l10n.trainChipDoneSemantics(
-                    e.name ?? '',
-                    e.setsDone ?? 0,
+                    e.name,
+                    e.setsDone,
                     TrainFormat.percent(change),
                   ),
             excludeSemantics: true,
@@ -425,7 +418,7 @@ class _ExerciseChips extends ConsumerWidget {
                   children: [
                     Flexible(
                       child: Text(
-                        e.name ?? '',
+                        e.name,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TokenText.caption.copyWith(
@@ -439,7 +432,7 @@ class _ExerciseChips extends ConsumerWidget {
                     ),
                     const SizedBox(width: 6),
                     Text(
-                      '${e.setsDone ?? 0}/${e.plannedSets ?? 0}',
+                      '${e.setsDone}/${e.plannedSets}',
                       style: TokenText.caption.copyWith(
                         fontSize: 12,
                         color: active
@@ -572,7 +565,7 @@ class _UpNext extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final last = exercise.lastTime ?? const [];
+    final last = exercise.lastTime;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
@@ -587,7 +580,7 @@ class _UpNext extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  l10n.trainUpNext(exercise.name ?? ''),
+                  l10n.trainUpNext(exercise.name),
                   style: TokenText.bodyS.copyWith(
                     fontSize: 13,
                     fontWeight: FontWeight.w600,

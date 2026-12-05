@@ -106,7 +106,6 @@ class _DraftScreenState extends ConsumerState<DraftScreen> {
 
   Future<void> _edit(DraftItemView item) async {
     final entry = item.entry;
-    if (entry == null) return;
     final changed = await showAppSheet<Map<String, Object?>>(
       context: context,
       isScrollControlled: true,
@@ -133,7 +132,7 @@ class _DraftScreenState extends ConsumerState<DraftScreen> {
   ) => _update(
     UpdateDraftRequest(
       proposalDecisions: [
-        DraftProposalDecision(id: proposal.id!, status: status),
+        DraftProposalDecision(id: proposal.id, status: status),
       ],
     ),
   );
@@ -162,7 +161,7 @@ class _DraftScreenState extends ConsumerState<DraftScreen> {
       }
       ref.read(entriesChangedProvider.notifier).changed();
       if (!mounted) return;
-      setState(() => _draft = result.draft ?? _draft);
+      setState(() => _draft = result.draft);
       showUndoToast(
         context,
         ref,
@@ -248,8 +247,8 @@ class _DraftScreenState extends ConsumerState<DraftScreen> {
   }
 
   Widget _review(AppLocalizations l10n, DraftView draft) {
-    final days = draft.days ?? const <DraftDay>[];
-    final proposals = draft.proposals ?? const <DraftProposal>[];
+    final days = draft.days;
+    final proposals = draft.proposals;
     final open = draft.status == DraftViewStatus.open;
     final anyLeft = days.any((day) => day.committed != true);
     return Column(
@@ -285,7 +284,7 @@ class _DraftScreenState extends ConsumerState<DraftScreen> {
                   onExclude: (item) => _item(item, DraftItemChangeOp.exclude),
                   onInclude: (item) => _item(item, DraftItemChangeOp.include),
                   onEdit: _edit,
-                  onCommit: () => _commit([day.date!]),
+                  onCommit: () => _commit([day.date]),
                 ),
                 const SizedBox(height: TokenLayout.cardGap),
               ],
@@ -346,7 +345,7 @@ class _DayCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final date = day.date == null ? null : parseIsoDate(day.date!);
+    final date = parseIsoDate(day.date);
     final committed = day.committed == true;
     final muted = TokenText.caption.copyWith(color: TokenColors.textMuted);
     return GlassCard(
@@ -366,11 +365,11 @@ class _DayCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      date == null ? '' : DateFormat('EEEE d MMM').format(date),
+                      DateFormat('EEEE d MMM').format(date),
                       style: TokenText.title,
                     ),
                     Text(
-                      l10n.logKcal(shownNumber((day.kcal ?? 0).round())),
+                      l10n.logKcal(shownNumber((day.kcal).round())),
                       style: muted,
                     ),
                   ],
@@ -392,7 +391,7 @@ class _DayCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: TokenSpace.s4),
-          for (final item in day.items ?? const <DraftItemView>[])
+          for (final item in day.items)
             _ItemRow(
               item: item,
               enabled: enabled && !committed,
@@ -424,8 +423,7 @@ class _ItemRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final input = item.entry;
-    final entry = input == null ? null : Entry.fromJson(input.toJson());
+    final entry = entryOfDraft(item.entry);
     final excluded = item.status == DraftItemViewStatus.excluded;
     final saved = item.status == DraftItemViewStatus.committed;
     final note = item.note;
@@ -437,8 +435,7 @@ class _ItemRow extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                if (entry != null)
-                  EntryRow(entry: entry, onTap: enabled ? onEdit : null),
+                EntryRow(entry: entry, onTap: enabled ? onEdit : null),
                 if (excluded)
                   Text(
                     l10n.draftLeftOut,
@@ -510,10 +507,10 @@ class _ProposalCard extends StatelessWidget {
         children: [
           SectionLabel(l10n.draftProposal),
           const SizedBox(height: TokenSpace.s8),
-          Text(proposal.title ?? '', style: TokenText.title),
+          Text(proposal.title, style: TokenText.title),
           if (dates.isNotEmpty) Text(dates.join(' – '), style: muted),
           const SizedBox(height: TokenSpace.s8),
-          Text(proposal.body ?? '', style: TokenText.bodyS),
+          Text(proposal.body, style: TokenText.bodyS),
           const SizedBox(height: TokenSpace.s10),
           switch (proposal.status) {
             DraftProposalStatus.accepted => SectionLabel(
@@ -631,4 +628,39 @@ class _DraftItemSheetState extends State<_DraftItemSheet> {
       ],
     );
   }
+}
+
+/// A drafted item as an entry, so it shows in the same row as a saved one.
+///
+/// It isn't saved yet, so the fields only a saved entry has are plain: no id,
+/// not deleted or left out, from a back-fill. A measurement's label is its
+/// type until it's saved and the server names it.
+Entry entryOfDraft(EntryInput input) {
+  final json = input.toJson();
+  return Entry.fromJson({
+    ...json,
+    'id': '',
+    'createdAt': DateTime.now().toUtc().toIso8601String(),
+    'deleted': false,
+    'excluded': false,
+    'source': EntrySource.backfill.toJson(),
+    'assumptions': json['assumptions'] ?? const <String>[],
+    'description': json['description'] ?? '',
+    'occurredOn': json['occurredOn'] ?? '',
+    if (json['activity'] case final Map<String, Object?> activity)
+      'activity': {...activity, 'type': activity['type'] ?? ''},
+    if (json['measurement'] case final Map<String, Object?> measurement)
+      'measurement': {
+        ...measurement,
+        'definitionVersion': 0,
+        'label': measurement['typeKey'] ?? '',
+        'typeKey': measurement['typeKey'] ?? '',
+        'unit': measurement['unit'] ?? '',
+        'valueKind': switch (measurement) {
+          {'value2': final Object _} => 'PAIR',
+          {'value': null, 'text': final Object _} => 'TEXT',
+          _ => 'NUMBER',
+        },
+      },
+  });
 }

@@ -4,36 +4,28 @@ import 'agent_event.dart';
 
 class ConversationChatMessage {
   const ConversationChatMessage({
-    this.at,
-    this.conversationId,
-    this.events,
-    this.failed,
-    this.from,
-    this.seq,
-    this.task,
+    required this.at,
+    required this.conversationId,
+    required this.events,
+    required this.failed,
+    required this.from,
+    required this.seq,
+    required this.task,
     this.text,
     this.additionalProperties = const {},
   });
 
   factory ConversationChatMessage.fromJson(Map<String, Object?> json) =>
       ConversationChatMessage(
-        at: json.containsKey("at")
-            ? DateTime.parse(json["at"] as String).toUtc()
-            : null,
-        conversationId: json.containsKey("conversationId")
-            ? json["conversationId"] as String
-            : null,
-        events: json.containsKey("events")
-            ? (json["events"] as List<Object?>)
-                  .map(
-                    (item) => AgentEvent.fromJson(item as Map<String, Object?>),
-                  )
-                  .toList()
-            : null,
-        failed: json.containsKey("failed") ? json["failed"] as bool : null,
-        from: json.containsKey("from") ? json["from"] as String : null,
-        seq: json.containsKey("seq") ? json["seq"] as int : null,
-        task: json.containsKey("task") ? json["task"] as String : null,
+        at: DateTime.parse(json["at"] as String).toUtc(),
+        conversationId: json["conversationId"] as String,
+        events: (json["events"] as List<Object?>)
+            .map((item) => AgentEvent.fromJson(item as Map<String, Object?>))
+            .toList(),
+        failed: json["failed"] as bool,
+        from: json["from"] as String,
+        seq: json["seq"] as int,
+        task: json["task"] as String,
         text: json.containsKey("text") ? json["text"] as String? : null,
         additionalProperties: {
           for (final entry in json.entries)
@@ -41,19 +33,19 @@ class ConversationChatMessage {
         },
       );
 
-  final DateTime? at;
+  final DateTime at;
 
-  final String? conversationId;
+  final String conversationId;
 
-  final List<AgentEvent>? events;
+  final List<AgentEvent> events;
 
-  final bool? failed;
+  final bool failed;
 
-  final String? from;
+  final String from;
 
-  final int? seq;
+  final int seq;
 
-  final String? task;
+  final String task;
 
   final String? text;
 
@@ -73,14 +65,13 @@ class ConversationChatMessage {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.at != null) "at": this.at?.toUtc().toIso8601String(),
-    if (this.conversationId != null) "conversationId": this.conversationId,
-    if (this.events != null)
-      "events": this.events?.map((item) => item.toJson()).toList(),
-    if (this.failed != null) "failed": this.failed,
-    if (this.from != null) "from": this.from,
-    if (this.seq != null) "seq": this.seq,
-    if (this.task != null) "task": this.task,
+    "at": this.at.toUtc().toIso8601String(),
+    "conversationId": this.conversationId,
+    "events": this.events.map((item) => item.toJson()).toList(),
+    "failed": this.failed,
+    "from": this.from,
+    "seq": this.seq,
+    "task": this.task,
     if (this.text != null) "text": this.text,
   };
 }

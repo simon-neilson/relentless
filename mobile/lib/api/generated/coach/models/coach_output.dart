@@ -8,119 +8,95 @@ import 'stat_ref.dart';
 
 class CoachOutput {
   const CoachOutput({
-    this.alerts,
-    this.bodyMd,
-    this.charts,
+    required this.alerts,
+    required this.bodyMd,
+    required this.charts,
     this.failure,
     this.finishedAt,
-    this.id,
-    this.periodEnd,
-    this.periodStart,
-    this.proposals,
+    required this.id,
+    required this.periodEnd,
+    required this.periodStart,
+    required this.proposals,
     this.question,
-    this.startedAt,
-    this.stats,
-    this.status,
+    required this.startedAt,
+    required this.stats,
+    required this.status,
     this.subjectId,
-    this.task,
-    this.uncitedFigures,
+    required this.task,
+    required this.uncitedFigures,
     this.additionalProperties = const {},
   });
 
   factory CoachOutput.fromJson(Map<String, Object?> json) => CoachOutput(
-    alerts: json.containsKey("alerts")
-        ? (json["alerts"] as List<Object?>)
-              .map(
-                (item) => MedicalAlert.fromJson(item as Map<String, Object?>),
-              )
-              .toList()
-        : null,
-    bodyMd: json.containsKey("bodyMd") ? json["bodyMd"] as String : null,
-    charts: json.containsKey("charts")
-        ? (json["charts"] as List<Object?>)
-              .map(
-                (item) => EmbeddedChart.fromJson(item as Map<String, Object?>),
-              )
-              .toList()
-        : null,
+    alerts: (json["alerts"] as List<Object?>)
+        .map((item) => MedicalAlert.fromJson(item as Map<String, Object?>))
+        .toList(),
+    bodyMd: json["bodyMd"] as String,
+    charts: (json["charts"] as List<Object?>)
+        .map((item) => EmbeddedChart.fromJson(item as Map<String, Object?>))
+        .toList(),
     failure: json.containsKey("failure") ? json["failure"] as String? : null,
     finishedAt: json.containsKey("finishedAt")
         ? json["finishedAt"] == null
               ? null
               : DateTime.parse(json["finishedAt"] as String).toUtc()
         : null,
-    id: json.containsKey("id") ? json["id"] as String : null,
-    periodEnd: json.containsKey("periodEnd")
-        ? json["periodEnd"] as String
-        : null,
-    periodStart: json.containsKey("periodStart")
-        ? json["periodStart"] as String
-        : null,
-    proposals: json.containsKey("proposals")
-        ? (json["proposals"] as List<Object?>)
-              .map((item) => item as String)
-              .toList()
-        : null,
+    id: json["id"] as String,
+    periodEnd: json["periodEnd"] as String,
+    periodStart: json["periodStart"] as String,
+    proposals: (json["proposals"] as List<Object?>)
+        .map((item) => item as String)
+        .toList(),
     question: json.containsKey("question") ? json["question"] as String? : null,
-    startedAt: json.containsKey("startedAt")
-        ? DateTime.parse(json["startedAt"] as String).toUtc()
-        : null,
-    stats: json.containsKey("stats")
-        ? (json["stats"] as List<Object?>)
-              .map((item) => StatRef.fromJson(item as Map<String, Object?>))
-              .toList()
-        : null,
-    status: json.containsKey("status")
-        ? CoachOutputStatus.fromJson(json["status"])
-        : null,
+    startedAt: DateTime.parse(json["startedAt"] as String).toUtc(),
+    stats: (json["stats"] as List<Object?>)
+        .map((item) => StatRef.fromJson(item as Map<String, Object?>))
+        .toList(),
+    status: CoachOutputStatus.fromJson(json["status"]),
     subjectId: json.containsKey("subjectId")
         ? json["subjectId"] as String?
         : null,
-    task: json.containsKey("task")
-        ? CoachOutputTask.fromJson(json["task"])
-        : null,
-    uncitedFigures: json.containsKey("uncitedFigures")
-        ? (json["uncitedFigures"] as List<Object?>)
-              .map((item) => item as String)
-              .toList()
-        : null,
+    task: CoachOutputTask.fromJson(json["task"]),
+    uncitedFigures: (json["uncitedFigures"] as List<Object?>)
+        .map((item) => item as String)
+        .toList(),
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     },
   );
 
-  final List<MedicalAlert>? alerts;
+  final List<MedicalAlert> alerts;
 
-  final String? bodyMd;
+  final String bodyMd;
 
-  final List<EmbeddedChart>? charts;
+  final List<EmbeddedChart> charts;
 
   final String? failure;
 
   final DateTime? finishedAt;
 
-  final String? id;
+  final String id;
 
-  final String? periodEnd;
+  final String periodEnd;
 
-  final String? periodStart;
+  final String periodStart;
 
-  final List<String>? proposals;
+  final List<String> proposals;
 
   final String? question;
 
-  final DateTime? startedAt;
+  final DateTime startedAt;
 
-  final List<StatRef>? stats;
+  final List<StatRef> stats;
 
-  final CoachOutputStatus? status;
+  final CoachOutputStatus status;
 
   final String? subjectId;
 
-  final CoachOutputTask? task;
+  final CoachOutputTask task;
 
-  final List<String>? uncitedFigures;
+  final List<String> uncitedFigures;
 
   static const _knownKeys = <String>{
     "alerts",
@@ -146,28 +122,22 @@ class CoachOutput {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.alerts != null)
-      "alerts": this.alerts?.map((item) => item.toJson()).toList(),
-    if (this.bodyMd != null) "bodyMd": this.bodyMd,
-    if (this.charts != null)
-      "charts": this.charts?.map((item) => item.toJson()).toList(),
+    "alerts": this.alerts.map((item) => item.toJson()).toList(),
+    "bodyMd": this.bodyMd,
+    "charts": this.charts.map((item) => item.toJson()).toList(),
     if (this.failure != null) "failure": this.failure,
     if (this.finishedAt != null)
       "finishedAt": this.finishedAt?.toUtc().toIso8601String(),
-    if (this.id != null) "id": this.id,
-    if (this.periodEnd != null) "periodEnd": this.periodEnd,
-    if (this.periodStart != null) "periodStart": this.periodStart,
-    if (this.proposals != null)
-      "proposals": this.proposals?.map((item) => item).toList(),
+    "id": this.id,
+    "periodEnd": this.periodEnd,
+    "periodStart": this.periodStart,
+    "proposals": this.proposals.map((item) => item).toList(),
     if (this.question != null) "question": this.question,
-    if (this.startedAt != null)
-      "startedAt": this.startedAt?.toUtc().toIso8601String(),
-    if (this.stats != null)
-      "stats": this.stats?.map((item) => item.toJson()).toList(),
-    if (this.status != null) "status": this.status?.toJson(),
+    "startedAt": this.startedAt.toUtc().toIso8601String(),
+    "stats": this.stats.map((item) => item.toJson()).toList(),
+    "status": this.status.toJson(),
     if (this.subjectId != null) "subjectId": this.subjectId,
-    if (this.task != null) "task": this.task?.toJson(),
-    if (this.uncitedFigures != null)
-      "uncitedFigures": this.uncitedFigures?.map((item) => item).toList(),
+    "task": this.task.toJson(),
+    "uncitedFigures": this.uncitedFigures.map((item) => item).toList(),
   };
 }

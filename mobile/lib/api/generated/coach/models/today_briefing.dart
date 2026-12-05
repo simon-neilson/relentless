@@ -6,17 +6,15 @@ import 'today_briefing_briefing.dart';
 
 class TodayBriefing {
   const TodayBriefing({
-    this.availability,
+    required this.availability,
     this.briefing,
-    this.budget,
-    this.date,
+    required this.budget,
+    required this.date,
     this.additionalProperties = const {},
   });
 
   factory TodayBriefing.fromJson(Map<String, Object?> json) => TodayBriefing(
-    availability: json.containsKey("availability")
-        ? TodayBriefingAvailability.fromJson(json["availability"])
-        : null,
+    availability: TodayBriefingAvailability.fromJson(json["availability"]),
     briefing: json.containsKey("briefing")
         ? json["briefing"] == null
               ? null
@@ -24,23 +22,21 @@ class TodayBriefing {
                   json["briefing"] as Map<String, Object?>,
                 )
         : null,
-    budget: json.containsKey("budget")
-        ? BudgetStatus.fromJson(json["budget"] as Map<String, Object?>)
-        : null,
-    date: json.containsKey("date") ? json["date"] as String : null,
+    budget: BudgetStatus.fromJson(json["budget"] as Map<String, Object?>),
+    date: json["date"] as String,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     },
   );
 
-  final TodayBriefingAvailability? availability;
+  final TodayBriefingAvailability availability;
 
   final TodayBriefingBriefing? briefing;
 
-  final BudgetStatus? budget;
+  final BudgetStatus budget;
 
-  final String? date;
+  final String date;
 
   static const _knownKeys = <String>{
     "availability",
@@ -54,9 +50,9 @@ class TodayBriefing {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.availability != null) "availability": this.availability?.toJson(),
+    "availability": this.availability.toJson(),
     if (this.briefing != null) "briefing": this.briefing?.toJson(),
-    if (this.budget != null) "budget": this.budget?.toJson(),
-    if (this.date != null) "date": this.date,
+    "budget": this.budget.toJson(),
+    "date": this.date,
   };
 }

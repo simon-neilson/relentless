@@ -8,87 +8,68 @@ import 'workout_view_summary.dart';
 
 class WorkoutView {
   const WorkoutView({
-    this.beatPrevious,
+    required this.beatPrevious,
     this.blockId,
     this.endedAt,
-    this.exercises,
-    this.id,
-    this.name,
-    this.notes,
-    this.occurredOn,
-    this.pace,
+    required this.exercises,
+    required this.id,
+    required this.name,
+    required this.notes,
+    required this.occurredOn,
+    required this.pace,
     this.previousSessionId,
     this.previousVolume,
-    this.prompts,
+    required this.prompts,
     this.sessionTemplateId,
     this.sessionTypeId,
-    this.setsDone,
-    this.setsPlanned,
-    this.startedAt,
-    this.status,
+    required this.setsDone,
+    required this.setsPlanned,
+    required this.startedAt,
+    required this.status,
     this.summary,
-    this.volume,
+    required this.volume,
     this.weekNo,
     this.additionalProperties = const {},
   });
 
   factory WorkoutView.fromJson(Map<String, Object?> json) => WorkoutView(
-    beatPrevious: json.containsKey("beatPrevious")
-        ? json["beatPrevious"] as bool
-        : null,
+    beatPrevious: json["beatPrevious"] as bool,
     blockId: json.containsKey("blockId") ? json["blockId"] as String? : null,
     endedAt: json.containsKey("endedAt")
         ? json["endedAt"] == null
               ? null
               : DateTime.parse(json["endedAt"] as String).toUtc()
         : null,
-    exercises: json.containsKey("exercises")
-        ? (json["exercises"] as List<Object?>)
-              .map(
-                (item) => ExerciseView.fromJson(item as Map<String, Object?>),
-              )
-              .toList()
-        : null,
-    id: json.containsKey("id") ? json["id"] as String : null,
-    name: json.containsKey("name") ? json["name"] as String : null,
-    notes: json.containsKey("notes") ? json["notes"] as String : null,
-    occurredOn: json.containsKey("occurredOn")
-        ? json["occurredOn"] as String
-        : null,
-    pace: json.containsKey("pace")
-        ? Pace.fromJson(json["pace"] as Map<String, Object?>)
-        : null,
+    exercises: (json["exercises"] as List<Object?>)
+        .map((item) => ExerciseView.fromJson(item as Map<String, Object?>))
+        .toList(),
+    id: json["id"] as String,
+    name: json["name"] as String,
+    notes: json["notes"] as String,
+    occurredOn: json["occurredOn"] as String,
+    pace: Pace.fromJson(json["pace"] as Map<String, Object?>),
     previousSessionId: json.containsKey("previousSessionId")
         ? json["previousSessionId"] as String?
         : null,
     previousVolume: json.containsKey("previousVolume")
         ? json["previousVolume"] as num?
         : null,
-    prompts: json.containsKey("prompts")
-        ? (json["prompts"] as List<Object?>)
-              .map(
-                (item) => SessionCategoryPrompt.fromJson(
-                  item as Map<String, Object?>,
-                ),
-              )
-              .toList()
-        : null,
+    prompts: (json["prompts"] as List<Object?>)
+        .map(
+          (item) =>
+              SessionCategoryPrompt.fromJson(item as Map<String, Object?>),
+        )
+        .toList(),
     sessionTemplateId: json.containsKey("sessionTemplateId")
         ? json["sessionTemplateId"] as String?
         : null,
     sessionTypeId: json.containsKey("sessionTypeId")
         ? json["sessionTypeId"] as String?
         : null,
-    setsDone: json.containsKey("setsDone") ? json["setsDone"] as int : null,
-    setsPlanned: json.containsKey("setsPlanned")
-        ? json["setsPlanned"] as int
-        : null,
-    startedAt: json.containsKey("startedAt")
-        ? DateTime.parse(json["startedAt"] as String).toUtc()
-        : null,
-    status: json.containsKey("status")
-        ? WorkoutViewStatus.fromJson(json["status"])
-        : null,
+    setsDone: json["setsDone"] as int,
+    setsPlanned: json["setsPlanned"] as int,
+    startedAt: DateTime.parse(json["startedAt"] as String).toUtc(),
+    status: WorkoutViewStatus.fromJson(json["status"]),
     summary: json.containsKey("summary")
         ? json["summary"] == null
               ? null
@@ -96,7 +77,7 @@ class WorkoutView {
                   json["summary"] as Map<String, Object?>,
                 )
         : null,
-    volume: json.containsKey("volume") ? json["volume"] as num : null,
+    volume: json["volume"] as num,
     weekNo: json.containsKey("weekNo") ? json["weekNo"] as int? : null,
     additionalProperties: {
       for (final entry in json.entries)
@@ -104,45 +85,45 @@ class WorkoutView {
     },
   );
 
-  final bool? beatPrevious;
+  final bool beatPrevious;
 
   final String? blockId;
 
   final DateTime? endedAt;
 
-  final List<ExerciseView>? exercises;
+  final List<ExerciseView> exercises;
 
-  final String? id;
+  final String id;
 
-  final String? name;
+  final String name;
 
-  final String? notes;
+  final String notes;
 
-  final String? occurredOn;
+  final String occurredOn;
 
-  final Pace? pace;
+  final Pace pace;
 
   final String? previousSessionId;
 
   final num? previousVolume;
 
-  final List<SessionCategoryPrompt>? prompts;
+  final List<SessionCategoryPrompt> prompts;
 
   final String? sessionTemplateId;
 
   final String? sessionTypeId;
 
-  final int? setsDone;
+  final int setsDone;
 
-  final int? setsPlanned;
+  final int setsPlanned;
 
-  final DateTime? startedAt;
+  final DateTime startedAt;
 
-  final WorkoutViewStatus? status;
+  final WorkoutViewStatus status;
 
   final WorkoutViewSummary? summary;
 
-  final num? volume;
+  final num volume;
 
   final int? weekNo;
 
@@ -175,32 +156,29 @@ class WorkoutView {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.beatPrevious != null) "beatPrevious": this.beatPrevious,
+    "beatPrevious": this.beatPrevious,
     if (this.blockId != null) "blockId": this.blockId,
     if (this.endedAt != null)
       "endedAt": this.endedAt?.toUtc().toIso8601String(),
-    if (this.exercises != null)
-      "exercises": this.exercises?.map((item) => item.toJson()).toList(),
-    if (this.id != null) "id": this.id,
-    if (this.name != null) "name": this.name,
-    if (this.notes != null) "notes": this.notes,
-    if (this.occurredOn != null) "occurredOn": this.occurredOn,
-    if (this.pace != null) "pace": this.pace?.toJson(),
+    "exercises": this.exercises.map((item) => item.toJson()).toList(),
+    "id": this.id,
+    "name": this.name,
+    "notes": this.notes,
+    "occurredOn": this.occurredOn,
+    "pace": this.pace.toJson(),
     if (this.previousSessionId != null)
       "previousSessionId": this.previousSessionId,
     if (this.previousVolume != null) "previousVolume": this.previousVolume,
-    if (this.prompts != null)
-      "prompts": this.prompts?.map((item) => item.toJson()).toList(),
+    "prompts": this.prompts.map((item) => item.toJson()).toList(),
     if (this.sessionTemplateId != null)
       "sessionTemplateId": this.sessionTemplateId,
     if (this.sessionTypeId != null) "sessionTypeId": this.sessionTypeId,
-    if (this.setsDone != null) "setsDone": this.setsDone,
-    if (this.setsPlanned != null) "setsPlanned": this.setsPlanned,
-    if (this.startedAt != null)
-      "startedAt": this.startedAt?.toUtc().toIso8601String(),
-    if (this.status != null) "status": this.status?.toJson(),
+    "setsDone": this.setsDone,
+    "setsPlanned": this.setsPlanned,
+    "startedAt": this.startedAt.toUtc().toIso8601String(),
+    "status": this.status.toJson(),
     if (this.summary != null) "summary": this.summary?.toJson(),
-    if (this.volume != null) "volume": this.volume,
+    "volume": this.volume,
     if (this.weekNo != null) "weekNo": this.weekNo,
   };
 }

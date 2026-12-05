@@ -21,7 +21,7 @@ class _DaysCard extends StatelessWidget {
     final open = count(BmrDayKind.open);
     // With an answer of their own, the filled squares are the days that count
     // in it. With none, they're only the days that are logged.
-    final sum = b.equation?.resting != null;
+    final sum = b.equation.resting != null;
     return [
       if (logged > 0)
         _KeyItem(
@@ -33,7 +33,7 @@ class _DaysCard extends StatelessWidget {
         _KeyItem(
           _Mark.dashedSquare,
           TokenColors.textMuted,
-          (b.fromWeighIns ?? true)
+          (b.fromWeighIns)
               ? l10n.workingKeyLaterNotCounted(later)
               : l10n.workingKeyLater(later),
         ),
@@ -61,7 +61,7 @@ class _DaysCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final days = b.days ?? const <BmrDay>[];
+    final days = b.days;
     final title = b.daysTitle ?? '';
     final from = days.isEmpty ? null : days.first.date;
     final to = days.isEmpty ? null : days.last.date;
@@ -79,7 +79,7 @@ class _DaysCard extends StatelessWidget {
           const SizedBox(height: TokenSpace.s8),
           // The key counts each kind, so no sentence has to.
           _KeyRow(_key(l10n, days)),
-          for (final note in b.dayNotes ?? const <String>[]) ...[
+          for (final note in b.dayNotes) ...[
             const SizedBox(height: TokenSpace.s8),
             Text(note, style: _muted),
           ],
@@ -101,10 +101,10 @@ class _DaySquares extends StatelessWidget {
     final squares = [
       for (final day in days)
         _DaySquare(
-          kind: day.kind ?? BmrDayKind.notLogged,
-          label: compact || day.date == null
+          kind: day.kind,
+          label: compact
               ? ''
-              : weekday.format(ApiDate.parse(day.date!)).substring(0, 1),
+              : weekday.format(ApiDate.parse(day.date)).substring(0, 1),
         ),
     ];
     if (!compact) {

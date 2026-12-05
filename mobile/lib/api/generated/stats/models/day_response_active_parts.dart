@@ -2,31 +2,28 @@
 
 class DayResponseActiveParts {
   const DayResponseActiveParts({
-    this.otherKcal,
-    this.stepsKcal,
-    this.workoutsKcal,
+    required this.otherKcal,
+    required this.stepsKcal,
+    required this.workoutsKcal,
     this.additionalProperties = const {},
   });
 
-  factory DayResponseActiveParts.fromJson(
-    Map<String, Object?> json,
-  ) => DayResponseActiveParts(
-    otherKcal: json.containsKey("otherKcal") ? json["otherKcal"] as num : null,
-    stepsKcal: json.containsKey("stepsKcal") ? json["stepsKcal"] as num : null,
-    workoutsKcal: json.containsKey("workoutsKcal")
-        ? json["workoutsKcal"] as num
-        : null,
-    additionalProperties: {
-      for (final entry in json.entries)
-        if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    },
-  );
+  factory DayResponseActiveParts.fromJson(Map<String, Object?> json) =>
+      DayResponseActiveParts(
+        otherKcal: json["otherKcal"] as num,
+        stepsKcal: json["stepsKcal"] as num,
+        workoutsKcal: json["workoutsKcal"] as num,
+        additionalProperties: {
+          for (final entry in json.entries)
+            if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
+        },
+      );
 
-  final num? otherKcal;
+  final num otherKcal;
 
-  final num? stepsKcal;
+  final num stepsKcal;
 
-  final num? workoutsKcal;
+  final num workoutsKcal;
 
   static const _knownKeys = <String>{"otherKcal", "stepsKcal", "workoutsKcal"};
 
@@ -35,8 +32,8 @@ class DayResponseActiveParts {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.otherKcal != null) "otherKcal": this.otherKcal,
-    if (this.stepsKcal != null) "stepsKcal": this.stepsKcal,
-    if (this.workoutsKcal != null) "workoutsKcal": this.workoutsKcal,
+    "otherKcal": this.otherKcal,
+    "stepsKcal": this.stepsKcal,
+    "workoutsKcal": this.workoutsKcal,
   };
 }

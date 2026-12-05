@@ -219,12 +219,12 @@ class ReminderSettingsController extends Notifier<ReminderSettings> {
     final settings = ReminderSettings.fromJson({
       // What the phone has, for any key the server leaves out.
       ...state.toJson(),
-      for (final setting in response.settings ?? const <SettingValue>[])
-        if (setting.key case final key? when ReminderSettings.isKey(key))
+      for (final setting in response.settings)
+        if (setting.key case final key when ReminderSettings.isKey(key))
           key: setting.value,
-      for (final setting in response.settings ?? const <SettingValue>[])
+      for (final setting in response.settings)
         if (setting.key == ReminderSettings.eveningEnabledKey)
-          ReminderSettings.eveningSetByUserKey: setting.overridden ?? false,
+          ReminderSettings.eveningSetByUserKey: setting.overridden,
     });
     await ref
         .read(deviceStoreProvider)

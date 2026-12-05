@@ -3,12 +3,12 @@
 class MoneyRuleView {
   const MoneyRuleView({
     this.accountId,
-    this.categoryId,
-    this.id,
-    this.matchText,
+    required this.categoryId,
+    required this.id,
+    required this.matchText,
     this.maxCents,
     this.minCents,
-    this.position,
+    required this.position,
     this.additionalProperties = const {},
   });
 
@@ -16,16 +16,12 @@ class MoneyRuleView {
     accountId: json.containsKey("accountId")
         ? json["accountId"] as String?
         : null,
-    categoryId: json.containsKey("categoryId")
-        ? json["categoryId"] as String
-        : null,
-    id: json.containsKey("id") ? json["id"] as String : null,
-    matchText: json.containsKey("matchText")
-        ? json["matchText"] as String
-        : null,
+    categoryId: json["categoryId"] as String,
+    id: json["id"] as String,
+    matchText: json["matchText"] as String,
     maxCents: json.containsKey("maxCents") ? json["maxCents"] as int? : null,
     minCents: json.containsKey("minCents") ? json["minCents"] as int? : null,
-    position: json.containsKey("position") ? json["position"] as int : null,
+    position: json["position"] as int,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -34,17 +30,17 @@ class MoneyRuleView {
 
   final String? accountId;
 
-  final String? categoryId;
+  final String categoryId;
 
-  final String? id;
+  final String id;
 
-  final String? matchText;
+  final String matchText;
 
   final int? maxCents;
 
   final int? minCents;
 
-  final int? position;
+  final int position;
 
   static const _knownKeys = <String>{
     "accountId",
@@ -62,11 +58,11 @@ class MoneyRuleView {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     if (this.accountId != null) "accountId": this.accountId,
-    if (this.categoryId != null) "categoryId": this.categoryId,
-    if (this.id != null) "id": this.id,
-    if (this.matchText != null) "matchText": this.matchText,
+    "categoryId": this.categoryId,
+    "id": this.id,
+    "matchText": this.matchText,
     if (this.maxCents != null) "maxCents": this.maxCents,
     if (this.minCents != null) "minCents": this.minCents,
-    if (this.position != null) "position": this.position,
+    "position": this.position,
   };
 }

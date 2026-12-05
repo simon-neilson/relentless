@@ -25,8 +25,7 @@ GoalDay goalDay(List<GoalProgress> goals) {
     switch (goal.status) {
       case GoalProgressStatus.paused ||
           GoalProgressStatus.noData ||
-          GoalProgressStatus.tooEarly ||
-          null:
+          GoalProgressStatus.tooEarly:
         continue;
       default:
         judged++;
@@ -65,7 +64,7 @@ class GoalWeekStrip extends ConsumerWidget {
               day: day,
               today: day == today,
               counts: switch (ref.watch(goalsProvider(apiDate(day))).value) {
-                GoalsResponse(:final goals?) => goalDay(goals),
+                GoalsResponse(:final goals) => goalDay(goals),
                 _ => null,
               },
               letter: _letter.format(day).characters.first,

@@ -1,4 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
+
+import '../../helpers/api_spec.dart';
+
 import 'package:material_ui/material_ui.dart' show Scrollable, Switch, ValueKey;
 import 'package:relentless/api/generated/relentless_api.dart';
 import 'package:relentless/core/clock.dart';
@@ -435,23 +438,31 @@ void main() {
   });
 
   test('a hit rate counts judged periods only', () {
-    final habit = GoalProgress.fromJson({
-      'status': 'TO_GO',
-      'history': ['DONE', 'OFF_TRACK', 'NO_DATA', 'ON_TRACK'],
-    });
+    final habit = GoalProgress.fromJson(
+      apiJson('GoalProgress', {
+        'status': 'TO_GO',
+        'history': ['DONE', 'OFF_TRACK', 'NO_DATA', 'ON_TRACK'],
+      }),
+    );
     expect(goalHits(habit), (hits: 2, total: 3));
   });
 
   test('the pace tick sits where the line is today', () {
-    final waist = GoalProgress.fromJson({
-      'cadence': 'BY_DATE',
-      'start': 100,
-      'target': 90,
-      'expected': 96,
-    });
+    final waist = GoalProgress.fromJson(
+      apiJson('GoalProgress', {
+        'cadence': 'BY_DATE',
+        'start': 100,
+        'target': 90,
+        'expected': 96,
+      }),
+    );
     expect(paceShare(waist), closeTo(0.4, 1e-9));
     expect(
-      paceShare(GoalProgress.fromJson({'cadence': 'DAILY', 'target': 1})),
+      paceShare(
+        GoalProgress.fromJson(
+          apiJson('GoalProgress', {'cadence': 'DAILY', 'target': 1}),
+        ),
+      ),
       isNull,
     );
   });

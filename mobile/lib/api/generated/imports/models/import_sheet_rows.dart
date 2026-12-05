@@ -4,43 +4,38 @@ import 'import_sheet_row.dart';
 
 class ImportSheetRows {
   const ImportSheetRows({
-    this.headers,
-    this.more,
-    this.rows,
-    this.sheet,
+    required this.headers,
+    required this.more,
+    required this.rows,
+    required this.sheet,
     this.additionalProperties = const {},
   });
 
   factory ImportSheetRows.fromJson(Map<String, Object?> json) =>
       ImportSheetRows(
-        headers: json.containsKey("headers")
-            ? (json["headers"] as List<Object?>)
-                  .map((item) => item as String)
-                  .toList()
-            : null,
-        more: json.containsKey("more") ? json["more"] as bool : null,
-        rows: json.containsKey("rows")
-            ? (json["rows"] as List<Object?>)
-                  .map(
-                    (item) =>
-                        ImportSheetRow.fromJson(item as Map<String, Object?>),
-                  )
-                  .toList()
-            : null,
-        sheet: json.containsKey("sheet") ? json["sheet"] as String : null,
+        headers: (json["headers"] as List<Object?>)
+            .map((item) => item as String)
+            .toList(),
+        more: json["more"] as bool,
+        rows: (json["rows"] as List<Object?>)
+            .map(
+              (item) => ImportSheetRow.fromJson(item as Map<String, Object?>),
+            )
+            .toList(),
+        sheet: json["sheet"] as String,
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
         },
       );
 
-  final List<String>? headers;
+  final List<String> headers;
 
-  final bool? more;
+  final bool more;
 
-  final List<ImportSheetRow>? rows;
+  final List<ImportSheetRow> rows;
 
-  final String? sheet;
+  final String sheet;
 
   static const _knownKeys = <String>{"headers", "more", "rows", "sheet"};
 
@@ -49,11 +44,9 @@ class ImportSheetRows {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.headers != null)
-      "headers": this.headers?.map((item) => item).toList(),
-    if (this.more != null) "more": this.more,
-    if (this.rows != null)
-      "rows": this.rows?.map((item) => item.toJson()).toList(),
-    if (this.sheet != null) "sheet": this.sheet,
+    "headers": this.headers.map((item) => item).toList(),
+    "more": this.more,
+    "rows": this.rows.map((item) => item.toJson()).toList(),
+    "sheet": this.sheet,
   };
 }

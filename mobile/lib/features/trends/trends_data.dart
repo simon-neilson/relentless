@@ -97,7 +97,7 @@ ChartResponse bodyEnergyIn(ChartResponse chart, WeightUnit body) =>
             },
           )
           ..['targets'] = [
-            for (final t in chart.targets ?? const <TargetView>[])
+            for (final t in chart.targets)
               t.unit == 'kg'
                   ? BodyUnits.convert(t.toJson(), body, fields: {'value'})
                   : t.toJson(),
@@ -171,8 +171,7 @@ final measurementTypesProvider =
       return cachedThenFresh(
         ref,
         'trends.measurementTypes',
-        fetch: () async =>
-            (await types.getMeasurementTypes()).types ?? const [],
+        fetch: () async => (await types.getMeasurementTypes()).types,
         encode: (value) => [for (final type in value) type.toJson()],
         decode: (json) => [
           for (final type in json! as List)
@@ -197,10 +196,7 @@ final metricsWithDataProvider = StreamProvider.autoDispose
             metrics: query.metrics.split(','),
             window: query.window,
           );
-          return {
-            for (final m in response.metrics ?? const <MetricDays>[])
-              if (m.metric != null) m.metric!: m.days ?? 0,
-          };
+          return {for (final m in response.metrics) m.metric: m.days};
         },
         encode: (value) => value,
         decode: (json) => (json! as Map).cast<String, int>(),

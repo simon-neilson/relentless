@@ -5,70 +5,58 @@ import 'type_status.dart';
 
 class SyncStatus {
   const SyncStatus({
-    this.backgroundIntervalMinutes,
-    this.historyDays,
-    this.hrRawRetentionDays,
+    required this.backgroundIntervalMinutes,
+    required this.historyDays,
+    required this.hrRawRetentionDays,
 
     /// A phone's health hub (FR-DEV-12)
-    this.hub,
+    required this.hub,
     this.lastSyncedAt,
-    this.registryVersion,
-    this.syncedMeasurementTypes,
-    this.types,
+    required this.registryVersion,
+    required this.syncedMeasurementTypes,
+    required this.types,
     this.additionalProperties = const {},
   });
 
   factory SyncStatus.fromJson(Map<String, Object?> json) => SyncStatus(
-    backgroundIntervalMinutes: json.containsKey("backgroundIntervalMinutes")
-        ? json["backgroundIntervalMinutes"] as int
-        : null,
-    historyDays: json.containsKey("historyDays")
-        ? json["historyDays"] as int
-        : null,
-    hrRawRetentionDays: json.containsKey("hrRawRetentionDays")
-        ? json["hrRawRetentionDays"] as int
-        : null,
-    hub: json.containsKey("hub") ? SyncHub.fromJson(json["hub"]) : null,
+    backgroundIntervalMinutes: json["backgroundIntervalMinutes"] as int,
+    historyDays: json["historyDays"] as int,
+    hrRawRetentionDays: json["hrRawRetentionDays"] as int,
+    hub: SyncHub.fromJson(json["hub"]),
     lastSyncedAt: json.containsKey("lastSyncedAt")
         ? json["lastSyncedAt"] == null
               ? null
               : DateTime.parse(json["lastSyncedAt"] as String).toUtc()
         : null,
-    registryVersion: json.containsKey("registryVersion")
-        ? json["registryVersion"] as int
-        : null,
-    syncedMeasurementTypes: json.containsKey("syncedMeasurementTypes")
-        ? (json["syncedMeasurementTypes"] as List<Object?>)
-              .map((item) => item as String)
-              .toList()
-        : null,
-    types: json.containsKey("types")
-        ? (json["types"] as List<Object?>)
-              .map((item) => TypeStatus.fromJson(item as Map<String, Object?>))
-              .toList()
-        : null,
+    registryVersion: json["registryVersion"] as int,
+    syncedMeasurementTypes: (json["syncedMeasurementTypes"] as List<Object?>)
+        .map((item) => item as String)
+        .toList(),
+    types: (json["types"] as List<Object?>)
+        .map((item) => TypeStatus.fromJson(item as Map<String, Object?>))
+        .toList(),
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     },
   );
 
-  final int? backgroundIntervalMinutes;
+  final int backgroundIntervalMinutes;
 
-  final int? historyDays;
+  final int historyDays;
 
-  final int? hrRawRetentionDays;
+  final int hrRawRetentionDays;
 
   /// A phone's health hub (FR-DEV-12)
-  final SyncHub? hub;
+  final SyncHub hub;
 
   final DateTime? lastSyncedAt;
 
-  final int? registryVersion;
+  final int registryVersion;
 
-  final List<String>? syncedMeasurementTypes;
+  final List<String> syncedMeasurementTypes;
 
-  final List<TypeStatus>? types;
+  final List<TypeStatus> types;
 
   static const _knownKeys = <String>{
     "backgroundIntervalMinutes",
@@ -86,20 +74,16 @@ class SyncStatus {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.backgroundIntervalMinutes != null)
-      "backgroundIntervalMinutes": this.backgroundIntervalMinutes,
-    if (this.historyDays != null) "historyDays": this.historyDays,
-    if (this.hrRawRetentionDays != null)
-      "hrRawRetentionDays": this.hrRawRetentionDays,
-    if (this.hub != null) "hub": this.hub?.toJson(),
+    "backgroundIntervalMinutes": this.backgroundIntervalMinutes,
+    "historyDays": this.historyDays,
+    "hrRawRetentionDays": this.hrRawRetentionDays,
+    "hub": this.hub.toJson(),
     if (this.lastSyncedAt != null)
       "lastSyncedAt": this.lastSyncedAt?.toUtc().toIso8601String(),
-    if (this.registryVersion != null) "registryVersion": this.registryVersion,
-    if (this.syncedMeasurementTypes != null)
-      "syncedMeasurementTypes": this.syncedMeasurementTypes
-          ?.map((item) => item)
-          .toList(),
-    if (this.types != null)
-      "types": this.types?.map((item) => item.toJson()).toList(),
+    "registryVersion": this.registryVersion,
+    "syncedMeasurementTypes": this.syncedMeasurementTypes
+        .map((item) => item)
+        .toList(),
+    "types": this.types.map((item) => item.toJson()).toList(),
   };
 }

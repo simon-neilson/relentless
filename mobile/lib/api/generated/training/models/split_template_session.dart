@@ -2,28 +2,26 @@
 
 class SplitTemplateSession {
   const SplitTemplateSession({
-    this.exercises,
-    this.name,
+    required this.exercises,
+    required this.name,
     this.additionalProperties = const {},
   });
 
   factory SplitTemplateSession.fromJson(Map<String, Object?> json) =>
       SplitTemplateSession(
-        exercises: json.containsKey("exercises")
-            ? (json["exercises"] as List<Object?>)
-                  .map((item) => item as String)
-                  .toList()
-            : null,
-        name: json.containsKey("name") ? json["name"] as String : null,
+        exercises: (json["exercises"] as List<Object?>)
+            .map((item) => item as String)
+            .toList(),
+        name: json["name"] as String,
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
         },
       );
 
-  final List<String>? exercises;
+  final List<String> exercises;
 
-  final String? name;
+  final String name;
 
   static const _knownKeys = <String>{"exercises", "name"};
 
@@ -32,8 +30,7 @@ class SplitTemplateSession {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.exercises != null)
-      "exercises": this.exercises?.map((item) => item).toList(),
-    if (this.name != null) "name": this.name,
+    "exercises": this.exercises.map((item) => item).toList(),
+    "name": this.name,
   };
 }

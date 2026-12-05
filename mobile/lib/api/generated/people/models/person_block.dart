@@ -2,43 +2,39 @@
 
 class PersonBlock {
   const PersonBlock({
-    this.blockId,
-    this.name,
-    this.sessionsDone,
-    this.sessionsPlanned,
-    this.week,
-    this.weeks,
+    required this.blockId,
+    required this.name,
+    required this.sessionsDone,
+    required this.sessionsPlanned,
+    required this.week,
+    required this.weeks,
     this.additionalProperties = const {},
   });
 
   factory PersonBlock.fromJson(Map<String, Object?> json) => PersonBlock(
-    blockId: json.containsKey("blockId") ? json["blockId"] as String : null,
-    name: json.containsKey("name") ? json["name"] as String : null,
-    sessionsDone: json.containsKey("sessionsDone")
-        ? json["sessionsDone"] as int
-        : null,
-    sessionsPlanned: json.containsKey("sessionsPlanned")
-        ? json["sessionsPlanned"] as int
-        : null,
-    week: json.containsKey("week") ? json["week"] as int : null,
-    weeks: json.containsKey("weeks") ? json["weeks"] as int : null,
+    blockId: json["blockId"] as String,
+    name: json["name"] as String,
+    sessionsDone: json["sessionsDone"] as int,
+    sessionsPlanned: json["sessionsPlanned"] as int,
+    week: json["week"] as int,
+    weeks: json["weeks"] as int,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     },
   );
 
-  final String? blockId;
+  final String blockId;
 
-  final String? name;
+  final String name;
 
-  final int? sessionsDone;
+  final int sessionsDone;
 
-  final int? sessionsPlanned;
+  final int sessionsPlanned;
 
-  final int? week;
+  final int week;
 
-  final int? weeks;
+  final int weeks;
 
   static const _knownKeys = <String>{
     "blockId",
@@ -54,11 +50,11 @@ class PersonBlock {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.blockId != null) "blockId": this.blockId,
-    if (this.name != null) "name": this.name,
-    if (this.sessionsDone != null) "sessionsDone": this.sessionsDone,
-    if (this.sessionsPlanned != null) "sessionsPlanned": this.sessionsPlanned,
-    if (this.week != null) "week": this.week,
-    if (this.weeks != null) "weeks": this.weeks,
+    "blockId": this.blockId,
+    "name": this.name,
+    "sessionsDone": this.sessionsDone,
+    "sessionsPlanned": this.sessionsPlanned,
+    "week": this.week,
+    "weeks": this.weeks,
   };
 }

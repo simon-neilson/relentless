@@ -37,11 +37,9 @@ import 'weight_units.dart';
 /// same.
 bool usesBlocks(SessionCategoryView? category) =>
     category == null ||
-    (category.types ?? const <SessionTypeView>[]).any((t) {
+    (category.types).any((t) {
       if (t.archived == true) return false;
-      final records = {
-        for (final r in t.setRecords ?? const <String>[]) r.toLowerCase(),
-      };
+      final records = {for (final r in t.setRecords) r.toLowerCase()};
       return records.contains('weight') && records.contains('reps');
     });
 
@@ -348,7 +346,7 @@ class _StartSession extends ConsumerWidget {
           SectionLabel(l10n.menuStartSession),
           const SizedBox(height: TokenSpace.s8),
           if (mainId == null) ...[
-            Text(l10n.menuNoTypes(item.name ?? ''), style: muted),
+            Text(l10n.menuNoTypes(item.name), style: muted),
             const SizedBox(height: TokenSpace.s16),
             GradientButton(
               label: l10n.menuAddType,
@@ -409,23 +407,21 @@ class _SessionPicker extends ConsumerWidget {
             AsyncData(:final value) => Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                for (final s in value.sessions ?? const <BlockGridSession>[])
-                  if (s.sessionTemplateId != null)
-                    ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      title: Text(s.name ?? ''),
-                      subtitle: s.sessionTemplateId == nextId
-                          ? Text(
-                              l10n.trainNextSession,
-                              style: TokenText.caption.copyWith(
-                                color: TokenColors.accentLight,
-                              ),
-                            )
-                          : null,
-                      trailing: const Icon(LucideIcons.play, size: 18),
-                      onTap: () =>
-                          Navigator.of(context).pop(s.sessionTemplateId),
-                    ),
+                for (final s in value.sessions)
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(s.name),
+                    subtitle: s.sessionTemplateId == nextId
+                        ? Text(
+                            l10n.trainNextSession,
+                            style: TokenText.caption.copyWith(
+                              color: TokenColors.accentLight,
+                            ),
+                          )
+                        : null,
+                    trailing: const Icon(LucideIcons.play, size: 18),
+                    onTap: () => Navigator.of(context).pop(s.sessionTemplateId),
+                  ),
               ],
             ),
             AsyncError(:final error) => Text(
@@ -518,8 +514,8 @@ class _NextSession extends ConsumerWidget {
           Text(
             l10n.trainNextDetail(
               value.blockName ?? '',
-              value.exercises ?? 0,
-              value.sets ?? 0,
+              value.exercises,
+              value.sets,
             ),
             style: muted,
           ),

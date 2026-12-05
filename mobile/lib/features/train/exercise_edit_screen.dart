@@ -120,8 +120,8 @@ class _FormState extends ConsumerState<_Form> {
     text: _source?.name ?? widget.initialName ?? '',
   );
   late final _notes = TextEditingController(text: _source?.notes ?? '');
-  late String _equipment = _source?.equipment?.value ?? 'MACHINE';
-  late WeightRule _rule = WeightRule.parse(_source?.weightRule?.value);
+  late String _equipment = _source?.equipment.value ?? 'MACHINE';
+  late WeightRule _rule = WeightRule.parse(_source?.weightRule.value);
   late num _base = _source?.baseLoad ?? 0;
   late num _step = _source?.weightStep ?? 2.5;
 
@@ -132,7 +132,7 @@ class _FormState extends ConsumerState<_Form> {
   late int? _rest = _source?.defaultRestSeconds;
   late final Map<String, String> _muscles = {
     for (final m in _source?.muscles ?? const <ExerciseMuscleItem>[])
-      m.muscleId!: m.role!.value,
+      m.muscleId: m.role.value,
   };
   num _sample = 60;
 
@@ -189,7 +189,7 @@ class _FormState extends ConsumerState<_Form> {
       contentPadding: EdgeInsets.zero,
       leading: Icon(sessionIcon(kind?.type.icon ?? kind?.category.icon)),
       title: Text(l10n.kindsSessionType),
-      subtitle: kind == null ? null : Text(kind.type.name ?? ''),
+      subtitle: kind == null ? null : Text(kind.type.name),
       trailing: const Icon(LucideIcons.chevronRight, size: 18),
       onTap: () async {
         final picked = await pickSessionType(context, selected: _typeId);
@@ -209,7 +209,7 @@ class _FormState extends ConsumerState<_Form> {
     final existing = widget.exercise;
     bool? recount;
     if (existing != null &&
-        WeightRule.parse(existing.weightRule?.value) != _rule) {
+        WeightRule.parse(existing.weightRule.value) != _rule) {
       recount = await _askRecount(l10n);
       if (recount == null) return;
     }
@@ -403,7 +403,7 @@ class _FormState extends ConsumerState<_Form> {
     if (widget.template case final from?) ...[
       const SizedBox(height: 4),
       Text(
-        l10n.trainExerciseCopyOf(from.name ?? ''),
+        l10n.trainExerciseCopyOf(from.name),
         style: TokenText.bodyS.copyWith(color: TokenColors.textMuted),
       ),
     ],
@@ -629,7 +629,7 @@ class _FormState extends ConsumerState<_Form> {
       Padding(
         padding: const EdgeInsets.only(top: 8, bottom: 4),
         child: Text(
-          g.name ?? '',
+          g.name,
           style: TokenText.bodyS.copyWith(fontWeight: FontWeight.w600),
         ),
       ),
@@ -637,11 +637,11 @@ class _FormState extends ConsumerState<_Form> {
         spacing: 6,
         runSpacing: 6,
         children: [
-          for (final m in g.muscles ?? const <MuscleItem>[])
+          for (final m in g.muscles)
             _MuscleChip(
-              label: m.name ?? '',
+              label: m.name,
               role: _muscles[m.id],
-              onTap: () => setState(() => _cycleMuscle(m.id!)),
+              onTap: () => setState(() => _cycleMuscle(m.id)),
             ),
         ],
       ),

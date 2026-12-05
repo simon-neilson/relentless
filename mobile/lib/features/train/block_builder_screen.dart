@@ -133,7 +133,7 @@ class _BlockBuilderScreenState extends ConsumerState<BlockBuilderScreen> {
       };
       setState(() {
         _fill(block, library, l10n);
-        _savedName = block.name ?? '';
+        _savedName = block.name;
         _copiedFrom = block.copiedFromBlockId;
         _loaded = true;
       });
@@ -150,10 +150,10 @@ class _BlockBuilderScreenState extends ConsumerState<BlockBuilderScreen> {
     AppLocalizations l10n, {
     bool asCopy = false,
   }) {
-    _name.text = block.name ?? '';
-    _weeks = block.weeks ?? 4;
+    _name.text = block.name;
+    _weeks = block.weeks;
     _sessions.clear();
-    for (final s in block.sessions ?? const <SessionItem>[]) {
+    for (final s in block.sessions) {
       _sessions.add(PlannedSession.saved(s, library, asCopy: asCopy));
     }
     if (_sessions.isEmpty) {
@@ -173,7 +173,7 @@ class _BlockBuilderScreenState extends ConsumerState<BlockBuilderScreen> {
     if (!mounted) return;
     setState(() {
       _fill(block, library, l10n, asCopy: true);
-      _name.text = blockCopyName(block.name ?? l10n.trainNewBlockName);
+      _name.text = blockCopyName(block.name);
       _nameTouched = true;
       _copiedFrom = block.id;
       _copiedFromName = block.name;
@@ -221,10 +221,10 @@ class _BlockBuilderScreenState extends ConsumerState<BlockBuilderScreen> {
       final draft = await ref
           .read(apiProvider)
           .training
-          .postBlocksTemplatesByKeyDraft(key: template.key!);
+          .postBlocksTemplatesByKeyDraft(key: template.key);
       ref.invalidate(exercisesProvider);
       setState(() {
-        _fillDraft(draft, template.name ?? '', l10n);
+        _fillDraft(draft, template.name, l10n);
         _fromCoach = false;
       });
     } on Object catch (error) {
@@ -243,30 +243,30 @@ class _BlockBuilderScreenState extends ConsumerState<BlockBuilderScreen> {
     String fallbackName,
     AppLocalizations l10n,
   ) {
-    _name.text = draft.name ?? fallbackName;
+    _name.text = draft.name;
     _nameTouched = true;
-    _weeks = draft.weeks ?? 4;
+    _weeks = draft.weeks;
     _sessions
       ..clear()
       ..addAll([
-        for (final s in draft.sessions ?? const <BlockDraftSession>[])
+        for (final s in draft.sessions)
           PlannedSession(
-            name: s.name ?? '',
+            name: s.name,
             typeId: s.sessionTypeId,
             // A clinician's plan the draft kept exactly (FR-TRN-43).
             setBy: s.clinicianPlan?.setBy,
             setOn: s.clinicianPlan?.setOn,
             reviewOn: s.clinicianPlan?.reviewOn,
             items: [
-              for (final e in s.exercises ?? const <BlockDraftExercise>[])
+              for (final e in s.exercises)
                 PlannedExercise(
-                  exerciseId: e.exerciseId!,
-                  name: e.exerciseName ?? '',
-                  rule: WeightRule.parse(e.weightRule?.value),
-                  defaultRest: e.defaultRestSeconds ?? 90,
-                  sets: e.sets ?? 3,
-                  repMin: e.repMin ?? 8,
-                  repMax: e.repMax ?? 12,
+                  exerciseId: e.exerciseId,
+                  name: e.exerciseName,
+                  rule: WeightRule.parse(e.weightRule.value),
+                  defaultRest: e.defaultRestSeconds,
+                  sets: e.sets,
+                  repMin: e.repMin,
+                  repMax: e.repMax,
                   rest: e.restSeconds,
                   startLoad: e.startLoad,
                   notes: e.notes ?? '',
@@ -389,10 +389,10 @@ class _BlockBuilderScreenState extends ConsumerState<BlockBuilderScreen> {
     setState(() {
       _sessions[_selected].items.add(
         PlannedExercise(
-          exerciseId: picked.id!,
-          name: picked.name ?? '',
-          rule: WeightRule.parse(picked.weightRule?.value),
-          defaultRest: picked.defaultRestSeconds ?? 90,
+          exerciseId: picked.id,
+          name: picked.name,
+          rule: WeightRule.parse(picked.weightRule.value),
+          defaultRest: picked.defaultRestSeconds,
           records: libraryRecords(picked),
         ),
       );
@@ -478,7 +478,7 @@ class _BlockBuilderScreenState extends ConsumerState<BlockBuilderScreen> {
                 ref.read(sessionCategoriesProvider).value ?? const [],
                 _sessions[index].typeId,
               )) {
-                final kind? => Text(kind.type.name ?? ''),
+                final kind? => Text(kind.type.name),
                 null => null,
               },
               onTap: () => Navigator.pop(context, 'type'),
@@ -770,7 +770,7 @@ class _BlockBuilderScreenState extends ConsumerState<BlockBuilderScreen> {
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
           child: _StartNowSwitch(
             value: _startNow,
-            runningName: running.name ?? '',
+            runningName: running.name,
             onChanged: (on) => setState(() => _startNow = on),
           ),
         ),
@@ -860,11 +860,9 @@ class _BlockBuilderScreenState extends ConsumerState<BlockBuilderScreen> {
     const SizedBox(height: 12),
     for (final b in yours)
       _StartCard(
-        title: b.name ?? '',
-        sessions: [
-          for (final s in b.sessions ?? const <SessionItem>[]) s.name ?? '',
-        ],
-        note: l10n.trainBlockCardDetail(b.weeks ?? 4, _statusText(b, l10n)),
+        title: b.name,
+        sessions: [for (final s in b.sessions) s.name],
+        note: l10n.trainBlockCardDetail(b.weeks, _statusText(b, l10n)),
         busy: false,
         onTap: _drafting == null ? () => _copyFrom(b) : null,
       ),
@@ -884,11 +882,8 @@ class _BlockBuilderScreenState extends ConsumerState<BlockBuilderScreen> {
       AsyncData(:final value) => [
         for (final t in value)
           _StartCard(
-            title: t.name ?? '',
-            sessions: [
-              for (final s in t.sessions ?? const <SplitTemplateSession>[])
-                s.name ?? '',
-            ],
+            title: t.name,
+            sessions: [for (final s in t.sessions) s.name],
             note: t.description,
             busy: _drafting == t.key,
             onTap: _drafting == null ? () => _startFrom(t) : null,

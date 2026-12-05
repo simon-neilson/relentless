@@ -112,7 +112,7 @@ class _DataPrivacyScreenState extends ConsumerState<DataPrivacyScreen> {
             body: RecordConsentsRequest(
               decisions: [
                 ConsentDecision(
-                  kind: ConsentDecisionKind.fromJson(consent.kind!.toJson()),
+                  kind: ConsentDecisionKind.fromJson(consent.kind.toJson()),
                   action: action,
                   version: action == ConsentDecisionAction.grant
                       ? consent.currentVersion
@@ -146,8 +146,8 @@ class _DataPrivacyScreenState extends ConsumerState<DataPrivacyScreen> {
     return _decide(
       consent,
       ConsentDecisionAction.grant,
-      title: consent.kind!.title(l10n),
-      body: consent.kind!.body(l10n),
+      title: consent.kind.title(l10n),
+      body: consent.kind.body(l10n),
       confirm: l10n.privacyAgree,
     );
   }
@@ -156,7 +156,7 @@ class _DataPrivacyScreenState extends ConsumerState<DataPrivacyScreen> {
     setState(() => _exporting = true);
     await _attempt(() async {
       final bundle = await ref.read(apiProvider).privacy.postMeExport();
-      final exportedAt = bundle.exportedAt ?? DateTime.now();
+      final exportedAt = bundle.exportedAt;
       await ref.read(shareFileProvider)(
         name: 'relentless-export-${_fileDate.format(exportedAt)}.json',
         mimeType: 'application/json',
@@ -255,15 +255,13 @@ class _DataPrivacyScreenState extends ConsumerState<DataPrivacyScreen> {
     final result = await showBackfillHistory(context);
     if (result == null || !mounted) return;
     ref.read(entriesChangedProvider.notifier).changed();
-    final days = {
-      for (final entry in result.entries ?? const <Entry>[]) entry.occurredOn,
-    }.length;
+    final days = {for (final entry in result.entries) entry.occurredOn}.length;
     showUndoToast(
       context,
       ref,
       message: l10n.backfillHistorySaved(days),
       changesetId: result.changesetId,
-      seconds: result.undoSeconds ?? 10,
+      seconds: result.undoSeconds,
     );
   }
 
@@ -483,7 +481,7 @@ class _DataPrivacyScreenState extends ConsumerState<DataPrivacyScreen> {
                   child: Column(
                     children: [
                       for (final (index, consent)
-                          in (response.consents ?? const []).indexed) ...[
+                          in (response.consents).indexed) ...[
                         if (index > 0) const Divider(height: 1),
                         _consentRow(l10n, consent),
                       ],
@@ -513,9 +511,9 @@ class _DataPrivacyScreenState extends ConsumerState<DataPrivacyScreen> {
                     leading: const Icon(LucideIcons.users),
                     title: Text(l10n.sharingTitle),
                     subtitle: Text(
-                      (sharing.shares ?? const []).isEmpty
+                      (sharing.shares).isEmpty
                           ? l10n.sharingTileNoOne
-                          : l10n.sharingTileCount(sharing.shares!.length),
+                          : l10n.sharingTileCount(sharing.shares.length),
                     ),
                     trailing: const Icon(LucideIcons.chevronRight),
                     onTap: () => context.push(AppRoutes.sharing),
@@ -623,7 +621,7 @@ class _DataPrivacyScreenState extends ConsumerState<DataPrivacyScreen> {
     final status = switch (consent) {
       ConsentStatus(current: true, :final grantedAt?) =>
         l10n.privacyConsentAgreed(
-          consent.grantedVersion ?? consent.currentVersion ?? 1,
+          consent.grantedVersion ?? consent.currentVersion,
           _shownDate.format(grantedAt.toLocal()),
         ),
       ConsentStatus(:final withdrawnAt?) => l10n.privacyConsentWithdrawn(
@@ -634,12 +632,12 @@ class _DataPrivacyScreenState extends ConsumerState<DataPrivacyScreen> {
     final withdrawable = ConsentRules.withdrawable.contains(consent.kind);
 
     return ListTile(
-      title: Text(consent.kind!.title(l10n)),
+      title: Text(consent.kind.title(l10n)),
       subtitle: Text(status),
       trailing: switch (consent.current) {
         // Terms and privacy can't be withdrawn, but can be read again.
         _ when hasLegalDocument(consent.kind) => TextButton(
-          onPressed: () => showLegalDocument(context, consent.kind!),
+          onPressed: () => showLegalDocument(context, consent.kind),
           child: Text(l10n.legalRead),
         ),
         _ when !withdrawable => null,

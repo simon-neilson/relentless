@@ -4,27 +4,22 @@ import 'set_suggestion.dart';
 
 class SetSuggestionsResponse {
   const SetSuggestionsResponse({
-    this.suggestions,
+    required this.suggestions,
     this.additionalProperties = const {},
   });
 
   factory SetSuggestionsResponse.fromJson(Map<String, Object?> json) =>
       SetSuggestionsResponse(
-        suggestions: json.containsKey("suggestions")
-            ? (json["suggestions"] as List<Object?>)
-                  .map(
-                    (item) =>
-                        SetSuggestion.fromJson(item as Map<String, Object?>),
-                  )
-                  .toList()
-            : null,
+        suggestions: (json["suggestions"] as List<Object?>)
+            .map((item) => SetSuggestion.fromJson(item as Map<String, Object?>))
+            .toList(),
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
         },
       );
 
-  final List<SetSuggestion>? suggestions;
+  final List<SetSuggestion> suggestions;
 
   static const _knownKeys = <String>{"suggestions"};
 
@@ -33,7 +28,6 @@ class SetSuggestionsResponse {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.suggestions != null)
-      "suggestions": this.suggestions?.map((item) => item.toJson()).toList(),
+    "suggestions": this.suggestions.map((item) => item.toJson()).toList(),
   };
 }

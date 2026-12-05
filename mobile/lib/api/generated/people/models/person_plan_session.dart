@@ -5,49 +5,41 @@ import 'person_plan_exercise.dart';
 
 class PersonPlanSession {
   const PersonPlanSession({
-    this.cells,
-    this.exercises,
-    this.name,
-    this.sessionTemplateId,
+    required this.cells,
+    required this.exercises,
+    required this.name,
+    required this.sessionTemplateId,
     this.additionalProperties = const {},
   });
 
   factory PersonPlanSession.fromJson(Map<String, Object?> json) =>
       PersonPlanSession(
-        cells: json.containsKey("cells")
-            ? (json["cells"] as List<Object?>)
-                  .map(
-                    (item) =>
-                        PersonPlanCell.fromJson(item as Map<String, Object?>),
-                  )
-                  .toList()
-            : null,
-        exercises: json.containsKey("exercises")
-            ? (json["exercises"] as List<Object?>)
-                  .map(
-                    (item) => PersonPlanExercise.fromJson(
-                      item as Map<String, Object?>,
-                    ),
-                  )
-                  .toList()
-            : null,
-        name: json.containsKey("name") ? json["name"] as String : null,
-        sessionTemplateId: json.containsKey("sessionTemplateId")
-            ? json["sessionTemplateId"] as String
-            : null,
+        cells: (json["cells"] as List<Object?>)
+            .map(
+              (item) => PersonPlanCell.fromJson(item as Map<String, Object?>),
+            )
+            .toList(),
+        exercises: (json["exercises"] as List<Object?>)
+            .map(
+              (item) =>
+                  PersonPlanExercise.fromJson(item as Map<String, Object?>),
+            )
+            .toList(),
+        name: json["name"] as String,
+        sessionTemplateId: json["sessionTemplateId"] as String,
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
         },
       );
 
-  final List<PersonPlanCell>? cells;
+  final List<PersonPlanCell> cells;
 
-  final List<PersonPlanExercise>? exercises;
+  final List<PersonPlanExercise> exercises;
 
-  final String? name;
+  final String name;
 
-  final String? sessionTemplateId;
+  final String sessionTemplateId;
 
   static const _knownKeys = <String>{
     "cells",
@@ -61,12 +53,9 @@ class PersonPlanSession {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.cells != null)
-      "cells": this.cells?.map((item) => item.toJson()).toList(),
-    if (this.exercises != null)
-      "exercises": this.exercises?.map((item) => item.toJson()).toList(),
-    if (this.name != null) "name": this.name,
-    if (this.sessionTemplateId != null)
-      "sessionTemplateId": this.sessionTemplateId,
+    "cells": this.cells.map((item) => item.toJson()).toList(),
+    "exercises": this.exercises.map((item) => item.toJson()).toList(),
+    "name": this.name,
+    "sessionTemplateId": this.sessionTemplateId,
   };
 }

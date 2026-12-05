@@ -66,14 +66,13 @@ List<TodayMetric> todayMetricCatalog(
   (metric: 'measurement.weight', label: l10n.weight, group: MetricGroup.body),
   (metric: 'measurement.waist', label: l10n.waist, group: MetricGroup.body),
   for (final type in types)
-    if (type.key != null &&
-        type.key != 'weight' &&
+    if (type.key != 'weight' &&
         type.key != 'waist' &&
         type.archivedAt == null &&
         type.valueKind != MeasurementTypeViewValueKind.text)
       (
         metric: 'measurement.${type.key}',
-        label: type.label ?? type.key!,
+        label: type.label,
         group: MetricGroup.body,
       ),
   (metric: 'activity.steps', label: l10n.steps, group: MetricGroup.activity),
@@ -98,12 +97,8 @@ List<TodayMetric> todayMetricCatalog(
     group: MetricGroup.activity,
   ),
   for (final m in liveSessionMetrics(sessions))
-    if (m.metric.metric case final metric?)
-      (
-        metric: metric,
-        label: m.metric.label ?? metric,
-        group: MetricGroup.sessions,
-      ),
+    if (m.metric.metric case final metric)
+      (metric: metric, label: m.metric.label, group: MetricGroup.sessions),
   (metric: 'meals.count', label: l10n.metricMeals, group: MetricGroup.food),
   (metric: 'intake.kcal', label: l10n.metricIntake, group: MetricGroup.food),
   (metric: 'intake.protein', label: l10n.protein, group: MetricGroup.food),
@@ -184,7 +179,7 @@ final dayTilesProvider = StreamProvider.autoDispose
             : DayTiles.fromJson({
                 ...r.toJson(),
                 'tiles': BodyUnits.items(
-                  [for (final t in r.tiles ?? const <DayTile>[]) t.toJson()],
+                  [for (final t in r.tiles) t.toJson()],
                   body,
                   const {'value', 'average7', 'trend'},
                 ),
@@ -220,10 +215,7 @@ final normalsProvider = StreamProvider.autoDispose
             : MetricNormals.fromJson({
                 ...r.toJson(),
                 'normals': BodyUnits.items(
-                  [
-                    for (final n in r.normals ?? const <MetricNormal>[])
-                      n.toJson(),
-                  ],
+                  [for (final n in r.normals) n.toJson()],
                   body,
                   const {'value', 'low', 'high', 'lowest', 'highest', 'median'},
                 ),
@@ -242,16 +234,9 @@ typedef YourNormal = ({
   double highest,
 });
 
-/// [normal] as the tiles use it; null when the server left a figure out.
-YourNormal? yourNormal(MetricNormal normal) {
+/// [normal] as the tiles use it.
+YourNormal yourNormal(MetricNormal normal) {
   final MetricNormal(:metric, :low, :high, :lowest, :highest) = normal;
-  if (metric == null ||
-      low == null ||
-      high == null ||
-      lowest == null ||
-      highest == null) {
-    return null;
-  }
   return (
     metric: metric,
     unit: normal.unit,
@@ -309,7 +294,7 @@ bool normalWrongSide(
 final weeklyActiveMinutesProvider = FutureProvider<int>((ref) async {
   try {
     final response = await ref.watch(apiProvider).settings.getSettings();
-    for (final setting in response.settings ?? const []) {
+    for (final setting in response.settings) {
       if (setting.key == 'activity.weeklyActiveMinutes' &&
           setting.value is num) {
         return (setting.value! as num).toInt();

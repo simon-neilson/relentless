@@ -8,28 +8,28 @@ import 'turn_view.dart';
 
 class InterviewView {
   const InterviewView({
-    this.canGoBack,
-    this.coverage,
+    required this.canGoBack,
+    required this.coverage,
     this.draft,
     this.focusItemKey,
-    this.followUpBudget,
-    this.id,
-    this.message,
+    required this.followUpBudget,
+    required this.id,
+    required this.message,
     this.question,
-    this.readyToDraft,
-    this.sectionId,
-    this.sectionTitle,
-    this.status,
-    this.turns,
-    this.updatedAt,
+    required this.readyToDraft,
+    required this.sectionId,
+    required this.sectionTitle,
+    required this.status,
+    required this.turns,
+    required this.updatedAt,
     this.additionalProperties = const {},
   });
 
   factory InterviewView.fromJson(Map<String, Object?> json) => InterviewView(
-    canGoBack: json.containsKey("canGoBack") ? json["canGoBack"] as bool : null,
-    coverage: json.containsKey("coverage")
-        ? SectionCoverage.fromJson(json["coverage"] as Map<String, Object?>)
-        : null,
+    canGoBack: json["canGoBack"] as bool,
+    coverage: SectionCoverage.fromJson(
+      json["coverage"] as Map<String, Object?>,
+    ),
     draft: json.containsKey("draft")
         ? json["draft"] == null
               ? null
@@ -40,11 +40,9 @@ class InterviewView {
     focusItemKey: json.containsKey("focusItemKey")
         ? json["focusItemKey"] as String?
         : null,
-    followUpBudget: json.containsKey("followUpBudget")
-        ? json["followUpBudget"] as int
-        : null,
-    id: json.containsKey("id") ? json["id"] as String : null,
-    message: json.containsKey("message") ? json["message"] as String : null,
+    followUpBudget: json["followUpBudget"] as int,
+    id: json["id"] as String,
+    message: json["message"] as String,
     question: json.containsKey("question")
         ? json["question"] == null
               ? null
@@ -52,59 +50,47 @@ class InterviewView {
                   json["question"] as Map<String, Object?>,
                 )
         : null,
-    readyToDraft: json.containsKey("readyToDraft")
-        ? json["readyToDraft"] as bool
-        : null,
-    sectionId: json.containsKey("sectionId")
-        ? json["sectionId"] as String
-        : null,
-    sectionTitle: json.containsKey("sectionTitle")
-        ? json["sectionTitle"] as String
-        : null,
-    status: json.containsKey("status")
-        ? InterviewViewStatus.fromJson(json["status"])
-        : null,
-    turns: json.containsKey("turns")
-        ? (json["turns"] as List<Object?>)
-              .map((item) => TurnView.fromJson(item as Map<String, Object?>))
-              .toList()
-        : null,
-    updatedAt: json.containsKey("updatedAt")
-        ? DateTime.parse(json["updatedAt"] as String).toUtc()
-        : null,
+    readyToDraft: json["readyToDraft"] as bool,
+    sectionId: json["sectionId"] as String,
+    sectionTitle: json["sectionTitle"] as String,
+    status: InterviewViewStatus.fromJson(json["status"]),
+    turns: (json["turns"] as List<Object?>)
+        .map((item) => TurnView.fromJson(item as Map<String, Object?>))
+        .toList(),
+    updatedAt: DateTime.parse(json["updatedAt"] as String).toUtc(),
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     },
   );
 
-  final bool? canGoBack;
+  final bool canGoBack;
 
-  final SectionCoverage? coverage;
+  final SectionCoverage coverage;
 
   final InterviewViewDraft? draft;
 
   final String? focusItemKey;
 
-  final int? followUpBudget;
+  final int followUpBudget;
 
-  final String? id;
+  final String id;
 
-  final String? message;
+  final String message;
 
   final InterviewViewQuestion? question;
 
-  final bool? readyToDraft;
+  final bool readyToDraft;
 
-  final String? sectionId;
+  final String sectionId;
 
-  final String? sectionTitle;
+  final String sectionTitle;
 
-  final InterviewViewStatus? status;
+  final InterviewViewStatus status;
 
-  final List<TurnView>? turns;
+  final List<TurnView> turns;
 
-  final DateTime? updatedAt;
+  final DateTime updatedAt;
 
   static const _knownKeys = <String>{
     "canGoBack",
@@ -128,21 +114,19 @@ class InterviewView {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.canGoBack != null) "canGoBack": this.canGoBack,
-    if (this.coverage != null) "coverage": this.coverage?.toJson(),
+    "canGoBack": this.canGoBack,
+    "coverage": this.coverage.toJson(),
     if (this.draft != null) "draft": this.draft?.toJson(),
     if (this.focusItemKey != null) "focusItemKey": this.focusItemKey,
-    if (this.followUpBudget != null) "followUpBudget": this.followUpBudget,
-    if (this.id != null) "id": this.id,
-    if (this.message != null) "message": this.message,
+    "followUpBudget": this.followUpBudget,
+    "id": this.id,
+    "message": this.message,
     if (this.question != null) "question": this.question?.toJson(),
-    if (this.readyToDraft != null) "readyToDraft": this.readyToDraft,
-    if (this.sectionId != null) "sectionId": this.sectionId,
-    if (this.sectionTitle != null) "sectionTitle": this.sectionTitle,
-    if (this.status != null) "status": this.status?.toJson(),
-    if (this.turns != null)
-      "turns": this.turns?.map((item) => item.toJson()).toList(),
-    if (this.updatedAt != null)
-      "updatedAt": this.updatedAt?.toUtc().toIso8601String(),
+    "readyToDraft": this.readyToDraft,
+    "sectionId": this.sectionId,
+    "sectionTitle": this.sectionTitle,
+    "status": this.status.toJson(),
+    "turns": this.turns.map((item) => item.toJson()).toList(),
+    "updatedAt": this.updatedAt.toUtc().toIso8601String(),
   };
 }

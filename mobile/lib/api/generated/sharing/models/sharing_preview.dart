@@ -5,49 +5,41 @@ import 'sharing_manager.dart';
 
 class SharingPreview {
   const SharingPreview({
-    this.askedNotRecorded,
-    this.bodyAsked,
-    this.categories,
+    required this.askedNotRecorded,
+    required this.bodyAsked,
+    required this.categories,
     this.existingShareId,
-    this.manager,
+    required this.manager,
     this.additionalProperties = const {},
   });
 
   factory SharingPreview.fromJson(Map<String, Object?> json) => SharingPreview(
-    askedNotRecorded: json.containsKey("askedNotRecorded")
-        ? (json["askedNotRecorded"] as List<Object?>)
-              .map((item) => item as String)
-              .toList()
-        : null,
-    bodyAsked: json.containsKey("bodyAsked") ? json["bodyAsked"] as bool : null,
-    categories: json.containsKey("categories")
-        ? (json["categories"] as List<Object?>)
-              .map(
-                (item) => SharingChoice.fromJson(item as Map<String, Object?>),
-              )
-              .toList()
-        : null,
+    askedNotRecorded: (json["askedNotRecorded"] as List<Object?>)
+        .map((item) => item as String)
+        .toList(),
+    bodyAsked: json["bodyAsked"] as bool,
+    categories: (json["categories"] as List<Object?>)
+        .map((item) => SharingChoice.fromJson(item as Map<String, Object?>))
+        .toList(),
     existingShareId: json.containsKey("existingShareId")
         ? json["existingShareId"] as String?
         : null,
-    manager: json.containsKey("manager")
-        ? SharingManager.fromJson(json["manager"] as Map<String, Object?>)
-        : null,
+    manager: SharingManager.fromJson(json["manager"] as Map<String, Object?>),
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     },
   );
 
-  final List<String>? askedNotRecorded;
+  final List<String> askedNotRecorded;
 
-  final bool? bodyAsked;
+  final bool bodyAsked;
 
-  final List<SharingChoice>? categories;
+  final List<SharingChoice> categories;
 
   final String? existingShareId;
 
-  final SharingManager? manager;
+  final SharingManager manager;
 
   static const _knownKeys = <String>{
     "askedNotRecorded",
@@ -62,12 +54,10 @@ class SharingPreview {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.askedNotRecorded != null)
-      "askedNotRecorded": this.askedNotRecorded?.map((item) => item).toList(),
-    if (this.bodyAsked != null) "bodyAsked": this.bodyAsked,
-    if (this.categories != null)
-      "categories": this.categories?.map((item) => item.toJson()).toList(),
+    "askedNotRecorded": this.askedNotRecorded.map((item) => item).toList(),
+    "bodyAsked": this.bodyAsked,
+    "categories": this.categories.map((item) => item.toJson()).toList(),
     if (this.existingShareId != null) "existingShareId": this.existingShareId,
-    if (this.manager != null) "manager": this.manager?.toJson(),
+    "manager": this.manager.toJson(),
   };
 }

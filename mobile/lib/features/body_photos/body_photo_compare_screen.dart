@@ -88,8 +88,8 @@ class _BodyPhotoCompareScreenState
   }
 
   Widget _body(AppLocalizations l10n, BodyPhotoComparison comparison) {
-    final earlier = comparison.earlier!;
-    final later = comparison.later!;
+    final earlier = comparison.earlier;
+    final later = comparison.later;
     return ListView(
       padding: const EdgeInsets.fromLTRB(
         TokenLayout.screenPaddingX,
@@ -136,7 +136,7 @@ class _BodyPhotoCompareScreenState
           ),
         const SizedBox(height: TokenLayout.cardGap),
         // Fat and muscle first: what the change is made of (FR-PHOTO-12).
-        BodyPhotoAnalysisCard(photoId: later.id!, comparedWith: earlier.id),
+        BodyPhotoAnalysisCard(photoId: later.id, comparedWith: earlier.id),
         const SizedBox(height: TokenLayout.cardGap),
         GlassCard(
           child: Column(
@@ -144,13 +144,13 @@ class _BodyPhotoCompareScreenState
             children: [
               SectionLabel(l10n.bodyPhotoChangeTitle),
               const SizedBox(height: TokenSpace.s8),
-              if ((comparison.changes ?? const []).isEmpty)
+              if ((comparison.changes).isEmpty)
                 Text(
                   l10n.bodyPhotoNoChanges,
                   style: TokenText.bodyS.copyWith(color: TokenColors.textMuted),
                 )
               else
-                ChangesTable(changes: comparison.changes!),
+                ChangesTable(changes: comparison.changes),
             ],
           ),
         ),
@@ -190,8 +190,8 @@ class _Overlay extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final a = ref.watch(bodyPhotoImageProvider(earlier.id!)).value;
-    final b = ref.watch(bodyPhotoImageProvider(later.id!)).value;
+    final a = ref.watch(bodyPhotoImageProvider(earlier.id)).value;
+    final b = ref.watch(bodyPhotoImageProvider(later.id)).value;
     if (a == null || b == null) {
       return const AspectRatio(
         aspectRatio: 720 / 960,

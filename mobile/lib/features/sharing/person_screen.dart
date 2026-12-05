@@ -84,7 +84,7 @@ class PersonScreen extends ConsumerWidget {
         .watch(peopleProvider)
         .value
         ?.people
-        ?.where((p) => p.shareId == shareId)
+        .where((p) => p.shareId == shareId)
         .firstOrNull;
     final shares = person?.shares ?? const <String>[];
     final body = shares.contains(l10n.sharingBody);
@@ -196,17 +196,16 @@ class _OverviewTab extends ConsumerWidget {
         (o) => [
           _weekCard(l10n, o),
           if (o.block case final block?) _blockCard(l10n, block),
-          for (final goal in o.goals ?? const <PersonGoal>[])
-            _GoalCard(goal: goal),
-          _recordsCard(l10n, o.records ?? const <PersonRecord>[]),
+          for (final goal in o.goals) _GoalCard(goal: goal),
+          _recordsCard(l10n, o.records),
         ],
       ),
     );
   }
 
   static Widget _weekCard(AppLocalizations l10n, PersonOverview o) {
-    final thisWeek = o.thisWeek ?? const <PersonSessionItem>[];
-    final start = DateTime.tryParse(o.weekStart ?? '');
+    final thisWeek = o.thisWeek;
+    final start = DateTime.tryParse(o.weekStart);
     return GlassCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -236,11 +235,11 @@ class _OverviewTab extends ConsumerWidget {
 
   /// The last eight weeks as bars, scaled to the busiest week or the target.
   static Widget _weekBars(AppLocalizations l10n, PersonOverview o) {
-    final weeks = o.weeks ?? const <PersonWeekCount>[];
+    final weeks = o.weeks;
     final most = [
       1,
       o.weeklyTarget ?? 0,
-      for (final w in weeks) w.sessions ?? 0,
+      for (final w in weeks) w.sessions,
     ].reduce((a, b) => a > b ? a : b);
     return Semantics(
       label: l10n.peopleEightWeeks,
@@ -258,10 +257,10 @@ class _OverviewTab extends ConsumerWidget {
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.end,
                     children: [
-                      Text('${w.sessions ?? 0}', style: _muted),
+                      Text('${w.sessions}', style: _muted),
                       const SizedBox(height: TokenSpace.s4),
                       Container(
-                        height: 2 + 50 * (w.sessions ?? 0) / most,
+                        height: 2 + 50 * (w.sessions) / most,
                         decoration: BoxDecoration(
                           color: TokenColors.accentLight,
                           borderRadius: BorderRadius.circular(4),
@@ -278,14 +277,14 @@ class _OverviewTab extends ConsumerWidget {
   }
 
   static Widget _blockCard(AppLocalizations l10n, PersonOverviewBlock block) {
-    final done = block.sessionsDone ?? 0;
-    final planned = block.sessionsPlanned ?? 0;
+    final done = block.sessionsDone;
+    final planned = block.sessionsPlanned;
     return GlassCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(block.name ?? '', style: TokenText.title),
-          Text(l10n.peopleBlockWeek(block.week ?? 0, block.weeks ?? 0)),
+          Text(block.name, style: TokenText.title),
+          Text(l10n.peopleBlockWeek(block.week, block.weeks)),
           const SizedBox(height: TokenSpace.s8),
           LinearProgressIndicator(value: done / (planned < 1 ? 1 : planned)),
           const SizedBox(height: TokenSpace.s4),
@@ -356,7 +355,7 @@ String _recordFigure(AppLocalizations l10n, PersonRecord r) {
   final unit = _unit(r.weightUnit);
   return switch (r.kind) {
     PersonRecordKind.mostRepsAtLoad => l10n.peopleRepsAt(
-      r.value?.round() ?? 0,
+      r.value.round(),
       _weight(l10n, WeightFormat.load(r.atLoad, unit), unit),
     ),
     PersonRecordKind.heaviestLoad || PersonRecordKind.bestE1rm => _weight(
@@ -404,18 +403,18 @@ class _GoalCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(goal.name ?? '', style: TokenText.title),
+          Text(goal.name, style: TokenText.title),
           const SizedBox(height: TokenSpace.s4),
           Text(
             l10n.peopleGoalOf(
               goal.value == null ? '–' : StatsFormat.oneDp(goal.value),
               StatsFormat.oneDp(goal.target),
-              goal.unit ?? '',
+              goal.unit,
             ),
           ),
           const SizedBox(height: TokenSpace.s8),
           LinearProgressIndicator(
-            value: (goal.progress ?? 0).clamp(0, 1).toDouble(),
+            value: (goal.progress).clamp(0, 1).toDouble(),
           ),
           const SizedBox(height: TokenSpace.s4),
           Text(
@@ -445,7 +444,7 @@ class _SessionsTab extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     return _TabList(
       children: _loading(ref.watch(_sessions(shareId)), l10n, (s) {
-        final list = s.sessions ?? const <PersonSessionItem>[];
+        final list = s.sessions;
         final unit = _unit(s.weightUnit);
         final total = list.fold<num>(0, (sum, x) => sum + (x.volume ?? 0));
         final leftOut = list.any((x) => x.bodyweightLeftOut == true);
@@ -467,7 +466,7 @@ class _SessionsTab extends ConsumerWidget {
                   for (final (i, session) in list.indexed) ...[
                     if (i > 0) const Divider(height: 1),
                     ListTile(
-                      title: Text(session.name ?? ''),
+                      title: Text(session.name),
                       subtitle: Text(
                         [
                           _dayOf(session.day),
@@ -482,7 +481,7 @@ class _SessionsTab extends ConsumerWidget {
                         '${session.bodyweightLeftOut == true ? ' *' : ''}',
                       ),
                       onTap: () => context.push(
-                        AppRoutes.personSession(shareId, session.id!),
+                        AppRoutes.personSession(shareId, session.id),
                       ),
                     ),
                   ],
@@ -511,20 +510,18 @@ class PersonSessionScreen extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final detail = ref.watch(_session((shareId, sessionId)));
     return _DetailPage(
-      title: detail.value?.session?.name ?? '',
+      title: detail.value?.session.name ?? '',
       children: _loading(detail, l10n, (d) {
-        if (d.session == null) return const [];
         return [
           _summaryCard(l10n, d),
-          for (final e in d.exercises ?? const <PersonSessionExercise>[])
-            _exerciseCard(context, l10n, e),
+          for (final e in d.exercises) _exerciseCard(context, l10n, e),
         ];
       }),
     );
   }
 
   static Widget _summaryCard(AppLocalizations l10n, PersonSession d) {
-    final s = d.session!;
+    final s = d.session;
     final minutes = s.startedAt != null && s.endedAt != null
         ? s.endedAt!.difference(s.startedAt!).inMinutes
         : null;
@@ -550,7 +547,7 @@ class PersonSessionScreen extends ConsumerWidget {
           if (s.bodyweightLeftOut == true)
             Text(l10n.peopleVolumeLeftOut, style: _muted),
           if (d.headline case final h?)
-            Text('${h.name}: ${TrainFormat.load(h.value)} ${h.unit ?? ''}'),
+            Text('${h.name}: ${TrainFormat.load(h.value)} ${h.unit}'),
         ],
       ),
     );
@@ -566,11 +563,11 @@ class PersonSessionScreen extends ConsumerWidget {
       children: [
         InkWell(
           onTap: () =>
-              context.push(AppRoutes.personExercise(shareId, e.exerciseId!)),
-          child: Text(e.name ?? '', style: TokenText.title),
+              context.push(AppRoutes.personExercise(shareId, e.exerciseId)),
+          child: Text(e.name, style: TokenText.title),
         ),
         const SizedBox(height: TokenSpace.s8),
-        for (final set in e.sets ?? const <PersonSet>[]) _setRow(l10n, e, set),
+        for (final set in e.sets) _setRow(l10n, e, set),
         const SizedBox(height: TokenSpace.s4),
         Text(
           e.bodyweightLeftOut == true
@@ -598,8 +595,8 @@ class PersonSessionScreen extends ConsumerWidget {
           width: 72,
           child: Text(
             [
-              '${set.setNo ?? ''}',
-              if (set.kind case final kind? when kind != PersonSetKind.working)
+              '${set.setNo}',
+              if (set.kind case final kind when kind != PersonSetKind.working)
                 kind == PersonSetKind.warmup
                     ? l10n.peopleWarmup
                     : l10n.peopleDrop,
@@ -611,12 +608,7 @@ class PersonSessionScreen extends ConsumerWidget {
           child: Text(
             setFigures(
               l10n,
-              [
-                for (final m
-                    in e.measures ??
-                        const <PersonSessionExerciseMeasuresItem>[])
-                  m.value,
-              ],
+              [for (final m in e.measures) m.value],
               set,
               e.unit,
             ),
@@ -683,7 +675,7 @@ class _ExercisesTab extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     return _TabList(
       children: _loading(ref.watch(_exercises(shareId)), l10n, (x) {
-        final list = x.exercises ?? const <PersonExerciseItem>[];
+        final list = x.exercises;
         if (list.isEmpty) return [Text(l10n.peopleNoExercises, style: _muted)];
         return [
           GlassCard(
@@ -693,10 +685,10 @@ class _ExercisesTab extends ConsumerWidget {
                 for (final (i, e) in list.indexed) ...[
                   if (i > 0) const Divider(height: 1),
                   ListTile(
-                    title: Text(e.name ?? ''),
+                    title: Text(e.name),
                     subtitle: Text(
                       [
-                        l10n.peopleSessionsCount(e.sessions ?? 0),
+                        l10n.peopleSessionsCount(e.sessions),
                         l10n.peopleLastDone(_dayOf(e.lastDone)),
                       ].join(' · '),
                       style: _muted,
@@ -704,13 +696,13 @@ class _ExercisesTab extends ConsumerWidget {
                     trailing: Text(switch (e.lastBest) {
                       null => '–',
                       final best => TrainFormat.set(
-                        best.enteredAmount ?? best.loadEntered,
+                        best.enteredAmount,
                         best.reps,
                         unit: _unit(best.enteredUnit).symbol(l10n),
                       ),
                     }),
                     onTap: () => context.push(
-                      AppRoutes.personExercise(shareId, e.exerciseId!),
+                      AppRoutes.personExercise(shareId, e.exerciseId),
                     ),
                   ),
                 ],
@@ -743,10 +735,7 @@ class PersonExerciseScreen extends ConsumerWidget {
       children: _loading(exercise, l10n, (e) {
         final r = e.records;
         final unit = _unit(e.weightUnit);
-        final measures = [
-          for (final m in e.measures ?? const <PersonExerciseMeasuresItem>[])
-            m.value,
-        ];
+        final measures = [for (final m in e.measures) m.value];
         return [
           GlassCard(
             child: e.bodyweightLeftOut == true
@@ -780,25 +769,24 @@ class PersonExerciseScreen extends ConsumerWidget {
                     ],
                   ),
           ),
-          for (final h
-              in (e.history ?? const <PersonExerciseSession>[]).reversed)
+          for (final h in (e.history).reversed)
             GlassCard(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   InkWell(
                     onTap: () => context.push(
-                      AppRoutes.personSession(shareId, h.sessionId!),
+                      AppRoutes.personSession(shareId, h.sessionId),
                     ),
                     child: Text(
-                      '${_dayOf(h.day)} · ${h.sessionName ?? ''}',
+                      '${_dayOf(h.day)} · ${h.sessionName}',
                       style: TokenText.body,
                     ),
                   ),
                   const SizedBox(height: TokenSpace.s4),
                   Text(
                     [
-                      for (final s in h.sets ?? const <PersonSet>[])
+                      for (final s in h.sets)
                         setFigures(l10n, measures, s, null),
                     ].join(', '),
                     style: _muted,
@@ -843,13 +831,13 @@ class _PlanTab extends ConsumerWidget {
     return _TabList(
       children: _loading(ref.watch(_plan(shareId)), l10n, (p) {
         if (p == null) return [Text(l10n.peopleNoPlan, style: _muted)];
-        final weeks = [for (var w = 1; w <= (p.weeks ?? 0); w++) w];
+        final weeks = [for (var w = 1; w <= (p.weeks); w++) w];
         final unit = _unit(p.weightUnit);
         return [
-          Text(p.name ?? '', style: TokenText.title),
+          Text(p.name, style: TokenText.title),
           Text(
             [
-              l10n.peopleBlockDone(p.sessionsDone ?? 0, p.sessionsPlanned ?? 0),
+              l10n.peopleBlockDone(p.sessionsDone, p.sessionsPlanned),
               _weight(l10n, WeightFormat.volume(p.blockVolume, unit), unit),
               if (p.bodyweightLeftOut == true) l10n.peopleLeftOut,
             ].join(' · '),
@@ -870,16 +858,16 @@ class _PlanTab extends ConsumerWidget {
                     ),
                 ],
                 rows: [
-                  for (final s in p.sessions ?? const <PersonPlanSession>[])
+                  for (final s in p.sessions)
                     DataRow(
                       cells: [
-                        DataCell(Text(s.name ?? '')),
+                        DataCell(Text(s.name)),
                         for (final w in weeks)
                           DataCell(
                             _cell(
                               context,
                               l10n,
-                              s.cells?.where((c) => c.week == w).firstOrNull,
+                              s.cells.where((c) => c.week == w).firstOrNull,
                               unit,
                             ),
                           ),
@@ -893,7 +881,7 @@ class _PlanTab extends ConsumerWidget {
                           Text(
                             WeightFormat.volume(
                               p.weekTotals
-                                  ?.where((t) => t.week == w)
+                                  .where((t) => t.week == w)
                                   .firstOrNull
                                   ?.volume,
                               unit,
@@ -967,7 +955,7 @@ class _BodyTabState extends ConsumerState<_BodyTab> {
                 unit: w.unit,
                 series: w.series,
               ),
-            for (final m in b.measurements ?? const <PersonTrend>[])
+            for (final m in b.measurements)
               (
                 label: m.label,
                 latest: m.latest,
@@ -983,14 +971,14 @@ class _BodyTabState extends ConsumerState<_BodyTab> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(t.label ?? '', style: TokenText.title),
+                    Text(t.label, style: TokenText.title),
                     Text(
                       '${StatsFormat.oneDp(t.latest)} ${t.unit ?? ''}  '
                       '${StatsFormat.change(t.change)}',
                     ),
                     const SizedBox(height: TokenSpace.s8),
                     for (final point
-                        in (t.series ?? const <PersonPoint>[])
+                        in (t.series)
                             .where((p) => p.value != null)
                             .toList()
                             .reversed

@@ -8,81 +8,65 @@ import 'draft_view_status.dart';
 
 class DraftView {
   const DraftView({
-    this.changesets,
+    required this.changesets,
     this.conversationId,
-    this.createdAt,
-    this.days,
-    this.id,
+    required this.createdAt,
+    required this.days,
+    required this.id,
     this.importJobId,
-    this.origin,
-    this.proposals,
-    this.status,
-    this.title,
+    required this.origin,
+    required this.proposals,
+    required this.status,
+    required this.title,
     this.additionalProperties = const {},
   });
 
   factory DraftView.fromJson(Map<String, Object?> json) => DraftView(
-    changesets: json.containsKey("changesets")
-        ? (json["changesets"] as List<Object?>)
-              .map(
-                (item) => ChangesetRef.fromJson(item as Map<String, Object?>),
-              )
-              .toList()
-        : null,
+    changesets: (json["changesets"] as List<Object?>)
+        .map((item) => ChangesetRef.fromJson(item as Map<String, Object?>))
+        .toList(),
     conversationId: json.containsKey("conversationId")
         ? json["conversationId"] as String?
         : null,
-    createdAt: json.containsKey("createdAt")
-        ? DateTime.parse(json["createdAt"] as String).toUtc()
-        : null,
-    days: json.containsKey("days")
-        ? (json["days"] as List<Object?>)
-              .map((item) => DraftDay.fromJson(item as Map<String, Object?>))
-              .toList()
-        : null,
-    id: json.containsKey("id") ? json["id"] as String : null,
+    createdAt: DateTime.parse(json["createdAt"] as String).toUtc(),
+    days: (json["days"] as List<Object?>)
+        .map((item) => DraftDay.fromJson(item as Map<String, Object?>))
+        .toList(),
+    id: json["id"] as String,
     importJobId: json.containsKey("importJobId")
         ? json["importJobId"] as String?
         : null,
-    origin: json.containsKey("origin")
-        ? DraftViewOrigin.fromJson(json["origin"])
-        : null,
-    proposals: json.containsKey("proposals")
-        ? (json["proposals"] as List<Object?>)
-              .map(
-                (item) => DraftProposal.fromJson(item as Map<String, Object?>),
-              )
-              .toList()
-        : null,
-    status: json.containsKey("status")
-        ? DraftViewStatus.fromJson(json["status"])
-        : null,
-    title: json.containsKey("title") ? json["title"] as String : null,
+    origin: DraftViewOrigin.fromJson(json["origin"]),
+    proposals: (json["proposals"] as List<Object?>)
+        .map((item) => DraftProposal.fromJson(item as Map<String, Object?>))
+        .toList(),
+    status: DraftViewStatus.fromJson(json["status"]),
+    title: json["title"] as String,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     },
   );
 
-  final List<ChangesetRef>? changesets;
+  final List<ChangesetRef> changesets;
 
   final String? conversationId;
 
-  final DateTime? createdAt;
+  final DateTime createdAt;
 
-  final List<DraftDay>? days;
+  final List<DraftDay> days;
 
-  final String? id;
+  final String id;
 
   final String? importJobId;
 
-  final DraftViewOrigin? origin;
+  final DraftViewOrigin origin;
 
-  final List<DraftProposal>? proposals;
+  final List<DraftProposal> proposals;
 
-  final DraftViewStatus? status;
+  final DraftViewStatus status;
 
-  final String? title;
+  final String title;
 
   static const _knownKeys = <String>{
     "changesets",
@@ -102,19 +86,15 @@ class DraftView {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.changesets != null)
-      "changesets": this.changesets?.map((item) => item.toJson()).toList(),
+    "changesets": this.changesets.map((item) => item.toJson()).toList(),
     if (this.conversationId != null) "conversationId": this.conversationId,
-    if (this.createdAt != null)
-      "createdAt": this.createdAt?.toUtc().toIso8601String(),
-    if (this.days != null)
-      "days": this.days?.map((item) => item.toJson()).toList(),
-    if (this.id != null) "id": this.id,
+    "createdAt": this.createdAt.toUtc().toIso8601String(),
+    "days": this.days.map((item) => item.toJson()).toList(),
+    "id": this.id,
     if (this.importJobId != null) "importJobId": this.importJobId,
-    if (this.origin != null) "origin": this.origin?.toJson(),
-    if (this.proposals != null)
-      "proposals": this.proposals?.map((item) => item.toJson()).toList(),
-    if (this.status != null) "status": this.status?.toJson(),
-    if (this.title != null) "title": this.title,
+    "origin": this.origin.toJson(),
+    "proposals": this.proposals.map((item) => item.toJson()).toList(),
+    "status": this.status.toJson(),
+    "title": this.title,
   };
 }

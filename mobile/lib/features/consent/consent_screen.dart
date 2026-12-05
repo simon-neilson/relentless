@@ -71,9 +71,7 @@ class _ConsentScreenState extends ConsumerState<ConsentScreen> {
                 for (final consent in consents)
                   if (_ticked.contains(consent.kind))
                     ConsentDecision(
-                      kind: ConsentDecisionKind.fromJson(
-                        consent.kind!.toJson(),
-                      ),
+                      kind: ConsentDecisionKind.fromJson(consent.kind.toJson()),
                       action: ConsentDecisionAction.grant,
                       version: consent.currentVersion,
                     ),
@@ -105,10 +103,7 @@ class _ConsentScreenState extends ConsumerState<ConsentScreen> {
       intro: l10n.consentIntro,
       children: [
         ...switch (consents) {
-          AsyncData(value: final response) => _form(
-            l10n,
-            response.consents ?? const [],
-          ),
+          AsyncData(value: final response) => _form(l10n, response.consents),
           AsyncError(:final error) => [
             ErrorMessage(ApiProblem.from(error).message(l10n)),
             const SizedBox(height: TokenSpace.s16),
@@ -171,31 +166,29 @@ class _ConsentScreenState extends ConsumerState<ConsentScreen> {
                 ? null
                 : (value) => setState(() {
                     value == true
-                        ? _ticked.add(consent.kind!)
+                        ? _ticked.add(consent.kind)
                         : _ticked.remove(consent.kind);
                   }),
             controlAffinity: ListTileControlAffinity.leading,
-            title: Text(consent.kind!.title(l10n), style: TokenText.title),
+            title: Text(consent.kind.title(l10n), style: TokenText.title),
             subtitle: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const SizedBox(height: TokenSpace.s4),
                 Text(
-                  consent.kind!.body(l10n),
+                  consent.kind.body(l10n),
                   style: TokenText.bodyS.copyWith(color: TokenColors.textMuted),
                 ),
                 if (hasLegalDocument(consent.kind)) ...[
                   const SizedBox(height: TokenSpace.s8),
                   Row(
                     children: [
-                      SectionLabel(
-                        l10n.consentVersion(consent.currentVersion ?? 1),
-                      ),
+                      SectionLabel(l10n.consentVersion(consent.currentVersion)),
                       const Spacer(),
                       // Read before agreeing (app review, recommendation 5).
                       TextButton(
                         onPressed: () =>
-                            showLegalDocument(context, consent.kind!),
+                            showLegalDocument(context, consent.kind),
                         child: Text(l10n.legalRead),
                       ),
                     ],

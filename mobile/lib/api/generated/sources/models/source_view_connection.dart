@@ -6,19 +6,17 @@ import 'source_mapping_item.dart';
 /// Your connection, or null when it isn't connected
 class SourceViewConnection {
   const SourceViewConnection({
-    this.connectedAt,
+    required this.connectedAt,
     this.lastError,
     this.lastSyncedAt,
-    this.mapping,
-    this.status,
+    required this.mapping,
+    required this.status,
     this.additionalProperties = const {},
   });
 
   factory SourceViewConnection.fromJson(Map<String, Object?> json) =>
       SourceViewConnection(
-        connectedAt: json.containsKey("connectedAt")
-            ? DateTime.parse(json["connectedAt"] as String).toUtc()
-            : null,
+        connectedAt: DateTime.parse(json["connectedAt"] as String).toUtc(),
         lastError: json.containsKey("lastError")
             ? json["lastError"] as String?
             : null,
@@ -27,33 +25,28 @@ class SourceViewConnection {
                   ? null
                   : DateTime.parse(json["lastSyncedAt"] as String).toUtc()
             : null,
-        mapping: json.containsKey("mapping")
-            ? (json["mapping"] as List<Object?>)
-                  .map(
-                    (item) => SourceMappingItem.fromJson(
-                      item as Map<String, Object?>,
-                    ),
-                  )
-                  .toList()
-            : null,
-        status: json.containsKey("status")
-            ? SourceConnectionViewStatus.fromJson(json["status"])
-            : null,
+        mapping: (json["mapping"] as List<Object?>)
+            .map(
+              (item) =>
+                  SourceMappingItem.fromJson(item as Map<String, Object?>),
+            )
+            .toList(),
+        status: SourceConnectionViewStatus.fromJson(json["status"]),
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
         },
       );
 
-  final DateTime? connectedAt;
+  final DateTime connectedAt;
 
   final String? lastError;
 
   final DateTime? lastSyncedAt;
 
-  final List<SourceMappingItem>? mapping;
+  final List<SourceMappingItem> mapping;
 
-  final SourceConnectionViewStatus? status;
+  final SourceConnectionViewStatus status;
 
   static const _knownKeys = <String>{
     "connectedAt",
@@ -68,13 +61,11 @@ class SourceViewConnection {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.connectedAt != null)
-      "connectedAt": this.connectedAt?.toUtc().toIso8601String(),
+    "connectedAt": this.connectedAt.toUtc().toIso8601String(),
     if (this.lastError != null) "lastError": this.lastError,
     if (this.lastSyncedAt != null)
       "lastSyncedAt": this.lastSyncedAt?.toUtc().toIso8601String(),
-    if (this.mapping != null)
-      "mapping": this.mapping?.map((item) => item.toJson()).toList(),
-    if (this.status != null) "status": this.status?.toJson(),
+    "mapping": this.mapping.map((item) => item.toJson()).toList(),
+    "status": this.status.toJson(),
   };
 }

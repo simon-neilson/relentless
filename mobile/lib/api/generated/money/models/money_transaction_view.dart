@@ -2,32 +2,26 @@
 
 class MoneyTransactionView {
   const MoneyTransactionView({
-    this.accountId,
-    this.amountCents,
-    this.categoryConfirmed,
+    required this.accountId,
+    required this.amountCents,
+    required this.categoryConfirmed,
     this.categoryId,
     this.changesetId,
     this.description,
-    this.id,
+    required this.id,
     this.note,
-    this.occurredOn,
-    this.pending,
-    this.source,
-    this.transfer,
+    required this.occurredOn,
+    required this.pending,
+    required this.source,
+    required this.transfer,
     this.additionalProperties = const {},
   });
 
   factory MoneyTransactionView.fromJson(Map<String, Object?> json) =>
       MoneyTransactionView(
-        accountId: json.containsKey("accountId")
-            ? json["accountId"] as String
-            : null,
-        amountCents: json.containsKey("amountCents")
-            ? json["amountCents"] as int
-            : null,
-        categoryConfirmed: json.containsKey("categoryConfirmed")
-            ? json["categoryConfirmed"] as bool
-            : null,
+        accountId: json["accountId"] as String,
+        amountCents: json["amountCents"] as int,
+        categoryConfirmed: json["categoryConfirmed"] as bool,
         categoryId: json.containsKey("categoryId")
             ? json["categoryId"] as String?
             : null,
@@ -37,27 +31,23 @@ class MoneyTransactionView {
         description: json.containsKey("description")
             ? json["description"] as String?
             : null,
-        id: json.containsKey("id") ? json["id"] as String : null,
+        id: json["id"] as String,
         note: json.containsKey("note") ? json["note"] as String? : null,
-        occurredOn: json.containsKey("occurredOn")
-            ? json["occurredOn"] as String
-            : null,
-        pending: json.containsKey("pending") ? json["pending"] as bool : null,
-        source: json.containsKey("source") ? json["source"] as String : null,
-        transfer: json.containsKey("transfer")
-            ? json["transfer"] as bool
-            : null,
+        occurredOn: json["occurredOn"] as String,
+        pending: json["pending"] as bool,
+        source: json["source"] as String,
+        transfer: json["transfer"] as bool,
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
         },
       );
 
-  final String? accountId;
+  final String accountId;
 
-  final int? amountCents;
+  final int amountCents;
 
-  final bool? categoryConfirmed;
+  final bool categoryConfirmed;
 
   final String? categoryId;
 
@@ -65,17 +55,17 @@ class MoneyTransactionView {
 
   final String? description;
 
-  final String? id;
+  final String id;
 
   final String? note;
 
-  final String? occurredOn;
+  final String occurredOn;
 
-  final bool? pending;
+  final bool pending;
 
-  final String? source;
+  final String source;
 
-  final bool? transfer;
+  final bool transfer;
 
   static const _knownKeys = <String>{
     "accountId",
@@ -97,18 +87,17 @@ class MoneyTransactionView {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.accountId != null) "accountId": this.accountId,
-    if (this.amountCents != null) "amountCents": this.amountCents,
-    if (this.categoryConfirmed != null)
-      "categoryConfirmed": this.categoryConfirmed,
+    "accountId": this.accountId,
+    "amountCents": this.amountCents,
+    "categoryConfirmed": this.categoryConfirmed,
     if (this.categoryId != null) "categoryId": this.categoryId,
     if (this.changesetId != null) "changesetId": this.changesetId,
     if (this.description != null) "description": this.description,
-    if (this.id != null) "id": this.id,
+    "id": this.id,
     if (this.note != null) "note": this.note,
-    if (this.occurredOn != null) "occurredOn": this.occurredOn,
-    if (this.pending != null) "pending": this.pending,
-    if (this.source != null) "source": this.source,
-    if (this.transfer != null) "transfer": this.transfer,
+    "occurredOn": this.occurredOn,
+    "pending": this.pending,
+    "source": this.source,
+    "transfer": this.transfer,
   };
 }

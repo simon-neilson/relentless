@@ -8,9 +8,9 @@ class PersonPlanCell {
     this.percentChange,
     this.previousVolume,
     this.sessionId,
-    this.status,
+    required this.status,
     this.volume,
-    this.week,
+    required this.week,
     this.additionalProperties = const {},
   });
 
@@ -25,11 +25,9 @@ class PersonPlanCell {
     sessionId: json.containsKey("sessionId")
         ? json["sessionId"] as String?
         : null,
-    status: json.containsKey("status")
-        ? PersonPlanCellStatus.fromJson(json["status"])
-        : null,
+    status: PersonPlanCellStatus.fromJson(json["status"]),
     volume: json.containsKey("volume") ? json["volume"] as num? : null,
-    week: json.containsKey("week") ? json["week"] as int : null,
+    week: json["week"] as int,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -44,11 +42,11 @@ class PersonPlanCell {
 
   final String? sessionId;
 
-  final PersonPlanCellStatus? status;
+  final PersonPlanCellStatus status;
 
   final num? volume;
 
-  final int? week;
+  final int week;
 
   static const _knownKeys = <String>{
     "day",
@@ -69,8 +67,8 @@ class PersonPlanCell {
     if (this.percentChange != null) "percentChange": this.percentChange,
     if (this.previousVolume != null) "previousVolume": this.previousVolume,
     if (this.sessionId != null) "sessionId": this.sessionId,
-    if (this.status != null) "status": this.status?.toJson(),
+    "status": this.status.toJson(),
     if (this.volume != null) "volume": this.volume,
-    if (this.week != null) "week": this.week,
+    "week": this.week,
   };
 }

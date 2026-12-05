@@ -25,16 +25,16 @@ class FigureWorkingView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final history = picture.history ?? const <HistoryDay>[];
+    final history = picture.history;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _EquationCard(picture: picture, figure: explanation.figure ?? ''),
+        _EquationCard(picture: picture, figure: explanation.figure),
         if (history.where((d) => d.value != null).length > 1) ...[
           const SizedBox(height: TokenLayout.cardGap),
           _HistoryCard(
             picture: picture,
-            figure: explanation.figure ?? '',
+            figure: explanation.figure,
             unit: explanation.unit,
           ),
         ],
@@ -72,10 +72,10 @@ class _EquationCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final terms = picture.terms ?? const <Term>[];
+    final terms = picture.terms;
     final result = picture.result;
     final untrusted = picture.untrusted;
-    final tiles = terms.length <= 3 && result != null;
+    final tiles = terms.length <= 3;
     return GlassCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -86,12 +86,12 @@ class _EquationCard extends StatelessWidget {
             EquationRow(
               terms: [
                 for (final t in terms)
-                  EquationTerm(_value(t), t.label ?? '', termColor(t.role)),
+                  EquationTerm(_value(t), t.label, termColor(t.role)),
               ],
               operators: [for (final t in terms.skip(1)) t.op ?? '+'],
               result: EquationTerm(
                 _value(result),
-                result.label ?? '',
+                result.label,
                 untrusted == null
                     ? termColor(result.role)
                     : TokenColors.statusWarning,
@@ -185,7 +185,7 @@ class _EquationList extends StatelessWidget {
           const SizedBox(width: TokenSpace.s8),
           Expanded(
             child: Text(
-              t.label ?? '',
+              t.label,
               style: total
                   ? TokenText.body.copyWith(fontWeight: FontWeight.w700)
                   : TokenText.body,
@@ -272,9 +272,9 @@ class _HistoryCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final history = picture.history ?? const <HistoryDay>[];
+    final history = picture.history;
     final weight = unit != 'kcal';
-    final logged = picture.daysLogged ?? 0;
+    final logged = picture.daysLogged;
     final flagged = history.where((d) => d.flagged == true).length;
     final caption = [
       weight

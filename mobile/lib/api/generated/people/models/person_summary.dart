@@ -8,14 +8,14 @@ class PersonSummary {
     this.label,
     this.lastSession,
     this.lastViewedAt,
-    this.name,
-    this.newSinceLook,
-    this.privateAccount,
-    this.recordsThisWeek,
-    this.sessionsThisWeek,
-    this.shareId,
-    this.shares,
-    this.since,
+    required this.name,
+    required this.newSinceLook,
+    required this.privateAccount,
+    required this.recordsThisWeek,
+    required this.sessionsThisWeek,
+    required this.shareId,
+    required this.shares,
+    required this.since,
     this.weeklyTarget,
     this.additionalProperties = const {},
   });
@@ -39,28 +39,16 @@ class PersonSummary {
               ? null
               : DateTime.parse(json["lastViewedAt"] as String).toUtc()
         : null,
-    name: json.containsKey("name") ? json["name"] as String : null,
-    newSinceLook: json.containsKey("newSinceLook")
-        ? json["newSinceLook"] as bool
-        : null,
-    privateAccount: json.containsKey("privateAccount")
-        ? json["privateAccount"] as bool
-        : null,
-    recordsThisWeek: json.containsKey("recordsThisWeek")
-        ? json["recordsThisWeek"] as int
-        : null,
-    sessionsThisWeek: json.containsKey("sessionsThisWeek")
-        ? json["sessionsThisWeek"] as int
-        : null,
-    shareId: json.containsKey("shareId") ? json["shareId"] as String : null,
-    shares: json.containsKey("shares")
-        ? (json["shares"] as List<Object?>)
-              .map((item) => item as String)
-              .toList()
-        : null,
-    since: json.containsKey("since")
-        ? DateTime.parse(json["since"] as String).toUtc()
-        : null,
+    name: json["name"] as String,
+    newSinceLook: json["newSinceLook"] as bool,
+    privateAccount: json["privateAccount"] as bool,
+    recordsThisWeek: json["recordsThisWeek"] as int,
+    sessionsThisWeek: json["sessionsThisWeek"] as int,
+    shareId: json["shareId"] as String,
+    shares: (json["shares"] as List<Object?>)
+        .map((item) => item as String)
+        .toList(),
+    since: DateTime.parse(json["since"] as String).toUtc(),
     weeklyTarget: json.containsKey("weeklyTarget")
         ? json["weeklyTarget"] as int?
         : null,
@@ -78,21 +66,21 @@ class PersonSummary {
 
   final DateTime? lastViewedAt;
 
-  final String? name;
+  final String name;
 
-  final bool? newSinceLook;
+  final bool newSinceLook;
 
-  final bool? privateAccount;
+  final bool privateAccount;
 
-  final int? recordsThisWeek;
+  final int recordsThisWeek;
 
-  final int? sessionsThisWeek;
+  final int sessionsThisWeek;
 
-  final String? shareId;
+  final String shareId;
 
-  final List<String>? shares;
+  final List<String> shares;
 
-  final DateTime? since;
+  final DateTime since;
 
   final int? weeklyTarget;
 
@@ -123,16 +111,14 @@ class PersonSummary {
     if (this.lastSession != null) "lastSession": this.lastSession?.toJson(),
     if (this.lastViewedAt != null)
       "lastViewedAt": this.lastViewedAt?.toUtc().toIso8601String(),
-    if (this.name != null) "name": this.name,
-    if (this.newSinceLook != null) "newSinceLook": this.newSinceLook,
-    if (this.privateAccount != null) "privateAccount": this.privateAccount,
-    if (this.recordsThisWeek != null) "recordsThisWeek": this.recordsThisWeek,
-    if (this.sessionsThisWeek != null)
-      "sessionsThisWeek": this.sessionsThisWeek,
-    if (this.shareId != null) "shareId": this.shareId,
-    if (this.shares != null)
-      "shares": this.shares?.map((item) => item).toList(),
-    if (this.since != null) "since": this.since?.toUtc().toIso8601String(),
+    "name": this.name,
+    "newSinceLook": this.newSinceLook,
+    "privateAccount": this.privateAccount,
+    "recordsThisWeek": this.recordsThisWeek,
+    "sessionsThisWeek": this.sessionsThisWeek,
+    "shareId": this.shareId,
+    "shares": this.shares.map((item) => item).toList(),
+    "since": this.since.toUtc().toIso8601String(),
     if (this.weeklyTarget != null) "weeklyTarget": this.weeklyTarget,
   };
 }

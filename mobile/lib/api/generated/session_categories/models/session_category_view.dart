@@ -6,103 +6,82 @@ import 'session_type_view.dart';
 
 class SessionCategoryView {
   const SessionCategoryView({
-    this.archived,
-    this.burnsEnergy,
-    this.clinicianPlans,
-    this.coachBrief,
-    this.description,
-    this.exercise,
-    this.icon,
+    required this.archived,
+    required this.burnsEnergy,
+    required this.clinicianPlans,
+    required this.coachBrief,
+    required this.description,
+    required this.exercise,
+    required this.icon,
     this.id,
-    this.key,
-    this.metrics,
-    this.name,
+    required this.key,
+    required this.metrics,
+    required this.name,
     this.panel,
-    this.prompts,
-    this.types,
+    required this.prompts,
+    required this.types,
     this.additionalProperties = const {},
   });
 
   factory SessionCategoryView.fromJson(
     Map<String, Object?> json,
   ) => SessionCategoryView(
-    archived: json.containsKey("archived") ? json["archived"] as bool : null,
-    burnsEnergy: json.containsKey("burnsEnergy")
-        ? json["burnsEnergy"] as bool
-        : null,
-    clinicianPlans: json.containsKey("clinicianPlans")
-        ? json["clinicianPlans"] as bool
-        : null,
-    coachBrief: json.containsKey("coachBrief")
-        ? json["coachBrief"] as String
-        : null,
-    description: json.containsKey("description")
-        ? json["description"] as String
-        : null,
-    exercise: json.containsKey("exercise") ? json["exercise"] as bool : null,
-    icon: json.containsKey("icon") ? json["icon"] as String : null,
+    archived: json["archived"] as bool,
+    burnsEnergy: json["burnsEnergy"] as bool,
+    clinicianPlans: json["clinicianPlans"] as bool,
+    coachBrief: json["coachBrief"] as String,
+    description: json["description"] as String,
+    exercise: json["exercise"] as bool,
+    icon: json["icon"] as String,
     id: json.containsKey("id") ? json["id"] as String? : null,
-    key: json.containsKey("key") ? json["key"] as String : null,
-    metrics: json.containsKey("metrics")
-        ? (json["metrics"] as List<Object?>)
-              .map(
-                (item) =>
-                    SessionMetricView.fromJson(item as Map<String, Object?>),
-              )
-              .toList()
-        : null,
-    name: json.containsKey("name") ? json["name"] as String : null,
+    key: json["key"] as String,
+    metrics: (json["metrics"] as List<Object?>)
+        .map((item) => SessionMetricView.fromJson(item as Map<String, Object?>))
+        .toList(),
+    name: json["name"] as String,
     panel: json.containsKey("panel") ? json["panel"] as String? : null,
-    prompts: json.containsKey("prompts")
-        ? (json["prompts"] as List<Object?>)
-              .map(
-                (item) => SessionCategoryPrompt.fromJson(
-                  item as Map<String, Object?>,
-                ),
-              )
-              .toList()
-        : null,
-    types: json.containsKey("types")
-        ? (json["types"] as List<Object?>)
-              .map(
-                (item) =>
-                    SessionTypeView.fromJson(item as Map<String, Object?>),
-              )
-              .toList()
-        : null,
+    prompts: (json["prompts"] as List<Object?>)
+        .map(
+          (item) =>
+              SessionCategoryPrompt.fromJson(item as Map<String, Object?>),
+        )
+        .toList(),
+    types: (json["types"] as List<Object?>)
+        .map((item) => SessionTypeView.fromJson(item as Map<String, Object?>))
+        .toList(),
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     },
   );
 
-  final bool? archived;
+  final bool archived;
 
-  final bool? burnsEnergy;
+  final bool burnsEnergy;
 
-  final bool? clinicianPlans;
+  final bool clinicianPlans;
 
-  final String? coachBrief;
+  final String coachBrief;
 
-  final String? description;
+  final String description;
 
-  final bool? exercise;
+  final bool exercise;
 
-  final String? icon;
+  final String icon;
 
   final String? id;
 
-  final String? key;
+  final String key;
 
-  final List<SessionMetricView>? metrics;
+  final List<SessionMetricView> metrics;
 
-  final String? name;
+  final String name;
 
   final String? panel;
 
-  final List<SessionCategoryPrompt>? prompts;
+  final List<SessionCategoryPrompt> prompts;
 
-  final List<SessionTypeView>? types;
+  final List<SessionTypeView> types;
 
   static const _knownKeys = <String>{
     "archived",
@@ -126,22 +105,19 @@ class SessionCategoryView {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.archived != null) "archived": this.archived,
-    if (this.burnsEnergy != null) "burnsEnergy": this.burnsEnergy,
-    if (this.clinicianPlans != null) "clinicianPlans": this.clinicianPlans,
-    if (this.coachBrief != null) "coachBrief": this.coachBrief,
-    if (this.description != null) "description": this.description,
-    if (this.exercise != null) "exercise": this.exercise,
-    if (this.icon != null) "icon": this.icon,
+    "archived": this.archived,
+    "burnsEnergy": this.burnsEnergy,
+    "clinicianPlans": this.clinicianPlans,
+    "coachBrief": this.coachBrief,
+    "description": this.description,
+    "exercise": this.exercise,
+    "icon": this.icon,
     if (this.id != null) "id": this.id,
-    if (this.key != null) "key": this.key,
-    if (this.metrics != null)
-      "metrics": this.metrics?.map((item) => item.toJson()).toList(),
-    if (this.name != null) "name": this.name,
+    "key": this.key,
+    "metrics": this.metrics.map((item) => item.toJson()).toList(),
+    "name": this.name,
     if (this.panel != null) "panel": this.panel,
-    if (this.prompts != null)
-      "prompts": this.prompts?.map((item) => item.toJson()).toList(),
-    if (this.types != null)
-      "types": this.types?.map((item) => item.toJson()).toList(),
+    "prompts": this.prompts.map((item) => item.toJson()).toList(),
+    "types": this.types.map((item) => item.toJson()).toList(),
   };
 }

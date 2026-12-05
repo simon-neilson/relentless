@@ -4,37 +4,33 @@ import 'quiet_period_days_item.dart';
 
 class QuietPeriod {
   const QuietPeriod({
-    this.days,
-    this.endMinute,
-    this.id,
-    this.startMinute,
+    required this.days,
+    required this.endMinute,
+    required this.id,
+    required this.startMinute,
     this.additionalProperties = const {},
   });
 
   factory QuietPeriod.fromJson(Map<String, Object?> json) => QuietPeriod(
-    days: json.containsKey("days")
-        ? (json["days"] as List<Object?>)
-              .map((item) => QuietPeriodDaysItem.fromJson(item))
-              .toList()
-        : null,
-    endMinute: json.containsKey("endMinute") ? json["endMinute"] as int : null,
-    id: json.containsKey("id") ? json["id"] as String : null,
-    startMinute: json.containsKey("startMinute")
-        ? json["startMinute"] as int
-        : null,
+    days: (json["days"] as List<Object?>)
+        .map((item) => QuietPeriodDaysItem.fromJson(item))
+        .toList(),
+    endMinute: json["endMinute"] as int,
+    id: json["id"] as String,
+    startMinute: json["startMinute"] as int,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     },
   );
 
-  final List<QuietPeriodDaysItem>? days;
+  final List<QuietPeriodDaysItem> days;
 
-  final int? endMinute;
+  final int endMinute;
 
-  final String? id;
+  final String id;
 
-  final int? startMinute;
+  final int startMinute;
 
   static const _knownKeys = <String>{"days", "endMinute", "id", "startMinute"};
 
@@ -43,10 +39,9 @@ class QuietPeriod {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.days != null)
-      "days": this.days?.map((item) => item.toJson()).toList(),
-    if (this.endMinute != null) "endMinute": this.endMinute,
-    if (this.id != null) "id": this.id,
-    if (this.startMinute != null) "startMinute": this.startMinute,
+    "days": this.days.map((item) => item.toJson()).toList(),
+    "endMinute": this.endMinute,
+    "id": this.id,
+    "startMinute": this.startMinute,
   };
 }

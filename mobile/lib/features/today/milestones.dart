@@ -32,7 +32,7 @@ GoalMilestone? nextMilestone(GoalProgress goal) {
   final m = goal.milestones;
   final next = m?.next;
   if (m == null || next == null) return null;
-  for (final item in m.items ?? const <GoalMilestone>[]) {
+  for (final item in m.items) {
     if (item.number == next) return item;
   }
   return null;
@@ -44,14 +44,14 @@ String? milestoneLead(AppLocalizations l10n, GoalProgress goal) {
   final next = nextMilestone(goal);
   if (m == null) return null;
   if (next == null) return l10n.milestoneAllReached;
-  return l10n.milestoneOf(next.number ?? 0, m.count ?? 0);
+  return l10n.milestoneOf(next.number, m.count);
 }
 
 /// The figure against the next milestone: "101.9 → 101.7 kg by 29 Jan".
 String? milestoneFigure(AppLocalizations l10n, GoalProgress goal) {
   final next = nextMilestone(goal);
   if (next == null) return null;
-  final unit = goal.unit ?? '';
+  final unit = goal.unit;
   final value = goal.value;
   final target = goalAmount(next.value, unit);
   if (value == null) {
@@ -191,7 +191,7 @@ class MilestoneDetail extends StatelessWidget {
   static List<(String, String)> rows(AppLocalizations l10n, GoalProgress goal) {
     final m = goal.milestones;
     if (m == null) return const [];
-    final unit = goal.unit ?? '';
+    final unit = goal.unit;
     final next = nextMilestone(goal);
     return [
       if (next != null)
@@ -208,17 +208,14 @@ class MilestoneDetail extends StatelessWidget {
           l10n.milestoneNeeded,
           l10n.goalPerWeek('${StatsFormat.change(needed)} $unit'.trim()),
         ),
-      (
-        l10n.milestonesLabel,
-        l10n.milestonesReached(m.reached ?? 0, m.count ?? 0),
-      ),
+      (l10n.milestonesLabel, l10n.milestonesReached(m.reached, m.count)),
     ];
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final unit = goal.unit ?? '';
+    final unit = goal.unit;
     final items = goal.milestones?.items ?? const <GoalMilestone>[];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -233,7 +230,7 @@ class MilestoneDetail extends StatelessWidget {
                 const SizedBox(width: TokenSpace.s8),
                 Expanded(
                   child: Text(
-                    item.last ?? false
+                    item.last
                         ? '${l10n.milestoneTheGoal} · ${_amount(item.value, unit)}'
                         : l10n.milestoneNextValue(
                             _amount(item.value, unit),
@@ -270,7 +267,7 @@ class MilestoneDetail extends StatelessWidget {
       ),
       GoalMilestoneState.passed => l10n.milestonePassed,
       GoalMilestoneState.next => l10n.milestoneIsNext,
-      _ => item.last ?? false ? _date(item.due) : l10n.milestoneToCome,
+      _ => item.last ? _date(item.due) : l10n.milestoneToCome,
     };
   }
 }
@@ -311,10 +308,9 @@ Future<void> openMilestones(
   final l10n = AppLocalizations.of(context);
   final messenger = ScaffoldMessenger.of(context);
   final id = goal.id;
-  if (id == null) return;
   final before = goal.milestones?.items
-      ?.where((m) => !(m.last ?? false))
-      .map((m) => MilestoneInput(value: m.value ?? 0, due: m.due ?? ''))
+      .where((m) => !(m.last))
+      .map((m) => MilestoneInput(value: m.value, due: m.due))
       .toList();
   final choice = await showAppSheet<_Choice>(
     context: context,
@@ -408,14 +404,14 @@ class _MilestonesSheetState extends ConsumerState<MilestonesSheet> {
         for (final m in saved)
           if (m.state != GoalMilestoneState.reached &&
               m.state != GoalMilestoneState.passed)
-            MilestoneInput(value: m.value ?? 0, due: m.due ?? ''),
+            MilestoneInput(value: m.value, due: m.due),
       ];
       _keptBefore = [
         for (final m in saved)
-          if (!(m.last ?? false) &&
+          if (!(m.last) &&
               (m.state == GoalMilestoneState.reached ||
                   m.state == GoalMilestoneState.passed))
-            MilestoneInput(value: m.value ?? 0, due: m.due ?? ''),
+            MilestoneInput(value: m.value, due: m.due),
       ];
       _loading = false;
       unawaited(_load(quiet: true));
@@ -443,7 +439,7 @@ class _MilestonesSheetState extends ConsumerState<MilestonesSheet> {
       if (!mounted) return;
       setState(() {
         _plan = plan;
-        if (!quiet) _milestones = plan.milestones ?? const [];
+        if (!quiet) _milestones = plan.milestones;
         _loading = false;
         _failed = false;
       });
@@ -459,7 +455,7 @@ class _MilestonesSheetState extends ConsumerState<MilestonesSheet> {
   Future<void> _edit(int index) async {
     final l10n = AppLocalizations.of(context);
     final m = _milestones[index];
-    final unit = widget.goal.unit ?? '';
+    final unit = widget.goal.unit;
     final value = TextEditingController(text: goalAmount(m.value, unit));
     var due = ApiDate.parse(m.due);
     final changed = await showDialog<MilestoneInput>(
@@ -537,7 +533,7 @@ class _MilestonesSheetState extends ConsumerState<MilestonesSheet> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final goal = widget.goal;
-    final unit = goal.unit ?? '';
+    final unit = goal.unit;
     final plan = _plan;
     final needsDate = _due == null;
     final hasSaved = goal.milestones != null;
@@ -556,7 +552,7 @@ class _MilestonesSheetState extends ConsumerState<MilestonesSheet> {
       children: [
         Text(l10n.milestoneSheetTitle, style: TokenText.title),
         const SizedBox(height: TokenSpace.s4),
-        Text(goal.name ?? '', style: TokenText.bodyS),
+        Text(goal.name, style: TokenText.bodyS),
         const SizedBox(height: TokenSpace.s8),
         Text(
           l10n.milestoneSheetBody,
@@ -622,12 +618,12 @@ class _MilestonesSheetState extends ConsumerState<MilestonesSheet> {
         contentPadding: EdgeInsets.zero,
         title: Text(
           l10n.milestonePace(
-            '${StatsFormat.change(pace.perWeek ?? 0)} $unit'.trim(),
+            '${StatsFormat.change(pace.perWeek)} $unit'.trim(),
             _date(pace.due),
           ),
           style: TokenText.bodyS,
         ),
-        subtitle: pace.own ?? false
+        subtitle: pace.own
             ? Text(
                 l10n.milestoneYourPace,
                 style: TokenText.caption.copyWith(
@@ -711,7 +707,7 @@ class GoalActions extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final actions = goal.actions ?? const <GoalProgressActionsItem>[];
+    final actions = goal.actions;
     if (actions.isEmpty) return const SizedBox.shrink();
     final prompt = switch (actions.first) {
       GoalProgressActionsItem.keep => l10n.goalReachedPrompt,
@@ -769,7 +765,6 @@ Future<void> answerGoal(
   final l10n = AppLocalizations.of(context);
   final messenger = ScaffoldMessenger.of(context);
   final id = goal.id;
-  if (id == null) return;
   num? target;
   String? due;
   if (action == GoalProgressActionsItem.raise) {
@@ -827,7 +822,7 @@ Future<void> answerGoal(
 /// Asks for a raised goal's new target and date.
 Future<(num, String?)?> _askRaise(BuildContext context, GoalProgress goal) {
   final l10n = AppLocalizations.of(context);
-  final unit = goal.unit ?? '';
+  final unit = goal.unit;
   final value = TextEditingController();
   var due = DateTime.now().add(const Duration(days: 84));
   return showDialog<(num, String?)>(

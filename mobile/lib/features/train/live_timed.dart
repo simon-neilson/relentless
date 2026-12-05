@@ -29,7 +29,7 @@ class TimedClockCard extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final started = workout.startedAt;
     final now = ref.read(clockProvider)();
-    final elapsed = started == null ? Duration.zero : now.difference(started);
+    final elapsed = now.difference(started);
     final label = [
       ?kind?.type.name,
       ?kind?.category.name,
@@ -44,7 +44,7 @@ class TimedClockCard extends ConsumerWidget {
             Row(
               children: [
                 Icon(
-                  sessionIcon(kind.type.icon ?? kind.category.icon),
+                  sessionIcon(kind.type.icon),
                   size: 16,
                   color: TokenColors.accentLight,
                 ),

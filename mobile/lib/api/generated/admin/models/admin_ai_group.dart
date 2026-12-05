@@ -4,39 +4,33 @@ import 'admin_ai_figures.dart';
 
 class AdminAiGroup {
   const AdminAiGroup({
-    this.figures,
-    this.groups,
-    this.key,
-    this.label,
+    required this.figures,
+    required this.groups,
+    required this.key,
+    required this.label,
     this.additionalProperties = const {},
   });
 
   factory AdminAiGroup.fromJson(Map<String, Object?> json) => AdminAiGroup(
-    figures: json.containsKey("figures")
-        ? AdminAiFigures.fromJson(json["figures"] as Map<String, Object?>)
-        : null,
-    groups: json.containsKey("groups")
-        ? (json["groups"] as List<Object?>)
-              .map(
-                (item) => AdminAiGroup.fromJson(item as Map<String, Object?>),
-              )
-              .toList()
-        : null,
-    key: json.containsKey("key") ? json["key"] as String : null,
-    label: json.containsKey("label") ? json["label"] as String : null,
+    figures: AdminAiFigures.fromJson(json["figures"] as Map<String, Object?>),
+    groups: (json["groups"] as List<Object?>)
+        .map((item) => AdminAiGroup.fromJson(item as Map<String, Object?>))
+        .toList(),
+    key: json["key"] as String,
+    label: json["label"] as String,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     },
   );
 
-  final AdminAiFigures? figures;
+  final AdminAiFigures figures;
 
-  final List<AdminAiGroup>? groups;
+  final List<AdminAiGroup> groups;
 
-  final String? key;
+  final String key;
 
-  final String? label;
+  final String label;
 
   static const _knownKeys = <String>{"figures", "groups", "key", "label"};
 
@@ -45,10 +39,9 @@ class AdminAiGroup {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.figures != null) "figures": this.figures?.toJson(),
-    if (this.groups != null)
-      "groups": this.groups?.map((item) => item.toJson()).toList(),
-    if (this.key != null) "key": this.key,
-    if (this.label != null) "label": this.label,
+    "figures": this.figures.toJson(),
+    "groups": this.groups.map((item) => item.toJson()).toList(),
+    "key": this.key,
+    "label": this.label,
   };
 }

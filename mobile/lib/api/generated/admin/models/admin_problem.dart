@@ -2,73 +2,67 @@
 
 class AdminProblem {
   const AdminProblem({
-    this.actionable,
-    this.build,
-    this.client,
-    this.count,
-    this.day,
-    this.detail,
-    this.firstAt,
-    this.key,
-    this.kind,
-    this.label,
-    this.lastAt,
-    this.screen,
-    this.stack,
+    required this.actionable,
+    required this.build,
+    required this.client,
+    required this.count,
+    required this.day,
+    required this.detail,
+    required this.firstAt,
+    required this.key,
+    required this.kind,
+    required this.label,
+    required this.lastAt,
+    required this.screen,
+    required this.stack,
     this.additionalProperties = const {},
   });
 
   factory AdminProblem.fromJson(Map<String, Object?> json) => AdminProblem(
-    actionable: json.containsKey("actionable")
-        ? json["actionable"] as bool
-        : null,
-    build: json.containsKey("build") ? json["build"] as String : null,
-    client: json.containsKey("client") ? json["client"] as String : null,
-    count: json.containsKey("count") ? json["count"] as int : null,
-    day: json.containsKey("day") ? json["day"] as String : null,
-    detail: json.containsKey("detail") ? json["detail"] as String : null,
-    firstAt: json.containsKey("firstAt")
-        ? DateTime.parse(json["firstAt"] as String).toUtc()
-        : null,
-    key: json.containsKey("key") ? json["key"] as String : null,
-    kind: json.containsKey("kind") ? json["kind"] as String : null,
-    label: json.containsKey("label") ? json["label"] as String : null,
-    lastAt: json.containsKey("lastAt")
-        ? DateTime.parse(json["lastAt"] as String).toUtc()
-        : null,
-    screen: json.containsKey("screen") ? json["screen"] as String : null,
-    stack: json.containsKey("stack") ? json["stack"] as String : null,
+    actionable: json["actionable"] as bool,
+    build: json["build"] as String,
+    client: json["client"] as String,
+    count: json["count"] as int,
+    day: json["day"] as String,
+    detail: json["detail"] as String,
+    firstAt: DateTime.parse(json["firstAt"] as String).toUtc(),
+    key: json["key"] as String,
+    kind: json["kind"] as String,
+    label: json["label"] as String,
+    lastAt: DateTime.parse(json["lastAt"] as String).toUtc(),
+    screen: json["screen"] as String,
+    stack: json["stack"] as String,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     },
   );
 
-  final bool? actionable;
+  final bool actionable;
 
-  final String? build;
+  final String build;
 
-  final String? client;
+  final String client;
 
-  final int? count;
+  final int count;
 
-  final String? day;
+  final String day;
 
-  final String? detail;
+  final String detail;
 
-  final DateTime? firstAt;
+  final DateTime firstAt;
 
-  final String? key;
+  final String key;
 
-  final String? kind;
+  final String kind;
 
-  final String? label;
+  final String label;
 
-  final DateTime? lastAt;
+  final DateTime lastAt;
 
-  final String? screen;
+  final String screen;
 
-  final String? stack;
+  final String stack;
 
   static const _knownKeys = <String>{
     "actionable",
@@ -91,19 +85,18 @@ class AdminProblem {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.actionable != null) "actionable": this.actionable,
-    if (this.build != null) "build": this.build,
-    if (this.client != null) "client": this.client,
-    if (this.count != null) "count": this.count,
-    if (this.day != null) "day": this.day,
-    if (this.detail != null) "detail": this.detail,
-    if (this.firstAt != null)
-      "firstAt": this.firstAt?.toUtc().toIso8601String(),
-    if (this.key != null) "key": this.key,
-    if (this.kind != null) "kind": this.kind,
-    if (this.label != null) "label": this.label,
-    if (this.lastAt != null) "lastAt": this.lastAt?.toUtc().toIso8601String(),
-    if (this.screen != null) "screen": this.screen,
-    if (this.stack != null) "stack": this.stack,
+    "actionable": this.actionable,
+    "build": this.build,
+    "client": this.client,
+    "count": this.count,
+    "day": this.day,
+    "detail": this.detail,
+    "firstAt": this.firstAt.toUtc().toIso8601String(),
+    "key": this.key,
+    "kind": this.kind,
+    "label": this.label,
+    "lastAt": this.lastAt.toUtc().toIso8601String(),
+    "screen": this.screen,
+    "stack": this.stack,
   };
 }

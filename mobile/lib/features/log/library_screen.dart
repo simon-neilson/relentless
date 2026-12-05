@@ -21,15 +21,13 @@ import 'favourites.dart';
 
 final libraryFoodsProvider = FutureProvider.autoDispose<List<FoodItemView>>(
   (ref) async =>
-      (await ref.watch(apiProvider).library2.getLibraryFoods()).foods ??
-      const [],
+      (await ref.watch(apiProvider).library2.getLibraryFoods()).foods,
   retry: (_, _) => null,
 );
 
 final libraryMealsProvider = FutureProvider.autoDispose<List<MealTemplateView>>(
   (ref) async =>
-      (await ref.watch(apiProvider).library2.getLibraryMeals()).meals ??
-      const [],
+      (await ref.watch(apiProvider).library2.getLibraryMeals()).meals,
   retry: (_, _) => null,
 );
 
@@ -37,8 +35,7 @@ final libraryActivitiesProvider =
     FutureProvider.autoDispose<List<ActivityItemView>>(
       (ref) async =>
           (await ref.watch(apiProvider).library2.getLibraryActivities())
-              .activities ??
-          const [],
+              .activities,
       retry: (_, _) => null,
     );
 
@@ -224,11 +221,11 @@ class _Foods extends ConsumerWidget {
     await _save(context, ref, (api) async {
       switch (result) {
         case _Archive():
-          await api.deleteLibraryFoodsById(id: food!.id!);
+          await api.deleteLibraryFoodsById(id: food!.id);
         case _Saved(:final value) when food == null:
           await api.postLibraryFoods(body: value);
         case _Saved(:final value):
-          await api.putLibraryFoodsById(id: food!.id!, body: value);
+          await api.putLibraryFoodsById(id: food!.id, body: value);
       }
     }, [libraryFoodsProvider, librarySuggestionsProvider]);
   }
@@ -243,12 +240,12 @@ class _Foods extends ConsumerWidget {
       onAdd: () => _open(context, ref),
       tile: (food) => ListTile(
         leading: const Icon(LucideIcons.star),
-        title: Text(food.name ?? ''),
+        title: Text(food.name),
         subtitle: Text(
           [
             l10n.libraryPer(
-              l10n.logKcal(shownNumber(food.kcal ?? 0)),
-              _basisLabel(l10n, food.basis?.value),
+              l10n.logKcal(shownNumber(food.kcal)),
+              _basisLabel(l10n, food.basis.value),
             ),
             ?_serveText(l10n, food),
           ].join(' · '),
@@ -327,7 +324,7 @@ class _FoodFormState extends State<FoodForm> {
     text: widget.food?.name ?? widget.start?.name ?? '',
   );
   late FoodItemInputBasis _basis = FoodItemInputBasis.fromJson(
-    widget.food?.basis?.value ??
+    widget.food?.basis.value ??
         widget.start?.basis.value ??
         FoodItemInputBasis.perServing.value,
   );
@@ -402,7 +399,7 @@ class _FoodFormState extends State<FoodForm> {
           serveSize: serveSize,
           aliases: widget.food?.aliases,
           provenance: FoodItemInputProvenance.fromJson(
-            widget.food?.provenance?.value ??
+            widget.food?.provenance.value ??
                 FoodItemInputProvenance.precise.value,
           ),
         ),
@@ -428,7 +425,7 @@ class _FoodFormState extends State<FoodForm> {
       onArchive: widget.food == null
           ? null
           : () async {
-              if (await _confirmArchive(context, widget.food!.name ?? '') &&
+              if (await _confirmArchive(context, widget.food!.name) &&
                   context.mounted) {
                 Navigator.of(context).pop(const _Archive<FoodItemInput>());
               }
@@ -512,11 +509,11 @@ class _Meals extends ConsumerWidget {
       onAdd: () => openMealForm(context, ref),
       tile: (meal) => ListTile(
         leading: const Icon(LucideIcons.utensils),
-        title: Text(meal.name ?? ''),
+        title: Text(meal.name),
         subtitle: Text(
           [
-            l10n.logKcal(shownNumber((meal.kcal ?? 0).round())),
-            l10n.libraryMealItems(meal.items?.length ?? 0),
+            l10n.logKcal(shownNumber((meal.kcal).round())),
+            l10n.libraryMealItems(meal.items.length),
           ].join(' · '),
         ),
         onTap: () => openMealForm(context, ref, meal: meal),
@@ -542,11 +539,11 @@ Future<void> openMealForm(
   await _save(context, ref, (api) async {
     switch (result) {
       case _Archive():
-        await api.deleteLibraryMealsById(id: meal!.id!);
+        await api.deleteLibraryMealsById(id: meal!.id);
       case _Saved(:final value) when meal == null:
         await api.postLibraryMeals(body: value);
       case _Saved(:final value):
-        await api.putLibraryMealsById(id: meal!.id!, body: value);
+        await api.putLibraryMealsById(id: meal!.id, body: value);
     }
   }, [libraryMealsProvider, librarySuggestionsProvider]);
 }
@@ -634,7 +631,7 @@ class _MealFormState extends State<MealForm> {
       onArchive: widget.meal == null
           ? null
           : () async {
-              if (await _confirmArchive(context, widget.meal!.name ?? '') &&
+              if (await _confirmArchive(context, widget.meal!.name) &&
                   context.mounted) {
                 Navigator.of(context).pop(const _Archive<MealTemplateInput>());
               }
@@ -711,11 +708,11 @@ class _Activities extends ConsumerWidget {
     await _save(context, ref, (api) async {
       switch (result) {
         case _Archive():
-          await api.deleteLibraryActivitiesById(id: activity!.id!);
+          await api.deleteLibraryActivitiesById(id: activity!.id);
         case _Saved(:final value) when activity == null:
           await api.postLibraryActivities(body: value);
         case _Saved(:final value):
-          await api.putLibraryActivitiesById(id: activity!.id!, body: value);
+          await api.putLibraryActivitiesById(id: activity!.id, body: value);
       }
     }, [libraryActivitiesProvider]);
   }
@@ -730,17 +727,16 @@ class _Activities extends ConsumerWidget {
       onAdd: () => _open(context, ref),
       tile: (activity) => ListTile(
         leading: const Icon(LucideIcons.activity),
-        title: Text(activity.name ?? ''),
+        title: Text(activity.name),
         subtitle: Text(
           [
             l10n.libraryPer(
               l10n.logKcalBurned(
-                shownNumber((activity.typicalActiveKcal ?? 0).round()),
+                shownNumber((activity.typicalActiveKcal).round()),
               ),
-              _basisLabel(l10n, activity.basis?.value),
+              _basisLabel(l10n, activity.basis.value),
             ),
-            if ((activity.samples ?? 0) > 0)
-              l10n.libraryLearned(activity.samples!),
+            if ((activity.samples) > 0) l10n.libraryLearned(activity.samples),
           ].join(' · '),
         ),
         onTap: () => _open(context, ref, activity),
@@ -763,7 +759,7 @@ class _ActivityFormState extends State<ActivityForm> {
   late final _name = TextEditingController(text: widget.activity?.name ?? '');
   late final _type = TextEditingController(text: widget.activity?.type ?? '');
   late ActivityItemInputBasis _basis = ActivityItemInputBasis.fromJson(
-    widget.activity?.basis?.value ?? ActivityItemInputBasis.perSession.value,
+    widget.activity?.basis.value ?? ActivityItemInputBasis.perSession.value,
   );
   late final _kcal = TextEditingController(
     text: _text(widget.activity?.typicalActiveKcal),
@@ -817,7 +813,7 @@ class _ActivityFormState extends State<ActivityForm> {
       onArchive: widget.activity == null
           ? null
           : () async {
-              if (await _confirmArchive(context, widget.activity!.name ?? '') &&
+              if (await _confirmArchive(context, widget.activity!.name) &&
                   context.mounted) {
                 Navigator.of(context).pop(const _Archive<ActivityItemInput>());
               }
@@ -885,7 +881,7 @@ class _Suggestions extends ConsumerWidget {
     // Worked out per 100 g, 100 ml, piece or serving by the server where it
     // could be, so any later amount scales; otherwise per serving as logged.
     final perUnit = suggestion.food;
-    final food = suggestion.example?.food;
+    final food = suggestion.example.food;
     final start = perUnit != null
         ? FoodItemInput(
             name: perUnit.name,
@@ -902,7 +898,7 @@ class _Suggestions extends ConsumerWidget {
             provenance: perUnit.provenance ?? FoodItemInputProvenance.estimated,
           )
         : FoodItemInput(
-            name: suggestion.description ?? '',
+            name: suggestion.description,
             basis: FoodItemInputBasis.perServing,
             kcal: food?.kcal ?? 0,
             proteinG: food?.proteinG,
@@ -939,17 +935,16 @@ class _Suggestions extends ConsumerWidget {
       ).clearSystemBar(context),
       children: switch (suggestions) {
         AsyncData(:final value)
-            when (value.foods ?? const []).isEmpty &&
-                (value.meals ?? const []).isEmpty =>
+            when (value.foods).isEmpty && (value.meals).isEmpty =>
           [Text(l10n.libraryNoSuggestions, style: muted)],
         AsyncData(:final value) => [
           Text(l10n.librarySuggestionsIntro, style: muted),
           const SizedBox(height: TokenLayout.cardGap),
-          for (final food in value.foods ?? const <FoodSuggestion>[]) ...[
+          for (final food in value.foods) ...[
             _foodCard(context, ref, l10n, food),
             const SizedBox(height: TokenSpace.s8),
           ],
-          for (final meal in value.meals ?? const <MealSuggestion>[]) ...[
+          for (final meal in value.meals) ...[
             _mealCard(context, ref, l10n, meal),
             const SizedBox(height: TokenSpace.s8),
           ],
@@ -971,8 +966,8 @@ class _Suggestions extends ConsumerWidget {
     padding: EdgeInsets.zero,
     child: ListTile(
       leading: const Icon(LucideIcons.star),
-      title: Text(food.description ?? ''),
-      subtitle: Text(l10n.libraryTimes(food.times ?? 0)),
+      title: Text(food.description),
+      subtitle: Text(l10n.libraryTimes(food.times)),
       trailing: TextButton(
         onPressed: () => _saveFood(context, ref, food),
         child: Text(l10n.librarySave),
@@ -989,8 +984,8 @@ class _Suggestions extends ConsumerWidget {
     padding: EdgeInsets.zero,
     child: ListTile(
       leading: const Icon(LucideIcons.utensils),
-      title: Text((meal.descriptions ?? const []).join(', ')),
-      subtitle: Text(l10n.libraryTimesTogether(meal.times ?? 0)),
+      title: Text((meal.descriptions).join(', ')),
+      subtitle: Text(l10n.libraryTimesTogether(meal.times)),
       trailing: TextButton(
         onPressed: () => openMealForm(
           context,
@@ -998,7 +993,7 @@ class _Suggestions extends ConsumerWidget {
           start: MealTemplateInput(
             name: '',
             items: [
-              for (final description in meal.descriptions ?? const <String>[])
+              for (final description in meal.descriptions)
                 MealItem(description: description),
             ],
             mealSlot: switch (meal.mealSlot?.value) {

@@ -112,7 +112,6 @@ EntryKindOf entryKindOf(Entry entry) => switch (entry.kind) {
   EntryKind.food => _foodKind(entry.food),
   EntryKind.activity => _activityKind(entry.activity),
   EntryKind.measurement => _measurementKind(entry.measurement),
-  null => EntryKindOf.note,
 };
 
 EntryKindOf _foodKind(EntryFood? food) {

@@ -4,19 +4,17 @@
 class KeyApprovalStarted {
   const KeyApprovalStarted({
     /// Six digits
-    this.code,
-    this.expiresAt,
-    this.id,
+    required this.code,
+    required this.expiresAt,
+    required this.id,
     this.additionalProperties = const {},
   });
 
   factory KeyApprovalStarted.fromJson(Map<String, Object?> json) =>
       KeyApprovalStarted(
-        code: json.containsKey("code") ? json["code"] as String : null,
-        expiresAt: json.containsKey("expiresAt")
-            ? DateTime.parse(json["expiresAt"] as String).toUtc()
-            : null,
-        id: json.containsKey("id") ? json["id"] as String : null,
+        code: json["code"] as String,
+        expiresAt: DateTime.parse(json["expiresAt"] as String).toUtc(),
+        id: json["id"] as String,
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -24,11 +22,11 @@ class KeyApprovalStarted {
       );
 
   /// Six digits
-  final String? code;
+  final String code;
 
-  final DateTime? expiresAt;
+  final DateTime expiresAt;
 
-  final String? id;
+  final String id;
 
   static const _knownKeys = <String>{"code", "expiresAt", "id"};
 
@@ -37,9 +35,8 @@ class KeyApprovalStarted {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.code != null) "code": this.code,
-    if (this.expiresAt != null)
-      "expiresAt": this.expiresAt?.toUtc().toIso8601String(),
-    if (this.id != null) "id": this.id,
+    "code": this.code,
+    "expiresAt": this.expiresAt.toUtc().toIso8601String(),
+    "id": this.id,
   };
 }

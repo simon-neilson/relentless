@@ -78,9 +78,9 @@ class _WeighIns {
 
   static _WeighIns of(Explanation e) {
     final b = e.bmr!;
-    final fromWeighIns = b.fromWeighIns ?? true;
+    final fromWeighIns = b.fromWeighIns;
     final lines = <(_Point, _Point)>[
-      for (final s in b.segments ?? const <BmrLineSegment>[])
+      for (final s in b.segments)
         if ((_point(s.from, s.start), _point(s.to, s.end)) case (
           final a?,
           final z?,
@@ -97,9 +97,8 @@ class _WeighIns {
       notUsed: _points(b.weighInsApart),
       leftOut: _points(b.weighInsLeftOut),
       trend: [
-        if (b.trendOff ?? false)
-          for (final d in e.inputs ?? const <InputDay>[])
-            ?_point(d.date, d.trend),
+        if (b.trendOff)
+          for (final d in e.inputs) ?_point(d.date, d.trend),
       ],
       toCheck: _point(b.weighInToCheck?.date, b.weighInToCheck?.kg),
       lines: lines,

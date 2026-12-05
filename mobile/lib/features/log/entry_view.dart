@@ -49,8 +49,6 @@ String entryAmount(
           ? shownNumber(value)
           : '${shownNumber(value)}/${shownNumber(value2)}';
       return unit.isEmpty ? figure : '$figure $unit';
-    case null:
-      return '';
   }
 }
 
@@ -159,7 +157,7 @@ class EntryRow extends ConsumerWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      entry.description ?? '',
+                      entry.description,
                       style: TokenText.bodyS.copyWith(
                         decoration: entry.excluded == true
                             ? TextDecoration.lineThrough

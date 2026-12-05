@@ -4,77 +4,71 @@ import 'section_status.dart';
 
 class Section {
   const Section({
-    this.bodyMd,
+    required this.bodyMd,
     this.covers,
-    this.custom,
-    this.id,
-    this.sensitive,
-    this.status,
-    this.taskScope,
-    this.title,
-    this.type,
-    this.updatedAt,
+    required this.custom,
+    required this.id,
+    required this.sensitive,
+    required this.status,
+    required this.taskScope,
+    required this.title,
+    required this.type,
+    required this.updatedAt,
     this.validFrom,
     this.validTo,
-    this.version,
+    required this.version,
     this.additionalProperties = const {},
   });
 
   factory Section.fromJson(Map<String, Object?> json) => Section(
-    bodyMd: json.containsKey("bodyMd") ? json["bodyMd"] as String : null,
+    bodyMd: json["bodyMd"] as String,
     covers: json.containsKey("covers") ? json["covers"] as String? : null,
-    custom: json.containsKey("custom") ? json["custom"] as bool : null,
-    id: json.containsKey("id") ? json["id"] as String : null,
-    sensitive: json.containsKey("sensitive") ? json["sensitive"] as bool : null,
-    status: json.containsKey("status")
-        ? SectionStatus.fromJson(json["status"])
-        : null,
-    taskScope: json.containsKey("taskScope")
-        ? (json["taskScope"] as List<Object?>)
-              .map((item) => item as String)
-              .toList()
-        : null,
-    title: json.containsKey("title") ? json["title"] as String : null,
-    type: json.containsKey("type") ? json["type"] as String : null,
-    updatedAt: json.containsKey("updatedAt")
-        ? DateTime.parse(json["updatedAt"] as String).toUtc()
-        : null,
+    custom: json["custom"] as bool,
+    id: json["id"] as String,
+    sensitive: json["sensitive"] as bool,
+    status: SectionStatus.fromJson(json["status"]),
+    taskScope: (json["taskScope"] as List<Object?>)
+        .map((item) => item as String)
+        .toList(),
+    title: json["title"] as String,
+    type: json["type"] as String,
+    updatedAt: DateTime.parse(json["updatedAt"] as String).toUtc(),
     validFrom: json.containsKey("validFrom")
         ? json["validFrom"] as String?
         : null,
     validTo: json.containsKey("validTo") ? json["validTo"] as String? : null,
-    version: json.containsKey("version") ? json["version"] as int : null,
+    version: json["version"] as int,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     },
   );
 
-  final String? bodyMd;
+  final String bodyMd;
 
   final String? covers;
 
-  final bool? custom;
+  final bool custom;
 
-  final String? id;
+  final String id;
 
-  final bool? sensitive;
+  final bool sensitive;
 
-  final SectionStatus? status;
+  final SectionStatus status;
 
-  final List<String>? taskScope;
+  final List<String> taskScope;
 
-  final String? title;
+  final String title;
 
-  final String? type;
+  final String type;
 
-  final DateTime? updatedAt;
+  final DateTime updatedAt;
 
   final String? validFrom;
 
   final String? validTo;
 
-  final int? version;
+  final int version;
 
   static const _knownKeys = <String>{
     "bodyMd",
@@ -97,20 +91,18 @@ class Section {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.bodyMd != null) "bodyMd": this.bodyMd,
+    "bodyMd": this.bodyMd,
     if (this.covers != null) "covers": this.covers,
-    if (this.custom != null) "custom": this.custom,
-    if (this.id != null) "id": this.id,
-    if (this.sensitive != null) "sensitive": this.sensitive,
-    if (this.status != null) "status": this.status?.toJson(),
-    if (this.taskScope != null)
-      "taskScope": this.taskScope?.map((item) => item).toList(),
-    if (this.title != null) "title": this.title,
-    if (this.type != null) "type": this.type,
-    if (this.updatedAt != null)
-      "updatedAt": this.updatedAt?.toUtc().toIso8601String(),
+    "custom": this.custom,
+    "id": this.id,
+    "sensitive": this.sensitive,
+    "status": this.status.toJson(),
+    "taskScope": this.taskScope.map((item) => item).toList(),
+    "title": this.title,
+    "type": this.type,
+    "updatedAt": this.updatedAt.toUtc().toIso8601String(),
     if (this.validFrom != null) "validFrom": this.validFrom,
     if (this.validTo != null) "validTo": this.validTo,
-    if (this.version != null) "version": this.version,
+    "version": this.version,
   };
 }

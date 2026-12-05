@@ -10,19 +10,19 @@ import 'entry_source.dart';
 class Entry {
   const Entry({
     this.activity,
-    this.assumptions,
+    required this.assumptions,
     this.confidence,
-    this.createdAt,
-    this.deleted,
-    this.description,
-    this.excluded,
+    required this.createdAt,
+    required this.deleted,
+    required this.description,
+    required this.excluded,
     this.food,
-    this.id,
-    this.kind,
+    required this.id,
+    required this.kind,
     this.measurement,
-    this.occurredOn,
+    required this.occurredOn,
     this.provenance,
-    this.source,
+    required this.source,
     this.time,
     this.additionalProperties = const {},
   });
@@ -33,29 +33,23 @@ class Entry {
               ? null
               : EntryActivity.fromJson(json["activity"] as Map<String, Object?>)
         : null,
-    assumptions: json.containsKey("assumptions")
-        ? (json["assumptions"] as List<Object?>)
-              .map((item) => item as String)
-              .toList()
-        : null,
+    assumptions: (json["assumptions"] as List<Object?>)
+        .map((item) => item as String)
+        .toList(),
     confidence: json.containsKey("confidence")
         ? json["confidence"] as num?
         : null,
-    createdAt: json.containsKey("createdAt")
-        ? DateTime.parse(json["createdAt"] as String).toUtc()
-        : null,
-    deleted: json.containsKey("deleted") ? json["deleted"] as bool : null,
-    description: json.containsKey("description")
-        ? json["description"] as String
-        : null,
-    excluded: json.containsKey("excluded") ? json["excluded"] as bool : null,
+    createdAt: DateTime.parse(json["createdAt"] as String).toUtc(),
+    deleted: json["deleted"] as bool,
+    description: json["description"] as String,
+    excluded: json["excluded"] as bool,
     food: json.containsKey("food")
         ? json["food"] == null
               ? null
               : EntryFood.fromJson(json["food"] as Map<String, Object?>)
         : null,
-    id: json.containsKey("id") ? json["id"] as String : null,
-    kind: json.containsKey("kind") ? EntryKind.fromJson(json["kind"]) : null,
+    id: json["id"] as String,
+    kind: EntryKind.fromJson(json["kind"]),
     measurement: json.containsKey("measurement")
         ? json["measurement"] == null
               ? null
@@ -63,17 +57,13 @@ class Entry {
                   json["measurement"] as Map<String, Object?>,
                 )
         : null,
-    occurredOn: json.containsKey("occurredOn")
-        ? json["occurredOn"] as String
-        : null,
+    occurredOn: json["occurredOn"] as String,
     provenance: json.containsKey("provenance")
         ? json["provenance"] == null
               ? null
               : EntryProvenance.fromJson(json["provenance"])
         : null,
-    source: json.containsKey("source")
-        ? EntrySource.fromJson(json["source"])
-        : null,
+    source: EntrySource.fromJson(json["source"]),
     time: json.containsKey("time") ? json["time"] as String? : null,
     additionalProperties: {
       for (final entry in json.entries)
@@ -83,31 +73,31 @@ class Entry {
 
   final EntryActivity? activity;
 
-  final List<String>? assumptions;
+  final List<String> assumptions;
 
   final num? confidence;
 
-  final DateTime? createdAt;
+  final DateTime createdAt;
 
-  final bool? deleted;
+  final bool deleted;
 
-  final String? description;
+  final String description;
 
-  final bool? excluded;
+  final bool excluded;
 
   final EntryFood? food;
 
-  final String? id;
+  final String id;
 
-  final EntryKind? kind;
+  final EntryKind kind;
 
   final EntryMeasurement? measurement;
 
-  final String? occurredOn;
+  final String occurredOn;
 
   final EntryProvenance? provenance;
 
-  final EntrySource? source;
+  final EntrySource source;
 
   final String? time;
 
@@ -135,21 +125,19 @@ class Entry {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     if (this.activity != null) "activity": this.activity?.toJson(),
-    if (this.assumptions != null)
-      "assumptions": this.assumptions?.map((item) => item).toList(),
+    "assumptions": this.assumptions.map((item) => item).toList(),
     if (this.confidence != null) "confidence": this.confidence,
-    if (this.createdAt != null)
-      "createdAt": this.createdAt?.toUtc().toIso8601String(),
-    if (this.deleted != null) "deleted": this.deleted,
-    if (this.description != null) "description": this.description,
-    if (this.excluded != null) "excluded": this.excluded,
+    "createdAt": this.createdAt.toUtc().toIso8601String(),
+    "deleted": this.deleted,
+    "description": this.description,
+    "excluded": this.excluded,
     if (this.food != null) "food": this.food?.toJson(),
-    if (this.id != null) "id": this.id,
-    if (this.kind != null) "kind": this.kind?.toJson(),
+    "id": this.id,
+    "kind": this.kind.toJson(),
     if (this.measurement != null) "measurement": this.measurement?.toJson(),
-    if (this.occurredOn != null) "occurredOn": this.occurredOn,
+    "occurredOn": this.occurredOn,
     if (this.provenance != null) "provenance": this.provenance?.toJson(),
-    if (this.source != null) "source": this.source?.toJson(),
+    "source": this.source.toJson(),
     if (this.time != null) "time": this.time,
   };
 }

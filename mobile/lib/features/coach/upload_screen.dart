@@ -125,7 +125,7 @@ class _UploadScreenState extends ConsumerState<UploadScreen> {
   }
 
   TextEditingController _bodyOf(ProposalView proposal) => _bodies.putIfAbsent(
-    proposal.position!,
+    proposal.position,
     () => TextEditingController(text: proposal.bodyMd),
   );
 
@@ -231,12 +231,12 @@ class _UploadScreenState extends ConsumerState<UploadScreen> {
   }
 
   List<Widget> _review(AppLocalizations l10n, UploadView upload) {
-    final proposals = upload.proposals ?? const <ProposalView>[];
+    final proposals = upload.proposals;
     final muted = TokenText.bodyS.copyWith(color: TokenColors.textMuted);
     return [
       if (proposals.isEmpty) Text(l10n.uploadNothing, style: TokenText.bodyS),
-      if ((upload.unmapped ?? '').isNotEmpty) ...[
-        Text(l10n.uploadUnmapped(upload.unmapped!), style: muted),
+      if ((upload.unmapped).isNotEmpty) ...[
+        Text(l10n.uploadUnmapped(upload.unmapped), style: muted),
         const SizedBox(height: TokenSpace.s16),
       ],
       for (final proposal in proposals) ...[
@@ -248,24 +248,22 @@ class _UploadScreenState extends ConsumerState<UploadScreen> {
 
   Widget _proposal(AppLocalizations l10n, UploadView upload, ProposalView p) {
     final muted = TokenText.bodyS.copyWith(color: TokenColors.textMuted);
-    final position = p.position!;
+    final position = p.position;
     final pending = p.decision == ProposalViewDecision.pending;
-    final hasText = p.sectionHasText ?? false;
+    final hasText = p.sectionHasText;
     final mode =
         _modes[position] ??
         (hasText ? ApplyRequestMode.append : ApplyRequestMode.replace);
-    final items = (p.items ?? const <ProposedItem>[])
-        .map((i) => i.label ?? '')
-        .join(', ');
+    final items = (p.items).map((i) => i.label).join(', ');
 
     return GlassCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          SectionLabel(p.sectionTitle ?? ''),
-          if ((p.summary ?? '').isNotEmpty) ...[
+          SectionLabel(p.sectionTitle),
+          if ((p.summary).isNotEmpty) ...[
             const SizedBox(height: TokenSpace.s4),
-            Text(p.summary!, style: muted),
+            Text(p.summary, style: muted),
           ],
           if (items.isNotEmpty) ...[
             const SizedBox(height: TokenSpace.s4),
@@ -329,8 +327,8 @@ class _UploadScreenState extends ConsumerState<UploadScreen> {
             ? null
             : () => _run(
                 () => _api.postContextUploadsByIdProposalsByPositionDismiss(
-                  id: upload.id!,
-                  position: p.position!,
+                  id: upload.id,
+                  position: p.position,
                 ),
               ),
         child: Text(l10n.uploadDismiss),
@@ -341,8 +339,8 @@ class _UploadScreenState extends ConsumerState<UploadScreen> {
             ? null
             : () => _run(
                 () => _api.postContextUploadsByIdProposalsByPositionApply(
-                  id: upload.id!,
-                  position: p.position!,
+                  id: upload.id,
+                  position: p.position,
                   body: ApplyRequest(
                     bodyMd: _bodyOf(p).text,
                     mode: mode,
@@ -378,7 +376,7 @@ class _UploadScreenState extends ConsumerState<UploadScreen> {
               CoachFeatures.interview)
             TextButton(
               onPressed: () =>
-                  context.push(AppRoutes.coachInterview(p.sectionId!)),
+                  context.push(AppRoutes.coachInterview(p.sectionId)),
               child: Text(l10n.uploadFillGaps),
             ),
         ],

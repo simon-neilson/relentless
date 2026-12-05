@@ -5,35 +5,29 @@ import 'today_line.dart';
 
 class GoalsResponse {
   const GoalsResponse({
-    this.date,
-    this.goals,
-    this.line,
+    required this.date,
+    required this.goals,
+    required this.line,
     this.additionalProperties = const {},
   });
 
   factory GoalsResponse.fromJson(Map<String, Object?> json) => GoalsResponse(
-    date: json.containsKey("date") ? json["date"] as String : null,
-    goals: json.containsKey("goals")
-        ? (json["goals"] as List<Object?>)
-              .map(
-                (item) => GoalProgress.fromJson(item as Map<String, Object?>),
-              )
-              .toList()
-        : null,
-    line: json.containsKey("line")
-        ? TodayLine.fromJson(json["line"] as Map<String, Object?>)
-        : null,
+    date: json["date"] as String,
+    goals: (json["goals"] as List<Object?>)
+        .map((item) => GoalProgress.fromJson(item as Map<String, Object?>))
+        .toList(),
+    line: TodayLine.fromJson(json["line"] as Map<String, Object?>),
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     },
   );
 
-  final String? date;
+  final String date;
 
-  final List<GoalProgress>? goals;
+  final List<GoalProgress> goals;
 
-  final TodayLine? line;
+  final TodayLine line;
 
   static const _knownKeys = <String>{"date", "goals", "line"};
 
@@ -42,9 +36,8 @@ class GoalsResponse {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.date != null) "date": this.date,
-    if (this.goals != null)
-      "goals": this.goals?.map((item) => item.toJson()).toList(),
-    if (this.line != null) "line": this.line?.toJson(),
+    "date": this.date,
+    "goals": this.goals.map((item) => item.toJson()).toList(),
+    "line": this.line.toJson(),
   };
 }

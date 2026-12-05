@@ -7,41 +7,35 @@ import 'point.dart';
 
 class StatResponse {
   const StatResponse({
-    this.aggregation,
-    this.available,
-    this.confidence,
-    this.coverage,
-    this.daysUsed,
-    this.label,
-    this.metric,
-    this.paramsHash,
-    this.provenanceMix,
+    required this.aggregation,
+    required this.available,
+    required this.confidence,
+    required this.coverage,
+    required this.daysUsed,
+    required this.label,
+    required this.metric,
+    required this.paramsHash,
+    required this.provenanceMix,
     this.restartedOn,
     this.series,
     this.unit,
     this.value,
-    this.window,
+    required this.window,
     this.additionalProperties = const {},
   });
 
   factory StatResponse.fromJson(Map<String, Object?> json) => StatResponse(
-    aggregation: json.containsKey("aggregation")
-        ? json["aggregation"] as String
-        : null,
-    available: json.containsKey("available") ? json["available"] as bool : null,
-    confidence: json.containsKey("confidence")
-        ? FigureConfidence.fromJson(json["confidence"] as Map<String, Object?>)
-        : null,
-    coverage: json.containsKey("coverage") ? json["coverage"] as num : null,
-    daysUsed: json.containsKey("daysUsed") ? json["daysUsed"] as int : null,
-    label: json.containsKey("label") ? json["label"] as String : null,
-    metric: json.containsKey("metric") ? json["metric"] as String : null,
-    paramsHash: json.containsKey("paramsHash")
-        ? json["paramsHash"] as String
-        : null,
-    provenanceMix: json.containsKey("provenanceMix")
-        ? Mix.fromJson(json["provenanceMix"] as Map<String, Object?>)
-        : null,
+    aggregation: json["aggregation"] as String,
+    available: json["available"] as bool,
+    confidence: FigureConfidence.fromJson(
+      json["confidence"] as Map<String, Object?>,
+    ),
+    coverage: json["coverage"] as num,
+    daysUsed: json["daysUsed"] as int,
+    label: json["label"] as String,
+    metric: json["metric"] as String,
+    paramsHash: json["paramsHash"] as String,
+    provenanceMix: Mix.fromJson(json["provenanceMix"] as Map<String, Object?>),
     restartedOn: json.containsKey("restartedOn")
         ? json["restartedOn"] as String?
         : null,
@@ -54,32 +48,30 @@ class StatResponse {
         : null,
     unit: json.containsKey("unit") ? json["unit"] as String? : null,
     value: json.containsKey("value") ? json["value"] as num? : null,
-    window: json.containsKey("window")
-        ? WindowView.fromJson(json["window"] as Map<String, Object?>)
-        : null,
+    window: WindowView.fromJson(json["window"] as Map<String, Object?>),
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     },
   );
 
-  final String? aggregation;
+  final String aggregation;
 
-  final bool? available;
+  final bool available;
 
-  final FigureConfidence? confidence;
+  final FigureConfidence confidence;
 
-  final num? coverage;
+  final num coverage;
 
-  final int? daysUsed;
+  final int daysUsed;
 
-  final String? label;
+  final String label;
 
-  final String? metric;
+  final String metric;
 
-  final String? paramsHash;
+  final String paramsHash;
 
-  final Mix? provenanceMix;
+  final Mix provenanceMix;
 
   final String? restartedOn;
 
@@ -89,7 +81,7 @@ class StatResponse {
 
   final num? value;
 
-  final WindowView? window;
+  final WindowView window;
 
   static const _knownKeys = <String>{
     "aggregation",
@@ -113,21 +105,20 @@ class StatResponse {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.aggregation != null) "aggregation": this.aggregation,
-    if (this.available != null) "available": this.available,
-    if (this.confidence != null) "confidence": this.confidence?.toJson(),
-    if (this.coverage != null) "coverage": this.coverage,
-    if (this.daysUsed != null) "daysUsed": this.daysUsed,
-    if (this.label != null) "label": this.label,
-    if (this.metric != null) "metric": this.metric,
-    if (this.paramsHash != null) "paramsHash": this.paramsHash,
-    if (this.provenanceMix != null)
-      "provenanceMix": this.provenanceMix?.toJson(),
+    "aggregation": this.aggregation,
+    "available": this.available,
+    "confidence": this.confidence.toJson(),
+    "coverage": this.coverage,
+    "daysUsed": this.daysUsed,
+    "label": this.label,
+    "metric": this.metric,
+    "paramsHash": this.paramsHash,
+    "provenanceMix": this.provenanceMix.toJson(),
     if (this.restartedOn != null) "restartedOn": this.restartedOn,
     if (this.series != null)
       "series": this.series?.map((item) => item.toJson()).toList(),
     if (this.unit != null) "unit": this.unit,
     if (this.value != null) "value": this.value,
-    if (this.window != null) "window": this.window?.toJson(),
+    "window": this.window.toJson(),
   };
 }

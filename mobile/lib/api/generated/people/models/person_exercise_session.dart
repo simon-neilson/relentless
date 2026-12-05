@@ -5,50 +5,45 @@ import 'person_set.dart';
 class PersonExerciseSession {
   const PersonExerciseSession({
     this.bestE1rm,
-    this.day,
-    this.sessionId,
-    this.sessionName,
-    this.sets,
+    required this.day,
+    required this.sessionId,
+    required this.sessionName,
+    required this.sets,
     this.topLoad,
     this.volume,
     this.weekNo,
     this.additionalProperties = const {},
   });
 
-  factory PersonExerciseSession.fromJson(
-    Map<String, Object?> json,
-  ) => PersonExerciseSession(
-    bestE1rm: json.containsKey("bestE1rm") ? json["bestE1rm"] as num? : null,
-    day: json.containsKey("day") ? json["day"] as String : null,
-    sessionId: json.containsKey("sessionId")
-        ? json["sessionId"] as String
-        : null,
-    sessionName: json.containsKey("sessionName")
-        ? json["sessionName"] as String
-        : null,
-    sets: json.containsKey("sets")
-        ? (json["sets"] as List<Object?>)
-              .map((item) => PersonSet.fromJson(item as Map<String, Object?>))
-              .toList()
-        : null,
-    topLoad: json.containsKey("topLoad") ? json["topLoad"] as num? : null,
-    volume: json.containsKey("volume") ? json["volume"] as num? : null,
-    weekNo: json.containsKey("weekNo") ? json["weekNo"] as int? : null,
-    additionalProperties: {
-      for (final entry in json.entries)
-        if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    },
-  );
+  factory PersonExerciseSession.fromJson(Map<String, Object?> json) =>
+      PersonExerciseSession(
+        bestE1rm: json.containsKey("bestE1rm")
+            ? json["bestE1rm"] as num?
+            : null,
+        day: json["day"] as String,
+        sessionId: json["sessionId"] as String,
+        sessionName: json["sessionName"] as String,
+        sets: (json["sets"] as List<Object?>)
+            .map((item) => PersonSet.fromJson(item as Map<String, Object?>))
+            .toList(),
+        topLoad: json.containsKey("topLoad") ? json["topLoad"] as num? : null,
+        volume: json.containsKey("volume") ? json["volume"] as num? : null,
+        weekNo: json.containsKey("weekNo") ? json["weekNo"] as int? : null,
+        additionalProperties: {
+          for (final entry in json.entries)
+            if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
+        },
+      );
 
   final num? bestE1rm;
 
-  final String? day;
+  final String day;
 
-  final String? sessionId;
+  final String sessionId;
 
-  final String? sessionName;
+  final String sessionName;
 
-  final List<PersonSet>? sets;
+  final List<PersonSet> sets;
 
   final num? topLoad;
 
@@ -73,11 +68,10 @@ class PersonExerciseSession {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     if (this.bestE1rm != null) "bestE1rm": this.bestE1rm,
-    if (this.day != null) "day": this.day,
-    if (this.sessionId != null) "sessionId": this.sessionId,
-    if (this.sessionName != null) "sessionName": this.sessionName,
-    if (this.sets != null)
-      "sets": this.sets?.map((item) => item.toJson()).toList(),
+    "day": this.day,
+    "sessionId": this.sessionId,
+    "sessionName": this.sessionName,
+    "sets": this.sets.map((item) => item.toJson()).toList(),
     if (this.topLoad != null) "topLoad": this.topLoad,
     if (this.volume != null) "volume": this.volume,
     if (this.weekNo != null) "weekNo": this.weekNo,

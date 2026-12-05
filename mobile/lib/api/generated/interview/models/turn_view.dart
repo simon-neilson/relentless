@@ -4,31 +4,31 @@ import 'turn_view_kind.dart';
 
 class TurnView {
   const TurnView({
-    this.answer,
+    required this.answer,
     this.itemKey,
-    this.kind,
-    this.prompt,
+    required this.kind,
+    required this.prompt,
     this.additionalProperties = const {},
   });
 
   factory TurnView.fromJson(Map<String, Object?> json) => TurnView(
-    answer: json.containsKey("answer") ? json["answer"] as String : null,
+    answer: json["answer"] as String,
     itemKey: json.containsKey("itemKey") ? json["itemKey"] as String? : null,
-    kind: json.containsKey("kind") ? TurnViewKind.fromJson(json["kind"]) : null,
-    prompt: json.containsKey("prompt") ? json["prompt"] as String : null,
+    kind: TurnViewKind.fromJson(json["kind"]),
+    prompt: json["prompt"] as String,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     },
   );
 
-  final String? answer;
+  final String answer;
 
   final String? itemKey;
 
-  final TurnViewKind? kind;
+  final TurnViewKind kind;
 
-  final String? prompt;
+  final String prompt;
 
   static const _knownKeys = <String>{"answer", "itemKey", "kind", "prompt"};
 
@@ -37,9 +37,9 @@ class TurnView {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.answer != null) "answer": this.answer,
+    "answer": this.answer,
     if (this.itemKey != null) "itemKey": this.itemKey,
-    if (this.kind != null) "kind": this.kind?.toJson(),
-    if (this.prompt != null) "prompt": this.prompt,
+    "kind": this.kind.toJson(),
+    "prompt": this.prompt,
   };
 }

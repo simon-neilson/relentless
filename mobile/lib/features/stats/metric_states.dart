@@ -71,10 +71,7 @@ Map<String, MetricStateView>? statesOf(WidgetRef ref, List<String> metrics) {
   if (metrics.isEmpty) return const {};
   final states = ref.watch(metricStatesProvider(metrics.join(','))).value;
   if (states == null) return null;
-  return {
-    for (final s in states.states ?? const <MetricStateView>[])
-      if (s.metric != null) s.metric!: s,
-  };
+  return {for (final s in states.states) s.metric: s};
 }
 
 extension MetricStateViewShown on MetricStateView {
@@ -117,14 +114,14 @@ String metricSourceLine(
   String hub = 'Health Connect',
   Map<String, String> labels = const {},
 }) {
-  final from = view.from ?? const <String>[];
+  final from = view.from;
   if (from.isNotEmpty) {
     return l10n.metricSourceCalculated(
       [for (final m in from) labels[m] ?? m].join(', '),
     );
   }
-  final logged = view.logged ?? false;
-  final fromDevices = (view.types ?? const []).isNotEmpty;
+  final logged = view.logged;
+  final fromDevices = (view.types).isNotEmpty;
   final who = _who(view);
   if (fromDevices && who != null) {
     return logged
@@ -141,10 +138,11 @@ String metricSourceLine(
 }
 
 /// The names of the types that feed [view], as Health Connect lists them.
-String metricTypeNames(AppLocalizations l10n, MetricStateView view) => [
-  for (final t in view.types ?? const <FeedingType>[])
-    SyncType.forKey(t.key ?? '')?.label(l10n) ?? t.key ?? '',
-].where((n) => n.isNotEmpty).toSet().join(', ');
+String metricTypeNames(AppLocalizations l10n, MetricStateView view) =>
+    [for (final t in view.types) SyncType.forKey(t.key)?.label(l10n) ?? t.key]
+        .where((n) => n.isNotEmpty)
+        .toSet()
+        .join(', ');
 
 /// Why a metric with no source isn't coming in, and how it would
 /// (FR-MET-03, FR-MET-05): one line for Needs a source and What's coming in.
@@ -154,7 +152,7 @@ String metricNoSourceLine(
   String hub = 'Health Connect',
 }) {
   final types = metricTypeNames(l10n, view);
-  final logged = view.logged ?? false;
+  final logged = view.logged;
   return switch (view.cause) {
     MetricStateViewCause.ignored => l10n.metricIgnoredLine,
     MetricStateViewCause.switchedOff => l10n.metricSwitchedOffLine(types),
@@ -172,7 +170,7 @@ String metricNoSourceLine(
 /// Where a metric with no source gets one: Health Connect for one a device
 /// sends, the Log for one you log, and Health Connect otherwise.
 void openMetricSource(GoRouter router, MetricStateView view) {
-  if ((view.types ?? const []).isEmpty && (view.logged ?? false)) {
+  if ((view.types).isEmpty && (view.logged)) {
     router.go(AppRoutes.log);
   } else {
     router.push(AppRoutes.healthConnect);
@@ -185,7 +183,7 @@ String metricLateLine(
   MetricStateView view, {
   String hub = 'Health Connect',
 }) {
-  final name = view.label ?? view.metric ?? '';
+  final name = view.label;
   final last = _day(view.lastOn);
   final who = _who(view);
   return switch (view.cause) {
@@ -294,14 +292,13 @@ class _MetricStateSheetState extends ConsumerState<_MetricStateSheet> {
   }
 
   List<SyncType> get _types => [
-    for (final t in view.types ?? const <FeedingType>[])
-      ?SyncType.forKey(t.key ?? ''),
+    for (final t in view.types) ?SyncType.forKey(t.key),
   ];
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final name = view.label ?? view.metric ?? '';
+    final name = view.label;
     final wrong = widget.wrongValue != null;
     final connected = ref.watch(healthSyncProvider).connected;
     final muted = TokenText.bodyS.copyWith(color: TokenColors.textMuted);
@@ -310,7 +307,7 @@ class _MetricStateSheetState extends ConsumerState<_MetricStateSheet> {
     final (String label, Future<void> Function())? fix = wrong
         ? (
             l10n.metricSeeWhere,
-            () async => context.push(AppRoutes.trendsMetric(view.metric!)),
+            () async => context.push(AppRoutes.trendsMetric(view.metric)),
           )
         : switch (view.cause) {
             MetricStateViewCause.notAllowed when _types.isNotEmpty => (
@@ -407,7 +404,7 @@ class _MetricStateSheetState extends ConsumerState<_MetricStateSheet> {
                                   .metricStates
                                   .postMetricsIgnored(
                                     body: IgnoreMetricRequest(
-                                      metric: view.metric!,
+                                      metric: view.metric,
                                     ),
                                   );
                               ref

@@ -45,7 +45,7 @@ class DataSource {
 
 /// Where a type's newest data came from; null when Health Connect didn't say.
 DataSource? lastSource(TypeStatus s) {
-  final sources = s.sources ?? const <TypeSource>[];
+  final sources = s.sources;
   if (sources.isEmpty) return null;
   final source = DataSource.of(sources.first);
   return source.key == null ? null : source;
@@ -169,7 +169,7 @@ List<QuietGroup> quietGroups(
 DataSource? _replacement(List<TypeAndStatus> all, DataSource old) {
   for (final (_, s) in all) {
     if (s.health == TypeStatusHealth.stale) continue;
-    final sources = s.sources ?? const <TypeSource>[];
+    final sources = s.sources;
     if (sources.length < 2) continue;
     final newest = sources.first;
     final now = DataSource.of(newest);
@@ -180,7 +180,7 @@ DataSource? _replacement(List<TypeAndStatus> all, DataSource old) {
         .firstOrNull;
     final started = newest.firstArrivedAt;
     final stopped = before?.lastArrivedAt;
-    if (started == null || stopped == null) continue;
+    if (stopped == null) continue;
     if (!started.isBefore(stopped.subtract(replacedWithin))) return now;
   }
   return null;

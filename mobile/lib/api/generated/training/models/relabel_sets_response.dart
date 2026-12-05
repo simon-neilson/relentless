@@ -5,36 +5,30 @@ import 'relabel_sets_response_unit.dart';
 
 class RelabelSetsResponse {
   const RelabelSetsResponse({
-    this.from,
-    this.setIds,
-    this.unit,
+    required this.from,
+    required this.setIds,
+    required this.unit,
     this.additionalProperties = const {},
   });
 
   factory RelabelSetsResponse.fromJson(Map<String, Object?> json) =>
       RelabelSetsResponse(
-        from: json.containsKey("from")
-            ? RelabelSetsResponseFrom.fromJson(json["from"])
-            : null,
-        setIds: json.containsKey("setIds")
-            ? (json["setIds"] as List<Object?>)
-                  .map((item) => item as String)
-                  .toList()
-            : null,
-        unit: json.containsKey("unit")
-            ? RelabelSetsResponseUnit.fromJson(json["unit"])
-            : null,
+        from: RelabelSetsResponseFrom.fromJson(json["from"]),
+        setIds: (json["setIds"] as List<Object?>)
+            .map((item) => item as String)
+            .toList(),
+        unit: RelabelSetsResponseUnit.fromJson(json["unit"]),
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
         },
       );
 
-  final RelabelSetsResponseFrom? from;
+  final RelabelSetsResponseFrom from;
 
-  final List<String>? setIds;
+  final List<String> setIds;
 
-  final RelabelSetsResponseUnit? unit;
+  final RelabelSetsResponseUnit unit;
 
   static const _knownKeys = <String>{"from", "setIds", "unit"};
 
@@ -43,9 +37,8 @@ class RelabelSetsResponse {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.from != null) "from": this.from?.toJson(),
-    if (this.setIds != null)
-      "setIds": this.setIds?.map((item) => item).toList(),
-    if (this.unit != null) "unit": this.unit?.toJson(),
+    "from": this.from.toJson(),
+    "setIds": this.setIds.map((item) => item).toList(),
+    "unit": this.unit.toJson(),
   };
 }

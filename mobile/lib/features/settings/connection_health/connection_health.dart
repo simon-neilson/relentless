@@ -230,10 +230,7 @@ class ConnectionHealthController extends Notifier<ConnectionHealthState> {
     try {
       final health = await ref.read(apiProvider).connectionHealth.getHealth();
       return (
-        {
-          for (final service in health.services ?? const <ServiceHealth>[])
-            if (service.key != null) service.key!: service,
-        },
+        {for (final service in health.services) service.key: service},
         null,
       );
     } on DioException catch (e) {
@@ -250,9 +247,9 @@ class ConnectionHealthController extends Notifier<ConnectionHealthState> {
     try {
       final status = await ref.read(syncBackendProvider).status();
       return [
-        for (final s in status.types ?? const <TypeStatus>[])
+        for (final s in status.types)
           if (s.importable == true)
-            if (SyncType.forKey(s.key ?? '') case final type?) (type, s),
+            if (SyncType.forKey(s.key) case final type?) (type, s),
       ];
     } on Object {
       // The row still says what the server's check found.

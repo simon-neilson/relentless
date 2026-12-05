@@ -2,59 +2,55 @@
 
 class BodyPhotoFrame {
   const BodyPhotoFrame({
-    this.a,
-    this.b,
-    this.c,
-    this.d,
-    this.e,
-    this.f,
-    this.height,
-    this.sourceHeight,
-    this.sourceWidth,
-    this.width,
+    required this.a,
+    required this.b,
+    required this.c,
+    required this.d,
+    required this.e,
+    required this.f,
+    required this.height,
+    required this.sourceHeight,
+    required this.sourceWidth,
+    required this.width,
     this.additionalProperties = const {},
   });
 
   factory BodyPhotoFrame.fromJson(Map<String, Object?> json) => BodyPhotoFrame(
-    a: json.containsKey("a") ? json["a"] as num : null,
-    b: json.containsKey("b") ? json["b"] as num : null,
-    c: json.containsKey("c") ? json["c"] as num : null,
-    d: json.containsKey("d") ? json["d"] as num : null,
-    e: json.containsKey("e") ? json["e"] as num : null,
-    f: json.containsKey("f") ? json["f"] as num : null,
-    height: json.containsKey("height") ? json["height"] as int : null,
-    sourceHeight: json.containsKey("sourceHeight")
-        ? json["sourceHeight"] as int
-        : null,
-    sourceWidth: json.containsKey("sourceWidth")
-        ? json["sourceWidth"] as int
-        : null,
-    width: json.containsKey("width") ? json["width"] as int : null,
+    a: json["a"] as num,
+    b: json["b"] as num,
+    c: json["c"] as num,
+    d: json["d"] as num,
+    e: json["e"] as num,
+    f: json["f"] as num,
+    height: json["height"] as int,
+    sourceHeight: json["sourceHeight"] as int,
+    sourceWidth: json["sourceWidth"] as int,
+    width: json["width"] as int,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     },
   );
 
-  final num? a;
+  final num a;
 
-  final num? b;
+  final num b;
 
-  final num? c;
+  final num c;
 
-  final num? d;
+  final num d;
 
-  final num? e;
+  final num e;
 
-  final num? f;
+  final num f;
 
-  final int? height;
+  final int height;
 
-  final int? sourceHeight;
+  final int sourceHeight;
 
-  final int? sourceWidth;
+  final int sourceWidth;
 
-  final int? width;
+  final int width;
 
   static const _knownKeys = <String>{
     "a",
@@ -74,15 +70,15 @@ class BodyPhotoFrame {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.a != null) "a": this.a,
-    if (this.b != null) "b": this.b,
-    if (this.c != null) "c": this.c,
-    if (this.d != null) "d": this.d,
-    if (this.e != null) "e": this.e,
-    if (this.f != null) "f": this.f,
-    if (this.height != null) "height": this.height,
-    if (this.sourceHeight != null) "sourceHeight": this.sourceHeight,
-    if (this.sourceWidth != null) "sourceWidth": this.sourceWidth,
-    if (this.width != null) "width": this.width,
+    "a": this.a,
+    "b": this.b,
+    "c": this.c,
+    "d": this.d,
+    "e": this.e,
+    "f": this.f,
+    "height": this.height,
+    "sourceHeight": this.sourceHeight,
+    "sourceWidth": this.sourceWidth,
+    "width": this.width,
   };
 }

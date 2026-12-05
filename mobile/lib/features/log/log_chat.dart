@@ -395,7 +395,7 @@ class LogChatController extends Notifier<LogChatState> {
         );
         // A tap on a food reads as the day's entry of it: "2 × Latte" (D76).
         final entry = favourite.kind == FavouriteKind.food
-            ? result.entries?.firstOrNull?.description
+            ? result.entries.firstOrNull?.description
             : null;
         logged(
           entry != null && summaryOf != null ? summaryOf(entry) : summary,
@@ -598,7 +598,7 @@ class LogChatController extends Notifier<LogChatState> {
       kind: 'entries_logged',
       summary: log.text ?? log.favourite!.name,
       changesetId: result.changesetId,
-      entries: result.entries ?? const [],
+      entries: result.entries,
     );
     final card = AppliedCard(shown?.key ?? _nextKey++, applied, byTap: true);
     shown == null ? _add([card]) : _replace(shown, card);
@@ -1034,9 +1034,9 @@ class LogChatController extends Notifier<LogChatState> {
       kind: 'entries_logged',
       summary: summary,
       changesetId: result.changesetId,
-      entries: result.entries ?? const [],
+      entries: result.entries,
     );
-    final ids = {for (final entry in applied.entries) ?entry.id};
+    final ids = {for (final entry in applied.entries) entry.id};
     if (ids.isNotEmpty) {
       state = state.copyWith(
         items: [
@@ -1062,7 +1062,7 @@ class LogChatController extends Notifier<LogChatState> {
           .entries
           .deleteEntriesById(id: entryId);
       ref.read(entriesChangedProvider.notifier).changed();
-      changed(message, [?result.changesetId], undoSeconds: result.undoSeconds);
+      changed(message, [result.changesetId], undoSeconds: result.undoSeconds);
     } on Object {
       return;
     }
@@ -1135,7 +1135,7 @@ class LogChatController extends Notifier<LogChatState> {
   Future<void> _refreshEntries() async {
     final dates = {
       for (final card in state.items.whereType<AppliedCard>())
-        for (final entry in card.applied.entries) ?entry.occurredOn,
+        for (final entry in card.applied.entries) entry.occurredOn,
     }.toList()..sort();
     if (dates.isEmpty) return;
     final from = DateTime.tryParse(dates.first);
@@ -1148,10 +1148,7 @@ class LogChatController extends Notifier<LogChatState> {
           .entries
           .getEntries(from: dates.first, to: dates.last, includeDeleted: true);
       if (!ref.mounted) return;
-      _withEntries({
-        for (final entry in response.entries ?? const <Entry>[])
-          ?entry.id: entry,
-      });
+      _withEntries({for (final entry in response.entries) entry.id: entry});
     } on Object {
       // The cards keep what they have.
     }

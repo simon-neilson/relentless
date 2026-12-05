@@ -1,3 +1,4 @@
+import { fixture } from '../../test/fixture';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClientProvider } from '@tanstack/react-query';
@@ -141,7 +142,7 @@ describe('Your week on the web', () => {
 
 describe('the words', () => {
   it('says a week without goals by what was recorded', () => {
-    expect(verdict({ goalsTotal: 0, daysWithData: 5 })).toBe('5 days with something recorded');
+    expect(verdict(fixture({ goalsTotal: 0, daysWithData: 5 }))).toBe('5 days with something recorded');
   });
 
   it('says what next week needs without blame', () => {
@@ -163,19 +164,19 @@ describe('sharing a card (FR-COACH-12)', () => {
 
     const anonymous = withoutNames({
       ...(recap as unknown as WeekRecap),
-      sessions: {
+      sessions: fixture({
         count: 2,
         minutes: 90,
         categories: [
-          {
+          fixture({
             key: 'k',
             name: 'A made-up kind',
             count: 2,
             minutes: 90,
-            types: [{ key: 't', name: 'A made-up type' }],
-          },
+            types: [fixture({ key: 't', name: 'A made-up type' })],
+          }),
         ],
-      },
+      }),
     });
     expect(JSON.stringify(anonymous)).not.toMatch(/made-up|Walk more|Workouts/);
     expect(anonymous.moments?.[0]?.name).toBe('Daily goal');

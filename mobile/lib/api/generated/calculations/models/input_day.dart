@@ -5,31 +5,29 @@ import 'input_day_status.dart';
 class InputDay {
   const InputDay({
     this.active,
-    this.counted,
-    this.date,
+    required this.counted,
+    required this.date,
     this.intake,
-    this.source,
-    this.status,
+    required this.source,
+    required this.status,
     this.trend,
     this.value,
     this.weighIn,
-    this.weight,
+    required this.weight,
     this.additionalProperties = const {},
   });
 
   factory InputDay.fromJson(Map<String, Object?> json) => InputDay(
     active: json.containsKey("active") ? json["active"] as num? : null,
-    counted: json.containsKey("counted") ? json["counted"] as bool : null,
-    date: json.containsKey("date") ? json["date"] as String : null,
+    counted: json["counted"] as bool,
+    date: json["date"] as String,
     intake: json.containsKey("intake") ? json["intake"] as num? : null,
-    source: json.containsKey("source") ? json["source"] as String : null,
-    status: json.containsKey("status")
-        ? InputDayStatus.fromJson(json["status"])
-        : null,
+    source: json["source"] as String,
+    status: InputDayStatus.fromJson(json["status"]),
     trend: json.containsKey("trend") ? json["trend"] as num? : null,
     value: json.containsKey("value") ? json["value"] as num? : null,
     weighIn: json.containsKey("weighIn") ? json["weighIn"] as num? : null,
-    weight: json.containsKey("weight") ? json["weight"] as num : null,
+    weight: json["weight"] as num,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -38,15 +36,15 @@ class InputDay {
 
   final num? active;
 
-  final bool? counted;
+  final bool counted;
 
-  final String? date;
+  final String date;
 
   final num? intake;
 
-  final String? source;
+  final String source;
 
-  final InputDayStatus? status;
+  final InputDayStatus status;
 
   final num? trend;
 
@@ -54,7 +52,7 @@ class InputDay {
 
   final num? weighIn;
 
-  final num? weight;
+  final num weight;
 
   static const _knownKeys = <String>{
     "active",
@@ -75,14 +73,14 @@ class InputDay {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     if (this.active != null) "active": this.active,
-    if (this.counted != null) "counted": this.counted,
-    if (this.date != null) "date": this.date,
+    "counted": this.counted,
+    "date": this.date,
     if (this.intake != null) "intake": this.intake,
-    if (this.source != null) "source": this.source,
-    if (this.status != null) "status": this.status?.toJson(),
+    "source": this.source,
+    "status": this.status.toJson(),
     if (this.trend != null) "trend": this.trend,
     if (this.value != null) "value": this.value,
     if (this.weighIn != null) "weighIn": this.weighIn,
-    if (this.weight != null) "weight": this.weight,
+    "weight": this.weight,
   };
 }

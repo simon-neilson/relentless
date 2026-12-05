@@ -4,29 +4,27 @@ import 'proposed_item_status.dart';
 
 class ProposedItem {
   const ProposedItem({
-    this.key,
-    this.label,
-    this.status,
+    required this.key,
+    required this.label,
+    required this.status,
     this.additionalProperties = const {},
   });
 
   factory ProposedItem.fromJson(Map<String, Object?> json) => ProposedItem(
-    key: json.containsKey("key") ? json["key"] as String : null,
-    label: json.containsKey("label") ? json["label"] as String : null,
-    status: json.containsKey("status")
-        ? ProposedItemStatus.fromJson(json["status"])
-        : null,
+    key: json["key"] as String,
+    label: json["label"] as String,
+    status: ProposedItemStatus.fromJson(json["status"]),
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     },
   );
 
-  final String? key;
+  final String key;
 
-  final String? label;
+  final String label;
 
-  final ProposedItemStatus? status;
+  final ProposedItemStatus status;
 
   static const _knownKeys = <String>{"key", "label", "status"};
 
@@ -35,8 +33,8 @@ class ProposedItem {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.key != null) "key": this.key,
-    if (this.label != null) "label": this.label,
-    if (this.status != null) "status": this.status?.toJson(),
+    "key": this.key,
+    "label": this.label,
+    "status": this.status.toJson(),
   };
 }

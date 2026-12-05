@@ -4,36 +4,34 @@ import 'workout_csv_duplicate_reason.dart';
 
 class WorkoutCsvDuplicate {
   const WorkoutCsvDuplicate({
-    this.date,
+    required this.date,
     this.matched,
-    this.name,
-    this.reason,
+    required this.name,
+    required this.reason,
     this.additionalProperties = const {},
   });
 
   factory WorkoutCsvDuplicate.fromJson(Map<String, Object?> json) =>
       WorkoutCsvDuplicate(
-        date: json.containsKey("date") ? json["date"] as String : null,
+        date: json["date"] as String,
         matched: json.containsKey("matched")
             ? json["matched"] as String?
             : null,
-        name: json.containsKey("name") ? json["name"] as String : null,
-        reason: json.containsKey("reason")
-            ? WorkoutCsvDuplicateReason.fromJson(json["reason"])
-            : null,
+        name: json["name"] as String,
+        reason: WorkoutCsvDuplicateReason.fromJson(json["reason"]),
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
         },
       );
 
-  final String? date;
+  final String date;
 
   final String? matched;
 
-  final String? name;
+  final String name;
 
-  final WorkoutCsvDuplicateReason? reason;
+  final WorkoutCsvDuplicateReason reason;
 
   static const _knownKeys = <String>{"date", "matched", "name", "reason"};
 
@@ -42,9 +40,9 @@ class WorkoutCsvDuplicate {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.date != null) "date": this.date,
+    "date": this.date,
     if (this.matched != null) "matched": this.matched,
-    if (this.name != null) "name": this.name,
-    if (this.reason != null) "reason": this.reason?.toJson(),
+    "name": this.name,
+    "reason": this.reason.toJson(),
   };
 }

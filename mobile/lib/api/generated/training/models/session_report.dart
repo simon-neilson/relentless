@@ -5,32 +5,28 @@ import 'stall.dart';
 
 class SessionReport {
   const SessionReport({
-    this.blockId,
-    this.blockName,
+    required this.blockId,
+    required this.blockName,
     this.blockPercentChange,
-    this.blockVolume,
+    required this.blockVolume,
     this.previousBlockId,
     this.previousBlockName,
     this.previousBlockVolume,
-    this.sessions,
-    this.sessionsDone,
-    this.sessionsPlanned,
-    this.stallWeeks,
-    this.stalls,
+    required this.sessions,
+    required this.sessionsDone,
+    required this.sessionsPlanned,
+    required this.stallWeeks,
+    required this.stalls,
     this.additionalProperties = const {},
   });
 
   factory SessionReport.fromJson(Map<String, Object?> json) => SessionReport(
-    blockId: json.containsKey("blockId") ? json["blockId"] as String : null,
-    blockName: json.containsKey("blockName")
-        ? json["blockName"] as String
-        : null,
+    blockId: json["blockId"] as String,
+    blockName: json["blockName"] as String,
     blockPercentChange: json.containsKey("blockPercentChange")
         ? json["blockPercentChange"] as num?
         : null,
-    blockVolume: json.containsKey("blockVolume")
-        ? json["blockVolume"] as num
-        : null,
+    blockVolume: json["blockVolume"] as num,
     previousBlockId: json.containsKey("previousBlockId")
         ? json["previousBlockId"] as String?
         : null,
@@ -40,40 +36,28 @@ class SessionReport {
     previousBlockVolume: json.containsKey("previousBlockVolume")
         ? json["previousBlockVolume"] as num?
         : null,
-    sessions: json.containsKey("sessions")
-        ? (json["sessions"] as List<Object?>)
-              .map(
-                (item) => SessionSeries.fromJson(item as Map<String, Object?>),
-              )
-              .toList()
-        : null,
-    sessionsDone: json.containsKey("sessionsDone")
-        ? json["sessionsDone"] as int
-        : null,
-    sessionsPlanned: json.containsKey("sessionsPlanned")
-        ? json["sessionsPlanned"] as int
-        : null,
-    stallWeeks: json.containsKey("stallWeeks")
-        ? json["stallWeeks"] as int
-        : null,
-    stalls: json.containsKey("stalls")
-        ? (json["stalls"] as List<Object?>)
-              .map((item) => Stall.fromJson(item as Map<String, Object?>))
-              .toList()
-        : null,
+    sessions: (json["sessions"] as List<Object?>)
+        .map((item) => SessionSeries.fromJson(item as Map<String, Object?>))
+        .toList(),
+    sessionsDone: json["sessionsDone"] as int,
+    sessionsPlanned: json["sessionsPlanned"] as int,
+    stallWeeks: json["stallWeeks"] as int,
+    stalls: (json["stalls"] as List<Object?>)
+        .map((item) => Stall.fromJson(item as Map<String, Object?>))
+        .toList(),
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     },
   );
 
-  final String? blockId;
+  final String blockId;
 
-  final String? blockName;
+  final String blockName;
 
   final num? blockPercentChange;
 
-  final num? blockVolume;
+  final num blockVolume;
 
   final String? previousBlockId;
 
@@ -81,15 +65,15 @@ class SessionReport {
 
   final num? previousBlockVolume;
 
-  final List<SessionSeries>? sessions;
+  final List<SessionSeries> sessions;
 
-  final int? sessionsDone;
+  final int sessionsDone;
 
-  final int? sessionsPlanned;
+  final int sessionsPlanned;
 
-  final int? stallWeeks;
+  final int stallWeeks;
 
-  final List<Stall>? stalls;
+  final List<Stall> stalls;
 
   static const _knownKeys = <String>{
     "blockId",
@@ -111,22 +95,20 @@ class SessionReport {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.blockId != null) "blockId": this.blockId,
-    if (this.blockName != null) "blockName": this.blockName,
+    "blockId": this.blockId,
+    "blockName": this.blockName,
     if (this.blockPercentChange != null)
       "blockPercentChange": this.blockPercentChange,
-    if (this.blockVolume != null) "blockVolume": this.blockVolume,
+    "blockVolume": this.blockVolume,
     if (this.previousBlockId != null) "previousBlockId": this.previousBlockId,
     if (this.previousBlockName != null)
       "previousBlockName": this.previousBlockName,
     if (this.previousBlockVolume != null)
       "previousBlockVolume": this.previousBlockVolume,
-    if (this.sessions != null)
-      "sessions": this.sessions?.map((item) => item.toJson()).toList(),
-    if (this.sessionsDone != null) "sessionsDone": this.sessionsDone,
-    if (this.sessionsPlanned != null) "sessionsPlanned": this.sessionsPlanned,
-    if (this.stallWeeks != null) "stallWeeks": this.stallWeeks,
-    if (this.stalls != null)
-      "stalls": this.stalls?.map((item) => item.toJson()).toList(),
+    "sessions": this.sessions.map((item) => item.toJson()).toList(),
+    "sessionsDone": this.sessionsDone,
+    "sessionsPlanned": this.sessionsPlanned,
+    "stallWeeks": this.stallWeeks,
+    "stalls": this.stalls.map((item) => item.toJson()).toList(),
   };
 }

@@ -15,7 +15,7 @@ LiveSessionState withDraft(LiveSessionState s, {bool keepTouched = false}) {
   if (keepTouched && s.touched) return s;
   final e = s.exercise;
   final setNo = s.currentSetNo;
-  final row = e?.sets?.where((x) => x.setNo == setNo).firstOrNull;
+  final row = e?.sets.where((x) => x.setNo == setNo).firstOrNull;
   if (e == null || setNo == null || row == null) {
     return s.copyWith(draft: s.draft.cleared());
   }
@@ -24,7 +24,7 @@ LiveSessionState withDraft(LiveSessionState s, {bool keepTouched = false}) {
       ? _logged(row, e, s.draft)
       : _toDo(s, row, e, setNo, s.draft);
   final keepRest = keepTouched && s.restTouched;
-  final count = s.workout?.exercises?.length ?? 1;
+  final count = s.workout?.exercises.length ?? 1;
   return s.copyWith(
     upNext: done
         ? null
@@ -61,17 +61,17 @@ SetDraft _toDo(
   int setNo,
   SetDraft was,
 ) {
-  final earlier = e.sets!
-      .where((x) => x.done == true && (x.setNo ?? 0) < setNo)
+  final earlier = e.sets
+      .where((x) => x.done == true && (x.setNo) < setNo)
       .lastOrNull;
   final plan = _plan(s, e, setNo);
-  final own = s.plans.own(e.id!, setNo);
+  final own = s.plans.own(e.id, setNo);
   return SetDraft(
     load:
         suggestedLoad(row, unitOf(e)) ??
         _earlierLoad(earlier, unitOf(e)) ??
         was.load,
-    reps: row.suggestion?.reps ?? earlier?.reps ?? e.repMin ?? was.reps,
+    reps: row.suggestion?.reps ?? earlier?.reps ?? e.repMin,
     meters: plan?.meters ?? earlier?.distanceMeters ?? e.targetMeters,
     count: plan?.count ?? earlier?.count ?? e.targetCount,
     value: plan?.value ?? earlier?.value,
@@ -96,11 +96,9 @@ PlannedSet? _plan(LiveSessionState s, ExerciseView e, int setNo) {
 num? _earlierLoad(SetView? earlier, WeightUnit unit) =>
     earlier == null ? null : amountIn(earlier.toJson(), unit);
 
-int _rest(SetView row, ExerciseView e) =>
-    row.restSeconds ?? e.restSeconds ?? 90;
+int _rest(SetView row, ExerciseView e) => row.restSeconds;
 
-bool _restOff(SetView row, ExerciseView e) =>
-    row.restOff ?? e.restAfter == false;
+bool _restOff(SetView row, ExerciseView e) => row.restOff;
 
 /// The suggested weight for [row], in [unit]: the server gives it in the
 /// exercise's unit, else in kg alone.

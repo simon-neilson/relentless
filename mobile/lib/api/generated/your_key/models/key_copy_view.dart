@@ -5,12 +5,12 @@ import 'key_copy_view_kind.dart';
 /// One copy of the account's key (FR-KEY-03)
 class KeyCopyView {
   const KeyCopyView({
-    this.createdAt,
+    required this.createdAt,
 
     /// A passkey's credential id, so a device can tell which copy its passkey opens
     this.credentialId,
-    this.id,
-    this.kind,
+    required this.id,
+    required this.kind,
 
     /// The device's or passkey's name
     this.label,
@@ -19,16 +19,12 @@ class KeyCopyView {
   });
 
   factory KeyCopyView.fromJson(Map<String, Object?> json) => KeyCopyView(
-    createdAt: json.containsKey("createdAt")
-        ? DateTime.parse(json["createdAt"] as String).toUtc()
-        : null,
+    createdAt: DateTime.parse(json["createdAt"] as String).toUtc(),
     credentialId: json.containsKey("credentialId")
         ? json["credentialId"] as String?
         : null,
-    id: json.containsKey("id") ? json["id"] as String : null,
-    kind: json.containsKey("kind")
-        ? KeyCopyViewKind.fromJson(json["kind"])
-        : null,
+    id: json["id"] as String,
+    kind: KeyCopyViewKind.fromJson(json["kind"]),
     label: json.containsKey("label") ? json["label"] as String? : null,
     lastUsedAt: json.containsKey("lastUsedAt")
         ? json["lastUsedAt"] == null
@@ -41,14 +37,14 @@ class KeyCopyView {
     },
   );
 
-  final DateTime? createdAt;
+  final DateTime createdAt;
 
   /// A passkey's credential id, so a device can tell which copy its passkey opens
   final String? credentialId;
 
-  final String? id;
+  final String id;
 
-  final KeyCopyViewKind? kind;
+  final KeyCopyViewKind kind;
 
   /// The device's or passkey's name
   final String? label;
@@ -69,11 +65,10 @@ class KeyCopyView {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.createdAt != null)
-      "createdAt": this.createdAt?.toUtc().toIso8601String(),
+    "createdAt": this.createdAt.toUtc().toIso8601String(),
     if (this.credentialId != null) "credentialId": this.credentialId,
-    if (this.id != null) "id": this.id,
-    if (this.kind != null) "kind": this.kind?.toJson(),
+    "id": this.id,
+    "kind": this.kind.toJson(),
     if (this.label != null) "label": this.label,
     if (this.lastUsedAt != null)
       "lastUsedAt": this.lastUsedAt?.toUtc().toIso8601String(),

@@ -37,7 +37,7 @@ SessionTypeView? moneyCheckInType(WidgetRef ref, String? typeId) {
       in ref.watch(sessionCategoriesProvider).value ??
           const <SessionCategoryView>[]) {
     if (c.panel != moneyPanel) continue;
-    for (final t in c.types ?? const <SessionTypeView>[]) {
+    for (final t in c.types) {
       if (t.id == typeId) return t;
     }
   }
@@ -52,7 +52,7 @@ SessionTypeView? moneyCheckInStarter(WidgetRef ref) {
       in ref.watch(sessionCategoriesProvider).value ??
           const <SessionCategoryView>[]) {
     if (c.panel != moneyPanel || c.archived == true) continue;
-    for (final t in c.types ?? const <SessionTypeView>[]) {
+    for (final t in c.types) {
       if (t.archived != true && t.id != null) return t;
     }
   }
@@ -71,7 +71,7 @@ Future<void> startMoneyCheckIn(
   try {
     final id = await ref
         .read(liveSessionProvider.notifier)
-        .startFree(type.name ?? l10n.moneyCheckInStart, sessionTypeId: type.id);
+        .startFree(type.name, sessionTypeId: type.id);
     unawaited(router.push(AppRoutes.trainSession(id)));
   } on Object catch (error) {
     messenger.showSnackBar(
@@ -147,8 +147,8 @@ final checkInRecordsProvider =
     FutureProvider.autoDispose<List<MoneyTransactionView>>((ref) async {
       await ref.watch(checkInSuggestionsProvider.future);
       final summary = await ref.watch(moneySummaryProvider.future);
-      final from = DateTime.tryParse(summary.from ?? '');
-      final to = DateTime.tryParse(summary.to ?? '');
+      final from = DateTime.tryParse(summary.from);
+      final to = DateTime.tryParse(summary.to);
       if (from == null || to == null) return const [];
       final today = DateUtils.dateOnly(ref.read(clockProvider)());
       final response = await ref
@@ -159,7 +159,7 @@ final checkInRecordsProvider =
             to: ApiDate.of(to.isAfter(today) ? today : to),
           );
       return [
-        for (final t in response.transactions ?? const <MoneyTransactionView>[])
+        for (final t in response.transactions)
           if (t.categoryConfirmed != true && t.transfer != true) t,
       ];
     });
@@ -253,15 +253,12 @@ class MoneyCheckIn extends ConsumerWidget {
                         child: Row(
                           children: [
                             Expanded(
-                              child: Text(
-                                part.name ?? '',
-                                style: TokenText.body,
-                              ),
+                              child: Text(part.name, style: TokenText.body),
                             ),
                             Text(
                               l10n.moneyCheckInOfLimit(
                                 moneyWhole((part.value ?? 0) * 100),
-                                moneyWhole((part.target ?? 0) * 100),
+                                moneyWhole((part.target) * 100),
                               ),
                               style: TokenText.bodyS.copyWith(
                                 color: TokenColors.statusWarning,
@@ -287,9 +284,7 @@ class MoneyCheckIn extends ConsumerWidget {
                     ),
                     child: Row(
                       children: [
-                        Expanded(
-                          child: Text(g.name ?? '', style: TokenText.body),
-                        ),
+                        Expanded(child: Text(g.name, style: TokenText.body)),
                         Text(
                           goalStatusLabel(l10n, g.status),
                           style: TokenText.bodyS.copyWith(
@@ -352,7 +347,7 @@ class _ReviewRowState extends ConsumerState<_ReviewRow> {
     final messenger = ScaffoldMessenger.of(context);
     final category = _category;
     final id = widget.record.id;
-    if (category == null || id == null) return;
+    if (category == null) return;
     setState(() => _saving = true);
     try {
       await ref
@@ -383,17 +378,14 @@ class _ReviewRowState extends ConsumerState<_ReviewRow> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final record = widget.record;
-    final out = (record.amountCents ?? 0) < 0;
+    final out = (record.amountCents) < 0;
     final categories = [
       for (final c
           in ref.watch(moneyCategoriesProvider).value ??
               const <MoneyCategoryView>[])
-        if (c.archived != true &&
-            c.id != null &&
-            c.kind == (out ? 'SPENDING' : 'INCOME'))
-          c,
+        if (c.archived != true && c.kind == (out ? 'SPENDING' : 'INCOME')) c,
     ];
-    final day = DateTime.tryParse(record.occurredOn ?? '');
+    final day = DateTime.tryParse(record.occurredOn);
     return Padding(
       padding: const EdgeInsets.all(TokenSpace.s16),
       child: Column(
@@ -433,10 +425,7 @@ class _ReviewRowState extends ConsumerState<_ReviewRow> {
                     for (final c in categories)
                       DropdownMenuItem(
                         value: c.id,
-                        child: Text(
-                          c.name ?? '',
-                          overflow: TextOverflow.ellipsis,
-                        ),
+                        child: Text(c.name, overflow: TextOverflow.ellipsis),
                       ),
                   ],
                   onChanged: widget.done

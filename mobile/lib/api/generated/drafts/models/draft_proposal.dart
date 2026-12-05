@@ -5,26 +5,22 @@ import 'draft_proposal_status.dart';
 
 class DraftProposal {
   const DraftProposal({
-    this.body,
-    this.id,
-    this.kind,
-    this.status,
-    this.title,
+    required this.body,
+    required this.id,
+    required this.kind,
+    required this.status,
+    required this.title,
     this.validFrom,
     this.validTo,
     this.additionalProperties = const {},
   });
 
   factory DraftProposal.fromJson(Map<String, Object?> json) => DraftProposal(
-    body: json.containsKey("body") ? json["body"] as String : null,
-    id: json.containsKey("id") ? json["id"] as String : null,
-    kind: json.containsKey("kind")
-        ? DraftProposalKind.fromJson(json["kind"])
-        : null,
-    status: json.containsKey("status")
-        ? DraftProposalStatus.fromJson(json["status"])
-        : null,
-    title: json.containsKey("title") ? json["title"] as String : null,
+    body: json["body"] as String,
+    id: json["id"] as String,
+    kind: DraftProposalKind.fromJson(json["kind"]),
+    status: DraftProposalStatus.fromJson(json["status"]),
+    title: json["title"] as String,
     validFrom: json.containsKey("validFrom")
         ? json["validFrom"] as String?
         : null,
@@ -35,15 +31,15 @@ class DraftProposal {
     },
   );
 
-  final String? body;
+  final String body;
 
-  final String? id;
+  final String id;
 
-  final DraftProposalKind? kind;
+  final DraftProposalKind kind;
 
-  final DraftProposalStatus? status;
+  final DraftProposalStatus status;
 
-  final String? title;
+  final String title;
 
   final String? validFrom;
 
@@ -64,11 +60,11 @@ class DraftProposal {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.body != null) "body": this.body,
-    if (this.id != null) "id": this.id,
-    if (this.kind != null) "kind": this.kind?.toJson(),
-    if (this.status != null) "status": this.status?.toJson(),
-    if (this.title != null) "title": this.title,
+    "body": this.body,
+    "id": this.id,
+    "kind": this.kind.toJson(),
+    "status": this.status.toJson(),
+    "title": this.title,
     if (this.validFrom != null) "validFrom": this.validFrom,
     if (this.validTo != null) "validTo": this.validTo,
   };

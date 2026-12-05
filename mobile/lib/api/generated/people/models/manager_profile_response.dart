@@ -2,52 +2,42 @@
 
 class ManagerProfileResponse {
   const ManagerProfileResponse({
-    this.displayName,
-    this.managerOnly,
-    this.termsAccepted,
-    this.termsVersion,
-    this.title,
-    this.titleSuggestions,
+    required this.displayName,
+    required this.managerOnly,
+    required this.termsAccepted,
+    required this.termsVersion,
+    required this.title,
+    required this.titleSuggestions,
     this.additionalProperties = const {},
   });
 
   factory ManagerProfileResponse.fromJson(Map<String, Object?> json) =>
       ManagerProfileResponse(
-        displayName: json.containsKey("displayName")
-            ? json["displayName"] as String
-            : null,
-        managerOnly: json.containsKey("managerOnly")
-            ? json["managerOnly"] as bool
-            : null,
-        termsAccepted: json.containsKey("termsAccepted")
-            ? json["termsAccepted"] as bool
-            : null,
-        termsVersion: json.containsKey("termsVersion")
-            ? json["termsVersion"] as int
-            : null,
-        title: json.containsKey("title") ? json["title"] as String : null,
-        titleSuggestions: json.containsKey("titleSuggestions")
-            ? (json["titleSuggestions"] as List<Object?>)
-                  .map((item) => item as String)
-                  .toList()
-            : null,
+        displayName: json["displayName"] as String,
+        managerOnly: json["managerOnly"] as bool,
+        termsAccepted: json["termsAccepted"] as bool,
+        termsVersion: json["termsVersion"] as int,
+        title: json["title"] as String,
+        titleSuggestions: (json["titleSuggestions"] as List<Object?>)
+            .map((item) => item as String)
+            .toList(),
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
         },
       );
 
-  final String? displayName;
+  final String displayName;
 
-  final bool? managerOnly;
+  final bool managerOnly;
 
-  final bool? termsAccepted;
+  final bool termsAccepted;
 
-  final int? termsVersion;
+  final int termsVersion;
 
-  final String? title;
+  final String title;
 
-  final List<String>? titleSuggestions;
+  final List<String> titleSuggestions;
 
   static const _knownKeys = <String>{
     "displayName",
@@ -63,12 +53,11 @@ class ManagerProfileResponse {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.displayName != null) "displayName": this.displayName,
-    if (this.managerOnly != null) "managerOnly": this.managerOnly,
-    if (this.termsAccepted != null) "termsAccepted": this.termsAccepted,
-    if (this.termsVersion != null) "termsVersion": this.termsVersion,
-    if (this.title != null) "title": this.title,
-    if (this.titleSuggestions != null)
-      "titleSuggestions": this.titleSuggestions?.map((item) => item).toList(),
+    "displayName": this.displayName,
+    "managerOnly": this.managerOnly,
+    "termsAccepted": this.termsAccepted,
+    "termsVersion": this.termsVersion,
+    "title": this.title,
+    "titleSuggestions": this.titleSuggestions.map((item) => item).toList(),
   };
 }

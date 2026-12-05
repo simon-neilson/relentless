@@ -4,27 +4,22 @@ import 'sharing_look.dart';
 
 class SharingLooksResponse {
   const SharingLooksResponse({
-    this.looks,
+    required this.looks,
     this.additionalProperties = const {},
   });
 
   factory SharingLooksResponse.fromJson(Map<String, Object?> json) =>
       SharingLooksResponse(
-        looks: json.containsKey("looks")
-            ? (json["looks"] as List<Object?>)
-                  .map(
-                    (item) =>
-                        SharingLook.fromJson(item as Map<String, Object?>),
-                  )
-                  .toList()
-            : null,
+        looks: (json["looks"] as List<Object?>)
+            .map((item) => SharingLook.fromJson(item as Map<String, Object?>))
+            .toList(),
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
         },
       );
 
-  final List<SharingLook>? looks;
+  final List<SharingLook> looks;
 
   static const _knownKeys = <String>{"looks"};
 
@@ -33,7 +28,6 @@ class SharingLooksResponse {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.looks != null)
-      "looks": this.looks?.map((item) => item.toJson()).toList(),
+    "looks": this.looks.map((item) => item.toJson()).toList(),
   };
 }

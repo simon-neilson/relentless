@@ -91,8 +91,8 @@ Future<bool> openSetEditor(
     return false;
   }
   if (!context.mounted) return false;
-  for (final exercise in view.exercises ?? const <ExerciseView>[]) {
-    for (final set in exercise.sets ?? const <SetView>[]) {
+  for (final exercise in view.exercises) {
+    for (final set in exercise.sets) {
       if (set.id != setId) continue;
       final result = await editSet(
         context,
@@ -144,12 +144,10 @@ void showSetUndo(
 /// "Tue 24 Nov · Push · week 3": the day and session a set was done in.
 String whereSetWasDone(BuildContext context, WorkoutView view) {
   final l10n = AppLocalizations.of(context);
-  final day = view.occurredOn == null
-      ? null
-      : DateFormat('EEE d MMM').format(DateTime.parse(view.occurredOn!));
+  final day = DateFormat('EEE d MMM').format(DateTime.parse(view.occurredOn));
   return [
-    ?day,
-    if ((view.name ?? '').isNotEmpty) view.name!,
+    day,
+    if ((view.name).isNotEmpty) view.name,
     if (view.weekNo != null) l10n.trainWeekShort(view.weekNo!),
   ].join(' · ');
 }
@@ -208,7 +206,7 @@ class _SetEditSheetState extends ConsumerState<SetEditSheet> {
   /// The exercise's step, which is in its unit; in the other unit, the
   /// usual one there.
   num get _step {
-    final step = widget.exercise.weightStep ?? 2.5;
+    final step = widget.exercise.weightStep;
     if (_unit == unitOf(widget.exercise)) return step;
     return _unit == WeightUnit.lb ? 5 : 2.5;
   }
@@ -300,8 +298,8 @@ class _SetEditSheetState extends ConsumerState<SetEditSheet> {
       id: widget.workoutId,
       body: LogSetRequest(
         id: set.id,
-        workoutExerciseId: widget.exercise.id!,
-        setNo: set.setNo ?? 1,
+        workoutExerciseId: widget.exercise.id,
+        setNo: set.setNo,
         kind: set.kind == null
             ? null
             : LogSetRequestKind.fromJson(set.kind!.value),
@@ -330,7 +328,7 @@ class _SetEditSheetState extends ConsumerState<SetEditSheet> {
     if (!mounted) return;
     final picked = await pickExercise(
       context,
-      title: l10n.trainMoveSetsTitle(widget.exercise.name ?? ''),
+      title: l10n.trainMoveSetsTitle(widget.exercise.name),
       exercises: [
         for (final e in all)
           if (e.id != from) e,
@@ -340,13 +338,13 @@ class _SetEditSheetState extends ConsumerState<SetEditSheet> {
     await _run(
       () => _api.patchWorkoutsByIdExercisesByExerciseEntryId(
         id: widget.workoutId,
-        exerciseEntryId: widget.exercise.id!,
+        exerciseEntryId: widget.exercise.id,
         body: UpdateWorkoutExerciseRequest(exerciseId: picked.id),
       ),
-      l10n.trainSetsMoved(picked.name ?? ''),
+      l10n.trainSetsMoved(picked.name),
       () => _api.patchWorkoutsByIdExercisesByExerciseEntryId(
         id: widget.workoutId,
-        exerciseEntryId: widget.exercise.id!,
+        exerciseEntryId: widget.exercise.id,
         body: UpdateWorkoutExerciseRequest(exerciseId: from),
       ),
     );
@@ -421,10 +419,7 @@ class _SetEditSheetState extends ConsumerState<SetEditSheet> {
           Semantics(
             header: true,
             child: Text(
-              l10n.trainSetTitle(
-                widget.set.setNo ?? 0,
-                widget.exercise.name ?? '',
-              ),
+              l10n.trainSetTitle(widget.set.setNo, widget.exercise.name),
               style: TokenText.title,
             ),
           ),
@@ -501,7 +496,7 @@ class _SetEditSheetState extends ConsumerState<SetEditSheet> {
   /// The weight and reps steppers, and the unit the weight was logged in,
   /// for an exercise that records them.
   List<Widget> _weightAndReps(AppLocalizations l10n) {
-    final rule = WeightRule.parse(widget.exercise.weightRule?.value);
+    final rule = WeightRule.parse(widget.exercise.weightRule.value);
     final step = TrainFormat.load(_step);
     return [
       if (_quantities.contains(SetQuantity.weight) ||
@@ -719,8 +714,8 @@ class _ExercisePickerState extends State<_ExercisePicker> {
   bool _matches(ExerciseItem e) {
     final q = _query.trim().toLowerCase();
     if (q.isEmpty) return true;
-    return (e.name ?? '').toLowerCase().contains(q) ||
-        (e.aliases ?? const []).any((a) => a.toLowerCase().contains(q));
+    return (e.name).toLowerCase().contains(q) ||
+        (e.aliases).any((a) => a.toLowerCase().contains(q));
   }
 
   @override
@@ -733,7 +728,7 @@ class _ExercisePickerState extends State<_ExercisePicker> {
         .toList();
     Widget tile(ExerciseItem e) => ListTile(
       minTileHeight: 56,
-      title: Text(e.name ?? ''),
+      title: Text(e.name),
       subtitle: widget.subtitle?.call(e),
       trailing: const Icon(LucideIcons.chevronRight, size: 18),
       onTap: () => Navigator.of(context).pop(e),

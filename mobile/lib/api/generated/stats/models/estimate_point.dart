@@ -4,49 +4,43 @@ import 'estimate_term.dart';
 
 class EstimatePoint {
   const EstimatePoint({
-    this.cautions,
-    this.date,
+    required this.cautions,
+    required this.date,
     this.high,
     this.low,
-    this.terms,
-    this.value,
+    required this.terms,
+    required this.value,
     this.additionalProperties = const {},
   });
 
   factory EstimatePoint.fromJson(Map<String, Object?> json) => EstimatePoint(
-    cautions: json.containsKey("cautions")
-        ? (json["cautions"] as List<Object?>)
-              .map((item) => item as String)
-              .toList()
-        : null,
-    date: json.containsKey("date") ? json["date"] as String : null,
+    cautions: (json["cautions"] as List<Object?>)
+        .map((item) => item as String)
+        .toList(),
+    date: json["date"] as String,
     high: json.containsKey("high") ? json["high"] as num? : null,
     low: json.containsKey("low") ? json["low"] as num? : null,
-    terms: json.containsKey("terms")
-        ? (json["terms"] as List<Object?>)
-              .map(
-                (item) => EstimateTerm.fromJson(item as Map<String, Object?>),
-              )
-              .toList()
-        : null,
-    value: json.containsKey("value") ? json["value"] as num : null,
+    terms: (json["terms"] as List<Object?>)
+        .map((item) => EstimateTerm.fromJson(item as Map<String, Object?>))
+        .toList(),
+    value: json["value"] as num,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     },
   );
 
-  final List<String>? cautions;
+  final List<String> cautions;
 
-  final String? date;
+  final String date;
 
   final num? high;
 
   final num? low;
 
-  final List<EstimateTerm>? terms;
+  final List<EstimateTerm> terms;
 
-  final num? value;
+  final num value;
 
   static const _knownKeys = <String>{
     "cautions",
@@ -62,13 +56,11 @@ class EstimatePoint {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.cautions != null)
-      "cautions": this.cautions?.map((item) => item).toList(),
-    if (this.date != null) "date": this.date,
+    "cautions": this.cautions.map((item) => item).toList(),
+    "date": this.date,
     if (this.high != null) "high": this.high,
     if (this.low != null) "low": this.low,
-    if (this.terms != null)
-      "terms": this.terms?.map((item) => item.toJson()).toList(),
-    if (this.value != null) "value": this.value,
+    "terms": this.terms.map((item) => item.toJson()).toList(),
+    "value": this.value,
   };
 }

@@ -5,32 +5,25 @@ import 'coming_up_item_view.dart';
 class ComingUpResponse {
   const ComingUpResponse({
     /// How many of your feeds failed at their last read
-    this.failingFeeds,
+    required this.failingFeeds,
 
     /// Whether you have any calendar feeds
-    this.hasFeeds,
+    required this.hasFeeds,
 
     /// Today's and the coming days' items, soonest first
-    this.items,
+    required this.items,
     this.additionalProperties = const {},
   });
 
   factory ComingUpResponse.fromJson(Map<String, Object?> json) =>
       ComingUpResponse(
-        failingFeeds: json.containsKey("failingFeeds")
-            ? json["failingFeeds"] as int
-            : null,
-        hasFeeds: json.containsKey("hasFeeds")
-            ? json["hasFeeds"] as bool
-            : null,
-        items: json.containsKey("items")
-            ? (json["items"] as List<Object?>)
-                  .map(
-                    (item) =>
-                        ComingUpItemView.fromJson(item as Map<String, Object?>),
-                  )
-                  .toList()
-            : null,
+        failingFeeds: json["failingFeeds"] as int,
+        hasFeeds: json["hasFeeds"] as bool,
+        items: (json["items"] as List<Object?>)
+            .map(
+              (item) => ComingUpItemView.fromJson(item as Map<String, Object?>),
+            )
+            .toList(),
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -38,13 +31,13 @@ class ComingUpResponse {
       );
 
   /// How many of your feeds failed at their last read
-  final int? failingFeeds;
+  final int failingFeeds;
 
   /// Whether you have any calendar feeds
-  final bool? hasFeeds;
+  final bool hasFeeds;
 
   /// Today's and the coming days' items, soonest first
-  final List<ComingUpItemView>? items;
+  final List<ComingUpItemView> items;
 
   static const _knownKeys = <String>{"failingFeeds", "hasFeeds", "items"};
 
@@ -53,9 +46,8 @@ class ComingUpResponse {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.failingFeeds != null) "failingFeeds": this.failingFeeds,
-    if (this.hasFeeds != null) "hasFeeds": this.hasFeeds,
-    if (this.items != null)
-      "items": this.items?.map((item) => item.toJson()).toList(),
+    "failingFeeds": this.failingFeeds,
+    "hasFeeds": this.hasFeeds,
+    "items": this.items.map((item) => item.toJson()).toList(),
   };
 }

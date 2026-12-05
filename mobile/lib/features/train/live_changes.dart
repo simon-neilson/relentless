@@ -1,3 +1,5 @@
+import 'local_workout.dart';
+
 import 'dart:convert';
 
 import '../../api/generated/relentless_api.dart';
@@ -53,7 +55,7 @@ abstract final class LiveChanges {
   static LiveSessionState selectSet(LiveSessionState s, int setNo) {
     final e = s.exercise;
     if (e == null) return s;
-    return withDraft(s.copyWith(currentSets: {...s.currentSets, e.id!: setNo}));
+    return withDraft(s.copyWith(currentSets: {...s.currentSets, e.id: setNo}));
   }
 
   /// [s] with set [place] open (FR-TRN-08), or [s] when there's no such
@@ -66,7 +68,7 @@ abstract final class LiveChanges {
         exerciseIndex: place.exercise,
         currentSets: {
           ...s.currentSets,
-          exercises[place.exercise].id!: place.setNo,
+          exercises[place.exercise].id: place.setNo,
         },
       ),
     );
@@ -102,7 +104,7 @@ abstract final class LiveChanges {
     if (place == null || place.exercise >= exercises.length) {
       return withDraft(s.copyWith(currentSets: currentSets));
     }
-    currentSets[exercises[place.exercise].id!] = place.setNo;
+    currentSets[exercises[place.exercise].id] = place.setNo;
     return withDraft(
       s.copyWith(exerciseIndex: place.exercise, currentSets: currentSets),
     );
@@ -145,7 +147,7 @@ abstract final class LiveChanges {
   /// The body's weight last used in this session, if any.
   static num? lastBodyweight(LiveSessionState s) {
     for (final e in s.exercises) {
-      for (final set in e.sets ?? const <SetView>[]) {
+      for (final set in e.sets) {
         if (set.bodyweightUsed != null) return set.bodyweightUsed;
       }
     }
@@ -174,7 +176,7 @@ abstract final class LiveChanges {
     if (s.editingDone) return null;
     final id = s.currentSet?.id ?? newId();
     final known = bodyweight ?? lastBodyweight(s);
-    final rest = s.draftRest ?? e.restSeconds ?? 90;
+    final rest = s.draftRest ?? e.restSeconds;
     final restOff = s.draftRestOff;
     final updated = _logInto(
       view,
@@ -203,12 +205,12 @@ abstract final class LiveChanges {
         heartRateMax: heartRateMax,
       ),
     );
-    final plans = s.plans.without(e.id!, setNo);
+    final plans = s.plans.without(e.id, setNo);
     final next = moveOn(
       _afterLogging(s, updated, plans),
-      from: e.id!,
+      from: e.id,
       place: SetFlow.afterLogging(
-        WorkoutView.fromJson(updated).exercises ?? const [],
+        workoutFromLocal(updated).exercises,
         s.exerciseIndex,
         setNo,
       ),
@@ -220,7 +222,7 @@ abstract final class LiveChanges {
         // The Rest tick off: no timer (FR-TRN-10).
         rest: restOff ? 0 : rest,
         setId: id,
-        fallbackName: e.name ?? '',
+        fallbackName: e.name,
         done: _lastOfSession(next, e, setNo),
       ),
     );
@@ -229,8 +231,7 @@ abstract final class LiveChanges {
   /// Whether set [setNo] of [e] was the last of the session, so no rest
   /// follows it: the session is done.
   static bool _lastOfSession(LiveSessionState s, ExerciseView e, int setNo) =>
-      e.id == s.workout?.exercises?.lastOrNull?.id &&
-      setNo >= (e.sets?.length ?? 0);
+      e.id == s.workout?.exercises.lastOrNull?.id && setNo >= (e.sets.length);
 
   /// [s] with [view] and [plans] after a set is logged or corrected: the
   /// next set starts as a working set, with no effort given.
@@ -258,7 +259,7 @@ abstract final class LiveChanges {
     required DateTime at,
   }) => OverviewMath.logSet(
     view,
-    entryId: e.id!,
+    entryId: e.id,
     setNo: setNo,
     setId: setId,
     entered: figures.loadEntered,
@@ -287,7 +288,7 @@ abstract final class LiveChanges {
     final nextExercise = s.exercise;
     final nextSet = s.currentSetNo;
     final nextRow = nextExercise?.sets
-        ?.where((x) => x.setNo == nextSet)
+        .where((x) => x.setNo == nextSet)
         .firstOrNull;
     final open = !done && nextRow != null && nextSet != null;
     final name = nextExercise?.name ?? fallbackName;
@@ -343,7 +344,7 @@ abstract final class LiveChanges {
     num? bodyweight,
   }) {
     final e = s.exercise;
-    final row = e?.sets?.where((x) => x.setNo == setNo).firstOrNull;
+    final row = e?.sets.where((x) => x.setNo == setNo).firstOrNull;
     if (e == null || row == null || !canTick(e, row)) return null;
     LoggedSet? log(LiveSessionState from) =>
         logSet(from, newId: newId, at: at, bodyweight: bodyweight);
@@ -362,7 +363,7 @@ abstract final class LiveChanges {
         moved,
         rest: logged.cue.seconds,
         setId: logged.cue.setId!,
-        fallbackName: e.name ?? '',
+        fallbackName: e.name,
         done: logged.cue.nextLabel == null,
       ),
     );
@@ -372,7 +373,7 @@ abstract final class LiveChanges {
   static bool _stillToDo(LiveSessionState s, SetPlace place) {
     final exercises = s.exercises;
     return place.exercise < exercises.length &&
-        exercises[place.exercise].sets?.any(
+        exercises[place.exercise].sets.any(
               (x) => x.setNo == place.setNo && x.done != true,
             ) ==
             true;
@@ -415,7 +416,7 @@ abstract final class LiveChanges {
       draft: s.draft.copyWith(kind: 'WORKING').withRpe(null),
     );
     return LiveChange(
-      moveOn(after, from: e.id!, place: _backTo(after)),
+      moveOn(after, from: e.id, place: _backTo(after)),
       ops: [op],
     );
   }
@@ -438,7 +439,7 @@ abstract final class LiveChanges {
     final view = s.view;
     final e = s.exercise;
     if (view == null || e == null) return null;
-    final planned = (e.sets?.length ?? 0) + 1;
+    final planned = (e.sets.length) + 1;
     if (planned > 12) return null;
     final copy = _copy(view);
     final exercise = _entry(copy, e.id);
@@ -452,12 +453,12 @@ abstract final class LiveChanges {
     copy['setsPlanned'] = (copy['setsPlanned'] as int? ?? 0) + 1;
     return LiveChange(
       withDraft(
-        s.copyWith(view: copy, currentSets: {...s.currentSets, e.id!: planned}),
+        s.copyWith(view: copy, currentSets: {...s.currentSets, e.id: planned}),
       ),
       ops: [
         TrainingOp.updateExercise(
           view['id']! as String,
-          e.id!,
+          e.id,
           UpdateWorkoutExerciseRequest(plannedSets: planned),
         ),
       ],
@@ -505,9 +506,9 @@ abstract final class LiveChanges {
   static bool canAddWarmups(ExerciseView exercise, int count) =>
       count > 0 &&
       isWeightAndReps(quantitiesOf(exercise)) &&
-      (exercise.warmupSets ?? 0) == 0 &&
-      !(exercise.sets ?? const <SetView>[]).any((x) => x.done == true) &&
-      (exercise.sets?.length ?? 0) + count <= 12;
+      (exercise.warmupSets) == 0 &&
+      !(exercise.sets).any((x) => x.done == true) &&
+      (exercise.sets.length) + count <= 12;
 
   /// Adds [sets] as warm-ups before the working sets of the exercise on
   /// screen (FR-TRN-20), each planned at its weight and reps, and opens the
@@ -573,7 +574,7 @@ abstract final class LiveChanges {
   ) {
     final view = s.view;
     final exerciseId = item.id;
-    if (view == null || exerciseId == null) return null;
+    if (view == null) return null;
     final copy = _copy(view);
     final exercises = (copy['exercises'] as List?) ?? <Object?>[];
     if (exercises.length >= 50) return null;
@@ -600,16 +601,21 @@ abstract final class LiveChanges {
   ) => {
     'id': entryId,
     'exerciseId': item.id,
-    'name': item.name ?? '',
+    'name': item.name,
     'ord': ord,
     'plannedSets': sets,
     'setsDone': 0,
     'repMin': 8,
     'repMax': 12,
-    'restSeconds': item.defaultRestSeconds ?? 90,
+    'restSeconds': item.defaultRestSeconds,
     'unplanned': true,
+    'equipment': item.equipment.value,
+    'weightRule': item.weightRule.value,
+    'weightStep': item.weightStep,
+    'weightUnit': item.weightUnit.value,
+    'notes': item.notes,
     // What its sets record, so it shows the right controls at once.
-    if (item.records case final records? when records.isNotEmpty)
+    if (item.records case final records when records.isNotEmpty)
       'records': [for (final r in records) r.value],
     'unit': ?item.unit,
     'sets': [

@@ -8,63 +8,51 @@ import 'usage_month.dart';
 
 class UsageResponse {
   const UsageResponse({
-    this.budget,
-    this.cache,
+    required this.budget,
+    required this.cache,
     this.month,
-    this.months,
-    this.ownAi,
-    this.tasks,
-    this.totalCostAud,
+    required this.months,
+    required this.ownAi,
+    required this.tasks,
+    required this.totalCostAud,
     this.additionalProperties = const {},
   });
 
   factory UsageResponse.fromJson(Map<String, Object?> json) => UsageResponse(
-    budget: json.containsKey("budget")
-        ? BudgetStatus.fromJson(json["budget"] as Map<String, Object?>)
-        : null,
-    cache: json.containsKey("cache")
-        ? (json["cache"] as List<Object?>)
-              .map((item) => CacheSaving.fromJson(item as Map<String, Object?>))
-              .toList()
-        : null,
+    budget: BudgetStatus.fromJson(json["budget"] as Map<String, Object?>),
+    cache: (json["cache"] as List<Object?>)
+        .map((item) => CacheSaving.fromJson(item as Map<String, Object?>))
+        .toList(),
     month: json.containsKey("month") ? json["month"] as String? : null,
-    months: json.containsKey("months")
-        ? (json["months"] as List<Object?>)
-              .map((item) => UsageMonth.fromJson(item as Map<String, Object?>))
-              .toList()
-        : null,
-    ownAi: json.containsKey("ownAi")
-        ? (json["ownAi"] as List<Object?>)
-              .map((item) => OwnAiSpend.fromJson(item as Map<String, Object?>))
-              .toList()
-        : null,
-    tasks: json.containsKey("tasks")
-        ? (json["tasks"] as List<Object?>)
-              .map((item) => TaskSpend.fromJson(item as Map<String, Object?>))
-              .toList()
-        : null,
-    totalCostAud: json.containsKey("totalCostAud")
-        ? json["totalCostAud"] as num
-        : null,
+    months: (json["months"] as List<Object?>)
+        .map((item) => UsageMonth.fromJson(item as Map<String, Object?>))
+        .toList(),
+    ownAi: (json["ownAi"] as List<Object?>)
+        .map((item) => OwnAiSpend.fromJson(item as Map<String, Object?>))
+        .toList(),
+    tasks: (json["tasks"] as List<Object?>)
+        .map((item) => TaskSpend.fromJson(item as Map<String, Object?>))
+        .toList(),
+    totalCostAud: json["totalCostAud"] as num,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     },
   );
 
-  final BudgetStatus? budget;
+  final BudgetStatus budget;
 
-  final List<CacheSaving>? cache;
+  final List<CacheSaving> cache;
 
   final String? month;
 
-  final List<UsageMonth>? months;
+  final List<UsageMonth> months;
 
-  final List<OwnAiSpend>? ownAi;
+  final List<OwnAiSpend> ownAi;
 
-  final List<TaskSpend>? tasks;
+  final List<TaskSpend> tasks;
 
-  final num? totalCostAud;
+  final num totalCostAud;
 
   static const _knownKeys = <String>{
     "budget",
@@ -81,16 +69,12 @@ class UsageResponse {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.budget != null) "budget": this.budget?.toJson(),
-    if (this.cache != null)
-      "cache": this.cache?.map((item) => item.toJson()).toList(),
+    "budget": this.budget.toJson(),
+    "cache": this.cache.map((item) => item.toJson()).toList(),
     if (this.month != null) "month": this.month,
-    if (this.months != null)
-      "months": this.months?.map((item) => item.toJson()).toList(),
-    if (this.ownAi != null)
-      "ownAi": this.ownAi?.map((item) => item.toJson()).toList(),
-    if (this.tasks != null)
-      "tasks": this.tasks?.map((item) => item.toJson()).toList(),
-    if (this.totalCostAud != null) "totalCostAud": this.totalCostAud,
+    "months": this.months.map((item) => item.toJson()).toList(),
+    "ownAi": this.ownAi.map((item) => item.toJson()).toList(),
+    "tasks": this.tasks.map((item) => item.toJson()).toList(),
+    "totalCostAud": this.totalCostAud,
   };
 }

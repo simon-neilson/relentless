@@ -6,25 +6,19 @@ import 'today_line_missing.dart';
 
 class TodayLine {
   const TodayLine({
-    this.items,
-    this.kind,
+    required this.items,
+    required this.kind,
     this.missing,
-    this.onTrack,
-    this.total,
+    required this.onTrack,
+    required this.total,
     this.additionalProperties = const {},
   });
 
   factory TodayLine.fromJson(Map<String, Object?> json) => TodayLine(
-    items: json.containsKey("items")
-        ? (json["items"] as List<Object?>)
-              .map(
-                (item) => TodayLineItem.fromJson(item as Map<String, Object?>),
-              )
-              .toList()
-        : null,
-    kind: json.containsKey("kind")
-        ? TodayLineKind.fromJson(json["kind"])
-        : null,
+    items: (json["items"] as List<Object?>)
+        .map((item) => TodayLineItem.fromJson(item as Map<String, Object?>))
+        .toList(),
+    kind: TodayLineKind.fromJson(json["kind"]),
     missing: json.containsKey("missing")
         ? json["missing"] == null
               ? null
@@ -32,23 +26,23 @@ class TodayLine {
                   json["missing"] as Map<String, Object?>,
                 )
         : null,
-    onTrack: json.containsKey("onTrack") ? json["onTrack"] as int : null,
-    total: json.containsKey("total") ? json["total"] as int : null,
+    onTrack: json["onTrack"] as int,
+    total: json["total"] as int,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     },
   );
 
-  final List<TodayLineItem>? items;
+  final List<TodayLineItem> items;
 
-  final TodayLineKind? kind;
+  final TodayLineKind kind;
 
   final TodayLineMissing? missing;
 
-  final int? onTrack;
+  final int onTrack;
 
-  final int? total;
+  final int total;
 
   static const _knownKeys = <String>{
     "items",
@@ -63,11 +57,10 @@ class TodayLine {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.items != null)
-      "items": this.items?.map((item) => item.toJson()).toList(),
-    if (this.kind != null) "kind": this.kind?.toJson(),
+    "items": this.items.map((item) => item.toJson()).toList(),
+    "kind": this.kind.toJson(),
     if (this.missing != null) "missing": this.missing?.toJson(),
-    if (this.onTrack != null) "onTrack": this.onTrack,
-    if (this.total != null) "total": this.total,
+    "onTrack": this.onTrack,
+    "total": this.total,
   };
 }

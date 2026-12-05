@@ -1,3 +1,4 @@
+import { fixture } from '../../test/fixture';
 import { describe, expect, it } from 'vitest';
 import {
   activityDraft,
@@ -66,12 +67,14 @@ describe('library drafts', () => {
     expect(typeLabel('long_walk')).toBe('Long walk');
     expect(typeKey(' Long walk ')).toBe('long_walk');
     expect(typeKey('')).toBe('other');
-    const draft = activityDraft({
-      name: 'Example',
-      type: 'long_walk',
-      basis: 'PER_HOUR',
-      typicalActiveKcal: 300,
-    });
+    const draft = activityDraft(
+      fixture({
+        name: 'Example',
+        type: 'long_walk',
+        basis: 'PER_HOUR',
+        typicalActiveKcal: 300,
+      }),
+    );
     const checked = activityInput(draft);
     expect(checked.ok && checked.input).toMatchObject({
       type: 'long_walk',
@@ -111,8 +114,8 @@ describe('exercises', () => {
     expect(
       musclesLabel({
         muscles: [
-          { name: 'Quads', role: 'PRIMARY' },
-          { name: 'Glutes', role: 'SECONDARY' },
+          fixture({ name: 'Quads', role: 'PRIMARY' }),
+          fixture({ name: 'Glutes', role: 'SECONDARY' }),
         ],
       }),
     ).toEqual({ primary: 'Quads', secondary: 'Glutes' });
@@ -127,16 +130,16 @@ describe('exercises', () => {
       weightStep: 5,
       records: ['WEIGHT', 'REPS'],
     } as const;
-    const draft = exerciseDraft({ ...exercise, records: [...exercise.records] });
-    expect(exerciseInput({ ...draft, step: '2.5' }, { ...exercise, records: [...exercise.records] })).toEqual(
-      {
-        ok: true,
-        input: { weightStep: 2.5 },
-      },
-    );
+    const draft = exerciseDraft(fixture({ ...exercise, records: [...exercise.records] }));
+    expect(
+      exerciseInput({ ...draft, step: '2.5' }, fixture({ ...exercise, records: [...exercise.records] })),
+    ).toEqual({
+      ok: true,
+      input: { weightStep: 2.5 },
+    });
     const bad = exerciseInput(
       { ...draft, name: ' ', rest: '1000' },
-      { ...exercise, records: [...exercise.records] },
+      fixture({ ...exercise, records: [...exercise.records] }),
     );
     expect(bad.ok).toBe(false);
     expect(!bad.ok && Object.keys(bad.problems)).toEqual(['name', 'rest']);

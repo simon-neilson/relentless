@@ -1,3 +1,5 @@
+import 'local_workout.dart';
+
 import 'dart:async';
 import 'dart:convert';
 
@@ -119,7 +121,7 @@ class LiveSessionController extends Notifier<LiveSessionState> {
           .training
           .postWorkouts(body: request);
       _show(view.toJson(), keepPlace: false);
-      return view.id!;
+      return view.id;
     } on Object catch (error) {
       // No connection or trouble on the server: it starts on the phone and
       // the start goes with what follows (D80).
@@ -172,7 +174,7 @@ class LiveSessionController extends Notifier<LiveSessionState> {
           ),
         );
     _show(view.toJson(), keepPlace: false);
-    return view.id!;
+    return view.id;
   }
 
   /// Adds [item] to this session only, at the end, and shows it
@@ -557,7 +559,7 @@ class LiveSessionController extends Notifier<LiveSessionState> {
       final finished = OverviewMath.finish(view, endedAt: endedAt);
       await TrainingCache.keepFinished(ref.read(deviceStoreProvider), finished);
       _clearSession();
-      return WorkoutView.fromJson(finished);
+      return workoutFromLocal(finished);
     } finally {
       if (ref.mounted) state = state.copyWith(busy: false);
     }

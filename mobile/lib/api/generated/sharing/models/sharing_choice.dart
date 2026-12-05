@@ -2,35 +2,35 @@
 
 class SharingChoice {
   const SharingChoice({
-    this.asked,
-    this.icon,
-    this.id,
-    this.key,
-    this.name,
+    required this.asked,
+    required this.icon,
+    required this.id,
+    required this.key,
+    required this.name,
     this.additionalProperties = const {},
   });
 
   factory SharingChoice.fromJson(Map<String, Object?> json) => SharingChoice(
-    asked: json.containsKey("asked") ? json["asked"] as bool : null,
-    icon: json.containsKey("icon") ? json["icon"] as String : null,
-    id: json.containsKey("id") ? json["id"] as String : null,
-    key: json.containsKey("key") ? json["key"] as String : null,
-    name: json.containsKey("name") ? json["name"] as String : null,
+    asked: json["asked"] as bool,
+    icon: json["icon"] as String,
+    id: json["id"] as String,
+    key: json["key"] as String,
+    name: json["name"] as String,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     },
   );
 
-  final bool? asked;
+  final bool asked;
 
-  final String? icon;
+  final String icon;
 
-  final String? id;
+  final String id;
 
-  final String? key;
+  final String key;
 
-  final String? name;
+  final String name;
 
   static const _knownKeys = <String>{"asked", "icon", "id", "key", "name"};
 
@@ -39,10 +39,10 @@ class SharingChoice {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.asked != null) "asked": this.asked,
-    if (this.icon != null) "icon": this.icon,
-    if (this.id != null) "id": this.id,
-    if (this.key != null) "key": this.key,
-    if (this.name != null) "name": this.name,
+    "asked": this.asked,
+    "icon": this.icon,
+    "id": this.id,
+    "key": this.key,
+    "name": this.name,
   };
 }

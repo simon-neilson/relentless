@@ -5,63 +5,58 @@ import 'agent_option.dart';
 
 class ConversationViewPendingQuestion {
   const ConversationViewPendingQuestion({
-    this.allowSkip,
+    required this.allowSkip,
     this.max,
     this.min,
-    this.options,
+    required this.options,
     this.preview,
-    this.prompt,
-    this.toolUseId,
-    this.type,
+    required this.prompt,
+    required this.toolUseId,
+    required this.type,
     this.unit,
     this.why,
     this.additionalProperties = const {},
   });
 
-  factory ConversationViewPendingQuestion.fromJson(
-    Map<String, Object?> json,
-  ) => ConversationViewPendingQuestion(
-    allowSkip: json.containsKey("allowSkip") ? json["allowSkip"] as bool : null,
-    max: json.containsKey("max") ? json["max"] as num? : null,
-    min: json.containsKey("min") ? json["min"] as num? : null,
-    options: json.containsKey("options")
-        ? (json["options"] as List<Object?>)
-              .map((item) => AgentOption.fromJson(item as Map<String, Object?>))
-              .toList()
-        : null,
-    preview: json.containsKey("preview")
-        ? json["preview"] == null
-              ? null
-              : JsonNode.fromJson(json["preview"])
-        : null,
-    prompt: json.containsKey("prompt") ? json["prompt"] as String : null,
-    toolUseId: json.containsKey("toolUseId")
-        ? json["toolUseId"] as String
-        : null,
-    type: json.containsKey("type") ? json["type"] as String : null,
-    unit: json.containsKey("unit") ? json["unit"] as String? : null,
-    why: json.containsKey("why") ? json["why"] as String? : null,
-    additionalProperties: {
-      for (final entry in json.entries)
-        if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    },
-  );
+  factory ConversationViewPendingQuestion.fromJson(Map<String, Object?> json) =>
+      ConversationViewPendingQuestion(
+        allowSkip: json["allowSkip"] as bool,
+        max: json.containsKey("max") ? json["max"] as num? : null,
+        min: json.containsKey("min") ? json["min"] as num? : null,
+        options: (json["options"] as List<Object?>)
+            .map((item) => AgentOption.fromJson(item as Map<String, Object?>))
+            .toList(),
+        preview: json.containsKey("preview")
+            ? json["preview"] == null
+                  ? null
+                  : JsonNode.fromJson(json["preview"])
+            : null,
+        prompt: json["prompt"] as String,
+        toolUseId: json["toolUseId"] as String,
+        type: json["type"] as String,
+        unit: json.containsKey("unit") ? json["unit"] as String? : null,
+        why: json.containsKey("why") ? json["why"] as String? : null,
+        additionalProperties: {
+          for (final entry in json.entries)
+            if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
+        },
+      );
 
-  final bool? allowSkip;
+  final bool allowSkip;
 
   final num? max;
 
   final num? min;
 
-  final List<AgentOption>? options;
+  final List<AgentOption> options;
 
   final JsonNode? preview;
 
-  final String? prompt;
+  final String prompt;
 
-  final String? toolUseId;
+  final String toolUseId;
 
-  final String? type;
+  final String type;
 
   final String? unit;
 
@@ -85,15 +80,14 @@ class ConversationViewPendingQuestion {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.allowSkip != null) "allowSkip": this.allowSkip,
+    "allowSkip": this.allowSkip,
     if (this.max != null) "max": this.max,
     if (this.min != null) "min": this.min,
-    if (this.options != null)
-      "options": this.options?.map((item) => item.toJson()).toList(),
+    "options": this.options.map((item) => item.toJson()).toList(),
     if (this.preview != null) "preview": this.preview?.toJson(),
-    if (this.prompt != null) "prompt": this.prompt,
-    if (this.toolUseId != null) "toolUseId": this.toolUseId,
-    if (this.type != null) "type": this.type,
+    "prompt": this.prompt,
+    "toolUseId": this.toolUseId,
+    "type": this.type,
     if (this.unit != null) "unit": this.unit,
     if (this.why != null) "why": this.why,
   };

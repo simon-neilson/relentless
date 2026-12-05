@@ -2,29 +2,27 @@
 
 class Mix {
   const Mix({
-    this.estimated,
-    this.precise,
-    this.reconstructed,
+    required this.estimated,
+    required this.precise,
+    required this.reconstructed,
     this.additionalProperties = const {},
   });
 
   factory Mix.fromJson(Map<String, Object?> json) => Mix(
-    estimated: json.containsKey("estimated") ? json["estimated"] as num : null,
-    precise: json.containsKey("precise") ? json["precise"] as num : null,
-    reconstructed: json.containsKey("reconstructed")
-        ? json["reconstructed"] as num
-        : null,
+    estimated: json["estimated"] as num,
+    precise: json["precise"] as num,
+    reconstructed: json["reconstructed"] as num,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     },
   );
 
-  final num? estimated;
+  final num estimated;
 
-  final num? precise;
+  final num precise;
 
-  final num? reconstructed;
+  final num reconstructed;
 
   static const _knownKeys = <String>{"estimated", "precise", "reconstructed"};
 
@@ -33,8 +31,8 @@ class Mix {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.estimated != null) "estimated": this.estimated,
-    if (this.precise != null) "precise": this.precise,
-    if (this.reconstructed != null) "reconstructed": this.reconstructed,
+    "estimated": this.estimated,
+    "precise": this.precise,
+    "reconstructed": this.reconstructed,
   };
 }

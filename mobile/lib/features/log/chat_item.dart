@@ -40,7 +40,7 @@ class ChatItemTile extends ConsumerWidget {
     // The card goes once nothing on it is left, so the screen shows the toast.
     if (edit.deletedId case final id?) chat.entryDeleted(id);
     chat.changed(changed != null ? l10n.logEntrySaved : l10n.logEntryDeleted, [
-      ?edit.result.changesetId,
+      edit.result.changesetId,
     ], undoSeconds: edit.result.undoSeconds);
   }
 
@@ -173,7 +173,7 @@ class _ProcessedTile extends ConsumerWidget {
       builder: (context) => AlertDialog(
         title: Text(l10n.logDeleteProcessedTitle(entries.length)),
         content: Text(
-          [for (final entry in entries) entry.description ?? ''].join('\n'),
+          [for (final entry in entries) entry.description].join('\n'),
           style: TokenText.bodyS,
         ),
         actions: [
@@ -198,10 +198,10 @@ class _ProcessedTile extends ConsumerWidget {
     Object? failed;
     for (final entry in entries) {
       try {
-        final result = await api.deleteEntriesById(id: entry.id!);
-        if (result.changesetId case final id?) changesets.add(id);
+        final result = await api.deleteEntriesById(id: entry.id);
+        if (result.changesetId case final id) changesets.add(id);
         seconds ??= result.undoSeconds;
-        chat.entryDeleted(entry.id!);
+        chat.entryDeleted(entry.id);
       } on Object catch (error) {
         failed = error;
         break;

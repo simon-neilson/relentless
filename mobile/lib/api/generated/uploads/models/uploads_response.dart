@@ -3,24 +3,23 @@
 import 'upload_view.dart';
 
 class UploadsResponse {
-  const UploadsResponse({this.uploads, this.additionalProperties = const {}});
+  const UploadsResponse({
+    required this.uploads,
+    this.additionalProperties = const {},
+  });
 
   factory UploadsResponse.fromJson(Map<String, Object?> json) =>
       UploadsResponse(
-        uploads: json.containsKey("uploads")
-            ? (json["uploads"] as List<Object?>)
-                  .map(
-                    (item) => UploadView.fromJson(item as Map<String, Object?>),
-                  )
-                  .toList()
-            : null,
+        uploads: (json["uploads"] as List<Object?>)
+            .map((item) => UploadView.fromJson(item as Map<String, Object?>))
+            .toList(),
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
         },
       );
 
-  final List<UploadView>? uploads;
+  final List<UploadView> uploads;
 
   static const _knownKeys = <String>{"uploads"};
 
@@ -29,7 +28,6 @@ class UploadsResponse {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.uploads != null)
-      "uploads": this.uploads?.map((item) => item.toJson()).toList(),
+    "uploads": this.uploads.map((item) => item.toJson()).toList(),
   };
 }

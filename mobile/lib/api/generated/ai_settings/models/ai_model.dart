@@ -2,59 +2,49 @@
 
 class AiModel {
   const AiModel({
-    this.cacheReadUsdPerMTok,
-    this.cacheWriteUsdPerMTok,
-    this.efforts,
-    this.id,
-    this.images,
-    this.inputUsdPerMTok,
-    this.label,
-    this.outputUsdPerMTok,
+    required this.cacheReadUsdPerMTok,
+    required this.cacheWriteUsdPerMTok,
+    required this.efforts,
+    required this.id,
+    required this.images,
+    required this.inputUsdPerMTok,
+    required this.label,
+    required this.outputUsdPerMTok,
     this.additionalProperties = const {},
   });
 
   factory AiModel.fromJson(Map<String, Object?> json) => AiModel(
-    cacheReadUsdPerMTok: json.containsKey("cacheReadUsdPerMTok")
-        ? json["cacheReadUsdPerMTok"] as num
-        : null,
-    cacheWriteUsdPerMTok: json.containsKey("cacheWriteUsdPerMTok")
-        ? json["cacheWriteUsdPerMTok"] as num
-        : null,
-    efforts: json.containsKey("efforts")
-        ? (json["efforts"] as List<Object?>)
-              .map((item) => item as String)
-              .toList()
-        : null,
-    id: json.containsKey("id") ? json["id"] as String : null,
-    images: json.containsKey("images") ? json["images"] as bool : null,
-    inputUsdPerMTok: json.containsKey("inputUsdPerMTok")
-        ? json["inputUsdPerMTok"] as num
-        : null,
-    label: json.containsKey("label") ? json["label"] as String : null,
-    outputUsdPerMTok: json.containsKey("outputUsdPerMTok")
-        ? json["outputUsdPerMTok"] as num
-        : null,
+    cacheReadUsdPerMTok: json["cacheReadUsdPerMTok"] as num,
+    cacheWriteUsdPerMTok: json["cacheWriteUsdPerMTok"] as num,
+    efforts: (json["efforts"] as List<Object?>)
+        .map((item) => item as String)
+        .toList(),
+    id: json["id"] as String,
+    images: json["images"] as bool,
+    inputUsdPerMTok: json["inputUsdPerMTok"] as num,
+    label: json["label"] as String,
+    outputUsdPerMTok: json["outputUsdPerMTok"] as num,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     },
   );
 
-  final num? cacheReadUsdPerMTok;
+  final num cacheReadUsdPerMTok;
 
-  final num? cacheWriteUsdPerMTok;
+  final num cacheWriteUsdPerMTok;
 
-  final List<String>? efforts;
+  final List<String> efforts;
 
-  final String? id;
+  final String id;
 
-  final bool? images;
+  final bool images;
 
-  final num? inputUsdPerMTok;
+  final num inputUsdPerMTok;
 
-  final String? label;
+  final String label;
 
-  final num? outputUsdPerMTok;
+  final num outputUsdPerMTok;
 
   static const _knownKeys = <String>{
     "cacheReadUsdPerMTok",
@@ -72,17 +62,13 @@ class AiModel {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.cacheReadUsdPerMTok != null)
-      "cacheReadUsdPerMTok": this.cacheReadUsdPerMTok,
-    if (this.cacheWriteUsdPerMTok != null)
-      "cacheWriteUsdPerMTok": this.cacheWriteUsdPerMTok,
-    if (this.efforts != null)
-      "efforts": this.efforts?.map((item) => item).toList(),
-    if (this.id != null) "id": this.id,
-    if (this.images != null) "images": this.images,
-    if (this.inputUsdPerMTok != null) "inputUsdPerMTok": this.inputUsdPerMTok,
-    if (this.label != null) "label": this.label,
-    if (this.outputUsdPerMTok != null)
-      "outputUsdPerMTok": this.outputUsdPerMTok,
+    "cacheReadUsdPerMTok": this.cacheReadUsdPerMTok,
+    "cacheWriteUsdPerMTok": this.cacheWriteUsdPerMTok,
+    "efforts": this.efforts.map((item) => item).toList(),
+    "id": this.id,
+    "images": this.images,
+    "inputUsdPerMTok": this.inputUsdPerMTok,
+    "label": this.label,
+    "outputUsdPerMTok": this.outputUsdPerMTok,
   };
 }

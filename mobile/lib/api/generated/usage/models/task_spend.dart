@@ -2,51 +2,43 @@
 
 class TaskSpend {
   const TaskSpend({
-    this.averageLatencyMs,
-    this.calls,
-    this.costAud,
-    this.escalationRate,
-    this.escalations,
-    this.estimatesReused,
-    this.task,
+    required this.averageLatencyMs,
+    required this.calls,
+    required this.costAud,
+    required this.escalationRate,
+    required this.escalations,
+    required this.estimatesReused,
+    required this.task,
     this.additionalProperties = const {},
   });
 
   factory TaskSpend.fromJson(Map<String, Object?> json) => TaskSpend(
-    averageLatencyMs: json.containsKey("averageLatencyMs")
-        ? json["averageLatencyMs"] as int
-        : null,
-    calls: json.containsKey("calls") ? json["calls"] as int : null,
-    costAud: json.containsKey("costAud") ? json["costAud"] as num : null,
-    escalationRate: json.containsKey("escalationRate")
-        ? json["escalationRate"] as num
-        : null,
-    escalations: json.containsKey("escalations")
-        ? json["escalations"] as int
-        : null,
-    estimatesReused: json.containsKey("estimatesReused")
-        ? json["estimatesReused"] as int
-        : null,
-    task: json.containsKey("task") ? json["task"] as String : null,
+    averageLatencyMs: json["averageLatencyMs"] as int,
+    calls: json["calls"] as int,
+    costAud: json["costAud"] as num,
+    escalationRate: json["escalationRate"] as num,
+    escalations: json["escalations"] as int,
+    estimatesReused: json["estimatesReused"] as int,
+    task: json["task"] as String,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     },
   );
 
-  final int? averageLatencyMs;
+  final int averageLatencyMs;
 
-  final int? calls;
+  final int calls;
 
-  final num? costAud;
+  final num costAud;
 
-  final num? escalationRate;
+  final num escalationRate;
 
-  final int? escalations;
+  final int escalations;
 
-  final int? estimatesReused;
+  final int estimatesReused;
 
-  final String? task;
+  final String task;
 
   static const _knownKeys = <String>{
     "averageLatencyMs",
@@ -63,13 +55,12 @@ class TaskSpend {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.averageLatencyMs != null)
-      "averageLatencyMs": this.averageLatencyMs,
-    if (this.calls != null) "calls": this.calls,
-    if (this.costAud != null) "costAud": this.costAud,
-    if (this.escalationRate != null) "escalationRate": this.escalationRate,
-    if (this.escalations != null) "escalations": this.escalations,
-    if (this.estimatesReused != null) "estimatesReused": this.estimatesReused,
-    if (this.task != null) "task": this.task,
+    "averageLatencyMs": this.averageLatencyMs,
+    "calls": this.calls,
+    "costAud": this.costAud,
+    "escalationRate": this.escalationRate,
+    "escalations": this.escalations,
+    "estimatesReused": this.estimatesReused,
+    "task": this.task,
   };
 }

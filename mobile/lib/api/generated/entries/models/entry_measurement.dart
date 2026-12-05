@@ -4,66 +4,62 @@ import 'entry_measurement_value_kind.dart';
 
 class EntryMeasurement {
   const EntryMeasurement({
-    this.definitionVersion,
+    required this.definitionVersion,
     this.entered,
     this.enteredUnit,
-    this.label,
+    required this.label,
     this.note,
     this.text,
-    this.typeKey,
-    this.unit,
+    required this.typeKey,
+    required this.unit,
     this.value,
     this.value2,
-    this.valueKind,
+    required this.valueKind,
     this.additionalProperties = const {},
   });
 
   factory EntryMeasurement.fromJson(Map<String, Object?> json) =>
       EntryMeasurement(
-        definitionVersion: json.containsKey("definitionVersion")
-            ? json["definitionVersion"] as int
-            : null,
+        definitionVersion: json["definitionVersion"] as int,
         entered: json.containsKey("entered") ? json["entered"] as num? : null,
         enteredUnit: json.containsKey("enteredUnit")
             ? json["enteredUnit"] as String?
             : null,
-        label: json.containsKey("label") ? json["label"] as String : null,
+        label: json["label"] as String,
         note: json.containsKey("note") ? json["note"] as String? : null,
         text: json.containsKey("text") ? json["text"] as String? : null,
-        typeKey: json.containsKey("typeKey") ? json["typeKey"] as String : null,
-        unit: json.containsKey("unit") ? json["unit"] as String : null,
+        typeKey: json["typeKey"] as String,
+        unit: json["unit"] as String,
         value: json.containsKey("value") ? json["value"] as num? : null,
         value2: json.containsKey("value2") ? json["value2"] as num? : null,
-        valueKind: json.containsKey("valueKind")
-            ? EntryMeasurementValueKind.fromJson(json["valueKind"])
-            : null,
+        valueKind: EntryMeasurementValueKind.fromJson(json["valueKind"]),
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
         },
       );
 
-  final int? definitionVersion;
+  final int definitionVersion;
 
   final num? entered;
 
   final String? enteredUnit;
 
-  final String? label;
+  final String label;
 
   final String? note;
 
   final String? text;
 
-  final String? typeKey;
+  final String typeKey;
 
-  final String? unit;
+  final String unit;
 
   final num? value;
 
   final num? value2;
 
-  final EntryMeasurementValueKind? valueKind;
+  final EntryMeasurementValueKind valueKind;
 
   static const _knownKeys = <String>{
     "definitionVersion",
@@ -84,17 +80,16 @@ class EntryMeasurement {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.definitionVersion != null)
-      "definitionVersion": this.definitionVersion,
+    "definitionVersion": this.definitionVersion,
     if (this.entered != null) "entered": this.entered,
     if (this.enteredUnit != null) "enteredUnit": this.enteredUnit,
-    if (this.label != null) "label": this.label,
+    "label": this.label,
     if (this.note != null) "note": this.note,
     if (this.text != null) "text": this.text,
-    if (this.typeKey != null) "typeKey": this.typeKey,
-    if (this.unit != null) "unit": this.unit,
+    "typeKey": this.typeKey,
+    "unit": this.unit,
     if (this.value != null) "value": this.value,
     if (this.value2 != null) "value2": this.value2,
-    if (this.valueKind != null) "valueKind": this.valueKind?.toJson(),
+    "valueKind": this.valueKind.toJson(),
   };
 }

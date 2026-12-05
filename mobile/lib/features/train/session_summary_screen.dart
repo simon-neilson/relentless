@@ -110,18 +110,18 @@ class _Summary extends ConsumerWidget {
     final messenger = ScaffoldMessenger.of(context);
     final changed = await editSet(
       context,
-      workoutId: workout.id!,
+      workoutId: workout.id,
       exercise: exercise,
       set: set,
       where: whereSetWasDone(context, workout),
     );
     if (changed is! SetChanged) return;
-    ref.invalidate(workoutProvider(workout.id!));
+    ref.invalidate(workoutProvider(workout.id));
     showSetUndo(
       messenger,
       l10n,
       changed,
-      onUndone: () => ref.invalidate(workoutProvider(workout.id!)),
+      onUndone: () => ref.invalidate(workoutProvider(workout.id)),
     );
   }
 
@@ -154,7 +154,7 @@ class _Summary extends ConsumerWidget {
       router.go(AppRoutes.train);
       return;
     }
-    ref.invalidate(workoutProvider(workout.id!));
+    ref.invalidate(workoutProvider(workout.id));
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(content: Text(l10n.logEntrySaved)));
@@ -167,7 +167,7 @@ class _Summary extends ConsumerWidget {
       _title(l10n),
       '${comparison.value} ${comparison.unit(l10n)}'
           '${percent == null ? '' : ' (${TrainFormat.percent(percent)})'}',
-      for (final e in s.byExercise ?? const <ExerciseTotal>[])
+      for (final e in s.byExercise)
         '${e.name}: '
             '${WeightFormat.volume(e.volume, exerciseUnit(workout, e.exerciseId, comparison.weightUnit))}'
             '${e.percentChange == null ? '' : ' ${TrainFormat.percent(e.percentChange)}'}',
@@ -176,15 +176,15 @@ class _Summary extends ConsumerWidget {
   }
 
   String _title(AppLocalizations l10n) => workout.weekNo == null
-      ? workout.name ?? ''
-      : l10n.trainWeekSession(workout.weekNo!, workout.name ?? '');
+      ? workout.name
+      : l10n.trainWeekSession(workout.weekNo!, workout.name);
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final s = workout.summary!;
     // Finished offline: worked out on the phone until the server has it.
-    final onPhone = ref.watch(finishedOnPhoneProvider(workout.id!));
+    final onPhone = ref.watch(finishedOnPhoneProvider(workout.id));
     final categories = ref.watch(sessionCategoriesProvider);
     final weights = showsWeights(workout, categories) ?? true;
     final kind = kindOf(categories.value ?? const [], workout.sessionTypeId);
@@ -196,7 +196,7 @@ class _Summary extends ConsumerWidget {
       weights: weights,
       weightUnit: gymUnit,
     );
-    final byExercise = s.byExercise ?? const <ExerciseTotal>[];
+    final byExercise = s.byExercise;
     return Column(
       children: [
         Expanded(
@@ -205,8 +205,8 @@ class _Summary extends ConsumerWidget {
             children: [
               _Heading(
                 title: _title(l10n),
-                start: workout.startedAt!.toLocal(),
-                end: (workout.endedAt ?? workout.startedAt!).toLocal(),
+                start: workout.startedAt.toLocal(),
+                end: (workout.endedAt ?? workout.startedAt).toLocal(),
                 fromList: fromList,
               ),
               const SizedBox(height: 12),
@@ -221,7 +221,7 @@ class _Summary extends ConsumerWidget {
                 // A session whose type burns nothing has no burn to show.
                 burns: s.activeKcal != null || kind?.type.burnsEnergy != false,
               ),
-              if (workout.notes case final notes? when notes.isNotEmpty) ...[
+              if (workout.notes case final notes when notes.isNotEmpty) ...[
                 const SizedBox(height: 12),
                 _Card(
                   label: l10n.trainNotes,
@@ -241,7 +241,7 @@ class _Summary extends ConsumerWidget {
                 children: [
                   const SizedBox(height: 8),
                   SessionReview(
-                    sessionId: workout.id!,
+                    sessionId: workout.id,
                     justFinished: !fromList,
                     onPhone: onPhone,
                   ),
@@ -269,12 +269,12 @@ class _Summary extends ConsumerWidget {
     WorkoutViewSummary s,
     WeightUnit gymUnit,
   ) => [
-    if ((s.records ?? const []).isNotEmpty) ...[
+    if ((s.records).isNotEmpty) ...[
       const SizedBox(height: 12),
       _Card(
-        label: l10n.trainRecords(s.records!.length),
+        label: l10n.trainRecords(s.records.length),
         children: [
-          for (final r in s.records!)
+          for (final r in s.records)
             _RecordLine(recordText(l10n, r, workout, gymUnit)),
         ],
       ),
@@ -308,13 +308,11 @@ class _Summary extends ConsumerWidget {
           _ExerciseLine(
             e,
             unit: exerciseUnit(workout, e.exerciseId, gymUnit),
-            onTap: e.exerciseId == null
-                ? null
-                : () => context.push(AppRoutes.trainExercise(e.exerciseId!)),
+            onTap: () => context.push(AppRoutes.trainExercise(e.exerciseId)),
           ),
           _SetPills(
             exercises: [
-              for (final x in workout.exercises ?? const <ExerciseView>[])
+              for (final x in workout.exercises)
                 if (x.exerciseId == e.exerciseId) x,
             ],
             onTap: (exercise, set) => _editSet(context, ref, exercise, set),
@@ -461,12 +459,12 @@ class _Comparison {
 
   String get value => switch (headline) {
     final h? => TrainFormat.load(h.value),
-    null when _minutes => '${workout.summary!.durationMinutes ?? 0}',
+    null when _minutes => '${workout.summary!.durationMinutes}',
     null => WeightFormat.volume(workout.volume, weightUnit),
   };
 
   String unit(AppLocalizations l10n) => switch (headline) {
-    final h? => h.unit ?? '',
+    final h? => h.unit,
     null when _minutes => l10n.trainMinutesUnit,
     null => weightUnit.symbol(l10n),
   };
@@ -474,25 +472,25 @@ class _Comparison {
   /// How far toward last time's [previous] figure it got, 1 when it matched.
   double share(num previous) => switch (headline) {
     final h? => _share(h),
-    null => ((workout.volume ?? 0) / previous).toDouble(),
+    null => ((workout.volume) / previous).toDouble(),
   };
 
   /// Last time's [previous] figure in words.
   String lastTime(AppLocalizations l10n, num previous) => switch (headline) {
     final h? => l10n.trainLastTimeHeadline(
-      h.name ?? '',
+      h.name,
       TrainFormat.load(previous),
-      h.unit ?? '',
+      h.unit,
     ),
     null when workout.weekNo != null && workout.weekNo! > 1 =>
       l10n.trainLastSessionWeek(
-        workout.name ?? '',
+        workout.name,
         workout.weekNo! - 1,
         WeightFormat.volume(previous, weightUnit),
         weightUnit.symbol(l10n),
       ),
     null => l10n.trainLastSession(
-      workout.name ?? '',
+      workout.name,
       WeightFormat.volume(previous, weightUnit),
       weightUnit.symbol(l10n),
     ),
@@ -501,7 +499,7 @@ class _Comparison {
   /// Whether [h] beat last time, in the direction its type counts as better.
   static bool _beats(WorkoutViewSummaryHeadline h) {
     final value = h.value, previous = h.previousValue;
-    if (value == null || previous == null) return false;
+    if (previous == null) return false;
     return switch (h.better) {
       'LESS' => value < previous,
       'MORE' => value > previous,
@@ -512,14 +510,14 @@ class _Comparison {
   /// [h] against last time, in percent; null with nothing to compare.
   static num? _change(WorkoutViewSummaryHeadline h) {
     final value = h.value, previous = h.previousValue;
-    if (value == null || previous == null || previous == 0) return null;
+    if (previous == null || previous == 0) return null;
     if (h.better != 'MORE' && h.better != 'LESS') return null;
     return (value - previous) / previous * 100;
   }
 
   /// How far toward last time's figure [h] got, 1 when it matched.
   static double _share(WorkoutViewSummaryHeadline h) {
-    final value = h.value ?? 0, previous = h.previousValue ?? 0;
+    final value = h.value, previous = h.previousValue ?? 0;
     if (h.better == 'LESS') {
       return value <= 0 ? 0 : (previous / value).toDouble();
     }
@@ -679,10 +677,10 @@ class _Tiles extends StatelessWidget {
       if (duration)
         _Tile(
           label: l10n.trainDuration,
-          value: l10n.trainMinutes(s.durationMinutes ?? 0),
+          value: l10n.trainMinutes(s.durationMinutes),
         ),
-      if (weights || (s.sets ?? 0) > 0)
-        _Tile(label: l10n.trainSets, value: '${s.sets ?? 0}'),
+      if (weights || (s.sets) > 0)
+        _Tile(label: l10n.trainSets, value: '${s.sets}'),
       ?_quantityTile(l10n, totals),
       if (burns) _Tile(label: l10n.trainActive, value: _active(l10n)),
     ];
@@ -793,7 +791,7 @@ class _ExerciseLine extends StatelessWidget {
               onTap: onTap,
               child: Text.rich(
                 TextSpan(
-                  text: e.name ?? '',
+                  text: e.name,
                   children: [
                     if (onTap != null)
                       const TextSpan(
@@ -881,11 +879,11 @@ String recordText(
   WorkoutView workout, [
   WeightUnit gymUnit = WeightUnit.kg,
 ]) {
-  final name = r.exerciseName ?? workout.name ?? '';
+  final name = r.exerciseName ?? workout.name;
   final unit = exerciseUnit(workout, r.exerciseId, gymUnit);
   final symbol = unit.symbol(l10n);
   final set = _setOf(r, workout, unit, l10n);
-  return switch (r.kind?.value) {
+  return switch (r.kind.value) {
     'HEAVIEST_LOAD' => l10n.trainRecordHeaviest(
       name,
       WeightFormat.load(r.value, unit),
@@ -899,7 +897,7 @@ String recordText(
     ),
     'MOST_REPS_AT_LOAD' => l10n.trainRecordReps(
       name,
-      TrainFormat.set(loadIn(r.atLoad, unit), r.value?.round()),
+      TrainFormat.set(loadIn(r.atLoad, unit), r.value.round()),
       WeightFormat.load(r.atLoad, unit),
       symbol,
     ),
@@ -909,7 +907,7 @@ String recordText(
       symbol,
     ),
     _ => l10n.trainRecordSessionVolume(
-      workout.name ?? '',
+      workout.name,
       WeightFormat.volume(r.value, gymUnit),
       gymUnit.symbol(l10n),
     ),
@@ -923,7 +921,7 @@ WeightUnit exerciseUnit(
   String? exerciseId,
   WeightUnit fallback,
 ) {
-  for (final e in workout.exercises ?? const <ExerciseView>[]) {
+  for (final e in workout.exercises) {
     if (e.exerciseId == exerciseId && exerciseId != null) {
       return WeightUnit.from(e.weightUnit) ?? fallback;
     }
@@ -937,8 +935,8 @@ String? _setOf(
   WeightUnit unit,
   AppLocalizations l10n,
 ) {
-  for (final e in workout.exercises ?? const <ExerciseView>[]) {
-    for (final s in e.sets ?? const <SetView>[]) {
+  for (final e in workout.exercises) {
+    for (final s in e.sets) {
       if (s.id != null && s.id == r.setId) {
         final typed = typedOf(s.toJson());
         return TrainFormat.set(
@@ -972,7 +970,7 @@ class _SetPills extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final pills = [
       for (final e in exercises)
-        for (final set in e.sets ?? const <SetView>[])
+        for (final set in e.sets)
           if (set.done == true && set.id != null) (e, set),
     ];
     if (pills.isEmpty) return const SizedBox.shrink();
@@ -987,8 +985,8 @@ class _SetPills extends ConsumerWidget {
               button: true,
               excludeSemantics: true,
               label: l10n.trainEditSetSemantics(
-                set.setNo ?? 0,
-                e.name ?? '',
+                set.setNo,
+                e.name,
                 figures(e, set),
               ),
               child: Material(

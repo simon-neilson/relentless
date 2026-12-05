@@ -5,7 +5,7 @@ import 'device_daily_summary_sleep.dart';
 
 class DeviceDailySummary {
   const DeviceDailySummary({
-    this.date,
+    required this.date,
     this.heartRate,
     this.sleep,
     this.stepsByHour,
@@ -14,7 +14,7 @@ class DeviceDailySummary {
 
   factory DeviceDailySummary.fromJson(Map<String, Object?> json) =>
       DeviceDailySummary(
-        date: json.containsKey("date") ? json["date"] as String : null,
+        date: json["date"] as String,
         heartRate: json.containsKey("heartRate")
             ? json["heartRate"] == null
                   ? null
@@ -42,7 +42,7 @@ class DeviceDailySummary {
         },
       );
 
-  final String? date;
+  final String date;
 
   final DeviceDailySummaryHeartRate? heartRate;
 
@@ -62,7 +62,7 @@ class DeviceDailySummary {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.date != null) "date": this.date,
+    "date": this.date,
     if (this.heartRate != null) "heartRate": this.heartRate?.toJson(),
     if (this.sleep != null) "sleep": this.sleep?.toJson(),
     if (this.stepsByHour != null)

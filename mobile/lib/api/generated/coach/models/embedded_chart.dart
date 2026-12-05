@@ -2,27 +2,27 @@
 
 class EmbeddedChart {
   const EmbeddedChart({
-    this.from,
-    this.kind,
-    this.to,
+    required this.from,
+    required this.kind,
+    required this.to,
     this.additionalProperties = const {},
   });
 
   factory EmbeddedChart.fromJson(Map<String, Object?> json) => EmbeddedChart(
-    from: json.containsKey("from") ? json["from"] as String : null,
-    kind: json.containsKey("kind") ? json["kind"] as String : null,
-    to: json.containsKey("to") ? json["to"] as String : null,
+    from: json["from"] as String,
+    kind: json["kind"] as String,
+    to: json["to"] as String,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     },
   );
 
-  final String? from;
+  final String from;
 
-  final String? kind;
+  final String kind;
 
-  final String? to;
+  final String to;
 
   static const _knownKeys = <String>{"from", "kind", "to"};
 
@@ -31,8 +31,8 @@ class EmbeddedChart {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.from != null) "from": this.from,
-    if (this.kind != null) "kind": this.kind,
-    if (this.to != null) "to": this.to,
+    "from": this.from,
+    "kind": this.kind,
+    "to": this.to,
   };
 }

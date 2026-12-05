@@ -12,75 +12,63 @@ import 'goal_progress_status.dart';
 
 class GoalProgress {
   const GoalProgress({
-    this.actions,
-    this.cadence,
-    this.canBreakDown,
-    this.comparator,
+    required this.actions,
+    required this.cadence,
+    required this.canBreakDown,
+    required this.comparator,
     this.coveredBy,
     this.due,
     this.expected,
-    this.history,
-    this.id,
+    required this.history,
+    required this.id,
     this.judgedTo,
-    this.kind,
+    required this.kind,
     this.metric,
     this.milestones,
-    this.name,
+    required this.name,
     this.neededPerWeek,
-    this.onDeficit,
-    this.parts,
+    required this.onDeficit,
+    required this.parts,
     this.pausedOn,
-    this.periodFrom,
-    this.periodTo,
-    this.progress,
+    required this.periodFrom,
+    required this.periodTo,
+    required this.progress,
     this.recentChange,
-    this.sectionId,
-    this.severity,
-    this.showOnToday,
+    required this.sectionId,
+    required this.severity,
+    required this.showOnToday,
     this.source,
     this.start,
     this.startedOn,
-    this.status,
-    this.streak,
-    this.summary,
-    this.target,
+    required this.status,
+    required this.streak,
+    required this.summary,
+    required this.target,
     this.targetHigh,
     this.ticked,
-    this.unit,
+    required this.unit,
     this.value,
     this.additionalProperties = const {},
   });
 
   factory GoalProgress.fromJson(Map<String, Object?> json) => GoalProgress(
-    actions: json.containsKey("actions")
-        ? (json["actions"] as List<Object?>)
-              .map((item) => GoalProgressActionsItem.fromJson(item))
-              .toList()
-        : null,
-    cadence: json.containsKey("cadence")
-        ? GoalProgressCadence.fromJson(json["cadence"])
-        : null,
-    canBreakDown: json.containsKey("canBreakDown")
-        ? json["canBreakDown"] as bool
-        : null,
-    comparator: json.containsKey("comparator")
-        ? GoalProgressComparator.fromJson(json["comparator"])
-        : null,
+    actions: (json["actions"] as List<Object?>)
+        .map((item) => GoalProgressActionsItem.fromJson(item))
+        .toList(),
+    cadence: GoalProgressCadence.fromJson(json["cadence"]),
+    canBreakDown: json["canBreakDown"] as bool,
+    comparator: GoalProgressComparator.fromJson(json["comparator"]),
     coveredBy: json.containsKey("coveredBy")
         ? json["coveredBy"] as String?
         : null,
     due: json.containsKey("due") ? json["due"] as String? : null,
     expected: json.containsKey("expected") ? json["expected"] as num? : null,
-    history: json.containsKey("history")
-        ? (json["history"] as List<Object?>)
-              .map((item) => GoalProgressHistoryItem.fromJson(item))
-              .toList()
-        : null,
-    id: json.containsKey("id") ? json["id"] as String : null,
+    history: (json["history"] as List<Object?>)
+        .map((item) => GoalProgressHistoryItem.fromJson(item))
+        .toList(),
+    id: json["id"] as String,
     judgedTo: json.containsKey("judgedTo") ? json["judgedTo"] as String? : null,
-    kind: json.containsKey("kind")
-        ? GoalProgressKind.fromJson(json["kind"])
-        : null,
+    kind: GoalProgressKind.fromJson(json["kind"]),
     metric: json.containsKey("metric") ? json["metric"] as String? : null,
     milestones: json.containsKey("milestones")
         ? json["milestones"] == null
@@ -89,32 +77,24 @@ class GoalProgress {
                   json["milestones"] as Map<String, Object?>,
                 )
         : null,
-    name: json.containsKey("name") ? json["name"] as String : null,
+    name: json["name"] as String,
     neededPerWeek: json.containsKey("neededPerWeek")
         ? json["neededPerWeek"] as num?
         : null,
-    onDeficit: json.containsKey("onDeficit") ? json["onDeficit"] as bool : null,
-    parts: json.containsKey("parts")
-        ? (json["parts"] as List<Object?>)
-              .map((item) => GoalPart.fromJson(item as Map<String, Object?>))
-              .toList()
-        : null,
+    onDeficit: json["onDeficit"] as bool,
+    parts: (json["parts"] as List<Object?>)
+        .map((item) => GoalPart.fromJson(item as Map<String, Object?>))
+        .toList(),
     pausedOn: json.containsKey("pausedOn") ? json["pausedOn"] as String? : null,
-    periodFrom: json.containsKey("periodFrom")
-        ? json["periodFrom"] as String
-        : null,
-    periodTo: json.containsKey("periodTo") ? json["periodTo"] as String : null,
-    progress: json.containsKey("progress") ? json["progress"] as num : null,
+    periodFrom: json["periodFrom"] as String,
+    periodTo: json["periodTo"] as String,
+    progress: json["progress"] as num,
     recentChange: json.containsKey("recentChange")
         ? json["recentChange"] as num?
         : null,
-    sectionId: json.containsKey("sectionId")
-        ? json["sectionId"] as String
-        : null,
-    severity: json.containsKey("severity") ? json["severity"] as num : null,
-    showOnToday: json.containsKey("showOnToday")
-        ? json["showOnToday"] as bool
-        : null,
+    sectionId: json["sectionId"] as String,
+    severity: json["severity"] as num,
+    showOnToday: json["showOnToday"] as bool,
     source: json.containsKey("source")
         ? json["source"] == null
               ? null
@@ -126,17 +106,15 @@ class GoalProgress {
     startedOn: json.containsKey("startedOn")
         ? json["startedOn"] as String?
         : null,
-    status: json.containsKey("status")
-        ? GoalProgressStatus.fromJson(json["status"])
-        : null,
-    streak: json.containsKey("streak") ? json["streak"] as int : null,
-    summary: json.containsKey("summary") ? json["summary"] as String : null,
-    target: json.containsKey("target") ? json["target"] as num : null,
+    status: GoalProgressStatus.fromJson(json["status"]),
+    streak: json["streak"] as int,
+    summary: json["summary"] as String,
+    target: json["target"] as num,
     targetHigh: json.containsKey("targetHigh")
         ? json["targetHigh"] as num?
         : null,
     ticked: json.containsKey("ticked") ? json["ticked"] as bool? : null,
-    unit: json.containsKey("unit") ? json["unit"] as String : null,
+    unit: json["unit"] as String,
     value: json.containsKey("value") ? json["value"] as num? : null,
     additionalProperties: {
       for (final entry in json.entries)
@@ -144,13 +122,13 @@ class GoalProgress {
     },
   );
 
-  final List<GoalProgressActionsItem>? actions;
+  final List<GoalProgressActionsItem> actions;
 
-  final GoalProgressCadence? cadence;
+  final GoalProgressCadence cadence;
 
-  final bool? canBreakDown;
+  final bool canBreakDown;
 
-  final GoalProgressComparator? comparator;
+  final GoalProgressComparator comparator;
 
   final String? coveredBy;
 
@@ -158,41 +136,41 @@ class GoalProgress {
 
   final num? expected;
 
-  final List<GoalProgressHistoryItem>? history;
+  final List<GoalProgressHistoryItem> history;
 
-  final String? id;
+  final String id;
 
   final String? judgedTo;
 
-  final GoalProgressKind? kind;
+  final GoalProgressKind kind;
 
   final String? metric;
 
   final GoalProgressMilestones? milestones;
 
-  final String? name;
+  final String name;
 
   final num? neededPerWeek;
 
-  final bool? onDeficit;
+  final bool onDeficit;
 
-  final List<GoalPart>? parts;
+  final List<GoalPart> parts;
 
   final String? pausedOn;
 
-  final String? periodFrom;
+  final String periodFrom;
 
-  final String? periodTo;
+  final String periodTo;
 
-  final num? progress;
+  final num progress;
 
   final num? recentChange;
 
-  final String? sectionId;
+  final String sectionId;
 
-  final num? severity;
+  final num severity;
 
-  final bool? showOnToday;
+  final bool showOnToday;
 
   final GoalProgressSource? source;
 
@@ -200,19 +178,19 @@ class GoalProgress {
 
   final String? startedOn;
 
-  final GoalProgressStatus? status;
+  final GoalProgressStatus status;
 
-  final int? streak;
+  final int streak;
 
-  final String? summary;
+  final String summary;
 
-  final num? target;
+  final num target;
 
   final num? targetHigh;
 
   final bool? ticked;
 
-  final String? unit;
+  final String unit;
 
   final num? value;
 
@@ -260,44 +238,41 @@ class GoalProgress {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.actions != null)
-      "actions": this.actions?.map((item) => item.toJson()).toList(),
-    if (this.cadence != null) "cadence": this.cadence?.toJson(),
-    if (this.canBreakDown != null) "canBreakDown": this.canBreakDown,
-    if (this.comparator != null) "comparator": this.comparator?.toJson(),
+    "actions": this.actions.map((item) => item.toJson()).toList(),
+    "cadence": this.cadence.toJson(),
+    "canBreakDown": this.canBreakDown,
+    "comparator": this.comparator.toJson(),
     if (this.coveredBy != null) "coveredBy": this.coveredBy,
     if (this.due != null) "due": this.due,
     if (this.expected != null) "expected": this.expected,
-    if (this.history != null)
-      "history": this.history?.map((item) => item.toJson()).toList(),
-    if (this.id != null) "id": this.id,
+    "history": this.history.map((item) => item.toJson()).toList(),
+    "id": this.id,
     if (this.judgedTo != null) "judgedTo": this.judgedTo,
-    if (this.kind != null) "kind": this.kind?.toJson(),
+    "kind": this.kind.toJson(),
     if (this.metric != null) "metric": this.metric,
     if (this.milestones != null) "milestones": this.milestones?.toJson(),
-    if (this.name != null) "name": this.name,
+    "name": this.name,
     if (this.neededPerWeek != null) "neededPerWeek": this.neededPerWeek,
-    if (this.onDeficit != null) "onDeficit": this.onDeficit,
-    if (this.parts != null)
-      "parts": this.parts?.map((item) => item.toJson()).toList(),
+    "onDeficit": this.onDeficit,
+    "parts": this.parts.map((item) => item.toJson()).toList(),
     if (this.pausedOn != null) "pausedOn": this.pausedOn,
-    if (this.periodFrom != null) "periodFrom": this.periodFrom,
-    if (this.periodTo != null) "periodTo": this.periodTo,
-    if (this.progress != null) "progress": this.progress,
+    "periodFrom": this.periodFrom,
+    "periodTo": this.periodTo,
+    "progress": this.progress,
     if (this.recentChange != null) "recentChange": this.recentChange,
-    if (this.sectionId != null) "sectionId": this.sectionId,
-    if (this.severity != null) "severity": this.severity,
-    if (this.showOnToday != null) "showOnToday": this.showOnToday,
+    "sectionId": this.sectionId,
+    "severity": this.severity,
+    "showOnToday": this.showOnToday,
     if (this.source != null) "source": this.source?.toJson(),
     if (this.start != null) "start": this.start,
     if (this.startedOn != null) "startedOn": this.startedOn,
-    if (this.status != null) "status": this.status?.toJson(),
-    if (this.streak != null) "streak": this.streak,
-    if (this.summary != null) "summary": this.summary,
-    if (this.target != null) "target": this.target,
+    "status": this.status.toJson(),
+    "streak": this.streak,
+    "summary": this.summary,
+    "target": this.target,
     if (this.targetHigh != null) "targetHigh": this.targetHigh,
     if (this.ticked != null) "ticked": this.ticked,
-    if (this.unit != null) "unit": this.unit,
+    "unit": this.unit,
     if (this.value != null) "value": this.value,
   };
 }

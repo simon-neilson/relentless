@@ -4,20 +4,18 @@ import 'consent_status_kind.dart';
 
 class ConsentStatus {
   const ConsentStatus({
-    this.current,
-    this.currentVersion,
+    required this.current,
+    required this.currentVersion,
     this.grantedAt,
     this.grantedVersion,
-    this.kind,
+    required this.kind,
     this.withdrawnAt,
     this.additionalProperties = const {},
   });
 
   factory ConsentStatus.fromJson(Map<String, Object?> json) => ConsentStatus(
-    current: json.containsKey("current") ? json["current"] as bool : null,
-    currentVersion: json.containsKey("currentVersion")
-        ? json["currentVersion"] as int
-        : null,
+    current: json["current"] as bool,
+    currentVersion: json["currentVersion"] as int,
     grantedAt: json.containsKey("grantedAt")
         ? json["grantedAt"] == null
               ? null
@@ -26,9 +24,7 @@ class ConsentStatus {
     grantedVersion: json.containsKey("grantedVersion")
         ? json["grantedVersion"] as int?
         : null,
-    kind: json.containsKey("kind")
-        ? ConsentStatusKind.fromJson(json["kind"])
-        : null,
+    kind: ConsentStatusKind.fromJson(json["kind"]),
     withdrawnAt: json.containsKey("withdrawnAt")
         ? json["withdrawnAt"] == null
               ? null
@@ -40,15 +36,15 @@ class ConsentStatus {
     },
   );
 
-  final bool? current;
+  final bool current;
 
-  final int? currentVersion;
+  final int currentVersion;
 
   final DateTime? grantedAt;
 
   final int? grantedVersion;
 
-  final ConsentStatusKind? kind;
+  final ConsentStatusKind kind;
 
   final DateTime? withdrawnAt;
 
@@ -66,12 +62,12 @@ class ConsentStatus {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.current != null) "current": this.current,
-    if (this.currentVersion != null) "currentVersion": this.currentVersion,
+    "current": this.current,
+    "currentVersion": this.currentVersion,
     if (this.grantedAt != null)
       "grantedAt": this.grantedAt?.toUtc().toIso8601String(),
     if (this.grantedVersion != null) "grantedVersion": this.grantedVersion,
-    if (this.kind != null) "kind": this.kind?.toJson(),
+    "kind": this.kind.toJson(),
     if (this.withdrawnAt != null)
       "withdrawnAt": this.withdrawnAt?.toUtc().toIso8601String(),
   };

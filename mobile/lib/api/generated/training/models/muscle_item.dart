@@ -2,31 +2,31 @@
 
 class MuscleItem {
   const MuscleItem({
-    this.custom,
-    this.id,
-    this.key,
-    this.name,
+    required this.custom,
+    required this.id,
+    required this.key,
+    required this.name,
     this.additionalProperties = const {},
   });
 
   factory MuscleItem.fromJson(Map<String, Object?> json) => MuscleItem(
-    custom: json.containsKey("custom") ? json["custom"] as bool : null,
-    id: json.containsKey("id") ? json["id"] as String : null,
-    key: json.containsKey("key") ? json["key"] as String : null,
-    name: json.containsKey("name") ? json["name"] as String : null,
+    custom: json["custom"] as bool,
+    id: json["id"] as String,
+    key: json["key"] as String,
+    name: json["name"] as String,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     },
   );
 
-  final bool? custom;
+  final bool custom;
 
-  final String? id;
+  final String id;
 
-  final String? key;
+  final String key;
 
-  final String? name;
+  final String name;
 
   static const _knownKeys = <String>{"custom", "id", "key", "name"};
 
@@ -35,9 +35,9 @@ class MuscleItem {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.custom != null) "custom": this.custom,
-    if (this.id != null) "id": this.id,
-    if (this.key != null) "key": this.key,
-    if (this.name != null) "name": this.name,
+    "custom": this.custom,
+    "id": this.id,
+    "key": this.key,
+    "name": this.name,
   };
 }

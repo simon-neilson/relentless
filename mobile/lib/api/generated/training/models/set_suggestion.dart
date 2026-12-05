@@ -4,31 +4,29 @@ import 'suggestion_view.dart';
 
 class SetSuggestion {
   const SetSuggestion({
-    this.setNo,
-    this.suggestion,
-    this.workoutExerciseId,
+    required this.setNo,
+    required this.suggestion,
+    required this.workoutExerciseId,
     this.additionalProperties = const {},
   });
 
   factory SetSuggestion.fromJson(Map<String, Object?> json) => SetSuggestion(
-    setNo: json.containsKey("setNo") ? json["setNo"] as int : null,
-    suggestion: json.containsKey("suggestion")
-        ? SuggestionView.fromJson(json["suggestion"] as Map<String, Object?>)
-        : null,
-    workoutExerciseId: json.containsKey("workoutExerciseId")
-        ? json["workoutExerciseId"] as String
-        : null,
+    setNo: json["setNo"] as int,
+    suggestion: SuggestionView.fromJson(
+      json["suggestion"] as Map<String, Object?>,
+    ),
+    workoutExerciseId: json["workoutExerciseId"] as String,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     },
   );
 
-  final int? setNo;
+  final int setNo;
 
-  final SuggestionView? suggestion;
+  final SuggestionView suggestion;
 
-  final String? workoutExerciseId;
+  final String workoutExerciseId;
 
   static const _knownKeys = <String>{
     "setNo",
@@ -41,9 +39,8 @@ class SetSuggestion {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.setNo != null) "setNo": this.setNo,
-    if (this.suggestion != null) "suggestion": this.suggestion?.toJson(),
-    if (this.workoutExerciseId != null)
-      "workoutExerciseId": this.workoutExerciseId,
+    "setNo": this.setNo,
+    "suggestion": this.suggestion.toJson(),
+    "workoutExerciseId": this.workoutExerciseId,
   };
 }

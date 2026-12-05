@@ -41,7 +41,7 @@ class EnergyCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     var share = 1.0;
-    if (day.partial ?? false) {
+    if (day.partial) {
       ref.watch(minuteTickProvider);
       share = bmrShareAt(date, ref.watch(clockProvider)());
     }
@@ -86,7 +86,7 @@ class EnergyFigures {
   });
 
   factory EnergyFigures.of(DayResponse day, double share) {
-    final fullBmr = day.estimatedBmr?.value?.toDouble();
+    final fullBmr = day.estimatedBmr.value?.toDouble();
     final notYet = fullBmr == null ? 0.0 : fullBmr * (1 - share);
     return EnergyFigures(
       share: share,
@@ -232,7 +232,7 @@ class _RingAndLines extends StatelessWidget {
           caption: balanceCaption(
             l10n,
             balance,
-            partial: day.partial ?? false,
+            partial: day.partial,
             holding: holding,
           ),
           semanticLabel: balanceSpoken(l10n, balance, holding: holding),
@@ -264,9 +264,7 @@ class _RingAndLines extends StatelessWidget {
                 unit: l10n.kcal,
                 note: note,
                 warning: warning,
-                onTap: bmr?.value == null
-                    ? null
-                    : () => working('bmr.estimate'),
+                onTap: bmr.value == null ? null : () => working('bmr.estimate'),
               ),
             ],
           ),

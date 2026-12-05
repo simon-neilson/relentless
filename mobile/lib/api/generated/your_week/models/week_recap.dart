@@ -9,70 +9,54 @@ import 'week_recap_sessions.dart';
 
 class WeekRecap {
   const WeekRecap({
-    this.cardSeconds,
-    this.daysWithData,
-    this.ended,
-    this.figures,
+    required this.cardSeconds,
+    required this.daysWithData,
+    required this.ended,
+    required this.figures,
     this.food,
-    this.goals,
-    this.goalsOnTrack,
-    this.goalsTotal,
-    this.hasStory,
-    this.moments,
-    this.moreGoals,
-    this.next,
+    required this.goals,
+    required this.goalsOnTrack,
+    required this.goalsTotal,
+    required this.hasStory,
+    required this.moments,
+    required this.moreGoals,
+    required this.next,
     this.nextStart,
-    this.onToday,
+    required this.onToday,
     this.previousStart,
     this.sessions,
-    this.weekEnd,
-    this.weekStart,
+    required this.weekEnd,
+    required this.weekStart,
     this.additionalProperties = const {},
   });
 
   factory WeekRecap.fromJson(Map<String, Object?> json) => WeekRecap(
-    cardSeconds: json.containsKey("cardSeconds")
-        ? json["cardSeconds"] as int
-        : null,
-    daysWithData: json.containsKey("daysWithData")
-        ? json["daysWithData"] as int
-        : null,
-    ended: json.containsKey("ended") ? json["ended"] as bool : null,
-    figures: json.containsKey("figures")
-        ? (json["figures"] as List<Object?>)
-              .map((item) => RecapFigure.fromJson(item as Map<String, Object?>))
-              .toList()
-        : null,
+    cardSeconds: json["cardSeconds"] as int,
+    daysWithData: json["daysWithData"] as int,
+    ended: json["ended"] as bool,
+    figures: (json["figures"] as List<Object?>)
+        .map((item) => RecapFigure.fromJson(item as Map<String, Object?>))
+        .toList(),
     food: json.containsKey("food")
         ? json["food"] == null
               ? null
               : WeekRecapFood.fromJson(json["food"] as Map<String, Object?>)
         : null,
-    goals: json.containsKey("goals")
-        ? (json["goals"] as List<Object?>)
-              .map((item) => RecapGoal.fromJson(item as Map<String, Object?>))
-              .toList()
-        : null,
-    goalsOnTrack: json.containsKey("goalsOnTrack")
-        ? json["goalsOnTrack"] as int
-        : null,
-    goalsTotal: json.containsKey("goalsTotal")
-        ? json["goalsTotal"] as int
-        : null,
-    hasStory: json.containsKey("hasStory") ? json["hasStory"] as bool : null,
-    moments: json.containsKey("moments")
-        ? (json["moments"] as List<Object?>)
-              .map((item) => RecapMoment.fromJson(item as Map<String, Object?>))
-              .toList()
-        : null,
-    moreGoals: json.containsKey("moreGoals") ? json["moreGoals"] as int : null,
-    next: json.containsKey("next")
-        ? RecapNext.fromJson(json["next"] as Map<String, Object?>)
-        : null,
+    goals: (json["goals"] as List<Object?>)
+        .map((item) => RecapGoal.fromJson(item as Map<String, Object?>))
+        .toList(),
+    goalsOnTrack: json["goalsOnTrack"] as int,
+    goalsTotal: json["goalsTotal"] as int,
+    hasStory: json["hasStory"] as bool,
+    moments: (json["moments"] as List<Object?>)
+        .map((item) => RecapMoment.fromJson(item as Map<String, Object?>))
+        .toList(),
+    moreGoals: json["moreGoals"] as int,
+    next: RecapNext.fromJson(json["next"] as Map<String, Object?>),
     nextStart: json.containsKey("nextStart")
         ? json["nextStart"] as String?
         : null,
-    onToday: json.containsKey("onToday") ? json["onToday"] as bool : null,
+    onToday: json["onToday"] as bool,
     previousStart: json.containsKey("previousStart")
         ? json["previousStart"] as String?
         : null,
@@ -83,51 +67,49 @@ class WeekRecap {
                   json["sessions"] as Map<String, Object?>,
                 )
         : null,
-    weekEnd: json.containsKey("weekEnd") ? json["weekEnd"] as String : null,
-    weekStart: json.containsKey("weekStart")
-        ? json["weekStart"] as String
-        : null,
+    weekEnd: json["weekEnd"] as String,
+    weekStart: json["weekStart"] as String,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     },
   );
 
-  final int? cardSeconds;
+  final int cardSeconds;
 
-  final int? daysWithData;
+  final int daysWithData;
 
-  final bool? ended;
+  final bool ended;
 
-  final List<RecapFigure>? figures;
+  final List<RecapFigure> figures;
 
   final WeekRecapFood? food;
 
-  final List<RecapGoal>? goals;
+  final List<RecapGoal> goals;
 
-  final int? goalsOnTrack;
+  final int goalsOnTrack;
 
-  final int? goalsTotal;
+  final int goalsTotal;
 
-  final bool? hasStory;
+  final bool hasStory;
 
-  final List<RecapMoment>? moments;
+  final List<RecapMoment> moments;
 
-  final int? moreGoals;
+  final int moreGoals;
 
-  final RecapNext? next;
+  final RecapNext next;
 
   final String? nextStart;
 
-  final bool? onToday;
+  final bool onToday;
 
   final String? previousStart;
 
   final WeekRecapSessions? sessions;
 
-  final String? weekEnd;
+  final String weekEnd;
 
-  final String? weekStart;
+  final String weekStart;
 
   static const _knownKeys = <String>{
     "cardSeconds",
@@ -155,26 +137,23 @@ class WeekRecap {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.cardSeconds != null) "cardSeconds": this.cardSeconds,
-    if (this.daysWithData != null) "daysWithData": this.daysWithData,
-    if (this.ended != null) "ended": this.ended,
-    if (this.figures != null)
-      "figures": this.figures?.map((item) => item.toJson()).toList(),
+    "cardSeconds": this.cardSeconds,
+    "daysWithData": this.daysWithData,
+    "ended": this.ended,
+    "figures": this.figures.map((item) => item.toJson()).toList(),
     if (this.food != null) "food": this.food?.toJson(),
-    if (this.goals != null)
-      "goals": this.goals?.map((item) => item.toJson()).toList(),
-    if (this.goalsOnTrack != null) "goalsOnTrack": this.goalsOnTrack,
-    if (this.goalsTotal != null) "goalsTotal": this.goalsTotal,
-    if (this.hasStory != null) "hasStory": this.hasStory,
-    if (this.moments != null)
-      "moments": this.moments?.map((item) => item.toJson()).toList(),
-    if (this.moreGoals != null) "moreGoals": this.moreGoals,
-    if (this.next != null) "next": this.next?.toJson(),
+    "goals": this.goals.map((item) => item.toJson()).toList(),
+    "goalsOnTrack": this.goalsOnTrack,
+    "goalsTotal": this.goalsTotal,
+    "hasStory": this.hasStory,
+    "moments": this.moments.map((item) => item.toJson()).toList(),
+    "moreGoals": this.moreGoals,
+    "next": this.next.toJson(),
     if (this.nextStart != null) "nextStart": this.nextStart,
-    if (this.onToday != null) "onToday": this.onToday,
+    "onToday": this.onToday,
     if (this.previousStart != null) "previousStart": this.previousStart,
     if (this.sessions != null) "sessions": this.sessions?.toJson(),
-    if (this.weekEnd != null) "weekEnd": this.weekEnd,
-    if (this.weekStart != null) "weekStart": this.weekStart,
+    "weekEnd": this.weekEnd,
+    "weekStart": this.weekStart,
   };
 }

@@ -357,7 +357,21 @@ void main() {
       channel.askedTypes.add(_steps);
       final backend = FakeSyncBackend(
         types: [
-          const TypeStatus(key: 'steps', enabled: true, importable: true),
+          const TypeStatus(
+            aggregation: TypeStatusAggregation.sum,
+            claudeSees: false,
+            count: 0,
+            countLast7Days: 0,
+            defaultState: TypeStatusDefaultState.enabled,
+            health: TypeStatusHealth.off,
+            ignored: false,
+            record: '',
+            sources: [],
+            storedAs: TypeStatusStoredAs.dailyActivity,
+            key: 'steps',
+            enabled: true,
+            importable: true,
+          ),
         ],
         historyDays: 2,
       );

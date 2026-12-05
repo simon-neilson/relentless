@@ -92,9 +92,9 @@ class AppShell extends ConsumerWidget {
       for (final item in split.buttons)
         (
           icon: sessionIcon(item.icon),
-          label: item.name ?? '',
+          label: item.name,
           active: onSessions && shown == item.categoryId,
-          onTap: () => open(item.categoryId!),
+          onTap: () => open(item.categoryId),
         ),
       if (split.more.isNotEmpty)
         (

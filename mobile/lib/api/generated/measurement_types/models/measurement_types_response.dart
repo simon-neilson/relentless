@@ -4,28 +4,25 @@ import 'measurement_type_view.dart';
 
 class MeasurementTypesResponse {
   const MeasurementTypesResponse({
-    this.types,
+    required this.types,
     this.additionalProperties = const {},
   });
 
   factory MeasurementTypesResponse.fromJson(Map<String, Object?> json) =>
       MeasurementTypesResponse(
-        types: json.containsKey("types")
-            ? (json["types"] as List<Object?>)
-                  .map(
-                    (item) => MeasurementTypeView.fromJson(
-                      item as Map<String, Object?>,
-                    ),
-                  )
-                  .toList()
-            : null,
+        types: (json["types"] as List<Object?>)
+            .map(
+              (item) =>
+                  MeasurementTypeView.fromJson(item as Map<String, Object?>),
+            )
+            .toList(),
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
         },
       );
 
-  final List<MeasurementTypeView>? types;
+  final List<MeasurementTypeView> types;
 
   static const _knownKeys = <String>{"types"};
 
@@ -34,7 +31,6 @@ class MeasurementTypesResponse {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.types != null)
-      "types": this.types?.map((item) => item.toJson()).toList(),
+    "types": this.types.map((item) => item.toJson()).toList(),
   };
 }

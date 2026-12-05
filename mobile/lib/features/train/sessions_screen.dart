@@ -41,7 +41,7 @@ final sessionsProvider = FutureProvider.autoDispose
           .watch(apiProvider)
           .training
           .getWorkouts(from: days.from, to: days.to);
-      return response.workouts ?? const [];
+      return response.workouts;
     }, retry: (_, _) => null);
 
 /// Train → Sessions (FR-TRN-25): your sessions filtered by date and
@@ -71,11 +71,11 @@ class _SessionsScreenState extends ConsumerState<SessionsScreen> {
   /// fix it. Coming back reads the list again, and a delete offers Undo.
   Future<void> _open(WorkoutItem session) async {
     final l10n = AppLocalizations.of(context);
-    if (session.status?.value == 'ACTIVE') {
-      await context.push(AppRoutes.trainSession(session.id!));
+    if (session.status.value == 'ACTIVE') {
+      await context.push(AppRoutes.trainSession(session.id));
     } else {
       final result = await context.push<Object?>(
-        AppRoutes.trainSessionView(session.id!),
+        AppRoutes.trainSessionView(session.id),
       );
       if (result is SessionDeleted && mounted) {
         showUndoToast(
@@ -196,7 +196,7 @@ class _SessionsScreenState extends ConsumerState<SessionsScreen> {
                 context,
                 [
                   for (final s in value)
-                    if ((s.status?.value != 'ACTIVE' || includesToday) &&
+                    if ((s.status.value != 'ACTIVE' || includesToday) &&
                         _inCategory(categories, s))
                       s,
                 ],
@@ -245,12 +245,12 @@ class _SessionsScreenState extends ConsumerState<SessionsScreen> {
     }
     final finished = [
       for (final s in sessions)
-        if (s.status?.value != 'ACTIVE') s,
+        if (s.status.value != 'ACTIVE') s,
     ];
     // Grouped by week, newest first, as the list already comes.
     final weeks = <DateTime, List<WorkoutItem>>{};
     for (final s in sessions) {
-      final day = parseIsoDate(s.occurredOn!);
+      final day = parseIsoDate(s.occurredOn);
       weeks.putIfAbsent(weekOf(day, weekStart: weekStart), () => []).add(s);
     }
 
@@ -352,7 +352,7 @@ class _SessionsScreenState extends ConsumerState<SessionsScreen> {
                     ? l10n.trainWeekTotals(
                         l10n.trainSessionsCount(
                           inWeek
-                              .where((s) => s.status?.value != 'ACTIVE')
+                              .where((s) => s.status.value != 'ACTIVE')
                               .length,
                         ),
                         WeightFormat.volume(
@@ -367,7 +367,7 @@ class _SessionsScreenState extends ConsumerState<SessionsScreen> {
                     : l10n.trainWeekTotalsTime(
                         l10n.trainSessionsCount(
                           inWeek
-                              .where((s) => s.status?.value != 'ACTIVE')
+                              .where((s) => s.status.value != 'ACTIVE')
                               .length,
                         ),
                         l10n.trainMinutes(
@@ -455,7 +455,7 @@ class _SessionsScreenState extends ConsumerState<SessionsScreen> {
 int _minutes(WorkoutItem s) {
   final start = s.startedAt;
   final end = s.endedAt;
-  if (start == null || end == null) return 0;
+  if (end == null) return 0;
   final minutes = end.difference(start).inMinutes;
   return minutes < 0 ? 0 : minutes;
 }
@@ -475,14 +475,14 @@ class SessionRow extends ConsumerWidget {
   final VoidCallback onTap;
   final bool weights;
 
-  bool get _active => session.status?.value == 'ACTIVE';
+  bool get _active => session.status.value == 'ACTIVE';
 
   /// When it started, how long it ran and what it burned.
   String _detail(AppLocalizations l10n) {
     final s = session;
-    final started = s.startedAt?.toLocal();
+    final started = s.startedAt.toLocal();
     return [
-      if (started != null) DateFormat('h:mm a').format(started).toLowerCase(),
+      DateFormat('h:mm a').format(started).toLowerCase(),
       if (!_active && weights) l10n.trainMinutes(_minutes(s)),
       if (s.activeKcal != null) l10n.trainKcal(s.activeKcal!),
     ].join(' · ');
@@ -505,10 +505,10 @@ class SessionRow extends ConsumerWidget {
     final unit = ref.watch(gymWeightUnitProvider);
     final s = session;
     final active = _active;
-    final day = parseIsoDate(s.occurredOn!);
+    final day = parseIsoDate(s.occurredOn);
     final title = s.weekNo == null
-        ? s.name ?? ''
-        : l10n.trainSessionTitle(s.name ?? '', s.weekNo!);
+        ? s.name
+        : l10n.trainSessionTitle(s.name, s.weekNo!);
     final change = _change;
     // The figure on the right: the volume, or the minutes.
     final figure = weights

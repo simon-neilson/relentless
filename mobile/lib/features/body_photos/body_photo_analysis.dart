@@ -151,16 +151,16 @@ class _Analysis extends ConsumerWidget {
     final unit = body.symbol(AppLocalizations.of(context));
     final l10n = AppLocalizations.of(context);
     final pair = analysis.earlierOn != null;
-    final regions = analysis.regions ?? const <BodyPhotoRegion>[];
+    final regions = analysis.regions;
     final visible = [
       for (final r in regions)
-        if (r.visible ?? false) r,
+        if (r.visible) r,
     ];
     final hidden = [
       for (final r in regions)
-        if (!(r.visible ?? false)) regionLabel(l10n, r.region),
+        if (!(r.visible)) regionLabel(l10n, r.region),
     ];
-    final limits = analysis.limits ?? const <String>[];
+    final limits = analysis.limits;
     final composition = analysis.composition;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -177,15 +177,15 @@ class _Analysis extends ConsumerWidget {
             spacing: TokenSpace.s8,
             runSpacing: TokenSpace.s4,
             children: [
-              _Pill(confidenceLabel(l10n, analysis.confidence ?? 0)),
+              _Pill(confidenceLabel(l10n, analysis.confidence)),
               if (analysis.daysApart case final days?)
                 _Pill(l10n.bodyPhotoDaysApart(days)),
             ],
           ),
         ],
-        if ((analysis.summary ?? '').isNotEmpty) ...[
+        if ((analysis.summary).isNotEmpty) ...[
           const SizedBox(height: TokenSpace.s8),
-          Text(analysis.summary!, style: TokenText.bodyS),
+          Text(analysis.summary, style: TokenText.bodyS),
         ],
         const SizedBox(height: TokenSpace.s12),
         if (analysis.laterBodyFat case final later?)
@@ -228,7 +228,7 @@ class _Analysis extends ConsumerWidget {
           Text(
             l10n.bodyPhotoKgPlusMinus(
               (BodyUnits.value(
-                composition.plusMinusKg ?? 0,
+                composition.plusMinusKg,
                 'kg',
                 body,
               )!).toStringAsFixed(1),
@@ -284,7 +284,7 @@ class _Analysis extends ConsumerWidget {
         const SizedBox(height: TokenSpace.s8),
         Text(
           l10n.bodyPhotoAnalysedBy(
-            photoDay(analysis.analysedAt?.toLocal().toIso8601String()),
+            photoDay(analysis.analysedAt.toLocal().toIso8601String()),
           ),
           style: TokenText.caption.copyWith(color: TokenColors.textMuted),
         ),
@@ -450,7 +450,7 @@ class _RegionRow extends StatelessWidget {
     final definition = _definitionLabel(l10n, region.definition);
     final detail = [
       if (definition.isNotEmpty) definition,
-      confidenceLabel(l10n, region.confidence ?? 0),
+      confidenceLabel(l10n, region.confidence),
     ].join(' · ');
     return Semantics(
       container: true,
@@ -484,10 +484,10 @@ class _RegionRow extends StatelessWidget {
                 ],
               ],
             ),
-            if ((region.note ?? '').isNotEmpty) ...[
+            if ((region.note).isNotEmpty) ...[
               const SizedBox(height: TokenSpace.s4),
               Text(
-                region.note!,
+                region.note,
                 style: TokenText.bodyS.copyWith(color: TokenColors.textMuted),
               ),
             ],

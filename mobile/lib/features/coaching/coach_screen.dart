@@ -111,7 +111,7 @@ class _BriefingCardState extends ConsumerState<BriefingCard> {
         );
       case TodayBriefingAvailability.budgetPaused:
         return _Unavailable(
-          message: l10n.coachBudgetPaused(today.budget?.resetsOn ?? ''),
+          message: l10n.coachBudgetPaused(today.budget.resetsOn),
         );
       default:
         break;
@@ -256,8 +256,8 @@ class _WeeklyCard extends ConsumerWidget {
           if (latest != null)
             _OutputTile(
               summary: latest,
-              subtitle: l10n.coachWeekOf(latest.periodStart ?? ''),
-              onTap: () => context.push(AppRoutes.coachReview(latest.id!)),
+              subtitle: l10n.coachWeekOf(latest.periodStart),
+              onTap: () => context.push(AppRoutes.coachReview(latest.id)),
             )
           else if (reviews.hasValue)
             Text(
@@ -293,7 +293,7 @@ class _RecentQuestions extends ConsumerWidget {
           for (final question in questions)
             _OutputTile(
               summary: question,
-              onTap: () => context.push(AppRoutes.coachAnswer(question.id!)),
+              onTap: () => context.push(AppRoutes.coachAnswer(question.id)),
             ),
         ],
       ),
@@ -323,7 +323,7 @@ class _OutputTile extends StatelessWidget {
               color: TokenColors.statusError,
             )
           : null,
-      title: Text(summary.title ?? '', style: TokenText.body),
+      title: Text(summary.title, style: TokenText.body),
       subtitle: subtitle == null
           ? null
           : Text(
@@ -354,7 +354,7 @@ class _BudgetWarning extends StatelessWidget {
           const SizedBox(width: TokenSpace.s12),
           Expanded(
             child: Text(
-              l10n.coachBudgetWarning(budget.percentUsed ?? 80),
+              l10n.coachBudgetWarning(budget.percentUsed),
               style: TokenText.bodyS,
             ),
           ),

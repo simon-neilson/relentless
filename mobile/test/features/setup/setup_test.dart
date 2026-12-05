@@ -31,8 +31,37 @@ void main() {
   test('the main type comes first, then categories in the order ticked', () {
     SessionCategoryView category(String id, List<String> types) =>
         SessionCategoryView(
+          archived: false,
+          burnsEnergy: false,
+          clinicianPlans: false,
+          coachBrief: '',
+          description: '',
+          exercise: false,
+          icon: '',
+          key: '',
+          metrics: const [],
+          name: '',
+          prompts: const [],
           id: id,
-          types: [for (final t in types) SessionTypeView(id: t)],
+          types: [
+            for (final t in types)
+              SessionTypeView(
+                aliases: const [],
+                archived: false,
+                better: '',
+                burnsEnergy: false,
+                exercise: false,
+                icon: '',
+                key: '',
+                metrics: const [],
+                name: '',
+                ownSwitches: false,
+                prompts: const [],
+                setRecords: const [],
+                totals: const [],
+                id: t,
+              ),
+          ],
         );
     final categories = [
       category('a', ['a1', 'a2']),

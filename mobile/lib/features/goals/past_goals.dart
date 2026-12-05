@@ -27,13 +27,13 @@ class PastGoals extends ConsumerWidget {
     final goal = past.goal;
     final ended = past.reachedOn != null
         ? l10n.goalPastReached(_date(past.reachedOn))
-        : goal?.status == GoalProgressStatus.done
+        : goal.status == GoalProgressStatus.done
         ? l10n.goalPastReachedNoDate
         : l10n.goalPastRetired(_date(past.retiredOn));
-    final m = goal?.milestones;
+    final m = goal.milestones;
     return [
       ended,
-      if (m != null) l10n.goalPastMilestones(m.reached ?? 0, m.count ?? 0),
+      if (m != null) l10n.goalPastMilestones(m.reached, m.count),
     ].join(' · ');
   }
 
@@ -49,7 +49,7 @@ class PastGoals extends ConsumerWidget {
         children: [
           SectionLabel(l10n.goalsPast),
           for (final item in past)
-            if (item.goal case final goal?)
+            if (item.goal case final goal)
               Padding(
                 padding: const EdgeInsets.only(top: TokenSpace.s10),
                 child: Row(
@@ -58,7 +58,7 @@ class PastGoals extends ConsumerWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(goal.name ?? '', style: TokenText.body),
+                          Text(goal.name, style: TokenText.body),
                           Text(
                             caption(l10n, item),
                             style: TokenText.caption.copyWith(
@@ -68,7 +68,7 @@ class PastGoals extends ConsumerWidget {
                         ],
                       ),
                     ),
-                    if (goal.id case final id?)
+                    if (goal.id case final id)
                       TextButton(
                         key: ValueKey('reactivate-$id'),
                         onPressed: () async {

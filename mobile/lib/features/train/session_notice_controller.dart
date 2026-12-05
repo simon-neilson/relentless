@@ -161,7 +161,7 @@ SessionNotice? noticeFor(
   final workout = state.workout;
   final id = workout?.id;
   if (workout == null || id == null) return null;
-  final session = workout.name ?? '';
+  final session = workout.name;
   final route = AppRoutes.trainSession(id);
   final next = _upNext(l10n, state, session, route, workout.startedAt, canTick);
   if (rest == null || rest.done) return next;
@@ -200,11 +200,7 @@ SessionNotice _upNext(
   final e = state.exercise;
   final setNo = state.currentSetNo;
   final row = state.currentSet;
-  if (e == null ||
-      e.id == null ||
-      setNo == null ||
-      row == null ||
-      row.done == true) {
+  if (e == null || setNo == null || row == null || row.done == true) {
     return SessionNotice(
       title: session,
       body: l10n.trainNoticeCarryOn,
@@ -222,7 +218,7 @@ SessionNotice _upNext(
       : null;
   final last = row.last == null ? null : figuresOf(l10n, e, row.last!.toJson());
   return SessionNotice(
-    title: l10n.trainNoticeSet(e.name ?? '', setNo),
+    title: l10n.trainNoticeSet(e.name, setNo),
     body: [
       if (target != null) l10n.trainNoticeTarget(target),
       if (last != null) l10n.trainNoticeLast(last),
@@ -233,7 +229,7 @@ SessionNotice _upNext(
     buttons: [
       if (target != null)
         (
-          id: SessionPress.doneId(e.id!, setNo),
+          id: SessionPress.doneId(e.id, setNo),
           label: l10n.trainNoticeDone(target),
         ),
       open,

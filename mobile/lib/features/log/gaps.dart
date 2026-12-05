@@ -16,9 +16,7 @@ final gapsProvider = FutureProvider<List<DateTime>>((ref) async {
   ref.watch(entriesChangedProvider);
   try {
     final response = await ref.watch(apiProvider).entries.getDaysGaps();
-    return [
-      for (final day in response.days ?? const <String>[]) parseIsoDate(day),
-    ];
+    return [for (final day in response.days) parseIsoDate(day)];
   } on Object {
     return const [];
   }

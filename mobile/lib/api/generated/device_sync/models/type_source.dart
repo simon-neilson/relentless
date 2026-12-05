@@ -4,8 +4,8 @@ class TypeSource {
   const TypeSource({
     this.app,
     this.device,
-    this.firstArrivedAt,
-    this.lastArrivedAt,
+    required this.firstArrivedAt,
+    required this.lastArrivedAt,
     this.name,
     this.additionalProperties = const {},
   });
@@ -13,12 +13,8 @@ class TypeSource {
   factory TypeSource.fromJson(Map<String, Object?> json) => TypeSource(
     app: json.containsKey("app") ? json["app"] as String? : null,
     device: json.containsKey("device") ? json["device"] as String? : null,
-    firstArrivedAt: json.containsKey("firstArrivedAt")
-        ? DateTime.parse(json["firstArrivedAt"] as String).toUtc()
-        : null,
-    lastArrivedAt: json.containsKey("lastArrivedAt")
-        ? DateTime.parse(json["lastArrivedAt"] as String).toUtc()
-        : null,
+    firstArrivedAt: DateTime.parse(json["firstArrivedAt"] as String).toUtc(),
+    lastArrivedAt: DateTime.parse(json["lastArrivedAt"] as String).toUtc(),
     name: json.containsKey("name") ? json["name"] as String? : null,
     additionalProperties: {
       for (final entry in json.entries)
@@ -30,9 +26,9 @@ class TypeSource {
 
   final String? device;
 
-  final DateTime? firstArrivedAt;
+  final DateTime firstArrivedAt;
 
-  final DateTime? lastArrivedAt;
+  final DateTime lastArrivedAt;
 
   final String? name;
 
@@ -51,10 +47,8 @@ class TypeSource {
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     if (this.app != null) "app": this.app,
     if (this.device != null) "device": this.device,
-    if (this.firstArrivedAt != null)
-      "firstArrivedAt": this.firstArrivedAt?.toUtc().toIso8601String(),
-    if (this.lastArrivedAt != null)
-      "lastArrivedAt": this.lastArrivedAt?.toUtc().toIso8601String(),
+    "firstArrivedAt": this.firstArrivedAt.toUtc().toIso8601String(),
+    "lastArrivedAt": this.lastArrivedAt.toUtc().toIso8601String(),
     if (this.name != null) "name": this.name,
   };
 }

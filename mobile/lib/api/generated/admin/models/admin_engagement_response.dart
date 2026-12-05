@@ -5,46 +5,37 @@ import 'admin_function_use.dart';
 
 class AdminEngagementResponse {
   const AdminEngagementResponse({
-    this.clients,
-    this.from,
-    this.functions,
-    this.to,
+    required this.clients,
+    required this.from,
+    required this.functions,
+    required this.to,
     this.additionalProperties = const {},
   });
 
-  factory AdminEngagementResponse.fromJson(Map<String, Object?> json) =>
-      AdminEngagementResponse(
-        clients: json.containsKey("clients")
-            ? (json["clients"] as List<Object?>)
-                  .map(
-                    (item) =>
-                        AdminClientUse.fromJson(item as Map<String, Object?>),
-                  )
-                  .toList()
-            : null,
-        from: json.containsKey("from") ? json["from"] as String : null,
-        functions: json.containsKey("functions")
-            ? (json["functions"] as List<Object?>)
-                  .map(
-                    (item) =>
-                        AdminFunctionUse.fromJson(item as Map<String, Object?>),
-                  )
-                  .toList()
-            : null,
-        to: json.containsKey("to") ? json["to"] as String : null,
-        additionalProperties: {
-          for (final entry in json.entries)
-            if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-        },
-      );
+  factory AdminEngagementResponse.fromJson(
+    Map<String, Object?> json,
+  ) => AdminEngagementResponse(
+    clients: (json["clients"] as List<Object?>)
+        .map((item) => AdminClientUse.fromJson(item as Map<String, Object?>))
+        .toList(),
+    from: json["from"] as String,
+    functions: (json["functions"] as List<Object?>)
+        .map((item) => AdminFunctionUse.fromJson(item as Map<String, Object?>))
+        .toList(),
+    to: json["to"] as String,
+    additionalProperties: {
+      for (final entry in json.entries)
+        if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
+    },
+  );
 
-  final List<AdminClientUse>? clients;
+  final List<AdminClientUse> clients;
 
-  final String? from;
+  final String from;
 
-  final List<AdminFunctionUse>? functions;
+  final List<AdminFunctionUse> functions;
 
-  final String? to;
+  final String to;
 
   static const _knownKeys = <String>{"clients", "from", "functions", "to"};
 
@@ -53,11 +44,9 @@ class AdminEngagementResponse {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.clients != null)
-      "clients": this.clients?.map((item) => item.toJson()).toList(),
-    if (this.from != null) "from": this.from,
-    if (this.functions != null)
-      "functions": this.functions?.map((item) => item.toJson()).toList(),
-    if (this.to != null) "to": this.to,
+    "clients": this.clients.map((item) => item.toJson()).toList(),
+    "from": this.from,
+    "functions": this.functions.map((item) => item.toJson()).toList(),
+    "to": this.to,
   };
 }

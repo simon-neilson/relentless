@@ -5,84 +5,74 @@ import 'estimate_line.dart';
 
 class EstimateEquation {
   const EstimateEquation({
-    this.about,
-    this.decimals,
+    required this.about,
+    required this.decimals,
     this.errorNote,
-    this.inputs,
-    this.key,
-    this.label,
-    this.lines,
-    this.metric,
+    required this.inputs,
+    required this.key,
+    required this.label,
+    required this.lines,
+    required this.metric,
     this.population,
-    this.source,
+    required this.source,
     this.sourceNote,
-    this.unit,
+    required this.unit,
     this.additionalProperties = const {},
   });
 
   factory EstimateEquation.fromJson(Map<String, Object?> json) =>
       EstimateEquation(
-        about: json.containsKey("about") ? json["about"] as String : null,
-        decimals: json.containsKey("decimals") ? json["decimals"] as int : null,
+        about: json["about"] as String,
+        decimals: json["decimals"] as int,
         errorNote: json.containsKey("errorNote")
             ? json["errorNote"] as String?
             : null,
-        inputs: json.containsKey("inputs")
-            ? (json["inputs"] as List<Object?>)
-                  .map(
-                    (item) =>
-                        EstimateInput.fromJson(item as Map<String, Object?>),
-                  )
-                  .toList()
-            : null,
-        key: json.containsKey("key") ? json["key"] as String : null,
-        label: json.containsKey("label") ? json["label"] as String : null,
-        lines: json.containsKey("lines")
-            ? (json["lines"] as List<Object?>)
-                  .map(
-                    (item) =>
-                        EstimateLine.fromJson(item as Map<String, Object?>),
-                  )
-                  .toList()
-            : null,
-        metric: json.containsKey("metric") ? json["metric"] as String : null,
+        inputs: (json["inputs"] as List<Object?>)
+            .map((item) => EstimateInput.fromJson(item as Map<String, Object?>))
+            .toList(),
+        key: json["key"] as String,
+        label: json["label"] as String,
+        lines: (json["lines"] as List<Object?>)
+            .map((item) => EstimateLine.fromJson(item as Map<String, Object?>))
+            .toList(),
+        metric: json["metric"] as String,
         population: json.containsKey("population")
             ? json["population"] as String?
             : null,
-        source: json.containsKey("source") ? json["source"] as String : null,
+        source: json["source"] as String,
         sourceNote: json.containsKey("sourceNote")
             ? json["sourceNote"] as String?
             : null,
-        unit: json.containsKey("unit") ? json["unit"] as String : null,
+        unit: json["unit"] as String,
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
         },
       );
 
-  final String? about;
+  final String about;
 
-  final int? decimals;
+  final int decimals;
 
   final String? errorNote;
 
-  final List<EstimateInput>? inputs;
+  final List<EstimateInput> inputs;
 
-  final String? key;
+  final String key;
 
-  final String? label;
+  final String label;
 
-  final List<EstimateLine>? lines;
+  final List<EstimateLine> lines;
 
-  final String? metric;
+  final String metric;
 
   final String? population;
 
-  final String? source;
+  final String source;
 
   final String? sourceNote;
 
-  final String? unit;
+  final String unit;
 
   static const _knownKeys = <String>{
     "about",
@@ -104,19 +94,17 @@ class EstimateEquation {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.about != null) "about": this.about,
-    if (this.decimals != null) "decimals": this.decimals,
+    "about": this.about,
+    "decimals": this.decimals,
     if (this.errorNote != null) "errorNote": this.errorNote,
-    if (this.inputs != null)
-      "inputs": this.inputs?.map((item) => item.toJson()).toList(),
-    if (this.key != null) "key": this.key,
-    if (this.label != null) "label": this.label,
-    if (this.lines != null)
-      "lines": this.lines?.map((item) => item.toJson()).toList(),
-    if (this.metric != null) "metric": this.metric,
+    "inputs": this.inputs.map((item) => item.toJson()).toList(),
+    "key": this.key,
+    "label": this.label,
+    "lines": this.lines.map((item) => item.toJson()).toList(),
+    "metric": this.metric,
     if (this.population != null) "population": this.population,
-    if (this.source != null) "source": this.source,
+    "source": this.source,
     if (this.sourceNote != null) "sourceNote": this.sourceNote,
-    if (this.unit != null) "unit": this.unit,
+    "unit": this.unit,
   };
 }

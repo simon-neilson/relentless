@@ -42,7 +42,7 @@ final bodyPhotosProvider = FutureProvider.autoDispose<List<BodyPhotoView>>((
       .watch(apiProvider)
       .bodyPhotos
       .getBodyPhotos(from: '1900-01-01', to: '2100-12-31');
-  return response.photos ?? const <BodyPhotoView>[];
+  return response.photos;
 }, retry: (_, _) => null);
 
 /// The body photos of one day, for the day view.
@@ -52,7 +52,7 @@ final bodyPhotosOnDayProvider = FutureProvider.autoDispose
           .watch(apiProvider)
           .bodyPhotos
           .getBodyPhotos(from: day, to: day);
-      return response.photos ?? const <BodyPhotoView>[];
+      return response.photos;
     }, retry: (_, _) => null);
 
 /// One photo with its figures, changes and circumferences.

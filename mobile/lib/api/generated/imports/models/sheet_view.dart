@@ -4,43 +4,39 @@ import 'grid_session.dart';
 
 class SheetView {
   const SheetView({
-    this.gymGrid,
-    this.headers,
-    this.name,
-    this.rows,
-    this.sessions,
+    required this.gymGrid,
+    required this.headers,
+    required this.name,
+    required this.rows,
+    required this.sessions,
     this.additionalProperties = const {},
   });
 
   factory SheetView.fromJson(Map<String, Object?> json) => SheetView(
-    gymGrid: json.containsKey("gymGrid") ? json["gymGrid"] as bool : null,
-    headers: json.containsKey("headers")
-        ? (json["headers"] as List<Object?>)
-              .map((item) => item as String)
-              .toList()
-        : null,
-    name: json.containsKey("name") ? json["name"] as String : null,
-    rows: json.containsKey("rows") ? json["rows"] as int : null,
-    sessions: json.containsKey("sessions")
-        ? (json["sessions"] as List<Object?>)
-              .map((item) => GridSession.fromJson(item as Map<String, Object?>))
-              .toList()
-        : null,
+    gymGrid: json["gymGrid"] as bool,
+    headers: (json["headers"] as List<Object?>)
+        .map((item) => item as String)
+        .toList(),
+    name: json["name"] as String,
+    rows: json["rows"] as int,
+    sessions: (json["sessions"] as List<Object?>)
+        .map((item) => GridSession.fromJson(item as Map<String, Object?>))
+        .toList(),
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     },
   );
 
-  final bool? gymGrid;
+  final bool gymGrid;
 
-  final List<String>? headers;
+  final List<String> headers;
 
-  final String? name;
+  final String name;
 
-  final int? rows;
+  final int rows;
 
-  final List<GridSession>? sessions;
+  final List<GridSession> sessions;
 
   static const _knownKeys = <String>{
     "gymGrid",
@@ -55,12 +51,10 @@ class SheetView {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.gymGrid != null) "gymGrid": this.gymGrid,
-    if (this.headers != null)
-      "headers": this.headers?.map((item) => item).toList(),
-    if (this.name != null) "name": this.name,
-    if (this.rows != null) "rows": this.rows,
-    if (this.sessions != null)
-      "sessions": this.sessions?.map((item) => item.toJson()).toList(),
+    "gymGrid": this.gymGrid,
+    "headers": this.headers.map((item) => item).toList(),
+    "name": this.name,
+    "rows": this.rows,
+    "sessions": this.sessions.map((item) => item.toJson()).toList(),
   };
 }

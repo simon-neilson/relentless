@@ -8,22 +8,22 @@ class MetricStateView {
   const MetricStateView({
     this.about,
     this.cause,
-    this.from,
+    required this.from,
     this.hiddenOn,
-    this.inputs,
+    required this.inputs,
     this.key,
-    this.label,
+    required this.label,
     this.lastApp,
     this.lastDevice,
     this.lastOn,
     this.lateOn,
-    this.logged,
-    this.metric,
-    this.notTracked,
+    required this.logged,
+    required this.metric,
+    required this.notTracked,
     this.plausibleMax,
     this.plausibleMin,
-    this.state,
-    this.types,
+    required this.state,
+    required this.types,
     this.additionalProperties = const {},
   });
 
@@ -36,42 +36,34 @@ class MetricStateView {
               ? null
               : MetricStateViewCause.fromJson(json["cause"])
         : null,
-    from: json.containsKey("from")
-        ? (json["from"] as List<Object?>).map((item) => item as String).toList()
-        : null,
+    from: (json["from"] as List<Object?>)
+        .map((item) => item as String)
+        .toList(),
     hiddenOn: json.containsKey("hiddenOn") ? json["hiddenOn"] as String? : null,
-    inputs: json.containsKey("inputs")
-        ? (json["inputs"] as List<Object?>)
-              .map((item) => item as String)
-              .toList()
-        : null,
+    inputs: (json["inputs"] as List<Object?>)
+        .map((item) => item as String)
+        .toList(),
     key: json.containsKey("key") ? json["key"] as int? : null,
-    label: json.containsKey("label") ? json["label"] as String : null,
+    label: json["label"] as String,
     lastApp: json.containsKey("lastApp") ? json["lastApp"] as String? : null,
     lastDevice: json.containsKey("lastDevice")
         ? json["lastDevice"] as String?
         : null,
     lastOn: json.containsKey("lastOn") ? json["lastOn"] as String? : null,
     lateOn: json.containsKey("lateOn") ? json["lateOn"] as String? : null,
-    logged: json.containsKey("logged") ? json["logged"] as bool : null,
-    metric: json.containsKey("metric") ? json["metric"] as String : null,
-    notTracked: json.containsKey("notTracked")
-        ? json["notTracked"] as bool
-        : null,
+    logged: json["logged"] as bool,
+    metric: json["metric"] as String,
+    notTracked: json["notTracked"] as bool,
     plausibleMax: json.containsKey("plausibleMax")
         ? json["plausibleMax"] as num?
         : null,
     plausibleMin: json.containsKey("plausibleMin")
         ? json["plausibleMin"] as num?
         : null,
-    state: json.containsKey("state")
-        ? MetricStateViewState.fromJson(json["state"])
-        : null,
-    types: json.containsKey("types")
-        ? (json["types"] as List<Object?>)
-              .map((item) => FeedingType.fromJson(item as Map<String, Object?>))
-              .toList()
-        : null,
+    state: MetricStateViewState.fromJson(json["state"]),
+    types: (json["types"] as List<Object?>)
+        .map((item) => FeedingType.fromJson(item as Map<String, Object?>))
+        .toList(),
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -82,15 +74,15 @@ class MetricStateView {
 
   final MetricStateViewCause? cause;
 
-  final List<String>? from;
+  final List<String> from;
 
   final String? hiddenOn;
 
-  final List<String>? inputs;
+  final List<String> inputs;
 
   final int? key;
 
-  final String? label;
+  final String label;
 
   final String? lastApp;
 
@@ -100,19 +92,19 @@ class MetricStateView {
 
   final String? lateOn;
 
-  final bool? logged;
+  final bool logged;
 
-  final String? metric;
+  final String metric;
 
-  final bool? notTracked;
+  final bool notTracked;
 
   final num? plausibleMax;
 
   final num? plausibleMin;
 
-  final MetricStateViewState? state;
+  final MetricStateViewState state;
 
-  final List<FeedingType>? types;
+  final List<FeedingType> types;
 
   static const _knownKeys = <String>{
     "about",
@@ -142,23 +134,21 @@ class MetricStateView {
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     if (this.about != null) "about": this.about,
     if (this.cause != null) "cause": this.cause?.toJson(),
-    if (this.from != null) "from": this.from?.map((item) => item).toList(),
+    "from": this.from.map((item) => item).toList(),
     if (this.hiddenOn != null) "hiddenOn": this.hiddenOn,
-    if (this.inputs != null)
-      "inputs": this.inputs?.map((item) => item).toList(),
+    "inputs": this.inputs.map((item) => item).toList(),
     if (this.key != null) "key": this.key,
-    if (this.label != null) "label": this.label,
+    "label": this.label,
     if (this.lastApp != null) "lastApp": this.lastApp,
     if (this.lastDevice != null) "lastDevice": this.lastDevice,
     if (this.lastOn != null) "lastOn": this.lastOn,
     if (this.lateOn != null) "lateOn": this.lateOn,
-    if (this.logged != null) "logged": this.logged,
-    if (this.metric != null) "metric": this.metric,
-    if (this.notTracked != null) "notTracked": this.notTracked,
+    "logged": this.logged,
+    "metric": this.metric,
+    "notTracked": this.notTracked,
     if (this.plausibleMax != null) "plausibleMax": this.plausibleMax,
     if (this.plausibleMin != null) "plausibleMin": this.plausibleMin,
-    if (this.state != null) "state": this.state?.toJson(),
-    if (this.types != null)
-      "types": this.types?.map((item) => item.toJson()).toList(),
+    "state": this.state.toJson(),
+    "types": this.types.map((item) => item.toJson()).toList(),
   };
 }

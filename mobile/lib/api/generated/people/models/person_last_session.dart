@@ -2,16 +2,16 @@
 
 class PersonLastSession {
   const PersonLastSession({
-    this.day,
-    this.name,
+    required this.day,
+    required this.name,
     this.startedAt,
     this.additionalProperties = const {},
   });
 
   factory PersonLastSession.fromJson(Map<String, Object?> json) =>
       PersonLastSession(
-        day: json.containsKey("day") ? json["day"] as String : null,
-        name: json.containsKey("name") ? json["name"] as String : null,
+        day: json["day"] as String,
+        name: json["name"] as String,
         startedAt: json.containsKey("startedAt")
             ? json["startedAt"] == null
                   ? null
@@ -23,9 +23,9 @@ class PersonLastSession {
         },
       );
 
-  final String? day;
+  final String day;
 
-  final String? name;
+  final String name;
 
   final DateTime? startedAt;
 
@@ -36,8 +36,8 @@ class PersonLastSession {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.day != null) "day": this.day,
-    if (this.name != null) "name": this.name,
+    "day": this.day,
+    "name": this.name,
     if (this.startedAt != null)
       "startedAt": this.startedAt?.toUtc().toIso8601String(),
   };

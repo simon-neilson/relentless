@@ -5,35 +5,29 @@ import 'moving_figure.dart';
 
 class GoalPage {
   const GoalPage({
-    this.date,
-    this.goal,
-    this.moving,
+    required this.date,
+    required this.goal,
+    required this.moving,
     this.additionalProperties = const {},
   });
 
   factory GoalPage.fromJson(Map<String, Object?> json) => GoalPage(
-    date: json.containsKey("date") ? json["date"] as String : null,
-    goal: json.containsKey("goal")
-        ? GoalProgress.fromJson(json["goal"] as Map<String, Object?>)
-        : null,
-    moving: json.containsKey("moving")
-        ? (json["moving"] as List<Object?>)
-              .map(
-                (item) => MovingFigure.fromJson(item as Map<String, Object?>),
-              )
-              .toList()
-        : null,
+    date: json["date"] as String,
+    goal: GoalProgress.fromJson(json["goal"] as Map<String, Object?>),
+    moving: (json["moving"] as List<Object?>)
+        .map((item) => MovingFigure.fromJson(item as Map<String, Object?>))
+        .toList(),
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     },
   );
 
-  final String? date;
+  final String date;
 
-  final GoalProgress? goal;
+  final GoalProgress goal;
 
-  final List<MovingFigure>? moving;
+  final List<MovingFigure> moving;
 
   static const _knownKeys = <String>{"date", "goal", "moving"};
 
@@ -42,9 +36,8 @@ class GoalPage {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.date != null) "date": this.date,
-    if (this.goal != null) "goal": this.goal?.toJson(),
-    if (this.moving != null)
-      "moving": this.moving?.map((item) => item.toJson()).toList(),
+    "date": this.date,
+    "goal": this.goal.toJson(),
+    "moving": this.moving.map((item) => item.toJson()).toList(),
   };
 }

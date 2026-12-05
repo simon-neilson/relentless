@@ -125,7 +125,7 @@ class _CoachSuggestionsCardState extends ConsumerState<CoachSuggestionsCard> {
   }
 
   List<Widget> _ready(AppLocalizations l10n, WorkingSuggestions s) {
-    final status = s.status ?? WorkingSuggestionsStatus.failed;
+    final status = s.status;
     if (status != WorkingSuggestionsStatus.ready) {
       return [
         _NoteTile(
@@ -142,8 +142,8 @@ class _CoachSuggestionsCardState extends ConsumerState<CoachSuggestionsCard> {
           ),
       ];
     }
-    final suggestions = s.suggestions ?? const <WorkingSuggestion>[];
-    final notes = s.notes ?? const <String>[];
+    final suggestions = s.suggestions;
+    final notes = s.notes;
     return [
       for (final suggestion in suggestions) ...[
         _SuggestionTile(
@@ -170,8 +170,8 @@ class _CoachSuggestionsCardState extends ConsumerState<CoachSuggestionsCard> {
       figure: widget.figure,
       date: widget.date,
       change: (
-        key: s.key ?? '',
-        name: s.name ?? s.key ?? '',
+        key: s.key,
+        name: s.name,
         value: s.value,
         current: s.current,
         fromCoach: true,
@@ -187,7 +187,7 @@ class _CoachSuggestionsCardState extends ConsumerState<CoachSuggestionsCard> {
         .postStatsWorkingSuggestionsDismiss(
           body: DismissSuggestionRequest(
             figure: widget.figure,
-            key: s.key ?? '',
+            key: s.key,
             value: s.value,
           ),
         );
@@ -210,7 +210,7 @@ class _SuggestionTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final s = suggestion;
-    final key = s.key ?? '';
+    final key = s.key;
     return Container(
       padding: const EdgeInsets.all(TokenSpace.s14),
       decoration: BoxDecoration(
@@ -224,7 +224,7 @@ class _SuggestionTile extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            s.name ?? key,
+            s.name,
             style: TokenText.caption.copyWith(color: TokenColors.textMuted),
           ),
           const SizedBox(height: TokenSpace.s4),
@@ -245,7 +245,7 @@ class _SuggestionTile extends StatelessWidget {
           ],
           const SizedBox(height: TokenSpace.s8),
           // The coach's sentence, so its figures and hyphens sit as in prose.
-          Text(s.reason ?? '', style: workingProse(TokenText.bodyS)),
+          Text(s.reason, style: workingProse(TokenText.bodyS)),
           const SizedBox(height: TokenSpace.s12),
           Row(
             children: [

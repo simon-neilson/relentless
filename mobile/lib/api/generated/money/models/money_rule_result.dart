@@ -4,32 +4,30 @@ import 'money_rule_view.dart';
 
 class MoneyRuleResult {
   const MoneyRuleResult({
-    this.applied,
+    required this.applied,
     this.changesetId,
-    this.rule,
+    required this.rule,
     this.additionalProperties = const {},
   });
 
   factory MoneyRuleResult.fromJson(Map<String, Object?> json) =>
       MoneyRuleResult(
-        applied: json.containsKey("applied") ? json["applied"] as int : null,
+        applied: json["applied"] as int,
         changesetId: json.containsKey("changesetId")
             ? json["changesetId"] as String?
             : null,
-        rule: json.containsKey("rule")
-            ? MoneyRuleView.fromJson(json["rule"] as Map<String, Object?>)
-            : null,
+        rule: MoneyRuleView.fromJson(json["rule"] as Map<String, Object?>),
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
         },
       );
 
-  final int? applied;
+  final int applied;
 
   final String? changesetId;
 
-  final MoneyRuleView? rule;
+  final MoneyRuleView rule;
 
   static const _knownKeys = <String>{"applied", "changesetId", "rule"};
 
@@ -38,8 +36,8 @@ class MoneyRuleResult {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.applied != null) "applied": this.applied,
+    "applied": this.applied,
     if (this.changesetId != null) "changesetId": this.changesetId,
-    if (this.rule != null) "rule": this.rule?.toJson(),
+    "rule": this.rule.toJson(),
   };
 }

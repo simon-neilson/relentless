@@ -92,21 +92,25 @@ Started
 1 May · 100.0 kg
 Pace line today
 110.0 kg · 2.0 kg ahead
+Edit goal
 spoken: Target
 spoken: Lift 120 kg
 spoken: Started
 spoken: 1 May · 100.0 kg
 spoken: Pace line today
 spoken: 110.0 kg · 2.0 kg ahead
+spoken: Edit goal
 == by a date, exactly on the pace line
 Started
 – · 90.0 kg
 Pace line today
 85.0 kg
+Edit goal
 spoken: Started
 spoken: – · 90.0 kg
 spoken: Pace line today
 spoken: 85.0 kg
+spoken: Edit goal
 == ongoing, heading the wrong way
 Target
 keep going down
@@ -116,6 +120,7 @@ Last 2 weeks
 +0.4 kg
 No date set, so it's judged by which way it's heading. Give it a date in Edit goal to judge it by pace.
 Last 2 weeks
+Edit goal
 See in Trends
 spoken: Target
 spoken: keep going down
@@ -125,34 +130,43 @@ spoken: Last 2 weeks
 spoken: +0.4 kg
 spoken: No date set, so it's judged by which way it's heading. Give it a date in Edit goal to judge it by pace.
 spoken: 1 of 2 on track
+spoken: Edit goal
 spoken: See in Trends
 == ongoing, heading the right way, no start
 Last 2 weeks
 −0.6 kg
+Edit goal
 spoken: Last 2 weeks
 spoken: −0.6 kg
+spoken: Edit goal
 == weekly, measured
 Period
 15 Jun – 21 Jun
 Pace so far
 30,000 steps
 Last 4 weeks
+Edit goal
 spoken: Period
 spoken: 15 Jun – 21 Jun
 spoken: Pace so far
 spoken: 30,000 steps
 spoken: 3 of 4 on track
+spoken: Edit goal
 == weekly, a habit
 Period
 15 Jun – 21 Jun
+Edit goal
 spoken: Period
 spoken: 15 Jun – 21 Jun
+spoken: Edit goal
 == daily
 Target
 at least 150 g a day
 Last 7 days
+Edit goal
 See in Trends
 spoken: Target
 spoken: at least 150 g a day
 spoken: 6 of 7 on track
+spoken: Edit goal
 spoken: See in Trends

@@ -7,27 +7,27 @@ import 'source_view_route.dart';
 class SourceView {
   const SourceView({
     /// Whether the coach may see what it brings in
-    this.coachSees,
+    required this.coachSees,
 
     /// Your connection, or null when it isn't connected
     this.connection,
-    this.key,
+    required this.key,
 
     /// Whether connecting it means choosing which of your session types its labels become
-    this.mapped,
-    this.name,
+    required this.mapped,
+    required this.name,
 
     /// Where it can be connected: android, ios, web. Empty for everywhere.
-    this.platforms,
+    required this.platforms,
 
     /// What is read, shown before anything is asked for (FR-SRC-02)
-    this.reads,
+    required this.reads,
 
     /// SESSIONS, TOTALS or both
-    this.records,
+    required this.records,
 
     /// How its records arrive
-    this.route,
+    required this.route,
 
     /// What its terms allow
     this.termsAllow,
@@ -36,12 +36,12 @@ class SourceView {
     this.termsReadOn,
 
     /// Why it's read
-    this.why,
+    required this.why,
     this.additionalProperties = const {},
   });
 
   factory SourceView.fromJson(Map<String, Object?> json) => SourceView(
-    coachSees: json.containsKey("coachSees") ? json["coachSees"] as bool : null,
+    coachSees: json["coachSees"] as bool,
     connection: json.containsKey("connection")
         ? json["connection"] == null
               ? null
@@ -49,30 +49,24 @@ class SourceView {
                   json["connection"] as Map<String, Object?>,
                 )
         : null,
-    key: json.containsKey("key") ? json["key"] as String : null,
-    mapped: json.containsKey("mapped") ? json["mapped"] as bool : null,
-    name: json.containsKey("name") ? json["name"] as String : null,
-    platforms: json.containsKey("platforms")
-        ? (json["platforms"] as List<Object?>)
-              .map((item) => item as String)
-              .toList()
-        : null,
-    reads: json.containsKey("reads") ? json["reads"] as String : null,
-    records: json.containsKey("records")
-        ? (json["records"] as List<Object?>)
-              .map((item) => item as String)
-              .toList()
-        : null,
-    route: json.containsKey("route")
-        ? SourceViewRoute.fromJson(json["route"])
-        : null,
+    key: json["key"] as String,
+    mapped: json["mapped"] as bool,
+    name: json["name"] as String,
+    platforms: (json["platforms"] as List<Object?>)
+        .map((item) => item as String)
+        .toList(),
+    reads: json["reads"] as String,
+    records: (json["records"] as List<Object?>)
+        .map((item) => item as String)
+        .toList(),
+    route: SourceViewRoute.fromJson(json["route"]),
     termsAllow: json.containsKey("termsAllow")
         ? json["termsAllow"] as String?
         : null,
     termsReadOn: json.containsKey("termsReadOn")
         ? json["termsReadOn"] as String?
         : null,
-    why: json.containsKey("why") ? json["why"] as String : null,
+    why: json["why"] as String,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -80,29 +74,29 @@ class SourceView {
   );
 
   /// Whether the coach may see what it brings in
-  final bool? coachSees;
+  final bool coachSees;
 
   /// Your connection, or null when it isn't connected
   final SourceViewConnection? connection;
 
-  final String? key;
+  final String key;
 
   /// Whether connecting it means choosing which of your session types its labels become
-  final bool? mapped;
+  final bool mapped;
 
-  final String? name;
+  final String name;
 
   /// Where it can be connected: android, ios, web. Empty for everywhere.
-  final List<String>? platforms;
+  final List<String> platforms;
 
   /// What is read, shown before anything is asked for (FR-SRC-02)
-  final String? reads;
+  final String reads;
 
   /// SESSIONS, TOTALS or both
-  final List<String>? records;
+  final List<String> records;
 
   /// How its records arrive
-  final SourceViewRoute? route;
+  final SourceViewRoute route;
 
   /// What its terms allow
   final String? termsAllow;
@@ -111,7 +105,7 @@ class SourceView {
   final String? termsReadOn;
 
   /// Why it's read
-  final String? why;
+  final String why;
 
   static const _knownKeys = <String>{
     "coachSees",
@@ -133,19 +127,17 @@ class SourceView {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.coachSees != null) "coachSees": this.coachSees,
+    "coachSees": this.coachSees,
     if (this.connection != null) "connection": this.connection?.toJson(),
-    if (this.key != null) "key": this.key,
-    if (this.mapped != null) "mapped": this.mapped,
-    if (this.name != null) "name": this.name,
-    if (this.platforms != null)
-      "platforms": this.platforms?.map((item) => item).toList(),
-    if (this.reads != null) "reads": this.reads,
-    if (this.records != null)
-      "records": this.records?.map((item) => item).toList(),
-    if (this.route != null) "route": this.route?.toJson(),
+    "key": this.key,
+    "mapped": this.mapped,
+    "name": this.name,
+    "platforms": this.platforms.map((item) => item).toList(),
+    "reads": this.reads,
+    "records": this.records.map((item) => item).toList(),
+    "route": this.route.toJson(),
     if (this.termsAllow != null) "termsAllow": this.termsAllow,
     if (this.termsReadOn != null) "termsReadOn": this.termsReadOn,
-    if (this.why != null) "why": this.why,
+    "why": this.why,
   };
 }

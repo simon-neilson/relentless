@@ -7,7 +7,7 @@ import 'app_update_answer_status.dart';
 class AppVersionResponseWatch {
   const AppVersionResponseWatch({
     /// The build asked about
-    this.build,
+    required this.build,
 
     /// Where to download the latest build
     this.downloadUrl,
@@ -19,14 +19,14 @@ class AppVersionResponseWatch {
     this.minimumBuild,
 
     /// android, wear or ios
-    this.platform,
-    this.status,
+    required this.platform,
+    required this.status,
     this.additionalProperties = const {},
   });
 
   factory AppVersionResponseWatch.fromJson(Map<String, Object?> json) =>
       AppVersionResponseWatch(
-        build: json.containsKey("build") ? json["build"] as int : null,
+        build: json["build"] as int,
         downloadUrl: json.containsKey("downloadUrl")
             ? json["downloadUrl"] as String?
             : null,
@@ -40,12 +40,8 @@ class AppVersionResponseWatch {
         minimumBuild: json.containsKey("minimumBuild")
             ? json["minimumBuild"] as int?
             : null,
-        platform: json.containsKey("platform")
-            ? json["platform"] as String
-            : null,
-        status: json.containsKey("status")
-            ? AppUpdateAnswerStatus.fromJson(json["status"])
-            : null,
+        platform: json["platform"] as String,
+        status: AppUpdateAnswerStatus.fromJson(json["status"]),
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -53,7 +49,7 @@ class AppVersionResponseWatch {
       );
 
   /// The build asked about
-  final int? build;
+  final int build;
 
   /// Where to download the latest build
   final String? downloadUrl;
@@ -65,9 +61,9 @@ class AppVersionResponseWatch {
   final int? minimumBuild;
 
   /// android, wear or ios
-  final String? platform;
+  final String platform;
 
-  final AppUpdateAnswerStatus? status;
+  final AppUpdateAnswerStatus status;
 
   static const _knownKeys = <String>{
     "build",
@@ -83,11 +79,11 @@ class AppVersionResponseWatch {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.build != null) "build": this.build,
+    "build": this.build,
     if (this.downloadUrl != null) "downloadUrl": this.downloadUrl,
     if (this.latest != null) "latest": this.latest?.toJson(),
     if (this.minimumBuild != null) "minimumBuild": this.minimumBuild,
-    if (this.platform != null) "platform": this.platform,
-    if (this.status != null) "status": this.status?.toJson(),
+    "platform": this.platform,
+    "status": this.status.toJson(),
   };
 }

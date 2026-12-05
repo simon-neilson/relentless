@@ -223,14 +223,14 @@ class AppUpdateController extends Notifier<AppUpdateState> {
     if (!ref.mounted) return;
     final store = ref.read(deviceStoreProvider);
     final answer = response.app;
-    final app = _level(answer?.status);
-    final minimum = answer?.minimumBuild;
+    final app = _level(answer.status);
+    final minimum = answer.minimumBuild;
     if (app == UpdateLevel.needed && minimum != null) {
       await store.setInt(DeviceKeys.updateNeededBelow, minimum);
     } else {
       await store.remove(DeviceKeys.updateNeededBelow);
     }
-    final latest = answer?.latest;
+    final latest = answer.latest;
     final watch = response.watch;
     final now = ref.read(clockProvider)();
     state = AppUpdateState(
@@ -238,7 +238,7 @@ class AppUpdateController extends Notifier<AppUpdateState> {
       watch: watch == null ? UpdateLevel.upToDate : _level(watch.status),
       latestVersion: latest?.version,
       latestBuild: latest?.build,
-      downloadUrl: answer?.downloadUrl,
+      downloadUrl: answer.downloadUrl,
       watchDownloadUrl: watch?.downloadUrl,
       checkedAt: now,
       dismissed: _dismissed(latest?.build, now),

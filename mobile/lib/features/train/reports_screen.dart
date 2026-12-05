@@ -193,11 +193,10 @@ class _MuscleTabState extends ConsumerState<_MuscleTab> {
   /// The body map, shaded by how much each muscle was worked.
   Widget _bodyMap(AppLocalizations l10n, MuscleReport m) {
     final shades = {
-      for (final s in m.bodyMap ?? const <BodyMapShade>[])
-        s.muscleKey ?? '': (s.intensity ?? 0).toDouble(),
+      for (final s in m.bodyMap) s.muscleKey: (s.intensity).toDouble(),
     };
-    final busiest = (m.rows ?? const <MuscleRow>[])
-        .where((r) => (r.averageWeeklyVolume ?? 0) > 0)
+    final busiest = (m.rows)
+        .where((r) => (r.averageWeeklyVolume) > 0)
         .map((r) => r.name)
         .take(3)
         .join(', ');
@@ -221,21 +220,17 @@ class _MuscleTabState extends ConsumerState<_MuscleTab> {
     final unit = ref.watch(gymWeightUnitProvider);
     // Only muscles worked in the period.
     final rows =
-        (m.rows ?? const <MuscleRow>[])
+        (m.rows)
             .where(
-              (r) =>
-                  (r.averageWeeklySets ?? 0) > 0 ||
-                  (r.averageWeeklyVolume ?? 0) > 0,
+              (r) => (r.averageWeeklySets) > 0 || (r.averageWeeklyVolume) > 0,
             )
             .toList()
           ..sort(
-            (a, b) => (b.averageWeeklyVolume ?? 0).compareTo(
-              a.averageWeeklyVolume ?? 0,
-            ),
+            (a, b) => (b.averageWeeklyVolume).compareTo(a.averageWeeklyVolume),
           );
     final top = rows.isEmpty
         ? 0.0
-        : (rows.first.averageWeeklyVolume ?? 0).toDouble();
+        : (rows.first.averageWeeklyVolume).toDouble();
     return ReportCard(
       label: l10n.trainWeeklyAverage,
       note: l10n.trainWeeklyAverageNote(unit.symbol(l10n)),
@@ -251,7 +246,7 @@ class _MuscleTabState extends ConsumerState<_MuscleTab> {
                   children: [
                     Expanded(
                       child: Text(
-                        r.name ?? '',
+                        r.name,
                         style: TokenText.bodyS.copyWith(fontSize: 13),
                       ),
                     ),
@@ -267,7 +262,7 @@ class _MuscleTabState extends ConsumerState<_MuscleTab> {
                 ),
                 const SizedBox(height: 6),
                 ShareBar(
-                  top == 0 ? 0 : (r.averageWeeklyVolume ?? 0).toDouble() / top,
+                  top == 0 ? 0 : (r.averageWeeklyVolume).toDouble() / top,
                   height: 6,
                 ),
               ],
@@ -275,9 +270,7 @@ class _MuscleTabState extends ConsumerState<_MuscleTab> {
           ),
         const SizedBox(height: TokenSpace.s8),
         Text(
-          l10n.trainSecondaryNote(
-            TrainFormat.load((m.secondaryWeight ?? 0.5) * 100),
-          ),
+          l10n.trainSecondaryNote(TrainFormat.load((m.secondaryWeight) * 100)),
           style: reportMuted,
         ),
       ],
@@ -298,13 +291,13 @@ class _SessionTab extends ConsumerWidget {
     ref.watch(_sessionReportProvider),
     () => ref.invalidate(_sessionReportProvider),
     (r) {
-      final all = r.sessions ?? const <SessionSeries>[];
-      final weeks = all.fold(0, (n, s) => math.max(n, s.weeks?.length ?? 0));
+      final all = r.sessions;
+      final weeks = all.fold(0, (n, s) => math.max(n, s.weeks.length));
       // The latest week with anything done: this week, near enough.
       var current = 1;
       for (final s in all) {
-        for (final w in s.weeks ?? const <SeriesWeek>[]) {
-          if (w.volume != null && (w.week ?? 0) > current) current = w.week!;
+        for (final w in s.weeks) {
+          if (w.volume != null && (w.week) > current) current = w.week;
         }
       }
       return ListView(
@@ -340,8 +333,8 @@ class _BlockCard extends ConsumerWidget {
     // Volumes show in the gym-weights default (FR-TRN-49).
     final unit = ref.watch(gymWeightUnitProvider);
     final r = report;
-    final done = r.sessionsDone ?? 0;
-    final planned = r.sessionsPlanned ?? 0;
+    final done = r.sessionsDone;
+    final planned = r.sessionsPlanned;
     final previous = r.previousBlockVolume;
     return GlassCard(
       hero: true,
@@ -356,7 +349,7 @@ class _BlockCard extends ConsumerWidget {
             ],
           ),
           const SizedBox(height: TokenSpace.s4),
-          Text(r.blockName ?? '', style: TokenText.title),
+          Text(r.blockName, style: TokenText.title),
           const SizedBox(height: TokenSpace.s14),
           Row(
             crossAxisAlignment: CrossAxisAlignment.baseline,
@@ -395,7 +388,7 @@ class _BlockCard extends ConsumerWidget {
                   label: l10n.trainPerSession,
                   value: done == 0
                       ? '–'
-                      : WeightFormat.volume((r.blockVolume ?? 0) / done, unit),
+                      : WeightFormat.volume((r.blockVolume) / done, unit),
                   unit: unit.symbol(l10n),
                 ),
               ),
@@ -417,14 +410,10 @@ class _BlockCard extends ConsumerWidget {
 
   /// Sessions done against the plan, week by week.
   Widget _weekBars(AppLocalizations l10n, int done, int planned) {
-    final sessions = report.sessions ?? const <SessionSeries>[];
+    final sessions = report.sessions;
     final perWeek = weeks == 0 ? 0 : (planned / weeks).round();
     int doneIn(int week) => sessions
-        .where(
-          (s) => (s.weeks ?? const <SeriesWeek>[]).any(
-            (w) => w.week == week && w.volume != null,
-          ),
-        )
+        .where((s) => (s.weeks).any((w) => w.week == week && w.volume != null))
         .length;
     return Semantics(
       label: l10n.trainBlockProgressSemantics(done, planned, current, weeks),
@@ -482,7 +471,7 @@ class _BlockCard extends ConsumerWidget {
     }
     return Text(
       l10n.trainBlockSoFar(
-        ((r.blockVolume ?? 0) * 100 / previous).round(),
+        ((r.blockVolume) * 100 / previous).round(),
         r.previousBlockName ?? '',
         WeightFormat.volume(previous, unit),
         unit.symbol(l10n),
@@ -514,10 +503,7 @@ class _SessionWeeksCard extends ConsumerWidget {
     final router = GoRouter.maybeOf(context);
     // Only sessions done at least once.
     final shown = sessions
-        .where(
-          (s) =>
-              (s.weeks ?? const <SeriesWeek>[]).any((w) => (w.volume ?? 0) > 0),
-        )
+        .where((s) => (s.weeks).any((w) => (w.volume ?? 0) > 0))
         .toList();
     return ReportCard(
       label: l10n.trainSessionsByWeek,
@@ -574,7 +560,7 @@ class _WeeksTable extends StatelessWidget {
       math.max(_minColumn, (width - _nameWidth) / math.max(1, weeks));
 
   static SeriesWeek? _at(SessionSeries s, int week) {
-    for (final w in s.weeks ?? const <SeriesWeek>[]) {
+    for (final w in s.weeks) {
       if (w.week == week) return w;
     }
     return null;
@@ -635,13 +621,10 @@ class _WeeksTable extends StatelessWidget {
 
   /// A session's weeks, each against its best week.
   Widget _sessionRow(SessionSeries s) {
-    final top = (s.weeks ?? const <SeriesWeek>[]).fold<num>(
-      0,
-      (m, w) => math.max(m, w.volume ?? 0),
-    );
-    final latestDone = (s.weeks ?? const <SeriesWeek>[])
+    final top = (s.weeks).fold<num>(0, (m, w) => math.max(m, w.volume ?? 0));
+    final latestDone = (s.weeks)
         .where((w) => w.volume != null)
-        .fold<int>(0, (m, w) => math.max(m, w.week ?? 0));
+        .fold<int>(0, (m, w) => math.max(m, w.week));
     return _weekCells(
       (w) => _WeekCell(
         week: _at(s, w),
@@ -679,7 +662,7 @@ class _WeeksTable extends StatelessWidget {
             child: Padding(
               padding: const EdgeInsets.only(bottom: 16),
               child: Text(
-                s.name ?? '',
+                s.name,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: reportFigure,
@@ -821,8 +804,8 @@ class _StallsCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final stalls = report.stalls ?? const <Stall>[];
-    final threshold = report.stallWeeks ?? 3;
+    final stalls = report.stalls;
+    final threshold = report.stallWeeks;
     return ReportCard(
       label: l10n.trainStalls,
       trailing: stalls.isEmpty ? null : '${stalls.length}',
@@ -879,14 +862,14 @@ class _StallTile extends ConsumerWidget {
             children: [
               Expanded(
                 child: Text(
-                  s.name ?? '',
+                  s.name,
                   style: TokenText.bodyS.copyWith(fontWeight: FontWeight.w600),
                 ),
               ),
               const SizedBox(width: TokenSpace.s8),
               StatusPill(
                 icon: LucideIcons.hourglass,
-                text: l10n.trainStallWeeks(s.weeks ?? 0),
+                text: l10n.trainStallWeeks(s.weeks),
                 colour: TokenColors.statusWarning,
               ),
             ],
@@ -961,19 +944,18 @@ class _StallTile extends ConsumerWidget {
     return Wrap(
       spacing: TokenSpace.s4,
       children: [
-        if (s.exerciseId != null)
-          TextButton.icon(
-            onPressed: () => onShowExercise(s.exerciseId!),
-            icon: const Icon(LucideIcons.history, size: 16),
-            label: Text(l10n.trainSeeHistory),
-          ),
+        TextButton.icon(
+          onPressed: () => onShowExercise(s.exerciseId),
+          icon: const Icon(LucideIcons.history, size: 16),
+          label: Text(l10n.trainSeeHistory),
+        ),
         if (router != null)
           TextButton.icon(
             onPressed: () => router.push(
               AppRoutes.coachAsk(
                 l10n.trainStallQuestion(
-                  s.name ?? '',
-                  s.weeks ?? 0,
+                  s.name,
+                  s.weeks,
                   best == null
                       ? '–'
                       : _typedSet(l10n, best.toJson(), best.reps),

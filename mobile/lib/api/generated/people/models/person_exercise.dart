@@ -9,48 +9,35 @@ import 'person_exercise_weight_unit.dart';
 
 class PersonExercise {
   const PersonExercise({
-    this.bestSets,
-    this.bodyweightLeftOut,
-    this.exerciseId,
-    this.history,
-    this.measures,
-    this.name,
+    required this.bestSets,
+    required this.bodyweightLeftOut,
+    required this.exerciseId,
+    required this.history,
+    required this.measures,
+    required this.name,
     this.records,
-    this.stallWeeks,
-    this.weightRule,
-    this.weightUnit,
+    required this.stallWeeks,
+    required this.weightRule,
+    required this.weightUnit,
     this.additionalProperties = const {},
   });
 
   factory PersonExercise.fromJson(Map<String, Object?> json) => PersonExercise(
-    bestSets: json.containsKey("bestSets")
-        ? (json["bestSets"] as List<Object?>)
-              .map(
-                (item) => PersonBestSet.fromJson(item as Map<String, Object?>),
-              )
-              .toList()
-        : null,
-    bodyweightLeftOut: json.containsKey("bodyweightLeftOut")
-        ? json["bodyweightLeftOut"] as bool
-        : null,
-    exerciseId: json.containsKey("exerciseId")
-        ? json["exerciseId"] as String
-        : null,
-    history: json.containsKey("history")
-        ? (json["history"] as List<Object?>)
-              .map(
-                (item) => PersonExerciseSession.fromJson(
-                  item as Map<String, Object?>,
-                ),
-              )
-              .toList()
-        : null,
-    measures: json.containsKey("measures")
-        ? (json["measures"] as List<Object?>)
-              .map((item) => PersonExerciseMeasuresItem.fromJson(item))
-              .toList()
-        : null,
-    name: json.containsKey("name") ? json["name"] as String : null,
+    bestSets: (json["bestSets"] as List<Object?>)
+        .map((item) => PersonBestSet.fromJson(item as Map<String, Object?>))
+        .toList(),
+    bodyweightLeftOut: json["bodyweightLeftOut"] as bool,
+    exerciseId: json["exerciseId"] as String,
+    history: (json["history"] as List<Object?>)
+        .map(
+          (item) =>
+              PersonExerciseSession.fromJson(item as Map<String, Object?>),
+        )
+        .toList(),
+    measures: (json["measures"] as List<Object?>)
+        .map((item) => PersonExerciseMeasuresItem.fromJson(item))
+        .toList(),
+    name: json["name"] as String,
     records: json.containsKey("records")
         ? json["records"] == null
               ? null
@@ -58,40 +45,34 @@ class PersonExercise {
                   json["records"] as Map<String, Object?>,
                 )
         : null,
-    stallWeeks: json.containsKey("stallWeeks")
-        ? json["stallWeeks"] as int
-        : null,
-    weightRule: json.containsKey("weightRule")
-        ? PersonExerciseWeightRule.fromJson(json["weightRule"])
-        : null,
-    weightUnit: json.containsKey("weightUnit")
-        ? PersonExerciseWeightUnit.fromJson(json["weightUnit"])
-        : null,
+    stallWeeks: json["stallWeeks"] as int,
+    weightRule: PersonExerciseWeightRule.fromJson(json["weightRule"]),
+    weightUnit: PersonExerciseWeightUnit.fromJson(json["weightUnit"]),
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     },
   );
 
-  final List<PersonBestSet>? bestSets;
+  final List<PersonBestSet> bestSets;
 
-  final bool? bodyweightLeftOut;
+  final bool bodyweightLeftOut;
 
-  final String? exerciseId;
+  final String exerciseId;
 
-  final List<PersonExerciseSession>? history;
+  final List<PersonExerciseSession> history;
 
-  final List<PersonExerciseMeasuresItem>? measures;
+  final List<PersonExerciseMeasuresItem> measures;
 
-  final String? name;
+  final String name;
 
   final PersonExerciseRecords2? records;
 
-  final int? stallWeeks;
+  final int stallWeeks;
 
-  final PersonExerciseWeightRule? weightRule;
+  final PersonExerciseWeightRule weightRule;
 
-  final PersonExerciseWeightUnit? weightUnit;
+  final PersonExerciseWeightUnit weightUnit;
 
   static const _knownKeys = <String>{
     "bestSets",
@@ -111,19 +92,15 @@ class PersonExercise {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.bestSets != null)
-      "bestSets": this.bestSets?.map((item) => item.toJson()).toList(),
-    if (this.bodyweightLeftOut != null)
-      "bodyweightLeftOut": this.bodyweightLeftOut,
-    if (this.exerciseId != null) "exerciseId": this.exerciseId,
-    if (this.history != null)
-      "history": this.history?.map((item) => item.toJson()).toList(),
-    if (this.measures != null)
-      "measures": this.measures?.map((item) => item.toJson()).toList(),
-    if (this.name != null) "name": this.name,
+    "bestSets": this.bestSets.map((item) => item.toJson()).toList(),
+    "bodyweightLeftOut": this.bodyweightLeftOut,
+    "exerciseId": this.exerciseId,
+    "history": this.history.map((item) => item.toJson()).toList(),
+    "measures": this.measures.map((item) => item.toJson()).toList(),
+    "name": this.name,
     if (this.records != null) "records": this.records?.toJson(),
-    if (this.stallWeeks != null) "stallWeeks": this.stallWeeks,
-    if (this.weightRule != null) "weightRule": this.weightRule?.toJson(),
-    if (this.weightUnit != null) "weightUnit": this.weightUnit?.toJson(),
+    "stallWeeks": this.stallWeeks,
+    "weightRule": this.weightRule.toJson(),
+    "weightUnit": this.weightUnit.toJson(),
   };
 }

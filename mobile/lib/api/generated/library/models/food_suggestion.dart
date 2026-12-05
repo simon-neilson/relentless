@@ -5,20 +5,16 @@ import 'food_suggestion_food.dart';
 
 class FoodSuggestion {
   const FoodSuggestion({
-    this.description,
-    this.example,
+    required this.description,
+    required this.example,
     this.food,
-    this.times,
+    required this.times,
     this.additionalProperties = const {},
   });
 
   factory FoodSuggestion.fromJson(Map<String, Object?> json) => FoodSuggestion(
-    description: json.containsKey("description")
-        ? json["description"] as String
-        : null,
-    example: json.containsKey("example")
-        ? EntryInput.fromJson(json["example"] as Map<String, Object?>)
-        : null,
+    description: json["description"] as String,
+    example: EntryInput.fromJson(json["example"] as Map<String, Object?>),
     food: json.containsKey("food")
         ? json["food"] == null
               ? null
@@ -26,20 +22,20 @@ class FoodSuggestion {
                   json["food"] as Map<String, Object?>,
                 )
         : null,
-    times: json.containsKey("times") ? json["times"] as int : null,
+    times: json["times"] as int,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     },
   );
 
-  final String? description;
+  final String description;
 
-  final EntryInput? example;
+  final EntryInput example;
 
   final FoodSuggestionFood? food;
 
-  final int? times;
+  final int times;
 
   static const _knownKeys = <String>{"description", "example", "food", "times"};
 
@@ -48,9 +44,9 @@ class FoodSuggestion {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.description != null) "description": this.description,
-    if (this.example != null) "example": this.example?.toJson(),
+    "description": this.description,
+    "example": this.example.toJson(),
     if (this.food != null) "food": this.food?.toJson(),
-    if (this.times != null) "times": this.times,
+    "times": this.times,
   };
 }

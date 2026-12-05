@@ -12,7 +12,7 @@ class ActivityView {
     this.sourceApp,
     this.sourceDevice,
     this.steps,
-    this.type,
+    required this.type,
     this.additionalProperties = const {},
   });
 
@@ -43,7 +43,7 @@ class ActivityView {
         ? json["sourceDevice"] as String?
         : null,
     steps: json.containsKey("steps") ? json["steps"] as int? : null,
-    type: json.containsKey("type") ? json["type"] as String : null,
+    type: json["type"] as String,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -66,7 +66,7 @@ class ActivityView {
 
   final int? steps;
 
-  final String? type;
+  final String type;
 
   static const _knownKeys = <String>{
     "activeKcal",
@@ -93,6 +93,6 @@ class ActivityView {
     if (this.sourceApp != null) "sourceApp": this.sourceApp,
     if (this.sourceDevice != null) "sourceDevice": this.sourceDevice,
     if (this.steps != null) "steps": this.steps,
-    if (this.type != null) "type": this.type,
+    "type": this.type,
   };
 }

@@ -4,50 +4,41 @@ import 'money_account_kind_view.dart';
 
 class MoneySettingsView {
   const MoneySettingsView({
-    this.accountKinds,
-    this.coachCanSee,
-    this.enabled,
-    this.homeCurrency,
-    this.monthStartDay,
+    required this.accountKinds,
+    required this.coachCanSee,
+    required this.enabled,
+    required this.homeCurrency,
+    required this.monthStartDay,
     this.additionalProperties = const {},
   });
 
   factory MoneySettingsView.fromJson(Map<String, Object?> json) =>
       MoneySettingsView(
-        accountKinds: json.containsKey("accountKinds")
-            ? (json["accountKinds"] as List<Object?>)
-                  .map(
-                    (item) => MoneyAccountKindView.fromJson(
-                      item as Map<String, Object?>,
-                    ),
-                  )
-                  .toList()
-            : null,
-        coachCanSee: json.containsKey("coachCanSee")
-            ? json["coachCanSee"] as bool
-            : null,
-        enabled: json.containsKey("enabled") ? json["enabled"] as bool : null,
-        homeCurrency: json.containsKey("homeCurrency")
-            ? json["homeCurrency"] as String
-            : null,
-        monthStartDay: json.containsKey("monthStartDay")
-            ? json["monthStartDay"] as int
-            : null,
+        accountKinds: (json["accountKinds"] as List<Object?>)
+            .map(
+              (item) =>
+                  MoneyAccountKindView.fromJson(item as Map<String, Object?>),
+            )
+            .toList(),
+        coachCanSee: json["coachCanSee"] as bool,
+        enabled: json["enabled"] as bool,
+        homeCurrency: json["homeCurrency"] as String,
+        monthStartDay: json["monthStartDay"] as int,
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
         },
       );
 
-  final List<MoneyAccountKindView>? accountKinds;
+  final List<MoneyAccountKindView> accountKinds;
 
-  final bool? coachCanSee;
+  final bool coachCanSee;
 
-  final bool? enabled;
+  final bool enabled;
 
-  final String? homeCurrency;
+  final String homeCurrency;
 
-  final int? monthStartDay;
+  final int monthStartDay;
 
   static const _knownKeys = <String>{
     "accountKinds",
@@ -62,11 +53,10 @@ class MoneySettingsView {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.accountKinds != null)
-      "accountKinds": this.accountKinds?.map((item) => item.toJson()).toList(),
-    if (this.coachCanSee != null) "coachCanSee": this.coachCanSee,
-    if (this.enabled != null) "enabled": this.enabled,
-    if (this.homeCurrency != null) "homeCurrency": this.homeCurrency,
-    if (this.monthStartDay != null) "monthStartDay": this.monthStartDay,
+    "accountKinds": this.accountKinds.map((item) => item.toJson()).toList(),
+    "coachCanSee": this.coachCanSee,
+    "enabled": this.enabled,
+    "homeCurrency": this.homeCurrency,
+    "monthStartDay": this.monthStartDay,
   };
 }

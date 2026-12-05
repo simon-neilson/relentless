@@ -5,51 +5,41 @@ import 'admin_first_run_step.dart';
 
 class AdminFirstRunResponse {
   const AdminFirstRunResponse({
-    this.from,
-    this.people,
-    this.rows,
-    this.steps,
-    this.to,
+    required this.from,
+    required this.people,
+    required this.rows,
+    required this.steps,
+    required this.to,
     this.additionalProperties = const {},
   });
 
-  factory AdminFirstRunResponse.fromJson(Map<String, Object?> json) =>
-      AdminFirstRunResponse(
-        from: json.containsKey("from") ? json["from"] as String : null,
-        people: json.containsKey("people") ? json["people"] as int : null,
-        rows: json.containsKey("rows")
-            ? (json["rows"] as List<Object?>)
-                  .map(
-                    (item) =>
-                        AdminFirstRunRow.fromJson(item as Map<String, Object?>),
-                  )
-                  .toList()
-            : null,
-        steps: json.containsKey("steps")
-            ? (json["steps"] as List<Object?>)
-                  .map(
-                    (item) => AdminFirstRunStep.fromJson(
-                      item as Map<String, Object?>,
-                    ),
-                  )
-                  .toList()
-            : null,
-        to: json.containsKey("to") ? json["to"] as String : null,
-        additionalProperties: {
-          for (final entry in json.entries)
-            if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-        },
-      );
+  factory AdminFirstRunResponse.fromJson(
+    Map<String, Object?> json,
+  ) => AdminFirstRunResponse(
+    from: json["from"] as String,
+    people: json["people"] as int,
+    rows: (json["rows"] as List<Object?>)
+        .map((item) => AdminFirstRunRow.fromJson(item as Map<String, Object?>))
+        .toList(),
+    steps: (json["steps"] as List<Object?>)
+        .map((item) => AdminFirstRunStep.fromJson(item as Map<String, Object?>))
+        .toList(),
+    to: json["to"] as String,
+    additionalProperties: {
+      for (final entry in json.entries)
+        if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
+    },
+  );
 
-  final String? from;
+  final String from;
 
-  final int? people;
+  final int people;
 
-  final List<AdminFirstRunRow>? rows;
+  final List<AdminFirstRunRow> rows;
 
-  final List<AdminFirstRunStep>? steps;
+  final List<AdminFirstRunStep> steps;
 
-  final String? to;
+  final String to;
 
   static const _knownKeys = <String>{"from", "people", "rows", "steps", "to"};
 
@@ -58,12 +48,10 @@ class AdminFirstRunResponse {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.from != null) "from": this.from,
-    if (this.people != null) "people": this.people,
-    if (this.rows != null)
-      "rows": this.rows?.map((item) => item.toJson()).toList(),
-    if (this.steps != null)
-      "steps": this.steps?.map((item) => item.toJson()).toList(),
-    if (this.to != null) "to": this.to,
+    "from": this.from,
+    "people": this.people,
+    "rows": this.rows.map((item) => item.toJson()).toList(),
+    "steps": this.steps.map((item) => item.toJson()).toList(),
+    "to": this.to,
   };
 }

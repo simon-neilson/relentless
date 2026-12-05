@@ -2,15 +2,15 @@
 
 class MoneyAccountView {
   const MoneyAccountView({
-    this.archived,
+    required this.archived,
     this.balanceCents,
-    this.countsAsSavings,
+    required this.countsAsSavings,
     this.coveredTo,
-    this.id,
-    this.keptByHand,
-    this.kind,
+    required this.id,
+    required this.keptByHand,
+    required this.kind,
     this.last4,
-    this.name,
+    required this.name,
     this.openingBalanceCents,
     this.openingOn,
     this.additionalProperties = const {},
@@ -18,25 +18,19 @@ class MoneyAccountView {
 
   factory MoneyAccountView.fromJson(Map<String, Object?> json) =>
       MoneyAccountView(
-        archived: json.containsKey("archived")
-            ? json["archived"] as bool
-            : null,
+        archived: json["archived"] as bool,
         balanceCents: json.containsKey("balanceCents")
             ? json["balanceCents"] as int?
             : null,
-        countsAsSavings: json.containsKey("countsAsSavings")
-            ? json["countsAsSavings"] as bool
-            : null,
+        countsAsSavings: json["countsAsSavings"] as bool,
         coveredTo: json.containsKey("coveredTo")
             ? json["coveredTo"] as String?
             : null,
-        id: json.containsKey("id") ? json["id"] as String : null,
-        keptByHand: json.containsKey("keptByHand")
-            ? json["keptByHand"] as bool
-            : null,
-        kind: json.containsKey("kind") ? json["kind"] as String : null,
+        id: json["id"] as String,
+        keptByHand: json["keptByHand"] as bool,
+        kind: json["kind"] as String,
         last4: json.containsKey("last4") ? json["last4"] as String? : null,
-        name: json.containsKey("name") ? json["name"] as String : null,
+        name: json["name"] as String,
         openingBalanceCents: json.containsKey("openingBalanceCents")
             ? json["openingBalanceCents"] as int?
             : null,
@@ -49,23 +43,23 @@ class MoneyAccountView {
         },
       );
 
-  final bool? archived;
+  final bool archived;
 
   final int? balanceCents;
 
-  final bool? countsAsSavings;
+  final bool countsAsSavings;
 
   final String? coveredTo;
 
-  final String? id;
+  final String id;
 
-  final bool? keptByHand;
+  final bool keptByHand;
 
-  final String? kind;
+  final String kind;
 
   final String? last4;
 
-  final String? name;
+  final String name;
 
   final int? openingBalanceCents;
 
@@ -90,15 +84,15 @@ class MoneyAccountView {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.archived != null) "archived": this.archived,
+    "archived": this.archived,
     if (this.balanceCents != null) "balanceCents": this.balanceCents,
-    if (this.countsAsSavings != null) "countsAsSavings": this.countsAsSavings,
+    "countsAsSavings": this.countsAsSavings,
     if (this.coveredTo != null) "coveredTo": this.coveredTo,
-    if (this.id != null) "id": this.id,
-    if (this.keptByHand != null) "keptByHand": this.keptByHand,
-    if (this.kind != null) "kind": this.kind,
+    "id": this.id,
+    "keptByHand": this.keptByHand,
+    "kind": this.kind,
     if (this.last4 != null) "last4": this.last4,
-    if (this.name != null) "name": this.name,
+    "name": this.name,
     if (this.openingBalanceCents != null)
       "openingBalanceCents": this.openingBalanceCents,
     if (this.openingOn != null) "openingOn": this.openingOn,

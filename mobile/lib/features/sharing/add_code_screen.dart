@@ -64,10 +64,10 @@ class _AddCodeScreenState extends ConsumerState<AddCodeScreen> {
         _busy = false;
         _preview = preview;
         _chosen = {
-          for (final c in preview.categories ?? const <SharingChoice>[])
-            if (c.asked == true) ?c.id,
+          for (final c in preview.categories)
+            if (c.asked == true) c.id,
         };
-        _body = preview.bodyAsked ?? false;
+        _body = preview.bodyAsked;
       });
     } on Object catch (error) {
       if (!mounted) return;
@@ -98,7 +98,7 @@ class _AddCodeScreenState extends ConsumerState<AddCodeScreen> {
       messenger.showSnackBar(
         SnackBar(
           content: Text(
-            l10n.sharingShared(_preview?.manager?.displayName ?? ''),
+            l10n.sharingShared(_preview?.manager.displayName ?? ''),
           ),
         ),
       );
@@ -139,7 +139,7 @@ class _AddCodeScreenState extends ConsumerState<AddCodeScreen> {
             if (preview == null) ..._enter(l10n),
             if (preview != null && !asking) ...[
               Text(
-                l10n.sharingAlready(preview.manager?.displayName ?? ''),
+                l10n.sharingAlready(preview.manager.displayName),
                 style: TokenText.body,
               ),
             ],
@@ -238,8 +238,8 @@ class _AddCodeScreenState extends ConsumerState<AddCodeScreen> {
   List<Widget> _ask(AppLocalizations l10n, SharingPreview preview) {
     final manager = preview.manager;
     final who = [
-      manager?.displayName ?? '',
-      if (manager?.title case final title? when title.isNotEmpty) title,
+      manager.displayName,
+      if (manager.title case final title when title.isNotEmpty) title,
     ].join(' · ');
     final muted = TokenText.bodyS.copyWith(color: TokenColors.textMuted);
     return [
@@ -247,18 +247,18 @@ class _AddCodeScreenState extends ConsumerState<AddCodeScreen> {
       const SizedBox(height: TokenSpace.s16),
       SharingChoices(
         areas: [
-          for (final c in preview.categories ?? const <SharingChoice>[])
-            if (c.id != null) (id: c.id!, name: c.name ?? '', icon: c.icon),
+          for (final c in preview.categories)
+            (id: c.id, name: c.name, icon: c.icon),
         ],
         chosen: _chosen,
         body: _body,
         onToggle: (id) => setState(() => _chosen = toggled(_chosen, id)),
         onBody: (on) => setState(() => _body = on),
       ),
-      if ((preview.askedNotRecorded ?? const []).isNotEmpty) ...[
+      if ((preview.askedNotRecorded).isNotEmpty) ...[
         const SizedBox(height: TokenSpace.s12),
         Text(
-          l10n.sharingNotRecorded(preview.askedNotRecorded!.join(', ')),
+          l10n.sharingNotRecorded(preview.askedNotRecorded.join(', ')),
           style: muted,
         ),
       ],

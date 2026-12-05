@@ -38,8 +38,7 @@ final weeklyReviewsProvider =
         ref,
         'coach.reviews',
         fetch: () async =>
-            (await coach.getReviews(task: 'weekly_review', limit: 5)).outputs ??
-            const [],
+            (await coach.getReviews(task: 'weekly_review', limit: 5)).outputs,
         encode: _summariesJson,
         decode: _summaries,
       );
@@ -51,13 +50,11 @@ final weeklyReviewsProvider =
 final sessionReviewProvider = FutureProvider.autoDispose
     .family<CoachOutput?, String>((ref, sessionId) async {
       final coach = ref.watch(apiProvider).coach;
-      final found =
-          (await coach.getReviews(
-            task: 'session_review',
-            sessionId: sessionId,
-            limit: 1,
-          )).outputs ??
-          const [];
+      final found = (await coach.getReviews(
+        task: 'session_review',
+        sessionId: sessionId,
+        limit: 1,
+      )).outputs;
       final id = found.firstOrNull?.id;
       return id == null ? null : coach.getReviewsById(id: id);
     }, retry: (_, _) => null);
@@ -69,8 +66,7 @@ final recentQuestionsProvider =
       return cachedThenFresh(
         ref,
         'coach.questions',
-        fetch: () async =>
-            (await coach.getCoachQuestions(limit: 5)).outputs ?? const [],
+        fetch: () async => (await coach.getCoachQuestions(limit: 5)).outputs,
         encode: _summariesJson,
         decode: _summaries,
       );

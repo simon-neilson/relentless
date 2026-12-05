@@ -1,3 +1,4 @@
+import { fixture } from '../../test/fixture';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClientProvider } from '@tanstack/react-query';
@@ -10,14 +11,15 @@ import type { SessionCategoryView } from './sessionMenu';
 import TrainPage from './TrainPage';
 
 // Made-up categories and types: nothing here names one a person might have.
-const category = (types: { id: string; name: string; archived?: boolean }[]): SessionCategoryView => ({
-  id: 'cat-kite',
-  key: 'kitecraft',
-  name: 'Kitecraft',
-  burnsEnergy: false,
-  exercise: false,
-  types: types.map((t) => ({ ...t, key: t.id, setRecords: [] })),
-});
+const category = (types: { id: string; name: string; archived?: boolean }[]): SessionCategoryView =>
+  fixture({
+    id: 'cat-kite',
+    key: 'kitecraft',
+    name: 'Kitecraft',
+    burnsEnergy: false,
+    exercise: false,
+    types: types.map((t) => ({ ...t, key: t.id, setRecords: [] })),
+  });
 
 let server: FakeApi | undefined;
 afterEach(() => server?.restore());

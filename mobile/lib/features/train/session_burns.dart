@@ -24,10 +24,10 @@ Future<int> estimateSessionBurns(
   try {
     for (var round = 0; round < rounds; round++) {
       final burns = await training.postWorkoutsBurns(options: aiCall);
-      final estimated = burns.estimated ?? 0;
+      final estimated = burns.estimated;
       total += estimated;
-      onProgress?.call(total, burns.remaining ?? 0);
-      if (estimated == 0 || (burns.remaining ?? 0) == 0) break;
+      onProgress?.call(total, burns.remaining);
+      if (estimated == 0 || (burns.remaining) == 0) break;
     }
   } on Exception {
     // Tried again the next time the app opens.
@@ -58,11 +58,11 @@ Future<int?> followSessionBurns(
   int? remaining;
   try {
     var status = await training.postWorkoutsBurnsStart();
-    var lowest = status.remaining ?? 0;
+    var lowest = status.remaining;
     var still = Duration.zero;
     var restarts = 0;
     while (true) {
-      remaining = status.remaining ?? 0;
+      remaining = status.remaining;
       first ??= remaining;
       onProgress?.call(remaining);
       if (remaining == 0) break;
@@ -71,7 +71,7 @@ Future<int?> followSessionBurns(
         still = Duration.zero;
         restarts = 0;
       }
-      if (!(status.running ?? false) && still >= restartAfter) {
+      if (!(status.running) && still >= restartAfter) {
         if (restarts == 2) break;
         restarts++;
         still = Duration.zero;

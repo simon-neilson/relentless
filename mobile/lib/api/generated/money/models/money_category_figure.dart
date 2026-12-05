@@ -2,22 +2,18 @@
 
 class MoneyCategoryFigure {
   const MoneyCategoryFigure({
-    this.categoryId,
-    this.name,
-    this.spentCents,
+    required this.categoryId,
+    required this.name,
+    required this.spentCents,
     this.usualCents,
     this.additionalProperties = const {},
   });
 
   factory MoneyCategoryFigure.fromJson(Map<String, Object?> json) =>
       MoneyCategoryFigure(
-        categoryId: json.containsKey("categoryId")
-            ? json["categoryId"] as String
-            : null,
-        name: json.containsKey("name") ? json["name"] as String : null,
-        spentCents: json.containsKey("spentCents")
-            ? json["spentCents"] as int
-            : null,
+        categoryId: json["categoryId"] as String,
+        name: json["name"] as String,
+        spentCents: json["spentCents"] as int,
         usualCents: json.containsKey("usualCents")
             ? json["usualCents"] as int?
             : null,
@@ -27,11 +23,11 @@ class MoneyCategoryFigure {
         },
       );
 
-  final String? categoryId;
+  final String categoryId;
 
-  final String? name;
+  final String name;
 
-  final int? spentCents;
+  final int spentCents;
 
   final int? usualCents;
 
@@ -47,9 +43,9 @@ class MoneyCategoryFigure {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.categoryId != null) "categoryId": this.categoryId,
-    if (this.name != null) "name": this.name,
-    if (this.spentCents != null) "spentCents": this.spentCents,
+    "categoryId": this.categoryId,
+    "name": this.name,
+    "spentCents": this.spentCents,
     if (this.usualCents != null) "usualCents": this.usualCents,
   };
 }

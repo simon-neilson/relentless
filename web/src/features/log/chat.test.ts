@@ -1,3 +1,4 @@
+import { fixture } from '../../test/fixture';
 import { describe, expect, it } from 'vitest';
 import {
   followed,
@@ -10,6 +11,7 @@ import {
   previewLines,
   screenOf,
   shownAnswer,
+  type ChatItem,
 } from './chat';
 import { agentEvents, favouritesOf, type AgentEvent } from './data';
 
@@ -45,7 +47,7 @@ describe('itemsFor', () => {
         { type: 'TEXT', text: 'Logged.' },
         { type: 'APPLIED', applied: { kind: 'entries_logged', summary: 'Logged toast', changesetId: 'c1' } },
         { type: 'NAVIGATE', navigation: { screen: 'trends', params: {} } },
-        { type: 'QUESTION', question: { toolUseId: 't1', type: 'yes_no', prompt: 'With butter?' } },
+        { type: 'QUESTION', question: fixture({ toolUseId: 't1', type: 'yes_no', prompt: 'With butter?' }) },
         { type: 'HANDOFF', handoff: { task: 'ask', input: 'Am I on track?' } },
         { type: 'HANDOFF', handoff: { task: 'backfill', input: 'last week' } },
       ],
@@ -88,8 +90,8 @@ describe('itemsFor', () => {
   it('opens nothing and asks nothing from the history', () => {
     const { items, effects } = itemsFor(
       [
-        { type: 'QUESTION', question: { toolUseId: 't1', type: 'yes_no', prompt: '?' } },
-        { type: 'NAVIGATE', navigation: { screen: 'trends' } },
+        { type: 'QUESTION', question: fixture({ toolUseId: 't1', type: 'yes_no', prompt: '?' }) },
+        { type: 'NAVIGATE', navigation: fixture({ screen: 'trends' }) },
       ],
       new Keys(),
       { live: false },
@@ -102,7 +104,7 @@ describe('itemsFor', () => {
 describe('historyItems', () => {
   it('shows the day’s chat, a message with no reply, and the question still waiting', () => {
     const items = historyItems(
-      {
+      fixture({
         id: 'a2',
         messages: [
           {
@@ -146,8 +148,8 @@ describe('historyItems', () => {
             failed: true,
           },
         ],
-        pendingQuestion: { toolUseId: 't9', type: 'number', prompt: 'How much?' },
-      },
+        pendingQuestion: fixture({ toolUseId: 't9', type: 'number', prompt: 'How much?' }),
+      }),
       new Keys(),
     );
     expect(items.map((item) => item.kind)).toEqual(['said', 'coach', 'applied', 'said', 'question']);
@@ -160,7 +162,7 @@ describe('the rest of the model', () => {
   it('knows a turn that came to nothing but an error', () => {
     const keys = new Keys();
     const error = { kind: 'notice', key: keys.take(), tone: 'error' } as const;
-    const alert = { kind: 'alert', key: keys.take(), alert: { level: 'URGENT' } } as const;
+    const alert: ChatItem = { kind: 'alert', key: keys.take(), alert: fixture({ level: 'URGENT' }) };
     expect(onlyErrors([error, alert])).toBe(true);
     expect(onlyErrors([alert])).toBe(false);
     expect(onlyErrors([error, { kind: 'coach', key: 9, text: 'x' }])).toBe(false);
@@ -172,21 +174,24 @@ describe('the rest of the model', () => {
   });
 
   it('shows answers as they read', () => {
-    const choice = { type: 'single_choice', options: [{ value: 'l', label: 'Large' }] };
+    const choice: Parameters<typeof shownAnswer>[0] = fixture({
+      type: 'single_choice',
+      options: [{ value: 'l', label: 'Large' }],
+    });
     expect(shownAnswer(choice, 'l')).toBe('Large');
-    expect(shownAnswer({ ...choice, type: 'multiple_choice' }, ['l', 'x'])).toBe('Large, x');
-    expect(shownAnswer({ type: 'yes_no' }, false)).toBe('No');
-    expect(shownAnswer({ type: 'number', unit: 'g' }, 30)).toBe('30 g');
-    expect(shownAnswer({ type: 'range', unit: 'km' }, { from: 3, to: 5 })).toBe('3–5 km');
-    expect(shownAnswer({ type: 'date' }, '2025-03-03')).toContain('2025');
-    expect(shownAnswer({ type: 'short_text' }, 'oat')).toBe('oat');
+    expect(shownAnswer(fixture({ ...choice, type: 'multiple_choice' }), ['l', 'x'])).toBe('Large, x');
+    expect(shownAnswer(fixture({ type: 'yes_no' }), false)).toBe('No');
+    expect(shownAnswer(fixture({ type: 'number', unit: 'g' }), 30)).toBe('30 g');
+    expect(shownAnswer(fixture({ type: 'range', unit: 'km' }), { from: 3, to: 5 })).toBe('3–5 km');
+    expect(shownAnswer(fixture({ type: 'date' }), '2025-03-03')).toContain('2025');
+    expect(shownAnswer(fixture({ type: 'short_text' }), 'oat')).toBe('oat');
   });
 
   it('checks a number against the question’s limits', () => {
-    expect(numberProblem({ min: 1, max: 10 }, null)).toBe('Enter a number.');
-    expect(numberProblem({ min: 1, max: 10 }, 0)).toBe('At least 1.');
-    expect(numberProblem({ min: 1, max: 10 }, 11)).toBe('At most 10.');
-    expect(numberProblem({ min: 1, max: 10 }, 5)).toBeNull();
+    expect(numberProblem(fixture({ min: 1, max: 10 }), null)).toBe('Enter a number.');
+    expect(numberProblem(fixture({ min: 1, max: 10 }), 0)).toBe('At least 1.');
+    expect(numberProblem(fixture({ min: 1, max: 10 }), 11)).toBe('At most 10.');
+    expect(numberProblem(fixture({ min: 1, max: 10 }), 5)).toBeNull();
   });
 
   it('opens the screens the web has, and none it hasn’t', () => {

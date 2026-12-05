@@ -144,7 +144,7 @@ class _SettingSheetState extends ConsumerState<SettingSheet> {
     switch (_setting.type) {
       case SettingValueType.integer:
       case SettingValueType.decimal:
-        if (text.isEmpty && (_setting.nullable ?? false)) return null;
+        if (text.isEmpty && (_setting.nullable)) return null;
         final n = _setting.type == SettingValueType.integer
             ? int.tryParse(text)
             : num.tryParse(text);
@@ -178,7 +178,7 @@ class _SettingSheetState extends ConsumerState<SettingSheet> {
       await ref
           .read(apiProvider)
           .settings
-          .patchSettings(body: {_setting.key!: JsonNode(value)});
+          .patchSettings(body: {_setting.key: JsonNode(value)});
       if (!mounted) return;
       refreshSettingCopies(ref);
       Navigator.of(context).pop();
@@ -206,7 +206,7 @@ class _SettingSheetState extends ConsumerState<SettingSheet> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(s.title ?? s.key ?? '', style: TokenText.title),
+          Text(s.title, style: TokenText.title),
           if (plainDescription(s.description) case final d?
               when d.isNotEmpty) ...[
             const SizedBox(height: TokenSpace.s8),
@@ -273,7 +273,7 @@ class _SettingSheetState extends ConsumerState<SettingSheet> {
         padding: EdgeInsets.zero,
         child: Column(
           children: [
-            for (final choice in s.choices ?? const <String>[])
+            for (final choice in s.choices)
               ListTile(
                 title: Text(choiceText(choice)),
                 selected: _value == choice,

@@ -62,7 +62,7 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
             ),
             ...switch (people) {
               AsyncValue(value: final response?) => [
-                if ((response.people ?? const []).isEmpty)
+                if ((response.people).isEmpty)
                   Text(l10n.peopleNoOne, style: muted)
                 else
                   GlassCard(
@@ -70,7 +70,7 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
                     child: Column(
                       children: [
                         for (final (i, person) in sortPeople(
-                          response.people!,
+                          response.people,
                           _sort,
                         ).indexed) ...[
                           if (i > 0) const Divider(height: 1),
@@ -79,7 +79,7 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
                       ],
                     ),
                   ),
-                Text(l10n.peopleJoined(response.joined ?? 0), style: muted),
+                Text(l10n.peopleJoined(response.joined), style: muted),
                 SectionLabel(l10n.peopleAddSomeone),
                 if (manager.termsAccepted == true)
                   _CodeCard(code: response.code)
@@ -117,7 +117,7 @@ class _PersonTile extends ConsumerWidget {
     if (person.endedAt != null) {
       return ListTile(
         leading: const SizedBox(width: 8),
-        title: Text(person.name ?? '', style: muted),
+        title: Text(person.name, style: muted),
         subtitle: Text(l10n.peopleEnded, style: muted),
       );
     }
@@ -128,12 +128,8 @@ class _PersonTile extends ConsumerWidget {
             lastSessionWords(l10n, last?.day, now),
             if (last?.name case final name? when last?.day != null) name,
           ].join(' · ');
-    final week = weekWords(
-      l10n,
-      person.sessionsThisWeek ?? 0,
-      person.weeklyTarget,
-    );
-    final records = person.recordsThisWeek ?? 0;
+    final week = weekWords(l10n, person.sessionsThisWeek, person.weeklyTarget);
+    final records = person.recordsThisWeek;
     return ListTile(
       leading: SizedBox(
         width: 8,
@@ -162,7 +158,7 @@ class _PersonTile extends ConsumerWidget {
       ),
       isThreeLine: true,
       trailing: const Icon(LucideIcons.chevronRight),
-      onTap: () => context.push(AppRoutes.person(person.shareId!)),
+      onTap: () => context.push(AppRoutes.person(person.shareId)),
       onLongPress: () => _remove(context, ref),
     );
   }
@@ -170,7 +166,7 @@ class _PersonTile extends ConsumerWidget {
   Future<void> _remove(BuildContext context, WidgetRef ref) async {
     final l10n = AppLocalizations.of(context);
     final messenger = ScaffoldMessenger.of(context);
-    final name = person.name ?? '';
+    final name = person.name;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
@@ -190,7 +186,7 @@ class _PersonTile extends ConsumerWidget {
     );
     if (confirmed != true) return;
     try {
-      await ref.read(sharingRepositoryProvider).remove(person.shareId!);
+      await ref.read(sharingRepositoryProvider).remove(person.shareId);
       ref.invalidate(peopleProvider);
     } on Object catch (error) {
       messenger.showSnackBar(
@@ -223,7 +219,7 @@ Future<void> editPersonLabel(
   try {
     await ref
         .read(sharingRepositoryProvider)
-        .label(person.shareId!, label.trim());
+        .label(person.shareId, label.trim());
     ref.invalidate(peopleProvider);
     messenger.showSnackBar(SnackBar(content: Text(l10n.peopleLabelSaved)));
   } on Object catch (error) {
@@ -344,7 +340,7 @@ class _CodeCard extends ConsumerWidget {
               l10n.peopleAsksFor(
                 [
                   for (final c in code?.categories ?? const <PeopleAsk>[])
-                    c.name ?? '',
+                    c.name,
                   if (code?.body == true) l10n.sharingBody,
                 ].join(', '),
               ),
@@ -401,7 +397,7 @@ class _NewCodeSheet extends ConsumerStatefulWidget {
 
 class _NewCodeSheetState extends ConsumerState<_NewCodeSheet> {
   late Set<String> _keys = {
-    for (final c in widget.current?.categories ?? const <PeopleAsk>[]) ?c.key,
+    for (final c in widget.current?.categories ?? const <PeopleAsk>[]) c.key,
   };
   late bool _body = widget.current?.body ?? false;
   bool _saving = false;
@@ -444,10 +440,10 @@ class _NewCodeSheetState extends ConsumerState<_NewCodeSheet> {
         Text(l10n.peopleAskFor, style: TokenText.title),
         const SizedBox(height: TokenSpace.s12),
         for (final option in options)
-          if (option.key case final key?)
+          if (option.key case final key)
             CheckboxListTile(
               contentPadding: EdgeInsets.zero,
-              title: Text(option.name ?? key),
+              title: Text(option.name),
               value: _keys.contains(key),
               onChanged: (_) => setState(() {
                 _keys = {..._keys};
@@ -590,7 +586,7 @@ class _ProfileCardState extends ConsumerState<_ProfileCard> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final suggestions = widget.profile.titleSuggestions ?? const <String>[];
+    final suggestions = widget.profile.titleSuggestions;
     return GlassCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

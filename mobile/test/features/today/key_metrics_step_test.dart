@@ -1,4 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
+
+import '../../helpers/api_spec.dart';
+
 import 'package:relentless/api/generated/relentless_api.dart';
 import 'package:relentless/features/stats/whats_coming_in.dart';
 import 'package:relentless/features/today/getting_started_card.dart';
@@ -10,11 +13,15 @@ void main() {
   final l10n = AppLocalizationsEn();
 
   MetricStateView view(String state, {bool notTracked = false}) =>
-      MetricStateView.fromJson({'state': state, 'notTracked': notTracked});
+      MetricStateView.fromJson(
+        apiJson('MetricStateView', {'state': state, 'notTracked': notTracked}),
+      );
 
   test('counts late ones as arrived and leaves out I don\'t track this', () {
     final count = keyMetricsCount(
       MetricStates(
+        hub: SyncHub.healthConnect,
+        today: '',
         states: [
           view('COMING_IN'),
           view('LATE'),

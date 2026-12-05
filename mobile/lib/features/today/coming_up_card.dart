@@ -34,7 +34,7 @@ class _ComingUpCardState extends ConsumerState<ComingUpCard> {
         .read(apiProvider)
         .calendarFeeds
         .putComingUpByIdHidden(
-          id: item.id ?? '',
+          id: item.id,
           body: const HideComingUpRequest(hidden: true),
         );
     ref.invalidate(comingUpProvider);
@@ -64,14 +64,14 @@ class _ComingUpCardState extends ConsumerState<ComingUpCard> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(item.title ?? '', style: TokenText.bodyS),
+                        Text(item.title, style: TokenText.bodyS),
                         Text(
                           [
-                            if (item.day case final day?)
+                            if (item.day case final day)
                               _day.format(ApiDate.parse(day)),
                             if (item.at case final at?)
                               _time.format(at.toLocal()),
-                            item.feedName ?? '',
+                            item.feedName,
                           ].join(' · '),
                           style: muted,
                         ),

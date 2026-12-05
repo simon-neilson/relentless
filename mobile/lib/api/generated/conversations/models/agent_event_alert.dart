@@ -4,36 +4,32 @@ import '../../coach/models/medical_alert_level.dart';
 
 class AgentEventAlert {
   const AgentEventAlert({
-    this.advice,
-    this.careLine,
-    this.level,
-    this.signs,
+    required this.advice,
+    required this.careLine,
+    required this.level,
+    required this.signs,
     this.additionalProperties = const {},
   });
 
   factory AgentEventAlert.fromJson(Map<String, Object?> json) =>
       AgentEventAlert(
-        advice: json.containsKey("advice") ? json["advice"] as String : null,
-        careLine: json.containsKey("careLine")
-            ? json["careLine"] as String
-            : null,
-        level: json.containsKey("level")
-            ? MedicalAlertLevel.fromJson(json["level"])
-            : null,
-        signs: json.containsKey("signs") ? json["signs"] as String : null,
+        advice: json["advice"] as String,
+        careLine: json["careLine"] as String,
+        level: MedicalAlertLevel.fromJson(json["level"]),
+        signs: json["signs"] as String,
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
         },
       );
 
-  final String? advice;
+  final String advice;
 
-  final String? careLine;
+  final String careLine;
 
-  final MedicalAlertLevel? level;
+  final MedicalAlertLevel level;
 
-  final String? signs;
+  final String signs;
 
   static const _knownKeys = <String>{"advice", "careLine", "level", "signs"};
 
@@ -42,9 +38,9 @@ class AgentEventAlert {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.advice != null) "advice": this.advice,
-    if (this.careLine != null) "careLine": this.careLine,
-    if (this.level != null) "level": this.level?.toJson(),
-    if (this.signs != null) "signs": this.signs,
+    "advice": this.advice,
+    "careLine": this.careLine,
+    "level": this.level.toJson(),
+    "signs": this.signs,
   };
 }

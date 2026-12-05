@@ -4,44 +4,42 @@ import 'person_milestone_state.dart';
 
 class PersonMilestone {
   const PersonMilestone({
-    this.due,
-    this.last,
-    this.number,
+    required this.due,
+    required this.last,
+    required this.number,
     this.reachedOn,
-    this.state,
-    this.value,
+    required this.state,
+    required this.value,
     this.additionalProperties = const {},
   });
 
   factory PersonMilestone.fromJson(Map<String, Object?> json) =>
       PersonMilestone(
-        due: json.containsKey("due") ? json["due"] as String : null,
-        last: json.containsKey("last") ? json["last"] as bool : null,
-        number: json.containsKey("number") ? json["number"] as int : null,
+        due: json["due"] as String,
+        last: json["last"] as bool,
+        number: json["number"] as int,
         reachedOn: json.containsKey("reachedOn")
             ? json["reachedOn"] as String?
             : null,
-        state: json.containsKey("state")
-            ? PersonMilestoneState.fromJson(json["state"])
-            : null,
-        value: json.containsKey("value") ? json["value"] as num : null,
+        state: PersonMilestoneState.fromJson(json["state"]),
+        value: json["value"] as num,
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
         },
       );
 
-  final String? due;
+  final String due;
 
-  final bool? last;
+  final bool last;
 
-  final int? number;
+  final int number;
 
   final String? reachedOn;
 
-  final PersonMilestoneState? state;
+  final PersonMilestoneState state;
 
-  final num? value;
+  final num value;
 
   static const _knownKeys = <String>{
     "due",
@@ -57,11 +55,11 @@ class PersonMilestone {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.due != null) "due": this.due,
-    if (this.last != null) "last": this.last,
-    if (this.number != null) "number": this.number,
+    "due": this.due,
+    "last": this.last,
+    "number": this.number,
     if (this.reachedOn != null) "reachedOn": this.reachedOn,
-    if (this.state != null) "state": this.state?.toJson(),
-    if (this.value != null) "value": this.value,
+    "state": this.state.toJson(),
+    "value": this.value,
   };
 }

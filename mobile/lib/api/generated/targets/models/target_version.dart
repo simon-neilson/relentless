@@ -7,83 +7,73 @@ import 'target_version_status.dart';
 
 class TargetVersion {
   const TargetVersion({
-    this.cadence,
-    this.changedAt,
-    this.changedBy,
-    this.comparator,
-    this.metric,
-    this.name,
-    this.status,
-    this.summary,
-    this.unit,
+    required this.cadence,
+    required this.changedAt,
+    required this.changedBy,
+    required this.comparator,
+    required this.metric,
+    required this.name,
+    required this.status,
+    required this.summary,
+    required this.unit,
     this.validFrom,
     this.validTo,
-    this.value,
+    required this.value,
     this.valueHigh,
-    this.version,
+    required this.version,
     this.additionalProperties = const {},
   });
 
   factory TargetVersion.fromJson(Map<String, Object?> json) => TargetVersion(
-    cadence: json.containsKey("cadence")
-        ? TargetVersionCadence.fromJson(json["cadence"])
-        : null,
-    changedAt: json.containsKey("changedAt")
-        ? DateTime.parse(json["changedAt"] as String).toUtc()
-        : null,
-    changedBy: json.containsKey("changedBy")
-        ? TargetVersionChangedBy.fromJson(json["changedBy"])
-        : null,
-    comparator: json.containsKey("comparator")
-        ? TargetVersionComparator.fromJson(json["comparator"])
-        : null,
-    metric: json.containsKey("metric") ? json["metric"] as String : null,
-    name: json.containsKey("name") ? json["name"] as String : null,
-    status: json.containsKey("status")
-        ? TargetVersionStatus.fromJson(json["status"])
-        : null,
-    summary: json.containsKey("summary") ? json["summary"] as String : null,
-    unit: json.containsKey("unit") ? json["unit"] as String : null,
+    cadence: TargetVersionCadence.fromJson(json["cadence"]),
+    changedAt: DateTime.parse(json["changedAt"] as String).toUtc(),
+    changedBy: TargetVersionChangedBy.fromJson(json["changedBy"]),
+    comparator: TargetVersionComparator.fromJson(json["comparator"]),
+    metric: json["metric"] as String,
+    name: json["name"] as String,
+    status: TargetVersionStatus.fromJson(json["status"]),
+    summary: json["summary"] as String,
+    unit: json["unit"] as String,
     validFrom: json.containsKey("validFrom")
         ? json["validFrom"] as String?
         : null,
     validTo: json.containsKey("validTo") ? json["validTo"] as String? : null,
-    value: json.containsKey("value") ? json["value"] as num : null,
+    value: json["value"] as num,
     valueHigh: json.containsKey("valueHigh") ? json["valueHigh"] as num? : null,
-    version: json.containsKey("version") ? json["version"] as int : null,
+    version: json["version"] as int,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     },
   );
 
-  final TargetVersionCadence? cadence;
+  final TargetVersionCadence cadence;
 
-  final DateTime? changedAt;
+  final DateTime changedAt;
 
-  final TargetVersionChangedBy? changedBy;
+  final TargetVersionChangedBy changedBy;
 
-  final TargetVersionComparator? comparator;
+  final TargetVersionComparator comparator;
 
-  final String? metric;
+  final String metric;
 
-  final String? name;
+  final String name;
 
-  final TargetVersionStatus? status;
+  final TargetVersionStatus status;
 
-  final String? summary;
+  final String summary;
 
-  final String? unit;
+  final String unit;
 
   final String? validFrom;
 
   final String? validTo;
 
-  final num? value;
+  final num value;
 
   final num? valueHigh;
 
-  final int? version;
+  final int version;
 
   static const _knownKeys = <String>{
     "cadence",
@@ -107,20 +97,19 @@ class TargetVersion {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.cadence != null) "cadence": this.cadence?.toJson(),
-    if (this.changedAt != null)
-      "changedAt": this.changedAt?.toUtc().toIso8601String(),
-    if (this.changedBy != null) "changedBy": this.changedBy?.toJson(),
-    if (this.comparator != null) "comparator": this.comparator?.toJson(),
-    if (this.metric != null) "metric": this.metric,
-    if (this.name != null) "name": this.name,
-    if (this.status != null) "status": this.status?.toJson(),
-    if (this.summary != null) "summary": this.summary,
-    if (this.unit != null) "unit": this.unit,
+    "cadence": this.cadence.toJson(),
+    "changedAt": this.changedAt.toUtc().toIso8601String(),
+    "changedBy": this.changedBy.toJson(),
+    "comparator": this.comparator.toJson(),
+    "metric": this.metric,
+    "name": this.name,
+    "status": this.status.toJson(),
+    "summary": this.summary,
+    "unit": this.unit,
     if (this.validFrom != null) "validFrom": this.validFrom,
     if (this.validTo != null) "validTo": this.validTo,
-    if (this.value != null) "value": this.value,
+    "value": this.value,
     if (this.valueHigh != null) "valueHigh": this.valueHigh,
-    if (this.version != null) "version": this.version,
+    "version": this.version,
   };
 }

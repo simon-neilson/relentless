@@ -4,24 +4,20 @@ import 'exercise_summary_last_best.dart';
 
 class ExerciseSummary {
   const ExerciseSummary({
-    this.exerciseId,
-    this.firstDone,
+    required this.exerciseId,
+    required this.firstDone,
     this.heaviestLoad,
     this.lastBest,
-    this.lastDone,
-    this.sessions,
-    this.sets,
+    required this.lastDone,
+    required this.sessions,
+    required this.sets,
     this.additionalProperties = const {},
   });
 
   factory ExerciseSummary.fromJson(Map<String, Object?> json) =>
       ExerciseSummary(
-        exerciseId: json.containsKey("exerciseId")
-            ? json["exerciseId"] as String
-            : null,
-        firstDone: json.containsKey("firstDone")
-            ? json["firstDone"] as String
-            : null,
+        exerciseId: json["exerciseId"] as String,
+        firstDone: json["firstDone"] as String,
         heaviestLoad: json.containsKey("heaviestLoad")
             ? json["heaviestLoad"] as num?
             : null,
@@ -32,30 +28,28 @@ class ExerciseSummary {
                       json["lastBest"] as Map<String, Object?>,
                     )
             : null,
-        lastDone: json.containsKey("lastDone")
-            ? json["lastDone"] as String
-            : null,
-        sessions: json.containsKey("sessions") ? json["sessions"] as int : null,
-        sets: json.containsKey("sets") ? json["sets"] as int : null,
+        lastDone: json["lastDone"] as String,
+        sessions: json["sessions"] as int,
+        sets: json["sets"] as int,
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
         },
       );
 
-  final String? exerciseId;
+  final String exerciseId;
 
-  final String? firstDone;
+  final String firstDone;
 
   final num? heaviestLoad;
 
   final ExerciseSummaryLastBest? lastBest;
 
-  final String? lastDone;
+  final String lastDone;
 
-  final int? sessions;
+  final int sessions;
 
-  final int? sets;
+  final int sets;
 
   static const _knownKeys = <String>{
     "exerciseId",
@@ -72,12 +66,12 @@ class ExerciseSummary {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.exerciseId != null) "exerciseId": this.exerciseId,
-    if (this.firstDone != null) "firstDone": this.firstDone,
+    "exerciseId": this.exerciseId,
+    "firstDone": this.firstDone,
     if (this.heaviestLoad != null) "heaviestLoad": this.heaviestLoad,
     if (this.lastBest != null) "lastBest": this.lastBest?.toJson(),
-    if (this.lastDone != null) "lastDone": this.lastDone,
-    if (this.sessions != null) "sessions": this.sessions,
-    if (this.sets != null) "sets": this.sets,
+    "lastDone": this.lastDone,
+    "sessions": this.sessions,
+    "sets": this.sets,
   };
 }

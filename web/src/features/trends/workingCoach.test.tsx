@@ -1,3 +1,4 @@
+import { fixture } from '../../test/fixture';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClientProvider } from '@tanstack/react-query';
@@ -10,13 +11,13 @@ import { WorkingCoach } from './WorkingCoach';
 import { settingValueText } from './WorkingPreview';
 
 // The coach on a figure's working against a fake API. Made-up figures and answers.
-const explanation: Explanation = {
+const explanation: Explanation = fixture({
   figure: 'bmr.estimate',
   date: '2026-11-28',
   value: 1700,
   unit: 'kcal',
-  settings: [{ key: 'bmr.windowDays', value: 7, description: 'Days it looks back' }],
-};
+  settings: [fixture({ key: 'bmr.windowDays', value: 7, description: 'Days it looks back' })],
+});
 
 const preview = {
   figure: {

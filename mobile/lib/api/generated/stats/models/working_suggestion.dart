@@ -5,9 +5,9 @@ class WorkingSuggestion {
     this.current,
     this.figureNow,
     this.figureWith,
-    this.key,
-    this.name,
-    this.reason,
+    required this.key,
+    required this.name,
+    required this.reason,
     this.value,
     this.additionalProperties = const {},
   });
@@ -21,9 +21,9 @@ class WorkingSuggestion {
         figureWith: json.containsKey("figureWith")
             ? json["figureWith"] as num?
             : null,
-        key: json.containsKey("key") ? json["key"] as String : null,
-        name: json.containsKey("name") ? json["name"] as String : null,
-        reason: json.containsKey("reason") ? json["reason"] as String : null,
+        key: json["key"] as String,
+        name: json["name"] as String,
+        reason: json["reason"] as String,
         value: json.containsKey("value") ? json["value"] : null,
         additionalProperties: {
           for (final entry in json.entries)
@@ -37,11 +37,11 @@ class WorkingSuggestion {
 
   final num? figureWith;
 
-  final String? key;
+  final String key;
 
-  final String? name;
+  final String name;
 
-  final String? reason;
+  final String reason;
 
   final Object? value;
 
@@ -63,9 +63,9 @@ class WorkingSuggestion {
     if (this.current != null) "current": this.current,
     if (this.figureNow != null) "figureNow": this.figureNow,
     if (this.figureWith != null) "figureWith": this.figureWith,
-    if (this.key != null) "key": this.key,
-    if (this.name != null) "name": this.name,
-    if (this.reason != null) "reason": this.reason,
+    "key": this.key,
+    "name": this.name,
+    "reason": this.reason,
     if (this.value != null) "value": this.value,
   };
 }

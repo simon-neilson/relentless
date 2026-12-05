@@ -6,27 +6,25 @@ import 'conversation_view_pending_question.dart';
 class ConversationView {
   const ConversationView({
     this.day,
-    this.id,
-    this.messages,
+    required this.id,
+    required this.messages,
     this.pendingQuestion,
-    this.status,
-    this.task,
+    required this.status,
+    required this.task,
     this.additionalProperties = const {},
   });
 
   factory ConversationView.fromJson(Map<String, Object?> json) =>
       ConversationView(
         day: json.containsKey("day") ? json["day"] as String? : null,
-        id: json.containsKey("id") ? json["id"] as String : null,
-        messages: json.containsKey("messages")
-            ? (json["messages"] as List<Object?>)
-                  .map(
-                    (item) => ConversationChatMessage.fromJson(
-                      item as Map<String, Object?>,
-                    ),
-                  )
-                  .toList()
-            : null,
+        id: json["id"] as String,
+        messages: (json["messages"] as List<Object?>)
+            .map(
+              (item) => ConversationChatMessage.fromJson(
+                item as Map<String, Object?>,
+              ),
+            )
+            .toList(),
         pendingQuestion: json.containsKey("pendingQuestion")
             ? json["pendingQuestion"] == null
                   ? null
@@ -34,8 +32,8 @@ class ConversationView {
                       json["pendingQuestion"] as Map<String, Object?>,
                     )
             : null,
-        status: json.containsKey("status") ? json["status"] as String : null,
-        task: json.containsKey("task") ? json["task"] as String : null,
+        status: json["status"] as String,
+        task: json["task"] as String,
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -44,15 +42,15 @@ class ConversationView {
 
   final String? day;
 
-  final String? id;
+  final String id;
 
-  final List<ConversationChatMessage>? messages;
+  final List<ConversationChatMessage> messages;
 
   final ConversationViewPendingQuestion? pendingQuestion;
 
-  final String? status;
+  final String status;
 
-  final String? task;
+  final String task;
 
   static const _knownKeys = <String>{
     "day",
@@ -69,12 +67,11 @@ class ConversationView {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     if (this.day != null) "day": this.day,
-    if (this.id != null) "id": this.id,
-    if (this.messages != null)
-      "messages": this.messages?.map((item) => item.toJson()).toList(),
+    "id": this.id,
+    "messages": this.messages.map((item) => item.toJson()).toList(),
     if (this.pendingQuestion != null)
       "pendingQuestion": this.pendingQuestion?.toJson(),
-    if (this.status != null) "status": this.status,
-    if (this.task != null) "task": this.task,
+    "status": this.status,
+    "task": this.task,
   };
 }
