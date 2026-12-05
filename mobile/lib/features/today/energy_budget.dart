@@ -76,44 +76,37 @@ class EnergyBudget {
   /// limit among the day's targets.
   static EnergyBudget? of(DayResponse day) {
     final b = day.budget;
-    if (b == null) return null;
-    final basis = b.basis;
-    final status = b.status;
-    final burn = b.burn;
-    final targetDeficit = b.targetDeficit;
-    final budget = b.budget;
-    final eaten = b.eaten;
-    final left = b.left;
-    final deficit = b.deficit;
-    final severity = b.severity;
-    if (basis == null ||
-        status == null ||
-        burn == null ||
-        targetDeficit == null ||
-        budget == null ||
-        eaten == null ||
-        left == null ||
-        deficit == null ||
-        severity == null) {
-      return null;
-    }
+    if (b == null || !_complete(b)) return null;
     return EnergyBudget(
-      burn: burn.toDouble(),
-      targetDeficit: targetDeficit.toDouble(),
-      budget: budget.toDouble(),
-      eaten: eaten.toDouble(),
-      basis: switch (basis) {
+      burn: b.burn!.toDouble(),
+      targetDeficit: b.targetDeficit!.toDouble(),
+      budget: b.budget!.toDouble(),
+      eaten: b.eaten!.toDouble(),
+      basis: switch (b.basis!) {
         CalorieBudgetBasis.deficit => BudgetBasis.deficit,
         CalorieBudgetBasis.intakeLimit => BudgetBasis.intakeLimit,
       },
-      left: left.toDouble(),
-      deficit: deficit.toDouble(),
-      severity: severity.toDouble(),
-      status: switch (status) {
+      left: b.left!.toDouble(),
+      deficit: b.deficit!.toDouble(),
+      severity: b.severity!.toDouble(),
+      status: switch (b.status!) {
         CalorieBudgetStatus.onTrack => DayBudgetStatus.onTrack,
         CalorieBudgetStatus.behind => DayBudgetStatus.behind,
         CalorieBudgetStatus.over => DayBudgetStatus.over,
       },
     );
   }
+
+  /// Whether the server sent every figure the card needs.
+  static bool _complete(DayResponseBudget b) => [
+    b.basis,
+    b.status,
+    b.burn,
+    b.targetDeficit,
+    b.budget,
+    b.eaten,
+    b.left,
+    b.deficit,
+    b.severity,
+  ].every((figure) => figure != null);
 }
