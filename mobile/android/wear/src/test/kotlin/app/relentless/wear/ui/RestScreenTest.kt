@@ -10,17 +10,28 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performRotaryScrollInput
+import app.relentless.wear.link.Exercise
+import app.relentless.wear.link.SetRow
+import app.relentless.wear.session.Figures
+import com.github.takahirom.roborazzi.captureRoboImage
+import org.junit.Assert.assertEquals
 import androidx.wear.compose.material3.AppScaffold
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
-/** The rest shows its whole length beside the time left, and the bezel changes both (FR-WATCH-05). */
+/**
+ * The rest shows its whole length beside the time left, and the bezel changes both; when it runs
+ * out, "Rest over" names the next set and opens it (FR-WATCH-05). Made-up figures.
+ */
 @OptIn(ExperimentalTestApi::class)
 @RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w227dp-h227dp-small-notlong-round-watch-xhdpi-keyshidden-nonav")
 class RestScreenTest {
     @get:Rule
@@ -49,5 +60,34 @@ class RestScreenTest {
 
         rule.onNodeWithText("1:38").assertExists()
         rule.onNodeWithText("of 2:15").assertExists()
+    }
+
+    private val press = Exercise(id = "entry-a", name = "Press", weightUnit = "KG", sets = listOf(SetRow(setNo = 1, done = true), SetRow(setNo = 2), SetRow(setNo = 3)))
+
+    private fun restOver(onDone: () -> Unit) = rule.setContent {
+        RelentlessTheme { RestOver(press, press.sets[1], Figures(load = 62.5, reps = 8), onDone) }
+    }
+
+    @Test
+    fun restOverNamesTheNextSetAndOpensIt() {
+        var opened = 0
+        rule.mainClock.autoAdvance = false
+        restOver { opened++ }
+        rule.mainClock.advanceTimeBy(900)
+        rule.onRoot().captureRoboImage("src/test/screenshots/19_rest_over.png")
+        rule.onNodeWithText("62.5 × 8").assertExists()
+        rule.onNodeWithText("Press · set 2 of 3").assertExists()
+        rule.onNodeWithText("REST OVER").assertExists()
+        assertEquals(0, opened)
+        rule.mainClock.advanceTimeBy(REST_OVER_MILLIS)
+        assertEquals(1, opened)
+    }
+
+    @Test
+    fun aTapOpensTheSetAtOnce() {
+        var opened = 0
+        restOver { opened++ }
+        rule.onNodeWithText("62.5 × 8").performClick()
+        assertEquals(1, opened)
     }
 }

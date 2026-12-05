@@ -17,6 +17,8 @@ class RestState {
     required this.now,
     required this.exerciseName,
     this.nextLabel,
+    this.nextSetNo,
+    this.nextFigures,
     this.done = false,
   });
 
@@ -27,6 +29,11 @@ class RestState {
 
   /// "Set 3 · 78.2 kg × 6"; null after the last set.
   final String? nextLabel;
+
+  /// The set up next, and its target as "78.2 × 6" where it has weight and
+  /// reps, shown large when the rest is over.
+  final int? nextSetNo;
+  final String? nextFigures;
 
   /// The rest has ended and the "Go" screen is showing.
   final bool done;
@@ -52,6 +59,8 @@ class RestState {
     now: now ?? this.now,
     exerciseName: exerciseName,
     nextLabel: nextLabel,
+    nextSetNo: nextSetNo,
+    nextFigures: nextFigures,
     done: done ?? this.done,
   );
 }
@@ -98,6 +107,8 @@ class RestTimerController extends Notifier<RestState?> {
     required int seconds,
     required String exerciseName,
     String? nextLabel,
+    int? nextSetNo,
+    String? nextFigures,
     required String notificationTitle,
     required String notificationBody,
     void Function(int seconds)? onLengthChanged,
@@ -110,6 +121,8 @@ class RestTimerController extends Notifier<RestState?> {
       now: now,
       exerciseName: exerciseName,
       nextLabel: nextLabel,
+      nextSetNo: nextSetNo,
+      nextFigures: nextFigures,
     );
     _title = notificationTitle;
     _body = notificationBody;

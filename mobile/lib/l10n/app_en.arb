@@ -1227,20 +1227,23 @@
   "trainWeight": "Weight",
   "trainRestDone": "Rest done",
   "trainRestDoneSemantics": "Rest done. Time for the next set.",
-  "trainRestGo": "Go",
+  "trainRestOver": "Rest over",
+  "trainRestOverSet": "{exercise} · Set {setNo}",
+  "@trainRestOverSet": {
+    "placeholders": {
+      "exercise": {
+        "type": "String"
+      },
+      "setNo": {
+        "type": "int"
+      }
+    }
+  },
   "trainRestLabel": "Rest",
   "trainRestMinus15": "−15 s",
   "trainRestPlus15": "+15 s",
   "trainRestPlus30": "+30 s",
   "trainRestSkip": "Skip",
-  "trainRestComplete": "{seconds} s complete",
-  "@trainRestComplete": {
-    "placeholders": {
-      "seconds": {
-        "type": "int"
-      }
-    }
-  },
   "trainRestSemantics": "Rest timer, {time} left. Tap for more time or to skip.",
   "@trainRestSemantics": {
     "placeholders": {

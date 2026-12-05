@@ -114,7 +114,7 @@ void main() {
   );
 
   testWidgets(
-    'completing a set starts the rest timer, and its end shows Go (FR-TRN-10)',
+    'completing a set starts the rest timer, and its end shows Rest over (FR-TRN-10)',
     (tester) async {
       final (backend, alerts) = await openLiveSession(tester);
       await tester.tap(find.text('Start Push'));
@@ -150,9 +150,10 @@ void main() {
       expect(find.text('1:18'), findsOneWidget);
       await tester.pump(const Duration(seconds: 79));
       await tester.pump();
-      expect(find.text('Go'), findsOneWidget);
-      expect(find.text('120 s complete'), findsOneWidget);
-      expect(find.text('Set 4 · 68.2 kg × 7'), findsOneWidget);
+      expect(find.text('REST OVER'), findsOneWidget);
+      expect(find.text('Unilateral Bench Machine · Set 4'), findsOneWidget);
+      // Large, over the session's own line for the set.
+      expect(find.text('68.2 × 7'), findsNWidgets(2));
       expect(find.text('Beat it: last week 68.2 × 7'), findsOneWidget);
       expect(alerts.finishedCount, 1);
       // With the default buzz, in the notification and with the app open.
@@ -161,7 +162,7 @@ void main() {
 
       await tester.tap(find.text('Start the next set'));
       await tester.pump();
-      expect(find.text('Go'), findsNothing);
+      expect(find.text('REST OVER'), findsNothing);
     },
   );
 
