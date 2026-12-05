@@ -2,6 +2,7 @@ package app.relentless.common.db;
 
 import jakarta.persistence.EntityManager;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
@@ -31,13 +32,41 @@ public class RowLevelSecurity {
     public static final String BOUND_USER = "app.relentless.boundUser";
 
     public void bindUser(UUID userId) {
+        bind(userId, null);
+    }
+
+    /**
+     * Binds the transaction to a person for a manager's read of what they share (FR-SHR-07, D74). On
+     * top of the person's own policies, each table's {@code share_scope} policy then shows only what
+     * the share allows, and nothing can be written but the share's look. Only the sharing feature may
+     * call this, which {@code ShareBindingArchitectureTest} checks.
+     */
+    public void bindShare(UUID personId, UUID shareId) {
+        bind(personId, shareId);
+    }
+
+    /**
+     * Whether a share bound with {@link #bindShare} covers sessions with no type, which are of the
+     * type sessions start as (FR-TRN-39): the person's catalogue says which that is.
+     */
+    public void shareCoversUntyped(boolean covered) {
+        entityManager
+                .createNativeQuery("select set_config('app.share_untyped', :covered, true)")
+                .setParameter("covered", Boolean.toString(covered))
+                .getSingleResult();
+    }
+
+    private void bind(UUID userId, @Nullable UUID shareId) {
         if (!TransactionSynchronizationManager.isActualTransactionActive()) {
             throw new IllegalStateException("Row-level security can only be bound inside a transaction");
         }
         entityManager.setProperty(BOUND_USER, userId);
         entityManager
-                .createNativeQuery("select set_config('app.user_id', :userId, true)")
+                .createNativeQuery("select set_config('app.user_id', :userId, true),"
+                        + " set_config('app.share_id', :shareId, true),"
+                        + " set_config('app.share_untyped', '', true)")
                 .setParameter("userId", userId.toString())
+                .setParameter("shareId", shareId == null ? "" : shareId.toString())
                 .getSingleResult();
     }
 }
