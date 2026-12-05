@@ -96,7 +96,7 @@ public class DeviceSummaryService {
         boolean stepsShown = shown("steps", enabled, forCoach);
 
         Map<LocalDate, List<SleepSession>> sleepByDay = sleepShown
-                ? sleeps.findByUserIdAndOccurredOnBetweenOrderByStartAtAsc(userId, from, to).stream()
+                ? sleepsBetween(userId, from, to).stream()
                         .collect(Collectors.groupingBy(SleepSession::getOccurredOn, TreeMap::new, Collectors.toList()))
                 : Map.of();
         Map<LocalDate, HrDaily> heartByDay = heartShown
@@ -134,6 +134,45 @@ public class DeviceSummaryService {
     private boolean shown(String key, Set<String> enabled, boolean forCoach) {
         return enabled.contains(key)
                 && (!forCoach || types.find(key).map(DataType::claudeSees).orElse(false));
+    }
+
+    /**
+     * The sleep sessions of these days. A read-only request that asks for several spans (this week,
+     * last week, the normal) reads the days that cover them all once: each session carries its
+     * stages, so each read is large.
+     */
+    private List<SleepSession> sleepsBetween(UUID userId, LocalDate from, LocalDate to) {
+        SleepRead read = TransactionMemo.get(List.of("sleep-read", userId), SleepRead::new);
+        boolean far = read.sessions != null
+                && (to.isBefore(read.from.minusDays(SLEEP_JOIN_DAYS))
+                        || from.isAfter(read.to.plusDays(SLEEP_JOIN_DAYS)));
+        if (far) {
+            // Far from what's held: read just these days rather than everything between.
+            return sleeps.findByUserIdAndOccurredOnBetweenOrderByStartAtAsc(userId, from, to);
+        }
+        if (read.sessions == null || from.isBefore(read.from) || to.isAfter(read.to)) {
+            LocalDate start = read.sessions == null || from.isBefore(read.from) ? from : read.from;
+            LocalDate end = read.sessions == null || to.isAfter(read.to) ? to : read.to;
+            read.sessions = sleeps.findByUserIdAndOccurredOnBetweenOrderByStartAtAsc(userId, start, end);
+            read.from = start;
+            read.to = end;
+        }
+        return read.sessions.stream()
+                .filter(s ->
+                        !s.getOccurredOn().isBefore(from) && !s.getOccurredOn().isAfter(to))
+                .toList();
+    }
+
+    /** How far apart two spans may be and still be read as one. */
+    private static final int SLEEP_JOIN_DAYS = 31;
+
+    /** The days of sleep read so far in this request. */
+    private static final class SleepRead {
+        @Nullable
+        List<SleepSession> sessions;
+
+        LocalDate from = LocalDate.MAX;
+        LocalDate to = LocalDate.MIN;
     }
 
     SyncApi.SleepSummary sleep(List<SleepSession> sessions) {

@@ -4,37 +4,33 @@ import 'record_change.dart';
 
 class SyncChanges {
   const SyncChanges({
-    this.changes,
-    this.cursor,
-    this.more,
-    this.reset,
+    required this.changes,
+    required this.cursor,
+    required this.more,
+    required this.reset,
     this.additionalProperties = const {},
   });
 
   factory SyncChanges.fromJson(Map<String, Object?> json) => SyncChanges(
-    changes: json.containsKey("changes")
-        ? (json["changes"] as List<Object?>)
-              .map(
-                (item) => RecordChange.fromJson(item as Map<String, Object?>),
-              )
-              .toList()
-        : null,
-    cursor: json.containsKey("cursor") ? json["cursor"] as int : null,
-    more: json.containsKey("more") ? json["more"] as bool : null,
-    reset: json.containsKey("reset") ? json["reset"] as bool : null,
+    changes: (json["changes"] as List<Object?>)
+        .map((item) => RecordChange.fromJson(item as Map<String, Object?>))
+        .toList(),
+    cursor: json["cursor"] as int,
+    more: json["more"] as bool,
+    reset: json["reset"] as bool,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     },
   );
 
-  final List<RecordChange>? changes;
+  final List<RecordChange> changes;
 
-  final int? cursor;
+  final int cursor;
 
-  final bool? more;
+  final bool more;
 
-  final bool? reset;
+  final bool reset;
 
   static const _knownKeys = <String>{"changes", "cursor", "more", "reset"};
 
@@ -43,10 +39,9 @@ class SyncChanges {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.changes != null)
-      "changes": this.changes?.map((item) => item.toJson()).toList(),
-    if (this.cursor != null) "cursor": this.cursor,
-    if (this.more != null) "more": this.more,
-    if (this.reset != null) "reset": this.reset,
+    "changes": this.changes.map((item) => item.toJson()).toList(),
+    "cursor": this.cursor,
+    "more": this.more,
+    "reset": this.reset,
   };
 }

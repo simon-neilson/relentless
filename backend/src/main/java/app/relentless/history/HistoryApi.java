@@ -37,6 +37,8 @@ public final class HistoryApi {
      * @param undoes for an undo, the changeset it undid
      * @param revertedAt when this changeset was undone; null while it stands
      * @param revertedBy the changeset that undid it
+     * @param changeCount how many entities it touched; {@code changes} lists them unless the list
+     *     was asked for without them
      */
     @Schema(name = "ChangesetView")
     public record ChangesetView(
@@ -47,7 +49,8 @@ public final class HistoryApi {
             @Schema(nullable = true) UUID undoes,
             @Schema(nullable = true) Instant revertedAt,
             @Schema(nullable = true) UUID revertedBy,
-            List<EntityChange> changes) {}
+            List<EntityChange> changes,
+            int changeCount) {}
 
     /** A changeset in brief, such as one a draft's items were saved in. */
     public record ChangesetRef(

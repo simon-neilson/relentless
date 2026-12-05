@@ -2,6 +2,7 @@ package app.relentless.sessions;
 
 import app.relentless.common.crypto.SealedValues;
 import app.relentless.common.db.RowLevelSecurity;
+import app.relentless.common.db.TransactionMemo;
 import app.relentless.sessions.SessionCatalog.Prompt;
 import app.relentless.sessions.SessionCatalog.Total;
 import app.relentless.sessions.SessionCategoriesApi.SessionCategoriesResponse;
@@ -89,6 +90,22 @@ public class SessionRegistryService {
      */
     @Transactional(propagation = Propagation.MANDATORY, readOnly = true)
     public SessionRegistry registry(UUID userId) {
+        // Read once per transaction: a session's burn, kind and records each ask for it, and an
+        // import asks for every session it writes. Every write here and in SessionRegistryWrites
+        // forgets it.
+        return TransactionMemo.getUntilChanged(key(userId), () -> load(userId));
+    }
+
+    /** The registry changed in this transaction: read it again next time. */
+    static void forget(UUID userId) {
+        TransactionMemo.forget(key(userId));
+    }
+
+    private static Object key(UUID userId) {
+        return List.of("session-registry", userId);
+    }
+
+    private SessionRegistry load(UUID userId) {
         Map<UUID, Category> categories = new HashMap<>();
         List<Category> ordered = new ArrayList<>();
         for (Object[] row : rows("""
@@ -181,6 +198,7 @@ public class SessionRegistryService {
                 stamp.setParameter("user", userId);
                 stamp.setParameter("existing", catalog.existing());
                 stamp.executeUpdate();
+                forget(userId);
             }
         }
     }
@@ -232,6 +250,7 @@ public class SessionRegistryService {
         insert.setParameter("panel", c.panel());
         insert.setParameter("version", catalog.version());
         insert.executeUpdate();
+        forget(userId);
     }
 
     /**
@@ -283,6 +302,7 @@ public class SessionRegistryService {
         if (insert.executeUpdate() > 0) {
             words.put(t.key(), t.aliases());
         }
+        forget(userId);
     }
 
     /** The person's categories and types as the API shows them. */

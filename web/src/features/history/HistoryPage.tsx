@@ -9,7 +9,15 @@ import { GlassCard } from '../../ui/GlassCard';
 import { Page } from '../../ui/Page';
 import { Segmented } from '../../ui/Segmented';
 import { StatusChip } from '../../ui/StatusChip';
-import { ACTION, byDay, ORIGIN, useHistory, type ChangesetView, type EntityChange } from './data';
+import {
+  ACTION,
+  byDay,
+  ORIGIN,
+  useChangeset,
+  useHistory,
+  type ChangesetView,
+  type EntityChange,
+} from './data';
 import styles from './History.module.css';
 
 const SPANS = [
@@ -127,6 +135,9 @@ function ChangeDetails({ changeset }: { changeset: ChangesetView }) {
     },
   });
   const undone = changeset.revertedAt != null;
+  const detail = useChangeset(changeset.id);
+  const changes = detail.data?.changes ?? (changeset.changes?.length ? changeset.changes : []);
+  const count = changeset.changeCount ?? changes.length;
 
   return (
     <GlassCard className={styles.card} aria-labelledby="change-title">
@@ -175,7 +186,10 @@ function ChangeDetails({ changeset }: { changeset: ChangesetView }) {
           </div>
         </div>
       )}
-      <h3 className="label">What it changed · {changeset.changes?.length ?? 0}</h3>
+      <h3 className="label">What it changed · {count}</h3>
+      {detail.isPending && changes.length === 0 && count > 0 && (
+        <p className="muted">Loading what it changed…</p>
+      )}
       <table className={styles.table}>
         <thead>
           <tr>
@@ -185,7 +199,7 @@ function ChangeDetails({ changeset }: { changeset: ChangesetView }) {
           </tr>
         </thead>
         <tbody>
-          {(changeset.changes ?? []).map((change, index) => (
+          {changes.map((change, index) => (
             <tr key={index}>
               <td>
                 <span className={`${styles.action} ${styles[change.action ?? '']}`}>

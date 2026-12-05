@@ -11,6 +11,13 @@ import org.springframework.data.repository.query.Param;
 
 interface EntityRevisionRepository extends JpaRepository<EntityRevision, UUID> {
 
+    /** For each of these changesets, how many entities of these types it touched. */
+    @Query("select r.changesetId, count(r) from EntityRevision r"
+            + " where r.userId = :userId and r.changesetId in :ids and r.entityType in :types"
+            + " group by r.changesetId")
+    List<Object[]> countsByChangeset(
+            @Param("userId") UUID userId, @Param("ids") Collection<UUID> ids, @Param("types") Collection<String> types);
+
     List<EntityRevision> findByUserIdAndChangesetIdOrderBySeqAsc(UUID userId, UUID changesetId);
 
     List<EntityRevision> findByUserIdAndChangesetIdInOrderBySeqAsc(UUID userId, Collection<UUID> changesetIds);
