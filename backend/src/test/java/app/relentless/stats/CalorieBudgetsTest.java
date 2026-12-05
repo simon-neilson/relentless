@@ -98,6 +98,18 @@ class CalorieBudgetsTest {
     }
 
     @Test
+    void withTwoProteinTargetsTheNewerOneIsTheAim() {
+        // Targets come most recently changed first.
+        Target newer = new Target("Daily protein", "intake.protein", "atLeast", 160, "g");
+        Target older = new Target("Protein", "intake.protein", "atLeast", 200, "g");
+        List<Target> own = List.of(DEFICIT, newer, older);
+        CalorieBudget b = CalorieBudgets.of(2500.0, 0.0, own);
+        List<Target> d = CalorieBudgets.defaultMacros(b, own, 0.25, 0.30, 14);
+        // 2,000 − 640 (protein) − 600 (fat) = 760 kcal of carbs = 190 g.
+        assertThat(d.get(0).value()).isEqualTo(190);
+    }
+
+    @Test
     void carbsNeverGoBelowZero() {
         Target protein = new Target("Protein", "intake.protein", "atLeast", 400, "g");
         List<Target> own = List.of(DEFICIT, protein);

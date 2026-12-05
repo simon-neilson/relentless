@@ -53,6 +53,11 @@ jobs:
             if [ "$behind" = 0 ]; then
               echo "- #$number already holds the latest main." >> "$GITHUB_STEP_SUMMARY"; continue
             fi
-            gh workflow run ci.yml --ref "$branch" -f base="$main"
-            echo "- #$number: $behind behind; started CI merged with main." >> "$GITHUB_STEP_SUMMARY"
+            # A branch from before this workflow has a ci.yml without the base input: it can't be
+            # checked merged with main, so it merges on its own checks, as before.
+            if gh workflow run ci.yml --ref "$branch" -f base="$main" 2>dispatch.err; then
+              echo "- #$number: $behind behind; started CI merged with main." >> "$GITHUB_STEP_SUMMARY"
+            else
+              echo "- #$number: couldn't start CI: $(head -c 200 dispatch.err)" >> "$GITHUB_STEP_SUMMARY"
+            fi
           done 3< waiting.tsv

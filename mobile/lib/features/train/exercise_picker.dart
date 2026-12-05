@@ -164,14 +164,7 @@ class _ExercisePickerState extends ConsumerState<ExercisePicker> {
           in ref.watch(exercisesProvider).value ?? const <ExerciseItem>[])
         if (typeId == null || e.sessionTypeId == typeId) e,
     ];
-    final blocks = ref.watch(blocksProvider).value ?? const <BlockItem>[];
-    // Newest block first, so the most recently planned exercises rank first.
-    final recent = <String>[
-      for (final b in blocks)
-        for (final s in b.sessions ?? const <SessionItem>[])
-          for (final e in s.exercises ?? const <TemplateExerciseItem>[])
-            ?e.exerciseId,
-    ];
+    final recent = _recentIds();
     final all = [
       for (final e in own) _Choice.own(e),
       if (!_recent)
@@ -179,15 +172,7 @@ class _ExercisePickerState extends ConsumerState<ExercisePicker> {
           _Choice.starter(e),
     ];
     final q = _query.trim().toLowerCase();
-    final shown = all.where((c) {
-      if (q.isNotEmpty && !c.matches(q)) return false;
-      if (_group != null && !c.muscles.any((m) => m.groupKey == _group)) {
-        return false;
-      }
-      if (_equipment != null && c.equipment != _equipment) return false;
-      if (_recent && !recent.contains(c.own?.id)) return false;
-      return true;
-    }).toList();
+    final shown = all.where((c) => _keeps(c, q, recent)).toList();
     if (_recent) {
       shown.sort(
         (a, b) =>
@@ -198,7 +183,6 @@ class _ExercisePickerState extends ConsumerState<ExercisePicker> {
         (a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()),
       );
     }
-    final byGroup = <String, List<_Choice>>{};
     if (typeId != null) {
       // One list, under no heading: muscle groups are for weights.
       return (
@@ -208,25 +192,54 @@ class _ExercisePickerState extends ConsumerState<ExercisePicker> {
         offerNew: false,
       );
     }
+    final byGroup = <String, List<_Choice>>{};
     for (final c in shown) {
       byGroup.putIfAbsent(_recent ? 'recent' : c.group, () => []).add(c);
     }
-    // The groups in order, then any group the muscles list doesn't know yet,
-    // then exercises with no muscles.
-    final known = [for (final g in groups) g.key ?? ''];
-    final order = _recent
-        ? ['recent']
-        : [
-            ...known,
-            ...byGroup.keys.where((k) => k.isNotEmpty && !known.contains(k)),
-            '',
-          ];
     return (
       empty: shown.isEmpty,
       byGroup: byGroup,
-      order: order,
+      order: _groupOrder(groups, byGroup),
       offerNew: q.isNotEmpty && !all.any((c) => c.isNamed(q)),
     );
+  }
+
+  /// The exercises in your blocks, newest block first, so the most recently
+  /// planned exercises rank first.
+  List<String> _recentIds() {
+    final blocks = ref.watch(blocksProvider).value ?? const <BlockItem>[];
+    return <String>[
+      for (final b in blocks)
+        for (final s in b.sessions ?? const <SessionItem>[])
+          for (final e in s.exercises ?? const <TemplateExerciseItem>[])
+            ?e.exerciseId,
+    ];
+  }
+
+  /// Whether a choice passes the search and the filters.
+  bool _keeps(_Choice c, String q, List<String> recent) {
+    if (q.isNotEmpty && !c.matches(q)) return false;
+    if (_group != null && !c.muscles.any((m) => m.groupKey == _group)) {
+      return false;
+    }
+    if (_equipment != null && c.equipment != _equipment) return false;
+    if (_recent && !recent.contains(c.own?.id)) return false;
+    return true;
+  }
+
+  /// The groups in order, then any group the muscles list doesn't know yet,
+  /// then exercises with no muscles.
+  List<String> _groupOrder(
+    List<MuscleGroupItem> groups,
+    Map<String, List<_Choice>> byGroup,
+  ) {
+    if (_recent) return ['recent'];
+    final known = [for (final g in groups) g.key ?? ''];
+    return [
+      ...known,
+      ...byGroup.keys.where((k) => k.isNotEmpty && !known.contains(k)),
+      '',
+    ];
   }
 
   /// The rows of chips: recently used and the muscle groups, then equipment.

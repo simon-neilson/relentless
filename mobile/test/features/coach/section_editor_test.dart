@@ -94,6 +94,38 @@ void main() {
       expect(find.text(_draftNotice), findsNothing);
     });
 
+    testWidgets('saving a section that holds goals says what changes wait', (
+      tester,
+    ) async {
+      final fake = FakeBackend()
+        ..goalChangesFound = 2
+        ..targets.add({'id': 't-1', 'status': 'CONFIRMED', 'version': 1});
+      fake.targets.first['sectionId'] = fake.sections[1]['id'];
+      final backend = await openSection(
+        tester,
+        'Goals & phases',
+        backend: fake,
+      );
+      await openEditor(tester);
+      await tester.enterText(body(), 'Reach 93 kg by the end of June.');
+      await tester.pump();
+      await tester.tap(save);
+      await tester.pumpAndSettle();
+      // The snackbar saying it was saved gives way to what was found.
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+
+      final section = backend.sections[1]['id'];
+      expect(
+        backend.sentTo(
+          'POST /api/v1/context/sections/$section/targets/after-save',
+        ),
+        hasLength(1),
+      );
+      expect(find.text('2 goal changes to confirm on Today'), findsOneWidget);
+      expect(find.text('Show'), findsOneWidget);
+    });
+
     testWidgets('the title can change too, but not to nothing', (tester) async {
       final backend = await openSection(tester, 'Goals & phases');
       await openEditor(tester);

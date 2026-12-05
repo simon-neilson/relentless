@@ -146,6 +146,33 @@ describe('Energy', () => {
     );
     expect(screen.getByText('Looks too low')).toBeInTheDocument();
   });
+
+  it('shows a surplus nobody aimed for in red, and a deficit or a planned surplus in blue', () => {
+    const ring = () => screen.getByRole('img', { name: /kcal/ });
+    const { unmount } = render(
+      wrap(<EnergyCard day={{ ...day, balance: 400 } as DayResponse} share={1} holding={false} />),
+    );
+    expect(ring()).toHaveAttribute('data-surplus', 'true');
+    unmount();
+
+    const second = render(
+      wrap(<EnergyCard day={{ ...day, balance: -400 } as DayResponse} share={1} holding={false} />),
+    );
+    expect(ring()).not.toHaveAttribute('data-surplus');
+    second.unmount();
+
+    const gaining = {
+      ...day,
+      balance: 400,
+      budget: { ...day.budget!, targetDeficit: -300 },
+    } as DayResponse;
+    const third = render(wrap(<EnergyCard day={gaining} share={1} holding={false} />));
+    expect(ring()).not.toHaveAttribute('data-surplus');
+    third.unmount();
+
+    render(wrap(<EnergyCard day={{ ...day, balance: 400 } as DayResponse} share={1} holding />));
+    expect(ring()).not.toHaveAttribute('data-surplus');
+  });
 });
 
 describe('Timeline', () => {
@@ -389,5 +416,12 @@ describe('goalStatusWord', () => {
       'On track on today’s deficit',
     );
     expect(goalStatusWord({ status: 'BEHIND' } as GoalProgress)).toBe('Behind');
+  });
+
+  it('says how much is left while a goal is To go', () => {
+    const toGo = { status: 'TO_GO', target: 4, value: 3, unit: 'sessions' } as GoalProgress;
+    expect(goalStatusWord(toGo)).toBe('1 to go');
+    expect(goalStatusWord({ ...toGo, target: 160, value: 119, unit: 'g' })).toBe('41 g to go');
+    expect(goalStatusWord({ ...toGo, target: undefined })).toBe('To go');
   });
 });

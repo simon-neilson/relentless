@@ -190,126 +190,131 @@ class _OverviewTab extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     return _TabList(
-      children: _loading(ref.watch(_overview(shareId)), l10n, (o) {
-        final thisWeek = o.thisWeek ?? const <PersonSessionItem>[];
-        final start = DateTime.tryParse(o.weekStart ?? '');
-        final weeks = o.weeks ?? const <PersonWeekCount>[];
-        final most = [
-          1,
-          o.weeklyTarget ?? 0,
-          for (final w in weeks) w.sessions ?? 0,
-        ].reduce((a, b) => a > b ? a : b);
-        return [
-          GlassCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(l10n.peopleThisWeek, style: TokenText.title),
-                Text(
-                  weekWords(l10n, thisWeek.length, o.weeklyTarget),
-                  style: _muted,
-                ),
-                if (start != null) ...[
-                  const SizedBox(height: TokenSpace.s12),
-                  Row(
-                    children: [
-                      for (var i = 0; i < 7; i++)
-                        Expanded(
-                          child: _StripDay(
-                            day: start.add(Duration(days: i)),
-                            sessions: thisWeek,
-                          ),
-                        ),
-                    ],
-                  ),
-                ],
-                const SizedBox(height: TokenSpace.s16),
-                Semantics(
-                  label: l10n.peopleEightWeeks,
-                  child: SizedBox(
-                    height: 80,
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        for (final w in weeks)
-                          Expanded(
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: TokenSpace.s4,
-                              ),
-                              child: Column(
-                                mainAxisAlignment: MainAxisAlignment.end,
-                                children: [
-                                  Text('${w.sessions ?? 0}', style: _muted),
-                                  const SizedBox(height: TokenSpace.s4),
-                                  Container(
-                                    height: 2 + 50 * (w.sessions ?? 0) / most,
-                                    decoration: BoxDecoration(
-                                      color: TokenColors.accentLight,
-                                      borderRadius: BorderRadius.circular(4),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          if (o.block case final block?)
-            GlassCard(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(block.name ?? '', style: TokenText.title),
-                  Text(l10n.peopleBlockWeek(block.week ?? 0, block.weeks ?? 0)),
-                  const SizedBox(height: TokenSpace.s8),
-                  LinearProgressIndicator(
-                    value:
-                        (block.sessionsDone ?? 0) /
-                        ((block.sessionsPlanned ?? 0) < 1
-                            ? 1
-                            : block.sessionsPlanned!),
-                  ),
-                  const SizedBox(height: TokenSpace.s4),
-                  Text(
-                    l10n.peopleBlockDone(
-                      block.sessionsDone ?? 0,
-                      block.sessionsPlanned ?? 0,
-                    ),
-                    style: _muted,
-                  ),
-                ],
-              ),
-            ),
+      children: _loading(
+        ref.watch(_overview(shareId)),
+        l10n,
+        (o) => [
+          _weekCard(l10n, o),
+          if (o.block case final block?) _blockCard(l10n, block),
           for (final goal in o.goals ?? const <PersonGoal>[])
             _GoalCard(goal: goal),
-          GlassCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+          _recordsCard(l10n, o.records ?? const <PersonRecord>[]),
+        ],
+      ),
+    );
+  }
+
+  static Widget _weekCard(AppLocalizations l10n, PersonOverview o) {
+    final thisWeek = o.thisWeek ?? const <PersonSessionItem>[];
+    final start = DateTime.tryParse(o.weekStart ?? '');
+    return GlassCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(l10n.peopleThisWeek, style: TokenText.title),
+          Text(weekWords(l10n, thisWeek.length, o.weeklyTarget), style: _muted),
+          if (start != null) ...[
+            const SizedBox(height: TokenSpace.s12),
+            Row(
               children: [
-                Text(l10n.peopleLatestRecords, style: TokenText.title),
-                const SizedBox(height: TokenSpace.s8),
-                if ((o.records ?? const []).isEmpty)
-                  Text(l10n.peopleNoneYet, style: _muted),
-                for (final r in o.records ?? const <PersonRecord>[])
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: Text(r.exerciseName ?? l10n.peopleSessionVolume),
-                    subtitle: Text(_recordKind(l10n, r.kind), style: _muted),
-                    trailing: Text(_recordFigure(l10n, r)),
+                for (var i = 0; i < 7; i++)
+                  Expanded(
+                    child: _StripDay(
+                      day: start.add(Duration(days: i)),
+                      sessions: thisWeek,
+                    ),
                   ),
               ],
             ),
-          ),
-        ];
-      }),
+          ],
+          const SizedBox(height: TokenSpace.s16),
+          _weekBars(l10n, o),
+        ],
+      ),
     );
   }
+
+  /// The last eight weeks as bars, scaled to the busiest week or the target.
+  static Widget _weekBars(AppLocalizations l10n, PersonOverview o) {
+    final weeks = o.weeks ?? const <PersonWeekCount>[];
+    final most = [
+      1,
+      o.weeklyTarget ?? 0,
+      for (final w in weeks) w.sessions ?? 0,
+    ].reduce((a, b) => a > b ? a : b);
+    return Semantics(
+      label: l10n.peopleEightWeeks,
+      child: SizedBox(
+        height: 80,
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            for (final w in weeks)
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: TokenSpace.s4,
+                  ),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: [
+                      Text('${w.sessions ?? 0}', style: _muted),
+                      const SizedBox(height: TokenSpace.s4),
+                      Container(
+                        height: 2 + 50 * (w.sessions ?? 0) / most,
+                        decoration: BoxDecoration(
+                          color: TokenColors.accentLight,
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  static Widget _blockCard(AppLocalizations l10n, PersonOverviewBlock block) {
+    final done = block.sessionsDone ?? 0;
+    final planned = block.sessionsPlanned ?? 0;
+    return GlassCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(block.name ?? '', style: TokenText.title),
+          Text(l10n.peopleBlockWeek(block.week ?? 0, block.weeks ?? 0)),
+          const SizedBox(height: TokenSpace.s8),
+          LinearProgressIndicator(value: done / (planned < 1 ? 1 : planned)),
+          const SizedBox(height: TokenSpace.s4),
+          Text(l10n.peopleBlockDone(done, planned), style: _muted),
+        ],
+      ),
+    );
+  }
+
+  static Widget _recordsCard(
+    AppLocalizations l10n,
+    List<PersonRecord> records,
+  ) => GlassCard(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(l10n.peopleLatestRecords, style: TokenText.title),
+        const SizedBox(height: TokenSpace.s8),
+        if (records.isEmpty) Text(l10n.peopleNoneYet, style: _muted),
+        for (final r in records)
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            title: Text(r.exerciseName ?? l10n.peopleSessionVolume),
+            subtitle: Text(_recordKind(l10n, r.kind), style: _muted),
+            trailing: Text(_recordFigure(l10n, r)),
+          ),
+      ],
+    ),
+  );
 }
 
 class _StripDay extends StatelessWidget {
@@ -371,15 +376,8 @@ String _recordKind(AppLocalizations l10n, PersonRecordKind? kind) =>
       _ => l10n.peopleRecordVolume,
     };
 
-class _GoalCard extends StatelessWidget {
-  const _GoalCard({required this.goal});
-
-  final PersonGoal goal;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final status = switch (goal.status) {
+String _goalStatus(AppLocalizations l10n, PersonGoalStatus? status) =>
+    switch (status) {
       PersonGoalStatus.done => l10n.peopleGoalDone,
       PersonGoalStatus.onTrack => l10n.peopleGoalOnTrack,
       PersonGoalStatus.behind => l10n.peopleGoalBehind,
@@ -390,6 +388,16 @@ class _GoalCard extends StatelessWidget {
       PersonGoalStatus.paused => l10n.peopleGoalPaused,
       _ => '',
     };
+
+class _GoalCard extends StatelessWidget {
+  const _GoalCard({required this.goal});
+
+  final PersonGoal goal;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final status = _goalStatus(l10n, goal.status);
     final due = DateTime.tryParse(goal.due ?? '');
     final milestones = goal.milestones;
     return GlassCard(
@@ -505,111 +513,118 @@ class PersonSessionScreen extends ConsumerWidget {
     return _DetailPage(
       title: detail.value?.session?.name ?? '',
       children: _loading(detail, l10n, (d) {
-        final s = d.session;
-        if (s == null) return const [];
-        final minutes = s.startedAt != null && s.endedAt != null
-            ? s.endedAt!.difference(s.startedAt!).inMinutes
-            : null;
+        if (d.session == null) return const [];
         return [
-          GlassCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  [
-                    _dayOf(s.day),
-                    ?s.type,
-                    if (s.weekNo case final week?) l10n.peopleWeekNo(week),
-                    if (minutes != null) l10n.peopleMinutes(minutes),
-                  ].join(' · '),
-                  style: _muted,
-                ),
-                const SizedBox(height: TokenSpace.s8),
-                Text(
-                  '${_weight(l10n, WeightFormat.volume(s.volume, _unit(d.weightUnit)), _unit(d.weightUnit))}  '
-                  '${TrainFormat.percent(d.percentChange)}',
-                  style: TokenText.title,
-                ),
-                if (s.bodyweightLeftOut == true)
-                  Text(l10n.peopleVolumeLeftOut, style: _muted),
-                if (d.headline case final h?)
-                  Text(
-                    '${h.name}: ${TrainFormat.load(h.value)} ${h.unit ?? ''}',
-                  ),
-              ],
-            ),
-          ),
+          _summaryCard(l10n, d),
           for (final e in d.exercises ?? const <PersonSessionExercise>[])
-            GlassCard(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  InkWell(
-                    onTap: () => context.push(
-                      AppRoutes.personExercise(shareId, e.exerciseId!),
-                    ),
-                    child: Text(e.name ?? '', style: TokenText.title),
-                  ),
-                  const SizedBox(height: TokenSpace.s8),
-                  for (final set in e.sets ?? const <PersonSet>[])
-                    Padding(
-                      padding: const EdgeInsets.symmetric(
-                        vertical: TokenSpace.s4,
-                      ),
-                      child: Row(
-                        children: [
-                          SizedBox(
-                            width: 72,
-                            child: Text(
-                              [
-                                '${set.setNo ?? ''}',
-                                if (set.kind case final kind?
-                                    when kind != PersonSetKind.working)
-                                  kind == PersonSetKind.warmup
-                                      ? l10n.peopleWarmup
-                                      : l10n.peopleDrop,
-                              ].join(' · '),
-                              style: _muted,
-                            ),
-                          ),
-                          Expanded(
-                            child: Text(
-                              setFigures(
-                                l10n,
-                                [
-                                  for (final m
-                                      in e.measures ??
-                                          const <
-                                            PersonSessionExerciseMeasuresItem
-                                          >[])
-                                    m.value,
-                                ],
-                                set,
-                                e.unit,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  const SizedBox(height: TokenSpace.s4),
-                  Text(
-                    e.bodyweightLeftOut == true
-                        ? l10n.peopleExerciseLeftOut
-                        : _weight(
-                            l10n,
-                            WeightFormat.volume(e.volume, _unit(e.weightUnit)),
-                            _unit(e.weightUnit),
-                          ),
-                    style: _muted,
-                  ),
-                ],
-              ),
-            ),
+            _exerciseCard(context, l10n, e),
         ];
       }),
     );
   }
+
+  static Widget _summaryCard(AppLocalizations l10n, PersonSession d) {
+    final s = d.session!;
+    final minutes = s.startedAt != null && s.endedAt != null
+        ? s.endedAt!.difference(s.startedAt!).inMinutes
+        : null;
+    return GlassCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            [
+              _dayOf(s.day),
+              ?s.type,
+              if (s.weekNo case final week?) l10n.peopleWeekNo(week),
+              if (minutes != null) l10n.peopleMinutes(minutes),
+            ].join(' · '),
+            style: _muted,
+          ),
+          const SizedBox(height: TokenSpace.s8),
+          Text(
+            '${_weight(l10n, WeightFormat.volume(s.volume, _unit(d.weightUnit)), _unit(d.weightUnit))}  '
+            '${TrainFormat.percent(d.percentChange)}',
+            style: TokenText.title,
+          ),
+          if (s.bodyweightLeftOut == true)
+            Text(l10n.peopleVolumeLeftOut, style: _muted),
+          if (d.headline case final h?)
+            Text('${h.name}: ${TrainFormat.load(h.value)} ${h.unit ?? ''}'),
+        ],
+      ),
+    );
+  }
+
+  Widget _exerciseCard(
+    BuildContext context,
+    AppLocalizations l10n,
+    PersonSessionExercise e,
+  ) => GlassCard(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        InkWell(
+          onTap: () =>
+              context.push(AppRoutes.personExercise(shareId, e.exerciseId!)),
+          child: Text(e.name ?? '', style: TokenText.title),
+        ),
+        const SizedBox(height: TokenSpace.s8),
+        for (final set in e.sets ?? const <PersonSet>[]) _setRow(l10n, e, set),
+        const SizedBox(height: TokenSpace.s4),
+        Text(
+          e.bodyweightLeftOut == true
+              ? l10n.peopleExerciseLeftOut
+              : _weight(
+                  l10n,
+                  WeightFormat.volume(e.volume, _unit(e.weightUnit)),
+                  _unit(e.weightUnit),
+                ),
+          style: _muted,
+        ),
+      ],
+    ),
+  );
+
+  static Widget _setRow(
+    AppLocalizations l10n,
+    PersonSessionExercise e,
+    PersonSet set,
+  ) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: TokenSpace.s4),
+    child: Row(
+      children: [
+        SizedBox(
+          width: 72,
+          child: Text(
+            [
+              '${set.setNo ?? ''}',
+              if (set.kind case final kind? when kind != PersonSetKind.working)
+                kind == PersonSetKind.warmup
+                    ? l10n.peopleWarmup
+                    : l10n.peopleDrop,
+            ].join(' · '),
+            style: _muted,
+          ),
+        ),
+        Expanded(
+          child: Text(
+            setFigures(
+              l10n,
+              [
+                for (final m
+                    in e.measures ??
+                        const <PersonSessionExerciseMeasuresItem>[])
+                  m.value,
+              ],
+              set,
+              e.unit,
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
 }
 
 /// A set's figures, by what the exercise records: "60 kg × 8", "8 reps",
@@ -621,17 +636,7 @@ String setFigures(
   PersonSet set,
   String? unit,
 ) {
-  final parts = <String>[];
-  final amount = set.enteredAmount ?? set.loadEntered;
-  final typedIn = _unit(set.enteredUnit).symbol(l10n);
-  if (measures.contains('WEIGHT') && measures.contains('REPS')) {
-    parts.add(TrainFormat.set(amount, set.reps, unit: typedIn));
-  } else {
-    if (measures.contains('WEIGHT') && amount != null) {
-      parts.add('${TrainFormat.load(amount)} $typedIn');
-    }
-    if (measures.contains('REPS')) parts.add(l10n.peopleReps(set.reps ?? 0));
-  }
+  final parts = _weightAndReps(l10n, measures, set);
   if (measures.contains('TIME') && set.durationSeconds != null) {
     parts.add(TrainFormat.clock(Duration(seconds: set.durationSeconds!)));
   }
@@ -645,6 +650,25 @@ String setFigures(
     parts.add('${StatsFormat.tidy(set.value)} ${unit ?? ''}'.trim());
   }
   return parts.isEmpty ? '–' : parts.join(' · ');
+}
+
+/// The weight and reps part of [setFigures]: "60 kg × 8", "60 kg" or
+/// "8 reps".
+List<String> _weightAndReps(
+  AppLocalizations l10n,
+  List<String> measures,
+  PersonSet set,
+) {
+  final amount = set.enteredAmount ?? set.loadEntered;
+  final typedIn = _unit(set.enteredUnit).symbol(l10n);
+  if (measures.contains('WEIGHT') && measures.contains('REPS')) {
+    return [TrainFormat.set(amount, set.reps, unit: typedIn)];
+  }
+  return [
+    if (measures.contains('WEIGHT') && amount != null)
+      '${TrainFormat.load(amount)} $typedIn',
+    if (measures.contains('REPS')) l10n.peopleReps(set.reps ?? 0),
+  ];
 }
 
 // ---- Exercises --------------------------------------------------------------

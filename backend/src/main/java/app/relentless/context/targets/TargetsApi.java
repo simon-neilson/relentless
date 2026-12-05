@@ -64,6 +64,15 @@ public final class TargetsApi {
     /** @param targets in section order, then as they were added */
     public record TargetsResponse(List<Target> targets) {}
 
+    /**
+     * What saving a section's text did to its goals (D78).
+     *
+     * @param checked whether the section was looked at: only a section in use that holds goals is
+     * @param waiting how many of the section's suggestions, new goals or changes to goals, now wait
+     *     on To check
+     */
+    public record GoalChangesResponse(boolean checked, int waiting) {}
+
     /** A target of your own, added to a section. It starts confirmed. */
     public record CreateTargetRequest(
             @NotBlank @Size(max = MAX_NAME) String name,

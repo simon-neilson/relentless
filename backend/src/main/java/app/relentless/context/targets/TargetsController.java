@@ -70,6 +70,16 @@ class TargetsController {
         return targets.propose(user.id(), sectionId);
     }
 
+    @PostMapping("/sections/{sectionId}/targets/after-save")
+    @Operation(
+            operationId = "checkGoalsAfterSave",
+            summary = "After saving a section's text, look for changes to the goals it holds",
+            description = "Only for a section in use that holds goals; any other answers checked false at once."
+                    + " New goals, and changes to goals you have, wait on To check (D78). Takes a few seconds.")
+    TargetsApi.GoalChangesResponse afterSave(CurrentUser user, @PathVariable UUID sectionId) {
+        return targets.proposeAfterSave(user.id(), sectionId);
+    }
+
     @PatchMapping("/targets/{id}")
     @Operation(
             operationId = "updateTarget",
@@ -78,7 +88,7 @@ class TargetsController {
                     + " target is no longer at expectedVersion.")
     TargetsApi.Target update(
             CurrentUser user, @PathVariable UUID id, @Valid @RequestBody TargetsApi.UpdateTargetRequest request) {
-        return targets.update(user.id(), id, request);
+        return targets.edit(user.id(), id, request);
     }
 
     @DeleteMapping("/targets/{id}")

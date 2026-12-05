@@ -19,6 +19,7 @@ import {
   volume,
   volumeText,
 } from '../train/format';
+import { goalToGo } from '../today/Cards';
 import { unitOf, volumeIn, type WeightUnit } from '../train/units';
 import {
   defaultRange,
@@ -304,7 +305,7 @@ function GoalCard({ goal }: { goal: PersonGoal }) {
         label={`${Math.round((goal.progress ?? 0) * 100)}%`}
       />
       <p className="caption muted">
-        {STATUS[goal.status ?? ''] ?? ''}
+        {goalToGo(goal) ? `${goalToGo(goal)} to go` : (STATUS[goal.status ?? ''] ?? '')}
         {goal.due && ` · by ${longDay(goal.due)}`}
         {goal.milestones && ` · ${goal.milestones.reached} of ${goal.milestones.count} milestones`}
       </p>
