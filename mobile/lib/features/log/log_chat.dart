@@ -354,8 +354,9 @@ class LogChatController extends Notifier<LogChatState> {
   Future<void> logFavourite(
     Favourite favourite,
     DateTime day,
-    String summary,
-  ) async {
+    String summary, {
+    String Function(String entry)? summaryOf,
+  }) async {
     final id = TrainingIds.next();
     final queued = QueuedLog(
       id: id,
@@ -372,7 +373,14 @@ class LogChatController extends Notifier<LogChatState> {
           day,
           idempotencyKey: id,
         );
-        logged(summary, result);
+        // A tap on a food reads as the day's entry of it: "2 × Latte" (D76).
+        final entry = favourite.kind == FavouriteKind.food
+            ? result.entries?.firstOrNull?.description
+            : null;
+        logged(
+          entry != null && summaryOf != null ? summaryOf(entry) : summary,
+          result,
+        );
         return;
       } on Object catch (error) {
         if (ApiProblem.from(error).kind != ApiProblemKind.offline) rethrow;
@@ -1003,6 +1011,21 @@ class LogChatController extends Notifier<LogChatState> {
     );
     _add([AppliedCard(_nextKey++, applied, byTap: true)]);
     _signals.add(Saved(applied, undoSeconds: result.undoSeconds));
+  }
+
+  /// Deletes an entry from a food's chip (D76); the screen shows the toast,
+  /// with Undo. Shows nothing when it couldn't.
+  Future<void> deleteEntry(String entryId, String message) async {
+    try {
+      final result = await ref
+          .read(apiProvider)
+          .entries
+          .deleteEntriesById(id: entryId);
+      ref.read(entriesChangedProvider.notifier).changed();
+      changed(message, [?result.changesetId], undoSeconds: result.undoSeconds);
+    } on Object {
+      return;
+    }
   }
 
   /// Entries were changed or deleted from a card: the screen shows the toast,

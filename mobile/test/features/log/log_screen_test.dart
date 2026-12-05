@@ -504,8 +504,8 @@ void main() {
       );
     });
 
-    testWidgets('a favourite asks how many, starting at 1, and logs with no '
-        'AI call (D76)', (tester) async {
+    testWidgets('a tap on a food logs one serve with no question and no AI '
+        'call, and each tap adds one more (D76)', (tester) async {
       final log = await openLog(
         tester,
         prepare: (log) => log.addFoodChip('Usual porridge', kcal: 350),
@@ -513,18 +513,36 @@ void main() {
 
       await tester.tap(find.text('Usual porridge'));
       await tester.settle();
-      expect(find.text('How many Usual porridge?'), findsOneWidget);
-      await tester.tap(find.text('Log it'));
-      await tester.settle();
 
-      final logged = log.backend.requests.where(
-        (request) => request.key.endsWith('/log'),
-      );
-      expect(logged.single.body, {'occurredOn': '2026-11-29'});
+      Iterable<Object?> taps() => log.backend.requests
+          .where((request) => request.key.endsWith('/tap'))
+          .map((request) => request.body);
+      expect(taps().single, {'occurredOn': '2026-11-29'});
       expect(log.backend.sentTo(messages), isEmpty);
       expect(find.text('Logged Usual porridge'), findsWidgets);
       expect(find.text('350 kcal'), findsOneWidget);
       expect(find.widgetWithText(SnackBarAction, 'Undo'), findsOneWidget);
+      expect(find.byKey(const ValueKey('favouriteCount')), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('favouriteCount')),
+          matching: find.text('1'),
+        ),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.widgetWithText(ActionChip, 'Usual porridge'));
+      await tester.settle();
+      expect(taps(), hasLength(2));
+      expect(log.entries, hasLength(1));
+      expect(find.text('Logged 2 × Usual porridge'), findsWidgets);
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('favouriteCount')),
+          matching: find.text('2'),
+        ),
+        findsOneWidget,
+      );
     });
 
     testWidgets('the date chip back-dates what you log', (tester) async {
@@ -550,17 +568,15 @@ void main() {
         'date': '2026-11-28',
       });
 
-      await tester.tap(find.text('Usual porridge'));
-      await tester.settle();
-      await tester.tap(find.text('Log it'));
+      await tester.tap(find.widgetWithText(ActionChip, 'Usual porridge'));
       await tester.settle();
       final logged = log.backend.requests.where(
-        (request) => request.key.endsWith('/log'),
+        (request) => request.key.endsWith('/tap'),
       );
       expect(logged.single.body, {'occurredOn': '2026-11-28'});
     });
 
-    testWidgets('a food in pieces logs how many were typed (D76)', (
+    testWidgets('a long press sets how many with fewer and more (D76)', (
       tester,
     ) async {
       final log = await openLog(
@@ -572,24 +588,27 @@ void main() {
         ),
       );
 
-      await tester.tap(find.text('Test bun'));
+      await tester.longPress(find.widgetWithText(ActionChip, 'Test bun'));
       await tester.settle();
-      expect(find.text('× 1 large'), findsOneWidget);
+      expect(find.text('Test bun today'), findsOneWidget);
       expect(find.byKey(const ValueKey('foodAmountIn')), findsNothing);
-      await tester.enterText(find.byKey(const ValueKey('foodAmount')), '2');
+      await tester.tap(find.byKey(const ValueKey('foodAmountMore')));
+      await tester.tap(find.byKey(const ValueKey('foodAmountMore')));
+      await tester.tap(find.byKey(const ValueKey('foodAmountFewer')));
       await tester.pump();
-      await tester.tap(find.text('Log it'));
+      await tester.tap(find.text('Save'));
       await tester.settle();
 
-      final logged = log.backend.requests.where(
-        (request) => request.key.endsWith('/log'),
+      final set = log.backend.requests.where(
+        (request) =>
+            request.key.startsWith('PUT ') && request.key.endsWith('/day'),
       );
-      expect(logged.single.body, {'occurredOn': '2026-11-29', 'quantity': 2});
+      expect((set.single.body! as Json)['quantity'], 2);
       expect(find.text('Logged 2 × Test bun'), findsWidgets);
     });
 
-    testWidgets('a drink with a serve logs in serves, or in millilitres '
-        '(D76)', (tester) async {
+    testWidgets('a drink with a serve is set in serves or in millilitres, and '
+        "today's can be deleted (D76)", (tester) async {
       final log = await openLog(
         tester,
         prepare: (log) => log.addFoodChip(
@@ -600,36 +619,41 @@ void main() {
         ),
       );
 
-      await tester.tap(find.text('Test drink'));
-      await tester.settle();
-      expect(find.text('How many Test drink?'), findsOneWidget);
-      expect(find.text('× 1 cup, 250 ml'), findsOneWidget);
-      await tester.tap(find.text('Log it'));
-      await tester.settle();
-      Iterable<Object?> bodies() => log.backend.requests
-          .where((request) => request.key.endsWith('/log'))
-          .map((request) => request.body);
-      expect(bodies().last, {
-        'occurredOn': '2026-11-29',
-        'quantity': 1,
-        'unit': 'serve',
-      });
-      expect(find.text('Logged Test drink'), findsWidgets);
-
       await tester.tap(find.widgetWithText(ActionChip, 'Test drink'));
       await tester.settle();
+      expect(find.text('Logged Test drink'), findsWidgets);
+
+      await tester.longPress(find.widgetWithText(ActionChip, 'Test drink'));
+      await tester.settle();
+      expect(find.text('Test drink today'), findsOneWidget);
       await tester.tap(find.text('ml'));
       await tester.settle();
-      expect(find.text('How much Test drink?'), findsOneWidget);
-      await tester.enterText(find.byKey(const ValueKey('foodAmount')), '300');
+      await tester.enterText(find.byKey(const ValueKey('foodAmount')), '500');
       await tester.pump();
-      await tester.tap(find.text('Log it'));
+      await tester.tap(find.text('Save'));
       await tester.settle();
-      expect(bodies().last, {
+      final set = log.backend.requests.where(
+        (request) =>
+            request.key.startsWith('PUT ') && request.key.endsWith('/day'),
+      );
+      expect(set.last.body, {
         'occurredOn': '2026-11-29',
-        'quantity': 300,
+        'quantity': 500,
         'unit': 'ml',
       });
+      expect(log.entries, hasLength(1));
+
+      await tester.longPress(find.widgetWithText(ActionChip, 'Test drink'));
+      await tester.settle();
+      await tester.tap(find.text("Delete today's Test drink"));
+      await tester.settle();
+      expect(
+        log.backend.requests.where(
+          (request) => request.key.startsWith('DELETE /api/v1/entries/'),
+        ),
+        hasLength(1),
+      );
+      expect(find.text('Deleted Test drink'), findsWidgets);
     });
 
     testWidgets('an entry on a card can be edited', (tester) async {
