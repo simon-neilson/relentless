@@ -559,20 +559,24 @@ class LogChatController extends Notifier<LogChatState> {
     return true;
   }
 
-  /// Whether a queued log that didn't go waits to be tried again: while
-  /// there's no connection, and for three tries in all when the server fails
-  /// or is busy, since it's back later. Otherwise it was refused for good.
+  /// Whether a queued log that didn't go waits to be tried again, by the
+  /// rule every queue shares ([ApiProblem.queued], D80): always while
+  /// there's no connection, and for [_maxServerTries] tries when the server
+  /// has trouble or is busy, which covers a cold start or a short outage as
+  /// the retries back off. Past that, or when the server turned it down, it
+  /// shows as failed, with Try again.
   bool _waits(QueuedLog log, Object error) {
     final problem = ApiProblem.from(error);
+    if (problem.kind == ApiProblemKind.offline) return true;
     final tries = (_attempts[log.id] ?? 0) + 1;
     _attempts[log.id] = tries;
-    final refused =
-        problem.kind == ApiProblemKind.refused &&
-        problem.status != 409 &&
-        problem.status != 429 &&
-        (problem.status ?? 500) < 500;
-    return problem.kind == ApiProblemKind.offline || (!refused && tries < 3);
+    return problem.queued == QueuedAnswer.retry && tries < _maxServerTries;
   }
+
+  /// Tries when the server has trouble before a log shows as failed. With
+  /// the sync runner backing off from 10 seconds to 2 minutes, about ten
+  /// minutes in all.
+  static const _maxServerTries = 8;
 
   /// Sends one queued log, and puts what came of it after it in the chat.
   Future<_Sent> _sendQueued(QueuedLog log) => switch (log.kind) {
