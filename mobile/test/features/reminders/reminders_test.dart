@@ -9,7 +9,6 @@ import 'package:relentless/features/reminders/reminder_scheduler.dart';
 import 'package:relentless/features/reminders/reminder_spec.dart';
 import 'package:relentless/features/settings/structure/category_screen.dart';
 import 'package:relentless/features/shell/app_tab.dart';
-import 'package:relentless/ui/bottom_nav.dart';
 
 import '../../helpers/app_harness.dart';
 import '../../helpers/fake_backend.dart';
@@ -30,13 +29,6 @@ const allOff = {
 };
 
 void main() {
-  // The tab the bottom bar shows as current, whether or not it's still a
-  // placeholder.
-  AppTab currentTab(WidgetTester tester) =>
-      AppTab.values[tester
-          .widget<BottomNav>(find.byType(BottomNav))
-          .currentIndex];
-
   Future<void> openSettings(WidgetTester tester) async {
     await tester.tap(find.bySemanticsLabel('Profile'));
     await tester.pumpAndSettle();
@@ -524,12 +516,12 @@ void main() {
       final notifications = FakeNotificationGateway();
       await tester.pumpApp(notifications: notifications);
       await tester.skipSplash();
-      expect(currentTab(tester), AppTab.today);
+      expect(tester.currentTab, AppTab.today);
 
       notifications.tap('morning');
       await tester.settle();
 
-      expect(currentTab(tester), AppTab.coach);
+      expect(tester.currentTab, AppTab.coach);
     });
 
     testWidgets('the evening one opens the log, from a cold start too', (
@@ -540,7 +532,7 @@ void main() {
       );
       await tester.skipSplash();
 
-      expect(currentTab(tester), AppTab.log);
+      expect(tester.currentTab, AppTab.log);
     });
 
     testWidgets('the measurement one readies the log for them', (tester) async {
@@ -551,7 +543,7 @@ void main() {
       notifications.tap('measurements');
       await tester.settle();
 
-      expect(currentTab(tester), AppTab.log);
+      expect(tester.currentTab, AppTab.log);
       expect(find.text('Measurements today: '), findsOneWidget);
     });
 
@@ -568,7 +560,7 @@ void main() {
       await tester.skipSplash();
       await tester.settle();
 
-      expect(currentTab(tester), AppTab.log);
+      expect(tester.currentTab, AppTab.log);
       expect(find.text('Roughly: '), findsOneWidget);
     });
 
@@ -581,7 +573,7 @@ void main() {
       notifications.tap('rest-timer');
       await tester.settle();
 
-      expect(currentTab(tester), AppTab.today);
+      expect(tester.currentTab, AppTab.today);
     });
   });
 }

@@ -41,7 +41,7 @@ void main() {
     backend.stats.restingBurnPerson = person;
     backend.stats.changeRestingBurn = change;
     await tester.skipSplash();
-    await tester.tap(find.text('Resting burn'));
+    await tester.tapCentred(find.text('Resting burn'));
     await tester.settle();
     return backend;
   }

@@ -12,8 +12,6 @@ import '../../l10n/app_localizations.dart';
 import '../../routing/app_routes.dart';
 import '../../theme/tokens.g.dart';
 import '../../ui/bottom_insets.dart';
-import '../shell/app_tab.dart';
-import '../shell/goals_layout.dart';
 import 'chat_item.dart';
 import 'chat_widgets.dart';
 import 'composer.dart';
@@ -124,8 +122,13 @@ class _UniversalInputState extends ConsumerState<UniversalInput> {
 
   @override
   Widget build(BuildContext context) {
-    ref.listen(goalsLayoutProvider, (_, _) => _entry?.markNeedsBuild());
     return widget.child;
+  }
+
+  bool get _barShows {
+    final router = _router;
+    return router != null &&
+        barShows(router.routerDelegate.currentConfiguration);
   }
 
   /// Where the top screen is, pushed ones included (the URL leaves them out).
@@ -144,9 +147,8 @@ class _UniversalInputState extends ConsumerState<UniversalInput> {
         hidesQuickLog(_path)) {
       return const SizedBox.shrink();
     }
-    // In the Goals layout the bar's ＋ does its job wherever the bar shows
-    // (FR-NLI-11).
-    if (ref.read(goalsLayoutProvider) && underTheBar(_path)) {
+    // The bar's ＋ does its job wherever the bar shows (FR-NLI-11).
+    if (_barShows) {
       return const SizedBox.shrink();
     }
     final l10n = AppLocalizations.of(context);
@@ -187,8 +189,7 @@ Future<void> openQuickLog(BuildContext context, WidgetRef ref) async {
     isScrollControlled: true,
     useSafeArea: true,
     useRootNavigator: true,
-    builder: (_) =>
-        QuickLogSheet(screen: screen, add: ref.read(goalsLayoutProvider)),
+    builder: (_) => QuickLogSheet(screen: screen),
   );
   if (shown == null || !context.mounted) return;
   switch (shown) {
@@ -199,11 +200,14 @@ Future<void> openQuickLog(BuildContext context, WidgetRef ref) async {
   }
 }
 
-/// Whether [path] is one of the bottom bar's tabs, or a screen inside one,
-/// so the bar shows under it.
-bool underTheBar(String path) => AppTab.values.any(
-  (tab) => path == tab.path || path.startsWith('${tab.path}/'),
-);
+/// Whether the bottom bar shows under the top screen: it's one of the
+/// shell's tabs or a screen inside one, not one pushed over the shell (the
+/// day view, a goal's page). A path can't tell: /log/day sits over the bar.
+bool barShows(RouteMatchList routes) => switch (routes.matches.lastOrNull) {
+  ShellRouteMatch() => true,
+  ImperativeRouteMatch(:final matches) => barShows(matches),
+  _ => false,
+};
 
 /// Screens whose own buttons sit where the floating button would: the live
 /// session, the camera, and the tour.
@@ -258,13 +262,9 @@ final class OpenCoachScreen extends CoachNavigationRequest {
 /// confirmations with Undo, questions and confirms. "Open in Log" goes to
 /// the full chat.
 class QuickLogSheet extends ConsumerStatefulWidget {
-  const QuickLogSheet({super.key, required this.screen, this.add = false});
+  const QuickLogSheet({super.key, required this.screen});
 
   final Map<String, Object?> screen;
-
-  /// The Goals layout's Add (FR-NLI-11): the mic, Photo, Type, Measure and
-  /// Again across the top.
-  final bool add;
 
   @override
   ConsumerState<QuickLogSheet> createState() => _QuickLogSheetState();
@@ -402,8 +402,8 @@ class _QuickLogSheetState extends ConsumerState<QuickLogSheet> {
     // Compact: a little over half the screen. The sheet makes room for the
     // keyboard below it (showAppSheet).
     return SizedBox(
-      // Add's buttons take room of their own.
-      height: height * (widget.add ? 0.7 : 0.55),
+      // Add's buttons (FR-NLI-11) take room of their own.
+      height: height * 0.7,
       child: Column(
         children: [
           Padding(
@@ -427,24 +427,23 @@ class _QuickLogSheetState extends ConsumerState<QuickLogSheet> {
               ],
             ),
           ),
-          if (widget.add)
-            _AddHeader(
-              onMic: LogFeatures.voice ? _voice.start : null,
-              onPhoto: LogFeatures.photos
-                  ? () =>
-                        Navigator.of(context)
-                            .pop(const OpenLog(start: LogStart.photo))
-                  : null,
-              onType: _textFocus.requestFocus,
-              onMeasure: () {
-                _text.text = l10n.logMeasurementPrefill;
-                _text.selection = TextSelection.collapsed(
-                  offset: _text.text.length,
-                );
-                _textFocus.requestFocus();
-              },
-              onFavourite: _logFavourite,
-            ),
+          _AddHeader(
+            onMic: LogFeatures.voice ? _voice.start : null,
+            onPhoto: LogFeatures.photos
+                ? () =>
+                      Navigator.of(context)
+                          .pop(const OpenLog(start: LogStart.photo))
+                : null,
+            onType: _textFocus.requestFocus,
+            onMeasure: () {
+              _text.text = l10n.logMeasurementPrefill;
+              _text.selection = TextSelection.collapsed(
+                offset: _text.text.length,
+              );
+              _textFocus.requestFocus();
+            },
+            onFavourite: _logFavourite,
+          ),
           Expanded(
             child: ToastArea(
               scaffoldKey: _scaffold,

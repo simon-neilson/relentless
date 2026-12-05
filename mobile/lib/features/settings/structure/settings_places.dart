@@ -371,15 +371,6 @@ final settingPlaces = <SettingPlace>[
     description: (l) => l.menuSettingsSubtitle,
   ),
   SettingPlace(
-    'goalsLayout',
-    _training,
-    LucideIcons.layoutDashboard,
-    (l) => l.menuGoalsLayout,
-    (l) => l.settingsAlsoGoalsLayout,
-    route: AppRoutes.settingsMenu,
-    section: (l) => l.menuSettingsTitle,
-  ),
-  SettingPlace(
     'sessionKinds',
     _training,
     LucideIcons.shapes,

@@ -33,7 +33,7 @@ void main() {
 
   testWidgets('each goal has a card with a sparkline, and paused and reached '
       'goals fold under them', (tester) async {
-    final backend = FakeBackend(settings: {'ui.goalsLayout': true})
+    final backend = FakeBackend()
       ..goals.addAll([
         goal('goal-a', 'More walking', 'ON_TRACK'),
         goal('goal-b', 'Resting for now', 'PAUSED'),

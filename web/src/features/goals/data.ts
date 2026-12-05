@@ -1,19 +1,13 @@
-// The Goals layout on the web (D51, FR-WEB-14): the switch, a goal's page and past goals.
+// Goals on the web (D51, FR-WEB-14): a goal's page and past goals.
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, data } from '../../api/client';
 import type { components } from '../../api/schema';
-import { settingValue, useSettings } from '../settings/data';
 import { goalPageIn, pastGoalsIn, useBodyUnit } from '../settings/bodyUnits';
 
 type Schemas = components['schemas'];
 export type GoalPage = Schemas['GoalPage'];
 export type MovingFigure = Schemas['MovingFigure'];
 export type PastGoal = Schemas['PastGoal'];
-
-/** Whether the Goals layout is on (`ui.goalsLayout`, D51). Off until the settings load. */
-export function useGoalsLayout(): boolean {
-  return settingValue(useSettings().data?.settings, 'ui.goalsLayout', false);
-}
 
 export const goalKeys = {
   page: (id: string, date: string) => ['goal', id, date] as const,

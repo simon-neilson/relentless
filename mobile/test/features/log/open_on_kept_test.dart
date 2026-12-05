@@ -7,6 +7,7 @@ import 'package:relentless/core/clock.dart';
 import 'package:relentless/core/device_store.dart';
 import 'package:relentless/features/log/photos.dart';
 import 'package:relentless/features/log/speech.dart';
+import 'package:relentless/routing/app_routes.dart';
 
 import '../../helpers/app_harness.dart';
 import '../../helpers/fake_backend.dart';
@@ -78,7 +79,7 @@ void main() {
       ],
     );
     await tester.skipSplash();
-    await tester.tap(find.bySemanticsLabel('Log, tab 2 of 5'));
+    await tester.goTo(AppRoutes.log);
     await tester.settle();
 
     expect(find.byType(CircularProgressIndicator), findsNothing);

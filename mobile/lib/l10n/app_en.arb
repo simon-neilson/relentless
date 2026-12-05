@@ -62,11 +62,6 @@
   "@goalsEverythingElse": {
     "description": "Section title on the Goals tab, above every chart that isn't a goal's (FR-GOAL-15)."
   },
-  "menuGoalsLayout": "Goals layout",
-  "@menuGoalsLayout": {
-    "description": "Switch in Settings, Menu that turns on the Goals layout while it's being tried (D51)."
-  },
-  "menuGoalsLayoutBody": "Goals gets its own tab with your charts under it, and + opens the log from any screen. Switch it off to go back.",
   "trendsPlaceholder": "Your body and energy chart, with the working behind every figure.",
   "coachPlaceholder": "Your morning briefing, weekly reviews, and anything you want to ask.",
   "profileTitle": "Profile",
@@ -9385,7 +9380,6 @@
   "settingsAlsoOwnReminders": "my reminders, custom reminders, alarms, nudges",
   "settingsAlsoQuietHours": "do not disturb, sleep, silence, mute, night",
   "settingsAlsoMenu": "bottom bar, tabs, navigation, buttons, categories in the menu",
-  "settingsAlsoGoalsLayout": "layout, home screen, new layout, goals tab",
   "settingsAlsoRestVibrate": "vibration, buzz, haptics, rest timer, alert",
   "settingsAlsoRestBuzz": "vibration pattern, buzz, haptics, rest timer",
   "settingsAlsoSessionKinds": "session types, categories, activities, sports",

@@ -8,7 +8,6 @@ import '../lock/app_lock.dart';
 import '../lock/app_lock_settings.dart';
 import '../profile/profile_setup.dart';
 import '../reminders/reminders.dart';
-import '../shell/goals_layout.dart';
 import '../train/auto_adjust.dart';
 import '../train/effort.dart';
 import '../train/watch_link.dart';
@@ -61,7 +60,6 @@ final appStartupProvider = FutureProvider<String>((ref) async {
     ),
   ]);
   ref.read(appLockSettingsProvider.notifier).sync().ignore();
-  ref.read(goalsLayoutProvider.notifier).sync().catchError((_) {}).ignore();
   ref.read(effortScaleProvider.notifier).sync().catchError((_) {}).ignore();
   ref.read(autoAdjustProvider.notifier).sync().catchError((_) {}).ignore();
   ref.read(watchEnabledProvider.notifier).sync().catchError((_) {}).ignore();

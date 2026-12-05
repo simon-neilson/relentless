@@ -32,7 +32,6 @@ import { DemoBanner } from './DemoBanner';
 import { useShortcuts } from './useShortcuts';
 import { FindOrAdd } from './FindOrAdd';
 import { COMMAND_KEY } from './CommandInput';
-import { useGoalsLayout } from '../features/goals/data';
 import { useGoals } from '../features/today/data';
 import { isoDate, today } from '../lib/dates';
 import { setProblemSender } from '../problems/reporter';
@@ -74,10 +73,9 @@ export function Shell() {
   useShortcuts({ somethingOff: openSomethingOff });
   const name = me.data?.preferredName ?? me.data?.email ?? '';
 
-  const goalsLayout = useGoalsLayout();
   const goals = useGoals(isoDate(today())).data?.goals ?? [];
-  // In the Goals layout (FR-WEB-14), Add sits at the top, and Goals takes Trends' place.
-  const main = AREAS.filter((a) => !a.personal && !(goalsLayout && a.path === '/trends'));
+  // Add sits at the top, and Goals takes Trends' place (FR-WEB-14, D51).
+  const main = AREAS.filter((a) => !a.personal && a.path !== '/trends');
   const demo = useIsDemo();
   // A manager here only for the people they look after has People and Settings (FR-SHR-01).
   const managerOnly = manager.data?.managerOnly === true;
@@ -88,11 +86,11 @@ export function Shell() {
   const personal = AREAS.filter(
     (a) => a.personal && wanted(a) && !(demo && a.notInDemo) && (!managerOnly || a.path === '/you/settings'),
   );
-  // Your session categories go after Log (FR-TRN-46), or after Goals in the Goals layout. The sidebar
-  // has room for them all; the rail and the compact menu follow the phone's rule, with More for the rest.
+  // Your session categories go after Goals (FR-TRN-46). The sidebar has room for them all; the rail
+  // and the compact menu follow the phone's rule, with More for the rest.
   const before = main.slice(
     0,
-    main.findIndex((a) => a.path === (goalsLayout ? '/coach' : '/trends')),
+    main.findIndex((a) => a.path === '/coach'),
   );
   const after = main.slice(before.length);
   const categories = useSessionMenu().data?.categories ?? [];
@@ -145,7 +143,7 @@ export function Shell() {
             <Wordmark />
           </span>
         </div>
-        {!managerOnly && goalsLayout && (
+        {!managerOnly && (
           <button
             type="button"
             className={`${styles.item} ${styles.add}`}
@@ -162,30 +160,28 @@ export function Shell() {
         {!managerOnly && (
           <ul className={styles.list}>
             {before.map(areaItem)}
-            {goalsLayout && (
-              <li>
-                <NavLink to="/goals" end className={styles.item}>
-                  <Goal aria-hidden />
-                  <span className={styles.text}>Goals</span>
-                </NavLink>
-                <ul className={`${styles.list} ${styles.nested}`} aria-label="Goals">
-                  {goals.map((goal) => (
-                    <li key={goal.id}>
-                      <NavLink to={`/goals/${goal.id}`} className={styles.item}>
-                        <span className={styles.dot} aria-hidden />
-                        <span className={styles.text}>{goal.name}</span>
-                      </NavLink>
-                    </li>
-                  ))}
-                  <li>
-                    <NavLink to="/trends" className={styles.item}>
-                      <LayoutList aria-hidden />
-                      <span className={styles.text}>Everything else</span>
+            <li>
+              <NavLink to="/goals" end className={styles.item}>
+                <Goal aria-hidden />
+                <span className={styles.text}>Goals</span>
+              </NavLink>
+              <ul className={`${styles.list} ${styles.nested}`} aria-label="Goals">
+                {goals.map((goal) => (
+                  <li key={goal.id}>
+                    <NavLink to={`/goals/${goal.id}`} className={styles.item}>
+                      <span className={styles.dot} aria-hidden />
+                      <span className={styles.text}>{goal.name}</span>
                     </NavLink>
                   </li>
-                </ul>
-              </li>
-            )}
+                ))}
+                <li>
+                  <NavLink to="/trends" className={styles.item}>
+                    <LayoutList aria-hidden />
+                    <span className={styles.text}>Everything else</span>
+                  </NavLink>
+                </li>
+              </ul>
+            </li>
             {categories.map((category, index) => {
               const Icon = sessionIcon(category.icon);
               const active = onTrain && shownKey === category.key;

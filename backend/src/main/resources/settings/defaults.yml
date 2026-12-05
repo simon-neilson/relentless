@@ -359,22 +359,6 @@ settings:
     max: 90
     description: Days with data a metric needs for a normal (FR-TRD-13)
 
-  # The app's layout (SPEC §7.3).
-
-  - key: ui.goalsLayout
-    title: "Goals layout"
-    category: training
-    level: everyday
-    also: ["bottom bar", "tabs", "navigation", "menu", "layout"]
-    clients: [phone]
-    home: goalsLayout
-    type: boolean
-    default: false
-    description: >-
-      The Goals layout: Today, Goals, the + button, your categories and Coach in the bottom bar,
-      in place of Today, Log, your categories, Trends and Coach (D51). Off until it becomes the
-      default
-
   # The iPhone app's half-built parts (SPEC §4.20, DESIGN IPHONE.md §1).
 
   - key: ios.preview

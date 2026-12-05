@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart'
 import 'package:relentless/app.dart';
 import 'package:relentless/core/clock.dart';
 import 'package:relentless/features/health_connect/health_connect_gateway.dart';
+import 'package:relentless/routing/app_routes.dart';
 
 import '../features/coaching/coach_fixtures.dart' show coachOutput, sse;
 import '../features/log/log_test_helpers.dart';
@@ -98,7 +99,7 @@ void main() {
       overrides: [clockProvider.overrideWithValue(() => monday)],
     );
     await tester.skipSplash();
-    await tester.tap(find.bySemanticsLabel('Trends, tab 4 of 5'));
+    await tester.goTo(AppRoutes.trends);
     await tester.settle();
 
     await expectLater(
@@ -150,7 +151,7 @@ void main() {
       overrides: [clockProvider.overrideWithValue(() => monday)],
     );
     await tester.skipSplash();
-    await tester.tap(find.bySemanticsLabel('Trends, tab 4 of 5'));
+    await tester.goTo(AppRoutes.trends);
     await tester.settle();
     await tester.tap(find.text(period));
     await tester.settle();

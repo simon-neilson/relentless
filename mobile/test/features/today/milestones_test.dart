@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:material_ui/material_ui.dart' show ValueKey;
+import 'package:material_ui/material_ui.dart' show Scrollable, ValueKey;
 import 'package:relentless/core/clock.dart';
 import 'package:relentless/features/today/metric_tiles.dart';
 
@@ -111,6 +111,12 @@ void main() {
           'paces': <Object?>[],
           'problem': null,
         });
+    // A goal's row opens its page (FR-GOAL-16), where its milestones and
+    // choices are.
+    backend.handlers['GET /api/v1/goals/w1/page'] = (_) => FakeBackend.json(
+      200,
+      {'date': date, 'goal': goal, 'moving': <Object?>[]},
+    );
     backend.handlers['POST /api/v1/goals/w1/lifecycle'] = (_) =>
         FakeBackend.json(200, {'date': date, 'goals': <Object?>[]});
     backend.handlers['PUT /api/v1/goals/w1/milestones'] = (_) =>
@@ -140,6 +146,11 @@ void main() {
     await tester.tap(find.text('Weight'));
     await tester.settle();
     expect(find.text('1 of 3 reached'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Reached 30 Nov · 32 days early'),
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
     expect(find.text('Reached 30 Nov · 32 days early'), findsOneWidget);
     expect(find.text('Change milestones'), findsOneWidget);
   });
@@ -181,7 +192,7 @@ void main() {
 
     await tester.tap(find.text('Weight'));
     await tester.settle();
-    await tester.tap(find.text('Break into milestones'));
+    await tester.tapText('Break into milestones');
     await tester.settle();
 
     expect(find.text('100.6 kg by 4 Jan'), findsOneWidget);
@@ -213,7 +224,8 @@ void main() {
     expect(find.text('Keep it'), findsOneWidget);
     expect(find.text('Raise it'), findsOneWidget);
 
-    await tester.tap(find.text('Retire it'));
+    // The choice under the headline; the page's own Retire is further down.
+    await tester.tap(find.text('Retire it').first);
     await tester.settle();
     final sent = backend.sentTo('POST /api/v1/goals/w1/lifecycle');
     expect((sent.single.body! as Map<String, Object?>)['action'], 'RETIRE');
@@ -233,7 +245,7 @@ void main() {
 
     await tester.tap(find.text('Weight'));
     await tester.settle();
-    await tester.tap(find.text('Re-plan from here'));
+    await tester.tapText('Re-plan from here');
     await tester.settle();
 
     final sent = backend.sentTo('POST /api/v1/goals/w1/lifecycle');

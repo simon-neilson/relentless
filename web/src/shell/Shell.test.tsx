@@ -65,7 +65,7 @@ async function renderShell(
 }
 
 describe('your session categories in the navigation (FR-TRN-46)', () => {
-  it('lists each between Log and Trends, with no Train, and marks the one shown', async () => {
+  it('lists each after Goals, with no Train, and marks the one shown', async () => {
     const nav = await renderShell(
       [item('kitecraft', 'Kitecraft'), item('driftcraft', 'Driftcraft'), item('lacecraft', 'Lacecraft')],
       '/train?category=driftcraft',
@@ -79,21 +79,22 @@ describe('your session categories in the navigation (FR-TRN-46)', () => {
     const names = within(nav)
       .getAllByRole('listitem')
       .map((li) => li.textContent);
-    expect(names.slice(0, 7)).toEqual([
+    expect(names.slice(0, 8)).toEqual([
       'Today',
       'Log',
+      'GoalsEverything else',
+      'Everything else',
       'Kitecraft',
       'Driftcraft',
       'Lacecraft',
       'More',
-      'Trends',
     ]);
   });
 
   it('has no category item, and no More, with nothing in the menu', async () => {
     const nav = await renderShell([], '/');
 
-    await within(nav).findByRole('link', { name: 'Trends' });
+    await within(nav).findByRole('link', { name: 'Everything else' });
     expect(within(nav).queryByRole('button', { name: 'More' })).toBeNull();
     expect(within(nav).queryByRole('link', { name: 'Train' })).toBeNull();
   });
@@ -118,10 +119,6 @@ describe('your session categories in the navigation (FR-TRN-46)', () => {
 
 describe('the Goals layout at desk width (FR-WEB-14)', () => {
   const layout = {
-    'GET /api/v1/settings': () => ({
-      version: 11,
-      settings: [{ key: 'ui.goalsLayout', value: true, defaultValue: false, overridden: true }],
-    }),
     'GET /api/v1/goals': () => ({
       date: '2026-06-15',
       goals: [{ id: 'goal-a', name: 'Lighter by spring', status: 'ON_TRACK' }],
