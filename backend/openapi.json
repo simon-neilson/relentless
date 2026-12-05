@@ -18768,6 +18768,32 @@
         ],
         "type": "object"
       },
+      "RecordChange": {
+        "properties": {
+          "deleted": {
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "parentId": {
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "version": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "RecordConsentsRequest": {
         "properties": {
           "decisions": {
@@ -22154,6 +22180,27 @@
           "unchanged",
           "updated"
         ],
+        "type": "object"
+      },
+      "SyncChanges": {
+        "properties": {
+          "changes": {
+            "items": {
+              "$ref": "#/components/schemas/RecordChange"
+            },
+            "type": "array"
+          },
+          "cursor": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "more": {
+            "type": "boolean"
+          },
+          "reset": {
+            "type": "boolean"
+          }
+        },
         "type": "object"
       },
       "SyncHub": {
@@ -36931,6 +36978,54 @@
         ]
       }
     },
+    "/api/v1/sync/changes": {
+      "get": {
+        "description": "The person's records changed since the cursor, oldest first, each once: its kind, id, version and whether it was deleted, never its contents. Without since, nothing yet and the cursor to start from. With more, ask again from the cursor. With reset, reload what's shown, then ask from the cursor.",
+        "operationId": "getSyncChanges",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "since",
+            "required": false,
+            "schema": {
+              "format": "int64",
+              "type": [
+                "integer",
+                "null"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "format": "int32",
+              "type": [
+                "integer",
+                "null"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncChanges"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "What changed since a cursor",
+        "tags": [
+          "Changes"
+        ]
+      }
+    },
     "/api/v1/sync/daily": {
       "get": {
         "description": "Daily summaries from the phone's health hubs, never raw samples: the sleep that ended each day, with its stages, the day's heart rate, and steps hour by hour. Days with none are left out. At most a year.",
@@ -38468,6 +38563,10 @@
     {
       "description": "Calendars you subscribe to, and what's coming up (SPEC FR-SRC-08)",
       "name": "Calendar feeds"
+    },
+    {
+      "description": "What changed since an app last looked (§8.10, FR-SYNC-03)",
+      "name": "Changes"
     },
     {
       "description": "Briefings, reviews and answers from your coach (SPEC §4.9)",

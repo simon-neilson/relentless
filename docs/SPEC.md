@@ -2914,6 +2914,7 @@ Every user-owned table has `user_id`, `created_at` and `updated_at`. Tables with
 | `sleep_session` | id, user_id, start_at, end_at, stages (jsonb), source, external_id |
 | `hr_daily` | user_id, date, min, avg, max, resting, samples_count |
 | `hr_sample_day` | user_id, date, samples (a day of raw samples, packed and sealed; kept per retention setting) |
+| `day_summary` | user_id, date, version, stamp, record (the day's sums from its entries: food totals, active burn, steps, movement and sessions, sealed; null while a change waits to be summed again). Kept current by triggers on the entry tables, so the engine reads one row per day rather than every entry (FR-ENG-03 still holds) |
 | `external_ref` | user_id, source (the hub: `health_connect` or `healthkit`), external_id, entity_type, entity_id, version: the dedupe key for synced records |
 | `health_sync_state` | user_id, hub, record_type, last_synced_at, change_token, last_error (one row per hub, FR-DEV-12) |
 | `exercise` | id, user_id, name, session_type_id, records[] (the quantities its sets record: weight / reps / time / distance / count / number / done, FR-TRN-40), unit (for a number), aliases[], equipment, weight_rule (as_shown / dumbbell_pair / each_side / bodyweight_minus / bodyweight_plus / base_plus), base_load, base_load_unit, weight_step, weight_step_unit, bar_load, bar_load_unit (the bar for plates, FR-TRN-20), weight_unit (kg / lb, null to follow the gym-weights default, FR-TRN-49), default_rest_s, notes, archived_at, catalog_key (the starter exercise it came from or matches) |
@@ -2941,6 +2942,8 @@ Every user-owned table has `user_id`, `created_at` and `updated_at`. Tables with
 | `feedback_actioner` | user_id, granted_at (FR-ADM-19, D71; whose reports may be actioned without the owner's yes; written only by the operator's command, both ways audited) |
 | `app_minimum_build` | platform (`android`, `wear`, `ios`), minimum_build, set_by, set_at (FR-UPD-02, FR-ADM-20; not anyone's data; written only through the admin console, audited) |
 | `changeset` | id, user_id, origin, description, created_at, reverted_at, reverted_by |
+| `sync_change` | user_id, kind, record_id, parent_id, deleted, seq, changed_at: one note per record changed in the last 90 days, written by triggers on the records' tables and numbered as the change commits (§8.10) |
+| `sync_counter` | user_id, seq, swept_through: each person's change counter, and the highest number the nightly sweep removed (FR-SYNC-04) |
 | `entity_revision` | changeset_id, entity_type, entity_id, before (jsonb), after (jsonb) |
 | `override` | id, user_id, date, metric, mode (replace / add / exclude), value, reason, target_record_id |
 | `calc_profile` | id, user_id, params (jsonb), created_at, active |
@@ -2974,6 +2977,7 @@ REST under `/api/v1`, documented with OpenAPI.
 | Training | `/exercises` (list, create, edit, merge, archive), `POST /exercises/merges/{id}/undo`, `POST /exercises/duplicates/dismiss` (Not the same), `GET /training/reports/exercises` (each exercise's sessions, sets, first and last done, best set last time and heaviest, for the list and the merge comparison), `GET /training/reports/exercises/{id}` (an exercise's page, FR-TRN-47: records with the set that made each, and every session with its sets and their ids), `/exercises/catalog` (the starter library, and adding from it), `/muscles`, `/blocks` (create, edit, copy; a create can name the block it copies and start straight away), `/blocks/templates` (the splits, and a draft block from one), `GET /training/next`, `POST /workouts` (start), `PATCH /workouts/{id}`, `POST /workouts/{id}/sets`, `PATCH` / `DELETE /sets/{id}`, `POST /workouts/{id}/finish`, `GET /training/suggestions`, `GET /training/block-grid`, `GET /training/reports?by=exercise\|muscle\|group\|session` |
 | Device sync | `POST /sync/{hub}` (batches of records from the phone, idempotent; `hub` is `health-connect` or `healthkit`, with the same body), `GET /sync/status` (every hub), `DELETE /sync/{hub}` (delete what that hub imported) |
 | History | `GET /history?from&to`, `POST /changesets/{id}/undo`, `POST /revert` {scope, at, dryRun} |
+| Changes (§8.10) | `GET /sync/changes?since&limit` (what changed since a cursor: kind, id, parent, version, deleted; `more` to page on, `reset` to reload, FR-SYNC-03) |
 | Overrides | `GET` / `POST` / `DELETE /overrides` |
 | Calculations | `GET /stats/explain` (Show the working), `GET` / `POST /calc-profiles`, `POST /calc-profiles/preview` |
 | Library | `GET` / `POST` / `PATCH` / `DELETE /library/foods`, `/library/meals`, `/library/activities` |
@@ -3058,7 +3062,7 @@ Every app keeps changes waiting on the device (the gym's changes, the Log's mess
 - **FR-SYNC-06** (Must) **Old apps keep working.** Versions are optional on requests until every app in use sends them; then the minimum build (FR-UPD-02) is raised past that release and the server requires them.
 - **FR-SYNC-07** (Later) **A full database on the phone.** The contract is the first half of it: the changes check can later carry records' contents, kept in an encrypted database on the phone (SQLCipher, key in secure storage, deleted on sign-out), filled once and then topped up. Figures stay the engine's, on the server.
 
-Built so far: FR-SYNC-01. The rest follow in slices.
+Built so far: FR-SYNC-01; FR-SYNC-03 and FR-SYNC-04 on the server, where a record's version is the number of its last change; and the phone's check (open, front, reconnect, queues empty; at most every 30 seconds otherwise), which reloads the screens and the session under way when something changed, and lets the session go if it was discarded elsewhere. The watch follows the phone's session. Versions on the records themselves, conditional changes and the web's check follow in slices.
 
 ---
 
