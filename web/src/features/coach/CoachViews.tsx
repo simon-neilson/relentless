@@ -1,32 +1,22 @@
-import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
+import { useEffect, useRef } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { ArrowUp, RefreshCw, Sparkles, TriangleAlert } from 'lucide-react';
+import { RefreshCw, Sparkles, TriangleAlert } from 'lucide-react';
 import type { CoachOutput, MedicalAlert } from '../../api/types';
 import { formatClock } from '../../lib/dates';
 import { IconButton } from '../../ui/IconButton';
-import { usePanel } from '../../shell/panel';
 import { CoachMarkdown } from './CoachMarkdown';
 import { briefingKey, useTodaysBriefing } from './data';
 import { coachStream, phaseInWords, type CoachProblem } from './stream';
 import { useCoachRun, type CoachRun } from './useCoachRun';
-import styles from './CoachPanel.module.css';
+import styles from './CoachViews.module.css';
+
+// Pieces of the coach shared by its pages (WEB.md §4 "Coach"): today's briefing, a run as it's
+// written, an output and a warning sign.
 
 /**
- * The coach beside any screen (WEB.md §3, FR-WEB-07): today's briefing, then questions and answers.
- * Opening it writes today's briefing if it isn't written yet, as opening Coach does on the phone
- * (FR-COACH-01). Answers live in memory for this visit only (FR-WEB-11).
+ * Today's briefing. Opening it writes it if it isn't written yet, as opening Coach does on the
+ * phone (FR-COACH-01).
  */
-export default function CoachPanel() {
-  return (
-    <div className={styles.panel}>
-      <div className={styles.scroll}>
-        <Briefing />
-        <Conversation />
-      </div>
-    </div>
-  );
-}
-
 export function Briefing() {
   const client = useQueryClient();
   const today = useTodaysBriefing();
@@ -101,111 +91,6 @@ export function Briefing() {
         <p className="muted">Checking for today’s briefing…</p>
       ) : null}
     </section>
-  );
-}
-
-interface Turn {
-  id: number;
-  question: string;
-  /** The answer before, which this carries on from. */
-  followUpOf: string | null;
-}
-
-function Conversation() {
-  const panel = usePanel();
-  const [turns, setTurns] = useState<Turn[]>([]);
-  const [draft, setDraft] = useState('');
-  const lastAnswer = useRef<string | null>(null);
-  const nextId = useRef(1);
-  const end = useRef<HTMLDivElement>(null);
-
-  // A question handed on from the Log is asked here, once.
-  const handed = panel.coachQuestion;
-  const [askedHanded, setAskedHanded] = useState(0);
-  if (handed && handed.id !== askedHanded) {
-    setAskedHanded(handed.id);
-    setTurns((all) => [...all, { id: -handed.id, question: handed.text, followUpOf: null }]);
-  }
-
-  function submit(event?: FormEvent) {
-    event?.preventDefault();
-    const question = draft.trim();
-    if (!question) return;
-    const turn = { id: nextId.current++, question, followUpOf: lastAnswer.current };
-    setTurns((all) => [...all, turn]);
-    setDraft('');
-    window.setTimeout(() => end.current?.scrollIntoView({ block: 'end' }), 0);
-  }
-
-  function onKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
-    if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
-      event.preventDefault();
-      submit();
-    }
-  }
-
-  return (
-    <>
-      <section className={styles.section} aria-label="Questions and answers">
-        {turns.length === 0 && (
-          <p className="muted">Ask about your progress, food or training. Answers come from your own data.</p>
-        )}
-        {turns.map((turn) => (
-          <Answer
-            key={turn.id}
-            question={turn.question}
-            followUpOf={turn.followUpOf}
-            onAnswered={(id) => (lastAnswer.current = id)}
-          />
-        ))}
-        <div ref={end} />
-      </section>
-      <form className={styles.ask} onSubmit={submit}>
-        <label htmlFor="coach-ask" className="visually-hidden">
-          Ask your coach
-        </label>
-        <textarea
-          id="coach-ask"
-          rows={1}
-          value={draft}
-          maxLength={2000}
-          placeholder="Ask your coach…"
-          onChange={(event) => setDraft(event.target.value)}
-          onKeyDown={onKeyDown}
-        />
-        <button type="submit" className={styles.send} aria-label="Send" disabled={!draft.trim()}>
-          <ArrowUp aria-hidden />
-        </button>
-      </form>
-    </>
-  );
-}
-
-function Answer({
-  question,
-  followUpOf,
-  onAnswered,
-}: {
-  question: string;
-  followUpOf: string | null;
-  onAnswered: (id: string) => void;
-}) {
-  const { run, start } = useCoachRun((output) => {
-    if (output.id) onAnswered(output.id);
-  });
-  const started = useRef(false);
-  useEffect(() => {
-    if (started.current) return;
-    started.current = true;
-    void start((signal) =>
-      coachStream('/api/v1/coach/questions', { body: { question, followUpOf }, signal }),
-    );
-  }, [question, followUpOf, start]);
-  return (
-    <article className={styles.turn}>
-      <p className={styles.question}>{question}</p>
-      {run.output ? <Output output={run.output} /> : <RunView run={run} />}
-    </article>
   );
 }
 

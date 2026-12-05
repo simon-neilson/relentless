@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router';
 import {
   Ellipsis,
@@ -74,10 +74,8 @@ export function Shell() {
 
   const goalsLayout = useGoalsLayout();
   const goals = useGoals(isoDate(today())).data?.goals ?? [];
-  // In the Goals layout (FR-WEB-14), Add takes Log's place at the top, and Goals takes Trends'.
-  const main = AREAS.filter(
-    (a) => !a.personal && !(goalsLayout && (a.panel === 'log' || a.path === '/trends')),
-  );
+  // In the Goals layout (FR-WEB-14), Add sits at the top, and Goals takes Trends' place.
+  const main = AREAS.filter((a) => !a.personal && !(goalsLayout && a.path === '/trends'));
   const demo = useIsDemo();
   // A manager here only for the people they look after has People and Settings (FR-SHR-01).
   const managerOnly = manager.data?.managerOnly === true;
@@ -95,30 +93,18 @@ export function Shell() {
   const { more } = splitMenu(categories);
   const [moreOpen, setMoreOpen] = useState(false);
   const location = useLocation();
+  // Leaving a page closes what was picked on it (FR-WEB-07).
+  const { leftFor } = panel;
+  useLayoutEffect(() => leftFor(location.pathname), [leftFor, location.pathname]);
   const onTrain = location.pathname === '/train';
   const shownKey = new URLSearchParams(location.search).get('category') ?? categories[0]?.key;
 
   const areaItem = (area: (typeof AREAS)[number]) => (
     <li key={area.path}>
-      {area.panel ? (
-        <button
-          type="button"
-          className={styles.item}
-          aria-pressed={panel.open && panel.tab === area.panel}
-          onClick={() => {
-            panel.show(area.panel!);
-            setNavOpen(false);
-          }}
-        >
-          <area.icon aria-hidden />
-          <span className={styles.text}>{area.label}</span>
-        </button>
-      ) : (
-        <NavLink to={area.path} end={area.path === '/'} className={styles.item}>
-          <area.icon aria-hidden />
-          <span className={styles.text}>{area.label}</span>
-        </NavLink>
-      )}
+      <NavLink to={area.path} end={area.path === '/'} className={styles.item}>
+        <area.icon aria-hidden />
+        <span className={styles.text}>{area.label}</span>
+      </NavLink>
     </li>
   );
 
@@ -158,7 +144,7 @@ export function Shell() {
             type="button"
             className={`${styles.item} ${styles.add}`}
             onClick={() => {
-              panel.ask();
+              panel.setFinding(true);
               setNavOpen(false);
             }}
             title={`Add (${COMMAND_KEY} to find or add)`}

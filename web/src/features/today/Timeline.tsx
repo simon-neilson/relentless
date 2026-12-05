@@ -21,7 +21,7 @@ type Filter = 'all' | EntryClass;
 
 /**
  * The day's timeline (WEB.md §4): its own column, filtered by class, read left to right after the
- * cards. An entry opens in the panel's Details tab.
+ * cards, and beside the Log page's conversation. An entry opens in the details panel.
  */
 export function Timeline({
   entries,
@@ -52,7 +52,7 @@ export function Timeline({
   }
   const current = segments.some((s) => s.value === filter) ? filter : 'all';
   const shown = current === 'all' ? live : live.filter((entry) => classOf(entry) === current);
-  const selected = panel.tab === 'details' && panel.open ? panel.details?.key : undefined;
+  const selected = panel.details?.key;
   const groups = [
     { title: 'All day', entries: shown.filter((entry) => !entry.time) },
     { title: 'By time', entries: shown.filter((entry) => entry.time) },

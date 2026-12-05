@@ -25,7 +25,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Coach & AI'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Your coach'));
+    await tester.tap(find.text('About you'));
     await tester.pumpAndSettle();
     await tester.tap(find.text(title));
     await tester.pumpAndSettle();
@@ -218,7 +218,7 @@ void main() {
       backend.sections[1].addAll({'version': 4, 'bodyMd': 'Saved elsewhere.'});
       await tester.tap(find.byTooltip('Back'));
       await tester.settle();
-      await tester.tap(find.text('Your coach'));
+      await tester.tap(find.text('About you'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Goals & phases'));
       await tester.pumpAndSettle();

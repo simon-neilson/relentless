@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Sparkles } from 'lucide-react';
 import { CoachMarkdown } from '../coach/CoachMarkdown';
-import { RunView } from '../coach/CoachPanel';
+import { RunView } from '../coach/CoachViews';
 import type { PreviewMarker } from '../coach/markdown';
 import { coachStream } from '../coach/stream';
 import { useCoachRun } from '../coach/useCoachRun';

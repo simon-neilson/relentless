@@ -17,7 +17,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Coach & AI'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Your coach'));
+    await tester.tap(find.text('About you'));
     await tester.pumpAndSettle();
     return fake;
   }
@@ -323,7 +323,7 @@ void main() {
     await tester.tap(find.text('Coach & AI'));
     await tester.pumpAndSettle();
     expect(find.text('Your coach knows 0% of what it needs'), findsOneWidget);
-    await tester.tap(find.text('Your coach'));
+    await tester.tap(find.text('About you'));
     await tester.pumpAndSettle();
     for (final item in backend.checklists.values.expand((items) => items)) {
       item['status'] = 'COVERED';

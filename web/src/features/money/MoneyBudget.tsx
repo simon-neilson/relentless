@@ -85,7 +85,7 @@ export function BudgetEditor({
         onError: (error) =>
           setProblem(
             error instanceof NoGoalsSection
-              ? 'Your goals section isn’t ready yet. Open Your coach once, then try again.'
+              ? 'Your goals section isn’t ready yet. Open About you once, then try again.'
               : 'The budget couldn’t be saved. Try again.',
           ),
       },

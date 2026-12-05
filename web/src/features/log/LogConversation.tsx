@@ -1,13 +1,5 @@
-import {
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-  type DragEvent,
-  type FormEvent,
-  type KeyboardEvent,
-} from 'react';
-import { Link, useLocation } from 'react-router';
+import { useEffect, useRef, useState, type DragEvent, type FormEvent, type KeyboardEvent } from 'react';
+import { Link } from 'react-router';
 import {
   Activity,
   ArrowUp,
@@ -19,35 +11,24 @@ import {
   UtensilsCrossed,
   X,
 } from 'lucide-react';
-import { isoDate, today as todayOf } from '../../lib/dates';
-import { usePanel } from '../../shell/panel';
 import { Button } from '../../ui/Button';
 import { IconButton } from '../../ui/IconButton';
-import { AlertCard } from '../coach/CoachPanel';
+import { AlertCard } from '../coach/CoachViews';
+import { useAskCoach } from '../coach/conversation';
 import { CoachMarkdown } from '../coach/CoachMarkdown';
-import { screenOf, type ChatItem } from './chat';
+import { type ChatItem } from './chat';
 import { isPhoto, MAX_PHOTOS, useFavourites, type Favourite } from './data';
 import { QuestionCard } from './QuestionCard';
-import { useLogChat, waitingFrom, type LogChat } from './useLogChat';
+import { waitingFrom, type LogChat } from './useLogChat';
 import styles from './Log.module.css';
 
 /**
- * Log in the side panel (WEB.md §1, §3, SPEC §4.16): type what you ate, drank or did as you'd
+ * The Log conversation (WEB.md §4 "Log", SPEC §4.16): type what you ate, drank or did as you'd
  * say it, drop photos of a meal or a label, or click a favourite. The day's chat is the phone's
- * too, so what was logged there shows here. Nothing is kept in the browser (FR-WEB-11).
+ * too, so what was logged there shows here. It's the same chat Find or add logs into (D77), held
+ * by the shell for the visit. Nothing is kept in the browser (FR-WEB-11).
  */
-export default function LogPanel() {
-  const location = useLocation();
-  const where = useRef({ pathname: location.pathname, search: location.search });
-  useEffect(() => {
-    where.current = { pathname: location.pathname, search: location.search };
-  }, [location.pathname, location.search]);
-  const day = useCallback(() => {
-    const today = isoDate(todayOf());
-    const screen = screenOf(where.current.pathname, where.current.search, today);
-    return { screen, date: screen.date ?? today };
-  }, []);
-  const chat = useLogChat(day);
+export function LogConversation({ chat }: { chat: LogChat }) {
   const [photos, setPhotos] = useState<File[]>([]);
   const [dragging, setDragging] = useState(false);
   const [note, setNote] = useState<string | null>(null);
@@ -81,19 +62,21 @@ export default function LogPanel() {
       onDrop={onDrop}
     >
       <Chat chat={chat} />
-      {chat.side && <SideBanner chat={chat} />}
-      <Favourites chat={chat} />
-      <Composer
-        chat={chat}
-        photos={photos}
-        note={note}
-        onPhotos={addPhotos}
-        onRemovePhoto={(index) => setPhotos((all) => all.filter((_, i) => i !== index))}
-        onSent={() => {
-          setPhotos([]);
-          setNote(null);
-        }}
-      />
+      <div className={styles.foot}>
+        {chat.side && <SideBanner chat={chat} />}
+        <Favourites chat={chat} />
+        <Composer
+          chat={chat}
+          photos={photos}
+          note={note}
+          onPhotos={addPhotos}
+          onRemovePhoto={(index) => setPhotos((all) => all.filter((_, i) => i !== index))}
+          onSent={() => {
+            setPhotos([]);
+            setNote(null);
+          }}
+        />
+      </div>
       {dragging && (
         <div className={styles.dropHint} aria-hidden>
           <ImagePlus />
@@ -129,7 +112,7 @@ function Chat({ chat }: { chat: LogChat }) {
         </p>
       )}
       {chat.items.slice(0, waiting).map((item) => (
-        <Item key={item.key} item={item} chat={chat} />
+        <LogItem key={item.key} item={item} chat={chat} />
       ))}
       {/* The reply being written sits under its own message, above what waits its turn. */}
       {chat.reply && (
@@ -144,15 +127,16 @@ function Chat({ chat }: { chat: LogChat }) {
         </div>
       )}
       {chat.items.slice(waiting).map((item) => (
-        <Item key={item.key} item={item} chat={chat} />
+        <LogItem key={item.key} item={item} chat={chat} />
       ))}
       <div ref={end} />
     </div>
   );
 }
 
-function Item({ item, chat }: { item: ChatItem; chat: LogChat }) {
-  const panel = usePanel();
+/** One thing in the Log chat: what was said, the reply, what was saved with Undo, a question. */
+export function LogItem({ item, chat }: { item: ChatItem; chat: LogChat }) {
+  const askCoach = useAskCoach();
   switch (item.kind) {
     case 'said':
       return (
@@ -246,7 +230,7 @@ function Item({ item, chat }: { item: ChatItem; chat: LogChat }) {
           return (
             <div className={styles.notice}>
               <p className="muted">That’s a question for your coach.</p>
-              {item.text && <Button onClick={() => panel.askCoach(item.text!)}>Ask your coach</Button>}
+              {item.text && <Button onClick={() => askCoach(item.text!)}>Ask your coach</Button>}
             </div>
           );
         case 'backfill':
@@ -389,22 +373,15 @@ function Composer({
   onRemovePhoto: (index: number) => void;
   onSent: () => void;
 }) {
-  const panel = usePanel();
   const [draft, setDraft] = useState('');
   const input = useRef<HTMLTextAreaElement>(null);
   const picker = useRef<HTMLInputElement>(null);
   const [previews, setPreviews] = useState<string[]>([]);
 
+  // Opening the Log page puts you in its input.
   useEffect(() => {
-    if (panel.askFocus > 0) input.current?.focus();
-  }, [panel.askFocus]);
-
-  // Text handed over from Find or add starts the input, ready to send (FR-WEB-15).
-  const handed = panel.logDraft;
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    if (handed) setDraft(handed.text);
-  }, [handed]);
+    input.current?.focus();
+  }, []);
 
   useEffect(() => {
     const urls = photos.map((photo) => URL.createObjectURL(photo));
@@ -481,7 +458,9 @@ function Composer({
           rows={1}
           value={draft}
           maxLength={8000}
-          placeholder={photos.length ? 'Say what’s in them (optional)…' : 'Log or ask…'}
+          placeholder={
+            photos.length ? 'Say what’s in them (optional)…' : 'Log something, or drop a photo of a meal…'
+          }
           onChange={(event) => setDraft(event.target.value)}
           onKeyDown={onKeyDown}
           onPaste={(event) => {
