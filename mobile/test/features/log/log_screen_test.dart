@@ -504,13 +504,17 @@ void main() {
       );
     });
 
-    testWidgets('a favourite logs with one tap and no AI call', (tester) async {
+    testWidgets('a favourite asks how many, starting at 1, and logs with no '
+        'AI call (D76)', (tester) async {
       final log = await openLog(
         tester,
         prepare: (log) => log.addFoodChip('Usual porridge', kcal: 350),
       );
 
       await tester.tap(find.text('Usual porridge'));
+      await tester.settle();
+      expect(find.text('How many Usual porridge?'), findsOneWidget);
+      await tester.tap(find.text('Log it'));
       await tester.settle();
 
       final logged = log.backend.requests.where(
@@ -548,10 +552,84 @@ void main() {
 
       await tester.tap(find.text('Usual porridge'));
       await tester.settle();
+      await tester.tap(find.text('Log it'));
+      await tester.settle();
       final logged = log.backend.requests.where(
         (request) => request.key.endsWith('/log'),
       );
       expect(logged.single.body, {'occurredOn': '2026-11-28'});
+    });
+
+    testWidgets('a food in pieces logs how many were typed (D76)', (
+      tester,
+    ) async {
+      final log = await openLog(
+        tester,
+        prepare: (log) => log.addFoodChip(
+          'Test bun',
+          basis: 'PER_PIECE',
+          servingNote: '1 large',
+        ),
+      );
+
+      await tester.tap(find.text('Test bun'));
+      await tester.settle();
+      expect(find.text('× 1 large'), findsOneWidget);
+      expect(find.byKey(const ValueKey('foodAmountIn')), findsNothing);
+      await tester.enterText(find.byKey(const ValueKey('foodAmount')), '2');
+      await tester.pump();
+      await tester.tap(find.text('Log it'));
+      await tester.settle();
+
+      final logged = log.backend.requests.where(
+        (request) => request.key.endsWith('/log'),
+      );
+      expect(logged.single.body, {'occurredOn': '2026-11-29', 'quantity': 2});
+      expect(find.text('Logged 2 × Test bun'), findsWidgets);
+    });
+
+    testWidgets('a drink with a serve logs in serves, or in millilitres '
+        '(D76)', (tester) async {
+      final log = await openLog(
+        tester,
+        prepare: (log) => log.addFoodChip(
+          'Test drink',
+          basis: 'PER_100ML',
+          servingNote: '1 cup',
+          serveSize: 250,
+        ),
+      );
+
+      await tester.tap(find.text('Test drink'));
+      await tester.settle();
+      expect(find.text('How many Test drink?'), findsOneWidget);
+      expect(find.text('× 1 cup, 250 ml'), findsOneWidget);
+      await tester.tap(find.text('Log it'));
+      await tester.settle();
+      Iterable<Object?> bodies() => log.backend.requests
+          .where((request) => request.key.endsWith('/log'))
+          .map((request) => request.body);
+      expect(bodies().last, {
+        'occurredOn': '2026-11-29',
+        'quantity': 1,
+        'unit': 'serve',
+      });
+      expect(find.text('Logged Test drink'), findsWidgets);
+
+      await tester.tap(find.widgetWithText(ActionChip, 'Test drink'));
+      await tester.settle();
+      await tester.tap(find.text('ml'));
+      await tester.settle();
+      expect(find.text('How much Test drink?'), findsOneWidget);
+      await tester.enterText(find.byKey(const ValueKey('foodAmount')), '300');
+      await tester.pump();
+      await tester.tap(find.text('Log it'));
+      await tester.settle();
+      expect(bodies().last, {
+        'occurredOn': '2026-11-29',
+        'quantity': 300,
+        'unit': 'ml',
+      });
     });
 
     testWidgets('an entry on a card can be edited', (tester) async {

@@ -185,6 +185,8 @@ void main() {
 
     await tester.tap(find.text('Flat white'));
     await tester.settle();
+    await tester.tap(find.text('Log it'));
+    await tester.settle();
 
     expect(find.text('Logged Flat white'), findsOneWidget);
     expect(

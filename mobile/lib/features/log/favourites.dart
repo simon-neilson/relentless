@@ -43,9 +43,19 @@ enum FoodMeasure {
 }
 
 /// A library item shown as a one-tap chip (FR-FOOD-05, FR-ACT-04). A food
-/// can carry an [amount], in its [measure]'s unit, when one was chosen.
+/// can carry an [amount], in serves or in its [measure]'s unit, when one was
+/// chosen.
 class Favourite {
-  const Favourite(this.kind, this.id, this.name, {this.measure, this.amount});
+  const Favourite(
+    this.kind,
+    this.id,
+    this.name, {
+    this.measure,
+    this.amount,
+    this.serveSize,
+    this.serveNote,
+    this.inServes = false,
+  });
 
   final FavouriteKind kind;
   final String id;
@@ -55,28 +65,70 @@ class Favourite {
   /// known (a favourite kept on the phone before this was).
   final FoodMeasure? measure;
 
-  /// How much, for a food: grams, millilitres, or a count. Null logs one
-  /// piece or serving.
+  /// How much, for a food: serves when [inServes], otherwise grams,
+  /// millilitres, or a count. Null logs one piece, serving or serve.
   final num? amount;
+
+  /// A food measured by weight or volume: its standard serve in its unit
+  /// (D76). Null when it has none.
+  final num? serveSize;
+
+  /// What one serve, piece or serving is called, such as "1 cup".
+  final String? serveNote;
+
+  /// Whether [amount] is a number of serves rather than an amount in the
+  /// food's unit.
+  final bool inServes;
+
+  /// Whether a food has a standard serve, so a tap asks how many (D76): one
+  /// piece or serving of a food counted that way, or a set size of one
+  /// measured by weight or volume.
+  bool get hasServe =>
+      kind == FavouriteKind.food &&
+      (measure == FoodMeasure.pieces ||
+          measure == FoodMeasure.servings ||
+          (measure?.needsAmount == true && serveSize != null));
 
   /// Whether a tap needs an amount before it can log.
   bool get needsAmount =>
       kind == FavouriteKind.food &&
       amount == null &&
-      (measure?.needsAmount ?? false);
+      (hasServe || (measure?.needsAmount ?? false));
 
-  /// This food in [amount] of its measure.
-  Favourite withAmount(num amount) =>
-      Favourite(kind, id, name, measure: measure, amount: amount);
+  /// What one serve is, in words: "1 cup, 250 ml", "250 ml", "1 large".
+  String get serveInWords {
+    final size = serveSize;
+    final unit = measure?.unit;
+    return [
+      if (serveNote case final note? when note.trim().isNotEmpty) note.trim(),
+      if (size != null && unit != null) '${_figure(size)} $unit',
+    ].join(', ');
+  }
 
-  /// What its card says it logged: "250 ml latte", or just its name.
+  /// This food in [amount] of serves, or of its measure.
+  Favourite withAmount(num amount, {bool inServes = false}) => Favourite(
+    kind,
+    id,
+    name,
+    measure: measure,
+    amount: amount,
+    serveSize: serveSize,
+    serveNote: serveNote,
+    inServes: inServes,
+  );
+
+  /// What its card says it logged: "2 × latte", "250 ml latte", or its name.
   String get described {
     final how = amount;
     if (how == null) return name;
-    final figure = how == how.roundToDouble() ? '${how.round()}' : '$how';
-    final unit = measure?.unit;
-    return unit == null ? '$figure × $name' : '$figure $unit $name';
+    final figure = _figure(how);
+    final unit = inServes ? null : measure?.unit;
+    if (unit == null) return how == 1 ? name : '$figure × $name';
+    return '$figure $unit $name';
   }
+
+  static String _figure(num n) =>
+      n == n.roundToDouble() ? '${n.round()}' : '$n';
 
   IconData get icon => switch (kind) {
     FavouriteKind.meal => LucideIcons.utensils,
@@ -102,7 +154,13 @@ class Favourite {
           occurredOn: on,
           time: time,
           quantity: amount,
-          unit: amount == null ? null : measure?.unit,
+          // Serves of a food measured by weight or volume go as "serve", and
+          // the server logs them as its weight or volume (D76).
+          unit: amount == null
+              ? null
+              : inServes
+              ? (measure?.unit == null ? null : 'serve')
+              : measure?.unit,
         ),
       ),
       FavouriteKind.meal => api.library2.postLibraryMealsByIdLog(
@@ -155,6 +213,8 @@ List<Favourite> _favourites(ChipsResponse chips) => [
         food.id!,
         food.name ?? '',
         measure: FoodMeasure.of(food.basis),
+        serveSize: food.serveSize,
+        serveNote: food.servingNote,
       ),
   for (final activity in chips.activities ?? const <ActivityItemView>[])
     if (activity.id != null)
@@ -162,7 +222,8 @@ List<Favourite> _favourites(ChipsResponse chips) => [
 ];
 
 /// The favourites as a row of chips, scrolling sideways. A food measured by
-/// weight or volume asks how much first; holding any food's chip does too.
+/// weight or volume, or with a standard serve, asks how much or how many first;
+/// holding any food's chip does too.
 class FavouritesRow extends ConsumerWidget {
   const FavouritesRow({super.key, required this.onTap});
 
@@ -211,20 +272,33 @@ class FavouritesRow extends ConsumerWidget {
       return;
     }
     final amount = await askFoodAmount(context, favourite);
-    if (amount != null) onTap(favourite.withAmount(amount));
+    if (amount == null) return;
+    // One serve of a food counted in pieces or servings logs as a plain tap.
+    if (amount.inServes &&
+        amount.value == 1 &&
+        favourite.measure?.unit == null) {
+      onTap(favourite);
+      return;
+    }
+    onTap(favourite.withAmount(amount.value, inServes: amount.inServes));
   }
 }
 
+/// How much of a food was chosen: a number of serves, or an amount in its
+/// unit.
+typedef FoodAmountChoice = ({num value, bool inServes});
+
 /// Asks how much of a library food to log; null when the sheet is closed.
-Future<num?> askFoodAmount(BuildContext context, Favourite food) =>
-    showAppSheet<num>(
+Future<FoodAmountChoice?> askFoodAmount(BuildContext context, Favourite food) =>
+    showAppSheet<FoodAmountChoice>(
       context: context,
       isScrollControlled: true,
       builder: (context) => FoodAmountSheet(food: food),
     );
 
-/// How much of a library food to log: grams or millilitres for one measured
-/// that way, otherwise how many pieces or servings.
+/// How much of a library food to log: how many serves, starting at 1, for a
+/// food with a serve, with a switch to grams or millilitres for one measured
+/// that way (D76); otherwise how much in its unit.
 class FoodAmountSheet extends StatefulWidget {
   const FoodAmountSheet({super.key, required this.food});
 
@@ -235,9 +309,8 @@ class FoodAmountSheet extends StatefulWidget {
 }
 
 class _FoodAmountSheetState extends State<FoodAmountSheet> {
-  late final _amount = TextEditingController(
-    text: widget.food.measure?.needsAmount ?? false ? '' : '1',
-  );
+  late bool _inServes = widget.food.hasServe;
+  late final _amount = TextEditingController(text: _inServes ? '1' : '');
 
   @override
   void dispose() {
@@ -247,24 +320,37 @@ class _FoodAmountSheetState extends State<FoodAmountSheet> {
 
   num? get _value {
     final typed = num.tryParse(_amount.text.trim().replaceAll(',', '.'));
-    return typed == null || typed <= 0 || typed > 100000 ? null : typed;
+    final most = _inServes ? 100 : 100000;
+    return typed == null || typed <= 0 || typed > most ? null : typed;
   }
 
   void _log() {
     final value = _value;
-    if (value != null) Navigator.of(context).pop(value);
+    if (value != null) {
+      Navigator.of(context).pop((value: value, inServes: _inServes));
+    }
   }
+
+  void _switch(bool inServes) => setState(() {
+    _inServes = inServes;
+    _amount.text = inServes ? '1' : '';
+  });
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final measure = widget.food.measure;
-    final label = switch (measure) {
-      FoodMeasure.grams => l10n.logFoodAmountGrams,
-      FoodMeasure.millilitres => l10n.logFoodAmountMillilitres,
-      FoodMeasure.servings => l10n.logFoodAmountServings,
-      _ => l10n.logFoodAmountPieces,
-    };
+    final food = widget.food;
+    final measure = food.measure;
+    final unit = measure?.unit;
+    final label = _inServes
+        ? l10n.logFoodAmountServes
+        : switch (measure) {
+            FoodMeasure.grams => l10n.logFoodAmountGrams,
+            FoodMeasure.millilitres => l10n.logFoodAmountMillilitres,
+            FoodMeasure.servings => l10n.logFoodAmountServings,
+            _ => l10n.logFoodAmountPieces,
+          };
+    final serve = food.serveInWords;
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -280,9 +366,27 @@ class _FoodAmountSheetState extends State<FoodAmountSheet> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(
-                l10n.logFoodAmountTitle(widget.food.name),
+                _inServes
+                    ? l10n.logFoodHowManyTitle(food.name)
+                    : l10n.logFoodAmountTitle(food.name),
                 style: TokenText.title,
               ),
+              if (food.hasServe && unit != null) ...[
+                const SizedBox(height: TokenSpace.s12),
+                SegmentedButton<bool>(
+                  key: const ValueKey('foodAmountIn'),
+                  segments: [
+                    ButtonSegment(
+                      value: true,
+                      label: Text(l10n.logFoodAmountInServes),
+                    ),
+                    ButtonSegment(value: false, label: Text(unit)),
+                  ],
+                  selected: {_inServes},
+                  showSelectedIcon: false,
+                  onSelectionChanged: (choice) => _switch(choice.single),
+                ),
+              ],
               const SizedBox(height: TokenSpace.s16),
               TextField(
                 key: const ValueKey('foodAmount'),
@@ -296,7 +400,9 @@ class _FoodAmountSheetState extends State<FoodAmountSheet> {
                 onSubmitted: (_) => _log(),
                 decoration: InputDecoration(
                   labelText: label,
-                  suffixText: measure?.unit,
+                  suffixText: _inServes
+                      ? (serve.isEmpty ? null : '× $serve')
+                      : unit,
                 ),
               ),
             ],

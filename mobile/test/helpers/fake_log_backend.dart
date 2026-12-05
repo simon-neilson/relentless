@@ -589,6 +589,8 @@ class FakeLogBackend {
     String name, {
     num kcal = 100,
     String basis = 'PER_SERVING',
+    num? serveSize,
+    String? servingNote,
   }) {
     final id = _id('f0000000');
     chipFoods.add({
@@ -596,7 +598,8 @@ class FakeLogBackend {
       'name': name,
       'aliases': <String>[],
       'basis': basis,
-      'servingNote': null,
+      'servingNote': servingNote,
+      'serveSize': serveSize,
       'kcal': kcal,
       'proteinG': null,
       'carbsG': null,
