@@ -333,14 +333,36 @@ class GoalChartPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
+    if (points.isEmpty) return;
+    final s = _scale(size);
+    if (s == null) return;
+    _paintFrame(canvas, size, s);
+    _paintComparison(canvas, s);
+    _paintReadings(canvas, s);
+    _paintTrend(canvas, s);
+    _projection(canvas, s.plot, s.xDate, s.y);
+    if (drawn >= 1) {
+      _paintLatest(canvas, s);
+      _paintMarkers(canvas, s);
+      _paintNewLowOrHigh(canvas, s);
+    }
     final n = points.length;
-    if (n == 0) return;
-    final plot = _plot(size);
+    if (scrub case final i? when i < n && points[i].shown != null) {
+      _cursor(
+        canvas,
+        s.plot,
+        Offset(s.xAt(i), s.y(points[i].shown!)),
+        points[i],
+        s.y,
+      );
+    }
+  }
 
-    // The scale holds everything the chart can show, so nothing rescales as
-    // the line draws in.
+  /// The scale holds everything the chart can show, so nothing rescales as
+  /// the line draws in. Null when there's nothing to show.
+  _Scale? _scale(Size size) {
     final values = _scaleValues();
-    if (values.isEmpty) return;
+    if (values.isEmpty) return null;
     var low = values.reduce(math.min);
     var high = values.reduce(math.max);
     if (high == low) {
@@ -350,16 +372,24 @@ class GoalChartPainter extends CustomPainter {
     final pad = (high - low) * 0.08;
     if (!bars) low -= pad;
     high += pad;
-
     final first = points.first.date;
-    final days = math.max(1, points.last.date.difference(first).inDays);
-    double xAt(int i) =>
-        n == 1 ? plot.center.dx : plot.left + plot.width * i / (n - 1);
-    double xDate(DateTime d) =>
-        plot.left + plot.width * d.difference(first).inDays / days;
-    double y(double v) => plot.bottom - (v - low) / (high - low) * plot.height;
+    return _Scale(
+      plot: _plot(size),
+      count: points.length,
+      first: first,
+      days: math.max(1, points.last.date.difference(first).inDays),
+      low: low,
+      high: high,
+      pad: pad,
+    );
+  }
 
-    // The frame, there from the first frame.
+  /// The frame, there from the first frame.
+  void _paintFrame(Canvas canvas, Size size, _Scale s) {
+    final plot = s.plot;
+    final (low, high, pad) = (s.low, s.high, s.pad);
+    final y = s.y;
+    final first = s.first;
     final grid = Paint()..color = TokenColors.chartGrid;
     for (final v in [low + pad, (low + high) / 2, high - pad]) {
       canvas.drawLine(Offset(plot.left, y(v)), Offset(plot.right, y(v)), grid);
@@ -371,25 +401,7 @@ class GoalChartPainter extends CustomPainter {
         Paint()..color = TokenColors.accentLight.withValues(alpha: 0.12),
       );
     }
-    if (corridor.length > 1) {
-      final band = Path()
-        ..moveTo(xDate(corridor.first.date), y(corridor.first.high));
-      for (final c in corridor.skip(1)) {
-        band.lineTo(xDate(c.date), y(c.high));
-      }
-      for (final c in corridor.reversed) {
-        band.lineTo(xDate(c.date), y(c.low));
-      }
-      band.close();
-      canvas
-        ..save()
-        ..clipRect(plot.inflate(1))
-        ..drawPath(
-          band,
-          Paint()..color = TokenColors.accentLight.withValues(alpha: 0.16),
-        )
-        ..restore();
-    }
+    _paintCorridor(canvas, s);
     if (target case final t?) {
       _dashed(
         canvas,
@@ -409,29 +421,58 @@ class GoalChartPainter extends CustomPainter {
       Offset(plot.right, size.height - 6),
       right: true,
     );
+  }
 
-    // The comparison, faint and dashed, by position.
-    if (comparison.isNotEmpty) {
-      final path = _line([
-        for (var i = 0; i < comparison.length && i < n; i++)
-          if (comparison[i].shown case final v?) Offset(xAt(i), y(v)),
-      ]);
-      for (final metric in path.computeMetrics()) {
-        var d = 0.0;
-        while (d < metric.length) {
-          canvas.drawPath(
-            metric.extractPath(d, math.min(d + 2, metric.length)),
-            Paint()
-              ..style = PaintingStyle.stroke
-              ..strokeWidth = 1.4
-              ..color = colour.withValues(alpha: 0.45),
-          );
-          d += 5;
-        }
+  void _paintCorridor(Canvas canvas, _Scale s) {
+    if (corridor.length < 2) return;
+    final (plot, xDate, y) = (s.plot, s.xDate, s.y);
+    final band = Path()
+      ..moveTo(xDate(corridor.first.date), y(corridor.first.high));
+    for (final c in corridor.skip(1)) {
+      band.lineTo(xDate(c.date), y(c.high));
+    }
+    for (final c in corridor.reversed) {
+      band.lineTo(xDate(c.date), y(c.low));
+    }
+    band.close();
+    canvas
+      ..save()
+      ..clipRect(plot.inflate(1))
+      ..drawPath(
+        band,
+        Paint()..color = TokenColors.accentLight.withValues(alpha: 0.16),
+      )
+      ..restore();
+  }
+
+  /// The comparison, faint and dashed, by position.
+  void _paintComparison(Canvas canvas, _Scale s) {
+    if (comparison.isEmpty) return;
+    final n = points.length;
+    final (xAt, y) = (s.xAt, s.y);
+    final path = _line([
+      for (var i = 0; i < comparison.length && i < n; i++)
+        if (comparison[i].shown case final v?) Offset(xAt(i), y(v)),
+    ]);
+    for (final metric in path.computeMetrics()) {
+      var d = 0.0;
+      while (d < metric.length) {
+        canvas.drawPath(
+          metric.extractPath(d, math.min(d + 2, metric.length)),
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 1.4
+            ..color = colour.withValues(alpha: 0.45),
+        );
+        d += 5;
       }
     }
+  }
 
-    // The readings fade in behind the line.
+  /// The readings fade in behind the line.
+  void _paintReadings(Canvas canvas, _Scale s) {
+    final n = points.length;
+    final (plot, xAt, y) = (s.plot, s.xAt, s.y);
     final readings = drawn.clamp(0.0, 1.0);
     final barWidth = math.max(1.5, plot.width / n * 0.6);
     for (var i = 0; i < n; i++) {
@@ -453,8 +494,12 @@ class GoalChartPainter extends CustomPainter {
         _reading(canvas, Offset(xAt(i), y(v)), readings, dense: n > 120);
       }
     }
+  }
 
-    // The trend, drawn in from its start, with a soft fill under it.
+  /// The trend, drawn in from its start, with a soft fill under it.
+  void _paintTrend(Canvas canvas, _Scale s) {
+    final n = points.length;
+    final (plot, xAt, y) = (s.plot, s.xAt, s.y);
     final trend = [
       for (var i = 0; i < n; i++)
         if (points[i].trend case final t?) Offset(xAt(i), y(t)),
@@ -486,61 +531,61 @@ class GoalChartPainter extends CustomPainter {
             ..color = colour,
         );
     }
+  }
 
-    _projection(canvas, plot, xDate, y);
-
-    if (drawn >= 1) {
-      // The latest point, pulsing twice once the line is in.
-      final lastIndex = _lastWithData();
-      if (lastIndex != null) {
-        final at = Offset(xAt(lastIndex), y(points[lastIndex].shown!));
-        if (pulse > 0) {
-          canvas.drawCircle(
-            at,
-            4 + 10 * pulse,
-            Paint()..color = colour.withValues(alpha: 0.35 * (1 - pulse)),
-          );
-        }
-        canvas.drawCircle(at, 4, Paint()..color = colour);
-      }
-      for (final m in markers) {
-        final at = Offset(xDate(m.date), y(m.value));
-        canvas
-          ..drawCircle(at, 5, Paint()..color = TokenColors.bgBase)
-          ..drawCircle(
-            at,
-            5,
-            Paint()
-              ..style = PaintingStyle.stroke
-              ..strokeWidth = 2
-              ..color = TokenColors.accentLight,
-          );
-        _text(
-          canvas,
-          m.label,
-          at.translate(0, -14),
-          centre: true,
-          colour: TokenColors.accentLight,
+  /// The latest point, pulsing twice once the line is in.
+  void _paintLatest(Canvas canvas, _Scale s) {
+    final lastIndex = _lastWithData();
+    if (lastIndex != null) {
+      final at = Offset(s.xAt(lastIndex), s.y(points[lastIndex].shown!));
+      if (pulse > 0) {
+        canvas.drawCircle(
+          at,
+          4 + 10 * pulse,
+          Paint()..color = colour.withValues(alpha: 0.35 * (1 - pulse)),
         );
       }
-      // The latest new low or high, called out once.
-      for (var i = n - 1; i >= 0; i--) {
-        final p = points[i];
-        final v = p.value ?? p.trend;
-        if (v == null || !(p.newLow || p.newHigh)) continue;
-        _pill(
-          canvas,
-          p.newLow ? labels.newLow : labels.newHigh,
-          Offset(xAt(i), y(v)),
-          plot,
-          below: p.newLow,
-        );
-        break;
-      }
+      canvas.drawCircle(at, 4, Paint()..color = colour);
     }
+  }
 
-    if (scrub case final i? when i < n && points[i].shown != null) {
-      _cursor(canvas, plot, Offset(xAt(i), y(points[i].shown!)), points[i], y);
+  void _paintMarkers(Canvas canvas, _Scale s) {
+    for (final m in markers) {
+      final at = Offset(s.xDate(m.date), s.y(m.value));
+      canvas
+        ..drawCircle(at, 5, Paint()..color = TokenColors.bgBase)
+        ..drawCircle(
+          at,
+          5,
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 2
+            ..color = TokenColors.accentLight,
+        );
+      _text(
+        canvas,
+        m.label,
+        at.translate(0, -14),
+        centre: true,
+        colour: TokenColors.accentLight,
+      );
+    }
+  }
+
+  /// The latest new low or high, called out once.
+  void _paintNewLowOrHigh(Canvas canvas, _Scale s) {
+    for (var i = points.length - 1; i >= 0; i--) {
+      final p = points[i];
+      final v = p.value ?? p.trend;
+      if (v == null || !(p.newLow || p.newHigh)) continue;
+      _pill(
+        canvas,
+        p.newLow ? labels.newLow : labels.newHigh,
+        Offset(s.xAt(i), s.y(v)),
+        s.plot,
+        below: p.newLow,
+      );
+      break;
     }
   }
 
@@ -808,4 +853,34 @@ class GoalChartPainter extends CustomPainter {
       !listEquals(old.comparison, comparison) ||
       !listEquals(old.corridor, corridor) ||
       !listEquals(old.markers, markers);
+}
+
+class _Scale {
+  const _Scale({
+    required this.plot,
+    required this.count,
+    required this.first,
+    required this.days,
+    required this.low,
+    required this.high,
+    required this.pad,
+  });
+
+  final Rect plot;
+
+  /// How many days the chart has.
+  final int count;
+  final DateTime first;
+  final int days;
+  final double low;
+  final double high;
+  final double pad;
+
+  double xAt(int i) =>
+      count == 1 ? plot.center.dx : plot.left + plot.width * i / (count - 1);
+
+  double xDate(DateTime d) =>
+      plot.left + plot.width * d.difference(first).inDays / days;
+
+  double y(double v) => plot.bottom - (v - low) / (high - low) * plot.height;
 }
