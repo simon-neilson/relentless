@@ -16,15 +16,18 @@ import own from './SomethingOff.module.css';
  */
 export function SomethingOffDialog({
   screenshot,
+  initialWords = '',
   onClose,
 }: {
   /** The picture being taken as the dialog opened; null for none. */
   screenshot?: Promise<Blob | null> | null;
+  /** Words to start the note with, such as what a settings search looked for (FR-SET-08). */
+  initialWords?: string;
   onClose: (sent: boolean) => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const id = useId();
-  const [words, setWords] = useState('');
+  const [words, setWords] = useState(initialWords);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [screen] = useState(() => routeText(window.location.pathname));
