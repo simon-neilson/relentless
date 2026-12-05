@@ -9302,6 +9302,10 @@
           "showOnToday": {
             "type": "boolean"
           },
+          "source": {
+            "$ref": "#/components/schemas/GoalSource",
+            "type": "null"
+          },
           "start": {
             "format": "double",
             "type": [
@@ -9358,6 +9362,29 @@
             "format": "double",
             "type": [
               "number",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "GoalSource": {
+        "properties": {
+          "hold": {
+            "enum": [
+              "WAITING_FOR_DATA",
+              "PAUSED",
+              "LATE"
+            ],
+            "type": "string"
+          },
+          "metric": {
+            "$ref": "#/components/schemas/MetricStateView"
+          },
+          "since": {
+            "format": "date",
+            "type": [
+              "string",
               "null"
             ]
           }

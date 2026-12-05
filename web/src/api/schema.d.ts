@@ -8803,6 +8803,7 @@ export interface components {
             /** Format: double */
             severity?: number;
             showOnToday?: boolean;
+            source?: components["schemas"]["GoalSource"];
             /** Format: double */
             start?: number | null;
             /** Format: date */
@@ -8818,6 +8819,13 @@ export interface components {
             unit?: string;
             /** Format: double */
             value?: number | null;
+        };
+        GoalSource: {
+            /** @enum {string} */
+            hold?: "WAITING_FOR_DATA" | "PAUSED" | "LATE";
+            metric?: components["schemas"]["MetricStateView"];
+            /** Format: date */
+            since?: string | null;
         };
         GoalsResponse: {
             /** Format: date */
