@@ -178,7 +178,7 @@ void main() {
       prepare: (log) => log.addFoodChip('Flat white', kcal: 120),
     );
     chipId = log.chipFoods.single['id']! as String;
-    final path = 'POST /api/v1/library/foods/$chipId/log';
+    final path = 'POST /api/v1/library/foods/$chipId/tap';
     final served = log.backend.handlers[path]!;
     log.backend.handlers[path] = (_) =>
         throw const SocketException('No connection');
@@ -214,18 +214,18 @@ void main() {
       prepare: (log) => log.addFoodChip('Latte', kcal: 60, basis: 'PER_100ML'),
     );
     final chipId = log.chipFoods.single['id']! as String;
-    final path = 'POST /api/v1/library/foods/$chipId/log';
+    final path = 'PUT /api/v1/library/foods/$chipId/day';
     final served = log.backend.handlers[path]!;
     log.backend.handlers[path] = (_) =>
         throw const SocketException('No connection');
 
     await tester.tap(find.text('Latte'));
     await tester.settle();
-    expect(find.text('How much Latte?'), findsOneWidget);
+    expect(find.text('Latte today'), findsOneWidget);
     expect(log.backend.sentTo(path), isEmpty);
     await tester.enterText(find.byKey(const ValueKey('foodAmount')), '250');
     await tester.pump();
-    await tester.tap(find.text('Log it'));
+    await tester.tap(find.text('Save'));
     await tester.settle();
 
     expect(find.text('Logged 250 ml Latte'), findsOneWidget);

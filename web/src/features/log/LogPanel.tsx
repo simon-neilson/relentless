@@ -14,6 +14,8 @@ import {
   Check,
   FileClock,
   ImagePlus,
+  Minus,
+  Plus,
   Star,
   Undo2,
   UtensilsCrossed,
@@ -23,10 +25,20 @@ import { isoDate, today as todayOf } from '../../lib/dates';
 import { usePanel } from '../../shell/panel';
 import { Button } from '../../ui/Button';
 import { IconButton } from '../../ui/IconButton';
+import { Segmented } from '../../ui/Segmented';
 import { AlertCard } from '../coach/CoachPanel';
 import { CoachMarkdown } from '../coach/CoachMarkdown';
 import { screenOf, type ChatItem } from './chat';
-import { isPhoto, MAX_PHOTOS, useFavourites, type Favourite } from './data';
+import {
+  isPhoto,
+  MAX_PHOTOS,
+  serveInWords,
+  useFavourites,
+  useFoodsOnDay,
+  type Favourite,
+  type FoodAmount,
+  type FoodOnDay,
+} from './data';
 import { QuestionCard } from './QuestionCard';
 import { useLogChat, waitingFrom, type LogChat } from './useLogChat';
 import styles from './Log.module.css';
@@ -281,94 +293,233 @@ const ICONS = { meal: UtensilsCrossed, food: Star, activity: Activity } as const
 
 function Favourites({ chat }: { chat: LogChat }) {
   const favourites = useFavourites();
+  const date = chat.logDate();
+  const onDay = useFoodsOnDay(date);
   const [logging, setLogging] = useState<string | null>(null);
-  // A food measured by weight or volume asks how much before it logs.
-  const [asking, setAsking] = useState<Favourite | null>(null);
+  // The chip whose menu is open (right-click or a long press), and the one whose amount is being set.
+  const [menu, setMenu] = useState<Favourite | null>(null);
+  const [setting, setSetting] = useState<Favourite | null>(null);
+  const press = useRef<{ timer: number; fired: boolean } | null>(null);
   // The most used, in two rows at most on a wide panel; the rest are in Libraries.
   const list = (favourites.data ?? []).slice(0, MAX_FAVOURITES);
   if (!list.length) return null;
-  const log = async (favourite: Favourite, amount?: number) => {
-    setAsking(null);
+  const entryOf = (f: Favourite) => (f.kind === 'food' ? onDay.data?.get(f.id) : undefined);
+  const entryIdOf = (f: Favourite) => entryOf(f)?.entryId;
+  const run = async (favourite: Favourite, work: () => Promise<void>) => {
+    setMenu(null);
+    setSetting(null);
     setLogging(favourite.id);
-    await chat.logOne(favourite, amount);
+    await work();
     setLogging(null);
+  };
+  const tap = (favourite: Favourite) => {
+    // A food in g or ml with no serve yet asks how much first; that amount becomes its serve (D76).
+    if (favourite.kind === 'food' && favourite.unit && !favourite.serve && !entryOf(favourite)) {
+      setSetting(favourite);
+      return;
+    }
+    void run(favourite, () => chat.logOne(favourite));
+  };
+  const openMenu = (favourite: Favourite) => {
+    if (favourite.kind === 'food') setMenu(favourite);
   };
   return (
     <>
       <ul className={styles.favourites} aria-label="Favourites">
         {list.map((favourite) => {
           const Icon = ICONS[favourite.kind];
+          const count = entryOf(favourite)?.serves;
           return (
             <li key={`${favourite.kind}-${favourite.id}`}>
               <button
                 type="button"
-                className={styles.chip}
+                className={`${styles.chip} ${count ? styles.chipOn : ''}`}
                 disabled={logging !== null}
-                aria-expanded={favourite.unit ? asking?.id === favourite.id : undefined}
-                title={`Log ${favourite.name}`}
-                onClick={() => (favourite.unit ? setAsking(favourite) : void log(favourite))}
+                title={
+                  favourite.kind === 'food'
+                    ? `Add ${favourite.name} (right-click for more)`
+                    : `Log ${favourite.name}`
+                }
+                aria-haspopup={favourite.kind === 'food' ? 'menu' : undefined}
+                onClick={() => {
+                  if (press.current?.fired) return;
+                  tap(favourite);
+                }}
+                onContextMenu={(event) => {
+                  if (favourite.kind !== 'food') return;
+                  event.preventDefault();
+                  openMenu(favourite);
+                }}
+                onPointerDown={(event) => {
+                  if (event.pointerType !== 'touch') return;
+                  const state = { timer: 0, fired: false };
+                  state.timer = window.setTimeout(() => {
+                    state.fired = true;
+                    openMenu(favourite);
+                  }, LONG_PRESS_MS);
+                  press.current = state;
+                }}
+                onPointerUp={() => press.current && window.clearTimeout(press.current.timer)}
+                onPointerLeave={() => press.current && window.clearTimeout(press.current.timer)}
               >
                 <Icon aria-hidden />
                 {favourite.name}
+                {count ? (
+                  <span className={styles.chipCount} aria-label={`${plainNumber(count)} today`}>
+                    {plainNumber(count)}
+                  </span>
+                ) : null}
               </button>
             </li>
           );
         })}
       </ul>
-      {asking && (
-        <FoodAmount
-          key={asking.id}
-          food={asking}
-          onLog={(amount) => void log(asking, amount)}
-          onCancel={() => setAsking(null)}
+      {menu && (
+        <div
+          className={styles.chipMenu}
+          role="menu"
+          aria-label={`${menu.name} today`}
+          onKeyDown={(event) => {
+            if (event.key === 'Escape') setMenu(null);
+          }}
+        >
+          <button type="button" role="menuitem" autoFocus onClick={() => (setSetting(menu), setMenu(null))}>
+            Set how many…
+          </button>
+          <button type="button" role="menuitem" onClick={() => tap(menu)}>
+            Add one more
+          </button>
+          {entryIdOf(menu) && (
+            <button
+              type="button"
+              role="menuitem"
+              className={styles.danger}
+              onClick={() => void run(menu, () => chat.removeOne(menu, entryIdOf(menu)!))}
+            >
+              Delete today’s {menu.name.toLowerCase()}
+            </button>
+          )}
+          <button type="button" role="menuitem" onClick={() => setMenu(null)}>
+            Cancel
+          </button>
+        </div>
+      )}
+      {setting && (
+        <FoodAmountForm
+          key={setting.id}
+          food={setting}
+          current={entryOf(setting)}
+          onLog={(amount) => void run(setting, () => chat.logOne(setting, amount))}
+          onDelete={
+            entryIdOf(setting)
+              ? () => void run(setting, () => chat.removeOne(setting, entryIdOf(setting)!))
+              : undefined
+          }
+          onCancel={() => setSetting(null)}
         />
       )}
     </>
   );
 }
 
-/** How much of a library food measured by weight or volume to log (FR-FOOD-09). */
-function FoodAmount({
+/** How long a touch is held before a chip opens its menu. */
+const LONG_PRESS_MS = 500;
+
+function plainNumber(n: number): string {
+  return Number.isInteger(n) ? String(n) : n.toFixed(1).replace(/\.0$/, '');
+}
+
+/**
+ * How much of a library food the day holds (D76): how many serves, with − and +, or for a food
+ * measured by weight or volume, the exact grams or millilitres; with Delete when it's logged.
+ */
+export function FoodAmountForm({
   food,
+  current,
   onLog,
+  onDelete,
   onCancel,
 }: {
   food: Favourite;
-  onLog: (amount: number) => void;
+  current?: FoodOnDay;
+  onLog: (amount: FoodAmount) => void;
+  onDelete?: () => void;
   onCancel: () => void;
 }) {
-  const [typed, setTyped] = useState('');
+  const [inServes, setInServes] = useState(food.serve !== undefined);
+  const startServes = current?.serves ?? 1;
+  const [typed, setTyped] = useState(inServes ? plainNumber(startServes) : '');
   const amount = Number(typed.trim().replace(',', '.'));
-  const valid = typed.trim() !== '' && Number.isFinite(amount) && amount > 0 && amount <= 100_000;
+  const valid =
+    typed.trim() !== '' && Number.isFinite(amount) && amount > 0 && amount <= (inServes ? 100 : 100_000);
+  const serve = serveInWords(food);
+  const switchTo = (serves: boolean) => {
+    setInServes(serves);
+    setTyped(serves ? plainNumber(startServes) : '');
+  };
+  const step = (by: number) => setTyped(plainNumber(Math.max(1, (valid ? amount : startServes) + by)));
   return (
     <form
       className={styles.amount}
-      aria-label={`How much ${food.name}`}
+      aria-label={`${food.name} today`}
       onSubmit={(event) => {
         event.preventDefault();
-        if (valid) onLog(amount);
+        if (valid) onLog({ value: amount, in: inServes ? 'serves' : (food.unit ?? 'serves') });
       }}
       onKeyDown={(event) => {
         if (event.key === 'Escape') onCancel();
       }}
     >
-      <label>
-        How much {food.name}?
+      <p className={styles.amountTitle}>
+        {food.name} today{serve ? <span className="muted"> · 1 serve is {serve}</span> : null}
+      </p>
+      {food.serve !== undefined && food.unit && (
+        <Segmented
+          label="Set in"
+          size="small"
+          segments={[
+            { value: 'serves', label: 'Serves' },
+            { value: 'amount', label: food.unit },
+          ]}
+          value={inServes ? 'serves' : 'amount'}
+          onChange={(value) => switchTo(value === 'serves')}
+        />
+      )}
+      <div className={styles.amountRow}>
+        <span aria-hidden>{inServes ? 'How many?' : `How much ${food.name}?`}</span>
         <span className={styles.amountField}>
+          {inServes && (
+            <IconButton label="One fewer" onClick={() => step(-1)}>
+              <Minus aria-hidden />
+            </IconButton>
+          )}
           <input
             autoFocus
+            aria-label={inServes ? 'How many?' : `How much ${food.name}?`}
             inputMode="decimal"
             value={typed}
+            onFocus={(event) => event.currentTarget.select()}
             onChange={(event) => setTyped(event.target.value)}
           />
-          {food.unit}
+          {inServes ? (
+            <IconButton label="One more" onClick={() => step(1)}>
+              <Plus aria-hidden />
+            </IconButton>
+          ) : (
+            food.unit
+          )}
         </span>
-      </label>
-      <Button type="submit" variant="primary" disabled={!valid}>
-        Log it
-      </Button>
+      </div>
+      {onDelete && (
+        <Button variant="ghost" className={styles.danger} onClick={onDelete}>
+          Delete
+        </Button>
+      )}
       <Button variant="ghost" onClick={onCancel}>
         Cancel
+      </Button>
+      <Button type="submit" variant="primary" disabled={!valid}>
+        Save
       </Button>
     </form>
   );
