@@ -163,7 +163,9 @@ final dayTilesProvider = StreamProvider.autoDispose
     .family<DayTiles, ({String date, String metrics})>((ref, query) {
       ref
         ..watch(entriesChangedProvider)
-        ..watch(deviceDataChangedProvider);
+        ..watch(deviceDataChangedProvider)
+        // A tile's target comes from your goals.
+        ..watch(goalsChangedProvider);
       final stats = ref.watch(apiProvider).stats;
       // A figure in kg shows in the body-weight unit (FR-MEAS-02).
       final body = ref.watch(bodyWeightUnitProvider);

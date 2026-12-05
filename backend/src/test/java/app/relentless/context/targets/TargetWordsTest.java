@@ -35,4 +35,19 @@ class TargetWordsTest {
         assertThat(agreeing("Weight 95 by 1 June", TargetComparator.BETWEEN, "94", "96"))
                 .isEqualTo("Weight 95 by 1 June");
     }
+
+    @Test
+    void aNameStatingTheOldFigureStatesTheNewOne() {
+        assertThat(TargetWords.following("Target weight 95kg", new BigDecimal("95"), new BigDecimal("96")))
+                .isEqualTo("Target weight 96kg");
+        assertThat(TargetWords.following("Protein 150 g", new BigDecimal("150.0"), new BigDecimal("160")))
+                .isEqualTo("Protein 160 g");
+        // No old figure, or more than one: left as it is.
+        assertThat(TargetWords.following("Daily protein", new BigDecimal("150"), new BigDecimal("160")))
+                .isEqualTo("Daily protein");
+        assertThat(TargetWords.following("95 by 95", new BigDecimal("95"), new BigDecimal("96")))
+                .isEqualTo("95 by 95");
+        assertThat(TargetWords.following("Weight 95.5", new BigDecimal("95"), new BigDecimal("96")))
+                .isEqualTo("Weight 95.5");
+    }
 }

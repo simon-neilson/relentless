@@ -827,6 +827,7 @@ export 'targets/models/create_target_request.dart';
 export 'targets/models/create_target_request_cadence.dart';
 export 'targets/models/create_target_request_comparator.dart';
 export 'targets/models/get_api_v1_context_targets_status.dart';
+export 'targets/models/goal_changes_response.dart';
 export 'targets/models/target.dart';
 export 'targets/models/target_cadence.dart';
 export 'targets/models/target_comparator.dart';
