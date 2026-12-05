@@ -37,6 +37,7 @@ void main() {
 
   test('a 404 meaning "you have none" is not a problem', () {
     fail('GET', '/api/v1/me/manager', 404);
+    fail('GET', '/api/v1/me/shares', 404);
     fail('GET', '/api/v1/money/settings', 404);
 
     expect(reporter.waiting, isEmpty);

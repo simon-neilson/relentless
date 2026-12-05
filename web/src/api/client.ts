@@ -10,9 +10,10 @@ import { REPORTS_PATH, reportProblem } from '../problems/reporter';
 
 /**
  * Reads answered 404 when the person has none or the part is off, which the pages read as "none":
- * the manager profile (only managers have one) and Money's settings (404 while Money isn't offered).
+ * the manager profile (only managers have one), the person's Sharing (404 while sharing is off) and
+ * Money's settings (404 while Money isn't offered).
  */
-export const NOT_OFFERED = ['/api/v1/me/manager', '/api/v1/money/settings'];
+export const NOT_OFFERED = ['/api/v1/me/manager', '/api/v1/me/shares', '/api/v1/money/settings'];
 
 function notOffered(request: Request, status: number): boolean {
   if (status !== 404 || request.method !== 'GET') return false;

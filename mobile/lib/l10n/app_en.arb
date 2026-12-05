@@ -9040,7 +9040,7 @@
   "settingsCatPrivacy": "Privacy & security",
   "settingsCatMoney": "Money",
   "settingsCatHelp": "Help & advanced",
-  "settingsSumDetails": "{units} · week starts {day}",
+  "settingsSumDetails": "Weights in {units}, weeks start on {day}",
   "@settingsSumDetails": {
     "placeholders": {
       "units": {
@@ -9051,8 +9051,8 @@
       }
     }
   },
-  "settingsSumDetailsEmpty": "Name, units, height and birthday",
-  "settingsSumCoach": "Your coach knows {percent}%",
+  "settingsSumDetailsEmpty": "Your name, units, height and birthday",
+  "settingsSumCoach": "Your coach knows {percent}% of what it needs",
   "@settingsSumCoach": {
     "placeholders": {
       "percent": {
@@ -9060,8 +9060,10 @@
       }
     }
   },
-  "settingsSumCoachEmpty": "What your coach knows, and your own AI",
-  "settingsSumNotifications": "{count, plural, =0{All off} =1{1 on} other{{count} on}}",
+  "settingsSumCoachNone": "Tell your coach about yourself",
+  "settingsSumCoachFull": "Your coach has everything it needs",
+  "settingsSumCoachEmpty": "What your coach knows about you, and your own AI",
+  "settingsSumNotifications": "{count, plural, =0{All notifications are off} =1{1 notification is on} other{{count} notifications are on}}",
   "@settingsSumNotifications": {
     "placeholders": {
       "count": {
@@ -9069,7 +9071,7 @@
       }
     }
   },
-  "settingsSumNotificationsQuiet": "{count, plural, =0{All off} =1{1 on} other{{count} on}} · quiet hours set",
+  "settingsSumNotificationsQuiet": "{count, plural, =0{All notifications are off} =1{1 notification is on, with quiet hours} other{{count} notifications are on, with quiet hours}}",
   "@settingsSumNotificationsQuiet": {
     "placeholders": {
       "count": {
@@ -9077,17 +9079,17 @@
       }
     }
   },
-  "settingsSumTrainingBuzz": "Rest timer buzzes · menu and layout",
-  "settingsSumTrainingSilent": "Rest timer silent · menu and layout",
-  "settingsSumDevicesOn": "Health Connect on · sources and calendars",
-  "settingsSumDevicesOff": "Health Connect off · sources and calendars",
-  "settingsSumDevicesDemo": "The watch and how sessions arrive",
-  "settingsSumPrivacyLocked": "App lock on · your data and sharing",
-  "settingsSumPrivacyOpen": "App lock off · your data and sharing",
-  "settingsSumMoneyOn": "On · accounts and budgets",
-  "settingsSumMoneyOff": "Off",
-  "settingsSumHelpAdvanced": "Advanced tools on",
-  "settingsSumHelp": "Connection health, the tour, Something's off",
+  "settingsSumTrainingBuzz": "Rest timer buzzes when your rest is up",
+  "settingsSumTrainingSilent": "Rest timer is silent",
+  "settingsSumDevicesOn": "Health Connect is connected",
+  "settingsSumDevicesOff": "Connect Health Connect and other apps",
+  "settingsSumDevicesDemo": "Your watch and where sessions come from",
+  "settingsSumPrivacyLocked": "App lock is on",
+  "settingsSumPrivacyOpen": "App lock is off",
+  "settingsSumMoneyOn": "Your accounts and budgets",
+  "settingsSumMoneyOff": "Money is turned off",
+  "settingsSumHelpAdvanced": "Advanced tools are on",
+  "settingsSumHelp": "Check the connection, replay the tour or report a problem",
   "settingsMore": "More",
   "settingsDetailsRow": "About you",
   "settingsDetailsRowBody": "Name, units, date of birth, sex and height",
@@ -9096,7 +9098,10 @@
   "settingsCoachSection": "Coach",
   "settingsHelpSection": "Help",
   "settingsEverySetting": "Every setting",
-  "settingsEverySettingBody": "The engine's own settings, each with its default",
+  "settingsEverySettingBody": "The advanced settings behind the calculations, each with its default",
+  "settingsDataPrivacyBody": "Your consents, and exporting or deleting your data",
+  "settingsCalendarFeedsBody": "Bring in dates from any calendar link",
+  "settingsSharingBody": "Who can see your progress",
   "settingsEverySettingIntro": "The settings behind the calculations and the coach. Most people never need them. Each one says what it does and can go back to its default.",
   "settingsSessionKinds": "Your session categories",
   "settingsSessionKindsBody": "Names, icons and what each one tracks",
