@@ -39,8 +39,6 @@ lib/features/health_connect/sync/sync_types.dart SyncType::appleHealthTypes 24 3
 lib/features/health_connect/sync/sync_types.dart SyncType::why 24 25
 lib/features/key/your_key_screen.dart _YourKeyScreenState::_content 15 101
 lib/features/log/backfill.dart _BackfillReviewState::build 11 133
-lib/features/log/chat_item.dart ChatItemTile::build 27 105
-lib/features/log/chat_item.dart _ProcessedTile::build 37 91
 lib/features/log/day_timeline.dart _DayTimelineState::build 17 98
 lib/features/log/entry_class.dart entryKindOf 20 36
 lib/features/log/entry_sheet.dart _EntrySheetState::_save 22 45
@@ -50,11 +48,7 @@ lib/features/log/import_mapping_sheet.dart _ImportMappingSheetState::build 26 24
 lib/features/log/import_screen.dart _ImportScreenState::_body 27 42
 lib/features/log/import_screen.dart _MappingSummary::build 32 69
 lib/features/log/library_screen.dart _Suggestions::build 19 74
-lib/features/log/log_chat.dart LogChatController::_flushQueue 18 41
-lib/features/log/log_chat.dart LogChatController::_itemFor 22 36
-lib/features/log/log_chat.dart LogChatController::send 20 82
 lib/features/log/measurement_types_screen.dart MeasurementTypesScreen::build 17 122
-lib/features/log/processed_card.dart _ProcessedCardState::build 40 232
 lib/features/log/question_card.dart _Controls::build 15 114
 lib/features/money/money_budget_sheet.dart _MoneyBudgetSheetState::build 20 98
 lib/features/money/money_check_in.dart MoneyCheckIn::build 24 150
