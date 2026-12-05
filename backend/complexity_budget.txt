@@ -98,8 +98,8 @@ src/main/java/app/relentless/stats/StatsService.java StatsService::trend 20 93
 src/main/java/app/relentless/stats/Window.java Window::parse 20 51
 src/main/java/app/relentless/stats/source/EntryTables.java EntryTables::days 27 107
 src/main/java/app/relentless/stats/working/WorkingSuggestionsService.java WorkingSuggestionsService::check 16 45
-src/main/java/app/relentless/sync/DailyTotalsIngest.java DailyTotalsIngest::take 18 96
 src/main/java/app/relentless/sync/HealthConnectTypes.java HealthConnectTypes::type 17 44
+src/main/java/app/relentless/sync/DailyTotalsIngest.java DailyTotalsIngest::take 18 96
 src/main/java/app/relentless/sync/SyncStatusService.java SyncStatusService::build 18 90
 src/main/java/app/relentless/training/BlockInterviewAgent.java BlockInterviewAgent::item 28 57
 src/main/java/app/relentless/training/BlockInterviewService.java BlockInterviewService::problems 26 49
