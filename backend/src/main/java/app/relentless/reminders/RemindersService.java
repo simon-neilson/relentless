@@ -3,6 +3,7 @@ package app.relentless.reminders;
 import app.relentless.common.crypto.SealedValues;
 import app.relentless.common.db.RowLevelSecurity;
 import app.relentless.common.web.Problems;
+import app.relentless.context.UserToday;
 import app.relentless.context.targets.TargetService;
 import app.relentless.reminders.RemindersApi.CustomReminder;
 import app.relentless.reminders.RemindersApi.CustomReminderRequest;
@@ -50,18 +51,21 @@ public class RemindersService {
     private final RowLevelSecurity rowLevelSecurity;
     private final TargetService targets;
     private final SettingsService settings;
+    private final UserToday userToday;
 
     RemindersService(
             JdbcTemplate jdbc,
             SealedValues sealed,
             RowLevelSecurity rowLevelSecurity,
             TargetService targets,
-            SettingsService settings) {
+            SettingsService settings,
+            UserToday userToday) {
         this.jdbc = jdbc;
         this.sealed = sealed;
         this.rowLevelSecurity = rowLevelSecurity;
         this.targets = targets;
         this.settings = settings;
+        this.userToday = userToday;
     }
 
     /** Your reminders and quiet hours, with whether each tied reminder is done on {@code date}. */
@@ -244,7 +248,8 @@ public class RemindersService {
     private Map<UUID, String> tieNames(UUID userId, List<Row> rows, LocalDate date) {
         Map<UUID, String> names = new HashMap<>();
         if (rows.stream().anyMatch(r -> r.tie() == ReminderTie.HABIT || r.tie() == ReminderTie.GOAL)) {
-            for (TargetService.Goal goal : targets.goalsBound(userId, date == null ? LocalDate.now() : date)) {
+            for (TargetService.Goal goal :
+                    targets.goalsBound(userId, date == null ? userToday.dateBound(userId) : date)) {
                 names.put(goal.target().id(), goal.target().name());
             }
         }

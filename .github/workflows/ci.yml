@@ -110,8 +110,8 @@ jobs:
       - name: Build, test and analyse
         run: ./mvnw -B -ntp verify -Dspotless.check.skip=true
 
-      # At least 80% line coverage in engine, stats and ai (SPEC NFR-MAINT-01), from the report
-      # verify just wrote. The table goes in the job summary.
+      # Every package held to its line and branch floor in tool/coverage_floors.txt, from the
+      # report verify just wrote (SPEC NFR-MAINT-01). The table goes in the job summary.
       - name: Coverage gate
         run: python3 ../tool/coverage_gate.py target/site/jacoco/jacoco.csv
 

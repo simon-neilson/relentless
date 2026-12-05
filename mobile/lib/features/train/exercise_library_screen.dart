@@ -187,9 +187,9 @@ class _ExerciseLibraryScreenState extends ConsumerState<ExerciseLibraryScreen> {
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: const Color(0x1A2E6BFF),
+              color: TokenColors.selectedFill,
               borderRadius: BorderRadius.circular(TokenRadius.tile),
-              border: Border.all(color: const Color(0x597FB2FF)),
+              border: Border.all(color: TokenColors.selectedLine),
             ),
             child: Row(
               children: [

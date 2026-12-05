@@ -14,7 +14,7 @@
     "tokens": "node scripts/tokens.mjs",
     "gen:api": "openapi-typescript ../backend/openapi.json -o src/api/schema.d.ts",
     "typecheck": "tsc -b",
-    "lint": "eslint .",
+    "lint": "eslint . --max-warnings 0",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test": "vitest run --coverage",

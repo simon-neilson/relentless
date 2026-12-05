@@ -43,15 +43,7 @@ final class EnergyParts {
             DayInput input, StepsBurn stepsBurn, Double loggedWorkouts, EngineParams p, List<ActivityItem> items) {
         Double total = input.activeKcal(p);
         if (input.activeOverridden()) {
-            return new Active(
-                    List.of(new BreakdownPart(
-                            "Set by hand",
-                            "You changed the day's active burn, so it's this whatever the devices, steps and logged activities say.",
-                            r(total),
-                            KCAL,
-                            0,
-                            true)),
-                    "You set the day's active burn by hand: " + Fmt.kcal(total) + " kcal.");
+            return setByHand(total);
         }
         Categories categories = categories(input, loggedWorkouts, p);
         if (categories != null) {
@@ -61,36 +53,13 @@ final class EnergyParts {
         Double steps = input.stepsKcal();
         Double logged = input.loggedActiveKcal();
         boolean deviceDay = items.stream().anyMatch(ActivityItem::device) || device != null;
-
-        // Which counted: the sources' own rule (DayInput.activeKcal), group by group.
         ActiveKcalSource source = p.activeKcalSource();
-        boolean deviceCounts;
-        boolean stepsCount;
-        boolean loggedCounts;
-        switch (source) {
-            case HIGHEST -> {
-                Double best = ActiveKcalSource.larger(ActiveKcalSource.larger(device, steps), logged);
-                deviceCounts = best != null && device != null && device.equals(best);
-                stepsCount = best != null && !deviceCounts && steps != null && steps.equals(best);
-                loggedCounts = best != null && !deviceCounts && !stepsCount && logged != null;
-            }
-            default -> {
-                Double chosen = source.pick(device, logged);
-                boolean chosenIsDevice = switch (source) {
-                    case DEVICE -> true;
-                    case DEVICE_WHEN_AVAILABLE -> device != null;
-                    default -> false;
-                };
-                stepsCount = steps != null && (chosen == null || steps > chosen);
-                deviceCounts = !stepsCount && chosenIsDevice && device != null;
-                loggedCounts = !stepsCount && !chosenIsDevice && logged != null;
-            }
-        }
+        Counted counted = Counted.by(source, device, steps, logged);
 
         List<BreakdownPart> parts = new ArrayList<>();
         // Steps first: everyone has them.
         if (steps != null) {
-            parts.add(new BreakdownPart("Steps", stepsDetail(stepsBurn, p), r(steps), KCAL, 0, stepsCount));
+            parts.add(new BreakdownPart("Steps", stepsDetail(stepsBurn, p), r(steps), KCAL, 0, counted.steps()));
         }
 
         List<ActivityItem> sessions = new ArrayList<>();
@@ -107,47 +76,90 @@ final class EnergyParts {
                 others.add(item);
             }
         }
-
         if (logged != null || !sessions.isEmpty() || !others.isEmpty()) {
-            parts.add(new BreakdownPart("Workouts and logged activity", null, r(logged), KCAL, 0, loggedCounts));
-            for (ActivityItem item : sessions) {
-                parts.add(new BreakdownPart(
-                        item.description(), sessionDetail(item), r(item.kcal()), KCAL, 1, loggedCounts));
-            }
-            for (ActivityItem item : others) {
-                boolean steppedAside = deviceDay && "ESTIMATE".equals(item.source());
-                parts.add(new BreakdownPart(
-                        item.description(),
-                        steppedAside
-                                ? "Backfilled estimate, left out: your watch has data for the day"
-                                : otherDetail(item),
-                        r(item.kcal()),
-                        KCAL,
-                        1,
-                        loggedCounts && !steppedAside));
-            }
+            loggedParts(parts, logged, sessions, others, deviceDay, counted.logged());
         }
-
         if (device != null || !watchWorkouts.isEmpty()) {
-            parts.add(new BreakdownPart(
-                    "Watch and phone",
-                    "Active calories from Health Connect, all day",
-                    r(device),
-                    KCAL,
-                    0,
-                    deviceCounts));
-            for (ActivityItem item : watchWorkouts) {
-                parts.add(new BreakdownPart(
-                        item.description(),
-                        minutes(item.durationMin()) + "already in the watch's day total",
-                        null,
-                        KCAL,
-                        1,
-                        deviceCounts));
-            }
+            deviceParts(parts, device, watchWorkouts, counted.device());
         }
-
         return new Active(parts, activeSummary(input, source, total));
+    }
+
+    private static Active setByHand(Double total) {
+        return new Active(
+                List.of(new BreakdownPart(
+                        "Set by hand",
+                        "You changed the day's active burn, so it's this whatever the devices, steps and logged activities say.",
+                        r(total),
+                        KCAL,
+                        0,
+                        true)),
+                "You set the day's active burn by hand: " + Fmt.kcal(total) + " kcal.");
+    }
+
+    /** Which of the three groups counted toward the day's active burn: the sources' own rule (DayInput.activeKcal). */
+    private record Counted(boolean device, boolean steps, boolean logged) {
+
+        static Counted by(ActiveKcalSource source, Double device, Double steps, Double logged) {
+            if (source == ActiveKcalSource.HIGHEST) {
+                Double best = ActiveKcalSource.larger(ActiveKcalSource.larger(device, steps), logged);
+                boolean deviceCounts = best != null && device != null && device.equals(best);
+                boolean stepsCount = best != null && !deviceCounts && steps != null && steps.equals(best);
+                return new Counted(
+                        deviceCounts, stepsCount, best != null && !deviceCounts && !stepsCount && logged != null);
+            }
+            Double chosen = source.pick(device, logged);
+            boolean chosenIsDevice = switch (source) {
+                case DEVICE -> true;
+                case DEVICE_WHEN_AVAILABLE -> device != null;
+                default -> false;
+            };
+            boolean stepsCount = steps != null && (chosen == null || steps > chosen);
+            return new Counted(
+                    !stepsCount && chosenIsDevice && device != null,
+                    stepsCount,
+                    !stepsCount && !chosenIsDevice && logged != null);
+        }
+    }
+
+    /** Workouts and logged activity, then each gym session and other activity under it. */
+    private static void loggedParts(
+            List<BreakdownPart> parts,
+            Double logged,
+            List<ActivityItem> sessions,
+            List<ActivityItem> others,
+            boolean deviceDay,
+            boolean counts) {
+        parts.add(new BreakdownPart("Workouts and logged activity", null, r(logged), KCAL, 0, counts));
+        for (ActivityItem item : sessions) {
+            parts.add(new BreakdownPart(item.description(), sessionDetail(item), r(item.kcal()), KCAL, 1, counts));
+        }
+        for (ActivityItem item : others) {
+            boolean steppedAside = deviceDay && "ESTIMATE".equals(item.source());
+            parts.add(new BreakdownPart(
+                    item.description(),
+                    steppedAside ? "Backfilled estimate, left out: your watch has data for the day" : otherDetail(item),
+                    r(item.kcal()),
+                    KCAL,
+                    1,
+                    counts && !steppedAside));
+        }
+    }
+
+    /** The watch and phone's all-day figure, then the workouts they recorded, already in it. */
+    private static void deviceParts(
+            List<BreakdownPart> parts, Double device, List<ActivityItem> watchWorkouts, boolean counts) {
+        parts.add(new BreakdownPart(
+                "Watch and phone", "Active calories from Health Connect, all day", r(device), KCAL, 0, counts));
+        for (ActivityItem item : watchWorkouts) {
+            parts.add(new BreakdownPart(
+                    item.description(),
+                    minutes(item.durationMin()) + "already in the watch's day total",
+                    null,
+                    KCAL,
+                    1,
+                    counts));
+        }
     }
 
     /**

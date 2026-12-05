@@ -1,0 +1,14 @@
+# Pairs of backend feature packages that depend on each other, frozen on 5 Dec 2026 (code review,
+# concern 12). PackageCyclesArchitectureTest fails on any pair not listed here, so no new ones creep
+# in. When you break one, take its line out: the test fails until you do, so the list only shrinks.
+ai coach
+ai context
+auth privacy
+engagement problems
+goals money
+logging sessions
+metrics sync
+privacy user
+sessions stats
+stats sync
+sync training

@@ -1,4 +1,12 @@
-import { useCallback, useEffect, useRef, useState, type DragEvent, type MouseEvent } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useEffectEvent,
+  useRef,
+  useState,
+  type DragEvent,
+  type MouseEvent,
+} from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { ImagePlus, PanelRight } from 'lucide-react';
@@ -89,8 +97,8 @@ export default function BodyPhotosPage() {
     });
   };
   // Only when the pair changes; the details read their own data.
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(showPair, [pairKey]);
+  const onPairChange = useEffectEvent(showPair);
+  useEffect(() => onPairChange(), [pairKey]);
   // Leaving takes the analysis out of the panel. The panel's functions change as it does, so the
   // latest is kept in a ref and only leaving calls it.
   const clearRef = useRef(() => {});

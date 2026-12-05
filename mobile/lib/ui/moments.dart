@@ -318,8 +318,7 @@ class _ReachedMomentState extends State<ReachedMoment>
         ),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF4078FF)
-                .withValues(alpha: _goal ? 0.35 : 0.2),
+            color: TokenGlow.card.color.withValues(alpha: _goal ? 0.35 : 0.2),
             blurRadius: 60,
           ),
         ],

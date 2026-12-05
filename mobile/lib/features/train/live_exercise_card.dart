@@ -322,7 +322,7 @@ class _SetRow extends ConsumerWidget {
                     stops: TokenGradients.brandStops,
                   )
                 : null,
-            color: done ? null : const Color(0x0AFFFFFF),
+            color: done ? null : TokenColors.surfaceFaint,
           ),
           child: Row(
             children: [
@@ -509,8 +509,8 @@ class _CurrentSet extends ConsumerWidget {
       padding: const EdgeInsets.all(8),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0x8C7FB2FF)),
-        color: const Color(0x1A2E6BFF),
+        border: Border.all(color: TokenColors.selectedBorder),
+        color: TokenColors.selectedFill,
       ),
       child: Column(
         children: [
@@ -952,7 +952,7 @@ class _PillButton extends StatelessWidget {
     return Opacity(
       opacity: onTap == null ? 0.4 : 1,
       child: Material(
-        color: const Color(0x0FFFFFFF),
+        color: TokenColors.surfaceInset,
         shape: const StadiumBorder(),
         child: InkWell(
           customBorder: const StadiumBorder(),

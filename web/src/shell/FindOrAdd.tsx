@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useEffectEvent, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { ArrowRight, NotebookPen, Sparkles } from 'lucide-react';
 import { useAskCoach } from '../features/coach/conversation';
@@ -111,12 +111,13 @@ export function FindOrAdd() {
   };
   // Text logged before today's conversation had opened goes as soon as it has.
   const ready = chat?.state === 'ready' && chat.canSend;
+  const logQueued = useEffectEvent((what: string) => log(what));
   useEffect(() => {
     if (!queued || !ready) return;
+    // The queue is let go as its text is sent, which is what the effect is for.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setQueued(null);
-    log(queued);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    logQueued(queued);
   }, [queued, ready]);
 
   const choose = (choice: Choice | undefined) => {

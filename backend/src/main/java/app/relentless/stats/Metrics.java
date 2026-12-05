@@ -34,6 +34,7 @@ import java.util.function.BiPredicate;
 import java.util.function.Function;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
 
 /**
@@ -161,7 +162,6 @@ public class Metrics {
         if (!isKnown(metric)) {
             throw new InvalidWindowException("Unknown metric " + metric);
         }
-        EngineParams params = snapshot.params();
         Nutrient nutrient = NUTRIENTS.get(metric);
         if (nutrient != null) {
             return intake(
@@ -173,6 +173,16 @@ public class Metrics {
                     to,
                     n -> nutrient.read().apply(n));
         }
+        MetricSeries named = activity(metric, snapshot, from, to);
+        if (named == null) {
+            named = engineFigures(metric, snapshot, from, to);
+        }
+        return named != null ? named : open(metric, snapshot, from, to);
+    }
+
+    /** Drinking, active burn and its categories, steps, meals and movement; null for any other metric. */
+    private @Nullable MetricSeries activity(String metric, Snapshot snapshot, LocalDate from, LocalDate to) {
+        EngineParams params = snapshot.params();
         return switch (metric) {
             case "alcohol.days" ->
                 intake(
@@ -225,6 +235,13 @@ public class Metrics {
                             day.steps(), s.activeHourSteps(), wake, Math.min(bed, hours.completed()));
                     return still == null ? null : still.doubleValue();
                 });
+            default -> null;
+        };
+    }
+
+    /** The energy model's own figures for each day; null for any other metric. */
+    private @Nullable MetricSeries engineFigures(String metric, Snapshot snapshot, LocalDate from, LocalDate to) {
+        return switch (metric) {
             case "bmr.estimate" ->
                 engine(
                         metric,
@@ -250,28 +267,34 @@ public class Metrics {
                 engine(metric, "Energy balance", "kcal", true, snapshot, from, to, DayResult::balance);
             case "energy.balanceSmoothed" ->
                 engine(metric, "Smoothed deficit", "kcal", false, snapshot, from, to, DayResult::balanceSmoothed);
-            default -> {
-                Optional<SessionMetric> session = snapshot.sessions().metric(metric);
-                if (session.isPresent()) {
-                    yield session(session.get(), snapshot, from, to);
-                }
-                if (isSession(metric)) {
-                    // Not one of this person's categories or types, or one they no longer have.
-                    yield new MetricSeries(metric, metric, null, true, false, List.of(), Map.of());
-                }
-                Optional<EstimateCatalog.Equation> equation = estimate(metric);
-                if (equation.isPresent()) {
-                    yield estimate(metric, equation.get(), snapshot, from, to);
-                }
-                Optional<String> key = measurementKey(metric);
-                if (key.isPresent()) {
-                    yield isTrend(metric)
-                            ? trend(metric, key.get(), snapshot, from, to)
-                            : measurement(metric, key.get(), snapshot, from, to);
-                }
-                yield provided(metric, snapshot, from, to);
-            }
+            default -> null;
         };
+    }
+
+    /**
+     * The metrics held as data rather than named here: session categories and types, estimates,
+     * measurements and their trends, and anything a connected source provides.
+     */
+    private MetricSeries open(String metric, Snapshot snapshot, LocalDate from, LocalDate to) {
+        Optional<SessionMetric> session = snapshot.sessions().metric(metric);
+        if (session.isPresent()) {
+            return session(session.get(), snapshot, from, to);
+        }
+        if (isSession(metric)) {
+            // Not one of this person's categories or types, or one they no longer have.
+            return new MetricSeries(metric, metric, null, true, false, List.of(), Map.of());
+        }
+        Optional<EstimateCatalog.Equation> equation = estimate(metric);
+        if (equation.isPresent()) {
+            return estimate(metric, equation.get(), snapshot, from, to);
+        }
+        Optional<String> key = measurementKey(metric);
+        if (key.isPresent()) {
+            return isTrend(metric)
+                    ? trend(metric, key.get(), snapshot, from, to)
+                    : measurement(metric, key.get(), snapshot, from, to);
+        }
+        return provided(metric, snapshot, from, to);
     }
 
     /**
