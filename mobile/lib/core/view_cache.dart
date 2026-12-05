@@ -6,6 +6,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path_provider/path_provider.dart';
 
+import '../api/api_problem.dart';
+
 /// The last copy of what screens showed, kept on the phone, so a screen opens
 /// on it at once and refreshes behind it, and stays readable offline
 /// (NFR-UX-04, NFR-UX-06). Only API responses go here, never anything typed;
@@ -13,6 +15,9 @@ import 'package:path_provider/path_provider.dart';
 abstract interface class ViewCache {
   Future<String?> read(String key);
   Future<void> write(String key, String json);
+
+  /// Forgets the copy for [key]: what it showed is gone from the server.
+  Future<void> remove(String key);
   Future<void> clear();
 }
 
@@ -21,6 +26,8 @@ final viewCacheProvider = Provider<ViewCache>((ref) => FileViewCache());
 /// Shows the phone's copy for [key] straight away, if there is one, then
 /// the server's from [fetch], which it keeps for next time. If the server
 /// can't be had, the phone's copy stays up; with no copy, the error shows.
+/// If the server says what it showed is gone (D80), the copy is forgotten,
+/// so it isn't offered again.
 Stream<T> cachedThenFresh<T>(
   Ref ref,
   String key, {
@@ -40,7 +47,10 @@ Stream<T> cachedThenFresh<T>(
   final T fresh;
   try {
     fresh = await fetch();
-  } on Object {
+  } on Object catch (error) {
+    if (ApiProblem.from(error).queued == QueuedAnswer.gone) {
+      unawaited(cache.remove(key));
+    }
     if (kept == null) rethrow;
     return;
   }
@@ -138,6 +148,17 @@ class FileViewCache implements ViewCache {
   }
 
   @override
+  Future<void> remove(String key) async {
+    _memory.remove(key);
+    try {
+      final file = await _file(key);
+      if (file.existsSync()) await file.delete();
+    } on Object {
+      // Gone already.
+    }
+  }
+
+  @override
   Future<void> clear() async {
     _memory.clear();
     try {
@@ -159,6 +180,9 @@ class MemoryViewCache implements ViewCache {
 
   @override
   Future<void> write(String key, String json) async => kept[key] = json;
+
+  @override
+  Future<void> remove(String key) async => kept.remove(key);
 
   @override
   Future<void> clear() async => kept.clear();

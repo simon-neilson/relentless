@@ -325,8 +325,10 @@ class LiveSessionController extends Notifier<LiveSessionState> {
       _show(view.toJson(), keepPlace: false);
       return view.id!;
     } on Object catch (error) {
+      // No connection or trouble on the server: it starts on the phone and
+      // the start goes with what follows (D80).
       if (preview == null ||
-          ApiProblem.from(error).kind != ApiProblemKind.offline) {
+          ApiProblem.from(error).queued != QueuedAnswer.retry) {
         rethrow;
       }
     }
@@ -1200,8 +1202,10 @@ class LiveSessionController extends Notifier<LiveSessionState> {
         sent: (waiting) => state = state.copyWith(pending: waiting),
         refused: (problem) => state = state.copyWith(error: problem),
       );
-      if (run.offlineWith case final waiting?) {
-        state = state.copyWith(offline: true, pending: waiting);
+      if (run.waitingWith case final waiting?) {
+        // Waiting is normal, never an error (NFR-UX-06): the changes go
+        // again when the connection or the server is back.
+        state = state.copyWith(offline: run.offline, pending: waiting);
       }
     } finally {
       if (ref.mounted) state = state.copyWith(syncing: false);
@@ -1214,6 +1218,30 @@ class LiveSessionController extends Notifier<LiveSessionState> {
       _show(view, keepPlace: true);
     }
     if (run.finished.isNotEmpty) await _finishedOnServer(run.finished);
+    // A change was let go, so what's on screen may show something the
+    // server never took: read the session again, once nothing waits.
+    if (run.reload && ref.mounted && box.read().isEmpty) {
+      if (state.view?['id'] case final String id) await _reread(id);
+    }
+  }
+
+  /// Reads session [id] again and shows the server's copy, keeping the
+  /// place. If the server hasn't got it, it goes from the phone as on
+  /// opening; any other failure leaves what's shown.
+  Future<void> _reread(String id) async {
+    try {
+      final fresh = await ref
+          .read(apiProvider)
+          .training
+          .getWorkoutsById(id: id);
+      if (ref.mounted && state.view?['id'] == id) {
+        _show(fresh.toJson(), keepPlace: true);
+      }
+    } on Object catch (error) {
+      if (ref.mounted && ApiProblem.from(error).notFound) {
+        _gone(id, error: gone);
+      }
+    }
   }
 
   /// Sessions finished offline have reached the server: the phone's copies
@@ -1270,7 +1298,9 @@ class LiveSessionController extends Notifier<LiveSessionState> {
             _gone(id);
             throw gone;
           }
-          if (problem.kind != ApiProblemKind.offline) rethrow;
+          // Otherwise it finishes on the phone and the finish waits, as
+          // with no connection (D80).
+          if (problem.queued != QueuedAnswer.retry) rethrow;
         }
       }
       final endedAt = ref.read(clockProvider)();
@@ -1335,7 +1365,7 @@ class LiveSessionController extends Notifier<LiveSessionState> {
         // Gone already, discarded on the watch or another device, say: what
         // was asked for is done.
         if (problem.notFound) return _gone(id);
-        if (problem.kind != ApiProblemKind.offline) rethrow;
+        if (problem.queued != QueuedAnswer.retry) rethrow;
       }
     }
     _enqueue(TrainingOp.discard(id));
