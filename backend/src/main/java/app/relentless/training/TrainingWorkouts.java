@@ -2,7 +2,6 @@ package app.relentless.training;
 
 import app.relentless.sync.seams.DeviceExercise;
 import app.relentless.sync.seams.LoggedWorkout;
-import app.relentless.sync.seams.WorkoutSessions;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -14,7 +13,7 @@ import org.springframework.stereotype.Component;
  * stay as logged.
  */
 @Component
-class TrainingWorkouts implements WorkoutSessions {
+public class TrainingWorkouts {
 
     private final WorkoutSessionRepository sessions;
     private final WorkoutCalories calories;
@@ -24,7 +23,7 @@ class TrainingWorkouts implements WorkoutSessions {
         this.calories = calories;
     }
 
-    @Override
+    /** Workouts with a start and end that overlap the period at all. */
     public List<LoggedWorkout> overlapping(UUID userId, Instant from, Instant to) {
         return sessions
                 .findByUserIdAndStatusAndStartedAtBeforeAndEndedAtAfter(userId, WorkoutStatus.FINISHED, to, from)
@@ -33,12 +32,12 @@ class TrainingWorkouts implements WorkoutSessions {
                 .toList();
     }
 
-    @Override
+    /** Attaches a watch session's figures to a workout, or updates them. */
     public void attach(UUID userId, UUID workoutId, DeviceExercise exercise) {
         calories.attachWatch(userId, workoutId, exercise.fullKcal());
     }
 
-    @Override
+    /** Takes a watch session's figures off a workout, because the record was deleted or data removed. */
     public void detach(UUID userId, UUID workoutId, String externalId) {
         calories.detachWatch(userId, workoutId);
     }

@@ -46,6 +46,7 @@ public class SealingBackfill {
 
     /** Sealed columns that plain SQL writes, with no entity to mark them. */
     private static final List<SealedColumn> WRITTEN_IN_SQL = List.of(
+            SealedColumn.of("day_summary.record", "date"),
             SealedColumn.of("goal_milestone.value"),
             SealedColumn.of("goal_plan.start_value", "target_id"),
             SealedColumn.of("hr_sample.bpm", "at"),

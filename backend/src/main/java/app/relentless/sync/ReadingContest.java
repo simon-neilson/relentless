@@ -3,7 +3,6 @@ package app.relentless.sync;
 import app.relentless.sync.OverlapRules.Reading;
 import app.relentless.sync.seams.DeviceMeasurement;
 import app.relentless.sync.seams.DeviceProvenance;
-import app.relentless.sync.seams.EntryReader;
 import app.relentless.sync.seams.StoredReading;
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -110,10 +109,10 @@ class ReadingContest {
     private static final List<RefLink> CONTESTED = List.of(RefLink.OWN, RefLink.OUTRANKED);
 
     private final ExternalRefRepository refs;
-    private final EntryReader entryReader;
+    private final LoggedEntries entryReader;
     private final HealthConnectTypes types;
 
-    ReadingContest(ExternalRefRepository refs, EntryReader entryReader, HealthConnectTypes types) {
+    ReadingContest(ExternalRefRepository refs, LoggedEntries entryReader, HealthConnectTypes types) {
         this.refs = refs;
         this.entryReader = entryReader;
         this.types = types;

@@ -9103,6 +9103,8 @@ export interface components {
             /** Format: double */
             neededPerWeek?: number | null;
             onDeficit?: boolean;
+            /** Format: double */
+            paceShare?: number | null;
             parts?: components["schemas"]["GoalPart"][];
             /** Format: date */
             pausedOn?: string | null;
@@ -9119,6 +9121,7 @@ export interface components {
             /** Format: double */
             severity?: number;
             showOnToday?: boolean;
+            showsCount?: boolean;
             source?: components["schemas"]["GoalSource"];
             /** Format: double */
             start?: number | null;

@@ -28,6 +28,7 @@ class GoalProgress {
     this.name,
     this.neededPerWeek,
     this.onDeficit,
+    this.paceShare,
     this.parts,
     this.pausedOn,
     this.periodFrom,
@@ -37,6 +38,7 @@ class GoalProgress {
     this.sectionId,
     this.severity,
     this.showOnToday,
+    this.showsCount,
     this.source,
     this.start,
     this.startedOn,
@@ -94,6 +96,7 @@ class GoalProgress {
         ? json["neededPerWeek"] as num?
         : null,
     onDeficit: json.containsKey("onDeficit") ? json["onDeficit"] as bool : null,
+    paceShare: json.containsKey("paceShare") ? json["paceShare"] as num? : null,
     parts: json.containsKey("parts")
         ? (json["parts"] as List<Object?>)
               .map((item) => GoalPart.fromJson(item as Map<String, Object?>))
@@ -114,6 +117,9 @@ class GoalProgress {
     severity: json.containsKey("severity") ? json["severity"] as num : null,
     showOnToday: json.containsKey("showOnToday")
         ? json["showOnToday"] as bool
+        : null,
+    showsCount: json.containsKey("showsCount")
+        ? json["showsCount"] as bool
         : null,
     source: json.containsKey("source")
         ? json["source"] == null
@@ -176,6 +182,8 @@ class GoalProgress {
 
   final bool? onDeficit;
 
+  final num? paceShare;
+
   final List<GoalPart>? parts;
 
   final String? pausedOn;
@@ -193,6 +201,8 @@ class GoalProgress {
   final num? severity;
 
   final bool? showOnToday;
+
+  final bool? showsCount;
 
   final GoalProgressSource? source;
 
@@ -233,6 +243,7 @@ class GoalProgress {
     "name",
     "neededPerWeek",
     "onDeficit",
+    "paceShare",
     "parts",
     "pausedOn",
     "periodFrom",
@@ -242,6 +253,7 @@ class GoalProgress {
     "sectionId",
     "severity",
     "showOnToday",
+    "showsCount",
     "source",
     "start",
     "startedOn",
@@ -278,6 +290,7 @@ class GoalProgress {
     if (this.name != null) "name": this.name,
     if (this.neededPerWeek != null) "neededPerWeek": this.neededPerWeek,
     if (this.onDeficit != null) "onDeficit": this.onDeficit,
+    if (this.paceShare != null) "paceShare": this.paceShare,
     if (this.parts != null)
       "parts": this.parts?.map((item) => item.toJson()).toList(),
     if (this.pausedOn != null) "pausedOn": this.pausedOn,
@@ -288,6 +301,7 @@ class GoalProgress {
     if (this.sectionId != null) "sectionId": this.sectionId,
     if (this.severity != null) "severity": this.severity,
     if (this.showOnToday != null) "showOnToday": this.showOnToday,
+    if (this.showsCount != null) "showsCount": this.showsCount,
     if (this.source != null) "source": this.source?.toJson(),
     if (this.start != null) "start": this.start,
     if (this.startedOn != null) "startedOn": this.startedOn,
