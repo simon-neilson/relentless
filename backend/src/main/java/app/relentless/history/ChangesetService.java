@@ -237,17 +237,10 @@ public class ChangesetService {
 
     /**
      * Changesets that touched entries dated in the range, newest first. With no range, every
-     * changeset since {@code since}, or the latest 100.
-     */
-    @Transactional(readOnly = true)
-    public HistoryApi.HistoryResponse history(UUID userId, LocalDate from, LocalDate to) {
-        return history(userId, from, to, true);
-    }
-
-    /**
-     * As above; without {@code withChanges}, each changeset comes with its count of changes but not
-     * the changes, which are read from every touched entity's before and after and are most of
-     * what the list costs to read. {@link #get} has them for one changeset.
+     * changeset since {@code since}, or the latest 100. Without {@code withChanges}, each comes
+     * with its count of changes but not the changes, which are read from every touched entity's
+     * before and after and are most of what the list costs to read. {@link #get} has them for one
+     * changeset.
      */
     @Transactional(readOnly = true)
     public HistoryApi.HistoryResponse history(UUID userId, LocalDate from, LocalDate to, boolean withChanges) {

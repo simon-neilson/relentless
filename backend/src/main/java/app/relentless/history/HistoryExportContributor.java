@@ -23,6 +23,6 @@ class HistoryExportContributor implements ExportContributor {
 
     @Override
     public HistoryApi.HistoryResponse export(UUID userId) {
-        return changesets.history(userId, null, null);
+        return changesets.history(userId, null, null, true);
     }
 }
