@@ -10,6 +10,7 @@ class UpdateSetRequest {
     this.count,
     this.distanceMeters,
     this.durationSeconds,
+    this.expectedVersion,
     this.kind,
     this.loadEntered,
     this.notes,
@@ -35,6 +36,9 @@ class UpdateSetRequest {
             : null,
         durationSeconds: json.containsKey("durationSeconds")
             ? json["durationSeconds"] as int
+            : null,
+        expectedVersion: json.containsKey("expectedVersion")
+            ? json["expectedVersion"] as int?
             : null,
         kind: json.containsKey("kind")
             ? UpdateSetRequestKind.fromJson(json["kind"])
@@ -70,6 +74,8 @@ class UpdateSetRequest {
 
   final int? durationSeconds;
 
+  final int? expectedVersion;
+
   final UpdateSetRequestKind? kind;
 
   final num? loadEntered;
@@ -92,6 +98,7 @@ class UpdateSetRequest {
     "count",
     "distanceMeters",
     "durationSeconds",
+    "expectedVersion",
     "kind",
     "loadEntered",
     "notes",
@@ -112,6 +119,7 @@ class UpdateSetRequest {
     if (this.count != null) "count": this.count,
     if (this.distanceMeters != null) "distanceMeters": this.distanceMeters,
     if (this.durationSeconds != null) "durationSeconds": this.durationSeconds,
+    if (this.expectedVersion != null) "expectedVersion": this.expectedVersion,
     if (this.kind != null) "kind": this.kind?.toJson(),
     if (this.loadEntered != null) "loadEntered": this.loadEntered,
     if (this.notes != null) "notes": this.notes,

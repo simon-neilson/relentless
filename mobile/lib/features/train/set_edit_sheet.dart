@@ -256,6 +256,9 @@ class _SetEditSheetState extends ConsumerState<SetEditSheet> {
       kind: _kind == (set.kind?.value ?? 'WORKING')
           ? null
           : UpdateSetRequestKind.fromJson(_kind),
+      // Changed on another device since this copy: refused, and said so
+      // (FR-SYNC-05).
+      expectedVersion: set.version,
     );
   }
 
@@ -374,7 +377,10 @@ class _SetEditSheetState extends ConsumerState<SetEditSheet> {
     if (confirmed != true) return;
     if (!mounted) return;
     await _run(
-      () => _api.deleteSetsById(id: widget.set.id!),
+      () => _api.deleteSetsById(
+        id: widget.set.id!,
+        expectedVersion: widget.set.version,
+      ),
       l10n.trainSetDeleted,
       _relog,
     );

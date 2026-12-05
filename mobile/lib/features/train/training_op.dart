@@ -114,6 +114,30 @@ class TrainingOp {
       path == other.path &&
       body?.keys.join() == other.body?.keys.join();
 
+  static final _setPath = RegExp(r'^/api/v1/sets/([^/]+)$');
+
+  /// The logged set this changes, if it changes or logs over one: its id.
+  String? get setId {
+    if (_setPath.firstMatch(path)?.group(1) case final id?) return id;
+    if (method == 'POST' && path.endsWith('/sets')) {
+      return body?['id'] as String?;
+    }
+    return null;
+  }
+
+  /// This change, made from version [version] of its set (FR-SYNC-05): the
+  /// server refuses it if the set has moved on since. A change that already
+  /// names a version, or one to no known set, goes as it is.
+  TrainingOp madeFrom(int? version) {
+    final body = this.body;
+    if (version == null ||
+        body == null ||
+        body.containsKey('expectedVersion')) {
+      return this;
+    }
+    return TrainingOp._(method, path, {...body, 'expectedVersion': version});
+  }
+
   Map<String, Object?> toJson() => {
     'format': format,
     'method': method,

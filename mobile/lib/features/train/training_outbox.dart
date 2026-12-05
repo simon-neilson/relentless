@@ -66,17 +66,25 @@ class TrainingOutbox {
   /// again. A change refused for good, or one that clashed with a change made
   /// elsewhere, is reported to [refused]; [sent] hears how many are still
   /// waiting after each one.
+  ///
+  /// [versions] are the logged sets' versions as last seen from the server,
+  /// by id: a change to one is sent as made from that version, so a set
+  /// changed on another device since isn't written over (FR-SYNC-05). Each
+  /// answer brings them up to date for the changes after it.
   Future<OutboxRun> send(
     Dio dio, {
     required void Function(int waiting) sent,
     required void Function(ApiProblem problem) refused,
+    Map<String, int> versions = const {},
   }) async {
+    final known = {...versions};
     var outbox = read();
     Map<String, Object?>? latest;
     final finished = <String>[];
     var reload = false;
     while (outbox.isNotEmpty) {
-      final op = outbox.first;
+      final first = outbox.first;
+      final op = first.madeFrom(known[first.setId]);
       try {
         final response = await dio.request<Object?>(
           op.path,
@@ -86,6 +94,7 @@ class TrainingOutbox {
         if (response.data case final Map<dynamic, dynamic> body
             when body.containsKey('exercises')) {
           latest = body.cast<String, Object?>();
+          known.addAll(setVersions(latest));
         }
         if (op.finishes case final id?) finished.add(id);
       } on DioException catch (error) {
@@ -140,3 +149,13 @@ typedef OutboxRun = ({
   bool offline,
   bool reload,
 });
+
+/// The logged sets' versions in session [view], by id (FR-SYNC-02).
+Map<String, int> setVersions(Map<String, Object?>? view) => {
+  for (final exercise in (view?['exercises'] as List<Object?>?) ?? const [])
+    for (final set
+        in ((exercise as Map<String, Object?>?)?['sets'] as List<Object?>?) ??
+            const [])
+      if (set case {'id': final String id, 'version': final int version})
+        id: version,
+};

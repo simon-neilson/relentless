@@ -6,6 +6,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import java.time.LocalDate;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -128,9 +129,14 @@ class WorkoutController {
     }
 
     @DeleteMapping("/sets/{id}")
-    @Operation(operationId = "deleteSet", summary = "Remove a logged set")
-    WorkoutApi.WorkoutView deleteSet(CurrentUser user, @PathVariable UUID id) {
-        return workouts.deleteSet(user.id(), id);
+    @Operation(
+            operationId = "deleteSet",
+            summary = "Remove a logged set",
+            description = "With expectedVersion, a set changed since that version is kept and the answer is 409"
+                    + " CHANGED_ELSEWHERE (FR-SYNC-05).")
+    WorkoutApi.WorkoutView deleteSet(
+            CurrentUser user, @PathVariable UUID id, @RequestParam(required = false) @Nullable Long expectedVersion) {
+        return workouts.deleteSet(user.id(), id, expectedVersion);
     }
 
     @PostMapping("/workouts/{id}/exercises")

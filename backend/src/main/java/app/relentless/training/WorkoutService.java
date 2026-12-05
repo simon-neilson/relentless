@@ -9,6 +9,7 @@ import app.relentless.sessions.SessionRegistry;
 import java.time.LocalDate;
 import java.util.Optional;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -167,9 +168,9 @@ public class WorkoutService {
     }
 
     @Transactional
-    public WorkoutApi.WorkoutView deleteSet(UUID userId, UUID setId) {
+    public WorkoutApi.WorkoutView deleteSet(UUID userId, UUID setId, @Nullable Long expectedVersion) {
         rowLevelSecurity.bindUser(userId);
-        return sets.deleteSet(userId, setId);
+        return sets.deleteSet(userId, setId, expectedVersion);
     }
 
     // --- Exercises within a session (FR-TRN-12) ---

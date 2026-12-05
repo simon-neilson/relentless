@@ -1242,6 +1242,7 @@ set_entry.rest_s_actual SEALED
 set_entry.notes SEALED
 set_entry.created_at READABLE
 set_entry.updated_at READABLE
+set_entry.version READABLE
 set_entry.duration_s SEALED
 set_entry.distance_m SEALED
 set_entry.count SEALED
