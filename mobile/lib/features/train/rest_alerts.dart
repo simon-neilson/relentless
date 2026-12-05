@@ -114,6 +114,11 @@ class PlatformRestAlerts implements RestAlerts {
           AndroidFlutterLocalNotificationsPlugin
         >();
     await android?.requestNotificationsPermission();
+    await _plugin
+        .resolvePlatformSpecificImplementation<
+          IOSFlutterLocalNotificationsPlugin
+        >()
+        ?.requestPermissions(alert: true, sound: true);
     _ready = true;
   }
 
@@ -170,6 +175,12 @@ class PlatformRestAlerts implements RestAlerts {
       scheduledDate: tz.TZDateTime.from(alarm.at, tz.UTC),
       notificationDetails: NotificationDetails(
         android: _details(alarm.buzz, alarm.sound, then),
+        // Time-sensitive, so it gets through a Focus that allows it. iOS plays
+        // its own vibration, not the pattern (FR-IOS-05).
+        iOS: DarwinNotificationDetails(
+          presentSound: alarm.sound,
+          interruptionLevel: InterruptionLevel.timeSensitive,
+        ),
       ),
       payload: _payload(then),
       androidScheduleMode: exact
@@ -218,7 +229,14 @@ class PlatformRestAlerts implements RestAlerts {
     id: _id,
     title: notice.title,
     body: notice.body,
-    notificationDetails: NotificationDetails(android: _sessionDetails(notice)),
+    notificationDetails: NotificationDetails(
+      android: _sessionDetails(notice),
+      // The session's own notice stays quiet on iPhone.
+      iOS: const DarwinNotificationDetails(
+        presentSound: false,
+        interruptionLevel: InterruptionLevel.passive,
+      ),
+    ),
     payload: _payload(notice),
   );
 
