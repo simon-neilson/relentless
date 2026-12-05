@@ -20,6 +20,8 @@ where s.at < now() - make_interval(days => coalesce(
      where user_id = s.user_id and key = 'sync.hrRawRetentionDays'), 30));
 ```
 
+  Settings are encrypted with the person's key (SPEC FR-KEY-01) and the rules run without it, so a period a rule reads must be one of the few kept readable: add its key to `Setting.READABLE` and to the `setting_readable_value` check, in a migration that moves its stored values from `sealed_value` to `value`.
+
 To see what the rules would delete without deleting anything: `GCP_PROJECT_ID=relentless-prod-4f56 infra/retention-sweep.sh --dry-run`.
 
 ## What §9.5 needs, and where it stands
@@ -27,15 +29,17 @@ To see what the rules would delete without deleting anything: `GCP_PROJECT_ID=re
 | Data | Period | How it's enforced |
 |---|---|---|
 | Audit log | 24 months | `010_audit_event.sql` |
-| Backups | 30 days | Bucket lifecycle rule (`infra/gcp-bootstrap.sh`) |
+| Backups | 7 daily and 4 weekly, none past 30 days | Bucket lifecycle rules by folder (`infra/gcp-bootstrap.sh`) |
 | Export files | 7 days | Bucket lifecycle rule |
 | Deleted account | Gone from backups within 30 days | Follows from the 30-day backup rule |
 | Raw heart-rate samples | 30 days (a setting) | `020_hr_sample.sql`, so samples go even when a user stops syncing |
-| Conversations | 12 months, then summarised and deleted (a setting) | Not yet. The summary needs Claude, so the backend has to write it before a rule can delete the messages (see `docs/history/integration-pass.md`, Deferred) |
+| Conversations | 12 months (a setting), then kept as the person read them, without the working behind them | The app archives a conversation's lines on the person's next request that can unlock their key (`ai/ConversationArchive`, D68), then `090_conversation_message.sql` deletes its messages |
 | Block interviews | As conversations: 12 months untouched (a setting) | `050_block_interview.sql`. The blocks built from them stay |
 | Usage ledger | 24 months | `030_usage_ledger.sql` |
 | Usage counts | 24 months | `060_usage_day.sql` |
+| Sign-in tokens | 90 days once replaced, 30 days once expired | `080_refresh_token.sql` |
 | Photos | Not stored; optional 30 days or forever | Nothing to delete: photos are read and discarded. Keeping them is deferred (`ai/PhotoStore`). If it lands, store 30-day photos under their own prefix (for example `photos/30d/`) so a bucket lifecycle rule removes the files, since SQL can't delete from Cloud Storage |
 | Body photos | A deleted photo's image is erased 30 days after deletion (a setting), or at once with Delete for good | `040_body_photo.sql`, then `041_body_photo_analysis.sql` drops the fat and muscle analyses of erased photos; Delete for good and withdrawing the `body_photos` consent erase both in the app. The original photo is never stored |
+| Something's off screenshots | 30 days after the note was sent; the note and its words stay until the account goes | `070_feedback_note_screenshot.sql`. The console stops showing one at 30 days even if a night is missed (`admin_notes`, `admin_note_screenshot`) |
 | Drafts | Not in §9.5 | The spec sets no period for unreviewed drafts. If one is agreed, add a `draft` rule |
 | Export download link | Valid for 24 hours | The export is returned directly as JSON (`ExportService`), so there's no link yet. When it becomes a file in Cloud Storage, sign its link for 24 hours |

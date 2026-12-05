@@ -35,6 +35,12 @@ void main() {
                 'description': 'Flat white',
                 'food': {'kcal': 120},
               },
+              'food': {
+                'name': 'Flat white',
+                'basis': 'PER_PIECE',
+                'kcal': 120,
+                'provenance': 'ESTIMATED',
+              },
             },
           ],
           'meals': [
@@ -189,6 +195,7 @@ void main() {
           log.backend.sentTo('POST /api/v1/library/foods').single.body! as Json;
       expect(food['name'], 'Flat white');
       expect(food['kcal'], 120);
+      expect(food['basis'], 'PER_PIECE');
 
       await tester.tap(find.text('Save as a meal'));
       await tester.settle();

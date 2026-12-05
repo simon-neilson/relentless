@@ -6,6 +6,7 @@ import app.relentless.ai.TaskSettings;
 import app.relentless.coach.usage.BudgetService;
 import app.relentless.coach.usage.UsageApi;
 import app.relentless.common.crypto.EncryptionProbe;
+import app.relentless.common.crypto.KeyUnlock;
 import app.relentless.common.db.RowLevelSecurity;
 import app.relentless.consent.ConsentKind;
 import app.relentless.consent.ConsentService;
@@ -14,6 +15,8 @@ import app.relentless.health.HealthApi.HealthReason;
 import app.relentless.health.HealthApi.ServiceHealth;
 import app.relentless.health.HealthApi.ServiceKey;
 import app.relentless.health.HealthApi.ServiceState;
+import app.relentless.ownai.OwnAiException;
+import app.relentless.ownai.OwnAiService;
 import app.relentless.sync.SyncApi;
 import app.relentless.sync.SyncStatusService;
 import com.github.benmanes.caffeine.cache.Cache;
@@ -79,6 +82,7 @@ class ConnectionHealthService implements DisposableBean {
     private final ConsentService consents;
     private final BudgetService budget;
     private final SyncStatusService sync;
+    private final OwnAiService ownAi;
     private final RowLevelSecurity rowLevelSecurity;
     private final TransactionTemplate readOnly;
     private final Clock clock;
@@ -93,6 +97,7 @@ class ConnectionHealthService implements DisposableBean {
             ConsentService consents,
             BudgetService budget,
             SyncStatusService sync,
+            OwnAiService ownAi,
             RowLevelSecurity rowLevelSecurity,
             PlatformTransactionManager transactions,
             Clock clock) {
@@ -103,6 +108,7 @@ class ConnectionHealthService implements DisposableBean {
         this.consents = consents;
         this.budget = budget;
         this.sync = sync;
+        this.ownAi = ownAi;
         this.rowLevelSecurity = rowLevelSecurity;
         this.readOnly = new TransactionTemplate(transactions);
         this.readOnly.setReadOnly(true);
@@ -142,6 +148,10 @@ class ConnectionHealthService implements DisposableBean {
         }
         services.add(budgetHealth(facts));
         services.add(syncHealth(facts));
+        @Nullable ServiceHealth own = ownAiHealth(facts);
+        if (own != null) {
+            services.add(own);
+        }
         return new ConnectionHealth(clock.instant(), services);
     }
 
@@ -150,12 +160,14 @@ class ConnectionHealthService implements DisposableBean {
     /**
      * @param helpers each helper's tasks as the user has them set
      * @param aiConsent whether AI processing is consented to
+     * @param ownAi the person's own AI's last calls; null when none is connected
      */
     record UserFacts(
             Map<ServiceKey, List<TaskSettings>> helpers,
             boolean aiConsent,
             UsageApi.BudgetStatus budget,
-            SyncApi.SyncStatus sync) {}
+            SyncApi.SyncStatus sync,
+            OwnAiService.@Nullable Health ownAi) {}
 
     /** Null if the database can't be read. */
     private @Nullable UserFacts userFacts(UUID userId) {
@@ -172,7 +184,8 @@ class ConnectionHealthService implements DisposableBean {
                         helpers,
                         consents.isCurrent(userId, ConsentKind.AI_PROCESSING),
                         budget.status(userId),
-                        sync.status(userId));
+                        sync.status(userId),
+                        ownAi.health(userId).orElse(null));
             });
         } catch (RuntimeException e) {
             log.warn(
@@ -328,7 +341,16 @@ class ConnectionHealthService implements DisposableBean {
             case PAUSED -> ServiceHealth.of(ServiceKey.AI_BUDGET, ServiceState.ATTENTION, HealthReason.BUDGET_PAUSED);
         };
         return new ServiceHealth(
-                health.key(), health.state(), health.reason(), null, null, null, b.percentUsed(), b.resetsOn());
+                health.key(),
+                health.state(),
+                health.reason(),
+                null,
+                null,
+                null,
+                b.percentUsed(),
+                b.resetsOn(),
+                null,
+                null);
     }
 
     // ---- Device sync ----------------------------------------------------------------------------
@@ -361,7 +383,46 @@ class ConnectionHealthService implements DisposableBean {
             reason = HealthReason.DATA_STALE;
         }
         ServiceState state = reason == null ? ServiceState.OK : ServiceState.ATTENTION;
-        return new ServiceHealth(ServiceKey.DEVICE_SYNC, state, reason, null, null, last, null, null);
+        return new ServiceHealth(ServiceKey.DEVICE_SYNC, state, reason, null, null, last, null, null, null, null);
+    }
+
+    // ---- Your own AI ----------------------------------------------------------------------------
+
+    /**
+     * Your own AI's row, from its last calls (FR-OWN-05). It isn't called to check: that would cost on
+     * the person's own account. Null when none is connected.
+     */
+    static @Nullable ServiceHealth ownAiHealth(@Nullable UserFacts facts) {
+        OwnAiService.@Nullable Health own = facts == null ? null : facts.ownAi();
+        if (own == null) {
+            return null;
+        }
+        @Nullable Instant ok = own.lastOkAt();
+        @Nullable Instant failed = own.lastFailureAt();
+        OwnAiException.@Nullable Reason why = own.lastFailure();
+        @Nullable
+        HealthReason reason = why != null && failed != null && (ok == null || failed.isAfter(ok)) ? reason(why) : null;
+        return new ServiceHealth(
+                ServiceKey.OWN_AI,
+                reason == null ? ServiceState.OK : ServiceState.ATTENTION,
+                reason,
+                null,
+                own.providerLabel(),
+                null,
+                null,
+                null,
+                ok,
+                failed);
+    }
+
+    private static HealthReason reason(OwnAiException.Reason reason) {
+        return switch (reason) {
+            case KEY_REFUSED, NOT_ALLOWED -> HealthReason.KEY_REJECTED;
+            case UNKNOWN_MODEL -> HealthReason.MODEL_UNAVAILABLE;
+            case RATE_LIMITED -> HealthReason.BUSY;
+            case TIMEOUT, UNAVAILABLE, BAD_ADDRESS -> HealthReason.UNREACHABLE;
+            case REJECTED, BAD_ANSWER, CANT_DO -> HealthReason.FAILED;
+        };
     }
 
     // ---- Timing, caching and time limits --------------------------------------------------------
@@ -385,7 +446,7 @@ class ConnectionHealthService implements DisposableBean {
         if (cached != null) {
             return java.util.concurrent.CompletableFuture.completedFuture(cached);
         }
-        return checks.submit(() -> {
+        return checks.submit(KeyUnlock.carry(() -> {
             long start = System.nanoTime();
             Timed<T> result;
             try {
@@ -400,7 +461,7 @@ class ConnectionHealthService implements DisposableBean {
             }
             recent.put(name, result);
             return result;
-        });
+        }));
     }
 
     /** The result, or null if it took longer than {@link #CHECK_TIMEOUT}. */

@@ -4,8 +4,17 @@ import 'dart:convert' as convert;
 
 import 'package:dio/dio.dart' show Dio, Options, ResponseType, CancelToken;
 
+import 'models/goal_lifecycle_request.dart' as models show GoalLifecycleRequest;
+import 'models/goal_page.dart' as models show GoalPage;
 import 'models/goals_response.dart' as models show GoalsResponse;
+import 'models/milestone_plan.dart' as models show MilestonePlan;
+import 'models/milestone_plan_request.dart' as models show MilestonePlanRequest;
+import 'models/past_goals_response.dart' as models show PastGoalsResponse;
 import 'models/place_goals_request.dart' as models show PlaceGoalsRequest;
+import 'models/save_milestones_request.dart'
+    as models
+    show SaveMilestonesRequest;
+import 'models/today_checks.dart' as models show TodayChecks;
 import 'models/today_layout.dart' as models show TodayLayout;
 
 class GoalsClient {
@@ -48,6 +57,47 @@ class GoalsClient {
     return models.GoalsResponse.fromJson(response.data as Map<String, Object?>);
   }
 
+  /// A plan of milestones for a long goal, not saved
+  ///
+  /// For a saved goal or a draft: one milestone about every few weeks on the straight line from today's figure to the target, worked out by code. An ongoing goal without a date gets paces to pick a date from instead (FR-GOAL-18).
+  Future<models.MilestonePlan> postGoalsMilestonesPlan({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "http://localhost", "description": "Generated server url"},
+      ],
+      "openapi.security": [
+        {"bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "bearer": {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required models.MilestonePlanRequest body,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "POST",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "application/json",
+      headers: {
+        for (final entry
+            in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+      },
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/goals/milestones/plan",
+      options: _options,
+      data: convert.jsonEncode(body),
+      cancelToken: cancelToken,
+    );
+    return models.MilestonePlan.fromJson(response.data as Map<String, Object?>);
+  }
+
   /// Set your goals' order, and which show on Today
   ///
   /// The first listed comes first. Goals left out go after them (FR-GOAL-06).
@@ -86,6 +136,206 @@ class GoalsClient {
       data: convert.jsonEncode(body),
       cancelToken: cancelToken,
     );
+  }
+
+  /// Past goals: every retired goal
+  ///
+  /// Most recently retired first, each as it stood on the day it was retired, with its milestones (FR-GOAL-22). Make one active again with its lifecycle's REACTIVATE.
+  Future<models.PastGoalsResponse> getGoalsPast({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "http://localhost", "description": "Generated server url"},
+      ],
+      "openapi.security": [
+        {"bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "bearer": {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/goals/past",
+      options: _options,
+      cancelToken: cancelToken,
+    );
+    return models.PastGoalsResponse.fromJson(
+      response.data as Map<String, Object?>,
+    );
+  }
+
+  /// Answer a goal at a turn in its life
+  ///
+  /// Keep, raise or retire a reached goal; move the date of one whose date passed, or keep it going without one; re-plan after a milestone was passed by; make a retired goal active again. Each is a version of the goal. Returns your goals as they now stand (FR-GOAL-22).
+  Future<models.GoalsResponse> postGoalsByIdLifecycle({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "http://localhost", "description": "Generated server url"},
+      ],
+      "openapi.security": [
+        {"bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "bearer": {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String id,
+    required models.GoalLifecycleRequest body,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(id))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "POST",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "application/json",
+      headers: {
+        for (final entry
+            in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+      },
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/goals/" + Uri.encodeComponent(id) + "/lifecycle",
+      options: _options,
+      data: convert.jsonEncode(body),
+      cancelToken: cancelToken,
+    );
+    return models.GoalsResponse.fromJson(response.data as Map<String, Object?>);
+  }
+
+  /// Save a goal's milestones
+  ///
+  /// Replaces the goal's milestones, as a new version of the goal. The goal's own target is always the last, so leave it out. Giving an ongoing goal a date makes it a goal by that date. Returns your goals as they now stand (FR-GOAL-18, FR-GOAL-23).
+  Future<models.GoalsResponse> putGoalsByIdMilestones({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "http://localhost", "description": "Generated server url"},
+      ],
+      "openapi.security": [
+        {"bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "bearer": {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String id,
+    required models.SaveMilestonesRequest body,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(id))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "PUT",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "application/json",
+      headers: {
+        for (final entry
+            in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+      },
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/goals/" + Uri.encodeComponent(id) + "/milestones",
+      options: _options,
+      data: convert.jsonEncode(body),
+      cancelToken: cancelToken,
+    );
+    return models.GoalsResponse.fromJson(response.data as Map<String, Object?>);
+  }
+
+  /// Remove a goal's milestones
+  ///
+  /// The goal is judged on its whole line again (FR-GOAL-23).
+  Future<void> deleteGoalsByIdMilestones({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "http://localhost", "description": "Generated server url"},
+      ],
+      "openapi.security": [
+        {"bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "bearer": {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String id,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(id))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "DELETE",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 204),
+    );
+    await _transport.request<dynamic>(
+      "/api/v1/goals/" + Uri.encodeComponent(id) + "/milestones",
+      options: _options,
+      cancelToken: cancelToken,
+    );
+  }
+
+  /// A goal's page: how it stands on a day, and what's moving with it
+  ///
+  /// The goal as GET /goals gives it, and the figures that tend to move a goal of its kind, each judged against your own last 8 weeks, worked out by code (FR-GOAL-16, FR-GOAL-17). Its chart is GET /trends on the goal's metric.
+  Future<models.GoalPage> getGoalsByIdPage({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "http://localhost", "description": "Generated server url"},
+      ],
+      "openapi.security": [
+        {"bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "bearer": {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String id,
+    required String date,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(id))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/goals/" + Uri.encodeComponent(id) + "/page",
+      options: _options,
+      queryParameters: <String, Object?>{"date": date},
+      cancelToken: cancelToken,
+    );
+    return models.GoalPage.fromJson(response.data as Map<String, Object?>);
   }
 
   /// Tick a habit goal off for a day (FR-GOAL-07)
@@ -168,6 +418,41 @@ class GoalsClient {
       options: _options,
       cancelToken: cancelToken,
     );
+  }
+
+  /// To check: what's waiting on your answer
+  ///
+  /// Things already recorded or already asked that wait on the person's answer, newest first: a goal reached or whose date passed, a milestone passed by, a draft to review, a question the coach asked in Log (FR-TRD-16). Each waiting fewer than today.checkDays days.
+  Future<models.TodayChecks> getTodayChecks({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "http://localhost", "description": "Generated server url"},
+      ],
+      "openapi.security": [
+        {"bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "bearer": {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String date,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/today/checks",
+      options: _options,
+      queryParameters: <String, Object?>{"date": date},
+      cancelToken: cancelToken,
+    );
+    return models.TodayChecks.fromJson(response.data as Map<String, Object?>);
   }
 
   /// Which of Today's standard cards show, in order (FR-GOAL-06)

@@ -36,6 +36,15 @@ class ReportController {
         return reports.blockGrid(user.id(), blockId);
     }
 
+    @GetMapping("/reports/exercises")
+    @Operation(
+            operationId = "getExerciseSummaries",
+            summary = "Each exercise done: sessions, sets, first and last day, best set last time, heaviest",
+            description = "Latest first. Only exercises with a set in a finished session (FR-TRN-47).")
+    ReportApi.ExerciseSummaries exerciseSummaries(CurrentUser user) {
+        return reports.exerciseSummaries(user.id());
+    }
+
     @GetMapping("/reports/exercises/{exerciseId}")
     @Operation(
             operationId = "getExerciseReport",

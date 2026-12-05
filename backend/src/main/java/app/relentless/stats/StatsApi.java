@@ -42,6 +42,9 @@ public final class StatsApi {
      * @param available false while nothing supplies this metric yet
      * @param series the daily values, when asked for
      * @param paramsHash the engine parameter set used (FR-ENG-04)
+     * @param confidence how many readings stand behind the value, as a tier (FR-COACH-13)
+     * @param restartedOn for a trend, the date inside the window it started again from fresh readings
+     *     (§5.2); a delta or slope runs from there
      */
     public record StatResponse(
             String metric,
@@ -55,7 +58,9 @@ public final class StatsApi {
             int daysUsed,
             boolean available,
             @Schema(nullable = true) List<Point> series,
-            String paramsHash) {}
+            String paramsHash,
+            FigureConfidence confidence,
+            @Schema(nullable = true) LocalDate restartedOn) {}
 
     /**
      * @param value the day's raw value (a weigh-in), or null
@@ -73,8 +78,11 @@ public final class StatsApi {
      * A metric's trend from {@code GET /trends}.
      *
      * @param latest the trend at the end of the window
-     * @param change the trend's change over the window
-     * @param slopePerWeek the least-squares change per week of the trend
+     * @param change the trend's change over the window, or since it started again inside it
+     * @param slopePerWeek the least-squares change per week of the trend, over the same days
+     * @param restartedOn the last date on or before the window's end the trend started again from
+     *     fresh readings (§5.2): after a long gap, or when they all sat well away from it
+     * @param confidence how many readings stand behind the trend since then, as a tier (FR-COACH-13)
      * @param lowest the lowest trend in the window
      * @param highest the highest trend in the window
      */
@@ -93,15 +101,73 @@ public final class StatsApi {
             int daysUsed,
             boolean available,
             List<TrendPoint> series,
-            String paramsHash) {}
+            String paramsHash,
+            @Schema(nullable = true) LocalDate restartedOn,
+            FigureConfidence confidence) {}
 
-    /** Estimated BMR on a day, with the flags Show the working explains. */
+    /**
+     * Estimated BMR on a day, with the flags Show the working explains.
+     *
+     * @param lowConfidence the figure is outside the expected range around the starting figure
+     * @param leaningOnPrior the figure rests on the starting figure rather than on data
+     * @param confidence how much the figure can be leaned on; null for a method that doesn't say, or
+     *     with no figure
+     * @param plusMinus how far out the figure may be, kcal, to the nearest 10; null likewise
+     * @param note the few words that qualify the figure where it's shown small, the same as the label
+     *     on its working sheet: Rough estimate, Early read, Last checked 21 April, Looks too low; null
+     *     with nothing to qualify
+     */
     public record BmrView(
             @Schema(nullable = true) Double value,
             boolean lowConfidence,
             boolean leaningOnPrior,
             double coverage,
-            @Schema(nullable = true) Double startingEstimate) {}
+            @Schema(nullable = true) Double startingEstimate,
+            @Schema(nullable = true) BmrConfidence confidence,
+            @Schema(nullable = true) Double plusMinus,
+            @Schema(nullable = true) String note) {}
+
+    /**
+     * How much a resting burn figure can be leaned on (SPEC §5.3), as every screen shows it: a rough
+     * estimate while it's still close to the starting figure, and once the person's own data has made
+     * it theirs, an early read or firm by how tightly that data pins it. The first is never called a
+     * "starting figure": that names the number worked out from the profile or set by hand, which the
+     * figure moves away from, and one name for two numbers reads as a contradiction.
+     */
+    public enum BmrConfidence {
+        /** Still close to the starting figure: the person's weigh-ins and logged days haven't made it their own. */
+        STARTING("Rough estimate"),
+        /** Their own, and still loosely pinned. */
+        EARLY("Early read"),
+        /** Pinned by their data. */
+        FIRM("Firm");
+
+        private final String label;
+
+        BmrConfidence(String label) {
+            this.label = label;
+        }
+
+        /** The words the app shows for it. */
+        public String label() {
+            return label;
+        }
+
+        /**
+         * A day's confidence as it's shown; null for a method that doesn't say, or with no figure. A
+         * figure that has been the person's own stays an early read however long a gap has loosened
+         * it: it's where their data left it, not a starting figure again.
+         */
+        public static BmrConfidence of(app.relentless.engine.BmrPoint bmr) {
+            if (bmr == null || bmr.confidence() == null) {
+                return null;
+            }
+            if (!bmr.established()) {
+                return STARTING;
+            }
+            return bmr.confidence() == app.relentless.engine.BmrPoint.Confidence.FIRM ? FIRM : EARLY;
+        }
+    }
 
     /**
      * A measurement as Today shows it.
@@ -126,8 +192,19 @@ public final class StatsApi {
             @Schema(nullable = true) Double fibreG,
             @Schema(nullable = true) Double alcoholStd) {}
 
-    /** A confirmed derived target, for target lines and macro ticks. */
-    public record TargetView(String name, String metric, String comparator, double value, String unit) {}
+    /**
+     * A confirmed derived target, for target lines and macro ticks.
+     *
+     * @param byDefault a default from the day's budget for a macro without a target of the
+     *     person's own (FR-TRD-17): shown on the bar as a default, and never a goal
+     */
+    public record TargetView(
+            String name, String metric, String comparator, double value, String unit, boolean byDefault) {
+
+        public TargetView(String name, String metric, String comparator, double value, String unit) {
+            this(name, metric, comparator, value, unit, false);
+        }
+    }
 
     /**
      * Today's energy figures (FR-TRD-01), from {@code GET /stats/days/{date}}.
@@ -171,6 +248,8 @@ public final class StatsApi {
      *
      * @param logged the day's intake is complete, so it counts towards the energy figures
      * @param bmr Estimated BMR (smoothed)
+     * @param bmrConfidence how much that day's Estimated BMR can be leaned on; null for a method that
+     *     doesn't say, or with no figure
      */
     public record ChartDay(
             LocalDate date,
@@ -186,13 +265,15 @@ public final class StatsApi {
             @Schema(nullable = true) Double bmr,
             boolean bmrLowConfidence,
             boolean bmrLeaningOnPrior,
+            @Schema(nullable = true) BmrConfidence bmrConfidence,
             boolean weightNewLow,
             boolean waistNewLow) {}
 
     /**
      * The headline figures under the chart.
      *
-     * @param weightChange the trend's change over the window
+     * @param weightChange the trend's change over the window, or since it started again inside it (§5.2)
+     * @param bmrNote the few words that qualify Estimated BMR, as {@link BmrView#note}
      */
     public record ChartSummary(
             @Schema(nullable = true) Double weightTrend,
@@ -200,7 +281,8 @@ public final class StatsApi {
             @Schema(nullable = true) Double waistTrend,
             @Schema(nullable = true) Double waistChange,
             @Schema(nullable = true) Double bmr,
-            @Schema(nullable = true) Double balanceSmoothed) {}
+            @Schema(nullable = true) Double balanceSmoothed,
+            @Schema(nullable = true) String bmrNote) {}
 
     /** How much of the window has each kind of data (FR-TRD-03). */
     public record ChartCoverage(double intake, double weight, double waist) {}
@@ -262,4 +344,30 @@ public final class StatsApi {
 
     /** Today's metric tiles for a day, in the order asked for; unknown metrics are left out. */
     public record DayTiles(LocalDate date, List<DayTile> tiles) {}
+
+    /**
+     * A metric's normal (FR-TRD-13): the middle half of the person's own daily figures over the
+     * days before the shown day.
+     *
+     * @param low the 25th percentile
+     * @param high the 75th percentile
+     * @param days the days with data it was worked out from
+     * @param value the shown day's figure; null with none yet
+     * @param lowest the scale's start: the lowest of those days and the shown day
+     * @param highest the scale's end
+     */
+    public record MetricNormal(
+            String metric,
+            String label,
+            @Schema(nullable = true) String unit,
+            double low,
+            double high,
+            double median,
+            int days,
+            @Schema(nullable = true) Double value,
+            double lowest,
+            double highest) {}
+
+    /** The normals for a day, in the order asked for; metrics without one are left out. */
+    public record MetricNormals(LocalDate date, List<MetricNormal> normals) {}
 }

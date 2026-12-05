@@ -1,5 +1,6 @@
 package app.relentless.goals;
 
+import app.relentless.common.crypto.SealedValues;
 import app.relentless.common.db.RowLevelSecurity;
 import app.relentless.context.targets.StatsTargets;
 import app.relentless.context.targets.TargetService;
@@ -33,10 +34,17 @@ public class TodayLayouts {
 
     /**
      * Today's standard cards, in their default order: what's left first, then a line from the coach, then
-     * how the day stands (SPEC §7.4). The same as the app's {@code defaultTodayCards}.
+     * how the day stands (SPEC §7.4). The same as the app's {@code defaultTodayCards}. Your week
+     * ({@link #RECAP}) comes first, and only shows in the first days of a week (FR-COACH-11).
      */
     static final List<String> DEFAULT_ORDER =
-            List.of("budget", "coach", "energy", "macros", "metrics", "session", "timeline");
+            List.of("recap", "budget", "coach", "energy", "macros", "metrics", "session", "timeline");
+
+    /**
+     * Your week's card (FR-COACH-11). A layout saved before it existed gets it first, not last,
+     * since it leads Today in the days it shows.
+     */
+    static final String RECAP = "recap";
 
     /** The cards that show only while food is part of how the person uses the app (FR-TRD-12). */
     static final Set<String> FOOD_CARDS = Set.of("budget", "energy", "macros");
@@ -52,7 +60,13 @@ public class TodayLayouts {
 
     static final List<String> VITALS_TILES = List.of("sleep.duration", "heart.resting");
 
+    /** The saved layout is encrypted with the person's key (SPEC FR-KEY-01). */
+    static final String CARDS = "today_layout.cards";
+
+    static final String METRICS = "today_layout.metrics";
+
     private final JdbcTemplate jdbc;
+    private final SealedValues sealed;
     private final RowLevelSecurity rowLevelSecurity;
     private final JsonMapper json;
     private final EntryService entries;
@@ -61,12 +75,14 @@ public class TodayLayouts {
 
     TodayLayouts(
             JdbcTemplate jdbc,
+            SealedValues sealed,
             RowLevelSecurity rowLevelSecurity,
             JsonMapper json,
             EntryService entries,
             TargetService targets,
             SettingsService settings) {
         this.jdbc = jdbc;
+        this.sealed = sealed;
         this.rowLevelSecurity = rowLevelSecurity;
         this.json = json;
         this.entries = entries;
@@ -96,7 +112,7 @@ public class TodayLayouts {
      * Whether food is part of how the person uses the app (FR-TRD-12): food logged on any day in the
      * last {@code today.foodRecentDays}, or an active goal on energy, a deficit or a macro.
      */
-    boolean foodInUse(UUID userId) {
+    public boolean foodInUse(UUID userId) {
         LocalDate today = entries.currentDay(userId);
         int days = settings.value(userId, "today.foodRecentDays").asInt();
         Boolean logged = jdbc.queryForObject("""
@@ -141,24 +157,28 @@ public class TodayLayouts {
                 : List.copyOf(new LinkedHashSet<>(layout.metrics()));
         jdbc.update(
                 """
-                insert into today_layout (user_id, cards, metrics) values (?, ?::jsonb, ?::jsonb)
+                insert into today_layout (user_id, cards, metrics) values (?, ?, ?)
                 on conflict (user_id) do update
                     set cards = excluded.cards, metrics = excluded.metrics, updated_at = now()
-                """, userId, json.writeValueAsString(cards), metrics == null ? null : json.writeValueAsString(metrics));
+                """,
+                userId,
+                sealed.seal(userId, CARDS, json.writeValueAsString(cards)),
+                metrics == null ? null : sealed.seal(userId, METRICS, json.writeValueAsString(metrics)));
         return resolve(cards, metrics, foodInUse(userId));
     }
 
     private record Stored(List<TodayCard> cards, List<String> metrics) {}
 
     private Stored stored(UUID userId) {
-        List<Map<String, Object>> rows = jdbc.queryForList(
-                "select cards::text as cards, metrics::text as metrics from today_layout where user_id = ?", userId);
+        List<Map<String, Object>> rows =
+                jdbc.queryForList("select cards, metrics from today_layout where user_id = ?", userId);
         if (rows.isEmpty()) {
             return new Stored(List.of(), null);
         }
         Map<String, Object> row = rows.getFirst();
-        List<TodayCard> cards = json.readValue((String) row.get("cards"), new TypeReference<List<TodayCard>>() {});
-        String metrics = (String) row.get("metrics");
+        List<TodayCard> cards =
+                json.readValue(sealed.text(userId, CARDS, row.get("cards")), new TypeReference<List<TodayCard>>() {});
+        String metrics = sealed.text(userId, METRICS, row.get("metrics"));
         return new Stored(
                 cards, metrics == null ? null : json.readValue(metrics, new TypeReference<List<String>>() {}));
     }
@@ -189,6 +209,10 @@ public class TodayLayouts {
             all.add(card.key().equals("metrics") && vitalsShown ? new TodayCard("metrics", true) : card);
         }
         Set<String> keys = new LinkedHashSet<>(all.stream().map(TodayCard::key).toList());
+        if (!keys.contains(RECAP)) {
+            all.addFirst(new TodayCard(RECAP, true));
+            keys.add(RECAP);
+        }
         for (String key : DEFAULT_ORDER) {
             if (!keys.contains(key)) {
                 // A food card nobody has set follows its rule (FR-TRD-12).

@@ -99,22 +99,28 @@ class BriefingIntegrationTest extends IntegrationTest {
         List<MessageCreateParams> requests = claude.requests();
         assertThat(requests).hasSize(2);
         JsonNode request = body(requests.getFirst());
-        // §6.2: Opus 5.5 at high effort, with the server-side refusal fallback (§6.6).
-        assertThat(request.get("model").stringValue()).isEqualTo("claude-opus-5-5");
+        // §6.2, D66: Sonnet 5.5 at high effort, with the server-side refusal fallback (§6.6).
+        assertThat(request.get("model").stringValue()).isEqualTo("claude-sonnet-5-5");
         assertThat(request.get("output_config").get("effort").stringValue()).isEqualTo("high");
         assertThat(request.get("fallbacks").stringValue()).isEqualTo("default");
         assertThat(request.has("thinking"))
-                .as("Opus 5.5 thinks adaptively by default")
+                .as("Sonnet 5.5 thinks adaptively by default")
                 .isFalse();
-        // §6.3: tools in a fixed order, then the system prompt with the cache breakpoint on its last block.
+        // §6.3: tools in a fixed order, then the system prompt with cache breakpoints on both blocks.
         assertThat(request.get("tools")
                         .valueStream()
                         .map(tool -> tool.get("name").stringValue()))
                 .startsWith("get_stats", "get_trend", "get_day")
-                .endsWith("get_goal_progress", "get_session_types", "propose_session_category", "propose_session_type");
+                .endsWith(
+                        "get_session_types",
+                        "propose_session_category",
+                        "propose_session_type",
+                        "get_money",
+                        "get_money_records");
         JsonNode system = request.get("system");
         assertThat(system).hasSize(2);
-        assertThat(system.get(0).has("cache_control")).isFalse();
+        // Two breakpoints (§6.3): the shared instructions, then the user's part.
+        assertThat(system.get(0).get("cache_control").get("type").stringValue()).isEqualTo("ephemeral");
         assertThat(system.get(1).get("cache_control").get("type").stringValue()).isEqualTo("ephemeral");
         String context = system.get(1).get("text").stringValue();
         assertThat(context)
@@ -266,9 +272,11 @@ class BriefingIntegrationTest extends IntegrationTest {
         claude.play("briefing");
         api.post(TODAY, user.accessToken(), null);
 
-        String stored = ownerJdbc()
-                .queryForObject("select body_md from app.coach_output where user_id = ?", String.class, user.id());
-        assertThat(stored).startsWith("v1.").doesNotContain("Headline");
+        byte[] stored = ownerJdbc()
+                .queryForObject("select body_md from app.coach_output where user_id = ?", byte[].class, user.id());
+        assertThat(stored[0]).isIn((byte) 1, (byte) 2);
+        assertThat(new String(stored, java.nio.charset.StandardCharsets.ISO_8859_1))
+                .doesNotContain("Headline");
         JsonNode exported = api.body(api.post("/api/v1/me/export", user.accessToken(), null))
                 .get("sections")
                 .get("coaching");

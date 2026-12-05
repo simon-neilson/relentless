@@ -5,6 +5,7 @@ import { CoachProblem } from '../coach/stream';
 import {
   dismissFailure,
   logFavourite,
+  described,
   preparePhoto,
   sendPhotos as postPhotos,
   startConversation,
@@ -28,6 +29,12 @@ import {
   type Effects,
   type Task,
 } from './chat';
+
+/** Where the messages waiting their turn begin: the first one, or the end of the chat. */
+export function waitingFrom(items: ChatItem[]): number {
+  const at = items.findIndex((item) => item.kind === 'said' && item.waiting);
+  return at < 0 ? items.length : at;
+}
 
 /** A photo or back-fill conversation the chat carries on in until it's done its job. */
 export interface Side {
@@ -75,6 +82,11 @@ export function useLogChat(day: () => { screen: Record<string, string>; date: st
   const sideRef = useRef<Side | null>(null);
   const running = useRef<AbortController | null>(null);
   const urls = useRef<string[]>([]);
+  /** Whether a turn is running now: read without waiting for a render. */
+  const busy = useRef(false);
+  /** What was said while the coach worked, oldest first, to send in turn. */
+  const waiting = useRef<{ key: number; run: () => Promise<void> }[]>([]);
+  const drainRef = useRef<() => Promise<void>>(async () => {});
 
   const setSide = useCallback((next: Side | null) => {
     sideRef.current = next;
@@ -102,8 +114,17 @@ export function useLogChat(day: () => { screen: Record<string, string>; date: st
     };
   }, [open]);
 
+  /**
+   * Adds what was said or came of it, in the order it happened: before anything still waiting
+   * its turn, which stays at the end, in its own order. So a reply sits under its own message,
+   * not under one said while the coach worked on it.
+   */
   const add = useCallback((more: ChatItem[]) => {
-    if (more.length) setItems((all) => [...all, ...more]);
+    if (!more.length) return;
+    setItems((all) => {
+      const at = waitingFrom(all);
+      return [...all.slice(0, at), ...more, ...all.slice(at)];
+    });
   }, []);
 
   const change = useCallback((key: number, update: (item: ChatItem) => ChatItem) => {
@@ -177,6 +198,7 @@ export function useLogChat(day: () => { screen: Record<string, string>; date: st
       running.current?.abort();
       const controller = new AbortController();
       running.current = controller;
+      busy.current = true;
       setSending(true);
       setReply({ text: '' });
       const turn: ChatItem[] = [];
@@ -222,6 +244,7 @@ export function useLogChat(day: () => { screen: Record<string, string>; date: st
       } finally {
         if (running.current === controller) {
           running.current = null;
+          busy.current = false;
           setReply(null);
           setSending(false);
         }
@@ -246,27 +269,66 @@ export function useLogChat(day: () => { screen: Record<string, string>; date: st
     [add, after, change, keys],
   );
 
+  /** Sends a message already shown as said. */
+  const sendShown = useCallback(
+    async (key: number, text: string, screen: Record<string, string>) => {
+      const id = target();
+      if (!id) {
+        change(key, (item) => ({ ...item, waiting: false, failed: 'Couldn’t send this' }) as ChatItem);
+        return;
+      }
+      closeQuestions();
+      change(key, (item) => ({ ...item, waiting: false, conversationId: id }) as ChatItem);
+      await follow(async (signal) => streamMessage(id, text, screen, signal), key);
+    },
+    [change, follow],
+  );
+
+  /**
+   * Sends a message. While the coach is still working on the last one, it's taken at once and
+   * waits its turn, so logging never waits on the coach. A photo or back-fill conversation needs
+   * each reply before the next, so there it isn't taken until the reply is in.
+   */
   const send = useCallback(
     async (text: string) => {
       const trimmed = text.trim();
       const id = target();
       if (!trimmed || !id) return;
-      closeQuestions();
+      if (busy.current && sideRef.current) return;
       const key = keys.take();
-      add([
-        {
-          kind: 'said',
-          key,
-          text: trimmed,
-          conversationId: id,
-          canRetry: sideRef.current?.task !== 'photo',
-        },
-      ]);
       const { screen } = day();
-      await follow(async (signal) => streamMessage(id, trimmed, screen, signal), key);
+      const queue = busy.current || waiting.current.length > 0;
+      const said: ChatItem = {
+        kind: 'said',
+        key,
+        text: trimmed,
+        conversationId: id,
+        canRetry: sideRef.current?.task !== 'photo',
+        waiting: queue || undefined,
+      };
+      // One that waits its turn goes last, behind any others waiting.
+      if (queue) setItems((all) => [...all, said]);
+      else add([said]);
+      if (queue) {
+        waiting.current.push({ key, run: () => sendShown(key, trimmed, screen) });
+        return;
+      }
+      await sendShown(key, trimmed, screen);
+      await drainRef.current();
     },
-    [add, day, follow, keys],
+    [add, day, keys, sendShown],
   );
+
+  /** Sends what waited while the coach worked, one at a time. */
+  const drain = useCallback(async () => {
+    while (!busy.current && !sideRef.current && waiting.current.length > 0) {
+      const next = waiting.current.shift()!;
+      await next.run();
+    }
+  }, []);
+  useEffect(() => {
+    drainRef.current = drain;
+  }, [drain]);
   const sendRef = useRef(send);
   useEffect(() => {
     sendRef.current = send;
@@ -278,6 +340,7 @@ export function useLogChat(day: () => { screen: Record<string, string>; date: st
       await follow(async (signal) =>
         streamAnswer(item.conversationId, item.question.toolUseId ?? '', value, signal),
       );
+      await drainRef.current();
     },
     [change, follow],
   );
@@ -291,6 +354,7 @@ export function useLogChat(day: () => { screen: Record<string, string>; date: st
       urls.current.push(...shown);
       const key = keys.take();
       add([{ kind: 'photos', key, urls: shown, text: text.trim() || undefined }]);
+      busy.current = true;
       setSending(true);
       setReply({ text: '' });
       try {
@@ -310,9 +374,11 @@ export function useLogChat(day: () => { screen: Record<string, string>; date: st
         setSide(null);
         change(key, (item) => ({ ...item, failed: problemInWords(error) }) as ChatItem);
       } finally {
+        busy.current = false;
         setReply(null);
         setSending(false);
       }
+      await drainRef.current();
     },
     // closeQuestions and retarget read refs and set state only.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -355,16 +421,16 @@ export function useLogChat(day: () => { screen: Record<string, string>; date: st
 
   /** Logs a favourite on the day being looked at, with no AI call (FR-FOOD-09). */
   const logOne = useCallback(
-    async (favourite: Favourite) => {
+    async (favourite: Favourite, amount?: number) => {
       try {
-        const result = await logFavourite(favourite, day().date);
+        const result = await logFavourite(favourite, day().date, amount);
         add([
           {
             kind: 'applied',
             key: keys.take(),
             applied: {
               kind: 'entries_logged',
-              summary: `Logged ${favourite.name}`,
+              summary: `Logged ${described(favourite, amount)}`,
               changesetId: result.changesetId,
             },
           },
@@ -381,6 +447,8 @@ export function useLogChat(day: () => { screen: Record<string, string>; date: st
     items,
     state,
     sending,
+    /** Whether a message can be taken now: anything but mid-reply in a photo or back-fill conversation. */
+    canSend: !(sending && side),
     reply,
     side,
     open,

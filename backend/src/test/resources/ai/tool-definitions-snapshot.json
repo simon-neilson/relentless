@@ -334,7 +334,7 @@
     "tasks" : [ "assistant" ]
   },
   "get_goal_progress" : {
-    "description" : "The user's goals, in their priority order, and how each is going on a day, as Today shows them: the figure for the period against the target, the status (DONE, ON_TRACK, BEHIND, OFF_TRACK, TO_GO while the day or week is open, TOO_EARLY, NO_DATA), the pace expected by now, a by-date goal's start, due date and change still needed a week, an ongoing level's change over the last 2 weeks (recentChange: it has no date, so it's on track while heading toward the target), a habit's tick and streak, and the 7 periods before, oldest first. NO_DATA on a level such as weight means no weigh-in in the period. Give date (YYYY-MM-DD), or null for today.",
+    "description" : "The user's goals, in their priority order, and how each is going on a day, as Today shows them: the figure for the period against the target, the status (DONE, ON_TRACK, BEHIND, OFF_TRACK, TO_GO while the day or week is open, TOO_EARLY, NO_DATA), the pace expected by now, a by-date goal's start, due date and change still needed a week, an ongoing level's change over the last 2 weeks (recentChange: it has no date, so it's on track while heading toward the target), a habit's tick and streak, and the 7 periods before, oldest first. NO_DATA on a level such as weight means no weigh-in in the period. A long goal may have milestones (checkpoints every few weeks, the goal itself last): then its status is for the next milestone, and milestones says how many are reached, which is next and how far there is to go; canBreakDown says a goal is long enough to have them and has none. Give date (YYYY-MM-DD), or null for today.",
     "inputSchema" : {
       "additionalProperties" : false,
       "properties" : {
@@ -416,7 +416,7 @@
     "tasks" : [ "assistant", "photo" ]
   },
   "get_stats" : {
-    "description" : "Computes one figure for a metric over a window, such as average protein over the last 7 days or drinking days per week this month. Returns null when there's no data. Always report coverage when it's low.",
+    "description" : "Computes one figure for a metric over a window, such as average protein over the last 7 days or drinking days per week this month. Returns null when there's no data. Always report coverage when it's low. confidence says how many readings stand behind the figure (NONE, FEW, EARLY from 3, FIRM from 7) with a note to qualify it with.",
     "inputSchema" : {
       "additionalProperties" : false,
       "properties" : {
@@ -444,7 +444,7 @@
     "tasks" : [ "assistant" ]
   },
   "get_sync_status" : {
-    "description" : "When each type of watch and phone health data (from Health Connect) last arrived, and whether it is arriving as usual. Use it before concluding that a day had no steps, sleep, exercise or readings: a type that is stale, has an error or is off means the data is missing, not that nothing happened. A stale type the user ignored is a device they aren't using for now: don't nag about it. Takes no input.",
+    "description" : "When each type of watch and phone health data (from Health Connect) last arrived, and whether it is arriving as usual. Use it before concluding that a day had no steps, sleep, exercise or readings: a type that is stale, has an error or is off means the data is missing, not that nothing happened. A stale type the user ignored is a device they aren't using for now: don't nag about it. It also gives the state of each key metric and each metric a goal measures (coming_in, late, no_source or ignored) with its cause: use only metrics coming in or late, treat a late one as missing since its last day (never zero), and don't bring up one with no source unless asked, then say it isn't coming in and how to connect it. Takes no input.",
     "inputSchema" : {
       "additionalProperties" : false,
       "properties" : { },
@@ -454,7 +454,7 @@
     "tasks" : [ "assistant" ]
   },
   "get_trend" : {
-    "description" : "A metric's trend over a window: the latest trend, its change and weekly slope, lows and highs, and the daily values with the trend.",
+    "description" : "A metric's trend over a window: the latest trend, its change and weekly slope, lows and highs, and the daily values with the trend. restartedOn is when the trend last started again from fresh readings; change and slope run from there inside the window. confidence counts the readings since then, with a note to qualify it with.",
     "inputSchema" : {
       "additionalProperties" : false,
       "properties" : {
@@ -1069,7 +1069,7 @@
               },
               "icon" : {
                 "description" : "An icon for it, or null",
-                "enum" : [ "activity", "bed", "bike", "book-open", "brain", "code", "drum", "dumbbell", "eye", "flame", "footprints", "glasses", "graduation-cap", "guitar", "hand", "heart-pulse", "languages", "leaf", "mic-vocal", "moon", "mountain", "music", "palette", "pencil", "person-standing", "piano", "pill", "smile", "sparkles", "star", "stethoscope", "sun", "target", "timer", "trophy", "users", "waves", null ],
+                "enum" : [ "activity", "bed", "bike", "book-open", "brain", "code", "drum", "dumbbell", "eye", "flame", "footprints", "glasses", "graduation-cap", "guitar", "hand", "heart-pulse", "languages", "leaf", "mic-vocal", "moon", "mountain", "music", "palette", "pencil", "person-standing", "piano", "pill", "smile", "sparkles", "star", "stethoscope", "sun", "target", "timer", "trophy", "users", "wallet", "waves", null ],
                 "type" : [ "string", "null" ]
               },
               "name" : {
@@ -1137,7 +1137,7 @@
             },
             "icon" : {
               "description" : "An icon for it, or null for its category's",
-              "enum" : [ "activity", "bed", "bike", "book-open", "brain", "code", "drum", "dumbbell", "eye", "flame", "footprints", "glasses", "graduation-cap", "guitar", "hand", "heart-pulse", "languages", "leaf", "mic-vocal", "moon", "mountain", "music", "palette", "pencil", "person-standing", "piano", "pill", "smile", "sparkles", "star", "stethoscope", "sun", "target", "timer", "trophy", "users", "waves", null ],
+              "enum" : [ "activity", "bed", "bike", "book-open", "brain", "code", "drum", "dumbbell", "eye", "flame", "footprints", "glasses", "graduation-cap", "guitar", "hand", "heart-pulse", "languages", "leaf", "mic-vocal", "moon", "mountain", "music", "palette", "pencil", "person-standing", "piano", "pill", "smile", "sparkles", "star", "stethoscope", "sun", "target", "timer", "trophy", "users", "wallet", "waves", null ],
               "type" : [ "string", "null" ]
             },
             "name" : {

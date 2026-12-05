@@ -399,28 +399,46 @@
 }
 
 .bodyMap {
+  display: block;
   width: 100%;
-  max-width: 420px;
+  max-width: 360px;
   height: auto;
+  margin-inline: auto;
 }
 
 .bodyOutline {
-  fill: none;
+  fill: var(--color-surface-glass);
   stroke: var(--color-border-glass);
-  stroke-width: 1;
+  stroke-width: 0.8;
 }
 
-.bodyHighlight {
-  stroke: var(--color-accent-light);
-  stroke-width: 1.5;
+.bodyMuscle {
+  fill: var(--color-surface-track);
+  transition: fill 160ms ease-out;
+}
+
+.bodyHighlight path {
+  stroke: var(--color-text-primary);
+  stroke-width: 1.4;
+  paint-order: stroke;
+}
+
+.bodyGlow {
+  fill: var(--color-accent-light);
+  pointer-events: none;
 }
 
 .bodyCaption {
   fill: var(--color-text-muted);
-  font-size: 7px;
+  font-size: 10px;
   font-weight: 600;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
+}
+
+.bodyLegend {
+  fill: var(--color-text-muted);
+  font-size: 10px;
 }
 
 /* The side panel's session and exercise. */
@@ -565,4 +583,118 @@
 .linkAction svg {
   width: 16px;
   height: 16px;
+}
+
+/* Log a session and Add a type, in the side panel (FR-TRN-46). */
+.actionForm {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.formTitle {
+  margin: 0;
+  font-family: var(--type-title-font);
+  font-size: var(--type-title-size);
+  font-weight: var(--type-title-weight);
+}
+
+.formRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.formRow .field {
+  flex: 1 1 100px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.input {
+  height: 36px;
+  width: 100%;
+  min-width: 0;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid var(--color-border-glass);
+  background: var(--color-surface-pill);
+  color: var(--color-text-primary);
+  font: inherit;
+}
+
+.input:focus {
+  outline: none;
+  border-color: var(--color-accent-light);
+}
+
+.input[aria-invalid='true'] {
+  border-color: var(--color-status-error);
+}
+
+.formError {
+  margin: 0;
+  color: var(--color-status-error);
+  font-size: var(--type-body-s-size);
+}
+
+.formButtons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.sessionActions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+/* A table row that opens what it shows, as a whole (its first cell's button is the keyboard way in). */
+.clickableRow {
+  cursor: pointer;
+}
+
+.clickableRow:hover td {
+  background: var(--color-surface-pill);
+}
+
+.selectedRow td {
+  background: var(--color-surface-pill);
+  box-shadow:
+    inset 0 1px 0 var(--color-border-glass),
+    inset 0 -1px 0 var(--color-border-glass);
+}
+
+.selectedRow td:first-child {
+  box-shadow: inset 3px 0 0 var(--color-accent-light);
+}
+
+/* An exercise's page (FR-TRN-47, D61). */
+.exercisePage {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 1080px;
+}
+
+.exercisePage h2 {
+  margin: 0;
+}
+
+.setButtons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.stallNote {
+  margin: 12px 0 0;
+  color: var(--color-status-warning);
 }

@@ -192,7 +192,8 @@ class ReconcilerTest {
                 Instant.EPOCH,
                 null,
                 null,
-                new MeasurementView(type, type, unit, ValueKind.NUMBER, new BigDecimal(value), null, null, null, 1));
+                new MeasurementView(
+                        type, type, unit, ValueKind.NUMBER, new BigDecimal(value), null, null, null, 1, null, null));
     }
 
     private static Entry food(LocalDate day, int kcal) {

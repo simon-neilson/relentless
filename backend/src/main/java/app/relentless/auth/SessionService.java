@@ -1,6 +1,9 @@
 package app.relentless.auth;
 
+import app.relentless.common.crypto.SealingBackfill;
 import app.relentless.common.db.RowLevelSecurity;
+import app.relentless.common.demo.DemoUsers;
+import app.relentless.demo.DemoService;
 import app.relentless.privacy.AuditAction;
 import app.relentless.privacy.AuditActor;
 import app.relentless.privacy.AuditService;
@@ -15,6 +18,8 @@ import java.util.Optional;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -39,6 +44,10 @@ public class SessionService {
     private final AuditService audit;
     private final AuthProperties properties;
     private final Clock clock;
+    private final ApplicationEventPublisher events;
+    private final SealingBackfill sealing;
+    private final DemoUsers demoUsers;
+    private final ObjectProvider<DemoService> demos;
 
     SessionService(
             RefreshTokenRepository refreshTokens,
@@ -47,7 +56,11 @@ public class SessionService {
             RowLevelSecurity rowLevelSecurity,
             AuditService audit,
             AuthProperties properties,
-            Clock clock) {
+            Clock clock,
+            ApplicationEventPublisher events,
+            SealingBackfill sealing,
+            DemoUsers demoUsers,
+            ObjectProvider<DemoService> demos) {
         this.refreshTokens = refreshTokens;
         this.lookup = lookup;
         this.accessTokens = accessTokens;
@@ -55,6 +68,10 @@ public class SessionService {
         this.audit = audit;
         this.properties = properties;
         this.clock = clock;
+        this.events = events;
+        this.sealing = sealing;
+        this.demoUsers = demoUsers;
+        this.demos = demos;
     }
 
     /** Starts a new phone app session for a user who has just proved who they are. */
@@ -88,6 +105,11 @@ public class SessionService {
     public Renewed refresh(String rawRefreshToken, boolean web) {
         byte[] hash = OpaqueTokens.sha256(rawRefreshToken);
         UUID userId = lookup.userIdByRefreshTokenHash(hash).orElseThrow(InvalidRefreshTokenException::new);
+        if (demoUsers.isDemo(userId)) {
+            // A demo's simulated sources fill in what they'd have sent since; one left for days moves
+            // to a new account, taking this session with it (FR-ACC-12).
+            userId = demos.getObject().keepCurrent(userId);
+        }
         rowLevelSecurity.bindUser(userId);
         RefreshToken current =
                 refreshTokens.findByUserIdAndTokenHash(userId, hash).orElseThrow(InvalidRefreshTokenException::new);
@@ -103,6 +125,7 @@ public class SessionService {
         }
         if (current.isRevoked()) {
             refreshTokens.revokeFamily(userId, current.getFamilyId(), now);
+            events.publishEvent(new SessionEnded(userId, current.getFamilyId()));
             audit.record(
                     userId, AuditActor.SYSTEM, AuditAction.AUTH_REFRESH_TOKEN_REUSED, "session", current.getFamilyId());
             log.warn("Refresh token reused; revoked session {} of user {}", current.getFamilyId(), userId);
@@ -131,6 +154,7 @@ public class SessionService {
         rowLevelSecurity.bindUser(userId.get());
         refreshTokens.findByUserIdAndTokenHash(userId.get(), hash).ifPresent(token -> {
             refreshTokens.revokeFamily(userId.get(), token.getFamilyId(), clock.instant());
+            events.publishEvent(new SessionEnded(userId.get(), token.getFamilyId()));
             audit.record(userId.get(), AuditActor.USER, AuditAction.AUTH_LOGGED_OUT, "session", token.getFamilyId());
         });
     }
@@ -167,6 +191,7 @@ public class SessionService {
         rowLevelSecurity.bindUser(userId);
         boolean ended = refreshTokens.revokeFamily(userId, sessionId, clock.instant()) > 0;
         if (ended) {
+            events.publishEvent(new SessionEnded(userId, sessionId));
             audit.record(userId, AuditActor.USER, AuditAction.AUTH_LOGGED_OUT, "session", sessionId);
         }
         return ended;
@@ -195,6 +220,8 @@ public class SessionService {
     }
 
     private TokenResponse issueTokens(UUID userId, UUID sessionId, SessionKind kind, String device) {
+        // Someone using the app is when their waiting values get encrypted (FR-KEY-14).
+        sealing.sealSoon(userId);
         String refreshToken = OpaqueTokens.newRefreshToken();
         Duration ttl = kind.isWeb() ? properties.webRefreshTokenTtl() : properties.refreshTokenTtl();
         refreshTokens.save(new RefreshToken(

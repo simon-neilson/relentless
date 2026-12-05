@@ -1,26 +1,34 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useState, type CSSProperties } from 'react';
 
-import { ArrowRight, Check, CircleAlert, CircleCheck, Sparkles, TriangleAlert } from 'lucide-react';
+import { ArrowRight, Check, CircleAlert, CircleCheck, Flame, Sparkles, TriangleAlert } from 'lucide-react';
 import { api } from '../../api/client';
 import type { DayResponse, DayTile, GoalProgress, TodayBriefing, TodayLine } from '../../api/types';
 import { formatClock } from '../../lib/dates';
 import { figureOf } from '../../lib/figures';
 import { MISSING, oneDp, whole } from '../../lib/format';
+import { firstTime, useAnimatedFigure } from '../../lib/motion';
 import { usePanel } from '../../shell/panel';
 import { Bar } from '../../ui/Bar';
 import { GlassCard } from '../../ui/GlassCard';
+import { GoalRing } from '../../ui/GoalRing';
 import { StatusChip, type Tone } from '../../ui/StatusChip';
 import { CoachMarkdown } from '../coach/CoachMarkdown';
 import { digest } from '../coach/markdown';
 import { energyBudget, levelInWords, type EnergyBudget } from './budget';
 import { dayKeys } from './data';
-import { goalsLineText } from './goalsLine';
+import { MetricFlag } from '../metrics/MetricFlag';
+import { isShown, looksWrong, noSourceLine, type MetricStateView } from '../metrics/states';
+import { KG_PER_LB } from '../train/units';
+import { goalsLineParts } from './goalsLine';
+import { milestoneReachedText, milestoneText } from './milestones';
+import { MilestoneTrack } from './MilestoneTrack';
 import { Ring } from './Ring';
 import styles from './Today.module.css';
 
 // ---- Goals ---------------------------------------------------------------------------------
 
-const GOAL_STATUS: Record<string, string> = {
+export const GOAL_STATUS: Record<string, string> = {
   DONE: 'Done',
   ON_TRACK: 'On track',
   BEHIND: 'Behind',
@@ -28,74 +36,267 @@ const GOAL_STATUS: Record<string, string> = {
   TO_GO: 'To go',
   TOO_EARLY: 'Too early',
   NO_DATA: 'No data',
+  PAUSED: 'Paused',
 };
 
-function goalTone(status: string | undefined): Tone {
+/**
+ * A goal's status in a word. One waiting for its metric's first data says so rather than No data
+ * (FR-MET-07).
+ */
+export function goalStatusWord(goal: GoalProgress): string {
+  if (goal.source?.hold === 'WAITING_FOR_DATA') return 'Waiting for data';
+  const word = GOAL_STATUS[goal.status ?? ''] ?? MISSING;
+  // Judged on the day's deficit while weigh-ins are too few (FR-GOAL-04, D75).
+  return goal.onDeficit ? `${word} on today’s deficit` : word;
+}
+
+/** Why a goal is held by its metric's source, in a line: waiting for data or paused by itself. */
+export function goalHoldLine(goal: GoalProgress): string | null {
+  const view = goal.source?.metric;
+  if (!view) return null;
+  if (goal.source?.hold === 'WAITING_FOR_DATA')
+    return `Waiting for data. ${noSourceLine(view, 'Health Connect')}`;
+  if (goal.source?.hold === 'PAUSED')
+    return `Paused: ${view.label ?? view.metric} stopped coming in. It picks up again by itself when data comes back, and it isn’t counted as missed.`;
+  return null;
+}
+
+export function goalTone(status: string | undefined): Tone {
   if (status === 'DONE' || status === 'ON_TRACK') return 'good';
   if (status === 'BEHIND' || status === 'OFF_TRACK') return 'warn';
   return 'muted';
 }
 
+/** A status's colour (DESIGN.md §2), as on the phone: amber running to red by how far off. */
+function goalColour(status: string | undefined, severity: number | undefined): string {
+  if (status === 'DONE' || status === 'ON_TRACK') return 'var(--color-status-good)';
+  if (status === 'BEHIND' || status === 'OFF_TRACK') {
+    const share = Math.round(Math.min(1, Math.max(0, severity ?? 0)) * 100);
+    return `color-mix(in oklab, var(--color-status-behind), var(--color-status-error) ${share}%)`;
+  }
+  return 'var(--color-text-muted)';
+}
+
+/** Where a by-date goal's pace line is today, as a share of the way; null for any other goal. */
+function paceShare(goal: GoalProgress): number | null {
+  const { start, expected, target } = goal;
+  if (goal.cadence !== 'BY_DATE' || start == null || expected == null || target == null || target === start) {
+    return null;
+  }
+  return Math.min(1, Math.max(0, (expected - start) / (target - start)));
+}
+
+const WHOLE_UNITS = new Set(['sessions', 'times', 'days', 'g', 'kcal', 'steps', 'workouts', 'min']);
+
+function goalAmount(value: number | null | undefined, unit: string): string {
+  return WHOLE_UNITS.has(unit) ? whole(value) : oneDp(value);
+}
+
 /**
- * Your goals (FR-GOAL-04, FR-GOAL-05): each with its figure, progress and status, then Today's
- * line (FR-GOAL-13).
+ * The top of Today (DESIGN.md §6 `GoalHero`, FR-GOAL-05, FR-GOAL-13): the goal ring beside how
+ * many goals are on track, and Today's line under a hairline with its figures in bold and the goal
+ * to watch in its status colour. It spans the page, the one glass hero on it.
+ */
+export function GoalHero({
+  goals,
+  line,
+  isToday,
+  reveal,
+}: {
+  goals: GoalProgress[];
+  line?: TodayLine | null;
+  isToday: boolean;
+  reveal: boolean;
+}) {
+  const total = goals.length;
+  const good = goals.filter((g) => goalTone(g.status) === 'good').length;
+  const count = Math.round(useAnimatedFigure(good, { revealFrom: reveal ? 0 : undefined }));
+  const parts = goalsLineParts(line);
+  const watch = (line?.items ?? []).find((i) => i.status === 'BEHIND' || i.status === 'OFF_TRACK');
+  const watchGoal = goals.find((g) => g.id && g.id === watch?.goalId);
+  const watchColour = goalColour(watch?.status, watchGoal?.severity);
+  return (
+    <GlassCard
+      hero
+      tint
+      className={`${styles.card} ${styles.wide} ${styles.hero}`}
+      aria-label="Your goals today"
+    >
+      <div className={styles.heroTop}>
+        <GoalRing
+          size={150}
+          stroke={13}
+          reveal={reveal}
+          label={`${good} of ${total} goals on track`}
+          segments={goals.map((g) => ({
+            progress: g.progress ?? 0,
+            colour: goalColour(g.status, g.severity),
+          }))}
+        >
+          <span className={styles.ringValue}>
+            {good}/{total}
+          </span>
+          <span className={styles.ringCaption}>on track</span>
+        </GoalRing>
+        <div aria-hidden>
+          <p className={styles.heroCount}>
+            {count} of {total}
+          </p>
+          <p className="muted">
+            {total === 1 ? 'goal' : 'goals'} on track{isToday ? ' today' : ''}
+          </p>
+        </div>
+      </div>
+      {parts && (
+        <p className={styles.heroLine} data-testid="goals-line">
+          {parts.map((p, i) =>
+            p.kind === 'watch' ? (
+              <strong key={i} className={styles.watch} style={{ color: watchColour }}>
+                <CircleAlert aria-hidden />
+                {p.text}
+              </strong>
+            ) : p.kind === 'figure' ? (
+              <strong key={i}>{p.text}</strong>
+            ) : (
+              <span key={i}>{p.text}</span>
+            ),
+          )}
+        </p>
+      )}
+    </GlassCard>
+  );
+}
+
+/**
+ * Your goals (FR-GOAL-04, FR-GOAL-05): the hero, then each goal with its figure, its bar and
+ * status. On the day's first open they rise in, once (DESIGN.md §4).
  */
 export function GoalsCard({
   goals,
   date,
   line,
+  isToday = true,
 }: {
   goals: GoalProgress[];
   date: string;
   line?: TodayLine | null;
+  isToday?: boolean;
 }) {
-  const said = goals.length === 0 ? null : goalsLineText(line);
+  const [reveal] = useState(() => goals.length > 0 && firstTime(`today-goals-${date}`));
   return (
-    <GlassCard className={`${styles.card} ${styles.wide}`} aria-labelledby="goals-title">
-      <header className={styles.cardHead}>
-        <h2 id="goals-title">Your goals</h2>
-        <span className="muted">{goals.length === 1 ? '1 goal' : `${goals.length} goals`}</span>
-      </header>
-      {goals.length === 0 ? (
-        <p className="muted">Your goals show here once you’ve set them with your coach.</p>
-      ) : (
-        <ul className={styles.goals}>
-          {goals.map((goal) => (
-            <GoalRow key={goal.id} goal={goal} date={date} />
-          ))}
-        </ul>
+    <>
+      {goals.length > 0 && (
+        <div className={`${styles.wide} ${reveal ? 'rise' : ''}`}>
+          <GoalHero goals={goals} line={line} isToday={isToday} reveal={reveal} />
+        </div>
       )}
-      {said && <p data-testid="goals-line">{said}</p>}
-    </GlassCard>
+      <GlassCard
+        className={`${styles.card} ${styles.wide} ${reveal ? 'rise' : ''}`}
+        style={{ '--rise-index': 1 } as CSSProperties}
+        aria-labelledby="goals-title"
+      >
+        <header className={styles.cardHead}>
+          <h2 id="goals-title">Your goals</h2>
+          <span className="muted">{goals.length === 1 ? '1 goal' : `${goals.length} goals`}</span>
+        </header>
+        {goals.length === 0 ? (
+          <p className="muted">Your goals show here once you’ve set them with your coach.</p>
+        ) : (
+          <ul className={styles.goals}>
+            {goals.map((goal) => (
+              <GoalRow key={goal.id} goal={goal} date={date} />
+            ))}
+          </ul>
+        )}
+      </GlassCard>
+    </>
   );
 }
 
 function GoalRow({ goal, date }: { goal: GoalProgress; date: string }) {
   const tone = goalTone(goal.status);
-  const status = GOAL_STATUS[goal.status ?? ''] ?? MISSING;
+  const status = goalStatusWord(goal);
+  const hold = goalHoldLine(goal);
+  const habit = goal.kind === 'HABIT';
+  const unit = goal.unit ?? '';
+  const counted =
+    !habit &&
+    goal.value != null &&
+    goal.target != null &&
+    goal.status !== 'PAUSED' &&
+    (goal.cadence === 'DAILY' || goal.cadence === 'WEEKLY' || goal.cadence === 'MONTHLY');
+  const streak = goal.streak ?? 0;
+  const streakUnit = goal.cadence === 'WEEKLY' ? 'week' : 'day';
+  const milestone = milestoneText(goal);
+  const reached = milestoneReachedText(goal, date);
   return (
     <li className={styles.goal}>
-      {goal.kind === 'HABIT' && goal.id && (
-        <HabitTick id={goal.id} date={date} ticked={!!goal.ticked} name={goal.name ?? ''} />
-      )}
-      <div className={styles.goalText}>
-        <p className={styles.goalName}>{goal.name}</p>
-        {goal.summary && <p className="muted">{goal.summary}</p>}
+      <div className={styles.goalTop}>
+        <div className={styles.goalText}>
+          {reached && <p className={styles.milestoneReached}>{reached}</p>}
+          <p className={styles.goalName}>{goal.name}</p>
+          {goal.summary && goal.summary !== goal.name && <p className="muted">{goal.summary}</p>}
+          {milestone && <p className={styles.milestone}>{milestone}</p>}
+        </div>
+        {counted && (
+          <p className={styles.goalFigure}>
+            {goalAmount(goal.value, unit)} <small>/ {goalAmount(goal.target, unit)}</small>
+          </p>
+        )}
+        {habit && goal.id && (
+          <HabitTick id={goal.id} date={date} ticked={!!goal.ticked} name={goal.name ?? ''} />
+        )}
       </div>
-      <div className={styles.goalBar}>
+      {!habit && goal.milestones && (
+        <MilestoneTrack goal={goal} warn={tone === 'warn'} severity={goal.severity ?? 0} />
+      )}
+      {!habit && !goal.milestones && (
         <Bar
+          goal
           value={goal.progress ?? 0}
-          tone={tone === 'warn' ? 'warn' : 'brand'}
+          tone={tone === 'good' ? 'good' : tone === 'warn' ? 'warn' : 'muted'}
           severity={goal.severity ?? 0}
+          pace={paceShare(goal)}
           label={`${goal.name}: ${Math.round(Math.min(1, Math.max(0, goal.progress ?? 0)) * 100)}%`}
         />
+      )}
+      {!habit && (goal.parts?.length ?? 0) > 0 && (
+        // A goal made of several, such as a budget's limits (FR-MON-11).
+        <ul className={styles.goalParts}>
+          {goal.parts?.map((part) => (
+            <li key={part.metric}>
+              <span>{part.name}</span>
+              <span>
+                {goalAmount(part.value, unit)} <small>/ {goalAmount(part.target, unit)}</small>
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {hold && <p className="muted caption">{hold}</p>}
+      {goal.judgedTo && (
+        <p className="muted">Judged to {judgedDay.format(new Date(`${goal.judgedTo}T00:00:00`))}</p>
+      )}
+      <div className={styles.goalMeta}>
+        <StatusChip tone={tone} severity={goal.severity ?? 0}>
+          {status}
+        </StatusChip>
+        {goal.source?.hold === 'LATE' && goal.source.metric && (
+          <MetricFlag view={goal.source.metric} hub="Health Connect" />
+        )}
+        {streak >= 3 && (goal.cadence === 'DAILY' || goal.cadence === 'WEEKLY') && (
+          <span className={styles.streak} aria-label={`${streak} ${streakUnit}s in a row`}>
+            <Flame aria-hidden />
+            {streak} {streakUnit}s
+          </span>
+        )}
       </div>
-      <StatusChip tone={tone} severity={goal.severity ?? 0}>
-        {status}
-      </StatusChip>
     </li>
   );
 }
+
+/** The last day a goal's figures are complete for (FR-MON-09), such as "24 Nov". */
+const judgedDay = new Intl.DateTimeFormat('en-AU', { day: 'numeric', month: 'short' });
 
 function HabitTick({ id, date, ticked, name }: { id: string; date: string; ticked: boolean; name: string }) {
   const client = useQueryClient();
@@ -255,9 +456,9 @@ export function EnergyCard({ day, share, holding }: EnergyProps) {
   const bmrSoFar = fullBmr == null ? null : fullBmr * share;
   const fraction = intake == null || out == null || out <= 0 ? 0 : intake / out;
 
-  let bmrNote: string | null = null;
-  if (bmr?.lowConfidence) bmrNote = 'Low confidence';
-  else if (bmr?.leaningOnPrior) bmrNote = 'Leaning on your starting estimate';
+  // The few words its working says beside the figure (SPEC §5.3). The server writes them, so Today
+  // and the working never differ.
+  let bmrNote: string | null = bmr?.note ?? null;
   if (share < 1 && fullBmr != null) {
     const ofDay = `so far, of ${whole(fullBmr)} today`;
     bmrNote = bmrNote ? `${ofDay} · ${bmrNote}` : ofDay;
@@ -345,7 +546,11 @@ const MACROS: { label: string; key: 'proteinG' | 'carbsG' | 'fatG' | 'fibreG'; m
 
 /** Protein against its target, with carbs, fat and fibre (the phone's macros card, opened out). */
 export function MacrosCard({ day }: { day: DayResponse }) {
-  const target = (metric: string) => day.targets?.find((t) => t.metric === metric)?.value ?? null;
+  // The person's own target first, then a default from the budget (FR-TRD-17).
+  const target = (metric: string) =>
+    day.targets?.find((t) => t.metric === metric && !t.byDefault) ??
+    day.targets?.find((t) => t.metric === metric) ??
+    null;
   return (
     <GlassCard className={styles.card} aria-labelledby="macros-title">
       <h2 id="macros-title" className="label">
@@ -354,7 +559,10 @@ export function MacrosCard({ day }: { day: DayResponse }) {
       <ul className={styles.macros}>
         {MACROS.map(({ label, key, metric }) => {
           const value = day.intake?.[key] ?? null;
-          const goal = target(metric);
+          const aim = target(metric);
+          const goal = aim?.value ?? null;
+          // A default from the day's budget, for a macro without a target of its own (FR-TRD-17).
+          const byDefault = aim?.byDefault === true;
           const over = goal != null && value != null && value > goal && metric !== 'intake.fibre';
           return (
             <li key={key} className={styles.macro}>
@@ -362,7 +570,12 @@ export function MacrosCard({ day }: { day: DayResponse }) {
                 <span>{label}</span>
                 <span>
                   <strong>{whole(value)} g</strong>
-                  {goal != null && <span className="muted"> of {whole(goal)} g</span>}
+                  {goal != null && (
+                    <span className="muted">
+                      {' '}
+                      of {whole(goal)} g{byDefault ? ', default' : ''}
+                    </span>
+                  )}
                 </span>
               </div>
               <Bar
@@ -370,7 +583,7 @@ export function MacrosCard({ day }: { day: DayResponse }) {
                 tone={over ? 'warn' : 'brand'}
                 label={
                   goal != null
-                    ? `${label}: ${whole(value)} g of ${whole(goal)} g target`
+                    ? `${label}: ${whole(value)} g of ${whole(goal)} g ${byDefault ? 'default target' : 'target'}`
                     : `${label}: ${whole(value)} g eaten`
                 }
               />
@@ -467,21 +680,53 @@ function tileNote(tile: DayTile): string | null {
   return null;
 }
 
-/** Your metrics (FR-TRD-09): the day's figure for each chosen metric. */
-export function MetricsCard({ tiles, loading }: { tiles: DayTile[]; loading: boolean }) {
+/**
+ * Your metrics (FR-TRD-09): the day's figure for each chosen metric. A tile with no source, or one
+ * that's ignored, is left off and stays in the layout (FR-MET-03); one that's late, or whose figure
+ * looks wrong, gets the (!) (FR-MET-04, FR-MET-06).
+ */
+export function MetricsCard({
+  tiles,
+  loading,
+  states,
+  hub = 'Health Connect',
+}: {
+  tiles: DayTile[];
+  loading: boolean;
+  states?: Record<string, MetricStateView>;
+  hub?: string;
+}) {
+  const shown = tiles.filter((tile) => isShown(states?.[tile.metric ?? '']));
   return (
     <GlassCard className={`${styles.card} ${styles.wide}`} aria-labelledby="metrics-title">
       <h2 id="metrics-title">Your metrics</h2>
       {loading && tiles.length === 0 ? (
         <p className="muted">Loading…</p>
+      ) : shown.length === 0 && tiles.length > 0 ? (
+        <p className="muted">
+          None of these metrics are coming in. Settings, Devices shows what’s coming in.
+        </p>
       ) : (
         <ul className={styles.tiles}>
-          {tiles.map((tile) => {
+          {shown.map((tile) => {
             const figure = tileFigure(tile.metric ?? '', tile.value, tile.unit);
             const note = tileNote(tile);
+            const view = states?.[tile.metric ?? ''];
+            // The plausible range is in kg where the tile shows lb.
+            const raw = tile.value == null ? null : tile.unit === 'lb' ? tile.value * KG_PER_LB : tile.value;
+            const wrong = looksWrong(view, raw);
             return (
               <li key={tile.metric} className={styles.tile}>
-                <p className="label">{tile.label}</p>
+                <p className={`label ${styles.tileLabel}`}>
+                  <span>{tile.label}</span>
+                  {view && (view.state === 'LATE' || wrong) && (
+                    <MetricFlag
+                      view={view}
+                      hub={hub}
+                      wrongFigure={wrong ? [figure.value, figure.unit].filter(Boolean).join(' ') : undefined}
+                    />
+                  )}
+                </p>
                 <p className={styles.tileFigure}>
                   {figure.value}
                   {figure.unit && <span className={styles.tileUnit}> {figure.unit}</span>}

@@ -136,7 +136,7 @@ public class StatsTargets implements DerivedTargets {
     public List<Target> activeOn(UUID userId, LocalDate date) {
         List<Target> drawn = new ArrayList<>();
         for (TargetsApi.Target t : targets.confirmed(userId, date)) {
-            if (t.cadence() == TargetCadence.WEEKLY) {
+            if (t.cadence() == TargetCadence.WEEKLY || t.cadence() == TargetCadence.MONTHLY) {
                 continue;
             }
             if (t.value() == null) {

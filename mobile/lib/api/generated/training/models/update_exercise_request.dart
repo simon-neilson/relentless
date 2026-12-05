@@ -4,10 +4,12 @@ import 'muscle_assignment.dart';
 import 'update_exercise_request_equipment.dart';
 import 'update_exercise_request_records_item.dart';
 import 'update_exercise_request_weight_rule.dart';
+import 'update_exercise_request_weight_unit.dart';
 
 class UpdateExerciseRequest {
   const UpdateExerciseRequest({
     this.aliases,
+    this.barLoad,
     this.baseLoad,
     this.defaultRestSeconds,
     this.equipment,
@@ -20,6 +22,7 @@ class UpdateExerciseRequest {
     this.unit,
     this.weightRule,
     this.weightStep,
+    this.weightUnit,
     this.additionalProperties = const {},
   });
 
@@ -31,6 +34,7 @@ class UpdateExerciseRequest {
               .map((item) => item as String)
               .toList()
         : null,
+    barLoad: json.containsKey("barLoad") ? json["barLoad"] as num? : null,
     baseLoad: json.containsKey("baseLoad") ? json["baseLoad"] as num : null,
     defaultRestSeconds: json.containsKey("defaultRestSeconds")
         ? json["defaultRestSeconds"] as int
@@ -64,6 +68,11 @@ class UpdateExerciseRequest {
     weightStep: json.containsKey("weightStep")
         ? json["weightStep"] as num
         : null,
+    weightUnit: json.containsKey("weightUnit")
+        ? json["weightUnit"] == null
+              ? null
+              : UpdateExerciseRequestWeightUnit.fromJson(json["weightUnit"])
+        : null,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -71,6 +80,8 @@ class UpdateExerciseRequest {
   );
 
   final List<String>? aliases;
+
+  final num? barLoad;
 
   final num? baseLoad;
 
@@ -96,8 +107,11 @@ class UpdateExerciseRequest {
 
   final num? weightStep;
 
+  final UpdateExerciseRequestWeightUnit? weightUnit;
+
   static const _knownKeys = <String>{
     "aliases",
+    "barLoad",
     "baseLoad",
     "defaultRestSeconds",
     "equipment",
@@ -110,6 +124,7 @@ class UpdateExerciseRequest {
     "unit",
     "weightRule",
     "weightStep",
+    "weightUnit",
   };
 
   final Map<String, Object?> additionalProperties;
@@ -119,6 +134,7 @@ class UpdateExerciseRequest {
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     if (this.aliases != null)
       "aliases": this.aliases?.map((item) => item).toList(),
+    if (this.barLoad != null) "barLoad": this.barLoad,
     if (this.baseLoad != null) "baseLoad": this.baseLoad,
     if (this.defaultRestSeconds != null)
       "defaultRestSeconds": this.defaultRestSeconds,
@@ -135,5 +151,6 @@ class UpdateExerciseRequest {
     if (this.unit != null) "unit": this.unit,
     if (this.weightRule != null) "weightRule": this.weightRule?.toJson(),
     if (this.weightStep != null) "weightStep": this.weightStep,
+    if (this.weightUnit != null) "weightUnit": this.weightUnit?.toJson(),
   };
 }

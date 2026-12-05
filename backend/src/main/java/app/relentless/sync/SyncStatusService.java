@@ -61,6 +61,7 @@ public class SyncStatusService {
     private final ProfileService profiles;
     private final RowLevelSecurity rowLevelSecurity;
     private final Clock clock;
+    private final SourceNames names;
 
     SyncStatusService(
             HealthConnectTypes types,
@@ -70,7 +71,8 @@ public class SyncStatusService {
             SettingsService settings,
             ProfileService profiles,
             RowLevelSecurity rowLevelSecurity,
-            Clock clock) {
+            Clock clock,
+            SourceNames names) {
         this.types = types;
         this.states = states;
         this.refs = refs;
@@ -79,27 +81,46 @@ public class SyncStatusService {
         this.profiles = profiles;
         this.rowLevelSecurity = rowLevelSecurity;
         this.clock = clock;
+        this.names = names;
     }
 
+    /** The status of the hub the user syncs from most recently: Health Connect if neither yet. */
     @Transactional(readOnly = true)
     public SyncApi.SyncStatus status(UUID userId) {
         rowLevelSecurity.bindUser(userId);
-        return build(userId);
+        return build(userId, currentHub(states.findByUserId(userId)));
     }
 
-    /** Switches a type on or off; null puts it back to the registry's default. */
-    @Transactional
-    public SyncApi.SyncStatus updateType(UUID userId, String key, SyncApi.UpdateSyncTypeRequest request) {
+    @Transactional(readOnly = true)
+    public SyncApi.SyncStatus status(UUID userId, Hub hub) {
         rowLevelSecurity.bindUser(userId);
-        DataType type = types.find(key).orElseThrow(() -> problem(HttpStatus.NOT_FOUND, "No such data type"));
+        return build(userId, hub);
+    }
+
+    /** The hub that synced most recently; Health Connect when none has (FR-DEV-12). */
+    static Hub currentHub(List<HealthSyncState> states) {
+        return states.stream()
+                .filter(state -> state.getLastSyncedAt() != null)
+                .max(Comparator.comparing(HealthSyncState::getLastSyncedAt))
+                .flatMap(state -> Hub.ofId(state.getHub()))
+                .orElse(Hub.HEALTH_CONNECT);
+    }
+
+    /** Switches a type on or off for a hub; null puts it back to the registry's default. */
+    @Transactional
+    public SyncApi.SyncStatus updateType(UUID userId, Hub hub, String key, SyncApi.UpdateSyncTypeRequest request) {
+        rowLevelSecurity.bindUser(userId);
+        DataType type = types.find(key)
+                .filter(found -> found.readBy(hub))
+                .orElseThrow(() -> problem(HttpStatus.NOT_FOUND, "No such data type"));
         if (Boolean.TRUE.equals(request.enabled()) && !type.importable()) {
             throw problem(HttpStatus.CONFLICT, "This type is never imported.");
         }
-        HealthSyncState state =
-                states.findByUserIdAndRecordType(userId, key).orElseGet(() -> new HealthSyncState(userId, key));
+        HealthSyncState state = states.findByUserIdAndHubAndRecordType(userId, hub.id(), key)
+                .orElseGet(() -> new HealthSyncState(userId, hub, key));
         state.setEnabled(request.enabled());
         states.saveAndFlush(state);
-        return build(userId);
+        return build(userId, hub);
     }
 
     /**
@@ -107,44 +128,60 @@ public class SyncStatusService {
      * stale now are ignored; the rest are left as they are.
      */
     @Transactional
-    public SyncApi.SyncStatus ignoreQuiet(UUID userId, SyncApi.IgnoreQuietTypesRequest request) {
+    public SyncApi.SyncStatus ignoreQuiet(UUID userId, Hub hub, SyncApi.IgnoreQuietTypesRequest request) {
         rowLevelSecurity.bindUser(userId);
         for (String key : new LinkedHashSet<>(request.types())) {
             types.find(key).orElseThrow(() -> problem(HttpStatus.NOT_FOUND, "No such data type"));
         }
-        SyncApi.SyncStatus now = build(userId);
+        SyncApi.SyncStatus now = build(userId, hub);
         for (SyncApi.TypeStatus type : now.types()) {
             if (request.types().contains(type.key())
                     && type.health() == TypeHealth.STALE
                     && !type.ignored()
                     && type.lastArrivedAt() != null) {
-                HealthSyncState state = states.findByUserIdAndRecordType(userId, type.key())
-                        .orElseGet(() -> new HealthSyncState(userId, type.key()));
+                HealthSyncState state = states.findByUserIdAndHubAndRecordType(userId, hub.id(), type.key())
+                        .orElseGet(() -> new HealthSyncState(userId, hub, type.key()));
                 state.ignoreThrough(type.lastArrivedAt());
                 states.saveAndFlush(state);
             }
         }
-        return build(userId);
+        return build(userId, hub);
     }
 
     /** Warns about a type again while it's quiet (FR-DEV-07). */
     @Transactional
-    public SyncApi.SyncStatus stopIgnoring(UUID userId, String key) {
+    public SyncApi.SyncStatus stopIgnoring(UUID userId, Hub hub, String key) {
         rowLevelSecurity.bindUser(userId);
         types.find(key).orElseThrow(() -> problem(HttpStatus.NOT_FOUND, "No such data type"));
-        states.findByUserIdAndRecordType(userId, key).ifPresent(state -> {
+        states.findByUserIdAndHubAndRecordType(userId, hub.id(), key).ifPresent(state -> {
             state.stopIgnoring();
             states.saveAndFlush(state);
         });
-        return build(userId);
+        return build(userId, hub);
     }
 
-    /** The keys of the types the user has on. */
-    static Set<String> enabledKeys(HealthConnectTypes types, List<HealthSyncState> states) {
+    /**
+     * The keys of the types the user has on in any hub they've used (FR-DEV-12). With no state at
+     * all, Health Connect's defaults; a hub they've never used doesn't add its defaults.
+     */
+    static Set<String> enabledKeysAcrossHubs(HealthConnectTypes types, List<HealthSyncState> states) {
+        Map<String, List<HealthSyncState>> byHub =
+                states.stream().collect(Collectors.groupingBy(HealthSyncState::getHub));
+        if (byHub.isEmpty()) {
+            return enabledKeys(types, Hub.HEALTH_CONNECT, List.of());
+        }
+        Set<String> keys = new LinkedHashSet<>();
+        byHub.forEach((hub, hubStates) ->
+                Hub.ofId(hub).ifPresent(known -> keys.addAll(enabledKeys(types, known, hubStates))));
+        return keys;
+    }
+
+    /** The keys of the types the user has on in a hub, from that hub's states. */
+    static Set<String> enabledKeys(HealthConnectTypes types, Hub hub, List<HealthSyncState> states) {
         Map<String, HealthSyncState> byType =
                 states.stream().collect(Collectors.toMap(HealthSyncState::getRecordType, Function.identity()));
         Set<String> keys = new LinkedHashSet<>();
-        for (DataType type : types.all()) {
+        for (DataType type : types.readBy(hub)) {
             if (isEnabled(type, byType.get(type.key()))) {
                 keys.add(type.key());
             }
@@ -160,10 +197,10 @@ public class SyncStatusService {
         return chosen == null ? type.enabledByDefault() : chosen;
     }
 
-    private SyncApi.SyncStatus build(UUID userId) {
+    private SyncApi.SyncStatus build(UUID userId, Hub hub) {
         Instant now = clock.instant();
         ZoneId zone = ZoneId.of(profiles.get(userId).timezone());
-        Map<String, HealthSyncState> byType = states.findByUserId(userId).stream()
+        Map<String, HealthSyncState> byType = states.findByUserIdAndHub(userId, hub.id()).stream()
                 .collect(Collectors.toMap(HealthSyncState::getRecordType, Function.identity()));
         Map<String, ExternalRefRepository.TypeCounts> counts =
                 refs.countsByType(userId, now.minus(Duration.ofDays(7))).stream()
@@ -172,20 +209,27 @@ public class SyncStatusService {
         int rawRetention = settings.value(userId, "sync.hrRawRetentionDays").asInt();
         Map<String, ExternalRefRepository.TypeRhythm> rhythms = refs.rhythmByType(userId, RHYTHM_WINDOW_DAYS).stream()
                 .collect(Collectors.toMap(ExternalRefRepository.TypeRhythm::getRecordType, Function.identity()));
-        Map<String, List<SyncApi.TypeSource>> sources = sources(refs.sourcesByType(userId, now.minus(SOURCES_SINCE)));
+        Map<String, List<SyncApi.TypeSource>> sources =
+                sources(refs.sourcesByType(userId, now.minus(SOURCES_SINCE)), names);
 
         List<SyncApi.TypeStatus> result = new ArrayList<>();
         List<String> syncedMeasurementTypes = new ArrayList<>();
-        for (DataType type : types.all()) {
+        for (DataType type : types.readBy(hub)) {
             HealthSyncState state = byType.get(type.key());
             boolean enabled = isEnabled(type, state);
             long count;
             long recent;
             Instant newest;
             if (type.storedAs() == StoredAs.HEART_RATE) {
-                count = heartRateDays.countByUserIdAndSamplesCountGreaterThan(userId, 0);
-                recent = heartRateDays.countByUserIdAndSamplesCountGreaterThanAndDateGreaterThanEqual(
-                        userId, 0, LocalDate.ofInstant(now, zone).minusDays(6));
+                // The counts are encrypted (FR-KEY-01), so the days with samples are found here.
+                LocalDate weekAgo = LocalDate.ofInstant(now, zone).minusDays(6);
+                List<HrDaily> withSamples = heartRateDays.findByUserIdOrderByDateAsc(userId).stream()
+                        .filter(day -> day.getSamplesCount() > 0)
+                        .toList();
+                count = withSamples.size();
+                recent = withSamples.stream()
+                        .filter(day -> !day.getDate().isBefore(weekAgo))
+                        .count();
                 newest = heartRateDays.newestSample(userId).orElse(null);
             } else {
                 ExternalRefRepository.TypeCounts c = counts.get(type.key());
@@ -208,7 +252,7 @@ public class SyncStatusService {
             }
             result.add(new SyncApi.TypeStatus(
                     type.key(),
-                    type.record(),
+                    Objects.requireNonNull(type.nameIn(hub)),
                     type.storedAs(),
                     type.aggregation(),
                     type.defaultState(),
@@ -236,6 +280,7 @@ public class SyncStatusService {
                 .max(Comparator.naturalOrder())
                 .orElse(null);
         return new SyncApi.SyncStatus(
+                hub,
                 lastSynced,
                 types.version(),
                 result,
@@ -300,7 +345,8 @@ public class SyncStatusService {
     }
 
     /** Each type's devices and apps, newest first. */
-    static Map<String, List<SyncApi.TypeSource>> sources(List<ExternalRefRepository.TypeSourceRow> rows) {
+    static Map<String, List<SyncApi.TypeSource>> sources(
+            List<ExternalRefRepository.TypeSourceRow> rows, SourceNames names) {
         Map<String, List<SyncApi.TypeSource>> byType = new java.util.HashMap<>();
         for (ExternalRefRepository.TypeSourceRow row : rows) {
             byType.computeIfAbsent(row.getRecordType(), k -> new ArrayList<>())
@@ -308,7 +354,8 @@ public class SyncStatusService {
                             row.getDevice(),
                             row.getApp(),
                             Instant.ofEpochSecond(row.getFirstEpochSeconds().longValue()),
-                            Instant.ofEpochSecond(row.getLastEpochSeconds().longValue())));
+                            Instant.ofEpochSecond(row.getLastEpochSeconds().longValue()),
+                            names.of(row.getDevice(), row.getApp())));
         }
         byType.values()
                 .forEach(list -> list.sort(

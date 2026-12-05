@@ -12,11 +12,15 @@ import app.relentless.consent.ConsentService;
 import app.relentless.logging.DayService;
 import app.relentless.logging.EntryKind;
 import app.relentless.logging.EntryService;
+import app.relentless.problems.ProblemReports;
 import app.relentless.user.AppUserRepository;
 import com.anthropic.core.JsonValue;
 import com.anthropic.core.ObjectMappers;
 import com.anthropic.errors.AnthropicException;
+import com.anthropic.errors.AnthropicIoException;
+import com.anthropic.errors.AnthropicRetryableException;
 import com.anthropic.errors.AnthropicServiceException;
+import com.anthropic.errors.SseException;
 import com.anthropic.models.messages.ContentBlockParam;
 import com.anthropic.models.messages.Message;
 import com.anthropic.models.messages.MessageCreateParams;
@@ -34,10 +38,13 @@ import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Consumer;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -103,7 +110,7 @@ public class AgentLoop {
 
     static final String DECLINED = "I can't help with that one.";
 
-    private final ClaudeGateway claude;
+    private final AiGateway claude;
     private final ConversationStore store;
     private final PromptAssembler prompts;
     private final ToolRegistry tools;
@@ -122,9 +129,13 @@ public class AgentLoop {
     private final TransactionTemplate transactions;
     private final JsonMapper json;
     private final Clock clock;
+    private final ObjectProvider<ProblemReports> problems;
+
+    /** How long a turn waits before asking Claude again after a call that failed for a passing reason. */
+    static final Duration RETRY_PAUSE = Duration.ofSeconds(1);
 
     AgentLoop(
-            ClaudeGateway claude,
+            AiGateway claude,
             ConversationStore store,
             PromptAssembler prompts,
             ToolRegistry tools,
@@ -142,7 +153,8 @@ public class AgentLoop {
             RowLevelSecurity rowLevelSecurity,
             TransactionTemplate transactions,
             JsonMapper json,
-            Clock clock) {
+            Clock clock,
+            ObjectProvider<ProblemReports> problems) {
         this.claude = claude;
         this.store = store;
         this.prompts = prompts;
@@ -162,6 +174,7 @@ public class AgentLoop {
         this.transactions = transactions;
         this.json = json;
         this.clock = clock;
+        this.problems = problems;
     }
 
     // --- Starting ---
@@ -444,6 +457,12 @@ public class AgentLoop {
         run(userId, conversation, turn, pending.model(), pending.escalated(), pending.screen(), sink);
     }
 
+    /**
+     * The reason on the 409 for a message sent while the conversation's last turn still runs. The app
+     * reads it as "still working", not a refusal: what it sent waits and goes again (NFR-UX-06).
+     */
+    public static final String TURN_RUNNING = "TURN_RUNNING";
+
     /** Conversations with a turn running; a second message waits for the first to finish. */
     private final java.util.Set<UUID> running = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
@@ -459,7 +478,7 @@ public class AgentLoop {
 
     private void exclusive(UUID conversationId, Runnable turn) {
         if (!running.add(conversationId)) {
-            throw Problems.conflict("Still working on your last message.");
+            throw Problems.conflict("Still working on your last message.", TURN_RUNNING);
         }
         try {
             turn.run();
@@ -499,6 +518,7 @@ public class AgentLoop {
         Instant deadline = clock.instant().plusSeconds(s.timeoutSeconds());
         String model = startModel;
         boolean escalated = startEscalated;
+        boolean retried = false;
         int validationFailures = 0;
         List<com.anthropic.models.messages.TextBlockParam> system =
                 bound(userId, () -> prompts.system(userId, s, turn.day()));
@@ -512,7 +532,7 @@ public class AgentLoop {
             budget.ifAvailable(guard -> guard.check(userId));
             Message response;
             long started = System.nanoTime();
-            boolean streamed = false;
+            boolean[] streamedAny = {false};
             try {
                 MessageCreateParams request =
                         params(s, model, system, withPhotos(userId, store.history(userId, conversation.id())));
@@ -520,20 +540,46 @@ public class AgentLoop {
                 // fallback: a stream refused part-way carries the partial and a fallback block that the
                 // history would have to echo specially, while a plain call leaves the partial out.
                 if (models.get(model).serverFallback()) {
-                    response = claude.create(request, left);
+                    response = claude.create(new AiCall(userId, s.task()), request, left);
                 } else {
-                    boolean[] any = {false};
-                    response = claude.stream(request, left, text -> {
-                        any[0] = true;
+                    response = claude.stream(new AiCall(userId, s.task()), request, left, text -> {
+                        streamedAny[0] = true;
                         sink.accept(AgentEvent.delta(text));
                     });
-                    streamed = any[0];
                 }
-            } catch (AnthropicException e) {
+            } catch (PersonalAiException e) {
                 log.warn("Claude call failed for conversation {} on {}: {}", conversation.id(), model, describe(e));
+                // The person's own AI says what failed and what to do, naming their provider (FR-OWN-05).
+                finish(userId, conversation.id(), e.getMessage(), sink);
+                return;
+            } catch (RuntimeException e) {
+                // A failed call wrote nothing, so asking again can't log anything twice (§6.6). The
+                // SDK retries a failed request before any of the answer arrives; a stream cut off or
+                // overloaded part-way isn't, and is asked once more here. After that, the task's
+                // escalation model gets a go before the turn gives up (FR-AI-03).
+                String cause = describe(e);
+                log.warn("Claude call failed for conversation {} on {}: {}", conversation.id(), model, cause);
+                if (streamedAny[0]) {
+                    // What streamed came from a call that failed: it isn't the reply.
+                    sink.accept(AgentEvent.reset());
+                }
+                if (!retried && passing(e)) {
+                    retried = true;
+                    pause();
+                    continue;
+                }
+                if (!escalated && s.escalation() != null && !s.escalation().equals(model)) {
+                    log.info("Escalating conversation {} from {} after a failed call", conversation.id(), model);
+                    model = s.escalation();
+                    escalated = true;
+                    sink.accept(AgentEvent.status("escalated"));
+                    continue;
+                }
+                failed(userId, s.task(), cause(e));
                 finish(userId, conversation.id(), FAILED, sink);
                 return;
             }
+            boolean streamed = streamedAny[0];
             long latencyMs = (System.nanoTime() - started) / 1_000_000;
             StopReason stop = response.stopReason().orElse(StopReason.END_TURN);
             int reused = 0;
@@ -550,6 +596,9 @@ public class AgentLoop {
                     escalated = true;
                     sink.accept(AgentEvent.status("escalated"));
                     continue;
+                }
+                if (!stop.equals(StopReason.REFUSAL)) {
+                    failed(userId, s.task(), "answer cut off · " + stop);
                 }
                 finish(userId, conversation.id(), stop.equals(StopReason.REFUSAL) ? DECLINED : FAILED, sink);
                 return;
@@ -797,7 +846,7 @@ public class AgentLoop {
         ledger.record(new UsageRecord(
                 userId,
                 s.task(),
-                model,
+                PersonalAi.recordedModel(model, response),
                 conversation.id(),
                 usage.inputTokens(),
                 usage.outputTokens(),
@@ -814,7 +863,7 @@ public class AgentLoop {
      * status, error type and request id, so a failure can be traced in the Claude Console. The API's
      * message is left out, because it can quote the request (NFR-OBS-01).
      */
-    static String describe(AnthropicException e) {
+    static String describe(RuntimeException e) {
         if (e instanceof AnthropicServiceException api) {
             return e.getClass().getSimpleName()
                     + " status=" + api.statusCode()
@@ -824,6 +873,88 @@ public class AgentLoop {
         return e.getClass().getSimpleName();
     }
 
+    /**
+     * Whether a failed Claude call is worth asking once more: the connection dropped, the stream was
+     * cut off, or Claude was overloaded, rate limited or had a server error. A request Claude
+     * refused as it was (a 4xx) would fail the same way again.
+     */
+    static boolean passing(RuntimeException e) {
+        if (e instanceof SseException) {
+            return true;
+        }
+        if (e instanceof AnthropicServiceException api) {
+            int status = api.statusCode();
+            return status == 408 || status == 429 || status >= 500;
+        }
+        // The connection, or a stream that ended before its last event.
+        return e instanceof AnthropicIoException
+                || e instanceof AnthropicRetryableException
+                || !(e instanceof AnthropicException);
+    }
+
+    /**
+     * What went wrong, for the owner's Problems list (FR-ADM-15): the kind of failure, the API's
+     * error type and, for a request the API refused, which of the known refusals it was. Never
+     * anything from the request or the answer: the API's message is only matched, never copied.
+     */
+    static String cause(RuntimeException e) {
+        if (e instanceof AnthropicServiceException api) {
+            return e.getClass().getSimpleName()
+                    + api.errorType().map(t -> " · " + t).orElse("")
+                    + refusal(api).map(r -> " · " + r).orElse("");
+        }
+        return e.getClass().getSimpleName();
+    }
+
+    /**
+     * The API's messages for a refused request, as fixed labels. A 400 alone can't tell a broken
+     * history from a usage limit, and the API's message, which can quote the request, mustn't be
+     * kept, so it's matched against the refusals that are known and only the label is kept.
+     */
+    private static final List<Map.Entry<Pattern, String>> REFUSALS = List.of(
+            Map.entry(Pattern.compile("tool_use.{0,40}without.{0,10}tool_result"), "tool call without its result"),
+            Map.entry(Pattern.compile("tool_result.{0,80}tool_use"), "tool result without its call"),
+            Map.entry(Pattern.compile("prompt is too long|too many tokens|context window"), "conversation too long"),
+            Map.entry(Pattern.compile("must be non-empty|non-whitespace"), "empty message"),
+            Map.entry(Pattern.compile("signature"), "thinking block not accepted"),
+            Map.entry(Pattern.compile("roles must alternate|must use the .user. role"), "messages out of order"),
+            Map.entry(Pattern.compile("credit balance|usage limit|spend limit"), "account limit"),
+            Map.entry(Pattern.compile("image"), "image not accepted"),
+            Map.entry(Pattern.compile("model"), "model not accepted"));
+
+    static Optional<String> refusal(AnthropicServiceException api) {
+        if (api.statusCode() != 400 && api.statusCode() != 413) {
+            return Optional.empty();
+        }
+        String message = String.valueOf(api.getMessage()).toLowerCase(Locale.ROOT);
+        return REFUSALS.stream()
+                .filter(r -> r.getKey().matcher(message).find())
+                .map(Map.Entry::getValue)
+                .findFirst()
+                .or(() -> Optional.of("other refusal"));
+    }
+
+    private void pause() {
+        try {
+            Thread.sleep(RETRY_PAUSE);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+    }
+
+    /** A turn that ended without a reply, recorded as a problem; recording it never fails the turn. */
+    private void failed(UUID userId, String task, String cause) {
+        ProblemReports reports = problems.getIfAvailable();
+        if (reports == null) {
+            return;
+        }
+        try {
+            reports.recordTurnFailure(userId, task, cause);
+        } catch (RuntimeException e) {
+            log.warn("Couldn't record a failed turn: {}", e.getClass().getSimpleName());
+        }
+    }
+
     private void finish(UUID userId, UUID conversationId, String message, Consumer<AgentEvent> sink) {
         sink.accept(AgentEvent.error(message));
         sink.accept(AgentEvent.done("ACTIVE"));
@@ -831,8 +962,9 @@ public class AgentLoop {
 
     /**
      * Appends the mid-conversation note. With {@code withLog}, it also lists the log day's entries
-     * so far, so the assistant can tell a new entry from more of one already there (FR-FOOD-10)
-     * without a call to read the day first. With a {@code warning}, it says a prompt to seek care
+     * as they stand, and those removed, so the assistant can tell a new entry from more of one
+     * already there (FR-FOOD-10) without a call to read the day first, and doesn't go by what the
+     * conversation says about entries since changed or removed in the app. With a {@code warning}, it says a prompt to seek care
      * is showing (FR-COACH-09).
      */
     private void appendNow(
@@ -861,7 +993,7 @@ public class AgentLoop {
                                     turn.day(),
                                     turn.day(),
                                     EnumSet.of(EntryKind.FOOD, EntryKind.ACTIVITY),
-                                    false)));
+                                    true)));
         }
         store.append(
                 userId, conversationId, ConversationMessage.Role.SYSTEM, MessageParam.ofSystem(now), null, null, null);

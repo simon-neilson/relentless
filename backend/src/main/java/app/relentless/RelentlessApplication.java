@@ -1,5 +1,6 @@
 package app.relentless;
 
+import app.relentless.auth.CheckAccountCommand;
 import app.relentless.auth.MintInviteCommand;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.WebApplicationType;
@@ -11,7 +12,7 @@ import org.springframework.boot.context.properties.ConfigurationPropertiesScan;
 public class RelentlessApplication {
 
     public static void main(String[] args) {
-        if (MintInviteCommand.isRequested(args)) {
+        if (MintInviteCommand.isRequested(args) || CheckAccountCommand.isRequested(args)) {
             System.exit(SpringApplication.exit(commandLine().run(args)));
         }
         SpringApplication.run(RelentlessApplication.class, args);

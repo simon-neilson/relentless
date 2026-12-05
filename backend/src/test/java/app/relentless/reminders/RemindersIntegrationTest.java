@@ -58,6 +58,12 @@ class RemindersIntegrationTest extends IntegrationTest {
         assertThat(eyes.get("minuteOfDay").intValue()).isEqualTo(1080);
         assertThat(eyes.get("tie").isNull()).isTrue();
         String id = eyes.get("id").stringValue();
+        // Its name is encrypted with the person's key; when it's due isn't (SPEC FR-KEY-01).
+        byte[] name =
+                ownerJdbc().queryForObject("select name from app.custom_reminder where id = ?::uuid", byte[].class, id);
+        assertThat(name[0]).isIn((byte) 1, (byte) 2);
+        assertThat(new String(name, java.nio.charset.StandardCharsets.ISO_8859_1))
+                .doesNotContain("Eye");
 
         MvcTestResult changed = api.put(
                 "/api/v1/reminders/" + id,

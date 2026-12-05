@@ -28,14 +28,27 @@ public final class TaskCatalogue {
     private final Map<String, TaskDefaults> tasks;
 
     @Autowired
+    public TaskCatalogue(ModelCatalogue models, SectionTemplates sections, TaskModelOverrides overrides) {
+        this(new ClassPathResource(RESOURCE), models, sections.tasks(), overrides);
+    }
+
     public TaskCatalogue(ModelCatalogue models, SectionTemplates sections) {
-        this(new ClassPathResource(RESOURCE), models, sections.tasks());
+        this(models, sections, TaskModelOverrides.none(models));
     }
 
     TaskCatalogue(Resource resource, ModelCatalogue models, List<String> knownTasks) {
+        this(resource, models, knownTasks, TaskModelOverrides.none(models));
+    }
+
+    TaskCatalogue(Resource resource, ModelCatalogue models, List<String> knownTasks, TaskModelOverrides overrides) {
         TasksFile file = read(resource);
         Map<String, TaskDefaults> byKey = new LinkedHashMap<>();
-        for (TaskDefaults task : file.tasks()) {
+        for (TaskDefaults defaults : file.tasks()) {
+            validate(defaults, models);
+            TaskDefaults task = overrides
+                    .model(defaults.key())
+                    .map(model -> defaults.onModel(model, overrides.escalationFor(model, defaults.escalation())))
+                    .orElse(defaults);
             validate(task, models);
             if (byKey.put(task.key(), task) != null) {
                 throw new IllegalStateException("Duplicate task " + task.key() + " in " + RESOURCE);
@@ -99,7 +112,14 @@ public final class TaskCatalogue {
             String escalation,
             int maxOutputTokens,
             int timeoutSeconds,
-            List<String> contextScope) {}
+            List<String> contextScope) {
+
+        /** The same task on another model (the operator's override, {@link TaskModelOverrides}). */
+        TaskDefaults onModel(String newModel, String newEscalation) {
+            return new TaskDefaults(
+                    key, description, newModel, effort, newEscalation, maxOutputTokens, timeoutSeconds, contextScope);
+        }
+    }
 
     record TasksFile(int version, List<TaskDefaults> tasks) {}
 }

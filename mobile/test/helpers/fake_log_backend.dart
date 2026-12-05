@@ -35,6 +35,18 @@ class FakeLogBackend {
       'POST $_conversation/messages': (request) {
         final body = request.body! as Json;
         final text = body['text']! as String;
+        // Like the server, a message sent again with the same id runs once.
+        if (body['clientId'] case final String clientId
+            when !received.add(clientId)) {
+          return FakeBackend.json(200, {
+            'conversationId': conversationId,
+            'status': 'ACTIVE',
+            'events': [
+              {'type': 'STATUS', 'text': 'duplicate'},
+              {'type': 'DONE', 'text': 'ACTIVE'},
+            ],
+          });
+        }
         final said = <String, Object?>{'from': 'person', 'text': text};
         messages.add(said);
         final events = onMessage(text, body['screen'] as Json?);
@@ -174,6 +186,9 @@ class FakeLogBackend {
 
   /// What's been said, as `GET /conversations/{id}` returns it.
   final messages = <Json>[];
+
+  /// The client ids of the messages received, so one sent again runs once.
+  final received = <String>{};
 
   /// The question waiting for an answer.
   Json? pendingQuestion;
@@ -570,13 +585,17 @@ class FakeLogBackend {
   // --- The library ---
 
   /// A food chip, which logs one entry when tapped.
-  void addFoodChip(String name, {num kcal = 100}) {
+  void addFoodChip(
+    String name, {
+    num kcal = 100,
+    String basis = 'PER_SERVING',
+  }) {
     final id = _id('f0000000');
     chipFoods.add({
       'id': id,
       'name': name,
       'aliases': <String>[],
-      'basis': 'PER_SERVING',
+      'basis': basis,
       'servingNote': null,
       'kcal': kcal,
       'proteinG': null,

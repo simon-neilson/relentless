@@ -56,9 +56,11 @@ class QuestionsIntegrationTest extends IntegrationTest {
         assertThat(list)
                 .singleElement()
                 .satisfies(q -> assertThat(q.get("title").stringValue()).isEqualTo("Are eggs OK for me?"));
-        String stored = ownerJdbc()
-                .queryForObject("select question from app.coach_output where user_id = ?", String.class, user.id());
-        assertThat(stored).startsWith("v1.").doesNotContain("eggs");
+        byte[] stored = ownerJdbc()
+                .queryForObject("select question from app.coach_output where user_id = ?", byte[].class, user.id());
+        assertThat(stored[0]).isIn((byte) 1, (byte) 2);
+        assertThat(new String(stored, java.nio.charset.StandardCharsets.ISO_8859_1))
+                .doesNotContain("eggs");
     }
 
     @Test

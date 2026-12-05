@@ -166,6 +166,23 @@ public record DayInput(
         return status == DayStatus.RECONSTRUCTED ? Provenance.RECONSTRUCTED.weight(params) : 1.0;
     }
 
+    /**
+     * What this day counts for as evidence of resting burn, between 0 and 1: zero unless its intake
+     * is complete, otherwise the share of its intake that was logged at the time, at each provenance's
+     * weight. Intake filled in later counts nothing: a backfilled estimate is worked out from the
+     * resting burn itself (FR-BACK-08), so it can't be evidence for it.
+     */
+    public double evidenceWeight(EngineParams params) {
+        if (!intakeComplete()) {
+            return 0;
+        }
+        if (!intakeMix.isEmpty()) {
+            return (intakeMix.precise() + intakeMix.estimated() * Provenance.ESTIMATED.weight(params))
+                    / intakeMix.total();
+        }
+        return status == DayStatus.RECONSTRUCTED ? 0 : 1.0;
+    }
+
     /** The intake's provenance for the provenance mix: the logged mix, or the day's own. */
     public ProvenanceMix dayMix() {
         if (!intakeMix.isEmpty()) {

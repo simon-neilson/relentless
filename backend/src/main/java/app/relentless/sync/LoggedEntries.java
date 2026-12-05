@@ -8,7 +8,6 @@ import app.relentless.logging.EntriesApi.EntryInput;
 import app.relentless.logging.EntriesApi.EntryPatch;
 import app.relentless.logging.EntriesApi.MeasurementFields;
 import app.relentless.logging.EntryService;
-import app.relentless.logging.EntrySource;
 import app.relentless.logging.Provenance;
 import app.relentless.sync.seams.ActiveKcalMethod;
 import app.relentless.sync.seams.DeviceDay;
@@ -20,6 +19,7 @@ import app.relentless.sync.seams.DeviceProvenance;
 import app.relentless.sync.seams.EntryChanges;
 import app.relentless.sync.seams.EntryReader;
 import app.relentless.sync.seams.LoggedMeasurement;
+import app.relentless.sync.seams.StoredReading;
 import app.relentless.user.ProfileService;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -45,7 +45,7 @@ import org.springframework.stereotype.Component;
 
 /**
  * Device data as entries, written through the logging feature's {@link EntryService}: entries get
- * source {@code HEALTH_CONNECT}, provenance precise, and the app and device they came from
+ * the source of the hub they came through ({@code HEALTH_CONNECT}, {@code APPLE_HEALTH}), provenance precise, and the app and device they came from
  * (FR-DEV-05), and every change is in a changeset with origin sync that can be undone (FR-HIST-01).
  *
  * <p>A batch's new entries are logged in one changeset for each app and device they came from (so
@@ -61,7 +61,6 @@ import org.springframework.stereotype.Component;
 class LoggedEntries implements DeviceEntryWriter, EntryReader {
 
     static final String DAY_TYPE = "device_day";
-    private static final String DESCRIPTION = "Health Connect sync";
     private static final int LOOK_BACK_DAYS = 60;
 
     private final EntryService entries;
@@ -75,7 +74,7 @@ class LoggedEntries implements DeviceEntryWriter, EntryReader {
     // --- Writing ---
 
     @Override
-    public Map<String, UUID> apply(UUID userId, EntryChanges changes) {
+    public Map<String, UUID> apply(UUID userId, EntryChanges changes, Hub hub) {
         ZoneId zone = zone(userId);
         Map<String, UUID> created = new HashMap<>();
 
@@ -89,7 +88,7 @@ class LoggedEntries implements DeviceEntryWriter, EntryReader {
             List<EntryInput> inputs =
                     creates.stream().map(c -> input(c.entry(), zone)).toList();
             List<Entry> saved =
-                    entries.logBound(userId, inputs, meta(provenance)).entries();
+                    entries.logBound(userId, inputs, meta(hub, provenance)).entries();
             for (int i = 0; i < creates.size(); i++) {
                 created.put(creates.get(i).key(), saved.get(i).id());
             }
@@ -104,7 +103,7 @@ class LoggedEntries implements DeviceEntryWriter, EntryReader {
         }
         if (!patches.isEmpty()) {
             entries.updateBound(
-                    userId, patches, ChangeMeta.of(ChangeOrigin.SYNC).withDescription(DESCRIPTION));
+                    userId, patches, ChangeMeta.of(ChangeOrigin.SYNC).withDescription(description(hub)));
         }
 
         List<UUID> deletes = changes.deletes().stream()
@@ -113,13 +112,25 @@ class LoggedEntries implements DeviceEntryWriter, EntryReader {
                 .toList();
         if (!deletes.isEmpty()) {
             entries.deleteBound(
-                    userId, deletes, ChangeMeta.of(ChangeOrigin.SYNC).withDescription(DESCRIPTION));
+                    userId, deletes, ChangeMeta.of(ChangeOrigin.SYNC).withDescription(description(hub)));
         }
         return created;
     }
 
-    private static ChangeMeta meta(DeviceProvenance provenance) {
-        return new ChangeMeta(ChangeOrigin.SYNC, DESCRIPTION, null, null, provenance.dataOrigin(), provenance.device());
+    /** As the history shows it: "Health Connect sync", "Apple Health sync". */
+    static String description(Hub hub) {
+        return hub.label() + " sync";
+    }
+
+    private static ChangeMeta meta(Hub hub, DeviceProvenance provenance) {
+        return new ChangeMeta(
+                ChangeOrigin.SYNC,
+                description(hub),
+                null,
+                null,
+                provenance.dataOrigin(),
+                provenance.device(),
+                hub.entrySource());
     }
 
     private static EntryInput input(DeviceEntry entry, ZoneId zone) {
@@ -279,7 +290,7 @@ class LoggedEntries implements DeviceEntryWriter, EntryReader {
     public List<LoggedMeasurement> loggedMeasurements(UUID userId, String measurementType, Instant from, Instant to) {
         ZoneId zone = zone(userId);
         return measurements(userId, LocalDate.ofInstant(from, zone), LocalDate.ofInstant(to, zone)).stream()
-                .filter(e -> e.source() != EntrySource.HEALTH_CONNECT)
+                .filter(e -> !e.source().isDevice())
                 .filter(e -> measurementType.equals(e.measurement().typeKey()))
                 .filter(e -> e.time() != null && e.measurement().value() != null)
                 .map(e -> new LoggedMeasurement(
@@ -298,13 +309,26 @@ class LoggedEntries implements DeviceEntryWriter, EntryReader {
         ZoneId zone = zone(userId);
         LocalDate last = LocalDate.ofInstant(atOrBefore, zone);
         return measurements(userId, last.minusDays(LOOK_BACK_DAYS), last).stream()
-                .filter(e -> e.source() == EntrySource.HEALTH_CONNECT)
+                .filter(e -> e.source().isDevice())
                 .filter(e -> measurementType.equals(e.measurement().typeKey()))
                 .filter(e -> e.measurement().value() != null)
                 .filter(e -> !instant(e, zone).isAfter(atOrBefore))
                 .max(java.util.Comparator.comparing(e -> instant(e, zone)))
                 .map(e -> OptionalDouble.of(e.measurement().value().doubleValue()))
                 .orElse(OptionalDouble.empty());
+    }
+
+    @Override
+    public Optional<StoredReading> deviceReading(UUID userId, UUID entryId) {
+        Entry entry = entries.getBound(userId, entryId);
+        if (entry.measurement() == null || entry.measurement().value() == null) {
+            return Optional.empty();
+        }
+        BigDecimal value2 = entry.measurement().value2();
+        return Optional.of(new StoredReading(
+                entry.measurement().value().doubleValue(),
+                value2 == null ? null : value2.doubleValue(),
+                entry.deleted()));
     }
 
     private List<Entry> measurements(UUID userId, LocalDate from, LocalDate to) {

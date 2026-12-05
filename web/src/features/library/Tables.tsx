@@ -1,6 +1,12 @@
-import { useId, type InputHTMLAttributes } from 'react';
+import { useId, useMemo, type InputHTMLAttributes } from 'react';
+import { Link } from 'react-router';
 import { Minus, Plus } from 'lucide-react';
 import { api, ApiError, data } from '../../api/client';
+import type { components } from '../../api/schema';
+import { useExerciseSummaries } from '../train/data';
+import { exercisePath } from '../train/exercisePath';
+import { set, shortDay } from '../train/format';
+import { symbol, typedOf, unitOf } from '../train/units';
 import { Button } from '../../ui/Button';
 import { IconButton } from '../../ui/IconButton';
 import { oneDp, whole } from '../../lib/format';
@@ -46,6 +52,7 @@ import {
   type MealInput,
 } from './data';
 import { LibraryTable, type Column, type EditorProps, type Start } from './LibraryTable';
+import { ExerciseMerge } from './ExerciseMerge';
 import styles from './Library.module.css';
 
 function Field({ invalid, ...rest }: InputHTMLAttributes<HTMLInputElement> & { invalid?: boolean }) {
@@ -571,66 +578,109 @@ export function MealsTable({
 
 // --- Exercises ---
 
-const EXERCISE_COLUMNS: Column<Exercise>[] = [
-  {
-    key: 'name',
-    label: 'Exercise',
-    sort: (e) => e.name,
-    cell: (e) => (
-      <span className={styles.nameCell}>
-        {e.name}
-        {(e.aliases ?? []).length > 0 && <span className="caption muted">{e.aliases!.join(', ')}</span>}
-      </span>
-    ),
-    text: (e) => e.name ?? '',
-  },
-  {
-    key: 'equipment',
-    label: 'Equipment',
-    sort: (e) => equipmentLabel(e.equipment),
-    cell: (e) => equipmentLabel(e.equipment),
-    text: (e) => equipmentLabel(e.equipment),
-  },
-  {
-    key: 'muscles',
-    label: 'Muscles',
-    sort: (e) => musclesLabel(e).primary || null,
-    cell: (e) => {
-      const { primary, secondary } = musclesLabel(e);
-      return (
+type ExerciseSummary = components['schemas']['ExerciseSummary'];
+
+/**
+ * Your exercises' columns: the name opens its page (FR-TRN-47), then its history at a glance (last
+ * done, its best set that day, sessions), then what it is.
+ */
+function exerciseColumns(summaries: Map<string, ExerciseSummary> | undefined): Column<Exercise>[] {
+  const of = (e: Exercise) => summaries?.get(e.id!);
+  const best = (e: Exercise) => {
+    const b = of(e)?.lastBest;
+    if (!b) return '';
+    // As typed, with its unit when that isn't the exercise's (FR-TRN-49).
+    const typed = typedOf(b);
+    return set(typed.amount, b.reps, typed.unit === unitOf(e.weightUnit) ? undefined : symbol(typed.unit));
+  };
+  return [
+    {
+      key: 'name',
+      label: 'Exercise',
+      sort: (e) => e.name,
+      cell: (e) => (
         <span className={styles.nameCell}>
-          {primary || <span className="muted">Not set</span>}
-          {secondary && <span className="caption muted">{secondary}</span>}
+          <Link to={exercisePath(e.id!)} className={styles.nameLink}>
+            {e.name}
+          </Link>
+          {(e.aliases ?? []).length > 0 && <span className="caption muted">{e.aliases!.join(', ')}</span>}
         </span>
-      );
+      ),
+      text: (e) => e.name ?? '',
     },
-    text: (e) => [musclesLabel(e).primary, musclesLabel(e).secondary].filter(Boolean).join('; '),
-  },
-  {
-    key: 'records',
-    label: 'Records',
-    cell: (e) => <span className="muted">{recordsLabel(e.records, e.unit)}</span>,
-    text: (e) => recordsLabel(e.records, e.unit),
-  },
-  {
-    key: 'defaultRestSeconds',
-    label: 'Rest',
-    unit: 'seconds',
-    numeric: true,
-    sort: (e) => e.defaultRestSeconds,
-    cell: (e) => restLabel(e.defaultRestSeconds),
-    text: (e) => plain(e.defaultRestSeconds),
-  },
-  {
-    key: 'weightStep',
-    label: 'Step',
-    numeric: true,
-    sort: (e) => e.weightStep,
-    cell: (e) =>
-      (e.records ?? []).includes('WEIGHT') ? oneDp(e.weightStep) : <span className="muted">–</span>,
-    text: (e) => plain(e.weightStep),
-  },
-];
+    {
+      key: 'lastDone',
+      label: 'Last done',
+      sort: (e) => of(e)?.lastDone,
+      cell: (e) => (of(e)?.lastDone ? shortDay(of(e)!.lastDone) : <span className="muted">Not yet</span>),
+      text: (e) => of(e)?.lastDone ?? '',
+    },
+    {
+      key: 'bestSet',
+      label: 'Best set',
+      cell: (e) => best(e) || <span className="muted">–</span>,
+      text: best,
+    },
+    {
+      key: 'sessions',
+      label: 'Sessions',
+      numeric: true,
+      sort: (e) => of(e)?.sessions ?? 0,
+      cell: (e) => of(e)?.sessions ?? 0,
+      text: (e) => String(of(e)?.sessions ?? 0),
+    },
+    {
+      key: 'equipment',
+      label: 'Equipment',
+      sort: (e) => equipmentLabel(e.equipment),
+      cell: (e) => equipmentLabel(e.equipment),
+      text: (e) => equipmentLabel(e.equipment),
+    },
+    {
+      key: 'muscles',
+      label: 'Muscles',
+      sort: (e) => musclesLabel(e).primary || null,
+      cell: (e) => {
+        const { primary, secondary } = musclesLabel(e);
+        return (
+          <span className={styles.nameCell}>
+            {primary || <span className="muted">Not set</span>}
+            {secondary && <span className="caption muted">{secondary}</span>}
+          </span>
+        );
+      },
+      text: (e) => [musclesLabel(e).primary, musclesLabel(e).secondary].filter(Boolean).join('; '),
+    },
+    {
+      key: 'records',
+      label: 'Records',
+      cell: (e) => <span className="muted">{recordsLabel(e.records, e.unit)}</span>,
+      text: (e) => recordsLabel(e.records, e.unit),
+    },
+    {
+      key: 'defaultRestSeconds',
+      label: 'Rest',
+      unit: 'seconds',
+      numeric: true,
+      sort: (e) => e.defaultRestSeconds,
+      cell: (e) => restLabel(e.defaultRestSeconds),
+      text: (e) => plain(e.defaultRestSeconds),
+    },
+    {
+      key: 'weightStep',
+      label: 'Step',
+      numeric: true,
+      sort: (e) => e.weightStep,
+      cell: (e) =>
+        (e.records ?? []).includes('WEIGHT') ? (
+          `${oneDp(e.weightStep)} ${symbol(unitOf(e.weightUnit))}`
+        ) : (
+          <span className="muted">–</span>
+        ),
+      text: (e) => plain(e.weightStep),
+    },
+  ];
+}
 
 function ExerciseEditor({ draft, set, problems, row }: EditorProps<ExerciseDraft> & { row?: Exercise }) {
   const { primary, secondary } = musclesLabel(row ?? {});
@@ -647,6 +697,9 @@ function ExerciseEditor({ draft, set, problems, row }: EditorProps<ExerciseDraft
           onChange={(e) => set({ name: e.target.value })}
         />
       </th>
+      <td colSpan={3}>
+        <span className="caption muted">Its history stays as it is</span>
+      </td>
       <td>
         <select
           className={styles.cellInput}
@@ -694,44 +747,52 @@ function ExerciseEditor({ draft, set, problems, row }: EditorProps<ExerciseDraft
 }
 
 /**
- * Your exercises (FR-TRN-02): name, equipment, rest and the weight step edited in place. The
+ * Your exercises (FR-TRN-02, FR-TRN-47): most recently done first, each name opening its page; name,
+ * equipment, rest and the weight step edited in place, with duplicates compared and merged above. The
  * muscles, the weight rule and what a set records stay as they are; new exercises are added
  * where their muscles are picked, in the app or the block builder.
  */
 export function ExercisesTable({ search }: { search: string }) {
   const exercises = useExercises();
+  const summaries = useExerciseSummaries();
+  const columns = useMemo(() => exerciseColumns(summaries.data), [summaries.data]);
   const byId = new Map((exercises.data ?? []).map((e) => [e.id!, e]));
   return (
-    <LibraryTable<Exercise, ExerciseDraft & { id?: string }, ExerciseInput>
-      title="Exercises"
-      noun="exercise"
-      rows={exercises.data}
-      pending={exercises.isPending}
-      failed={exercises.isError}
-      empty="No exercises yet. They’re added as you build a block or log a session."
-      search={search}
-      matches={(e, s) =>
-        matches(s, e.name, [...(e.aliases ?? []), ...(e.muscles ?? []).map((m) => m.name ?? '')])
-      }
-      columns={EXERCISE_COLUMNS}
-      defaultSort={{ column: 'name', descending: false }}
-      id={(e) => e.id!}
-      name={(e) => e.name ?? 'this exercise'}
-      toDraft={(e) => ({ ...exerciseDraft(e), id: e?.id })}
-      check={(draft, e) => exerciseInput(draft, e)}
-      save={async (body, id) =>
-        data(await api.PATCH('/api/v1/exercises/{id}', { params: { path: { id: id! } }, body }))
-      }
-      archive={async (id) => {
-        const { error, response } = await api.DELETE('/api/v1/exercises/{id}', { params: { path: { id } } });
-        if (!response.ok) throw new ApiError(response.status, error);
-      }}
-      editor={(props) => (
-        <ExerciseEditor {...props} row={props.draft.id ? byId.get(props.draft.id) : undefined} />
-      )}
-      fileName="relentless-exercises"
-      note="rest in seconds"
-      noAdd
-    />
+    <>
+      {(exercises.data ?? []).length > 1 && <ExerciseMerge />}
+      <LibraryTable<Exercise, ExerciseDraft & { id?: string }, ExerciseInput>
+        title="Exercises"
+        noun="exercise"
+        rows={exercises.data}
+        pending={exercises.isPending}
+        failed={exercises.isError}
+        empty="No exercises yet. They’re added as you build a block or log a session."
+        search={search}
+        matches={(e, s) =>
+          matches(s, e.name, [...(e.aliases ?? []), ...(e.muscles ?? []).map((m) => m.name ?? '')])
+        }
+        columns={columns}
+        defaultSort={{ column: 'lastDone', descending: true }}
+        id={(e) => e.id!}
+        name={(e) => e.name ?? 'this exercise'}
+        toDraft={(e) => ({ ...exerciseDraft(e), id: e?.id })}
+        check={(draft, e) => exerciseInput(draft, e)}
+        save={async (body, id) =>
+          data(await api.PATCH('/api/v1/exercises/{id}', { params: { path: { id: id! } }, body }))
+        }
+        archive={async (id) => {
+          const { error, response } = await api.DELETE('/api/v1/exercises/{id}', {
+            params: { path: { id } },
+          });
+          if (!response.ok) throw new ApiError(response.status, error);
+        }}
+        editor={(props) => (
+          <ExerciseEditor {...props} row={props.draft.id ? byId.get(props.draft.id) : undefined} />
+        )}
+        fileName="relentless-exercises"
+        note="rest in seconds"
+        noAdd
+      />
+    </>
   );
 }

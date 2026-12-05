@@ -4,7 +4,9 @@ enum SettingValueType {
   integer("INTEGER"),
   decimal("DECIMAL"),
   boolean("BOOLEAN"),
-  choice("CHOICE");
+  choice("CHOICE"),
+  numbers("NUMBERS"),
+  steps("STEPS");
 
   const SettingValueType(this.value);
 

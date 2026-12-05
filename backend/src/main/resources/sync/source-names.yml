@@ -1,0 +1,47 @@
+# Friendly names for the devices and apps that send data through a hub (SPEC FR-MET-01, FR-DEV-07).
+# Configuration, not code: no device or app is named in Java, Dart or TypeScript. Loaded and checked
+# at start-up by SourceNames. Display only: no source is preferred over another (FR-DEV-06).
+# Anything not listed shows as the hub named it. Add entries freely; more devices and apps will come.
+#
+# devices  model-code prefixes, matched case-insensitively at the start of the model the hub gives.
+#          The longest matching prefix wins. Some makers name devices by model code, and their
+#          families are stable, so a prefix says what kind of device it is.
+# apps     app packages (Android) or bundle ids, matched exactly.
+
+version: 1
+
+devices:
+  - prefix: SM-R8
+    name: Galaxy Watch
+  - prefix: SM-R9
+    name: Galaxy Watch
+  - prefix: SM-L
+    name: Galaxy Watch
+  - prefix: SM-Q5
+    name: Galaxy Ring
+  - prefix: SM-S
+    name: Galaxy phone
+  - prefix: SM-G
+    name: Galaxy phone
+  - prefix: SM-N
+    name: Galaxy phone
+  - prefix: SM-A
+    name: Galaxy phone
+  - prefix: SM-F
+    name: Galaxy phone
+
+apps:
+  com.sec.android.app.shealth: Samsung Health
+  com.google.android.apps.fitness: Google Fit
+  com.google.android.apps.healthdata: Health Connect
+  com.fitbit.FitbitMobile: Fitbit
+  com.withings.wiscale2: Withings
+  com.garmin.android.apps.connectmobile: Garmin Connect
+  com.ouraring.oura: Oura
+  com.huami.watch.hmwatchmanager: Zepp
+  com.mi.health: Mi Fitness
+  com.xiaomi.wearable: Mi Fitness
+  com.huawei.health: Huawei Health
+  fi.polar.polarflow: Polar Flow
+  com.renpho.health: Renpho
+  com.eufylife.smarthome: eufyLife

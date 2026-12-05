@@ -1,5 +1,6 @@
 package app.relentless.context.targets;
 
+import app.relentless.common.crypto.Sealed;
 import app.relentless.common.persistence.AbstractEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -25,29 +26,35 @@ public class DerivedTargetVersion extends AbstractEntity {
     @Column(nullable = false, updatable = false)
     private int version;
 
-    @Column(nullable = false, updatable = false)
+    @Sealed("derived_target_version.name")
+    @Column(updatable = false)
     private String name;
 
-    @Column(nullable = false, updatable = false)
+    @Sealed("derived_target_version.rationale")
+    @Column(updatable = false)
     private String rationale;
 
     @Column(nullable = false, updatable = false)
     private boolean textEncrypted;
 
-    @Column(nullable = false, updatable = false)
+    @Sealed("derived_target_version.metric")
+    @Column(updatable = false)
     private String metric;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, updatable = false)
     private TargetComparator comparator;
 
-    @Column(nullable = false, updatable = false)
+    @Sealed("derived_target_version.value")
+    @Column(updatable = false)
     private BigDecimal value;
 
+    @Sealed("derived_target_version.value_high")
     @Column(updatable = false)
     private BigDecimal valueHigh;
 
-    @Column(nullable = false, updatable = false)
+    @Sealed("derived_target_version.unit")
+    @Column(updatable = false)
     private String unit;
 
     @Enumerated(EnumType.STRING)
@@ -70,6 +77,11 @@ public class DerivedTargetVersion extends AbstractEntity {
 
     @Column(nullable = false, updatable = false)
     private Instant changedAt;
+
+    /** The goal's plan and milestones at this version, as JSON (FR-GOAL-18); null for none. */
+    @Sealed("derived_target_version.milestones")
+    @Column(updatable = false)
+    private String milestones;
 
     protected DerivedTargetVersion() {}
 
@@ -98,6 +110,17 @@ public class DerivedTargetVersion extends AbstractEntity {
         copy.changedBy = changedBy;
         copy.changedAt = changedAt;
         return copy;
+    }
+
+    /** As {@link #of}, with the goal's plan and milestones as they now stand. */
+    static DerivedTargetVersion of(DerivedTarget target, TargetOrigin changedBy, Instant changedAt, String milestones) {
+        DerivedTargetVersion copy = of(target, changedBy, changedAt);
+        copy.milestones = milestones;
+        return copy;
+    }
+
+    public String getMilestones() {
+        return milestones;
     }
 
     public UUID getTargetId() {

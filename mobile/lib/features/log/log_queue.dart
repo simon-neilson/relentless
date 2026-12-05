@@ -36,11 +36,21 @@ class QueuedLog {
     photoCount: json['photoCount'] as int? ?? 0,
     favourite: switch (json['favourite']) {
       {
-        'kind': final String kind,
-        'id': final String id,
-        'name': final String name,
-      } =>
-        Favourite(FavouriteKind.values.byName(kind), id, name),
+            'kind': final String kind,
+            'id': final String id,
+            'name': final String name,
+          } &&
+          final Map<Object?, Object?> fav =>
+        Favourite(
+          FavouriteKind.values.byName(kind),
+          id,
+          name,
+          measure: switch (fav['measure']) {
+            final String measure => FoodMeasure.values.asNameMap()[measure],
+            _ => null,
+          },
+          amount: fav['amount'] as num?,
+        ),
       _ => null,
     },
     screen: (json['screen'] as Map?)?.cast<String, Object?>(),
@@ -77,6 +87,8 @@ class QueuedLog {
         'kind': favourite.kind.name,
         'id': favourite.id,
         'name': favourite.name,
+        'measure': ?favourite.measure?.name,
+        'amount': ?favourite.amount,
       },
     'screen': ?screen,
   };
@@ -118,12 +130,22 @@ class LogQueue extends Notifier<LogQueueState> {
     }
   }
 
-  /// Adds [log] at the end, with its photos kept on the phone.
-  Future<void> add(QueuedLog log, {List<Uint8List> photos = const []}) async {
+  /// Adds [log] at the end, with its photos kept on the phone. [first] puts
+  /// it at the front instead: one that was on its way when it didn't get
+  /// through goes before anything said after it.
+  Future<void> add(
+    QueuedLog log, {
+    List<Uint8List> photos = const [],
+    bool first = false,
+  }) async {
     if (photos.isNotEmpty) {
       await ref.read(queuedPhotoStoreProvider).put(log.id, photos);
     }
-    _save([...state.items, log]);
+    final rest = [
+      for (final item in state.items)
+        if (item.id != log.id) item,
+    ];
+    _save(first ? [log, ...rest] : [...rest, log]);
   }
 
   /// Takes [id] out of the queue: it was sent, or removed. Its photos go too.

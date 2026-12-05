@@ -13,6 +13,8 @@ import '../../ui/gradient_button.dart';
 import '../../ui/section_label.dart';
 import '../auth/session.dart';
 import 'consent_copy.dart';
+import '../sharing/manager_only.dart';
+import '../sharing/people_data.dart';
 import 'consents_complete.dart';
 import 'legal_document.dart';
 
@@ -33,6 +35,10 @@ final consentsProvider = FutureProvider.autoDispose<ConsentsResponse>(
 /// It comes back when a consent lapses: a document has a new version, or the
 /// user withdrew health-data consent in Data & privacy. Someone who withdrew
 /// AI processing there may leave it unticked (FR-DATA-04).
+///
+/// A manager can pick "I'm here for the people I look after" (FR-SHR-01):
+/// then only the terms and the privacy notice are asked for, and the app
+/// opens on People.
 class ConsentScreen extends ConsumerStatefulWidget {
   const ConsentScreen({super.key});
 
@@ -42,8 +48,13 @@ class ConsentScreen extends ConsumerStatefulWidget {
 
 class _ConsentScreenState extends ConsumerState<ConsentScreen> {
   final _ticked = <ConsentStatusKind>{};
+
+  /// The manager's choice, once they make one; until then, as it stands.
+  bool? _managerOnly;
   bool _busy = false;
   ApiProblem? _problem;
+
+  bool get _onlyForPeople => _managerOnly ?? ref.read(managerOnlyProvider);
 
   Future<void> _submit(List<ConsentStatus> consents) async {
     setState(() {
@@ -69,8 +80,14 @@ class _ConsentScreenState extends ConsumerState<ConsentScreen> {
               ],
             ),
           );
-      // The router moves on when this becomes true.
-      await ref.read(consentsCompleteProvider.notifier).update(response);
+      // The router moves on when this becomes true. A changed choice asks
+      // the server again, by its own rules.
+      if (_managerOnly case final only?
+          when only != ref.read(managerOnlyProvider)) {
+        await ref.read(managerOnlyProvider.notifier).set(only);
+      } else {
+        await ref.read(consentsCompleteProvider.notifier).update(response);
+      }
     } on Object catch (error) {
       if (mounted) setState(() => _problem = ApiProblem.from(error));
     } finally {
@@ -110,7 +127,12 @@ class _ConsentScreenState extends ConsumerState<ConsentScreen> {
     );
   }
 
-  List<Widget> _form(AppLocalizations l10n, List<ConsentStatus> consents) {
+  List<Widget> _form(AppLocalizations l10n, List<ConsentStatus> all) {
+    final manager = ref.watch(managerProvider).value != null;
+    final consents = ConsentRules.asked(
+      all,
+      managerOnly: manager && _onlyForPeople,
+    );
     bool agreed(ConsentStatus consent) =>
         consent.current == true || _ticked.contains(consent.kind);
     final allAgreed =
@@ -120,6 +142,26 @@ class _ConsentScreenState extends ConsumerState<ConsentScreen> {
         );
 
     return [
+      if (manager) ...[
+        GlassCard(
+          padding: const EdgeInsets.symmetric(vertical: TokenSpace.s8),
+          child: SwitchListTile(
+            value: _onlyForPeople,
+            onChanged: _busy
+                ? null
+                : (value) => setState(() => _managerOnly = value),
+            title: Text(l10n.managerOnlyChoice, style: TokenText.title),
+            subtitle: Padding(
+              padding: const EdgeInsets.only(top: TokenSpace.s4),
+              child: Text(
+                l10n.managerOnlyAbout,
+                style: TokenText.bodyS.copyWith(color: TokenColors.textMuted),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: TokenLayout.cardGap),
+      ],
       for (final consent in consents) ...[
         GlassCard(
           padding: const EdgeInsets.symmetric(vertical: TokenSpace.s8),

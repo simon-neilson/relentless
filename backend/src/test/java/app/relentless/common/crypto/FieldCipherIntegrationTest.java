@@ -40,6 +40,45 @@ class FieldCipherIntegrationTest extends IntegrationTest {
     }
 
     @Test
+    void aLongValueIsCompressedBeforeItIsEncrypted() {
+        TestUser user = api.registerUser();
+        String longNote = (NOTE + "\n").repeat(100);
+
+        String text = as(user, () -> cipher.encrypt(user.id(), FIELD, longNote));
+        byte[] binary = as(user, () -> cipher.encryptText(user.id(), FIELD, longNote));
+
+        assertThat(text).startsWith("v2.");
+        assertThat(text.length()).isLessThan(longNote.length() / 3);
+        assertThat(binary[0]).isEqualTo((byte) 2);
+        assertThat(binary.length).isLessThan(longNote.length() / 4);
+        assertThat(as(user, () -> cipher.decrypt(user.id(), FIELD, text))).isEqualTo(longNote);
+        assertThat(as(user, () -> cipher.decryptText(user.id(), FIELD, binary))).isEqualTo(longNote);
+    }
+
+    /** V202612051600 moves coach outputs from v1 text to bytes this way, without decrypting them. */
+    @Test
+    void aV1TextValueMovedToBytesInSqlStillOpens() {
+        TestUser user = api.registerUser();
+        String text = as(user, () -> cipher.encrypt(user.id(), FIELD, NOTE));
+
+        byte[] moved = ownerJdbc()
+                .queryForObject("select '\\x01'::bytea || decode(substr(?, 4), 'base64')", byte[].class, text);
+
+        assertThat(as(user, () -> cipher.decryptText(user.id(), FIELD, moved))).isEqualTo(NOTE);
+    }
+
+    @Test
+    void aShortValueIsEncryptedAsBefore() {
+        TestUser user = api.registerUser();
+
+        byte[] binary = as(user, () -> cipher.encryptText(user.id(), FIELD, NOTE));
+
+        assertThat(binary[0]).isEqualTo((byte) 1);
+        assertThat(as(user, () -> cipher.decryptBytes(user.id(), FIELD, binary)))
+                .isEqualTo(NOTE.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+    }
+
+    @Test
     void theSameTextEncryptsDifferentlyEachTime() {
         TestUser user = api.registerUser();
 
@@ -70,7 +109,7 @@ class FieldCipherIntegrationTest extends IntegrationTest {
 
         assertThat(dataKeyRows(user.id())).isEqualTo(1);
         Map<String, Object> row = ownerJdbc()
-                .queryForMap("select wrapped_key, wrapped_by from app.user_data_key where user_id = ?", user.id());
+                .queryForMap("select wrapped_key, wrapped_by from app.data_key_copy where user_id = ?", user.id());
         assertThat(row.get("wrapped_by")).isEqualTo("local");
         // A nonce and an authentication tag around the 32-byte key: not the bare key.
         assertThat((byte[]) row.get("wrapped_key")).hasSize(12 + 32 + 16);
@@ -156,6 +195,6 @@ class FieldCipherIntegrationTest extends IntegrationTest {
 
     private static int dataKeyRows(UUID userId) {
         return ownerJdbc()
-                .queryForObject("select count(*) from app.user_data_key where user_id = ?", Integer.class, userId);
+                .queryForObject("select count(*) from app.data_key_copy where user_id = ?", Integer.class, userId);
     }
 }

@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The watch app (SPEC §4.27, §8.9). It talks only to the phone it's paired with, never to the
+     server, so it asks for no internet. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-feature android:name="android.hardware.type.watch" />
+
+    <!-- A session that burns energy is recorded as a workout, for its heart rate and burn
+         (FR-WATCH-08): heart rate (from Wear OS 6, its own permission), activity for the burn, and
+         a foreground service so it carries on between sets with the screen off. -->
+    <uses-permission
+        android:name="android.permission.BODY_SENSORS"
+        android:maxSdkVersion="35" />
+    <uses-permission android:name="android.permission.health.READ_HEART_RATE" />
+    <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_HEALTH" />
+    <!-- The buzz at the end of a rest and of a timed set (FR-WATCH-05, FR-WATCH-03). -->
+    <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- The running session on the watch face, as an ongoing activity (FR-WATCH-10). -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <application
+        android:allowBackup="false"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:supportsRtl="true"
+        android:theme="@android:style/Theme.DeviceDefault">
+
+        <!-- It needs the phone's app: it can't be used on its own. -->
+        <meta-data
+            android:name="com.google.android.wearable.standalone"
+            android:value="false" />
+
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.DeviceDefault">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <service
+            android:name=".health.RecordingService"
+            android:exported="false"
+            android:foregroundServiceType="health" />
+
+        <!-- The phone's session while the app isn't open, so the tile is up to date. -->
+        <service
+            android:name=".link.PhoneListenerService"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.google.android.gms.wearable.DATA_CHANGED" />
+                <data
+                    android:host="*"
+                    android:pathPrefix="/relentless/session"
+                    android:scheme="wear" />
+            </intent-filter>
+        </service>
+
+        <!-- The tile (FR-WATCH-10): the next session, or the rest and the set up next. -->
+        <service
+            android:name=".tile.SessionTile"
+            android:exported="true"
+            android:label="@string/tile_label"
+            android:permission="com.google.android.wearable.permission.BIND_TILE_PROVIDER">
+            <intent-filter>
+                <action android:name="androidx.wear.tiles.action.BIND_TILE_PROVIDER" />
+            </intent-filter>
+            <meta-data
+                android:name="androidx.wear.tiles.PREVIEW"
+                android:resource="@mipmap/ic_launcher" />
+        </service>
+    </application>
+</manifest>

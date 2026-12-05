@@ -46,7 +46,7 @@ class QuietTypeRulesTest {
     @Test
     void anIgnoredTypeIsIgnoredUntilNewerDataArrives() {
         Instant through = NOW.minus(Duration.ofDays(5));
-        HealthSyncState state = new HealthSyncState(java.util.UUID.randomUUID(), "heartRate");
+        HealthSyncState state = new HealthSyncState(java.util.UUID.randomUUID(), Hub.HEALTH_CONNECT, "heartRate");
         assertThat(SyncStatusService.isIgnored(state, through)).isFalse();
 
         state.ignoreThrough(through);
@@ -65,7 +65,7 @@ class QuietTypeRulesTest {
                 row("steps", "Phone B", "com.example.health", 200),
                 row("weight", null, "com.example.scales", 50));
 
-        var sources = SyncStatusService.sources(rows);
+        var sources = SyncStatusService.sources(rows, new SourceNames());
 
         assertThat(sources.get("steps")).extracting(SyncApi.TypeSource::device).containsExactly("Phone B", "Phone A");
         assertThat(sources.get("weight")).singleElement().satisfies(s -> {
@@ -73,7 +73,9 @@ class QuietTypeRulesTest {
             assertThat(s.app()).isEqualTo("com.example.scales");
             assertThat(s.firstArrivedAt()).isEqualTo(Instant.ofEpochSecond(40));
             assertThat(s.lastArrivedAt()).isEqualTo(Instant.ofEpochSecond(50));
+            assertThat(s.name()).isEqualTo("com.example.scales");
         });
+        assertThat(sources.get("steps")).extracting(SyncApi.TypeSource::name).containsExactly("Phone B", "Phone A");
     }
 
     private static SyncApi.TypeHealth health(Instant newest, @Nullable Duration limit) {
@@ -84,6 +86,7 @@ class QuietTypeRulesTest {
         return new DataType(
                 "weight",
                 "WeightRecord",
+                "HKQuantityTypeIdentifierBodyMass",
                 StoredAs.MEASUREMENT,
                 Aggregation.LATEST,
                 DefaultState.ENABLED,

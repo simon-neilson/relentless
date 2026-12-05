@@ -60,6 +60,17 @@ class LibraryController {
         return library.createFood(user.id(), input);
     }
 
+    @PostMapping("/foods/from-entry/{entryId}")
+    @Operation(
+            operationId = "saveLibraryFoodFromEntry",
+            summary = "Save a logged food to your library, per 100 g, 100 ml, piece or serving, and link its entries")
+    LibraryApi.FoodSavedFromEntry saveFromEntry(
+            CurrentUser user,
+            @PathVariable UUID entryId,
+            @RequestHeader(value = IDEMPOTENCY, required = false) String key) {
+        return library.saveFromEntry(user.id(), entryId, key);
+    }
+
     @PutMapping("/foods/{id}")
     @Operation(operationId = "updateLibraryFood", summary = "Change a library food")
     LibraryApi.FoodItemView updateFood(

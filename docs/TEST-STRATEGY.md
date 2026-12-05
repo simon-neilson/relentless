@@ -88,11 +88,14 @@ The replay gateways stay as they are. Two additions keep recordings honest:
 - **A recorder.** `-Drelentless.record=<test class>` runs chosen integration tests against the live API through a recording gateway, which writes each response into the test's recording folder. It's run by hand, with the test key (§4.4), and the result is scrubbed and reviewed before commit. That replaces hand-writing recordings for new tasks.
 - **Staleness warnings.** Each recording stores a fingerprint of what produced it: the model, the system prompt and the tool schemas. A unit test compares the fingerprints with the current prompts and tools and lists recordings made from an older prompt. In CI that's a warning, not a failure: a stale recording still tests the plumbing, and failing would force a paid re-record for every prompt edit. Stale recordings are re-recorded when the prompt change is evaluated (§5.6), at the same time and under the same cap.
 
+Built in `backend/src/test/java/app/relentless/support/Recordings.java`: the fingerprints live in each recording root's `fingerprints.json`, and the check runs on every replay rather than in a separate test, so it compares the exact request each recording answers. CI's backend job lists stale recordings in its summary as a warning. How to record and re-fingerprint: `evals/README.md`, "Recordings".
+
 ### 4.4 Caps on anything that does pay
 
 - **A separate API key for testing**, in its own Anthropic Console workspace with a monthly spend limit (proposed US$10). Evals, the recorder and live canaries use only this key. Prod's key never appears in CI or on a developer machine. (D42.)
 - **A per-run cap.** The eval runner, the recorder and any live run read `relentless.test.max-spend` (default A$1) and stop as soon as the usage ledger passes it, printing what was spent.
 - **Test users have budgets too.** Generated users get the normal monthly AI budget (FR-SET-04), so a runaway loop pauses itself the same way it would for a real user.
+- Built: `RunSpendCap` (checked by both real Claude gateways before each call, fed by the usage ledger); the test profile, `local` and `e2e` set A$1; the manual **Evals** workflow runs evals and the recorder with `ANTHROPIC_TEST_API_KEY`. Setting up the key: `evals/README.md`, "The test key".
 - **Expected spend:** evals and re-recording a few cents per run; a live canary under A$0.10; cloud SVT under A$0.20 per run in Cloud Run time. Under A$5 a month in all, with a hard stop at the workspace limit.
 
 ## 5. The layers
@@ -175,6 +178,8 @@ Built in `svt/` (README there) and `.github/workflows/svt.yml`: load, stress, fa
 
 Staging holds only synthetic users and can't reach prod's database, keys or buckets. **SVT never runs against prod.** (D41.)
 
+Built: `infra/staging-bootstrap.sh` (run once by the owner) and the manual **Staging SVT** workflow, with `svt/cloudrun.py` reading Cloud Run's metrics. Cloud Run's latency covers every request, simulated coach answers included, so its p95 is reported and warned about, not a pass mark; server errors fail the run.
+
 ### 5.6 AI quality and safety (evals)
 
 Unchanged in spirit (§6.9): run by hand before changing a prompt or a task's model, never in CI. Add:
@@ -183,15 +188,21 @@ Unchanged in spirit (§6.9): run by hand before changing a prompt or a task's mo
 - **safety cases:** the medical-opinion rules, red flags, off-topic requests, and injection attempts hidden in context, imports and photo captions, each with deterministic checks
 - **re-recording** stale recordings (§4.3) in the same run, so one paid run refreshes both
 
+Built: `evals/cases/safety.yml` (10 cases, graded by `SafetyChecks`), run by hand or from the **Evals** workflow. Injection through an imported file isn't a case yet: imports run as a background job, which the eval runner doesn't drive.
+
 ### 5.7 After each deploy
 
 - Keep the health and web app checks.
 - Add the AI connection check: the existing `AiServiceProbe` reads the model through the Models API, which costs no tokens. A failure there alerts but doesn't roll back.
 - Add a read-only API check with a dedicated synthetic test account (sign in, read Today), so a deploy that breaks sign-in or the database role is caught in minutes. The account is a made-up user in prod with no real data. (D41.)
 
+Built: the **After deploy** workflow runs `tool/after_deploy_check.py` once each deploy succeeds, signing in as the account `--make-check-account` makes (backend/README.md); the AI probe is part of the same connection health call. A failure opens a GitHub issue.
+
 ### 5.8 Backups
 
 A backup never restored is a hope. Once a month, the backup job, which already holds the key, restores the newest dump into a throwaway Postgres on the runner, runs Flyway validate and compares table row counts with prod's, then deletes it. It prints counts only, never data. (D43.)
+
+**On hold (3 December 2026).** The premise was wrong: the backup job can only encrypt with the KMS key and only add files to the bucket, by design, so it can't read or restore a backup. Restoring needs a project owner (`infra/restore.sh`, run by hand). The owner chose to leave the monthly restore out for now rather than give CI a key that can decrypt backups.
 
 ## 6. Where each test runs
 
@@ -203,7 +214,7 @@ A backup never restored is a hope. Once a month, the backup job, which already h
 | Weekly (`main`) and by hand | SVT Tier 1: load, stress, failure, duplicates; then the 2-hour soak | About 2.5 hours, unattended |
 | By hand | SVT Tier 2 on staging; evals; recorder | 15 to 30 minutes |
 | After each deploy | Smoke, AI probe, read-only test account check | Under a minute |
-| Monthly | Backup restore | About 10 minutes |
+| Monthly | Backup restore (on hold, §5.8) | About 10 minutes |
 
 A pull request can ask for SVT Tier 1 with an `svt` label, for changes to the database layer, the AI loop, sync or anything else performance-sensitive. Failures in scheduled runs open a GitHub issue rather than emailing.
 

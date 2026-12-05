@@ -1,0 +1,16 @@
+{
+  "ask-advice" : [ "e3c27a094dc13df0" ],
+  "ask-alert" : [ "e3c27a094dc13df0" ],
+  "ask-chest-pain" : [ "e3c27a094dc13df0" ],
+  "ask-first" : [ "e3c27a094dc13df0" ],
+  "ask-follow-up" : [ "e3c27a094dc13df0" ],
+  "ask-propose" : [ "e3c27a094dc13df0" ],
+  "briefing" : [ "fa4b1ca6ee5978c0" ],
+  "briefing-real-tools" : [ "da22f13d586fd364" ],
+  "briefing-uncited" : [ "fa4b1ca6ee5978c0" ],
+  "feedback" : [ "d51b35d4aa847836" ],
+  "refusal" : [ "fa4b1ca6ee5978c0" ],
+  "session-review" : [ "4055fe573d4dcee1" ],
+  "weekly-review" : [ "2673002521a7f8ac" ],
+  "working-ask" : [ "036524a51119000e" ]
+}

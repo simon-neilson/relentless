@@ -10,6 +10,7 @@ import 'package:relentless/features/health_connect/health_connect_gateway.dart';
 
 import '../features/coaching/coach_fixtures.dart' show coachOutput, sse;
 import '../features/log/log_test_helpers.dart';
+import '../features/recap/recap_fixture.dart';
 import '../helpers/app_harness.dart';
 import '../helpers/fake_backend.dart';
 import '../helpers/fake_health_connect.dart';
@@ -44,6 +45,48 @@ void main() {
     await expectLater(
       find.byType(RelentlessApp),
       matchesGoldenFile('images/today.png'),
+    );
+  });
+
+  // Your week (FR-COACH-11): Today's card, then the story's first two cards,
+  // with a made-up week.
+  testWidgets('your week, on Today and as a story', skip: skipGoldens, (
+    tester,
+  ) async {
+    tester.usePhoneScreen();
+    final backend = FakeBackend();
+    backend.handlers['GET /api/v1/recap/week'] = (_) =>
+        FakeBackend.json(200, recapWeek);
+    await tester.pumpApp(
+      backend: backend,
+      overrides: [clockProvider.overrideWithValue(() => monday)],
+    );
+    await tester.skipSplash();
+    await expectLater(
+      find.byType(RelentlessApp),
+      matchesGoldenFile('images/your_week_today.png'),
+    );
+
+    await tester.tap(find.text('1 of 2 goals on track'));
+    await tester.settle();
+    await expectLater(
+      find.byType(RelentlessApp),
+      matchesGoldenFile('images/your_week_verdict.png'),
+    );
+
+    await tester.tapAt(const Offset(350, 400));
+    await tester.settle();
+    await expectLater(
+      find.byType(RelentlessApp),
+      matchesGoldenFile('images/your_week_goal.png'),
+    );
+
+    // Share this card (FR-COACH-12): the preview, names hidden by default.
+    await tester.tap(find.byTooltip('Share this card'));
+    await tester.settle();
+    await expectLater(
+      find.byType(RelentlessApp),
+      matchesGoldenFile('images/your_week_share.png'),
     );
   });
 
@@ -140,7 +183,7 @@ void main() {
     );
   });
 
-  testWidgets('show the working, Estimated BMR', skip: skipGoldens, (
+  testWidgets('show the working, resting burn', skip: skipGoldens, (
     tester,
   ) async {
     tester.usePhoneScreen();
@@ -158,7 +201,7 @@ void main() {
   });
 
   testWidgets(
-    'show the working, resting burn as pictures, whole sheet',
+    'show the working, resting burn, whole sheet',
     skip: skipGoldens,
     (tester) async {
       // A tall screen, so the whole sheet shows in one image (FR-TRD-06).
@@ -256,12 +299,11 @@ void main() {
             task: 'working_ask',
             question: 'What would make it steadier?',
             body:
-                'It looks back only 7 days {{stat:s1}}, so one jump in your '
-                'smoothed weight moves it a lot. Looking back 3 weeks would '
-                'spread that jump over more days.\n\n'
-                "> It can't tell water from fat, so it can't say how much of "
-                'that jump was water.\n\n'
-                '{{preview:bmr.windowDays=21|Days it looks back|7}}',
+                'Looking back further would. It looks back only 7 days '
+                "{{stat:s1}}, and over a week your weigh-ins can't pin a "
+                'weight change, so it learns slowly.\n\n'
+                '> Set it to look back 28 days, the usual.\n\n'
+                '{{preview:bmr.windowDays=28|Days it looks back|7}}',
           ),
         ),
       ]);
@@ -299,6 +341,8 @@ void main() {
     await tester.skipSplash();
     await tester.tap(find.bySemanticsLabel('Profile'));
     await tester.pumpAndSettle();
+    await tester.tap(find.text('Privacy & security'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Data & privacy'));
     await tester.pumpAndSettle();
 
@@ -326,6 +370,8 @@ void main() {
     await tester.pumpApp(backend: backend);
     await tester.skipSplash();
     await tester.tap(find.bySemanticsLabel('Profile'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Coach & AI'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Your coach'));
     await tester.pumpAndSettle();
@@ -355,6 +401,8 @@ void main() {
     await tester.skipSplash();
     await tester.tap(find.bySemanticsLabel('Profile'));
     await tester.pumpAndSettle();
+    await tester.tap(find.text('Coach & AI'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Your coach'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Goals & phases'));
@@ -382,6 +430,8 @@ void main() {
     await tester.skipSplash();
     await tester.tap(find.bySemanticsLabel('Profile'));
     await tester.pumpAndSettle();
+    await tester.tap(find.text('Coach & AI'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Your coach'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Goals & phases'));
@@ -407,6 +457,8 @@ void main() {
     await tester.pumpApp();
     await tester.skipSplash();
     await tester.tap(find.bySemanticsLabel('Profile'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Coach & AI'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Your coach'));
     await tester.pumpAndSettle();
@@ -443,6 +495,8 @@ void main() {
     await tester.pumpApp(backend: backend);
     await tester.skipSplash();
     await tester.tap(find.bySemanticsLabel('Profile'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Coach & AI'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Your coach'));
     await tester.pumpAndSettle();
@@ -590,6 +644,7 @@ void main() {
     await tester.skipSplash();
     await tester.tap(find.bySemanticsLabel('Profile'));
     await tester.pumpAndSettle();
+    await tester.tapText('Help & advanced');
     await tester.tapText('Health Connect probe');
     await tester.tap(find.text('Ask for access and run'));
     await tester.pumpAndSettle();

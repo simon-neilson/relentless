@@ -108,6 +108,41 @@ relentless:
     google:
       client-ids: ${GOOGLE_OAUTH_CLIENT_ID:}
       jwk-set-uri: https://www.googleapis.com/oauth2/v3/certs
+    # Sign in with Apple (FR-IOS-02). client-ids are what Apple ID tokens may be issued for: the
+    # iPhone app's bundle ID. APPLE_TEAM_ID and APPLE_SIWA_KEY_ID aren't secret; APPLE_SIWA_KEY is
+    # the Sign in with Apple private key (PEM), from Secret Manager. Without all three, Apple
+    # sign-in answers 503, because the server couldn't revoke Apple's tokens when an account is
+    # deleted, as Apple requires.
+    apple:
+      client-ids: ${APPLE_CLIENT_IDS:app.relentless}
+      issuer: https://appleid.apple.com
+      jwk-set-uri: https://appleid.apple.com/auth/keys
+      token-uri: https://appleid.apple.com/auth/token
+      revoke-uri: https://appleid.apple.com/auth/revoke
+      team-id: ${APPLE_TEAM_ID:}
+      key-id: ${APPLE_SIWA_KEY_ID:}
+      private-key: ${APPLE_SIWA_KEY:}
+      # Apple's web sign-in, for Android and the web (D59): APPLE_SERVICES_ID is the Services ID
+      # whose return URL is <PUBLIC_URL>/api/v1/auth/browser/apple/callback. Not secret. Unset,
+      # only the iPhone signs in with Apple.
+      services-id: ${APPLE_SERVICES_ID:}
+      authorize-uri: https://appleid.apple.com/auth/authorize
+    # Sign in with Microsoft (D59): personal (Outlook, Hotmail, Live) and work or school accounts,
+    # through the "common" endpoint. MICROSOFT_CLIENT_ID is the Entra app registration's
+    # application (client) ID; its redirect URI is <PUBLIC_URL>/api/v1/auth/browser/microsoft/callback.
+    # Not secret, and there's no client secret: the ID token comes straight back. Unset, it's off.
+    microsoft:
+      client-id: ${MICROSOFT_CLIENT_ID:}
+      authorize-uri: https://login.microsoftonline.com/common/oauth2/v2.0/authorize
+      jwk-set-uri: https://login.microsoftonline.com/common/discovery/v2.0/keys
+      consumer-tenant-id: 9188040d-6c67-4c5b-b112-36a304b66dad
+    # Sign-in through the browser, for Microsoft and for Apple outside the iPhone (D59).
+    # PUBLIC_URL is the API's public address; unset, the address each request came to.
+    browser:
+      public-url: ${PUBLIC_URL:}
+      app-return-url: relentless-auth://signed-in
+      state-ttl: 10m
+      ticket-ttl: 5m
 
   # Temporary testing tool (feedback item O3): save your profile data set to a file and load it
   # into another account, at /api/v1/me/dataset. Set false, or DATASET_TOOL_ENABLED=false, to turn
@@ -130,6 +165,12 @@ relentless:
       ai-processing: 1
       # Asked before the first body photo, not at onboarding (SPEC §4.17 FR-PHOTO-01).
       body-photos: 1
+      # Asked when a person connects their own AI (SPEC FR-OWN-08).
+      own-ai: 1
+      # Asked when a person shares with a manager, one per manager (SPEC FR-SHR-03).
+      share: 1
+      # The Manager terms, accepted before a manager's first code (SPEC FR-SHR-11).
+      manager-terms: 1
 
   # Who runs this server and where privacy questions go, shown in the privacy notice (SPEC §9.1).
   # Set at deploy time from GitHub secrets, never in the repo: it's public. Unset, the notice
@@ -137,6 +178,66 @@ relentless:
   operator:
     name: ${OPERATOR_NAME:}
     privacy-email: ${PRIVACY_CONTACT_EMAIL:}
+
+  # Investigations start themselves (SPEC FR-ADM-19, D70). A new Something's off note or problem
+  # pokes the owner's investigation task: a Claude scheduled task with an API trigger, whose fire
+  # URL and token are INVESTIGATION_FIRE_URL and INVESTIGATION_FIRE_TOKEN (Secret Manager). The task
+  # reads reports at /api/v1/investigator with INVESTIGATOR_KEY (Secret Manager too). Each is off
+  # until set: no pokes without the first two, and no investigator routes without the key.
+  investigation:
+    fire-url: ${INVESTIGATION_FIRE_URL:}
+    fire-token: ${INVESTIGATION_FIRE_TOKEN:}
+    investigator-key: ${INVESTIGATOR_KEY:}
+    # A note pokes within this; a problem, which comes in bursts, within problem-gap.
+    note-gap: 2m
+    problem-gap: 15m
+
+  # Calendar feeds (SPEC FR-SRC-08): iCal links a person subscribes to, read while they use the app.
+  calendar-feeds:
+    # How far ahead a calendar's items are brought in, in days.
+    days-ahead: 60
+    # Opening the app reads a feed again once its last read is this old.
+    read-after: 6h
+    # How many days ahead the coach sees.
+    coach-days: 14
+    max-feeds: 10
+    max-bytes: 2MB
+    timeout: 15s
+
+  # A person's own AI (SPEC §4.24). On: nothing changes for a person until they connect one and
+  # agree to the consent naming the provider (FR-OWN-08). OWN_AI_ENABLED=false turns it off.
+  own-ai:
+    enabled: ${OWN_AI_ENABLED:true}
+    # The longest a provider's answer may be (FR-OWN-07).
+    max-response: 4MB
+    # How long each request of the ability check may take (FR-OWN-03).
+    check-timeout: 20s
+
+  # Demo accounts (SPEC FR-ACC-12): shared accounts of made-up data, opened from the sign-in screen
+  # with one tap. DEMO_ENABLED=false hides them and refuses demo sign-in.
+  demo:
+    enabled: ${DEMO_ENABLED:true}
+    # What every demo account together may spend on AI in a day, in A$. Past it, AI features pause
+    # in the demos until the next day; everything else keeps working.
+    ai-daily-cap-aud: ${DEMO_AI_DAILY_CAP_AUD:3}
+    # Demo sign-ins from one address in an hour, so nobody can hammer it.
+    sign-ins-per-hour: 30
+    # The most demo profiles there can be, built-in ones and copies made with Save as together.
+    max-profiles: 20
+    # Build every demo nobody has opened yet in the background when the server starts, so the first
+    # person to open one doesn't wait minutes for it. On in prod only: elsewhere it would only slow
+    # tests down.
+    prebuild: false
+    # Start today's coach briefing in the background when a demo is opened, so Coach has it ready
+    # rather than writing it while they wait. Spends demo AI budget, so it's on in prod only.
+    briefing-ahead: false
+
+  # Puts AI tasks on another model without a release (FR-AI-07, D66): task=model pairs separated by
+  # commas, such as AI_TASK_MODELS=nutritionist=claude-opus-5-5. It's how a task goes
+  # back to its old model if its quality drops on a cheaper one. Empty: every task on its default in
+  # ai/tasks.yml and coach/tasks.yml. Unknown tasks or models stop the app at start-up.
+  ai:
+    task-models: ${AI_TASK_MODELS:}
 
   # The most any user's monthly AI budget (FR-SET-04) can be, in A$, whatever they set (SPEC §6.8).
   # The server's owner pays for everyone's AI; this stops one account running up the bill.
@@ -151,6 +252,49 @@ relentless:
     local-secret: ""
     # An unwrapped data key stays in memory this long, so a run of requests asks Cloud KMS once.
     data-key-cache: 5m
+  # Your key (SPEC §4.23). Private custody stays off until unlocking works on the phone and the
+  # web and has been tried on real phones (FR-KEY-14).
+  # SEAL_HEALTH_VALUES (the operator's switch privacy.userKeys) encrypts health values with each
+  # person's key as they're written, and the waiting ones when the person next uses the app. Once
+  # anyone has gone Private, it must stay on.
+  # Sharing with a manager, such as a personal trainer (SPEC §4.26, M21), built behind this switch
+  # until its slices are done (FR-SHR-12). Off, every sharing and People endpoint answers 404.
+  sharing:
+    enabled: ${SHARING_ENABLED:false}
+    # The most managers one person can share with (FR-SHR-04).
+    max-managers-per-person: 5
+  # Money (SPEC §4.25, M20), built behind this switch until it's ready; each person also turns it
+  # on for themselves (FR-MON-01).
+  money:
+    enabled: ${MONEY_ENABLED:false}
+    # Bank feeds (FR-MON-17, FR-MON-18): off until the owner signs up with a provider. The sandbox is a
+    # made-up bank for building and testing. Users empty means everyone who turns Money on.
+    feeds:
+      enabled: ${MONEY_FEEDS_ENABLED:false}
+      provider: ${MONEY_FEEDS_PROVIDER:sandbox}
+      refresh-minutes: 5
+      return-to: relentless://money/feeds/done
+
+  privacy:
+    user-keys:
+      private-offered: ${PRIVATE_CUSTODY_OFFERED:false}
+      seal-values: ${SEAL_HEALTH_VALUES:false}
+      # With seal-values on, encrypt every Standard account's waiting values at start (FR-KEY-14).
+      sweep-on-start: true
+      # The phone app that may use passkeys made for this address (FR-KEY-03), and the SHA-256 of
+      # the key each published APK is signed with (the release notes show it), comma separated.
+      # Public, not secrets.
+      android-package: app.relentless
+      android-signing-keys: 95:E2:2B:79:1F:F0:D6:8A:E8:78:12:12:A4:16:7C:6A:78:55:99:9E:0A:82:5A:5A:F5:B4:EE:D9:67:E3:9B:92
+
+  # The cold tier (SPEC §9.5, D68): large sealed values past their age move, still encrypted, to
+  # this Cloud Storage bucket, made by infra/gcp-bootstrap.sh. Unset, nothing moves.
+  cold:
+    bucket: ${COLD_BUCKET:}
+    # Keep it in memory instead: tests and running locally.
+    memory: false
+    # Once a day, one instance moves what's due for every account.
+    sweep-on-start: true
 
   anthropic:
     api-key: ${ANTHROPIC_API_KEY:}

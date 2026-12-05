@@ -1,30 +1,36 @@
 package app.relentless.ai;
 
+import app.relentless.ai.usage.RunSpendCap;
 import app.relentless.common.web.Problems;
 import app.relentless.history.ChangeOrigin;
 import app.relentless.logging.ChangeMeta;
 import app.relentless.logging.EntriesApi;
 import app.relentless.logging.EntryKind;
 import app.relentless.logging.EntryService;
+import com.anthropic.client.AnthropicClient;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Primary;
 import org.springframework.http.HttpStatus;
 import tools.jackson.databind.node.JsonNodeFactory;
 
-/** Replaces Claude with recorded responses, and adds a simple write tool and a budget stub for tests. */
+/**
+ * Replaces Claude with recorded responses (or records them: see {@link RecordedClaude}), and adds a
+ * simple write tool and a budget stub for tests.
+ */
 @TestConfiguration
 public class AiTestConfig {
 
     @Bean
     @Primary
-    RecordedClaude recordedClaude() {
-        return new RecordedClaude();
+    RecordedClaude recordedClaude(ObjectProvider<AnthropicClient> client, RunSpendCap cap) {
+        return new RecordedClaude(client::getObject, cap);
     }
 
     // Primary over the real budget (coach.usage.BudgetService), so tests pause users directly.

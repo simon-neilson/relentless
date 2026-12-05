@@ -1,8 +1,10 @@
-import 'package:material_ui/material_ui.dart';
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:relentless/features/train/block_grid_screen.dart';
 import 'package:relentless/features/train/body_map.dart';
+import 'package:relentless/features/train/exercise_screen.dart';
 import 'package:relentless/features/train/reports_screen.dart';
 import 'package:relentless/features/train/train_screen.dart';
 import 'package:relentless/routing/app_routes.dart';
@@ -62,32 +64,14 @@ void main() {
   );
 
   testWidgets(
-    'reports by exercise, muscle with the body map, and session (FR-TRN-17 to FR-TRN-19)',
+    'reports by muscle with the body map, and session; a stall opens its exercise (FR-TRN-18, FR-TRN-19)',
     (tester) async {
-      final backend = await openTrain(tester);
+      await openTrain(tester);
       await tester.tapText('Reports');
       expect(find.byType(ReportsScreen), findsOneWidget);
-      // Only exercises with a history are offered.
-      expect(
-        backend.requests.any(
-          (r) =>
-              r.key == 'GET /api/v1/exercises' &&
-              r.options.queryParameters['logged'] == true,
-        ),
-        isTrue,
-      );
+      // By exercise moved to each exercise's page (D61).
+      expect(find.text('Exercise'), findsNothing);
 
-      expect(find.text('108.2 kg'), findsOneWidget);
-      expect(find.text('126.23 kg'), findsOneWidget);
-      // Most reps at a weight, and in the history.
-      expect(find.text('98.2 × 7'), findsNWidgets(2));
-      expect(find.text('No new best for 1 week'), findsOneWidget);
-      // History, newest first, with the change on the session before.
-      expect(find.text('Push · Wk 2'), findsOneWidget);
-      expect(find.text('▼ 9.2%'), findsOneWidget);
-
-      await tester.tap(find.text('Muscles'));
-      await tester.settle();
       final map = tester.widget<BodyMap>(find.byType(BodyMap));
       expect(map.semanticsLabel, 'Body map. Most work: Mid chest, Triceps');
       expect(map.intensity, {'mid_chest': 1.0, 'triceps': 0.5});
@@ -127,28 +111,53 @@ void main() {
       );
       expect(find.text('Ask the coach'), findsOneWidget);
 
-      // See history opens the exercise on the Exercise tab.
+      // See history opens the exercise's page.
       await tester.tap(find.text('See history'));
       await tester.settle();
+      expect(find.byType(ExerciseScreen), findsOneWidget);
       expect(find.text('126.23 kg'), findsOneWidget);
     },
   );
 
-  testWidgets('exercise history opens Reports at that exercise, matched by '
-      'name', (tester) async {
+  testWidgets(
+    "an exercise's page: records that open their set, the chart, and every session with its sets as buttons (FR-TRN-47, FR-TRN-48)",
+    (tester) async {
+      await openTrain(tester);
+      unawaited(
+        GoRouter.of(tester.element(find.byType(TrainScreen)))
+            .push(AppRoutes.trainExercise('ex-bench')),
+      );
+      await tester.settle();
+
+      expect(find.byType(ExerciseScreen), findsOneWidget);
+      expect(find.text('Unilateral Bench Machine'), findsOneWidget);
+      expect(find.text('108.2 kg'), findsOneWidget);
+      expect(find.text('126.23 kg'), findsOneWidget);
+      expect(find.text('No new best for 1 week'), findsOneWidget);
+      // Most reps at a weight opens the set that did it.
+      expect(find.text('98.2 × 7 · 22 Nov'), findsOneWidget);
+      // Sessions newest first, with the change on the one before.
+      await tester.ensureVisible(find.text('Push · Wk 1'));
+      await tester.settle();
+      expect(find.text('Push · Wk 2'), findsOneWidget);
+      expect(
+        tester.getTopLeft(find.text('Push · Wk 2')).dy,
+        lessThan(tester.getTopLeft(find.text('Push · Wk 1')).dy),
+      );
+      // Each set is a button.
+      expect(find.bySemanticsLabel(RegExp('Set 1.*108.2 × 5')), findsOneWidget);
+    },
+  );
+
+  testWidgets('exercise history opens the exercise page, matched by name', (
+    tester,
+  ) async {
     await openTrain(tester);
     GoRouter.of(tester.element(find.byType(TrainScreen)))
         .go(AppRoutes.trainExerciseHistory('bulgarian split squats (smith)'));
     await tester.settle();
 
-    expect(find.byType(ReportsScreen), findsOneWidget);
-    final picker = find.byType(DropdownButtonFormField<String>);
-    expect(
-      find.descendant(
-        of: picker,
-        matching: find.text('Bulgarian Split Squats (smith)'),
-      ),
-      findsOneWidget,
-    );
+    expect(find.byType(ExerciseScreen), findsOneWidget);
+    expect(find.text('Bulgarian Split Squats (smith)'), findsOneWidget);
   });
 }

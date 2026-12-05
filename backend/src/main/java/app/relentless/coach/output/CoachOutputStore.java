@@ -84,8 +84,7 @@ public class CoachOutputStore {
         rowLevelSecurity.bindUser(userId);
         outputs.failStale(userId, clock.instant().minus(staleAfter), clock.instant());
         UUID id = UUID.randomUUID();
-        String storedQuestion =
-                question == null || question.isEmpty() ? "" : cipher.encrypt(userId, QUESTION_FIELD, question);
+        byte[] storedQuestion = seal(userId, QUESTION_FIELD, question == null ? "" : question);
         try {
             outputs.saveAndFlush(new CoachOutputEntity(
                     id,
@@ -108,14 +107,14 @@ public class CoachOutputStore {
         rowLevelSecurity.bindUser(userId);
         CoachOutputEntity output = load(userId, id);
         output.complete(
-                cipher.encrypt(userId, BODY_FIELD, finished.bodyMd()),
+                seal(userId, BODY_FIELD, finished.bodyMd()),
                 json.writeValueAsString(finished.stats()),
                 json.writeValueAsString(finished.alerts()),
                 json.writeValueAsString(finished.proposals()),
                 json.writeValueAsString(finished.uncitedFigures()),
                 finished.transcriptJson() == null
                         ? null
-                        : cipher.encrypt(userId, TRANSCRIPT_FIELD, finished.transcriptJson()),
+                        : cipher.encryptText(userId, TRANSCRIPT_FIELD, finished.transcriptJson()),
                 finished.model(),
                 clock.instant());
         return toApi(outputs.saveAndFlush(output));
@@ -193,7 +192,7 @@ public class CoachOutputStore {
         rowLevelSecurity.bindUser(userId);
         return outputs.findByIdAndUserId(id, userId)
                 .filter(output -> output.getStatus() == CoachOutputStatus.READY && output.getTranscript() != null)
-                .map(output -> cipher.decrypt(userId, TRANSCRIPT_FIELD, output.getTranscript()));
+                .map(output -> cipher.decryptText(userId, TRANSCRIPT_FIELD, output.getTranscript()));
     }
 
     /** Every finished output, for the data export. For a transaction already bound to the user. */
@@ -213,9 +212,18 @@ public class CoachOutputStore {
                         null));
     }
 
+    /** Encrypted with the user's key, compressed first when long (D68); empty stays empty. */
+    private byte[] seal(UUID userId, String field, String text) {
+        return text == null || text.isEmpty() ? new byte[0] : cipher.encryptText(userId, field, text);
+    }
+
+    private String open(UUID userId, String field, byte[] stored) {
+        return stored == null || stored.length == 0 ? "" : cipher.decryptText(userId, field, stored);
+    }
+
     private CoachApi.CoachOutput toApi(CoachOutputEntity output) {
         UUID userId = output.getUserId();
-        String body = output.getBodyMd().isEmpty() ? "" : cipher.decrypt(userId, BODY_FIELD, output.getBodyMd());
+        String body = open(userId, BODY_FIELD, output.getBodyMd());
         return new CoachApi.CoachOutput(
                 output.getId(),
                 output.getTask(),
@@ -223,7 +231,7 @@ public class CoachOutputStore {
                 output.getPeriodStart(),
                 output.getPeriodEnd(),
                 output.getSubjectId(),
-                output.getQuestion().isEmpty() ? null : cipher.decrypt(userId, QUESTION_FIELD, output.getQuestion()),
+                output.getQuestion().length == 0 ? null : open(userId, QUESTION_FIELD, output.getQuestion()),
                 body,
                 json.readValue(output.getStatsRefs(), new TypeReference<List<StatRef>>() {}),
                 json.readValue(output.getAlerts(), new TypeReference<List<MedicalAlert>>() {}),
@@ -237,9 +245,8 @@ public class CoachOutputStore {
 
     private CoachApi.CoachOutputSummary summary(CoachOutputEntity output) {
         UUID userId = output.getUserId();
-        String body = output.getBodyMd().isEmpty() ? "" : cipher.decrypt(userId, BODY_FIELD, output.getBodyMd());
-        String question =
-                output.getQuestion().isEmpty() ? "" : cipher.decrypt(userId, QUESTION_FIELD, output.getQuestion());
+        String body = open(userId, BODY_FIELD, output.getBodyMd());
+        String question = open(userId, QUESTION_FIELD, output.getQuestion());
         return new CoachApi.CoachOutputSummary(
                 output.getId(),
                 output.getTask(),

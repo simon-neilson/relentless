@@ -1,9 +1,22 @@
 import { useQuery } from '@tanstack/react-query';
 import { api, data } from '../../api/client';
 import type { TodayLayout } from '../../api/types';
+import { goalsIn, tilesIn, useBodyUnit } from '../settings/bodyUnits';
 
 /** The phone's default card order and tiles (TodayLayouts.DEFAULT_ORDER, defaultTodayMetrics). */
-export const DEFAULT_CARDS = ['budget', 'coach', 'energy', 'macros', 'metrics', 'session', 'timeline'];
+export const DEFAULT_CARDS = [
+  'recap',
+  'budget',
+  'coach',
+  'energy',
+  'macros',
+  'metrics',
+  'session',
+  'timeline',
+];
+
+/** Your week's card (FR-COACH-11): first when a layout doesn't name it yet, as the server does. */
+export const RECAP_CARD = 'recap';
 export const DEFAULT_METRICS = [
   'measurement.weight',
   'measurement.waist',
@@ -26,10 +39,13 @@ export function shownCards(layout: TodayLayout | undefined): string[] {
   const cards = layout?.cards ?? [];
   const named = new Set(cards.map((card) => card.key));
   return [
+    ...(named.has(RECAP_CARD) ? [] : [RECAP_CARD]),
     ...cards
       .filter((card) => card.key && DEFAULT_CARDS.includes(card.key) && card.shown !== false)
       .map((c) => c.key!),
-    ...DEFAULT_CARDS.filter((key) => !named.has(key) && (layout || !FOOD_CARDS.includes(key))),
+    ...DEFAULT_CARDS.filter(
+      (key) => key !== RECAP_CARD && !named.has(key) && (layout || !FOOD_CARDS.includes(key)),
+    ),
   ];
 }
 
@@ -68,13 +84,17 @@ export function useDayEntries(date: string) {
 }
 
 export function useGoals(date: string) {
+  const body = useBodyUnit();
   return useQuery({
     queryKey: dayKeys.goals(date),
     queryFn: async () => data(await api.GET('/api/v1/goals', { params: { query: { date } } })),
+    // Goals in kg show in the body-weight unit (FR-MEAS-02).
+    select: (goals) => goalsIn(goals, body),
   });
 }
 
 export function useTiles(date: string, metrics: string[]) {
+  const body = useBodyUnit();
   return useQuery({
     queryKey: dayKeys.tiles(date, metrics),
     queryFn: async () =>
@@ -84,6 +104,7 @@ export function useTiles(date: string, metrics: string[]) {
           querySerializer: { array: { style: 'form', explode: false } },
         }),
       ),
+    select: (tiles) => tilesIn(tiles, body),
     enabled: metrics.length > 0,
   });
 }

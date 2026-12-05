@@ -10,6 +10,7 @@ import 'exports.dart'
         AuthClient,
         BodyPhotosClient,
         CalculationsClient,
+        CalendarFeedsClient,
         CoachClient,
         ConnectionHealthClient,
         ConsentsClient,
@@ -26,20 +27,28 @@ import 'exports.dart'
         LibraryClient,
         MeClient,
         MeasurementTypesClient,
+        MetricStatesClient,
+        MoneyClient,
         OverridesClient,
+        OwnAiClient,
+        PeopleClient,
         PrivacyClient,
+        ProblemsClient,
         ProfileDataSetClient,
         ProgressClient,
         ProposalsClient,
         RemindersClient,
         SessionCategoriesClient,
         SettingsClient,
+        SharingClient,
         SourcesClient,
         StatsClient,
         TargetsClient,
         TrainingClient,
         UploadsClient,
-        UsageClient;
+        UsageClient,
+        YourKeyClient,
+        YourWeekClient;
 
 export 'exports.dart';
 
@@ -66,6 +75,8 @@ final class RelentlessApi {
   );
   late final clients.CalculationsClient calculations =
       clients.CalculationsClient(_client);
+  late final clients.CalendarFeedsClient calendarFeeds =
+      clients.CalendarFeedsClient(_client);
   late final clients.CoachClient coach = clients.CoachClient(_client);
   late final clients.ConnectionHealthClient connectionHealth =
       clients.ConnectionHealthClient(_client);
@@ -91,10 +102,16 @@ final class RelentlessApi {
   late final clients.MeClient me = clients.MeClient(_client);
   late final clients.MeasurementTypesClient measurementTypes =
       clients.MeasurementTypesClient(_client);
+  late final clients.MetricStatesClient metricStates =
+      clients.MetricStatesClient(_client);
+  late final clients.MoneyClient money = clients.MoneyClient(_client);
   late final clients.OverridesClient overrides = clients.OverridesClient(
     _client,
   );
+  late final clients.OwnAiClient ownAi = clients.OwnAiClient(_client);
+  late final clients.PeopleClient people = clients.PeopleClient(_client);
   late final clients.PrivacyClient privacy = clients.PrivacyClient(_client);
+  late final clients.ProblemsClient problems = clients.ProblemsClient(_client);
   late final clients.ProfileDataSetClient profileDataSet =
       clients.ProfileDataSetClient(_client);
   late final clients.ProgressClient progress = clients.ProgressClient(_client);
@@ -107,10 +124,13 @@ final class RelentlessApi {
   late final clients.SessionCategoriesClient sessionCategories =
       clients.SessionCategoriesClient(_client);
   late final clients.SettingsClient settings = clients.SettingsClient(_client);
+  late final clients.SharingClient sharing = clients.SharingClient(_client);
   late final clients.SourcesClient sources = clients.SourcesClient(_client);
   late final clients.StatsClient stats = clients.StatsClient(_client);
   late final clients.TargetsClient targets = clients.TargetsClient(_client);
   late final clients.TrainingClient training = clients.TrainingClient(_client);
   late final clients.UploadsClient uploads = clients.UploadsClient(_client);
   late final clients.UsageClient usage = clients.UsageClient(_client);
+  late final clients.YourKeyClient yourKey = clients.YourKeyClient(_client);
+  late final clients.YourWeekClient yourWeek = clients.YourWeekClient(_client);
 }

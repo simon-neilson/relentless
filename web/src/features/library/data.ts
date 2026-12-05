@@ -25,6 +25,7 @@ export const libraryKeys = {
   activities: ['library', 'activities'] as const,
   suggestions: ['library', 'suggestions'] as const,
   exercises: ['library', 'exercises'] as const,
+  exerciseDuplicates: ['library', 'exercises', 'duplicates'] as const,
 };
 
 export function useFoods() {
@@ -312,8 +313,15 @@ export function mealInput(draft: MealDraft): Checked<MealInput> {
   return { ok: true, input: { name, mealSlot: draft.mealSlot || null, items } };
 }
 
-/** A suggested food, as a new food to save: per serving, with the numbers it was logged with. */
+/**
+ * A suggested food, as a new food to save: worked out per 100 g, 100 ml, piece or serving by the
+ * server when it could be, otherwise per serving with the numbers it was logged with.
+ */
 export function suggestedFood(suggestion: FoodSuggestion): Partial<FoodInput> {
+  if (suggestion.food) {
+    const f = suggestion.food;
+    return { ...f, aliases: f.aliases ?? [], provenance: f.provenance ?? 'ESTIMATED' };
+  }
   const food = suggestion.example?.food;
   return {
     name: suggestion.description,
@@ -341,6 +349,26 @@ export function useExercises() {
     queryKey: libraryKeys.exercises,
     queryFn: async () => data(await api.GET('/api/v1/exercises')).exercises ?? [],
   });
+}
+
+/** Groups of exercises that look like the same one, to offer a merge (FR-TRN-02). */
+export function useExerciseDuplicates() {
+  return useQuery({
+    queryKey: libraryKeys.exerciseDuplicates,
+    queryFn: async () =>
+      (data(await api.GET('/api/v1/exercises/duplicates')).groups ?? []).map((g) => g.exercises ?? []),
+  });
+}
+
+/**
+ * Merges one exercise into another: its sets, history and records move there (FR-TRN-02). Gives
+ * the exercise kept and the merge, to undo it.
+ */
+export async function mergeExercise(
+  id: string,
+  intoId: string,
+): Promise<{ exercise?: Exercise; mergeId?: string }> {
+  return data(await api.POST('/api/v1/exercises/{id}/merge', { params: { path: { id } }, body: { intoId } }));
 }
 
 export const EQUIPMENT: { value: Equipment; label: string }[] = [

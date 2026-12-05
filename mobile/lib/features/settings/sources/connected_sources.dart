@@ -148,6 +148,20 @@ class ConnectedSourcesScreen extends ConsumerWidget {
               ],
             ),
           ),
+          const SizedBox(height: TokenSpace.s16),
+          // Calendars bring dates, not sessions, so they sit apart from the
+          // registry's sources (FR-SRC-08).
+          GlassCard(
+            padding: EdgeInsets.zero,
+            child: ListTile(
+              key: const ValueKey('sources.calendarFeeds'),
+              leading: const Icon(LucideIcons.calendarDays),
+              title: Text(l10n.calendarFeedsTitle),
+              subtitle: Text(l10n.calendarFeedsSubtitle),
+              trailing: const Icon(LucideIcons.chevronRight),
+              onTap: () => context.push(AppRoutes.calendarFeeds),
+            ),
+          ),
         ],
       ),
       AsyncError(:final error) => Center(

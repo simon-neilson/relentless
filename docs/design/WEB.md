@@ -53,7 +53,7 @@
 
 ## 3. Navigation
 
-- **`SideNav`**: the wordmark at the top; Today, Log, Train, Trends, Coach with their icons; then a `type.label` "YOU" with Your coach, Libraries, Imports, History, Settings, Data & privacy; then Usage and Calculations when advanced tools are on (FR-SET-06). The account at the bottom: avatar, name, Sign out. The active item has `surface.pill` behind it and the 3 px gradient bar on its left, the bottom bar's mark turned on its side.
+- **`SideNav`**: the wordmark at the top; Today, Log, Train, Trends, Coach with their icons; then a `type.label` "YOU" with Your coach, Libraries, Imports, History, AI usage, Settings, Data & privacy; then Calculations when advanced tools are on (FR-SET-06). AI usage (`/you/usage`: the budget, by month, by task, what reuse saved, your own AI) is always listed on the web (3 Dec 2026, Simon couldn't find it). The account at the bottom: avatar, name, Sign out. The active item has `surface.pill` behind it and the 3 px gradient bar on its left, the bottom bar's mark turned on its side.
 - **`TopBar`** on every screen: the screen's title in Display L, the day switcher where there's a day, then on the right the command input ("Ask or log… ⌘K"), the sync and connection status, and the coach panel toggle.
 - **`SidePanel`**: Log and Coach live here on expanded and large widths, so they sit beside the work instead of replacing it (FR-WEB-07). Tabs at its top: Log, Coach, and Details when a screen puts its detail there (Show the working, a set, an entry). Its width can be dragged between 320 and 560 px and is remembered in the browser. `Esc` closes it.
 - **Command input (`⌘K` / `Ctrl K`)**: opens the coach's input in the panel, focused. Whatever's typed goes through the same intent handling as the phone's type-or-talk bar (FR-NLI-01). No microphone.
@@ -70,9 +70,11 @@ The phone's cards, in Edit Today's order, flowed into columns. The timeline move
 - **Metrics** as `LegendChip`s above the chart, under the `RangeChips`, with **Add metric** opening every metric grouped (Body, Energy, Training, Device). Up to four on at once; each beyond the first gets its own axis on the right, labelled in its colour and dash. A left-hand picker was tried and dropped: with the panel open it squeezed the chart.
 - **The chart** fills the middle at 420 px high, with reconstructed days marked and missing data shaded as on the phone. Hovering shows a crosshair and a tooltip with every on metric's value that day; hovering near a point shows just that point. Clicking pins the day (or the point) and opens it in the panel: each metric's figure, Show the working, and its data to change. A measurement's readings can be added, changed and deleted (a synced one left out with a reason), steps and active burn corrected with an override, and the day's food deleted, each with Undo.
 - **Readings and trend.** A measurement draws each reading as a point and its trend through the days with a reading, breaking the line across a gap of more than 14 days, so it never implies readings that weren't taken (FR-MEAS-03); only such a gap is shaded. Its chip, tooltip, summary and table name the reading and the trend apart, and **How the trend is worked out** opens the trend's working in the panel: the sum as tiles, the readings it used, the words and the settings.
+- **Resting burn in the panel** (FR-TRD-06). The answer sits under the figure with nothing to click: what it is, the confidence line (three bars, or a clock for "Last checked", or a warning for a flagged figure), the two why lines, **Next** with an `accent.light` left edge, then up to two notes. **Show the working** opens the pictures in the phone's order (the equation tiles with resting and active grouped as "burned", the days, the weigh-ins, how it moved, and the last weeks with a caption where the line has left what it started from), then **See the full working**, then the **Coach suggests** and **Ask about this figure** panels. The words are the server's, the same as the phone's, and its sentences are set with `font-variant-numeric: normal` so figures and hyphens sit as in prose. A day with no figure says "No figure yet" for today and "No figure that day" for a past day.
 - **Range brush** under the chart: the whole history in miniature, with a draggable window. `RangeChips` above it as on the phone.
 - **Compare**: "Compare with the 90 days before" (the range's own length) draws the earlier range faintly behind, aligned by day.
 - **Table** under the brush: one row per day (or week, by a `Segmented` switch), a column per metric, sortable, with Copy and Download CSV (FR-WEB-10).
+- **Estimates** (FR-MEAS-06 to FR-MEAS-08), from a button beside Body photos: a card per equation with its latest estimate or "Not yet". One estimate opens with the chart and the day's sum (each input × its coefficient) on the left, and on the right the change and companion tiles, what moved it, how sure it is and where it comes from. Always badged Estimated; Show the working opens in the panel.
 
 ### Block builder ([preview](web/block-builder.webp))
 
@@ -134,6 +136,7 @@ Every screen is designed for the web as it's built; none is a stretched copy of 
 | `←` `→` | Previous and next day, where there's a day |
 | `\` | Show or hide the side panel |
 | `Esc` | Close the panel, sheet or edit |
+| `!` | Something's off? with a picture of the screen (FR-ADM-16) |
 | `⌘Z` / `Ctrl Z` | Undo the last change, as the toast's Undo |
 | `↑` `↓` `Enter` `Tab` | Move and edit in tables |
 

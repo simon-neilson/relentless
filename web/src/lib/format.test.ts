@@ -1,5 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { change, hoursAndMinutes, inUnit, MISSING, oneDp, pace, whole } from './format';
+import {
+  change,
+  hoursAndMinutes,
+  inUnit,
+  MISSING,
+  nearest,
+  oneDp,
+  pace,
+  tidy,
+  weighIn,
+  whole,
+} from './format';
 import { addDays, dayShareAt, formatDay, formatTime, isoDate, parseIsoDate } from './dates';
 
 describe('format', () => {
@@ -7,6 +18,26 @@ describe('format', () => {
     expect(whole(1954.4)).toBe('1,954');
     expect(whole(-1052)).toBe('−1,052');
     expect(whole(null)).toBe(MISSING);
+  });
+
+  it('rounds a half away from zero, as the phone and the server do', () => {
+    expect(nearest(2.5)).toBe(3);
+    expect(nearest(-2.5)).toBe(-3);
+    expect(whole(-153.5)).toBe('−154');
+    expect(whole(-0.4)).toBe('0');
+  });
+
+  it('writes a working’s numbers without places they don’t need', () => {
+    expect(tidy(21)).toBe('21');
+    expect(tidy(1.934)).toBe('1.93');
+    expect(tidy(0.0394)).toBe('0.0394');
+    expect(tidy(0.5)).toBe('0.50');
+    expect(tidy(null)).toBe(MISSING);
+    expect(weighIn(89.4)).toBe('89.4');
+    expect(weighIn(8.95)).toBe('8.95');
+    expect(change(1.934, 2)).toBe('+1.93');
+    expect(change(-0.11, 2)).toBe('−0.11');
+    expect(change(743, 0)).toBe('+743');
   });
 
   it('writes one place, changes with a sign, hours and paces', () => {

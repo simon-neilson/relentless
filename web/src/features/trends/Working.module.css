@@ -4,6 +4,8 @@
   display: flex;
   flex-direction: column;
   gap: 14px;
+  /* Captions and keys are read, not lined up; the tiles and the scale set their own figures. */
+  font-variant-numeric: normal;
 }
 
 .section {
@@ -123,8 +125,7 @@
   margin: 0;
 }
 
-.chart svg,
-.small {
+.chart svg {
   display: block;
   width: 100%;
   height: auto;
@@ -147,10 +148,6 @@
   fill: none;
   stroke: var(--color-chart-weight);
   stroke-width: 2;
-}
-
-.weighIn {
-  fill: var(--color-chart-weight);
 }
 
 .barPlain {
@@ -180,138 +177,10 @@
   stroke: var(--color-chart-reference);
 }
 
-.drivers {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.drivers li {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding-left: 10px;
-  border-left: 2px solid var(--color-border-glass);
-}
-
-.drivers li.driverFirst {
-  border-left-color: var(--color-accent-light);
-}
-
-.driverHead {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 8px;
-  margin: 0;
-}
-
-.effect {
-  color: var(--color-text-muted);
-  font-size: var(--type-caption-size);
-}
-
-.chip {
-  padding: 1px 8px;
-  border-radius: var(--radius-pill);
-  border: 1px solid var(--color-status-warning);
-  color: var(--color-status-warning);
-  font-size: var(--type-caption-size);
-}
-
-.lookBack {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: var(--type-caption-size);
-}
-
-.lookBack th {
-  text-align: left;
-  font-weight: 500;
-  white-space: nowrap;
-}
-
-.lookBack th,
-.lookBack td {
-  padding: 3px 4px 3px 0;
-}
-
-.yours th {
-  color: var(--color-accent-light);
-}
-
-.lookBackBar {
-  width: 40%;
-}
-
-.lookBackBar span {
-  display: block;
-  height: 10px;
-  border-radius: 4px;
-}
-
-.squares {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 3px;
-}
-
-.squares span {
-  width: 14px;
-  height: 14px;
-  border-radius: 3px;
-}
-
-.squareLogged {
-  background: var(--color-entry-in);
-}
-
-.squareLater {
-  border: 1px dashed var(--color-entry-in);
-}
-
-.squareNone {
-  background: var(--color-surface-track);
-}
-
-.path {
-  margin: 0;
-  padding-left: 20px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.path li {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.band {
-  fill: var(--color-surface-track);
-}
-
-.priorLine {
-  stroke: var(--color-chart-reference);
-  stroke-dasharray: 4 4;
-}
-
 .bmrLine {
   fill: none;
   stroke: var(--color-chart-bmr);
   stroke-width: 2;
-}
-
-.sumDot {
-  fill: var(--color-text-muted);
-}
-
-.heldDot {
-  fill: var(--color-status-warning);
 }
 
 .proposedLine {
@@ -341,6 +210,477 @@
   border-top: 2px dashed var(--color-accent-light);
 }
 
+/* Resting burn (FR-TRD-06): the answer under the figure, then its pictures. */
+
+.answer {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  /* Sentences are read, not lined up in columns, and tabular figures would widen their hyphens. */
+  font-variant-numeric: normal;
+}
+
+.answer > p {
+  margin: 0;
+}
+
+.about {
+  color: var(--color-text-muted);
+  font-size: var(--type-body-s-size);
+}
+
+.confidence,
+.flag {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin: 0;
+  font-size: var(--type-body-s-size);
+}
+
+.flag {
+  flex-wrap: nowrap;
+  align-items: flex-start;
+  color: var(--color-status-warning);
+  font-weight: 600;
+}
+
+.flag svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin-top: 2px;
+}
+
+.strength {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+}
+
+.strength span {
+  width: 4px;
+  height: 8px;
+  border-radius: 1.5px;
+  background: color-mix(in srgb, var(--color-text-muted) 30%, transparent);
+}
+
+.strength span:nth-child(2) {
+  height: 12px;
+}
+
+.strength span:nth-child(3) {
+  height: 16px;
+}
+
+.strength span.strengthOn {
+  background: var(--color-accent-light);
+}
+
+.checked {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  color: var(--color-text-muted);
+}
+
+.why {
+  margin: 0;
+}
+
+.noteTile {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: var(--radius-tile);
+  border: 1px solid var(--color-border-glass);
+  background: var(--color-surface-pill);
+  font-size: var(--type-body-s-size);
+  font-variant-numeric: normal;
+}
+
+.noteTile svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-top: 1px;
+  color: var(--color-accent-light);
+}
+
+.next {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 4px;
+  padding-left: 12px;
+  border-left: 3px solid var(--color-accent-light);
+}
+
+.next p {
+  margin: 0;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: var(--radius-tile);
+  border: 1px solid var(--color-border-glass);
+  background: var(--color-surface-glass);
+}
+
+.card > p {
+  margin: 0;
+}
+
+/* What a card's numbers are of, with their unit said once at the other end. */
+.cardHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.cardHead > span:last-child {
+  flex: none;
+}
+
+.bmrEquation {
+  display: flex;
+  align-items: stretch;
+  gap: 3px;
+  font-variant-numeric: tabular-nums;
+  /* The tiles' text shrinks with the panel, so the equation stays on one row at its narrowest. */
+  container-type: inline-size;
+}
+
+.bmrEquation .operator {
+  font-size: clamp(11px, 5cqw, 16px);
+}
+
+.bmrEquation > .term {
+  flex: 10 1 0;
+}
+
+.burned {
+  flex: 26 1 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  padding: 4px clamp(3px, 1.5cqw, 6px) clamp(3px, 1.5cqw, 6px);
+  border-radius: calc(var(--radius-chip) + 4px);
+  border: 1px solid var(--color-border-glass);
+}
+
+.burned > span {
+  font-size: clamp(10px, 4.6cqw, 12px);
+}
+
+.burnedTerms {
+  flex: 1;
+  align-self: stretch;
+  display: flex;
+  align-items: stretch;
+  gap: 3px;
+}
+
+.burnedTerms > .term:first-child {
+  flex: 6 1 0;
+}
+
+.burnedTerms > .term:last-child {
+  flex: 5 1 0;
+}
+
+.term {
+  flex: 1 1 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-width: 0;
+  padding: 8px 2px;
+  border-radius: var(--radius-chip);
+  border: 1px solid color-mix(in srgb, var(--term) 50%, transparent);
+  background: var(--color-surface-pill);
+  text-align: center;
+  line-height: 1.2;
+}
+
+.term strong {
+  color: var(--term);
+  font-family: var(--font-display);
+  font-size: clamp(13px, 6.6cqw, var(--type-title-size));
+}
+
+.term span {
+  font-size: clamp(9.5px, 4.6cqw, 12px);
+}
+
+.termLong strong {
+  font-size: clamp(11px, 5.4cqw, 15px);
+}
+
+.termFilled {
+  border-color: color-mix(in srgb, var(--term) 90%, transparent);
+  background: color-mix(in srgb, var(--term) 12%, transparent);
+}
+
+.keyRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--color-text-muted);
+  font-size: var(--type-caption-size);
+}
+
+.keyRow li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.mark {
+  flex: none;
+  width: 14px;
+  height: 12px;
+}
+
+/* The days the weight change is read over, one square each. */
+
+.daySquares {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.daySquares span {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 5px;
+  border: 1.5px dashed color-mix(in srgb, var(--color-text-muted) 35%, transparent);
+  color: color-mix(in srgb, var(--color-text-muted) 60%, transparent);
+  font-size: var(--type-caption-size);
+}
+
+.daySquaresWide {
+  flex-wrap: nowrap;
+  gap: 6px;
+}
+
+.daySquaresWide span {
+  flex: 1;
+  width: auto;
+  height: 30px;
+  border-radius: 8px;
+}
+
+.daySquares span.day_LOGGED {
+  border-color: transparent;
+  background: color-mix(in srgb, var(--color-entry-in) 30%, transparent);
+  color: var(--color-text-muted);
+}
+
+.daySquares span.day_FILLED_LATER {
+  border-color: var(--color-text-muted);
+  color: var(--color-text-muted);
+}
+
+/* A day left out is a dot, with no box round it. */
+.daySquares span.day_LEFT_OUT {
+  border-color: transparent;
+}
+
+.daySquares span.day_LEFT_OUT::after {
+  content: '';
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--color-text-muted) 60%, transparent);
+}
+
+/* The weigh-ins chart. */
+
+.trendLine {
+  fill: none;
+  stroke: var(--color-text-muted);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 4;
+}
+
+.changeLine {
+  stroke: var(--color-chart-weight);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
+
+.weighInDot {
+  fill: var(--color-accent-light);
+  stroke: var(--color-bg-base);
+  stroke-width: 1;
+}
+
+.notUsedDot {
+  fill: var(--color-bg-base);
+  stroke: var(--color-text-muted);
+  stroke-width: 1.4;
+}
+
+.toCheck,
+.leftOut {
+  fill: none;
+  stroke: var(--color-status-warning);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+
+.leftOutText {
+  fill: var(--color-status-warning);
+  font-size: var(--type-caption-size);
+}
+
+/* How it moved: each row a strip of one scale, with its marks kept clear of its words. */
+
+.scale {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: var(--type-label-size);
+  font-variant-numeric: tabular-nums;
+}
+
+.scaleRow {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  color: var(--color-text-muted);
+}
+
+.scaleRow p {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0;
+}
+
+/* The label gives way to the number when the two won't fit. */
+.scaleRow p span:first-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.scaleRow p span:last-child {
+  flex: none;
+}
+
+.scaleRowStrong {
+  color: var(--color-text-primary);
+  font-weight: 600;
+}
+
+.scaleTrack {
+  position: relative;
+  height: 18px;
+}
+
+.scaleTrack::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  border-top: 1px solid var(--color-chart-grid);
+}
+
+.scaleBand {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: color-mix(in srgb, var(--color-accent-light) 8%, transparent);
+}
+
+.scaleGive {
+  position: absolute;
+  top: 5px;
+  bottom: 5px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--term) 32%, transparent);
+}
+
+.scaleTick {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 4px;
+  margin-left: -2px;
+  border-radius: 2px;
+  background: var(--term);
+}
+
+.scaleAxis {
+  position: relative;
+  height: 14px;
+  color: var(--color-text-muted);
+  font-size: var(--type-caption-size);
+}
+
+.scaleAxis span {
+  position: absolute;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+
+/* The labels at the two ends stay inside the scale. */
+.scaleAxis span.scaleAxisFirst {
+  transform: none;
+}
+
+.scaleAxis span.scaleAxisLast {
+  transform: translateX(-100%);
+}
+
+/* The figure over the last weeks. */
+
+.priorLine {
+  stroke: var(--color-chart-reference);
+  stroke-dasharray: 3 5;
+}
+
+.giveBand {
+  fill: color-mix(in srgb, var(--color-accent-light) 14%, transparent);
+}
+
+.figureLine {
+  fill: none;
+  stroke: var(--color-chart-weight);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+}
+
+.figureEnd {
+  fill: var(--color-chart-weight);
+}
+
+.heldDot {
+  fill: var(--color-status-warning);
+  stroke: var(--color-bg-base);
+  stroke-width: 1;
+}
+
 /* The coach on the working: suggestions and Ask about this figure. */
 
 .coachCard {
@@ -348,6 +688,7 @@
   border-radius: var(--radius-tile);
   border: 1px solid var(--color-border-glass);
   background: var(--color-surface-glass);
+  font-variant-numeric: normal;
 }
 
 .coachHead {

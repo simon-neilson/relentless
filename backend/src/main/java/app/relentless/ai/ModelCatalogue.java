@@ -25,6 +25,7 @@ public final class ModelCatalogue {
 
     static final String RESOURCE = "ai/models.yml";
     static final Set<String> EFFORTS = Set.of("low", "medium", "high", "xhigh", "max");
+    static final Set<String> TIERS = Set.of("quick", "everyday", "strongest");
 
     private final Map<String, Model> models;
     private final BigDecimal audPerUsd;
@@ -92,6 +93,9 @@ public final class ModelCatalogue {
         if (model.efforts() == null || model.efforts().isEmpty() || !EFFORTS.containsAll(model.efforts())) {
             throw new IllegalStateException("Model " + model.id() + " lists an unknown effort level");
         }
+        if (model.tier() == null || !TIERS.contains(model.tier())) {
+            throw new IllegalStateException("Model " + model.id() + " needs a tier: quick, everyday or strongest");
+        }
     }
 
     private static boolean negative(BigDecimal value) {
@@ -105,9 +109,17 @@ public final class ModelCatalogue {
      * @param images it reads photos
      * @param efforts the effort levels it accepts
      * @param serverFallback it supports Anthropic's server-side fallback on a refusal (§6.6)
+     * @param tier {@code quick}, {@code everyday} or {@code strongest}: which of a person's own AI
+     *     models stands in for it (FR-OWN-02)
      */
     public record Model(
-            String id, String label, Prices prices, boolean images, List<String> efforts, boolean serverFallback) {}
+            String id,
+            String label,
+            Prices prices,
+            boolean images,
+            List<String> efforts,
+            boolean serverFallback,
+            String tier) {}
 
     record CatalogueFile(int version, BigDecimal audPerUsd, List<Model> models) {}
 }

@@ -16,6 +16,7 @@ import '../../ui/bottom_insets.dart';
 import '../../ui/error_message.dart';
 import '../../ui/glass_card.dart';
 import '../../ui/screen_background.dart';
+import '../auth/demo_account.dart';
 import 'coach_features.dart';
 import 'context_sections.dart';
 import 'coverage.dart';
@@ -71,7 +72,8 @@ class YourCoachScreen extends ConsumerWidget {
           ),
           title: Text(l10n.profileYourCoach),
           actions: [
-            if (CoachFeatures.upload)
+            // A demo account takes in no files (FR-ACC-12).
+            if (CoachFeatures.upload && !ref.watch(demoAccountProvider))
               IconButton(
                 icon: const Icon(LucideIcons.clipboardPaste),
                 tooltip: l10n.uploadAction,

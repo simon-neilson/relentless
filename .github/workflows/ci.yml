@@ -33,6 +33,7 @@ jobs:
       backend: ${{ steps.changes.outputs.backend }}
       mobile: ${{ steps.changes.outputs.mobile }}
       android: ${{ steps.changes.outputs.android }}
+      wear: ${{ steps.changes.outputs.wear }}
       web: ${{ steps.changes.outputs.web }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -61,19 +62,25 @@ jobs:
             if printf '%s\n' "$files" | grep -qx '.github/workflows/ci.yml'; then all=true; fi
           fi
           changed() { [ "$all" = true ] || printf '%s\n' "$files" | grep -qE "$1"; }
+          # Changed files matching $1, leaving out those matching $2.
+          changed_but() { [ "$all" = true ] || printf '%s\n' "$files" | grep -E "$1" | grep -qvE "$2"; }
           # The app's theme, icons and API client are generated from docs/design and openapi.json.
-          backend=false; mobile=false; android=false; web=false
+          backend=false; mobile=false; android=false; wear=false; web=false
           if changed '^backend/'; then backend=true; fi
           if changed '^(mobile/|docs/design/|backend/openapi\.json$)'; then mobile=true; fi
-          if changed '^mobile/(android/|pubspec\.(yaml|lock)$)'; then android=true; fi
+          # The watch app is a Gradle build of its own, so it doesn't rebuild the phone's APK.
+          if changed_but '^mobile/(android/|pubspec\.(yaml|lock)$)' '^mobile/android/wear/'; then android=true; fi
+          # The watch app, and the set-flow cases its rules share with the phone's (SPEC §8.9).
+          if changed '^mobile/(android/wear/|test/fixtures/set_flow/)'; then wear=true; fi
           if changed '^(web/|docs/design/tokens\.json$|backend/openapi\.json$)'; then web=true; fi
           {
             echo "backend=$backend"
             echo "mobile=$mobile"
             echo "android=$android"
+            echo "wear=$wear"
             echo "web=$web"
           } >> "$GITHUB_OUTPUT"
-          echo "backend=$backend mobile=$mobile android=$android web=$web"
+          echo "backend=$backend mobile=$mobile android=$android wear=$wear web=$web"
 
   backend:
     name: Backend
@@ -107,6 +114,18 @@ jobs:
       - name: Coverage gate
         run: python3 ../tool/coverage_gate.py target/site/jacoco/jacoco.csv
 
+      # Recordings made from an older prompt, model or tools (TEST-STRATEGY §4.3): a warning, not a
+      # failure, because they still test the plumbing. Re-record them when the prompt is evaluated.
+      - name: Stale recordings
+        if: ${{ !cancelled() }}
+        run: |
+          if [ -f target/recordings/staleness.md ]; then
+            cat target/recordings/staleness.md >> "$GITHUB_STEP_SUMMARY"
+            echo "::warning title=Stale recordings::$(grep -c '^- ' target/recordings/staleness.md) recordings were made from an older prompt or tools. See the job summary."
+          else
+            echo "Every recording replayed matches the current prompts and tools."
+          fi
+
       - name: Keep test reports
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -130,9 +149,10 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      # Gradle needs a JDK for the APK build. Only then: the Gradle cache is about 1.7 GB to restore.
+      # Gradle needs a JDK for the APK build and the watch app. Only then: the Gradle cache is about
+      # 1.7 GB to restore.
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
-        if: ${{ needs.secrets.outputs.android == 'true' }}
+        if: ${{ needs.secrets.outputs.android == 'true' || needs.secrets.outputs.wear == 'true' }}
         with:
           distribution: temurin
           java-version: "21"
@@ -142,7 +162,15 @@ jobs:
             mobile/android/app/build.gradle.kts
             mobile/android/gradle.properties
             mobile/android/gradle/wrapper/gradle-wrapper.properties
+            mobile/android/wear/*.gradle.kts
+            mobile/android/wear/gradle/wrapper/gradle-wrapper.properties
             mobile/pubspec.lock
+
+      # The watch app's rules and protocol (SPEC §8.9): JVM tests, no emulator, then a debug build.
+      - name: Test the watch app
+        if: ${{ needs.secrets.outputs.wear == 'true' }}
+        working-directory: mobile/android/wear
+        run: ../../../tool/retry_on_download_error.sh ./gradlew --no-daemon testDebugUnitTest assembleDebug
 
       - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:

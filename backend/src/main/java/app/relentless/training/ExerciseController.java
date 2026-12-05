@@ -24,9 +24,11 @@ import org.springframework.web.bind.annotation.RestController;
 class ExerciseController {
 
     private final ExerciseService exercises;
+    private final WorkoutService workouts;
 
-    ExerciseController(ExerciseService exercises) {
+    ExerciseController(ExerciseService exercises, WorkoutService workouts) {
         this.exercises = exercises;
+        this.workouts = workouts;
     }
 
     @GetMapping("/muscles")
@@ -58,6 +60,15 @@ class ExerciseController {
                     @RequestParam(defaultValue = "false")
                     boolean logged) {
         return exercises.list(user.id(), q, muscle, equipment, includeArchived, logged);
+    }
+
+    @GetMapping("/exercises/duplicates")
+    @Operation(
+            operationId = "listExerciseDuplicates",
+            summary = "Exercises that are likely the same one",
+            description = "Groups whose names or aliases have the same words in another order, to offer a merge.")
+    ExerciseApi.ExerciseDuplicatesResponse duplicates(CurrentUser user) {
+        return exercises.duplicates(user.id());
     }
 
     @PostMapping("/exercises")
@@ -134,8 +145,39 @@ class ExerciseController {
             summary = "Merge a duplicate into another exercise",
             description =
                     "Its history moves to the exercise kept, its name becomes an alias there, and it is archived.")
-    ExerciseApi.ExerciseItem merge(
+    ExerciseApi.ExerciseMergeResult merge(
             CurrentUser user, @PathVariable UUID id, @Valid @RequestBody ExerciseApi.MergeExerciseRequest request) {
         return exercises.merge(user.id(), id, request.intoId());
+    }
+
+    @PostMapping("/exercises/merges/{mergeId}/undo")
+    @Operation(
+            operationId = "undoExerciseMerge",
+            summary = "Undo a merge",
+            description = "What the merge moved goes back, the names it added come off, and the duplicate is restored.")
+    ExerciseApi.ExerciseItem undoMerge(CurrentUser user, @PathVariable UUID mergeId) {
+        return exercises.undoMerge(user.id(), mergeId);
+    }
+
+    @PostMapping("/exercises/{id}/relabel-sets")
+    @Operation(
+            operationId = "relabelExerciseSets",
+            summary = "Say an exercise's sets were typed in kg or lb",
+            description = "The numbers stay and the unit changes (66 kg becomes 66 lb), for sets typed in the wrong"
+                    + " unit (FR-TRN-49). Records, comparisons, volumes and burns are worked out again. To undo,"
+                    + " send the ids it returns with the unit they were in.")
+    ExerciseApi.RelabelSetsResponse relabelSets(
+            CurrentUser user, @PathVariable UUID id, @Valid @RequestBody ExerciseApi.RelabelSetsRequest request) {
+        return workouts.relabelSets(user.id(), id, request);
+    }
+
+    @PostMapping("/exercises/duplicates/dismiss")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(
+            operationId = "dismissExerciseDuplicates",
+            summary = "Mark likely duplicates as not the same",
+            description = "The group isn't offered as likely duplicates again.")
+    void dismissDuplicates(CurrentUser user, @Valid @RequestBody ExerciseApi.DismissDuplicatesRequest request) {
+        exercises.dismissDuplicates(user.id(), request.exerciseIds());
     }
 }

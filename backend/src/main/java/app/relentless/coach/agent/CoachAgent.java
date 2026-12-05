@@ -1,5 +1,9 @@
 package app.relentless.coach.agent;
 
+import app.relentless.ai.AiCall;
+import app.relentless.ai.AiGateway;
+import app.relentless.ai.ModelCatalogue;
+import app.relentless.ai.PersonalAiException;
 import app.relentless.coach.CoachTaskSettings;
 import app.relentless.coach.tools.CoachTool;
 import app.relentless.coach.tools.CoachToolbox;
@@ -47,8 +51,8 @@ import tools.jackson.databind.json.JsonMapper;
  *
  * <p>Each round sends the conversation, streams the answer, records the call in the usage ledger
  * and runs any tools Claude asked for. History is append-only (§6.5): every assistant turn goes back
- * exactly as it came, thinking blocks included. A refusal goes to Anthropic's server-side fallback
- * (§6.6); a finished answer is checked once more, and sent back to be fixed if the check finds a
+ * exactly as it came, thinking blocks included. A refusal goes to Anthropic's server-side fallback, or
+ * on a model without one (Haiku) to the task's escalation model (§6.6); a finished answer is checked once more, and sent back to be fixed if the check finds a
  * problem and the task allows it ({@link CoachTaskSettings#maxCorrections()}).
  *
  * <p>It runs apart from the AI core's conversational {@code ai.AgentLoop}: coaching is a one-off
@@ -65,18 +69,26 @@ public class CoachAgent {
 
     private static final Logger log = LoggerFactory.getLogger(CoachAgent.class);
 
-    private final ClaudeGateway gateway;
+    private final AiGateway gateway;
     private final UsageRecorder ledger;
     private final CoachToolbox toolbox;
     private final JsonMapper json;
     private final Clock clock;
+    private final ModelCatalogue models;
 
-    CoachAgent(ClaudeGateway gateway, UsageRecorder ledger, CoachToolbox toolbox, JsonMapper json, Clock clock) {
+    CoachAgent(
+            AiGateway gateway,
+            UsageRecorder ledger,
+            CoachToolbox toolbox,
+            JsonMapper json,
+            Clock clock,
+            ModelCatalogue models) {
         this.gateway = gateway;
         this.ledger = ledger;
         this.toolbox = toolbox;
         this.json = json;
         this.clock = clock;
+        this.models = models;
     }
 
     public AgentResult run(AgentRequest request, AgentListener listener) {
@@ -89,6 +101,8 @@ public class CoachAgent {
         RunNotes notes = new RunNotes();
         TokenUsage total = TokenUsage.NONE;
         int corrections = 0;
+        String model = settings.model();
+        boolean escalated = false;
 
         for (int round = 0; round < settings.maxToolRounds() + settings.maxCorrections() + 1; round++) {
             Duration left = Duration.between(clock.instant(), deadline);
@@ -98,14 +112,33 @@ public class CoachAgent {
             listener.onPhase(AgentListener.Phase.THINKING);
             AtomicBoolean streamed = new AtomicBoolean();
             Instant sent = clock.instant();
-            BetaMessage message = send(request, params(settings, request, tools, messages), left, deadline, delta -> {
-                streamed.set(true);
-                listener.onText(delta);
-            });
+            BetaMessage message = send(
+                    request,
+                    params(settings, model, serverFallback(model), request, tools, messages),
+                    left,
+                    deadline,
+                    delta -> {
+                        streamed.set(true);
+                        listener.onText(delta);
+                    });
             TokenUsage used = tokens(message.usage());
             total = total.plus(used);
             BetaStopReason stop = message.stopReason().orElse(BetaStopReason.END_TURN);
             record(request, message, used, stop, Duration.between(sent, clock.instant()));
+            if (stop.equals(BetaStopReason.REFUSAL) && !escalated && settings.escalation() != null) {
+                // A model with no server-side fallback (Haiku) declined: the run carries on on the
+                // task's escalation model (SPEC §6.6, FR-AI-03). The declined turn isn't kept.
+                log.info(
+                        "Coach run for {} escalated from {} after a refusal",
+                        settings.task().key(),
+                        model);
+                model = settings.escalation();
+                escalated = true;
+                if (streamed.get()) {
+                    listener.onReset();
+                }
+                continue;
+            }
             messages.add(message.toParam());
 
             if (stop.equals(BetaStopReason.REFUSAL)) {
@@ -150,21 +183,34 @@ public class CoachAgent {
         throw new CoachAiException(CoachAiException.Failure.TOO_MANY_STEPS, "Too many rounds");
     }
 
-    /** The request for one round. Tools, then system, then messages, so the cached prefix stays put (§6.3). */
+    /**
+     * The request for one round. Tools, then system, then messages, so the cached prefix stays put
+     * (§6.3). Anthropic's server-side fallback is asked for only on a model that has one (§6.6).
+     */
     static MessageCreateParams params(
-            CoachTaskSettings settings, AgentRequest request, List<BetaTool> tools, List<BetaMessageParam> messages) {
+            CoachTaskSettings settings,
+            String model,
+            boolean serverFallback,
+            AgentRequest request,
+            List<BetaTool> tools,
+            List<BetaMessageParam> messages) {
         MessageCreateParams.Builder builder = MessageCreateParams.builder()
-                .model(settings.model())
+                .model(model)
                 .maxTokens(settings.maxOutputTokens())
                 .systemOfBetaTextBlockParams(request.system())
                 .messages(messages)
                 .outputConfig(BetaOutputConfig.builder()
                         .effort(effort(settings.effort()))
-                        .build())
-                .fallbacksDefault()
-                .addBeta(FALLBACK_BETA);
+                        .build());
+        if (serverFallback) {
+            builder.fallbacksDefault().addBeta(FALLBACK_BETA);
+        }
         tools.forEach(builder::addTool);
         return builder.build();
+    }
+
+    private boolean serverFallback(String model) {
+        return models.find(model).map(ModelCatalogue.Model::serverFallback).orElse(false);
     }
 
     private BetaMessage send(
@@ -175,7 +221,14 @@ public class CoachAgent {
             java.util.function.Consumer<String> onText) {
         Instant started = clock.instant();
         try {
-            return gateway.send(params, left, onText);
+            return gateway.send(
+                    new AiCall(request.userId(), request.settings().task().key()), params, left, onText);
+        } catch (PersonalAiException e) {
+            log.warn(
+                    "Own AI call for {} failed: {}",
+                    request.settings().task().key(),
+                    e.getClass().getSimpleName());
+            throw CoachAiException.ownAi(e);
         } catch (AnthropicException e) {
             boolean outOfTime = !clock.instant().isBefore(deadline);
             log.warn(

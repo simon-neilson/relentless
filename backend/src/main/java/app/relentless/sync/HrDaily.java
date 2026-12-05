@@ -1,8 +1,12 @@
 package app.relentless.sync;
 
+import app.relentless.common.crypto.Sealed;
+import app.relentless.common.crypto.ValueChecks;
 import app.relentless.common.persistence.AbstractEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.PrePersist;
+import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -21,20 +25,35 @@ public class HrDaily extends AbstractEntity {
     @Column(nullable = false)
     private LocalDate date;
 
+    @Sealed("hr_daily.min_bpm")
     private @Nullable Short minBpm;
 
+    @Sealed("hr_daily.avg_bpm")
     private @Nullable BigDecimal avgBpm;
 
+    @Sealed("hr_daily.max_bpm")
     private @Nullable Short maxBpm;
 
+    @Sealed("hr_daily.resting_bpm")
     private @Nullable Short restingBpm;
 
-    @Column(nullable = false)
-    private int samplesCount;
+    @Sealed("hr_daily.samples_count")
+    private Integer samplesCount = 0;
 
     private @Nullable Instant lastSampleAt;
 
     protected HrDaily() {}
+
+    /** What the database checked before these values were encrypted (FR-KEY-01). */
+    @PrePersist
+    @PreUpdate
+    void checkValues() {
+        ValueChecks.between("lowest heart rate", minBpm == null ? null : minBpm.intValue(), 20, 260);
+        ValueChecks.between("average heart rate", avgBpm, 20, 260);
+        ValueChecks.between("highest heart rate", maxBpm == null ? null : maxBpm.intValue(), 20, 260);
+        ValueChecks.between("resting heart rate", restingBpm == null ? null : restingBpm.intValue(), 20, 260);
+        ValueChecks.atLeast("heart rate samples", ValueChecks.required("heart rate samples", samplesCount), 0);
+    }
 
     HrDaily(UUID userId, LocalDate date) {
         super(UUID.randomUUID());
@@ -49,7 +68,7 @@ public class HrDaily extends AbstractEntity {
             int samplesCount,
             @Nullable Instant lastSampleAt) {
         this.minBpm = minBpm;
-        this.avgBpm = avgBpm;
+        this.avgBpm = ValueChecks.scaled(avgBpm, 1);
         this.maxBpm = maxBpm;
         this.samplesCount = samplesCount;
         this.lastSampleAt = lastSampleAt;

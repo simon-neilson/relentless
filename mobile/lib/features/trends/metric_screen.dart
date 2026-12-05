@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart' hide TextDirection;
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -12,10 +10,18 @@ import '../../theme/tokens.g.dart';
 import '../../ui/bottom_insets.dart';
 import '../../ui/error_message.dart';
 import '../../ui/glass_card.dart';
+import '../../core/clock.dart';
+import '../../ui/goal_chart.dart';
+import '../../ui/legend_chip.dart';
 import '../../ui/metric_tile.dart';
+import '../../ui/motion.dart';
 import '../../ui/screen_background.dart';
+import '../stats/metric_states.dart';
 import '../stats/show_working.dart';
 import '../stats/stats_format.dart';
+import '../shell/goals_layout.dart';
+import '../today/metric_tiles.dart';
+import '../today/today_data.dart';
 import '../train/session_kinds_providers.dart';
 import 'trends_data.dart';
 import 'trends_screen.dart';
@@ -66,6 +72,7 @@ class MetricScreen extends ConsumerWidget {
           ).clearSystemBar(context),
           children: [
             const PeriodPicker(),
+            _MetricSource(metric: metric, labels: known),
             const SizedBox(height: TokenLayout.cardGap),
             ...switch (trend) {
               AsyncData(:final value) => _content(context, ref, l10n, value),
@@ -121,38 +128,15 @@ class MetricScreen extends ConsumerWidget {
           )
         : null;
     final lastDate = series.isEmpty ? null : DateTime.parse(series.last.date!);
+    final (:lowest, :highest) = lowestAndHighest(t);
     return [
-      GlassCard(
-        hero: true,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Semantics(
-              label: l10n.metricChartSemantics(
-                t.label ?? metric,
-                StatsFormat.inUnit(t.latest, unit),
-                StatsFormat.change(t.change),
-              ),
-              image: true,
-              excludeSemantics: true,
-              child: SizedBox(
-                height: 200,
-                child: CustomPaint(
-                  size: Size.infinite,
-                  painter: MetricPainter(series: series, bars: !isMeasurement),
-                ),
-              ),
-            ),
-            const SizedBox(height: TokenSpace.s8),
-            Text(
-              l10n.metricCoverage(
-                StatsFormat.percent(t.coverage),
-                t.daysUsed ?? 0,
-              ),
-              style: TokenText.caption.copyWith(color: TokenColors.textMuted),
-            ),
-          ],
-        ),
+      _MetricChart(
+        key: ValueKey('metricChart-$metric-${range.window}'),
+        trend: t,
+        metric: metric,
+        bars: !isMeasurement,
+        // The chart draws in the first time it's opened for a period.
+        reveal: Entrances.firstTime('metric-$metric-${range.window}'),
       ),
       const SizedBox(height: TokenLayout.cardGap),
       GridView.count(
@@ -167,6 +151,7 @@ class MetricScreen extends ConsumerWidget {
             label: l10n.metricLatestTrend,
             value: StatsFormat.inUnit(t.latest, unit),
             unit: unit,
+            note: _confidenceNote(l10n, t.confidence),
             onTap: isMeasurement && t.latest != null
                 ? () => showWorking(
                     context,
@@ -186,12 +171,12 @@ class MetricScreen extends ConsumerWidget {
           ),
           MetricTile(
             label: l10n.metricLowest,
-            value: StatsFormat.inUnit(t.lowest, unit),
+            value: StatsFormat.inUnit(lowest, unit),
             unit: unit,
           ),
           MetricTile(
             label: l10n.metricHighest,
-            value: StatsFormat.inUnit(t.highest, unit),
+            value: StatsFormat.inUnit(highest, unit),
             unit: unit,
           ),
           if (perWeek != null)
@@ -214,139 +199,241 @@ class MetricScreen extends ConsumerWidget {
   }
 }
 
-/// The metric's daily values, as points for measurements and bars for daily
-/// amounts, with the trend line over them. New lows and highs are ringed.
-class MetricPainter extends CustomPainter {
-  MetricPainter({required this.series, required this.bars});
+/// The Lowest and Highest tiles' figures: of the days' own figures, the bars
+/// and dots the chart draws and marks as a new low or high, so the highest
+/// bar is the Highest. With no day's figure in the window, the trend's.
+({double? lowest, double? highest}) lowestAndHighest(TrendResponse t) {
+  final figures = [
+    for (final p in t.series ?? const <TrendPoint>[])
+      if (p.value case final value?) value.toDouble(),
+  ];
+  if (figures.isEmpty) {
+    return (lowest: t.lowest?.toDouble(), highest: t.highest?.toDouble());
+  }
+  return (
+    lowest: figures.reduce((a, b) => a < b ? a : b),
+    highest: figures.reduce((a, b) => a > b ? a : b),
+  );
+}
 
-  final List<TrendPoint> series;
+/// The metric's chart with its headline: the latest trend, or the day
+/// being scrubbed while a finger is on the chart (FR-TRD-14).
+class _MetricChart extends ConsumerStatefulWidget {
+  const _MetricChart({
+    super.key,
+    required this.trend,
+    required this.metric,
+    required this.bars,
+    required this.reveal,
+  });
+
+  final TrendResponse trend;
+  final String metric;
   final bool bars;
+  final bool reveal;
 
   @override
-  void paint(Canvas canvas, Size size) {
-    if (series.isEmpty) return;
-    const left = 36.0;
-    const bottom = 20.0;
-    final plot = Rect.fromLTRB(left, 8, size.width, size.height - bottom);
-    final values = [
-      for (final p in series) ...[?p.value, ?p.trend],
-      if (bars) 0,
-    ];
-    if (values.isEmpty) return;
-    var low = values.reduce(math.min).toDouble();
-    var high = values.reduce(math.max).toDouble();
-    if (high == low) {
-      high += 1;
-      low -= bars ? 0 : 1;
-    }
-    final n = series.length;
-    double x(int i) =>
-        n == 1 ? plot.center.dx : plot.left + plot.width * i / (n - 1);
-    double y(num v) => plot.bottom - (v - low) / (high - low) * plot.height;
+  ConsumerState<_MetricChart> createState() => _MetricChartState();
+}
 
-    final grid = Paint()..color = TokenColors.chartGrid;
-    for (final v in [low, (low + high) / 2, high]) {
-      canvas.drawLine(Offset(plot.left, y(v)), Offset(plot.right, y(v)), grid);
-      _label(
-        canvas,
-        StatsFormat.oneDp(v),
-        Offset(plot.left - 4, y(v)),
-        right: true,
-      );
-    }
+class _MetricChartState extends ConsumerState<_MetricChart> {
+  ChartPoint? _scrubbed;
 
-    final barWidth = math.max(1.5, plot.width / n * 0.6);
-    for (var i = 0; i < n; i++) {
-      final v = series[i].value;
-      if (v == null) continue;
-      if (bars) {
-        canvas.drawRRect(
-          RRect.fromRectAndRadius(
-            Rect.fromPoints(
-              Offset(x(i) - barWidth / 2, y(v)),
-              Offset(x(i) + barWidth / 2, y(0)),
-            ),
-            const Radius.circular(1),
+  /// Your normal behind the line, from the legend (FR-TRD-13).
+  bool _showNormal = true;
+
+  static final _day = DateFormat('d MMM', 'en_AU');
+
+  /// Whole numbers from 100 up, one decimal place below.
+  static String _figure(double v) =>
+      v.abs() >= 100 ? StatsFormat.whole(v) : StatsFormat.oneDp(v);
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final t = widget.trend;
+    final unit = t.unit;
+    final points = [
+      for (final p in t.series ?? const <TrendPoint>[])
+        if (DateTime.tryParse(p.date ?? '') case final date?)
+          ChartPoint(
+            date: date,
+            value: p.value?.toDouble(),
+            trend: p.trend?.toDouble(),
+            newLow: p.newLow ?? false,
+            newHigh: p.newHigh ?? false,
           ),
-          Paint()..color = TokenColors.accentLight.withValues(alpha: 0.45),
-        );
-      } else {
-        canvas.drawCircle(
-          Offset(x(i), y(v)),
-          2,
-          Paint()..color = TokenColors.chartWeight.withValues(alpha: 0.6),
-        );
-      }
-      if ((series[i].newLow ?? false) || (series[i].newHigh ?? false)) {
-        canvas.drawCircle(
-          Offset(x(i), y(v)),
-          4.5,
-          Paint()
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = 1.2
-            ..color = (series[i].newLow ?? false)
-                ? TokenColors.accentLight
-                : TokenColors.statusWarning,
-        );
-      }
-    }
-    final path = Path();
-    var open = false;
-    for (var i = 0; i < n; i++) {
-      final t = series[i].trend;
-      if (t == null) {
-        open = false;
-        continue;
-      }
-      open ? path.lineTo(x(i), y(t)) : path.moveTo(x(i), y(t));
-      open = true;
-    }
-    canvas.drawPath(
-      path,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 2.5
-        ..strokeJoin = StrokeJoin.round
-        ..color = TokenColors.chartWeight,
-    );
-
-    final format = DateFormat('d MMM', 'en_AU');
-    _label(
-      canvas,
-      format.format(DateTime.parse(series.first.date!)),
-      Offset(plot.left, size.height - 6),
-    );
-    _label(
-      canvas,
-      format.format(DateTime.parse(series.last.date!)),
-      Offset(plot.right, size.height - 6),
-      right: true,
-    );
-  }
-
-  static void _label(
-    Canvas canvas,
-    String text,
-    Offset at, {
-    bool right = false,
-  }) {
-    final painter = TextPainter(
-      text: TextSpan(
-        text: text,
-        style: TokenText.caption.copyWith(
-          fontSize: 10,
-          color: TokenColors.textMuted,
-        ),
+    ];
+    // In the Goals layout, Everything else's charts have your normal
+    // (FR-GOAL-15, FR-TRD-13).
+    final normal = ref.watch(goalsLayoutProvider)
+        ? ref
+              .watch(
+                normalsProvider((
+                  date: apiDate(
+                    todayAt(
+                      ref.watch(clockProvider)(),
+                      ref.watch(cutoffHourProvider).value ?? 3,
+                    ),
+                  ),
+                  metrics: widget.metric,
+                )),
+              )
+              .value
+              ?.normals
+              ?.map(yourNormal)
+              .nonNulls
+              .firstOrNull
+        : null;
+    final scrubbed = _scrubbed;
+    final headline = scrubbed == null
+        ? StatsFormat.inUnit(t.latest, unit)
+        : _figure(scrubbed.shown!);
+    return GlassCard(
+      hero: true,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.baseline,
+            textBaseline: TextBaseline.alphabetic,
+            children: [
+              Text(
+                headline,
+                key: const ValueKey('metricHeadline'),
+                style: TokenText.displayL,
+              ),
+              if (unit != null && unit.isNotEmpty) ...[
+                const SizedBox(width: TokenSpace.s4),
+                Text(
+                  unit,
+                  style: TokenText.bodyS.copyWith(color: TokenColors.textMuted),
+                ),
+              ],
+              const Spacer(),
+              Text(
+                scrubbed == null
+                    ? l10n.metricLatestTrend
+                    : _day.format(scrubbed.date),
+                style: TokenText.caption.copyWith(color: TokenColors.textMuted),
+              ),
+            ],
+          ),
+          const SizedBox(height: TokenSpace.s12),
+          // INTEGRATION(stats): the last period as the comparison series
+          // (FR-TRD-14).
+          GoalChart(
+            points: points,
+            normal: _showNormal && normal != null
+                ? (low: normal.low, high: normal.high)
+                : null,
+            bars: widget.bars,
+            reveal: widget.reveal,
+            format: _figure,
+            formatDate: _day.format,
+            labels: GoalChartLabels(
+              newLow: l10n.chartNewLow,
+              newHigh: l10n.chartNewHigh,
+            ),
+            semanticsLabel: l10n.metricChartSemantics(
+              t.label ?? widget.metric,
+              StatsFormat.inUnit(t.latest, unit),
+              StatsFormat.change(t.change),
+            ),
+            onScrub: (p) => setState(() => _scrubbed = p),
+          ),
+          if (normal != null) ...[
+            const SizedBox(height: TokenSpace.s8),
+            LegendChip(
+              key: const ValueKey('metricNormalLegend'),
+              label: l10n.metricNormalLegend(
+                _figure(normal.low),
+                _figure(normal.high),
+              ),
+              style: LineStyle(
+                color: TokenColors.accentLight.withValues(alpha: 0.35),
+                width: 8,
+              ),
+              on: _showNormal,
+              onChanged: (on) => setState(() => _showNormal = on),
+            ),
+          ],
+          const SizedBox(height: TokenSpace.s8),
+          Text(
+            l10n.metricCoverage(
+              StatsFormat.percent(t.coverage),
+              t.daysUsed ?? 0,
+            ),
+            style: TokenText.caption.copyWith(color: TokenColors.textMuted),
+          ),
+        ],
       ),
-      textDirection: TextDirection.ltr,
-    )..layout();
-    painter.paint(
-      canvas,
-      Offset(right ? at.dx - painter.width : at.dx, at.dy - painter.height / 2),
     );
   }
+}
+
+/// A few words under the latest trend while few readings stand behind it
+/// (FR-COACH-13): used, and said to be early. Nothing once it's firm.
+String? _confidenceNote(AppLocalizations l10n, FigureConfidence? confidence) {
+  final readings = confidence?.readings ?? 0;
+  return switch (confidence?.tier) {
+    FigureConfidenceTier.few => l10n.trendFewReadings(readings),
+    FigureConfidenceTier.early => l10n.trendEarlyRead(readings),
+    _ => null,
+  };
+}
+
+/// Where the metric's figures come from (Simon, 5 Dec 2026; FR-MET-01): the
+/// watch, scales or app that sent the newest, your own logging, or the
+/// figures it's worked out from, with the (!) when it's late (FR-MET-04).
+class _MetricSource extends ConsumerWidget {
+  const _MetricSource({required this.metric, required this.labels});
+
+  final String metric;
+  final Map<String, String> labels;
 
   @override
-  bool shouldRepaint(MetricPainter old) =>
-      old.series != series || old.bars != bars;
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final view = statesOf(ref, [metric])?[metric];
+    if (view == null) return const SizedBox.shrink();
+    final hub = ref.watch(metricHubProvider);
+    final muted = TokenText.caption.copyWith(color: TokenColors.textMuted);
+    final calculated = (view.from ?? const []).isNotEmpty;
+    return Padding(
+      key: const ValueKey('metricSource'),
+      padding: const EdgeInsets.only(top: TokenSpace.s10),
+      child: Row(
+        children: [
+          Icon(
+            calculated
+                ? LucideIcons.calculator
+                : (view.types ?? const []).isNotEmpty
+                ? LucideIcons.watch
+                : LucideIcons.pencil,
+            size: 16,
+            color: TokenColors.textMuted,
+          ),
+          const SizedBox(width: TokenSpace.s8),
+          Expanded(
+            child: Text(
+              view.isLate
+                  ? metricLateLine(l10n, view, hub: hub)
+                  : view.shown
+                  ? metricSourceLine(l10n, view, hub: hub, labels: labels)
+                  : metricNoSourceLine(l10n, view, hub: hub),
+              style: muted,
+            ),
+          ),
+          if (view.isLate) ...[
+            const SizedBox(width: TokenSpace.s8),
+            MetricLateBadge(
+              key: const ValueKey('metricLate'),
+              onTap: () => showMetricStateSheet(context, view, hub: hub),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
 }

@@ -308,3 +308,132 @@ select.cellInput {
   display: flex;
   flex-direction: column;
 }
+
+/* Merging exercises: the ones that look alike, and a pick of any two (FR-TRN-02). */
+.mergeCard {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: var(--card-gap);
+}
+
+.mergeField {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+/* Merging exercises (FR-TRN-02, D61): pick the other one, then keep which. */
+.mergeDialog {
+  width: min(560px, calc(100vw - 32px));
+  max-height: calc(100vh - 64px);
+  padding: 20px 22px;
+  border-radius: var(--radius-card);
+  border: 1px solid var(--color-border-glass);
+  background: var(--color-bg-deep);
+  color: var(--color-text-primary);
+  box-shadow: var(--glow-card);
+}
+
+.mergeDialog::backdrop {
+  background: color-mix(in srgb, var(--color-bg-deep) 60%, transparent);
+  backdrop-filter: blur(4px);
+}
+
+.mergeDialog p {
+  margin: 0 0 12px;
+}
+
+.mergeTitle {
+  margin: 0 0 6px;
+  font-size: var(--type-title-size);
+}
+
+.keepCards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.keepCard {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 14px;
+  border-radius: var(--radius-tile);
+  border: 1px solid var(--color-border-glass);
+  background: var(--color-surface-glass);
+  color: var(--color-text-primary);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.keepCardOn {
+  border-color: var(--color-accent-light);
+  background: color-mix(in srgb, var(--color-accent-blue) 14%, transparent);
+}
+
+.mergeAfter {
+  padding: 10px 12px;
+  border-radius: var(--radius-tile);
+  background: color-mix(in srgb, var(--color-accent-light) 8%, transparent);
+}
+
+.mergeWarning {
+  color: var(--color-status-warning);
+}
+
+.mergeActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin: 8px 0;
+}
+
+.pickList {
+  max-height: 50vh;
+  overflow-y: auto;
+  margin-top: 12px;
+}
+
+.pickList ul {
+  margin: 4px 0 12px;
+  padding: 0;
+  list-style: none;
+}
+
+.pickRow {
+  display: flex;
+  width: 100%;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--color-text-primary);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.pickRow:hover,
+.pickRow:focus-visible {
+  background: var(--color-surface-pill);
+  outline: none;
+}
+
+.nameLink {
+  color: inherit;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.nameLink:hover {
+  color: var(--color-accent-light);
+  text-decoration: underline;
+}

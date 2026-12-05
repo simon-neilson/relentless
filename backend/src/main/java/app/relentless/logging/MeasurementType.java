@@ -1,17 +1,19 @@
 package app.relentless.logging;
 
+import app.relentless.common.crypto.Sealed;
+import app.relentless.common.crypto.ValueChecks;
 import app.relentless.common.persistence.AbstractEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
+import jakarta.persistence.PrePersist;
+import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
-import org.hibernate.annotations.JdbcTypeCode;
-import org.hibernate.type.SqlTypes;
 
 /** One of a user's measurement types, with its current definition (FR-MEAS-01, FR-MEAS-04). */
 @Entity
@@ -24,9 +26,14 @@ class MeasurementType extends AbstractEntity {
     @Column(nullable = false)
     private String key;
 
+    // Encrypted with the person's key (SPEC FR-KEY-01). The key is the type's id and stays
+    // readable; a type the person makes gets a random one, so it doesn't show the name.
+
+    @Sealed("measurement_type.label")
     @Column(nullable = false)
     private String label;
 
+    @Sealed("measurement_type.unit")
     @Column(nullable = false)
     private String unit;
 
@@ -34,8 +41,8 @@ class MeasurementType extends AbstractEntity {
     @Column(nullable = false)
     private ValueKind valueKind;
 
-    @JdbcTypeCode(SqlTypes.ARRAY)
-    @Column(nullable = false, columnDefinition = "text[]")
+    @Sealed("measurement_type.aliases")
+    @Column(nullable = false)
     private List<String> aliases;
 
     @Column(nullable = false)
@@ -44,15 +51,19 @@ class MeasurementType extends AbstractEntity {
     @Column(nullable = false)
     private boolean seeded;
 
+    @Sealed("measurement_type.def_what")
     @Column(nullable = false)
     private String defWhat;
 
+    @Sealed("measurement_type.def_how")
     @Column(nullable = false)
     private String defHow;
 
+    @Sealed("measurement_type.def_timing")
     @Column(nullable = false)
     private String defTiming;
 
+    @Sealed("measurement_type.def_equipment")
     @Column(nullable = false)
     private String defEquipment;
 
@@ -63,6 +74,16 @@ class MeasurementType extends AbstractEntity {
     private Instant archivedAt;
 
     protected MeasurementType() {}
+
+    @PrePersist
+    @PreUpdate
+    void checkValues() {
+        ValueChecks.text("label", label, 1, 60);
+        ValueChecks.text("unit", unit, 0, 20);
+        for (String part : new String[] {defWhat, defHow, defTiming, defEquipment}) {
+            ValueChecks.text("definition", part, 0, 500);
+        }
+    }
 
     MeasurementType(
             UUID id,

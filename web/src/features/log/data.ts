@@ -112,6 +112,18 @@ export interface Favourite {
   kind: 'meal' | 'food' | 'activity';
   id: string;
   name: string;
+  /** A food's unit when it's measured by weight or volume, so a click asks how much first. */
+  unit?: 'g' | 'ml';
+}
+
+/** The unit a food measured per 100 g or per 100 ml is logged in; none for a piece or a serving. */
+export function amountUnit(basis: string | undefined): 'g' | 'ml' | undefined {
+  return basis === 'PER_100G' ? 'g' : basis === 'PER_100ML' ? 'ml' : undefined;
+}
+
+/** What a favourite logged in an amount is called: "250 ml latte". */
+export function described(favourite: Favourite, amount?: number): string {
+  return amount === undefined ? favourite.name : `${amount} ${favourite.unit ?? '×'} ${favourite.name}`;
 }
 
 /** The one-click chips, meals first, then foods, then activities, most used first. */
@@ -124,17 +136,30 @@ export function useFavourites() {
 }
 
 export function favouritesOf(chips: ChipsResponse): Favourite[] {
-  const of = (kind: Favourite['kind'], items: { id?: string; name?: string }[] | undefined) =>
-    (items ?? []).filter((item) => item.id).map((item) => ({ kind, id: item.id!, name: item.name ?? '' }));
+  const of = (kind: Favourite['kind'], items: { id?: string; name?: string; basis?: string }[] | undefined) =>
+    (items ?? [])
+      .filter((item) => item.id)
+      .map((item) => {
+        const unit = kind === 'food' ? amountUnit(item.basis) : undefined;
+        return { kind, id: item.id!, name: item.name ?? '', ...(unit ? { unit } : {}) };
+      });
   return [...of('meal', chips.meals), ...of('food', chips.foods), ...of('activity', chips.activities)];
 }
 
-/** Logs a favourite on a day, with no AI call (FR-FOOD-09). */
-export async function logFavourite(favourite: Favourite, occurredOn: string) {
+/**
+ * Logs a favourite on a day, with no AI call (FR-FOOD-09). A food measured by weight or volume
+ * needs an [amount] in its unit; without one, a food logs one piece or serving.
+ */
+export async function logFavourite(favourite: Favourite, occurredOn: string, amount?: number) {
   const path = { params: { path: { id: favourite.id } } };
   switch (favourite.kind) {
-    case 'food':
-      return data(await api.POST('/api/v1/library/foods/{id}/log', { ...path, body: { occurredOn } }));
+    case 'food': {
+      const body =
+        amount === undefined
+          ? { occurredOn }
+          : { occurredOn, quantity: amount, unit: favourite.unit ?? null };
+      return data(await api.POST('/api/v1/library/foods/{id}/log', { ...path, body }));
+    }
     case 'meal':
       return data(await api.POST('/api/v1/library/meals/{id}/log', { ...path, body: { occurredOn } }));
     case 'activity':

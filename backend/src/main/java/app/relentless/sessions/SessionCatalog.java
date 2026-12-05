@@ -11,6 +11,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.regex.Pattern;
+import org.jspecify.annotations.Nullable;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.core.io.Resource;
 import org.springframework.stereotype.Component;
@@ -34,10 +35,19 @@ public final class SessionCatalog {
     static final String TYPES = "training/session-types.yml";
 
     /** Matches the check on {@code session_category.key} and {@code session_type.key}. */
+    /** Money (FR-MON-01): a panel, and a part of the app a category can wait for. */
+    public static final String MONEY = "money";
+
     public static final Pattern KEY = Pattern.compile("[a-z][a-z0-9_]{0,39}");
 
     /** The measures every category and type has, so no total may take their names. */
     public static final Set<String> MEASURES = Set.of("count", "minutes", "days");
+
+    /** The screens a category's page can show above its sessions (FR-MON-13). */
+    public static final Set<String> PANELS = Set.of(MONEY);
+
+    /** The parts of the app a category waits for, copied only once the person turns it on. */
+    public static final Set<String> NEEDS = Set.of(MONEY);
 
     private static volatile SessionCatalog starter;
 
@@ -129,7 +139,19 @@ public final class SessionCatalog {
                 .findFirst();
     }
 
+    /** Checks the starter files hang together, so a bad edit fails at start-up, not in use. */
     private void validate() {
+        Set<String> categoryKeys = validateCategories();
+        Set<String> typeKeys = new HashSet<>();
+        Map<String, String> words = new HashMap<>();
+        for (TypeSeed t : types) {
+            validateType(t, categoryKeys, typeKeys, words);
+        }
+        validateLinks(typeKeys);
+        validateMetrics();
+    }
+
+    private Set<String> validateCategories() {
         if (categories.isEmpty()) {
             throw invalid("needs at least one category");
         }
@@ -145,52 +167,70 @@ public final class SessionCatalog {
             for (Prompt p : c.prompts()) {
                 prompt(p, c.key());
             }
-        }
-        Set<String> typeKeys = new HashSet<>();
-        Map<String, String> words = new HashMap<>();
-        for (TypeSeed t : types) {
-            key(t.key(), "Type");
-            if (!typeKeys.add(t.key())) {
-                throw invalid("has the type " + t.key() + " twice");
+            if (c.panel() != null && !PANELS.contains(c.panel())) {
+                throw invalid("gives " + c.key() + " the panel " + c.panel() + ", which isn't one");
             }
-            if (blank(t.name())) {
-                throw invalid("needs a name for the type " + t.key());
-            }
-            if (!categoryKeys.contains(t.category())) {
-                throw invalid("puts the type " + t.key() + " in " + t.category() + ", which isn't a category");
-            }
-            for (String alias : t.aliases()) {
-                String other = words.put(alias, t.key());
-                if (other != null) {
-                    throw invalid("gives the word " + alias + " to both " + other + " and " + t.key());
-                }
-            }
-            for (String record : t.setRecords()) {
-                if (SetRecord.parse(record).isEmpty()) {
-                    throw invalid("says sets of " + t.key() + " record " + record + ", which isn't a quantity");
-                }
-            }
-            Set<String> totalKeys = new HashSet<>();
-            for (Total total : t.totals()) {
-                key(total.key(), "Total");
-                if (MEASURES.contains(total.key()) || !totalKeys.add(total.key())) {
-                    throw invalid("can't name a total of " + t.key() + " " + total.key());
-                }
-                if (blank(total.name()) || blank(total.unit()) || total.from() == null || total.report() == null) {
-                    throw invalid("needs a name, unit, source and report for the total " + total.key());
-                }
-                if ((total.report() == Report.RATE) != (total.per() != null)) {
-                    throw invalid("needs a per for a rate, and only for a rate: " + total.key());
-                }
-                if (total.report() == Report.RATE
-                        && (total.from() == Source.RECORDED || total.per() == Source.RECORDED)) {
-                    throw invalid("can't make a rate of a recorded figure: " + total.key());
-                }
-            }
-            if (t.headline() != null && !totalKeys.contains(t.headline()) && !MEASURES.contains(t.headline())) {
-                throw invalid("gives " + t.key() + " the headline " + t.headline() + ", which isn't one of its totals");
+            if (c.needs() != null && !NEEDS.contains(c.needs())) {
+                throw invalid("says " + c.key() + " needs " + c.needs() + ", which isn't a part of the app");
             }
         }
+        if (categories.stream().allMatch(c -> c.needs() != null)) {
+            throw invalid("needs at least one category everyone has");
+        }
+        return categoryKeys;
+    }
+
+    /** One type: its key, name, category, words, set records, totals and headline. */
+    private static void validateType(
+            TypeSeed t, Set<String> categoryKeys, Set<String> typeKeys, Map<String, String> words) {
+        key(t.key(), "Type");
+        if (!typeKeys.add(t.key())) {
+            throw invalid("has the type " + t.key() + " twice");
+        }
+        if (blank(t.name())) {
+            throw invalid("needs a name for the type " + t.key());
+        }
+        if (!categoryKeys.contains(t.category())) {
+            throw invalid("puts the type " + t.key() + " in " + t.category() + ", which isn't a category");
+        }
+        for (String alias : t.aliases()) {
+            String other = words.put(alias, t.key());
+            if (other != null) {
+                throw invalid("gives the word " + alias + " to both " + other + " and " + t.key());
+            }
+        }
+        for (String record : t.setRecords()) {
+            if (SetRecord.parse(record).isEmpty()) {
+                throw invalid("says sets of " + t.key() + " record " + record + ", which isn't a quantity");
+            }
+        }
+        Set<String> totalKeys = new HashSet<>();
+        for (Total total : t.totals()) {
+            validateTotal(t, total, totalKeys);
+        }
+        if (t.headline() != null && !totalKeys.contains(t.headline()) && !MEASURES.contains(t.headline())) {
+            throw invalid("gives " + t.key() + " the headline " + t.headline() + ", which isn't one of its totals");
+        }
+    }
+
+    private static void validateTotal(TypeSeed t, Total total, Set<String> totalKeys) {
+        key(total.key(), "Total");
+        if (MEASURES.contains(total.key()) || !totalKeys.add(total.key())) {
+            throw invalid("can't name a total of " + t.key() + " " + total.key());
+        }
+        if (blank(total.name()) || blank(total.unit()) || total.from() == null || total.report() == null) {
+            throw invalid("needs a name, unit, source and report for the total " + total.key());
+        }
+        if ((total.report() == Report.RATE) != (total.per() != null)) {
+            throw invalid("needs a per for a rate, and only for a rate: " + total.key());
+        }
+        if (total.report() == Report.RATE && (total.from() == Source.RECORDED || total.per() == Source.RECORDED)) {
+            throw invalid("can't make a rate of a recorded figure: " + total.key());
+        }
+    }
+
+    /** What exists before categories, and what hubs send, name real types. */
+    private void validateLinks(Set<String> typeKeys) {
         if (existing != null && !typeKeys.contains(existing)) {
             throw invalid("says what exists becomes " + existing + ", which isn't a type");
         }
@@ -200,6 +240,10 @@ public final class SessionCatalog {
         if (!hubs.notSessions().containsAll(hubs.activeMinutes())) {
             throw invalid("counts the minutes of something a hub sends that isn't listed as not a session");
         }
+    }
+
+    /** The older metric names and the attendance metric name real session metrics. */
+    private void validateMetrics() {
         SessionRegistry registry = SessionRegistry.of(this);
         Set<String> names = new HashSet<>();
         for (MetricName m : metricNames) {
@@ -332,7 +376,9 @@ public final class SessionCatalog {
             boolean exercise,
             String coachBrief,
             List<Prompt> prompts,
-            boolean clinicianPlans) {
+            boolean clinicianPlans,
+            @Nullable String panel,
+            @Nullable String needs) {
 
         public CategorySeed {
             icon = icon == null ? "" : icon;

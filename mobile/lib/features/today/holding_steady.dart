@@ -42,7 +42,7 @@ bool holdsWeight(List<GoalProgress>? goals) {
       case GoalProgressCadence.byDate:
         final start = goal.start?.toDouble();
         if (start != null && start >= low && start <= high) return true;
-      case GoalProgressCadence.weekly:
+      case GoalProgressCadence.weekly || GoalProgressCadence.monthly:
         break;
       case _:
         return true;

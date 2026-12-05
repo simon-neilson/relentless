@@ -1,0 +1,356 @@
+{
+  "about": "The reps the last set needs to beat last time (FR-TRN-30): the fewest whole reps at the counted weight that take the exercise's volume above previousVolume, worked out in hundredths of a unit. expect is {reps}, {already: true} when today has passed last time, or null when there is nothing to say.",
+  "cases": [
+    {
+      "name": "the last set needs the fewest reps that pass last time, in hundredths",
+      "exercise": {
+        "id": "entry-a",
+        "volume": 1872.2,
+        "sets": [
+          {
+            "setNo": 1,
+            "done": true
+          },
+          {
+            "setNo": 2,
+            "done": true
+          },
+          {
+            "setNo": 3,
+            "done": true
+          },
+          {
+            "setNo": 4,
+            "done": false
+          }
+        ],
+        "previousVolume": 2163.2
+      },
+      "setNo": 4,
+      "counted": 68.2,
+      "kind": "WORKING",
+      "expect": {
+        "reps": 5
+      }
+    },
+    {
+      "name": "a heavier weight needs fewer reps",
+      "exercise": {
+        "id": "entry-a",
+        "volume": 1872.2,
+        "sets": [
+          {
+            "setNo": 1,
+            "done": true
+          },
+          {
+            "setNo": 2,
+            "done": true
+          },
+          {
+            "setNo": 3,
+            "done": true
+          },
+          {
+            "setNo": 4,
+            "done": false
+          }
+        ],
+        "previousVolume": 2163.2
+      },
+      "setNo": 4,
+      "counted": 78.2,
+      "kind": "WORKING",
+      "expect": {
+        "reps": 4
+      }
+    },
+    {
+      "name": "matching last time exactly is not beating it",
+      "exercise": {
+        "id": "entry-a",
+        "volume": 1872.2,
+        "sets": [
+          {
+            "setNo": 1,
+            "done": true
+          },
+          {
+            "setNo": 2,
+            "done": true
+          },
+          {
+            "setNo": 3,
+            "done": true
+          },
+          {
+            "setNo": 4,
+            "done": false
+          }
+        ],
+        "previousVolume": 2163.2
+      },
+      "setNo": 4,
+      "counted": 72.75,
+      "kind": "WORKING",
+      "expect": {
+        "reps": 5
+      }
+    },
+    {
+      "name": "already past last time",
+      "exercise": {
+        "id": "entry-a",
+        "volume": 2500,
+        "sets": [
+          {
+            "setNo": 1,
+            "done": true
+          },
+          {
+            "setNo": 2,
+            "done": true
+          },
+          {
+            "setNo": 3,
+            "done": true
+          },
+          {
+            "setNo": 4,
+            "done": false
+          }
+        ],
+        "previousVolume": 2163.2
+      },
+      "setNo": 4,
+      "counted": 68.2,
+      "kind": "WORKING",
+      "expect": {
+        "already": true
+      }
+    },
+    {
+      "name": "level with last time still needs a rep",
+      "exercise": {
+        "id": "entry-a",
+        "volume": 1000,
+        "sets": [
+          {
+            "setNo": 1,
+            "done": true
+          },
+          {
+            "setNo": 2,
+            "done": false
+          }
+        ],
+        "previousVolume": 1000
+      },
+      "setNo": 2,
+      "counted": 50,
+      "kind": "WORKING",
+      "expect": {
+        "reps": 1
+      }
+    },
+    {
+      "name": "nothing while another set is left",
+      "exercise": {
+        "id": "entry-a",
+        "volume": 1403,
+        "sets": [
+          {
+            "setNo": 1,
+            "done": true
+          },
+          {
+            "setNo": 2,
+            "done": true
+          },
+          {
+            "setNo": 3,
+            "done": false
+          },
+          {
+            "setNo": 4,
+            "done": false
+          }
+        ],
+        "previousVolume": 2163.2
+      },
+      "setNo": 4,
+      "counted": 68.2,
+      "kind": "WORKING",
+      "expect": null
+    },
+    {
+      "name": "nothing on a set already done",
+      "exercise": {
+        "id": "entry-a",
+        "volume": 1872.2,
+        "sets": [
+          {
+            "setNo": 1,
+            "done": true
+          },
+          {
+            "setNo": 2,
+            "done": true
+          },
+          {
+            "setNo": 3,
+            "done": true
+          },
+          {
+            "setNo": 4,
+            "done": true
+          }
+        ],
+        "previousVolume": 2163.2
+      },
+      "setNo": 4,
+      "counted": 68.2,
+      "kind": "WORKING",
+      "expect": null
+    },
+    {
+      "name": "nothing on a warm-up",
+      "exercise": {
+        "id": "entry-a",
+        "volume": 1872.2,
+        "sets": [
+          {
+            "setNo": 1,
+            "done": true
+          },
+          {
+            "setNo": 2,
+            "done": true
+          },
+          {
+            "setNo": 3,
+            "done": true
+          },
+          {
+            "setNo": 4,
+            "done": false
+          }
+        ],
+        "previousVolume": 2163.2
+      },
+      "setNo": 4,
+      "counted": 68.2,
+      "kind": "WARMUP",
+      "expect": null
+    },
+    {
+      "name": "nothing without a counted weight",
+      "exercise": {
+        "id": "entry-a",
+        "volume": 1872.2,
+        "sets": [
+          {
+            "setNo": 1,
+            "done": true
+          },
+          {
+            "setNo": 2,
+            "done": true
+          },
+          {
+            "setNo": 3,
+            "done": true
+          },
+          {
+            "setNo": 4,
+            "done": false
+          }
+        ],
+        "previousVolume": 2163.2
+      },
+      "setNo": 4,
+      "counted": null,
+      "kind": "WORKING",
+      "expect": null
+    },
+    {
+      "name": "nothing at no weight",
+      "exercise": {
+        "id": "entry-a",
+        "volume": 1872.2,
+        "sets": [
+          {
+            "setNo": 1,
+            "done": true
+          },
+          {
+            "setNo": 2,
+            "done": true
+          },
+          {
+            "setNo": 3,
+            "done": true
+          },
+          {
+            "setNo": 4,
+            "done": false
+          }
+        ],
+        "previousVolume": 2163.2
+      },
+      "setNo": 4,
+      "counted": 0,
+      "kind": "WORKING",
+      "expect": null
+    },
+    {
+      "name": "nothing for an exercise never done before",
+      "exercise": {
+        "id": "entry-a",
+        "volume": 1872.2,
+        "sets": [
+          {
+            "setNo": 1,
+            "done": true
+          },
+          {
+            "setNo": 2,
+            "done": true
+          },
+          {
+            "setNo": 3,
+            "done": true
+          },
+          {
+            "setNo": 4,
+            "done": false
+          }
+        ]
+      },
+      "setNo": 4,
+      "counted": 68.2,
+      "kind": "WORKING",
+      "expect": null
+    },
+    {
+      "name": "a single set left of one",
+      "exercise": {
+        "id": "entry-a",
+        "volume": 0,
+        "sets": [
+          {
+            "setNo": 1,
+            "done": false
+          }
+        ],
+        "previousVolume": 400
+      },
+      "setNo": 1,
+      "counted": 60,
+      "kind": "WORKING",
+      "expect": {
+        "reps": 7
+      }
+    }
+  ]
+}

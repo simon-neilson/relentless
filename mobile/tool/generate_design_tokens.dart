@@ -5,14 +5,18 @@
 // Run it from mobile/ after changing tokens.json. It writes:
 //   lib/theme/tokens.g.dart                            Dart constants for the theme and widgets
 //   android/app/src/main/res/values/tokens_colors.xml  colours for the launcher icon and system splash
+//   android/wear/src/main/res/values/tokens_colors.xml the same, for the watch app's theme
 //
-// CI runs it and fails if either file changes, so the generated code always matches tokens.json.
+// CI runs it and fails if any of them changes, so the generated code always matches tokens.json.
 import 'dart:convert';
 import 'dart:io';
 
 const _tokensPath = '../docs/design/tokens.json';
 const _dartPath = 'lib/theme/tokens.g.dart';
 const _androidPath = 'android/app/src/main/res/values/tokens_colors.xml';
+
+/// The watch app's copy of the same colours (SPEC §8.9).
+const _wearPath = 'android/wear/src/main/res/values/tokens_colors.xml';
 
 void main() {
   final tokens =
@@ -26,7 +30,8 @@ void main() {
   }
 
   File(_androidPath).writeAsStringSync(_androidColors(tokens));
-  stdout.writeln('Wrote $_dartPath and $_androidPath');
+  File(_wearPath).writeAsStringSync(_androidColors(tokens));
+  stdout.writeln('Wrote $_dartPath, $_androidPath and $_wearPath');
 }
 
 /// A colour token: either "#RRGGBB" or {"value": "#RRGGBB", "opacity": 0.05, ...}.
@@ -286,6 +291,10 @@ class _DartWriter {
   void _motion() {
     final motion = tokens['motion'] as Map<String, dynamic>;
     final ease = (motion['ease'] as List).cast<num>().map(_double).join(', ');
+    final emphasized = (motion['emphasized'] as List)
+        .cast<num>()
+        .map(_double)
+        .join(', ');
     _class('TokenMotion', 'Durations and easing (`motion`).', () {
       _const(
         'Duration',
@@ -305,7 +314,31 @@ class _DartWriter {
         _duration(motion['slowMs'] as num),
         'Screen transitions, chart redraws.',
       );
+      _const(
+        'Duration',
+        'soft',
+        _duration(motion['softMs'] as num),
+        'Unhurried changes: a goal slipping, a missed day (motion by mood).',
+      );
+      _const(
+        'Duration',
+        'reveal',
+        _duration(motion['revealMs'] as num),
+        'A chart drawing in, a hero figure counting to its value.',
+      );
+      _const(
+        'Duration',
+        'stagger',
+        _duration(motion['staggerMs'] as num),
+        'The gap between cards rising in, one after another.',
+      );
       _const('Cubic', 'ease', 'Cubic($ease)', 'The standard easing curve.');
+      _const(
+        'Cubic',
+        'emphasized',
+        'Cubic($emphasized)',
+        'Fast out, long settle: wins, fills and draw-ins. Never overshoots.',
+      );
     });
   }
 

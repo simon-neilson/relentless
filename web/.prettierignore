@@ -4,3 +4,4 @@ node_modules/
 src/api/schema.d.ts
 src/styles/tokens.css
 package-lock.json
+src/test/restingBurnPeople.json

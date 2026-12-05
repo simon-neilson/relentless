@@ -4,7 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:relentless/features/coaching/ask_screen.dart';
 import 'package:relentless/features/log/log_screen.dart';
-import 'package:relentless/features/settings/settings_screen.dart';
+import 'package:relentless/features/profile/profile_screen.dart';
 
 import '../../helpers/app_harness.dart';
 import '../../helpers/fake_backend.dart';
@@ -18,6 +18,32 @@ void main() {
       'POST /api/v1/conversations/${FakeLogBackend.conversationId}/answers';
 
   group('the Log tab (§7.4 Log)', () {
+    testWidgets('the toast after a save never covers the composer', (
+      tester,
+    ) async {
+      final log = await openLog(tester);
+      log.onMessage = (text, screen) => [
+        log.logged([log.food('Latte', kcal: 150)], summary: 'Logged a latte'),
+      ];
+
+      await tester.say('1 latte');
+
+      // The toast itself, inside the snackbar's margin.
+      final toast = tester.getRect(
+        find
+            .descendant(
+              of: find.byType(SnackBar),
+              matching: find.byType(Material),
+            )
+            .first,
+      );
+      final input = tester.getRect(find.byType(TextField).last);
+      expect(toast.bottom, lessThanOrEqualTo(input.top));
+      // Nor the newest message, by the composer.
+      final said = tester.getRect(find.text('1 latte').last);
+      expect(toast.bottom, lessThanOrEqualTo(said.top));
+    });
+
     testWidgets('opens today\'s chat, with a welcome when it\'s empty', (
       tester,
     ) async {
@@ -552,6 +578,46 @@ void main() {
       expect(find.text('Entry saved'), findsOneWidget);
     });
 
+    testWidgets('a food on a card can be saved to my foods', (tester) async {
+      final log = await openLog(tester);
+      log.onMessage = (_, _) => [
+        log.logged([log.food('Flat white', kcal: 120)]),
+      ];
+      await tester.say('flat white');
+      final id = log.entries.keys.single;
+      log.backend.handlers['POST /api/v1/library/foods/from-entry/$id'] = (_) =>
+          FakeBackend.json(200, {
+            'food': {
+              'id': 'f1',
+              'name': 'Flat white',
+              'basis': 'PER_PIECE',
+              'kcal': 120,
+            },
+            'created': true,
+            'linked': 2,
+          });
+
+      await tester.openProcessed('flat white');
+      await tester.tap(find.bySemanticsLabel('Edit'));
+      await tester.settle();
+      final save = find.text('Save to my foods');
+      await tester.ensureVisible(save);
+      await tester.tap(save);
+      await tester.settle();
+
+      expect(
+        log.backend.sentTo('POST /api/v1/library/foods/from-entry/$id'),
+        hasLength(1),
+      );
+      expect(
+        find.text(
+          'Saved to your foods as Flat white, per piece. '
+          '2 entries of it are linked.',
+        ),
+        findsOneWidget,
+      );
+    });
+
     testWidgets('an entry of several is picked to edit', (tester) async {
       final log = await openLog(tester);
       log.onMessage = (_, _) => [
@@ -677,7 +743,7 @@ void main() {
       log.onMessage = (_, _) => [FakeLogBackend.navigate('settings')];
       await tester.say('open settings');
 
-      expect(find.byType(SettingsScreen), findsOneWidget);
+      expect(find.byType(ProfileScreen), findsOneWidget);
     });
 
     testWidgets('a screen the app hasn\'t got is ignored', (tester) async {

@@ -1,0 +1,52 @@
+.page {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  overflow-y: auto;
+  background: var(--color-bg-deep) var(--gradient-screen) no-repeat fixed;
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: var(--space-24);
+}
+
+.panel {
+  width: min(420px, 100%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-14);
+  text-align: center;
+}
+
+.title {
+  margin-top: var(--space-18);
+  font-size: var(--type-display-l-size);
+}
+
+.code {
+  font-family: var(--font-display);
+  font-size: var(--type-display-x-l-size);
+  font-weight: var(--type-display-x-l-weight);
+  letter-spacing: 0.3em;
+  font-variant-numeric: tabular-nums;
+  margin: var(--space-8) 0;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-10);
+  justify-content: center;
+  margin-top: var(--space-8);
+}
+
+.error {
+  color: var(--color-status-error);
+  font-weight: 600;
+}
+
+/* Lays the app out as if this wrapper weren't there. */
+.app {
+  display: contents;
+}

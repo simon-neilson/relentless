@@ -8,13 +8,22 @@
   align-items: start;
 }
 
+/*
+ * Cards fill each row: a row's cards share its height, and a card left alone at the end of a run
+ * widens to fill the row, so no card sits out on its own beside an empty gap. Wide cards take a
+ * whole row.
+ */
 .cards {
   container-type: inline-size;
-  display: grid;
+  display: flex;
+  flex-wrap: wrap;
   gap: var(--card-gap);
-  grid-template-columns: minmax(0, 1fr);
-  grid-auto-flow: row dense;
-  align-items: start;
+  align-items: stretch;
+}
+
+.cards > * {
+  flex: 1 1 100%;
+  min-width: 0;
 }
 
 @container (min-width: 860px) {
@@ -29,18 +38,22 @@
 }
 
 @container (min-width: 560px) {
-  .cards {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .cards > * {
+    flex-basis: calc((100% - var(--card-gap)) / 2);
   }
 
-  .wide {
-    grid-column: 1 / -1;
+  .cards > .wide {
+    flex-basis: 100%;
   }
 }
 
 @container (min-width: 960px) {
-  .cards {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+  .cards > * {
+    flex-basis: calc((100% - 2 * var(--card-gap)) / 3);
+  }
+
+  .cards > .wide {
+    flex-basis: 100%;
   }
 }
 
@@ -82,24 +95,37 @@
 }
 
 .goal {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) minmax(80px, 120px) auto;
-  align-items: center;
-  gap: 14px;
-  padding: 10px 0;
-  border-bottom: 1px solid var(--color-border-glass);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 10px;
+  margin: 0 -10px;
+  border-radius: 12px;
+  border-bottom: 1px solid color-mix(in oklab, var(--color-border-glass), transparent 40%);
+  transition:
+    background var(--motion-fast) ease,
+    transform var(--motion-fast) ease;
+}
+
+/* Rows lift on hover: the computer's calmer answer to a tap (DESIGN.md §6, web). */
+.goal:hover {
+  background: rgb(255 255 255 / 3%);
+  transform: translateY(-1px);
 }
 
 .goal:last-child {
   border-bottom: 0;
 }
 
-.goalText {
-  grid-column: 2;
+.goalTop {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
 }
 
-.goal > :first-child:not(.goalText) {
-  grid-column: 1;
+.goalText {
+  flex: 1;
+  min-width: 0;
 }
 
 .goalName {
@@ -107,8 +133,95 @@
   font-size: var(--type-body-size);
 }
 
-.goalBar {
-  grid-column: 3;
+.goalFigure {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 17px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.goalFigure small {
+  color: var(--color-text-muted);
+  font-weight: 500;
+  font-size: 13px;
+}
+
+.goalMeta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.streak {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--color-accent-light);
+  background: color-mix(in oklab, var(--color-accent-light), transparent 88%);
+  border: 1px solid color-mix(in oklab, var(--color-accent-light), transparent 65%);
+  border-radius: var(--radius-pill);
+  padding: 2px 9px 2px 7px;
+}
+
+.streak svg {
+  width: 13px;
+  height: 13px;
+}
+
+/* The goal hero */
+
+.hero {
+  padding: 22px 26px;
+}
+
+.heroTop {
+  display: flex;
+  align-items: center;
+  gap: 26px;
+}
+
+.heroCount {
+  font-family: var(--type-display-hero-font);
+  font-size: var(--type-display-hero-size);
+  font-weight: var(--type-display-hero-weight);
+  letter-spacing: var(--type-display-hero-tracking);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.heroTop .ringValue {
+  font-family: var(--font-display);
+  font-size: 34px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.heroTop .ringCaption {
+  font-size: 11px;
+  color: var(--color-text-muted);
+}
+
+.heroLine {
+  margin-top: 4px;
+  padding-top: 14px;
+  border-top: 1px solid color-mix(in oklab, var(--color-border-glass), transparent 30%);
+  font-size: 17px;
+  line-height: 1.45;
+}
+
+.heroLine strong {
+  font-weight: 700;
+}
+
+.watch svg {
+  width: 15px;
+  height: 15px;
+  margin-right: 4px;
+  vertical-align: -2px;
 }
 
 .tick {
@@ -419,6 +532,13 @@
   border: 1px solid var(--color-border-glass);
 }
 
+.tileLabel {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-8);
+}
+
 .tileFigure {
   font-family: var(--font-display);
   font-size: var(--type-display-m-size);
@@ -437,6 +557,23 @@
 
 .timeline {
   min-height: 240px;
+}
+
+/* The timeline's groups: All day, then By time (FR-TRD-18). */
+.entryGroup {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.entryGroup + .entryGroup {
+  padding-top: var(--space-8);
+  border-top: 1px solid var(--color-border-glass);
+}
+
+.entryGroupTitle {
+  margin: 0;
+  color: var(--color-text-muted);
 }
 
 .entries {
@@ -483,4 +620,99 @@
 .entryAmount {
   font-weight: 600;
   white-space: nowrap;
+}
+
+/* Milestones (FR-GOAL-20) */
+
+.milestone {
+  margin-top: 2px;
+  font-size: var(--type-caption-size);
+}
+
+/* A goal made of several, such as a budget's limits (FR-MON-11): one line each. */
+.goalParts {
+  list-style: none;
+  margin: var(--space-4) 0 0;
+  padding: 0;
+  font-size: var(--type-caption-size);
+}
+
+.goalParts li {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-8);
+}
+
+/* A milestone just reached, above the goal's name (FR-TRD-15). */
+.milestoneReached {
+  margin-bottom: 2px;
+  color: var(--color-accent-light);
+  font-size: var(--type-label-size);
+  font-weight: var(--type-label-weight);
+  letter-spacing: var(--type-label-tracking);
+  text-transform: uppercase;
+}
+
+.track {
+  display: flex;
+  gap: 3px;
+  height: 10px;
+}
+
+.segment {
+  position: relative;
+  flex: 1;
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-track);
+  overflow: hidden;
+}
+
+.segment::after {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--fill);
+  border-radius: inherit;
+  background: var(--color-status-good);
+  box-shadow: inset -2px 0 0 var(--color-text-primary);
+}
+
+.segmentWarn::after {
+  background: color-mix(
+    in oklab,
+    var(--color-status-behind),
+    var(--color-status-error) calc(var(--severity) * 100%)
+  );
+}
+
+.segment_REACHED {
+  background: var(--color-status-good);
+}
+
+.segment_PASSED {
+  background: none;
+  box-shadow: inset 0 0 0 1px var(--color-text-muted);
+}
+
+/* Coming up (FR-SRC-08): a date, its title and where it came from, with a way to hide it. */
+.comingUp {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+}
+
+.comingUpItem {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+}
+
+.comingUpItem > div {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
 }

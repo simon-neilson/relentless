@@ -9,6 +9,7 @@ import '../../routing/app_routes.dart';
 import '../../theme/tokens.g.dart';
 import '../../ui/glass_card.dart';
 import '../../ui/section_label.dart';
+import '../shell/goals_layout.dart';
 import '../today/goals_card.dart';
 import '../today/goals_data.dart';
 import '../today/today_data.dart';
@@ -37,6 +38,7 @@ class GoalsSection extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final goals = goalsOf(ref);
     if (goals == null) return const SizedBox.shrink();
+    final pages = ref.watch(goalsLayoutProvider);
     return GlassCard(
       child: Column(
         key: const ValueKey('trendsGoals'),
@@ -45,7 +47,7 @@ class GoalsSection extends ConsumerWidget {
           SectionLabel(l10n.goalsTitle),
           for (final goal in goals) ...[
             const SizedBox(height: TokenSpace.s12),
-            _GoalTrend(goal: goal),
+            _GoalTrend(goal: goal, openPage: pages),
           ],
         ],
       ),
@@ -81,15 +83,24 @@ List<GoalProgressStatus> goalStrip(GoalProgress goal) => [
 }
 
 class _GoalTrend extends StatelessWidget {
-  const _GoalTrend({required this.goal});
+  const _GoalTrend({required this.goal, required this.openPage});
 
   final GoalProgress goal;
+
+  /// Opens the goal's page rather than its metric's chart, in the Goals
+  /// layout (FR-GOAL-16).
+  final bool openPage;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final colour = goalStatusColour(goal.status, goal.severity);
-    final status = goalStatusLabel(l10n, goal.status);
+    final status = goalStatusLabel(
+      l10n,
+      goal.status,
+      source: goal.source,
+      onDeficit: goal.onDeficit ?? false,
+    );
     final (:hits, :total) = goalHits(goal);
     final hitText = switch (goal.cadence) {
       GoalProgressCadence.daily => l10n.trendsGoalsHitDays(hits, total),
@@ -102,6 +113,12 @@ class _GoalTrend extends StatelessWidget {
     final caption = [hitText, ?streak].join(' · ');
     final name = goal.name ?? '';
     final metric = goal.metric;
+    final id = goal.id;
+    final VoidCallback? open = openPage && id != null
+        ? () => context.push(AppRoutes.goal(id))
+        : metric == null
+        ? null
+        : () => context.push(AppRoutes.trendsMetric(metric));
 
     final row = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -138,14 +155,12 @@ class _GoalTrend extends StatelessWidget {
 
     return Semantics(
       container: true,
-      button: metric != null,
+      button: open != null,
       label: l10n.trendsGoalsA11y(name, status, caption),
       excludeSemantics: true,
       child: InkWell(
         key: ValueKey('trendsGoal-${goal.id}'),
-        onTap: metric == null
-            ? null
-            : () => context.push(AppRoutes.trendsMetric(metric)),
+        onTap: open,
         borderRadius: BorderRadius.circular(TokenRadius.chip),
         child: ConstrainedBox(
           constraints: const BoxConstraints(

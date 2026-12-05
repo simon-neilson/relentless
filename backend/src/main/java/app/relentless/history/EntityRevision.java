@@ -1,15 +1,18 @@
 package app.relentless.history;
 
+import app.relentless.common.crypto.Sealed;
 import app.relentless.common.persistence.AbstractEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Table;
 import java.time.LocalDate;
 import java.util.UUID;
-import org.hibernate.annotations.JdbcTypeCode;
-import org.hibernate.type.SqlTypes;
 
-/** One entity's state before and after a changeset. Never changed once written. */
+/**
+ * One entity's state before and after a changeset. Never changed once written, except to encrypt a
+ * state still waiting to be (FR-KEY-14), and when a later sync in the same day's sync changeset
+ * changes the entity again: then its after-state moves on (D68).
+ */
 @Entity
 @Table(name = "entity_revision")
 public class EntityRevision extends AbstractEntity {
@@ -33,10 +36,12 @@ public class EntityRevision extends AbstractEntity {
 
     private LocalDate occurredOnAfter;
 
-    @JdbcTypeCode(SqlTypes.JSON)
+    // The entity's state as JSON, encrypted with the person's key like the entity itself (FR-KEY-01).
+
+    @Sealed("entity_revision.before")
     private String before;
 
-    @JdbcTypeCode(SqlTypes.JSON)
+    @Sealed("entity_revision.after")
     private String after;
 
     protected EntityRevision() {}

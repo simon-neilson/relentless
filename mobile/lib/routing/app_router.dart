@@ -3,6 +3,8 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../api/generated/relentless_api.dart';
+import '../features/auth/demo_account.dart';
+import '../features/goals/goal_screen.dart';
 import '../features/body_photos/body_camera_screen.dart';
 import '../features/body_photos/body_photo_compare_screen.dart';
 import '../features/body_photos/body_photo_screen.dart';
@@ -13,6 +15,7 @@ import '../features/auth/register_screen.dart';
 import '../features/auth/session.dart';
 import '../features/auth/sign_in_screen.dart';
 import '../features/calculations/calculations_screen.dart';
+import '../features/key/your_key_screen.dart';
 import '../features/coach/section_editor_screen.dart';
 import '../features/coach/interview_screen.dart';
 import '../features/coach/section_history_screen.dart';
@@ -40,11 +43,23 @@ import '../features/profile/profile_details_screen.dart';
 import '../features/profile/profile_screen.dart';
 import '../features/profile/profile_setup.dart';
 import '../features/settings/connection_health/connection_health_screen.dart';
+import '../features/money/money_screen.dart';
+import '../features/settings/own_ai/own_ai_screen.dart';
+import '../features/settings/sign_in_methods_screen.dart';
 import '../features/settings/signed_in_devices_screen.dart';
+import '../features/settings/calendar/calendar_feeds.dart';
 import '../features/settings/sources/app_usage_screens.dart';
 import '../features/settings/sources/connected_sources.dart';
 import '../features/settings/menu_settings_screen.dart';
-import '../features/settings/settings_screen.dart';
+import '../features/settings/watch_settings_screen.dart';
+import '../features/settings/structure/category_screen.dart';
+import '../features/settings/structure/every_setting_screen.dart';
+import '../features/settings/structure/settings_search_screen.dart';
+import '../features/sharing/add_code_screen.dart';
+import '../features/sharing/manager_only.dart';
+import '../features/sharing/people_screen.dart';
+import '../features/sharing/person_screen.dart';
+import '../features/sharing/sharing_screen.dart';
 import '../features/shell/app_shell.dart';
 import '../features/setup/setup_coach_screen.dart';
 import '../features/setup/setup_kinds_screen.dart';
@@ -60,12 +75,14 @@ import '../features/train/clinician_plan.dart';
 import '../features/train/block_coach_screen.dart';
 import '../features/train/block_grid_screen.dart';
 import '../features/train/exercise_edit_screen.dart';
+import '../features/train/exercise_screen.dart';
 import '../features/train/exercise_library_screen.dart';
 import '../features/train/live_session_screen.dart';
 import '../features/train/reports_screen.dart';
 import '../features/train/session_summary_screen.dart';
 import '../features/train/session_kinds_screen.dart';
 import '../features/train/sessions_screen.dart';
+import '../features/train/workout_app_import_screen.dart';
 import '../features/train/train_screen.dart';
 import '../features/tour/tour_seen.dart';
 import '../features/trends/estimate_screen.dart';
@@ -73,6 +90,8 @@ import '../features/trends/metric_screen.dart';
 import '../features/trends/trends_screen.dart';
 import '../theme/tokens.g.dart';
 import 'app_routes.dart';
+import '../features/recap/recap_story_screen.dart';
+import '../features/recap/recap_weeks_screen.dart';
 
 /// The app's routes (SPEC §7.3, §7.4): the splash, onboarding, then the five
 /// tabs, with Profile and Settings opening over them.
@@ -86,6 +105,7 @@ final routerProvider = Provider<GoRouter>((ref) {
     ..listen(sessionProvider, changed)
     ..listen(googleLinkNeededProvider, changed)
     ..listen(consentsCompleteProvider, changed)
+    ..listen(managerOnlyProvider, changed)
     ..listen(profileSetupDoneProvider, changed)
     ..listen<SetupStep?>(setupStepProvider, changed)
     ..listen(tourSeenProvider, changed);
@@ -167,9 +187,33 @@ final routerProvider = Provider<GoRouter>((ref) {
                         offerName: state.uri.queryParameters['name'],
                       ),
                       AppTab.trends => const TrendsScreen(),
+                      AppTab.goals => const TrendsScreen(asGoals: true),
+                      AppTab.people => const PeopleScreen(),
                       _ => PlaceholderTab(tab: tab),
                     },
                     routes: [
+                      if (tab == AppTab.people) ...[
+                        GoRoute(
+                          path: ':shareId',
+                          builder: (_, state) => PersonScreen(
+                            shareId: state.pathParameters['shareId']!,
+                          ),
+                        ),
+                        GoRoute(
+                          path: ':shareId/sessions/:sessionId',
+                          builder: (_, state) => PersonSessionScreen(
+                            shareId: state.pathParameters['shareId']!,
+                            sessionId: state.pathParameters['sessionId']!,
+                          ),
+                        ),
+                        GoRoute(
+                          path: ':shareId/exercises/:exerciseId',
+                          builder: (_, state) => PersonExerciseScreen(
+                            shareId: state.pathParameters['shareId']!,
+                            exerciseId: state.pathParameters['exerciseId']!,
+                          ),
+                        ),
+                      ],
                       if (tab == AppTab.trends)
                         GoRoute(
                           path: 'metric/:metric',
@@ -191,6 +235,10 @@ final routerProvider = Provider<GoRouter>((ref) {
         ],
       ),
       GoRoute(
+        path: AppRoutes.goal(':id'),
+        builder: (_, state) => GoalScreen(goalId: state.pathParameters['id']!),
+      ),
+      GoRoute(
         path: AppRoutes.trainSession(':id'),
         builder: (_, state) =>
             LiveSessionScreen(workoutId: state.pathParameters['id']!),
@@ -199,6 +247,15 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: AppRoutes.trainSummary(':id'),
         builder: (_, state) =>
             SessionSummaryScreen(workoutId: state.pathParameters['id']!),
+      ),
+      GoRoute(
+        path: AppRoutes.recap(),
+        builder: (_, state) =>
+            RecapStoryScreen(start: state.uri.queryParameters['start']),
+      ),
+      GoRoute(
+        path: AppRoutes.recapWeeks,
+        builder: (_, _) => const RecapWeeksScreen(),
       ),
       GoRoute(
         path: AppRoutes.editToday,
@@ -213,6 +270,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.trainKinds,
         builder: (_, _) => const SessionKindsScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.trainImport,
+        builder: (_, _) => const WorkoutAppImportScreen(),
       ),
       GoRoute(
         path: AppRoutes.trainPlanRecord(':id'),
@@ -239,9 +300,14 @@ final routerProvider = Provider<GoRouter>((ref) {
         ),
       ),
       GoRoute(
-        path: AppRoutes.trainExercise(':id'),
+        path: '/training/exercises/:id/edit',
         builder: (_, state) =>
             ExerciseEditScreen(exerciseId: state.pathParameters['id']),
+      ),
+      GoRoute(
+        path: '/training/exercises/:id',
+        builder: (_, state) =>
+            ExerciseScreen(exercise: state.pathParameters['id']!),
       ),
       GoRoute(
         path: AppRoutes.trainGrid,
@@ -249,8 +315,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: AppRoutes.trainReports,
-        builder: (_, state) =>
-            ReportsScreen(exercise: state.uri.queryParameters['exercise']),
+        builder: (_, _) => const ReportsScreen(),
       ),
       GoRoute(
         path: AppRoutes.trainBlockNew,
@@ -337,6 +402,20 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (_, _) => const DataPrivacyScreen(),
       ),
       GoRoute(
+        path: AppRoutes.sharing,
+        builder: (_, _) => const SharingScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.shareLink,
+        redirect: (_, state) =>
+            AppRoutes.sharingAdd(state.pathParameters['code']),
+      ),
+      GoRoute(
+        path: AppRoutes.sharingAdd(),
+        builder: (_, state) =>
+            AddCodeScreen(code: state.uri.queryParameters['code']),
+      ),
+      GoRoute(
         path: AppRoutes.yourCoach,
         builder: (_, _) => const YourCoachScreen(),
       ),
@@ -371,9 +450,24 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (_, state) =>
             SectionHistoryScreen(sectionId: state.pathParameters['id']!),
       ),
+      // The old Settings screen is now Profile's categories (FR-SET-10).
+      GoRoute(path: AppRoutes.settings, redirect: (_, _) => AppRoutes.profile),
       GoRoute(
-        path: AppRoutes.settings,
-        builder: (_, _) => const SettingsScreen(),
+        path: AppRoutes.settingsCategory(':category'),
+        builder: (_, state) => switch (SettingValueCategory.values
+            .where((c) => c.name == state.pathParameters['category'])
+            .firstOrNull) {
+          final category? => SettingsCategoryScreen(category: category),
+          null => const ProfileScreen(),
+        },
+      ),
+      GoRoute(
+        path: AppRoutes.settingsSearch,
+        builder: (_, _) => const SettingsSearchScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.everySetting,
+        builder: (_, _) => const EverySettingScreen(),
       ),
       GoRoute(
         path: AppRoutes.healthConnect,
@@ -382,6 +476,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.settingsMenu,
         builder: (_, _) => const MenuSettingsScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.watchSettings,
+        builder: (_, _) => const WatchSettingsScreen(),
       ),
       GoRoute(
         path: AppRoutes.sources,
@@ -398,12 +496,35 @@ final routerProvider = Provider<GoRouter>((ref) {
             AppUsageAppsScreen(sourceKey: state.pathParameters['key']!),
       ),
       GoRoute(
+        path: AppRoutes.calendarFeeds,
+        builder: (_, _) => const CalendarFeedsScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.calendarFeedAdd,
+        builder: (_, _) => const CalendarFeedFormScreen(),
+      ),
+      GoRoute(
+        path: '${AppRoutes.calendarFeeds}/:id',
+        builder: (_, state) =>
+            CalendarFeedFormScreen(feedId: state.pathParameters['id']),
+      ),
+      GoRoute(
         path: AppRoutes.connectionHealth,
         builder: (_, _) => const ConnectionHealthScreen(),
+      ),
+      GoRoute(path: AppRoutes.ownAi, builder: (_, _) => const OwnAiScreen()),
+      GoRoute(path: AppRoutes.money, builder: (_, _) => const MoneyScreen()),
+      GoRoute(
+        path: AppRoutes.yourKey,
+        builder: (_, _) => const YourKeyScreen(),
       ),
       GoRoute(
         path: AppRoutes.signedInDevices,
         builder: (_, _) => const SignedInDevicesScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.signInMethods,
+        builder: (_, _) => const SignInMethodsScreen(),
       ),
       GoRoute(
         path: AppRoutes.calculations,
@@ -444,12 +565,22 @@ String? _redirect(Ref ref, String location) {
     return ref.read(tourSeenProvider) ? AppRoutes.signIn : AppRoutes.welcome;
   }
 
-  if (ref.read(googleLinkNeededProvider)) {
+  final demo = ref.read(demoAccountProvider);
+  if (ref.read(googleLinkNeededProvider) && !demo) {
     return location == AppRoutes.linkGoogle ? null : AppRoutes.linkGoogle;
   }
 
   if (!ref.read(consentsCompleteProvider)) {
     return location == AppRoutes.consent ? null : AppRoutes.consent;
+  }
+
+  // A manager here only for the people they look after skips their own
+  // profile and setup, and has People, Profile and Settings (FR-SHR-01).
+  if (ref.read(managerOnlyProvider)) {
+    final allowed = AppRoutes.managerOnly.any(
+      (place) => location == place || location.startsWith('$place/'),
+    );
+    return allowed ? null : AppRoutes.people;
   }
 
   if (!ref.read(profileSetupDoneProvider)) {
@@ -468,6 +599,9 @@ String? _redirect(Ref ref, String location) {
   if (AppRoutes.signedOut.contains(location) ||
       AppRoutes.onboarding.contains(location) ||
       location == AppRoutes.linkGoogle) {
+    return AppRoutes.today;
+  }
+  if (demo && AppRoutes.notInDemo.any(location.startsWith)) {
     return AppRoutes.today;
   }
   return null;

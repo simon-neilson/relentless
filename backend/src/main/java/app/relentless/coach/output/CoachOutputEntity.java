@@ -1,6 +1,7 @@
 package app.relentless.coach.output;
 
 import app.relentless.coach.CoachTask;
+import app.relentless.common.crypto.Sealed;
 import app.relentless.common.persistence.AbstractEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Convert;
@@ -12,10 +13,11 @@ import jakarta.persistence.Table;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.UUID;
-import org.hibernate.annotations.JdbcTypeCode;
-import org.hibernate.type.SqlTypes;
 
-/** One coaching output (SPEC §8.4). The question, text and transcript are stored encrypted. */
+/**
+ * One coaching output (SPEC §8.4). The question, text and transcript are stored encrypted, as bytes
+ * ({@code FieldCipher#encryptText}); empty bytes are an empty question or text.
+ */
 @Entity
 @Table(name = "coach_output")
 class CoachOutputEntity extends AbstractEntity {
@@ -40,28 +42,24 @@ class CoachOutputEntity extends AbstractEntity {
     private UUID subjectId;
 
     @Column(nullable = false)
-    private String question = "";
+    private byte[] question = new byte[0];
 
     @Column(nullable = false)
-    private String bodyMd = "";
+    private byte[] bodyMd = new byte[0];
 
-    @JdbcTypeCode(SqlTypes.JSON)
-    @Column(nullable = false)
+    @Sealed("coach_output.stats_refs")
     private String statsRefs = "[]";
 
-    @JdbcTypeCode(SqlTypes.JSON)
-    @Column(nullable = false)
+    @Sealed("coach_output.alerts")
     private String alerts = "[]";
 
-    @JdbcTypeCode(SqlTypes.JSON)
-    @Column(nullable = false)
+    @Sealed("coach_output.proposals")
     private String proposals = "[]";
 
-    @JdbcTypeCode(SqlTypes.JSON)
-    @Column(nullable = false)
+    @Sealed("coach_output.uncited_figures")
     private String uncitedFigures = "[]";
 
-    private String transcript;
+    private byte[] transcript;
 
     private String model;
 
@@ -84,7 +82,7 @@ class CoachOutputEntity extends AbstractEntity {
             LocalDate periodStart,
             LocalDate periodEnd,
             UUID subjectId,
-            String question,
+            byte[] question,
             int promptVersion,
             Instant startedAt) {
         super(id);
@@ -100,12 +98,12 @@ class CoachOutputEntity extends AbstractEntity {
     }
 
     void complete(
-            String bodyMd,
+            byte[] bodyMd,
             String statsRefs,
             String alerts,
             String proposals,
             String uncitedFigures,
-            String transcript,
+            byte[] transcript,
             String model,
             Instant finishedAt) {
         this.status = CoachOutputStatus.READY;
@@ -150,11 +148,11 @@ class CoachOutputEntity extends AbstractEntity {
         return subjectId;
     }
 
-    String getQuestion() {
+    byte[] getQuestion() {
         return question;
     }
 
-    String getBodyMd() {
+    byte[] getBodyMd() {
         return bodyMd;
     }
 
@@ -174,7 +172,7 @@ class CoachOutputEntity extends AbstractEntity {
         return uncitedFigures;
     }
 
-    String getTranscript() {
+    byte[] getTranscript() {
         return transcript;
     }
 

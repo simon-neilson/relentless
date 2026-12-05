@@ -92,10 +92,10 @@ class BodyPhotoIntegrationTest extends IntegrationTest {
         Map<String, Object> row =
                 ownerJdbc().queryForMap("select image, figures from app.body_photo where id = ?::uuid", id);
         byte[] stored = (byte[]) row.get("image");
-        assertThat(stored[0]).isEqualTo((byte) 1);
+        assertThat(stored[0]).isIn((byte) 1, (byte) 2);
         assertThat(new String(stored, java.nio.charset.StandardCharsets.ISO_8859_1))
                 .doesNotContain("PNG");
-        assertThat((String) row.get("figures")).startsWith("v1.").doesNotContain("waist");
+        assertThat((String) row.get("figures")).matches("(?s)v[12]\\..*").doesNotContain("waist");
 
         // Listed by day, with its image.
         JsonNode list = api.body(api.get("/api/v1/body-photos?from=" + day + "&to=" + day, user.accessToken()));
@@ -221,7 +221,7 @@ class BodyPhotoIntegrationTest extends IntegrationTest {
                 .queryForMap("select image, figures, expires_at from app.body_photo_pending where id = ?::uuid", token);
         assertThat(new String((byte[]) held.get("image"), java.nio.charset.StandardCharsets.ISO_8859_1))
                 .doesNotContain("PNG");
-        assertThat((String) held.get("figures")).startsWith("v1.").doesNotContain("waist");
+        assertThat((String) held.get("figures")).matches("(?s)v[12]\\..*").doesNotContain("waist");
 
         MvcTestResult saved = api.post(
                 "/api/v1/body-photos",

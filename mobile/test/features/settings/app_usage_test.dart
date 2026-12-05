@@ -90,7 +90,7 @@ void main() {
     expect(usage.reads, isEmpty);
     await tester.tap(find.bySemanticsLabel('Profile'));
     await tester.settle();
-    await tester.tap(find.text('Settings'));
+    await tester.tap(find.text('Apps & devices'));
     await tester.settle();
     await tester.tapText('Connected sources');
     await tester.tap(find.text('Time in apps you name'));
@@ -171,7 +171,7 @@ void main() {
     expect(usage.reads, isEmpty);
     await tester.tap(find.bySemanticsLabel('Profile'));
     await tester.settle();
-    await tester.tap(find.text('Settings'));
+    await tester.tap(find.text('Apps & devices'));
     await tester.settle();
     await tester.tapText('Connected sources');
     expect(find.text('Time in apps you name'), findsNothing);

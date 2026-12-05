@@ -12,6 +12,12 @@ public enum AuditAction {
     AUTH_REFRESH_TOKEN_REUSED,
     /** An account was linked to a Google account, which from then on is its only sign-in. */
     AUTH_GOOGLE_LINKED,
+    /** An account was linked to an Apple account (FR-IOS-02). */
+    AUTH_APPLE_LINKED,
+    /** An account was linked to a Microsoft account (D59). */
+    AUTH_MICROSOFT_LINKED,
+    /** An admin command gave an account a new password, such as the after-deploy check account. */
+    AUTH_PASSWORD_CHANGED,
     INVITE_CREATED,
     CONSENT_GRANTED,
     CONSENT_WITHDRAWN,
@@ -37,7 +43,9 @@ public enum AuditAction {
     BODY_PHOTOS_ERASED,
     /** Health Connect was disconnected, keeping the data it brought in (FR-DEV-08). */
     HEALTH_CONNECT_DISCONNECTED,
-    /** Health Connect was disconnected and the data it brought in deleted (FR-DEV-08). */
+    /** Apple Health was disconnected, keeping the data it brought in (FR-DEV-08, FR-DEV-12). */
+    APPLE_HEALTH_DISCONNECTED,
+    /** A hub was disconnected and the data it brought in deleted (FR-DEV-08). */
     DEVICE_DATA_DELETED,
     /** A source was connected, or its mapping changed (FR-SRC-02). */
     SOURCE_CONNECTED,
@@ -49,6 +57,38 @@ public enum AuditAction {
     ADMIN_GRANTED,
     /** The operator took the admin role away (FR-ADM-01). Written by the database command. */
     ADMIN_REVOKED,
+    /** The operator let an account's reports be actioned without asking (FR-ADM-19). Database command. */
+    FEEDBACK_ACTIONER_GRANTED,
+    /** The operator took that away (FR-ADM-19). Written by the database command. */
+    FEEDBACK_ACTIONER_REVOKED,
     /** An admin opened a view of the admin console; the view's name, never its figures (FR-ADM-11). */
-    ADMIN_VIEWED
+    ADMIN_VIEWED,
+    /** An admin saved, reset, renamed or deleted a demo profile; its id, never what's in it (FR-ADM-14). */
+    ADMIN_CHANGED_DEMO,
+    /** A device's or passkey's copy of the account's key was added (FR-KEY-03). */
+    KEY_COPY_ADDED,
+    /** A copy of the account's key was removed (FR-KEY-03). */
+    KEY_COPY_REMOVED,
+    /** A new recovery code was made, voiding the old one (FR-KEY-03). */
+    KEY_RECOVERY_CODE_MADE,
+    /** The account went to Private custody: Relentless's copy of its key was erased (FR-KEY-02). */
+    KEY_CUSTODY_PRIVATE,
+    /** The account went back to Standard custody (FR-KEY-02). */
+    KEY_CUSTODY_STANDARD,
+    /** A person connected their own AI, or changed its provider, key or models; never the key (FR-OWN-06). */
+    OWN_AI_CONNECTED,
+    /** A person disconnected their own AI, and its key was erased (FR-OWN-06). */
+    OWN_AI_DISCONNECTED,
+    /** An account became a manager, by a manager invite or the operator's command (FR-SHR-01). */
+    MANAGER_GRANTED,
+    /** An account stopped being a manager (FR-SHR-09). */
+    MANAGER_REVOKED,
+    /** A manager made a new code, voiding the old one (FR-SHR-02). */
+    MANAGER_CODE_CREATED,
+    /** A person started sharing with a manager (FR-SHR-03). */
+    SHARE_STARTED,
+    /** A person changed what a manager sees (FR-SHR-04). */
+    SHARE_CHANGED,
+    /** Sharing ended, by the person or the manager (FR-SHR-09). */
+    SHARE_ENDED
 }

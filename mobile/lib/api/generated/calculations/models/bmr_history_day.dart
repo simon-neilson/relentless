@@ -5,8 +5,7 @@ class BmrHistoryDay {
     this.date,
     this.estimate,
     this.held,
-    this.observed,
-    this.raw,
+    this.plusMinus,
     this.additionalProperties = const {},
   });
 
@@ -14,8 +13,7 @@ class BmrHistoryDay {
     date: json.containsKey("date") ? json["date"] as String : null,
     estimate: json.containsKey("estimate") ? json["estimate"] as num? : null,
     held: json.containsKey("held") ? json["held"] as bool : null,
-    observed: json.containsKey("observed") ? json["observed"] as num? : null,
-    raw: json.containsKey("raw") ? json["raw"] as num? : null,
+    plusMinus: json.containsKey("plusMinus") ? json["plusMinus"] as num? : null,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -28,17 +26,9 @@ class BmrHistoryDay {
 
   final bool? held;
 
-  final num? observed;
+  final num? plusMinus;
 
-  final num? raw;
-
-  static const _knownKeys = <String>{
-    "date",
-    "estimate",
-    "held",
-    "observed",
-    "raw",
-  };
+  static const _knownKeys = <String>{"date", "estimate", "held", "plusMinus"};
 
   final Map<String, Object?> additionalProperties;
 
@@ -48,7 +38,6 @@ class BmrHistoryDay {
     if (this.date != null) "date": this.date,
     if (this.estimate != null) "estimate": this.estimate,
     if (this.held != null) "held": this.held,
-    if (this.observed != null) "observed": this.observed,
-    if (this.raw != null) "raw": this.raw,
+    if (this.plusMinus != null) "plusMinus": this.plusMinus,
   };
 }

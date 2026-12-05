@@ -24,6 +24,90 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/demo-profiles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The demo profiles
+         * @description Every demo profile the sign-in screen offers, in its order. Admins only (FR-ADM-14).
+         */
+        get: operations["getAdminDemoProfiles"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/demo-profiles/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete a demo profile
+         * @description Deletes the profile and its accounts, signing out everyone in it. Admins only (FR-ADM-14).
+         */
+        delete: operations["deleteAdminDemoProfile"];
+        options?: never;
+        head?: never;
+        /**
+         * Rename a demo profile
+         * @description Changes its name and line in the chooser. Admins only (FR-ADM-14).
+         */
+        patch: operations["describeAdminDemoProfile"];
+        trace?: never;
+    };
+    "/api/v1/admin/demo-profiles/{id}/copy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Save a demo profile as a new one
+         * @description Copies the profile as it is now, with everything changed in it, into a new profile with its own shared account. Reset puts the new one back to this copy. Admins only (FR-ADM-14).
+         */
+        post: operations["saveAdminDemoProfileAs"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/demo-profiles/{id}/reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reset a demo profile
+         * @description Puts the profile back as it was saved: a built-in one is built again from its made-up person, a copy goes back to how it was when saved. Anyone signed in to it stays signed in. Admins only (FR-ADM-14).
+         */
+        post: operations["resetAdminDemoProfile"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/engagement": {
         parameters: {
             query?: never;
@@ -36,6 +120,26 @@ export interface paths {
          * @description For each of the app's functions: people, requests, its share of active days, and the previous period's requests. Admins only (FR-ADM-08).
          */
         get: operations["getAdminEngagement"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/first-run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * How new people's first run goes
+         * @description Of the people who joined in the period, how many agreed to the terms, connected a device, set a goal, saw a goal's progress, logged something and came back another day, and the median time to each; and each person's minutes to each step. Admins only (FR-ADM-17).
+         */
+        get: operations["getAdminFirstRun"];
         put?: never;
         post?: never;
         delete?: never;
@@ -84,6 +188,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/problems": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Problems and Something's off notes
+         * @description Notes people sent, each with the problems they met in the 10 minutes before, then every problem last seen in the period, newest first: crashes, failed requests, errors shown, logs that failed or went again, things stuck, and requests the server failed. Stripped of health data. Problems older than 90 days are removed. Admins only (FR-ADM-15, FR-ADM-16).
+         */
+        get: operations["getAdminProblems"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/problems/screenshots/{ref}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The screenshot sent with a Something's off note
+         * @description A JPEG of the screen the person was on, which they saw and chose to send. It may show health data: each look is audited, it's never cached, and it's erased 30 days after the note. 404 once it's gone. Admins only (FR-ADM-16).
+         */
+        get: operations["getAdminProblemScreenshot"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/retention": {
         parameters: {
             query?: never;
@@ -115,6 +259,91 @@ export interface paths {
         get: operations["getAiModels"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai/own": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Whether your own AI can be connected here, the providers, and your connection */
+        get: operations["getOwnAi"];
+        /**
+         * Connect your own AI, or change it
+         * @description Checks each model first (FR-OWN-03), then grants the OWN_AI consent for the provider named and saves. The key is stored encrypted and never returned; leave it out to keep the saved one. 422 with a reason when the provider refuses the key or a model; 404 while the feature is off.
+         */
+        put: operations["connectOwnAi"];
+        post?: never;
+        /**
+         * Disconnect your own AI
+         * @description Erases the key at once and withdraws the OWN_AI consent. 404 while the feature is off.
+         */
+        delete: operations["disconnectOwnAi"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai/own/attempts/{attemptId}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancel connecting your own AI while its check runs
+         * @description The attempt with this id won't save, however its check ends. 409 when it has already saved, so the app shows the connection and the person can disconnect it.
+         */
+        post: operations["cancelOwnAiAttempt"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai/own/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check again what your own AI's models can do
+         * @description 422 with a reason when the provider refuses the key or can't be reached.
+         */
+        post: operations["recheckOwnAi"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai/own/models": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * The models a provider lists for a key
+         * @description Leave the key out to use the saved one. 422 with a reason when the provider refuses it.
+         */
+        post: operations["listOwnAiModels"];
         delete?: never;
         options?: never;
         head?: never;
@@ -173,6 +402,151 @@ export interface paths {
          * @description A JSON merge patch of model, effort, escalation ("none" for none), maxOutputTokens, timeoutSeconds, enabled and contextScope. null puts a setting back to its default.
          */
         patch: operations["updateAiTask"];
+        trace?: never;
+    };
+    "/api/v1/auth/apple": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sign in with Apple
+         * @description Signs in the account linked to the Apple account (FR-IOS-02). An account with the same email that Apple has verified is linked on the way, unless the email is one of Apple's private relay addresses: that account links from Settings while signed in. An Apple account with no Relentless account needs an invite code to make one: without it the answer is 403. 503 when Sign in with Apple isn't set up, and the app hides the button.
+         */
+        post: operations["apple"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/apple/link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Whether your account is linked to an Apple account */
+        get: operations["appleLinkStatus"];
+        put?: never;
+        /**
+         * Link your account to an Apple account
+         * @description Signs in with Apple from then on, beside Google. An Apple account linked to another Relentless account can't be linked (409). Ends the password of an account made before Google sign-in, as linking Google does. 503 when Sign in with Apple isn't set up.
+         */
+        post: operations["linkApple"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/browser/link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Link your account to the Microsoft or Apple account in a ticket
+         * @description Signs in with it from then on, beside the others. One linked to another Relentless account can't be linked (409). Ends the password of an account made before Google sign-in.
+         */
+        post: operations["browserLink"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/browser/sign-in": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sign in with a ticket from the browser
+         * @description Signs in the account linked to the Microsoft or Apple account in the ticket. An account with the same email that the provider vouches for is linked on the way. With no Relentless account, an invite code makes one; without it the answer is 403. 401 for a ticket that has run out, or a verifier that doesn't match.
+         */
+        post: operations["browserSignIn"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/browser/{provider}/callback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Where Microsoft or Apple posts its answer
+         * @description Called by the provider through the browser, never by the app.
+         */
+        post: operations["callback"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/browser/{provider}/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Start signing in through the browser
+         * @description Opened in a browser, not called: sends it to Microsoft or Apple. When that's done, the browser comes back to the app (client=app) or the web (client=web) with a ticket, or with an error: cancelled, failed, too-many or unavailable.
+         */
+        get: operations["start"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/demo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The demo accounts to choose from
+         * @description Shared accounts of made-up people that anyone can open from the sign-in screen, with no password (FR-ACC-12). Empty, with enabled false, when the server offers none.
+         */
+        get: operations["getDemoProfiles"];
+        put?: never;
+        /**
+         * Sign in to a demo account
+         * @description Opens the chosen demo profile's shared account (FR-ACC-12). It's built the first time it's opened, and moved forward to today when it was last opened on an earlier day. 404 when there's no such profile, 429 after too many demo sign-ins from one address.
+         */
+        post: operations["signInToDemo"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/auth/google": {
@@ -253,6 +627,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/methods": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** How your account signs in */
+        get: operations["methods"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/providers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Which ways in this server offers
+         * @description The app and the web show a button only for a provider that's set up.
+         */
+        get: operations["providers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/refresh": {
         parameters: {
             query?: never;
@@ -267,6 +678,46 @@ export interface paths {
          * @description Each refresh token works once.
          */
         post: operations["refresh"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/web/browser": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sign in to the web client with Microsoft or Apple
+         * @description Hands in the ticket that came back from the browser sign-in (D59). As with Google, only an existing account can sign in on the web: one with no Relentless account gets 403.
+         */
+        post: operations["webBrowserSignIn"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/web/demo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sign in to a demo account on the web
+         * @description Opens the chosen demo profile's shared account (FR-ACC-12), as the app's demo sign-in does. The refresh token is set as an HttpOnly cookie; the access token is in the body.
+         */
+        post: operations["webSignInToDemo"];
         delete?: never;
         options?: never;
         head?: never;
@@ -898,6 +1349,65 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/calendar-feeds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Your calendar feeds */
+        get: operations["getCalendarFeeds"];
+        put?: never;
+        /**
+         * Subscribe to a calendar
+         * @description Reads the calendar straight away and saves it only once it reads. 422 says why it couldn't, in words for the person.
+         */
+        post: operations["addCalendarFeed"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/calendar-feeds/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Change a calendar's name and choices */
+        put: operations["updateCalendarFeed"];
+        post?: never;
+        /**
+         * Remove a calendar
+         * @description Forgets its link and everything it brought in.
+         */
+        delete: operations["removeCalendarFeed"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/calendar-feeds/{id}/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Read a calendar now */
+        post: operations["readCalendarFeed"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/changesets/last/undo": {
         parameters: {
             query?: never;
@@ -1003,6 +1513,43 @@ export interface paths {
         /** One answer, with its question */
         get: operations["getAnswer"];
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/coming-up": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What's coming up
+         * @description Items from your calendar feeds, from today, soonest first. A feed not read for a while is read first. Never sessions.
+         */
+        get: operations["getComingUp"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/coming-up/{id}/hidden": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Hide an item, or show it again */
+        put: operations["hideComingUp"];
         post?: never;
         delete?: never;
         options?: never;
@@ -2027,6 +2574,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/exercises/duplicates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Exercises that are likely the same one
+         * @description Groups whose names or aliases have the same words in another order, to offer a merge.
+         */
+        get: operations["listExerciseDuplicates"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/exercises/duplicates/dismiss": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mark likely duplicates as not the same
+         * @description The group isn't offered as likely duplicates again.
+         */
+        post: operations["dismissExerciseDuplicates"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/exercises/import": {
         parameters: {
             query?: never;
@@ -2041,6 +2628,26 @@ export interface paths {
          * @description Names already in your library are matched. New ones carry the coach's proposal for equipment, muscles, weight rule and step, to review.
          */
         post: operations["importExercises"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/exercises/merges/{mergeId}/undo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Undo a merge
+         * @description What the merge moved goes back, the names it added come off, and the duplicate is restored.
+         */
+        post: operations["undoExerciseMerge"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2092,6 +2699,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/exercises/{id}/relabel-sets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Say an exercise's sets were typed in kg or lb
+         * @description The numbers stay and the unit changes (66 kg becomes 66 lb), for sets typed in the wrong unit (FR-TRN-49). Records, comparisons, volumes and burns are worked out again. To undo, send the ids it returns with the unit they were in.
+         */
+        post: operations["relabelExerciseSets"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/exercises/{id}/restore": {
         parameters: {
             query?: never;
@@ -2129,6 +2756,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/goals/milestones/plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * A plan of milestones for a long goal, not saved
+         * @description For a saved goal or a draft: one milestone about every few weeks on the straight line from today's figure to the target, worked out by code. An ongoing goal without a date gets paces to pick a date from instead (FR-GOAL-18).
+         */
+        post: operations["planMilestones"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/goals/order": {
         parameters: {
             query?: never;
@@ -2142,6 +2789,90 @@ export interface paths {
          * @description The first listed comes first. Goals left out go after them (FR-GOAL-06).
          */
         put: operations["placeGoals"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/goals/past": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Past goals: every retired goal
+         * @description Most recently retired first, each as it stood on the day it was retired, with its milestones (FR-GOAL-22). Make one active again with its lifecycle's REACTIVATE.
+         */
+        get: operations["getPastGoals"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/goals/{id}/lifecycle": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Answer a goal at a turn in its life
+         * @description Keep, raise or retire a reached goal; move the date of one whose date passed, or keep it going without one; re-plan after a milestone was passed by; make a retired goal active again. Each is a version of the goal. Returns your goals as they now stand (FR-GOAL-22).
+         */
+        post: operations["answerGoal"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/goals/{id}/milestones": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Save a goal's milestones
+         * @description Replaces the goal's milestones, as a new version of the goal. The goal's own target is always the last, so leave it out. Giving an ongoing goal a date makes it a goal by that date. Returns your goals as they now stand (FR-GOAL-18, FR-GOAL-23).
+         */
+        put: operations["saveMilestones"];
+        post?: never;
+        /**
+         * Remove a goal's milestones
+         * @description The goal is judged on its whole line again (FR-GOAL-23).
+         */
+        delete: operations["clearMilestones"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/goals/{id}/page": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A goal's page: how it stands on a day, and what's moving with it
+         * @description The goal as GET /goals gives it, and the figures that tend to move a goal of its kind, each judged against your own last 8 weeks, worked out by code (FR-GOAL-16, FR-GOAL-17). Its chart is GET /trends on the goal's metric.
+         */
+        get: operations["getGoalPage"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -2453,6 +3184,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/library/foods/from-entry/{entryId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Save a logged food to your library, per 100 g, 100 ml, piece or serving, and link its entries */
+        post: operations["saveLibraryFoodFromEntry"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/library/foods/{id}": {
         parameters: {
             query?: never;
@@ -2571,7 +3319,7 @@ export interface paths {
         post?: never;
         /**
          * Delete your account and all its data
-         * @description Asks the user to sign in with Google again, and sends that fresh ID token. An account made before Google sign-in that isn't linked yet sends its password instead.
+         * @description Asks the user to sign in again with Google or Apple, whichever the account has, and sends that fresh ID token (with the nonce, for Apple). An account made before Google sign-in that isn't linked yet sends its password instead. An account with Apple linked has its Apple tokens revoked with Apple (FR-IOS-02).
          */
         delete: operations["delete"];
         options?: never;
@@ -2678,6 +3426,264 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/key": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Your key's custody and copies */
+        get: operations["getKey"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/key/approvals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask to be approved from a device that's unlocked
+         * @description For a signed-in device that holds no copy of the key (FR-KEY-05). Gives a six-digit code that lasts 10 minutes. A new request replaces this device's old one.
+         */
+        post: operations["startKeyApproval"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/key/approvals/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Approve a new device by the code it shows
+         * @description The request must be unlocked (423 otherwise). 404 when no waiting device shows that code; five wrong codes void every waiting request.
+         */
+        post: operations["approveKeyApproval"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/key/approvals/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Collect this device's request
+         * @description Only the device that asked can collect it. Once approved, the sealed copy is given once.
+         */
+        get: operations["getKeyApproval"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/key/copies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add this device's or a passkey's copy of your key
+         * @description A device's copy opens only for this session, and replaces any copy it had. In Private, the request must be unlocked (423 otherwise).
+         */
+        post: operations["addKeyCopy"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/key/copies/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Remove a copy of your key
+         * @description 404 when there's no such copy; 409 for Relentless's own copy, or a Private account's last.
+         */
+        delete: operations["removeKeyCopy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/key/private": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Go Private: only your devices, passkey and recovery code can unlock your data
+         * @description Erases Relentless's copy of your key. 409 without a recovery code and a device or passkey copy; 404 while Private isn't offered.
+         */
+        post: operations["goPrivate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/key/recovery-code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Make a new recovery code
+         * @description Shown once. The old code stops working.
+         */
+        post: operations["newRecoveryCode"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/key/standard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Go back to Standard: Relentless keeps a copy and can restore access
+         * @description The request must be unlocked (423 otherwise).
+         */
+        post: operations["goStandard"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/manager": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Your manager profile
+         * @description The name and title people see, and whether you've accepted the Manager terms. 404 if you aren't a manager.
+         */
+        get: operations["getManagerProfile"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Change the name and title people see */
+        patch: operations["updateManagerProfile"];
+        trace?: never;
+    };
+    "/api/v1/me/manager/only": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Use Relentless only for the people you look after, or for yourself too
+         * @description true skips your own health consents and setup and opens on People (FR-SHR-01).
+         */
+        put: operations["setManagerOnly"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/manager/terms": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Accept the Manager terms
+         * @description At their current version, before making a code (FR-SHR-11).
+         */
+        post: operations["acceptManagerTerms"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/problems": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Report problems the app met
+         * @description A batch of up to 50 problems: crashes, failed requests, errors shown, logs that failed or went again, and things stuck. No health data: numbers, quoted text, emails and ids are stripped here as well as in the app (FR-ADM-15).
+         */
+        post: operations["reportProblems"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/sessions": {
         parameters: {
             query?: never;
@@ -2713,6 +3719,128 @@ export interface paths {
          * @description Ends that session at once, so its next call is refused. 404 when no such session is signed in.
          */
         delete: operations["signOutDevice"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/shares": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Everyone who can see part of your record
+         * @description Each manager, what they see, since when and when they last looked.
+         */
+        get: operations["getShares"];
+        put?: never;
+        /**
+         * Share with the manager whose code this is
+         * @description Only the areas chosen. Records the share consent. 409 if you already share with them, or share with the most people there can be, or your account is Private.
+         */
+        post: operations["createShare"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/shares/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * What a code asks to see
+         * @description Who is asking and what for, with your categories to choose from. Nothing is shared. 404 for a code that isn't recognised; 429 after too many.
+         */
+        post: operations["previewShare"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/shares/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Stop sharing with a manager
+         * @description Their access ends on their next request, and the consent is withdrawn.
+         */
+        delete: operations["stopShare"];
+        options?: never;
+        head?: never;
+        /** Change what a manager sees */
+        patch: operations["updateShare"];
+        trace?: never;
+    };
+    "/api/v1/me/shares/{id}/views": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** When a manager looked, over the last 90 days */
+        get: operations["getShareViews"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/something-off": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Tell the owner something's off
+         * @description What happened in your words (optional), with the screen and build. The words are sealed with the server's key and only the admin console opens them (FR-ADM-16).
+         */
+        post: operations["sendSomethingOff"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/something-off/with-screenshot": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Tell the owner something's off, with a screenshot
+         * @description As sendSomethingOff, with a picture of the screen the person was on, which they saw and chose to send: a PNG or JPEG under 8 MB. It may show health data, so it's cleaned, sealed with the server's key, shown only in the admin console's Problems page, and erased after 30 days (FR-ADM-16).
+         */
+        post: operations["sendSomethingOffWithScreenshot"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -2776,6 +3904,597 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/metrics/ignored": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ignore a late metric until newer data of it arrives (FR-MET-04) */
+        post: operations["ignoreMetric"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/metrics/ignored/{metric}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Stop ignoring a metric */
+        delete: operations["stopIgnoringMetric"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/metrics/key": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The person's key metrics and what's coming in (FR-MET-05)
+         * @description The source map's key metrics, then any other metric an active goal measures.
+         */
+        get: operations["getKeyMetrics"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/metrics/states": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Each metric's state: coming in, late, no source or ignored
+         * @description A metric with no source isn't shown or used; a late one is shown with the (!) (FR-MET-02). Metrics the stats service doesn't know are left out. At most 80 are checked.
+         */
+        get: operations["getMetricStates"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/metrics/{metric}/not-tracked": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Mark a key metric I don't track this, or put it back (FR-MET-05) */
+        put: operations["setMetricNotTracked"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/money/accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Your money accounts, with balances */
+        get: operations["getMoneyAccounts"];
+        put?: never;
+        /** Add a money account */
+        post: operations["createMoneyAccount"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/money/accounts/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Change or archive a money account
+         * @description An archived account keeps its records.
+         */
+        patch: operations["updateMoneyAccount"];
+        trace?: never;
+    };
+    "/api/v1/money/accounts/{id}/balances": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add a balance read off an account
+         * @description A real reading: the balance is carried forward from it by the records since.
+         */
+        post: operations["addMoneyBalance"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/money/budgets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Your budgets and their limits */
+        get: operations["getMoneyBudgets"];
+        put?: never;
+        /**
+         * Add a budget
+         * @description One goal, at most the sum of its limits each money month or week, judged on pace like any goal. Goals shows a line for each limit. It counts once toward how many goals you keep.
+         */
+        post: operations["createMoneyBudget"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/money/budgets/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A budget and its limits */
+        get: operations["getMoneyBudget"];
+        put?: never;
+        post?: never;
+        /** Remove a budget and its goal */
+        delete: operations["deleteMoneyBudget"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/money/budgets/{id}/limits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Change a budget's limits
+         * @description All of them, in order. The goal's target moves to their sum, as a new version of the goal.
+         */
+        put: operations["putMoneyBudgetLimits"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/money/categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Your spending categories */
+        get: operations["getMoneyCategories"];
+        put?: never;
+        /** Add a category */
+        post: operations["createMoneyCategory"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/money/categories/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Change or archive a category */
+        patch: operations["updateMoneyCategory"];
+        trace?: never;
+    };
+    "/api/v1/money/feeds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Your bank feeds, and whether connecting a bank is offered to you */
+        get: operations["listBankFeeds"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/money/feeds/complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Finish connecting a bank
+         * @description Each shared account becomes a money account, or joins yours with the same last four digits, and the first fetch runs.
+         */
+        post: operations["completeBankFeed"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/money/feeds/connect": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start connecting a bank
+         * @description Returns the provider's consent page. The provider sends the person back to the app with a state and a code, which go to complete. Relentless never sees the bank password.
+         */
+        post: operations["connectBankFeed"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/money/feeds/sync": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Fetch your bank feeds now
+         * @description With ifDue, only feeds not fetched in the last few minutes, for opening Money; pulling to refresh fetches regardless.
+         */
+        post: operations["syncBankFeeds"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/money/feeds/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Disconnect a bank feed
+         * @description Withdraws the consent with the provider. What arrived is kept unless keepRecords is false.
+         */
+        delete: operations["disconnectBankFeed"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/money/imports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Your bank files, newest first, without their records */
+        get: operations["getMoneyImports"];
+        put?: never;
+        /**
+         * Read a bank file into a draft to review
+         * @description CSV, OFX, QFX or QIF from internet banking, up to 5 MB. A CSV's columns are matched by code, or from a file of the same shape before. The account is the one given, or matched from the file's own account number or where files of this shape went last time. Nothing is saved until the draft is.
+         */
+        post: operations["uploadMoneyImport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/money/imports/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A bank file: its counts, notes and records */
+        get: operations["getMoneyImport"];
+        put?: never;
+        post?: never;
+        /** Throw a draft away */
+        delete: operations["deleteMoneyImport"];
+        options?: never;
+        head?: never;
+        /**
+         * Choose a draft's account, or correct a CSV's mapping
+         * @description The counts and records are worked out again.
+         */
+        patch: operations["patchMoneyImport"];
+        trace?: never;
+    };
+    "/api/v1/money/imports/{id}/commit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Save a draft's new records
+         * @description One changeset, so Undo takes the whole file back, with its statement balance and the days the account is loaded to. Records already here aren't added again. A CSV's mapping is kept for the next file of the same shape.
+         */
+        post: operations["commitMoneyImport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/money/rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Your categorising rules, in the order they're tried */
+        get: operations["getMoneyRules"];
+        put?: never;
+        /**
+         * Add a rule, tried before the others
+         * @description Records whose cleaned description holds the text, within the amount range and in the account when given, go to the category, confirmed. With applyToPast, the matching records already here that you haven't placed yourself move too, as one change you can undo.
+         */
+        post: operations["createMoneyRule"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/money/rules/order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Put your rules in the order to try them */
+        put: operations["putMoneyRuleOrder"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/money/rules/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Change a rule */
+        put: operations["putMoneyRule"];
+        post?: never;
+        /**
+         * Remove a rule
+         * @description Records it placed stay where they are.
+         */
+        delete: operations["deleteMoneyRule"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/money/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Your money settings
+         * @description Whether you've turned Money on, when your money month starts, whether the coach can see your money, and the kinds of account you can add. 404 while Money isn't available.
+         */
+        get: operations["getMoneySettings"];
+        /**
+         * Change your money settings
+         * @description Fields left out stay as they are. Turning Money on adds the starter categories you don't have yet.
+         */
+        put: operations["putMoneySettings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/money/suggestions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask the coach to suggest categories for records no rule placed
+         * @description One batch of the last three months' uncategorised records, sent with cleaned descriptions only and never from a bank feed. Suggestions are saved unconfirmed. Nothing is asked while Coach can see your money is off.
+         */
+        post: operations["suggestMoneyCategories"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/money/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A money month's figures
+         * @description Spending, money in and saved for the money month holding the day (today by default), judged only to the last day every account is covered for.
+         */
+        get: operations["getMoneySummary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/money/transactions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Your money records
+         * @description From one day to another, at most 400 days, newest first, optionally for one account or category. Descriptions are cleaned: long numbers show only their last four digits.
+         */
+        get: operations["getMoneyTransactions"];
+        put?: never;
+        /**
+         * Add a money record by hand
+         * @description Something that happened, never in the future. Negative for money out. Undo is in the history.
+         */
+        post: operations["createMoneyTransaction"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/money/transactions/batch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Place many records in one category, confirm their categories, or delete them
+         * @description One change, so Undo takes it back whole. Placing a record confirms its category; confirming keeps each record's own category and leaves out one with none.
+         */
+        post: operations["batchMoneyTransactions"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/money/transactions/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete a money record, with Undo */
+        delete: operations["deleteMoneyTransaction"];
+        options?: never;
+        head?: never;
+        /**
+         * Change a money record
+         * @description Fields left out stay as they are. Choosing a category confirms it.
+         */
+        patch: operations["updateMoneyTransaction"];
+        trace?: never;
+    };
     "/api/v1/muscles": {
         parameters: {
             query?: never;
@@ -2832,6 +4551,219 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/people": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The people sharing with you
+         * @description Each with what they share and their latest training, and your code.
+         */
+        get: operations["getPeople"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/people/code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Your code, and what it asks for. 404 until you make one */
+        get: operations["getPeopleCode"];
+        put?: never;
+        /**
+         * Make a new code
+         * @description With what it asks for. The old code stops letting anyone new in; shares already made stay. 409 until the Manager terms are accepted.
+         */
+        post: operations["createPeopleCode"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/people/code/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The categories a code can ask for */
+        get: operations["getPeopleCodeOptions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/people/{shareId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Stop following someone
+         * @description Their sharing with you ends; nothing of theirs changes.
+         */
+        delete: operations["removePerson"];
+        options?: never;
+        head?: never;
+        /**
+         * Your own label for someone
+         * @description Only you see it; blank clears it. 404 unless they share with you now.
+         */
+        patch: operations["labelPerson"];
+        trace?: never;
+    };
+    "/api/v1/people/{shareId}/body": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A person's weight trend and tape measurements
+         * @description Only when they share body measurements; 404 otherwise. days: 30, 90 (the default), 180 or 365.
+         */
+        get: operations["getPersonBody"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/people/{shareId}/exercises": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The exercises a person did in shared sessions */
+        get: operations["getPersonExercises"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/people/{shareId}/exercises/{exerciseId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** An exercise's records and history, from shared sessions */
+        get: operations["getPersonExercise"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/people/{shareId}/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A person's Overview
+         * @description Their shared goals, this week and the last 8, the latest records and the block's place. 404 unless they share with you now.
+         */
+        get: operations["getPersonOverview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/people/{shareId}/plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The active block's grid, with its shared sessions
+         * @description 404 when no block of shared sessions is running.
+         */
+        get: operations["getPersonPlan"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/people/{shareId}/sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A person's sessions in shared categories
+         * @description Finished sessions from one day to another, newest first: the last 12 weeks by default, at most 400 days.
+         */
+        get: operations["getPersonSessions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/people/{shareId}/sessions/{sessionId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A shared session's summary with every set */
+        get: operations["getPersonSession"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/progress/{token}": {
         parameters: {
             query?: never;
@@ -2844,6 +4776,43 @@ export interface paths {
          * @description Pass a token of your own making as ?progress= on an upload, an import run or a draft save, then poll this while it runs. 404 until the request starts, after it's been gone a while, or when the poll reaches another server: show the step as under way.
          */
         get: operations["getRequestProgress"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/recap/week": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A week's story
+         * @description How the week went: its goals, moments, sessions, figures, food (only while food is in use) and what next week needs. Worked out by code, with no AI (FR-COACH-11).
+         */
+        get: operations["getWeekRecap"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/recap/weeks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The weeks with a story, newest first (FR-COACH-11) */
+        get: operations["listWeekRecaps"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3373,6 +5342,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/stats/normal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Your normal for each metric on a day (FR-TRD-13)
+         * @description The middle half (25th to 75th percentile) of the person's own daily figures over the stats.normalDays days before the date, for each metric with data on at least stats.normalMinDays of them. Others are left out. At most 20.
+         */
+        get: operations["getNormals"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/stats/working/questions": {
         parameters: {
             query?: never;
@@ -3439,7 +5428,7 @@ export interface paths {
         };
         /**
          * Each day's sleep, heart rate and hourly steps
-         * @description Daily summaries from Health Connect, never raw samples: the sleep that ended each day, with its stages, the day's heart rate, and steps hour by hour. Days with none are left out. At most a year.
+         * @description Daily summaries from the phone's health hubs, never raw samples: the sleep that ended each day, with its stages, the day's heart rate, and steps hour by hour. Days with none are left out. At most a year.
          */
         get: operations["getDeviceDailySummaries"];
         put?: never;
@@ -3469,6 +5458,30 @@ export interface paths {
          * @description Forgets where syncing had got to. With deleteData=true, also deletes everything Health Connect brought in; measurements logged by hand are kept.
          */
         delete: operations["disconnectHealthConnect"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sync/healthkit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send a batch of Apple Health records
+         * @description As for Health Connect, with Apple Health's own ids and sync state (FR-DEV-11): a sample's UUID is its id. Where both hubs send the same day, each figure is the larger of the two (FR-DEV-12). Needs health-data consent.
+         */
+        post: operations["syncAppleHealth"];
+        /**
+         * Disconnect Apple Health
+         * @description Forgets where Apple Health's syncing had got to; Health Connect is left as it is. With deleteData=true, also deletes everything Apple Health brought in; a day both hubs sent keeps Health Connect's figures, and measurements logged by hand are kept.
+         */
+        delete: operations["disconnectAppleHealth"];
         options?: never;
         head?: never;
         patch?: never;
@@ -3520,7 +5533,7 @@ export interface paths {
         };
         /**
          * Where syncing stands
-         * @description Each data type from the registry, whether it's on, when it last synced and arrived, counts, errors and the changes token to read from next.
+         * @description Each data type the hub reads, whether it's on, when it last synced and arrived, counts, errors and the changes token to read from next. Without a hub, the one synced most recently.
          */
         get: operations["getSyncStatus"];
         put?: never;
@@ -3546,6 +5559,26 @@ export interface paths {
         head?: never;
         /** Switch a data type on or off */
         patch: operations["updateSyncType"];
+        trace?: never;
+    };
+    "/api/v1/today/checks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * To check: what's waiting on your answer
+         * @description Things already recorded or already asked that wait on the person's answer, newest first: a goal reached or whose date passed, a milestone passed by, a draft to review, a question the coach asked in Log (FR-TRD-16). Each waiting fewer than today.checkDays days.
+         */
+        get: operations["getTodayChecks"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/today/layout": {
@@ -3606,6 +5639,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/training/history/workout-app": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Bring in sessions from another workout app's CSV export
+         * @description Reads the file's sessions, at the days and times they were done, and adds those that aren't here yet: one in Train that overlaps it or has most of its exercises, or one logged another way that day, is left out, so nothing counts twice. Exercises are matched to yours, then to the starter library, else added for you to review. With dryRun (the default), says what it would add and writes nothing. Up to 10 MB. Afterwards, ask for the coach's burn estimates with estimateSessionBurns.
+         */
+        post: operations["importWorkoutAppCsv"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/training/next": {
         parameters: {
             query?: never;
@@ -3638,6 +5691,26 @@ export interface paths {
          * @description Kept on the phone so the session can start with no connection (FR-TRN-15). The ids in it are placeholders: start the session with ids of your own.
          */
         get: operations["previewWorkout"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/training/reports/exercises": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Each exercise done: sessions, sets, first and last day, best set last time, heaviest
+         * @description Latest first. Only exercises with a set in a finished session (FR-TRN-47).
+         */
+        get: operations["getExerciseSummaries"];
         put?: never;
         post?: never;
         delete?: never;
@@ -4078,6 +6151,18 @@ export interface components {
             steps?: number | null;
             type?: string;
         };
+        /** @description A calendar to subscribe to. It's read straight away, and saved only once it reads. */
+        AddCalendarFeedRequest: {
+            /** Format: uuid */
+            categoryId?: string | null;
+            /** @description Defaults to true */
+            leaveOutRepeats?: boolean | null;
+            leaveOutWords?: string[] | null;
+            /** @description The calendar's iCal link, https:// or webcal:// */
+            link: string;
+            name: string;
+            onlyWords?: string[] | null;
+        };
         AddCoverageItemRequest: {
             hint?: string;
             /** @enum {string} */
@@ -4085,6 +6170,16 @@ export interface components {
             label: string;
             /** Format: int32 */
             reviewIntervalDays?: number;
+        };
+        /** @description A device's or a passkey's copy to add */
+        AddKeyCopyRequest: {
+            /** @description A passkey's credential id */
+            credentialId?: string | null;
+            /** @enum {string} */
+            kind: "DEVICE" | "PASSKEY";
+            label: string;
+            /** @description The copy's secret, base64url: a device's random 32 bytes or the passkey's PRF output */
+            secret: string;
         };
         AddMuscleRequest: {
             /** Format: uuid */
@@ -4109,6 +6204,11 @@ export interface components {
         };
         AdminAccessResponse: {
             admin?: boolean;
+        };
+        AdminAiDemoUse: {
+            /** Format: int64 */
+            calls?: number;
+            costAud?: number;
         };
         AdminAiFigures: {
             /** Format: int64 */
@@ -4150,9 +6250,11 @@ export interface components {
         AdminAiUsageResponse: {
             by?: string;
             costPerPersonMonthAud?: number;
+            demo?: components["schemas"]["AdminAiDemoUse"];
             /** Format: date */
             from?: string;
             groups?: components["schemas"]["AdminAiGroup"][];
+            ownAi?: components["schemas"]["AdminOwnAiProvider"][];
             /** Format: int32 */
             people?: number;
             then?: string | null;
@@ -4174,6 +6276,27 @@ export interface components {
             /** Format: date */
             day?: string;
         };
+        AdminDemoProfile: {
+            builtIn?: boolean;
+            /** Format: date-time */
+            createdAt?: string;
+            fedBy?: string | null;
+            /** Format: date-time */
+            fedUntil?: string | null;
+            /** Format: uuid */
+            id?: string;
+            name?: string;
+            opened?: boolean;
+            summary?: string;
+        };
+        AdminDemoProfileRequest: {
+            name: string;
+            summary?: string;
+        };
+        AdminDemoProfilesResponse: {
+            enabled?: boolean;
+            profiles?: components["schemas"]["AdminDemoProfile"][];
+        };
         AdminEngagementResponse: {
             clients?: components["schemas"]["AdminClientUse"][];
             /** Format: date */
@@ -4181,6 +6304,45 @@ export interface components {
             functions?: components["schemas"]["AdminFunctionUse"][];
             /** Format: date */
             to?: string;
+        };
+        AdminFirstRunResponse: {
+            /** Format: date */
+            from?: string;
+            /** Format: int32 */
+            people?: number;
+            rows?: components["schemas"]["AdminFirstRunRow"][];
+            steps?: components["schemas"]["AdminFirstRunStep"][];
+            /** Format: date */
+            to?: string;
+        };
+        AdminFirstRunRow: {
+            beforeRecording?: boolean;
+            /** Format: int64 */
+            consentMinutes?: number | null;
+            /** Format: int64 */
+            deviceMinutes?: number | null;
+            /** Format: int64 */
+            goalSeenMinutes?: number | null;
+            /** Format: int64 */
+            goalSetMinutes?: number | null;
+            /** Format: date */
+            joinedOn?: string;
+            key?: string;
+            label?: string;
+            /** Format: int64 */
+            loggedMinutes?: number | null;
+            /** Format: int32 */
+            returnedDays?: number | null;
+        };
+        AdminFirstRunStep: {
+            key?: string;
+            label?: string;
+            /** Format: int64 */
+            medianMinutes?: number | null;
+            /** Format: int32 */
+            of?: number;
+            /** Format: int32 */
+            reached?: number;
         };
         AdminFunctionUse: {
             /** Format: int32 */
@@ -4193,6 +6355,19 @@ export interface components {
             previousRequests?: number;
             /** Format: int64 */
             requests?: number;
+        };
+        AdminNote: {
+            actionable?: boolean;
+            /** Format: date-time */
+            at?: string;
+            build?: string;
+            client?: string;
+            key?: string;
+            label?: string;
+            problems?: components["schemas"]["AdminProblem"][];
+            screen?: string;
+            screenshotRef?: string | null;
+            words?: string;
         };
         AdminOverviewResponse: {
             /** Format: int32 */
@@ -4215,6 +6390,18 @@ export interface components {
             /** Format: date */
             to?: string;
         };
+        AdminOwnAiProvider: {
+            /** Format: int64 */
+            calls?: number;
+            /** Format: int64 */
+            inputTokens?: number;
+            key?: string;
+            label?: string;
+            /** Format: int64 */
+            outputTokens?: number;
+            /** Format: int32 */
+            people?: number;
+        };
         AdminPeopleResponse: {
             people?: components["schemas"]["AdminPerson"][];
         };
@@ -4235,8 +6422,36 @@ export interface components {
             label?: string;
             /** Format: date */
             lastActiveDay?: string | null;
+            ownAi?: string | null;
             /** Format: int32 */
             weeksActive?: number;
+        };
+        AdminProblem: {
+            actionable?: boolean;
+            build?: string;
+            client?: string;
+            /** Format: int32 */
+            count?: number;
+            /** Format: date */
+            day?: string;
+            detail?: string;
+            /** Format: date-time */
+            firstAt?: string;
+            key?: string;
+            kind?: string;
+            label?: string;
+            /** Format: date-time */
+            lastAt?: string;
+            screen?: string;
+            stack?: string;
+        };
+        AdminProblemsResponse: {
+            /** Format: date */
+            from?: string;
+            notes?: components["schemas"]["AdminNote"][];
+            problems?: components["schemas"]["AdminProblem"][];
+            /** Format: date */
+            to?: string;
         };
         AdminRetentionResponse: {
             rows?: components["schemas"]["AdminRetentionRow"][];
@@ -4254,6 +6469,8 @@ export interface components {
             /** Format: int32 */
             eligible?: number;
             /** Format: int32 */
+            goalCheck3Week4?: number;
+            /** Format: int32 */
             goalCheckWeek4?: number;
         };
         AdminRetentionWeek: {
@@ -4261,6 +6478,8 @@ export interface components {
             activeDays?: number;
             fromSavedChanges?: boolean;
             goalCheck?: boolean;
+            /** Format: int32 */
+            goalCheckDays?: number;
             /** Format: int32 */
             week?: number;
         };
@@ -4355,11 +6574,31 @@ export interface components {
             text?: string;
             yes?: boolean;
         };
+        AppleLinkRequest: {
+            authorizationCode?: string;
+            identityToken: string;
+            nonce: string;
+        };
+        AppleLinkStatus: {
+            linked?: boolean;
+        };
+        AppleSignInRequest: {
+            authorizationCode?: string;
+            identityToken: string;
+            inviteCode?: string;
+            nonce: string;
+            preferredName?: string;
+            timezone: string;
+        };
         ApplyRequest: {
             activate?: boolean;
             bodyMd: string;
             /** @enum {string} */
             mode: "APPEND" | "REPLACE";
+        };
+        /** @description The code a new device shows */
+        ApproveKeyRequest: {
+            code: string;
         };
         ApproveRequest: {
             activate?: boolean;
@@ -4446,14 +6685,65 @@ export interface components {
             /** Format: date */
             to: string;
         };
+        /** @description A money account a feed fills */
+        BankFeedAccountView: {
+            /** Format: uuid */
+            accountId?: string;
+            name?: string;
+        };
+        /** @description What the provider sent back after consent */
+        BankFeedCompleteRequest: {
+            code: string;
+            state: string;
+        };
+        /** @description Where to send the person to consent at the provider */
+        BankFeedConnectView: {
+            /** Format: uuid */
+            id?: string;
+            url?: string;
+        };
+        /** @description A connection to a bank feed */
+        BankFeedView: {
+            accounts?: components["schemas"]["BankFeedAccountView"][];
+            /**
+             * Format: date
+             * @description The last day the consent lasts to
+             */
+            consentEndsOn?: string | null;
+            /** Format: uuid */
+            id?: string;
+            /**
+             * Format: date-time
+             * @description When records were last fetched
+             */
+            lastSyncedAt?: string | null;
+            /**
+             * @description ACTIVE, EXPIRING (consent ends within 14 days), ENDED or FAILED
+             * @enum {string}
+             */
+            status?: "ACTIVE" | "EXPIRING" | "ENDED" | "FAILED";
+        };
+        /** @description Bank feeds: whether this person can connect one, and the ones they have */
+        BankFeedsResponse: {
+            /** @description Whether connecting a bank is offered to this person now */
+            available?: boolean;
+            feeds?: components["schemas"]["BankFeedView"][];
+        };
         BestSet: {
             e1rm?: number | null;
+            enteredAmount?: number;
+            /** @enum {string} */
+            enteredUnit?: "KG" | "LB";
             loadCounted?: number;
             loadEntered?: number;
             /** Format: date */
             occurredOn?: string;
             /** Format: int32 */
             reps?: number;
+            /** Format: uuid */
+            setId?: string | null;
+            /** Format: uuid */
+            workoutId?: string | null;
         };
         BlockDraft: {
             name?: string;
@@ -4485,6 +6775,8 @@ export interface components {
             /** @enum {string} */
             weightRule?: "AS_SHOWN" | "DUMBBELL_PAIR" | "EACH_SIDE" | "BODYWEIGHT_MINUS" | "BODYWEIGHT_PLUS" | "BASE_PLUS";
             weightStep?: number;
+            /** @enum {string} */
+            weightUnit?: "KG" | "LB";
         };
         BlockDraftSession: {
             clinicianPlan?: components["schemas"]["ClinicianPlan"];
@@ -4634,6 +6926,27 @@ export interface components {
         BlocksResponse: {
             blocks?: components["schemas"]["BlockItem"][];
         };
+        BmrDay: {
+            /** Format: date */
+            date?: string;
+            /** @enum {string} */
+            kind?: "LOGGED" | "FILLED_LATER" | "NOT_LOGGED" | "LEFT_OUT" | "OPEN";
+        };
+        BmrEquation: {
+            /** Format: double */
+            active?: number | null;
+            caption?: string;
+            /** Format: double */
+            eaten?: number | null;
+            heading?: string;
+            known?: boolean;
+            /** Format: double */
+            resting?: number | null;
+            restingLabel?: string;
+            /** Format: double */
+            weightChange?: number | null;
+            weightLine?: string | null;
+        };
         BmrHistoryDay: {
             /** Format: date */
             date?: string;
@@ -4641,79 +6954,120 @@ export interface components {
             estimate?: number | null;
             held?: boolean;
             /** Format: double */
-            observed?: number | null;
+            plusMinus?: number | null;
+        };
+        BmrLineSegment: {
             /** Format: double */
-            raw?: number | null;
+            end?: number;
+            /** Format: date */
+            from?: string;
+            /** Format: double */
+            start?: number;
+            /** Format: date */
+            to?: string;
         };
         BmrLookBack: {
+            confidenceLabel?: string | null;
             /** Format: int32 */
             days?: number;
             /** Format: double */
             estimate?: number | null;
             /** Format: double */
-            stored?: number | null;
+            plusMinus?: number | null;
             /** Format: double */
             sum?: number | null;
+            /** Format: double */
+            sumPlusMinus?: number | null;
             yours?: boolean;
         };
+        BmrScaleRow: {
+            label?: string;
+            /** Format: double */
+            plusMinus?: number | null;
+            /** @enum {string} */
+            role?: "BEFORE" | "DAYS" | "HELD" | "MIXED" | "FIGURE";
+            /** Format: double */
+            value?: number;
+        };
         BmrView: {
+            /** @enum {string|null} */
+            confidence?: "STARTING" | "EARLY" | "FIRM" | null;
             /** Format: double */
             coverage?: number;
             leaningOnPrior?: boolean;
             lowConfidence?: boolean;
+            note?: string | null;
+            /** Format: double */
+            plusMinus?: number | null;
             /** Format: double */
             startingEstimate?: number | null;
             /** Format: double */
             value?: number | null;
         };
+        BmrWeighIn: {
+            /** Format: date */
+            date?: string;
+            /** Format: double */
+            kg?: number;
+        };
         BmrWorking: {
+            about?: string;
             /** Format: double */
             bandHigh?: number | null;
             /** Format: double */
             bandLow?: number | null;
-            /** Format: double */
-            coverage?: number;
-            /** Format: double */
-            estimate?: number | null;
+            /** @enum {string|null} */
+            confidence?: "STARTING" | "EARLY" | "FIRM" | null;
+            confidenceLabel?: string | null;
+            dayNotes?: string[];
+            days?: components["schemas"]["BmrDay"][];
+            /** Format: int32 */
+            daysLogged?: number;
+            daysTitle?: string | null;
+            equation?: components["schemas"]["BmrEquation"];
+            flag?: string | null;
+            fromWeighIns?: boolean;
             gap?: string | null;
+            giveOrTakeNote?: string | null;
             held?: boolean;
             history?: components["schemas"]["BmrHistoryDay"][];
-            /** Format: double */
-            impliedBalance?: number | null;
+            historyNote?: string | null;
+            historyTitle?: string | null;
             /** Format: int32 */
             kcalPerKg?: number;
-            /** Format: double */
-            lambda?: number;
+            /** Format: date */
+            lastChecked?: string | null;
             lookBack?: components["schemas"]["BmrLookBack"][];
+            method?: string;
+            movedNote?: string | null;
+            next?: string;
+            notes?: string[];
+            /** Format: int32 */
+            periodDays?: number | null;
+            /** Format: date */
+            periodFrom?: string | null;
+            /** Format: date */
+            periodTo?: string | null;
             /** Format: double */
-            meanActive?: number | null;
-            /** Format: double */
-            meanIntake?: number | null;
-            /** Format: double */
-            minCoverage?: number;
-            /** Format: double */
-            observed?: number | null;
-            /** Format: double */
-            observedUsed?: number | null;
-            /** Format: double */
-            previous?: number | null;
+            plusMinus?: number | null;
             /** Format: double */
             prior?: number | null;
             priorFromProfile?: boolean;
+            scale?: components["schemas"]["BmrScaleRow"][];
+            segments?: components["schemas"]["BmrLineSegment"][];
+            trendOff?: boolean;
+            weighInToCheck?: components["schemas"]["BmrWeighIn"];
+            weighIns?: components["schemas"]["BmrWeighIn"][];
+            weighInsApart?: components["schemas"]["BmrWeighIn"][];
+            weighInsLeftOut?: components["schemas"]["BmrWeighIn"][];
+            weighInsNote?: string | null;
             /** Format: double */
-            raw?: number | null;
+            weightChange?: number | null;
             /** Format: double */
-            smoothingBeta?: number;
+            weightEnd?: number | null;
             /** Format: double */
-            trendChange?: number | null;
-            /** Format: double */
-            trendEnd?: number | null;
-            /** Format: date */
-            trendFrom?: string | null;
-            /** Format: int32 */
-            trendSpanDays?: number | null;
-            /** Format: double */
-            trendStart?: number | null;
+            weightStart?: number | null;
+            why?: string[];
         };
         BodyMapShade: {
             /** Format: double */
@@ -4943,6 +7297,17 @@ export interface components {
             /** Format: double */
             value?: number | null;
         };
+        BrowserLinkRequest: {
+            ticket: string;
+            verifier: string;
+        };
+        BrowserSignInRequest: {
+            inviteCode?: string;
+            preferredName?: string;
+            ticket: string;
+            timezone: string;
+            verifier: string;
+        };
         BudgetStatus: {
             limitAud?: number;
             /** Format: date */
@@ -4966,6 +7331,42 @@ export interface components {
             task?: string;
             /** Format: int64 */
             tokensSaved?: number;
+        };
+        /** @description A calendar you subscribe to. Its link is never returned. */
+        CalendarFeedView: {
+            /**
+             * Format: uuid
+             * @description The session category it relates to
+             */
+            categoryId?: string | null;
+            /** @description The site the link is on, shown in place of the link */
+            host?: string;
+            /** Format: uuid */
+            id?: string;
+            /**
+             * Format: int32
+             * @description How many of its items are coming up
+             */
+            itemCount?: number;
+            /** @description Why the last read failed: BAD_LINK, PRIVATE_ADDRESS, UNREACHABLE, TIMEOUT, NOT_FOUND, REFUSED, TOO_BIG or NOT_A_CALENDAR */
+            lastError?: string | null;
+            /** Format: date-time */
+            lastReadAt?: string | null;
+            /** @description Whether items that repeat, such as a timetable's classes, are left out */
+            leaveOutRepeats?: boolean;
+            /** @description Items whose title has one of these words are left out */
+            leaveOutWords?: string[];
+            /** @description The name you gave it */
+            name?: string;
+            /** @description Only items whose title has one of these words; empty for all */
+            onlyWords?: string[];
+            /** @enum {string} */
+            status?: "OK" | "FAILING";
+        };
+        CalendarFeedsResponse: {
+            feeds?: components["schemas"]["CalendarFeedView"][];
+            /** Format: int32 */
+            maxFeeds?: number;
         };
         CatalogExerciseItem: {
             aliases?: string[];
@@ -5026,6 +7427,8 @@ export interface components {
             balanceSmoothed?: number | null;
             /** Format: double */
             bmr?: number | null;
+            /** @enum {string|null} */
+            bmrConfidence?: "STARTING" | "EARLY" | "FIRM" | null;
             bmrLeaningOnPrior?: boolean;
             bmrLowConfidence?: boolean;
             /** Format: date */
@@ -5063,6 +7466,7 @@ export interface components {
             balanceSmoothed?: number | null;
             /** Format: double */
             bmr?: number | null;
+            bmrNote?: string | null;
             /** Format: double */
             waistChange?: number | null;
             /** Format: double */
@@ -5129,6 +7533,36 @@ export interface components {
         CoachOutputsResponse: {
             outputs?: components["schemas"]["CoachOutputSummary"][];
         };
+        /** @description A date a calendar brought in. Never a session. */
+        ComingUpItemView: {
+            /**
+             * Format: date-time
+             * @description When it starts; null when it lasts all day
+             */
+            at?: string | null;
+            /** Format: uuid */
+            categoryId?: string | null;
+            /** Format: date */
+            day?: string;
+            /** Format: uuid */
+            feedId?: string;
+            feedName?: string;
+            hidden?: boolean;
+            /** Format: uuid */
+            id?: string;
+            title?: string;
+        };
+        ComingUpResponse: {
+            /**
+             * Format: int32
+             * @description How many of your feeds failed at their last read
+             */
+            failingFeeds?: number;
+            /** @description Whether you have any calendar feeds */
+            hasFeeds?: boolean;
+            /** @description Today's and the coming days' items, soonest first */
+            items?: components["schemas"]["ComingUpItemView"][];
+        };
         /** @description Which of your session types each label becomes. A label that isn't here is never read. */
         ConnectSourceRequest: {
             mapping: components["schemas"]["SourceMappingItem"][];
@@ -5142,7 +7576,7 @@ export interface components {
             /** @enum {string} */
             action: "GRANT" | "WITHDRAW";
             /** @enum {string} */
-            kind: "TERMS" | "PRIVACY" | "HEALTH_DATA" | "AI_PROCESSING" | "BODY_PHOTOS";
+            kind: "TERMS" | "PRIVACY" | "HEALTH_DATA" | "AI_PROCESSING" | "BODY_PHOTOS" | "OWN_AI" | "SHARE" | "MANAGER_TERMS";
             /** Format: int32 */
             version?: number;
         };
@@ -5155,7 +7589,7 @@ export interface components {
             /** Format: int32 */
             grantedVersion?: number | null;
             /** @enum {string} */
-            kind?: "TERMS" | "PRIVACY" | "HEALTH_DATA" | "AI_PROCESSING" | "BODY_PHOTOS";
+            kind?: "TERMS" | "PRIVACY" | "HEALTH_DATA" | "AI_PROCESSING" | "BODY_PHOTOS" | "OWN_AI" | "SHARE" | "MANAGER_TERMS";
             /** Format: date-time */
             withdrawnAt?: string | null;
         };
@@ -5281,6 +7715,8 @@ export interface components {
             /** @enum {string} */
             weightRule: "AS_SHOWN" | "DUMBBELL_PAIR" | "EACH_SIDE" | "BODYWEIGHT_MINUS" | "BODYWEIGHT_PLUS" | "BASE_PLUS";
             weightStep: number;
+            /** @enum {string|null} */
+            weightUnit?: "DEFAULT" | "KG" | "LB" | null;
         };
         CreateMeasurementTypeRequest: {
             aliases?: string[];
@@ -5296,7 +7732,7 @@ export interface components {
         };
         CreateTargetRequest: {
             /** @enum {string} */
-            cadence: "DAILY" | "WEEKLY" | "BY_DATE" | "ONGOING";
+            cadence: "DAILY" | "WEEKLY" | "MONTHLY" | "BY_DATE" | "ONGOING";
             /** @enum {string} */
             comparator: "AT_LEAST" | "AT_MOST" | "EQUAL" | "BETWEEN";
             metric: string;
@@ -5381,8 +7817,15 @@ export interface components {
             status?: "ACTIVE" | "PAUSED" | "REVIEW" | "FINISHED" | "ABANDONED";
         };
         DataSetProfile: {
+            /** @enum {string|null} */
+            bodyWeightUnit?: "KG" | "LB" | null;
             /** Format: date */
             dob?: string | null;
+            /**
+             * @description Absent in files made before FR-TRN-49
+             * @enum {string|null}
+             */
+            gymWeightUnit?: "KG" | "LB" | null;
             heightCm?: number | null;
             preferredName?: string | null;
             /** @enum {string|null} */
@@ -5411,7 +7854,7 @@ export interface components {
         };
         DataSetTarget: {
             /** @enum {string} */
-            cadence?: "DAILY" | "WEEKLY" | "BY_DATE" | "ONGOING";
+            cadence?: "DAILY" | "WEEKLY" | "MONTHLY" | "BY_DATE" | "ONGOING";
             /** @enum {string} */
             comparator?: "AT_LEAST" | "AT_MOST" | "EQUAL" | "BETWEEN";
             metric?: string;
@@ -5513,11 +7956,30 @@ export interface components {
             days?: components["schemas"]["DaySummary"][];
         };
         DeleteAccountRequest: {
+            appleIdentityToken?: string;
+            appleNonce?: string;
+            browserTicket?: string;
+            browserVerifier?: string;
             googleIdToken?: string;
             password?: string;
         };
         Deletion: {
             externalId: string;
+        };
+        DemoProfileOption: {
+            /** Format: uuid */
+            id?: string;
+            name?: string;
+            summary?: string;
+        };
+        DemoProfilesResponse: {
+            enabled?: boolean;
+            profiles?: components["schemas"]["DemoProfileOption"][];
+        };
+        DemoSignInRequest: {
+            /** Format: uuid */
+            profileId: string;
+            timezone: string;
         };
         DeviceDailySummaries: {
             days?: components["schemas"]["DeviceDailySummary"][];
@@ -5556,6 +8018,9 @@ export interface components {
         DisconnectSourceResponse: {
             /** @description Whether what the source brought in was deleted */
             deleted?: boolean;
+        };
+        DismissDuplicatesRequest: {
+            exerciseIds: string[];
         };
         DismissSuggestionRequest: {
             figure: string;
@@ -5710,7 +8175,7 @@ export interface components {
             /** @enum {string|null} */
             provenance?: "PRECISE" | "ESTIMATED" | "RECONSTRUCTED" | null;
             /** @enum {string} */
-            source?: "CHAT" | "PHOTO" | "FORM" | "IMPORT" | "BACKFILL" | "ESTIMATE" | "HEALTH_CONNECT" | "WORKOUT" | "SOURCE";
+            source?: "CHAT" | "PHOTO" | "FORM" | "IMPORT" | "BACKFILL" | "ESTIMATE" | "HEALTH_CONNECT" | "APPLE_HEALTH" | "WORKOUT" | "SOURCE";
             /** Format: time-local */
             time?: string | null;
         };
@@ -5881,10 +8346,17 @@ export interface components {
         EstimatesResponse: {
             estimates?: components["schemas"]["EstimateSummary"][];
         };
+        ExerciseDuplicateGroup: {
+            exercises?: components["schemas"]["ExerciseItem"][];
+        };
+        ExerciseDuplicatesResponse: {
+            groups?: components["schemas"]["ExerciseDuplicateGroup"][];
+        };
         ExerciseItem: {
             aliases?: string[];
             /** Format: date-time */
             archivedAt?: string | null;
+            barLoad?: number | null;
             baseLoad?: number | null;
             catalogKey?: string | null;
             /** Format: int32 */
@@ -5898,6 +8370,8 @@ export interface components {
             muscles?: components["schemas"]["ExerciseMuscleItem"][];
             name?: string;
             notes?: string;
+            /** @enum {string|null} */
+            ownWeightUnit?: "KG" | "LB" | null;
             records?: ("WEIGHT" | "REPS" | "TIME" | "DISTANCE" | "COUNT" | "NUMBER" | "DONE")[];
             reviewed?: boolean;
             /** Format: uuid */
@@ -5906,6 +8380,13 @@ export interface components {
             /** @enum {string} */
             weightRule?: "AS_SHOWN" | "DUMBBELL_PAIR" | "EACH_SIDE" | "BODYWEIGHT_MINUS" | "BODYWEIGHT_PLUS" | "BASE_PLUS";
             weightStep?: number;
+            /** @enum {string} */
+            weightUnit?: "KG" | "LB";
+        };
+        ExerciseMergeResult: {
+            exercise?: components["schemas"]["ExerciseItem"];
+            /** Format: uuid */
+            mergeId?: string;
         };
         ExerciseMuscleItem: {
             groupKey?: string;
@@ -5942,8 +8423,14 @@ export interface components {
         };
         ExerciseRecords: {
             bestE1rm?: number | null;
+            bestE1rmSet?: components["schemas"]["BestSet"];
             bestVolume?: number | null;
+            /** Format: date */
+            bestVolumeOn?: string | null;
+            /** Format: uuid */
+            bestVolumeWorkoutId?: string | null;
             heaviestLoad?: number | null;
+            heaviestSet?: components["schemas"]["BestSet"];
             mostRepsAtLoad?: components["schemas"]["RepsAtLoad"][];
         };
         ExerciseReport: {
@@ -5952,24 +8439,50 @@ export interface components {
             exerciseId?: string;
             history?: components["schemas"]["ExerciseSession"][];
             name?: string;
+            /** @enum {string|null} */
+            ownWeightUnit?: "KG" | "LB" | null;
+            quantities?: ("WEIGHT" | "REPS" | "TIME" | "DISTANCE" | "COUNT" | "NUMBER" | "DONE")[];
             records?: components["schemas"]["ExerciseRecords"];
+            /** Format: int32 */
+            setsInKg?: number;
+            /** Format: int32 */
+            setsInLb?: number;
             /** Format: int32 */
             stallWeeks?: number;
             /** @enum {string} */
             weightRule?: "AS_SHOWN" | "DUMBBELL_PAIR" | "EACH_SIDE" | "BODYWEIGHT_MINUS" | "BODYWEIGHT_PLUS" | "BASE_PLUS";
+            /** @enum {string} */
+            weightUnit?: "KG" | "LB";
         };
         ExerciseSession: {
             bestE1rm?: number | null;
             /** Format: date */
             occurredOn?: string;
             sessionName?: string;
-            sets?: components["schemas"]["GridSet"][];
+            sets?: components["schemas"]["HistorySet"][];
             topLoad?: number;
             volume?: number;
             /** Format: int32 */
             weekNo?: number | null;
             /** Format: uuid */
             workoutId?: string;
+        };
+        ExerciseSummaries: {
+            exercises?: components["schemas"]["ExerciseSummary"][];
+        };
+        ExerciseSummary: {
+            /** Format: uuid */
+            exerciseId?: string;
+            /** Format: date */
+            firstDone?: string;
+            heaviestLoad?: number | null;
+            lastBest?: components["schemas"]["BestSet"];
+            /** Format: date */
+            lastDone?: string;
+            /** Format: int32 */
+            sessions?: number;
+            /** Format: int32 */
+            sets?: number;
         };
         ExerciseTotal: {
             /** Format: uuid */
@@ -5981,6 +8494,7 @@ export interface components {
             volume?: number;
         };
         ExerciseView: {
+            barLoad?: number | null;
             baseLoad?: number | null;
             /** @enum {string} */
             equipment?: "MACHINE" | "CABLE" | "BARBELL" | "DUMBBELL" | "SMITH" | "BODYWEIGHT" | "OTHER";
@@ -5991,6 +8505,7 @@ export interface components {
             lastTime?: components["schemas"]["LastSet"][];
             muscles?: string[];
             name?: string;
+            notes?: string;
             /** Format: int32 */
             ord?: number;
             pace?: components["schemas"]["Pace"];
@@ -6002,6 +8517,7 @@ export interface components {
             repMax?: number;
             /** Format: int32 */
             repMin?: number;
+            restAfter?: boolean;
             /** Format: int32 */
             restSeconds?: number;
             sets?: components["schemas"]["SetView"][];
@@ -6017,10 +8533,14 @@ export interface components {
             unit?: string | null;
             unplanned?: boolean;
             volume?: number;
+            /** Format: int32 */
+            warmupSets?: number;
             /** @enum {string} */
             weightRule?: "AS_SHOWN" | "DUMBBELL_PAIR" | "EACH_SIDE" | "BODYWEIGHT_MINUS" | "BODYWEIGHT_PLUS" | "BASE_PLUS";
             weightStep?: number;
             weightStepLearned?: boolean;
+            /** @enum {string} */
+            weightUnit?: "KG" | "LB";
         };
         ExercisesResponse: {
             exercises?: components["schemas"]["ExerciseItem"][];
@@ -6065,6 +8585,21 @@ export interface components {
             date?: string | null;
             logged: string;
         };
+        FeedingType: {
+            error?: string | null;
+            /** @enum {string} */
+            health?: "OFF" | "OK" | "WAITING" | "NO_DATA" | "STALE" | "ERROR";
+            ignored?: boolean;
+            key?: string;
+        };
+        FigureConfidence: {
+            note?: string;
+            noun?: string;
+            /** Format: int32 */
+            readings?: number;
+            /** @enum {string} */
+            tier?: "NONE" | "FEW" | "EARLY" | "FIRM";
+        };
         FigurePicture: {
             /** Format: int32 */
             daysLogged?: number;
@@ -6101,6 +8636,15 @@ export interface components {
         FinishWorkoutRequest: {
             /** Format: date-time */
             endedAt?: string;
+            /** Format: int32 */
+            heartRateAvg?: number | null;
+            /** Format: int32 */
+            heartRateMax?: number | null;
+            totals?: {
+                [key: string]: number;
+            } | null;
+            /** Format: int32 */
+            wearKcal?: number | null;
         };
         FoodFields: {
             alcoholStd?: number | null;
@@ -6155,9 +8699,16 @@ export interface components {
             /** Format: int32 */
             useCount?: number;
         };
+        FoodSavedFromEntry: {
+            created?: boolean;
+            food?: components["schemas"]["FoodItemView"];
+            /** Format: int32 */
+            linked?: number;
+        };
         FoodSuggestion: {
             description?: string;
             example?: components["schemas"]["EntryInput"];
+            food?: components["schemas"]["FoodItemInput"];
             /** Format: int32 */
             times?: number;
         };
@@ -6169,14 +8720,78 @@ export interface components {
             /** Format: int32 */
             windowDays?: number;
         };
+        GoalLifecycleRequest: {
+            /** @enum {string} */
+            action: "KEEP" | "RAISE" | "RETIRE" | "MOVE_DATE" | "KEEP_GOING" | "REPLAN" | "REACTIVATE" | "PAUSE" | "RESUME";
+            /** Format: date */
+            due?: string | null;
+            shift?: boolean | null;
+            target?: number | null;
+        };
+        GoalMilestone: {
+            /** Format: int32 */
+            daysEarly?: number | null;
+            /** Format: date */
+            due?: string;
+            last?: boolean;
+            /** Format: int32 */
+            number?: number;
+            /** Format: date */
+            reachedOn?: string | null;
+            /** @enum {string} */
+            state?: "REACHED" | "PASSED" | "NEXT" | "AHEAD";
+            /** Format: double */
+            value?: number;
+        };
+        GoalMilestones: {
+            /** Format: int32 */
+            count?: number;
+            items?: components["schemas"]["GoalMilestone"][];
+            /** Format: int32 */
+            next?: number | null;
+            /** Format: double */
+            nextNeededPerWeek?: number | null;
+            /** Format: double */
+            nextProgress?: number;
+            /** Format: double */
+            plannedFrom?: number;
+            /** Format: date */
+            plannedOn?: string;
+            /** Format: int32 */
+            reached?: number;
+            /** Format: double */
+            toGo?: number | null;
+        };
+        GoalPage: {
+            /** Format: date */
+            date?: string;
+            goal?: components["schemas"]["GoalProgress"];
+            moving?: components["schemas"]["MovingFigure"][];
+        };
+        GoalPart: {
+            /** Format: double */
+            expected?: number | null;
+            metric?: string;
+            name?: string;
+            /** Format: double */
+            progress?: number;
+            /** @enum {string} */
+            status?: "DONE" | "ON_TRACK" | "BEHIND" | "OFF_TRACK" | "TO_GO" | "TOO_EARLY" | "NO_DATA" | "PAUSED";
+            /** Format: double */
+            target?: number;
+            /** Format: double */
+            value?: number | null;
+        };
         GoalPlace: {
             /** Format: uuid */
             id: string;
             showOnToday?: boolean;
         };
         GoalProgress: {
+            actions?: ("KEEP" | "RAISE" | "RETIRE" | "MOVE_DATE" | "KEEP_GOING" | "REPLAN" | "REACTIVATE" | "PAUSE" | "RESUME")[];
             /** @enum {string} */
-            cadence?: "DAILY" | "WEEKLY" | "BY_DATE" | "ONGOING";
+            cadence?: "DAILY" | "WEEKLY" | "MONTHLY" | "BY_DATE" | "ONGOING";
+            canBreakDown?: boolean;
             /** @enum {string} */
             comparator?: "AT_LEAST" | "AT_MOST" | "EQUAL" | "BETWEEN";
             coveredBy?: string | null;
@@ -6187,12 +8802,19 @@ export interface components {
             history?: ("DONE" | "ON_TRACK" | "BEHIND" | "OFF_TRACK" | "TO_GO" | "TOO_EARLY" | "NO_DATA" | "PAUSED")[];
             /** Format: uuid */
             id?: string;
+            /** Format: date */
+            judgedTo?: string | null;
             /** @enum {string} */
             kind?: "MEASURED" | "HABIT";
             metric?: string | null;
+            milestones?: components["schemas"]["GoalMilestones"];
             name?: string;
             /** Format: double */
             neededPerWeek?: number | null;
+            onDeficit?: boolean;
+            parts?: components["schemas"]["GoalPart"][];
+            /** Format: date */
+            pausedOn?: string | null;
             /** Format: date */
             periodFrom?: string;
             /** Format: date */
@@ -6206,6 +8828,7 @@ export interface components {
             /** Format: double */
             severity?: number;
             showOnToday?: boolean;
+            source?: components["schemas"]["GoalSource"];
             /** Format: double */
             start?: number | null;
             /** Format: date */
@@ -6221,6 +8844,13 @@ export interface components {
             unit?: string;
             /** Format: double */
             value?: number | null;
+        };
+        GoalSource: {
+            /** @enum {string} */
+            hold?: "WAITING_FOR_DATA" | "PAUSED" | "LATE";
+            metric?: components["schemas"]["MetricStateView"];
+            /** Format: date */
+            since?: string | null;
         };
         GoalsResponse: {
             /** Format: date */
@@ -6276,6 +8906,9 @@ export interface components {
             name?: string;
         };
         GridSet: {
+            enteredAmount?: number;
+            /** @enum {string} */
+            enteredUnit?: "KG" | "LB";
             /** @enum {string} */
             kind?: "WARMUP" | "WORKING" | "DROP";
             loadEntered?: number;
@@ -6328,6 +8961,9 @@ export interface components {
             restingBpm?: number | null;
             /** Format: int32 */
             samples?: number;
+        };
+        HideComingUpRequest: {
+            hidden?: boolean;
         };
         HistoryApplyResult: {
             changes?: components["schemas"]["EntityChange"][];
@@ -6413,6 +9049,8 @@ export interface components {
             load: number;
             /** Format: int32 */
             reps: number;
+            /** @enum {string|null} */
+            unit?: "KG" | "LB" | null;
         };
         HistoryImportTemplate: {
             exercises: components["schemas"]["HistoryImportTemplateExercise"][];
@@ -6445,6 +9083,33 @@ export interface components {
         };
         HistoryResponse: {
             changesets?: components["schemas"]["ChangesetView"][];
+        };
+        HistorySet: {
+            /** Format: int32 */
+            count?: number | null;
+            distanceMeters?: number | null;
+            /** Format: int32 */
+            durationSeconds?: number | null;
+            enteredAmount?: number | null;
+            /** @enum {string} */
+            enteredUnit?: "KG" | "LB";
+            /** Format: uuid */
+            id?: string;
+            /** @enum {string} */
+            kind?: "WARMUP" | "WORKING" | "DROP";
+            loadCounted?: number | null;
+            loadEntered?: number | null;
+            /** Format: int32 */
+            reps?: number | null;
+            rpe?: number | null;
+            /** Format: int32 */
+            setNo?: number;
+            value?: number | null;
+            /** Format: uuid */
+            workoutExerciseId?: string;
+        };
+        IgnoreMetricRequest: {
+            metric: string;
         };
         IgnoreQuietTypesRequest: {
             types: string[];
@@ -6604,12 +9269,60 @@ export interface components {
             interviews?: components["schemas"]["InterviewSummary"][];
         };
         JsonNode: unknown;
+        /** @description The code to type on a device that's unlocked */
+        KeyApprovalStarted: {
+            /** @description Six digits */
+            code?: string;
+            /** Format: date-time */
+            expiresAt?: string;
+            /** Format: uuid */
+            id?: string;
+        };
+        /** @description A new device's request, as it collects it */
+        KeyApprovalView: {
+            /** @description Once approved: this device's copy, as its X-Relentless-Key header carries it, sealed to its public key (base64url). Given once. */
+            sealedCopy?: string | null;
+            /**
+             * @description Where a request to approve a device stands
+             * @enum {string}
+             */
+            status?: "WAITING" | "APPROVED" | "EXPIRED";
+        };
+        /** @description One copy of the account's key (FR-KEY-03) */
+        KeyCopyView: {
+            /** Format: date-time */
+            createdAt?: string;
+            /** @description A passkey's credential id, so a device can tell which copy its passkey opens */
+            credentialId?: string | null;
+            /** Format: uuid */
+            id?: string;
+            /** @enum {string} */
+            kind?: "KMS" | "DEVICE" | "PASSKEY" | "RECOVERY";
+            /** @description The device's or passkey's name */
+            label?: string | null;
+            /** Format: date-time */
+            lastUsedAt?: string | null;
+        };
+        /** @description The account's key: its custody and copies */
+        KeyStatusResponse: {
+            copies?: components["schemas"]["KeyCopyView"][];
+            /**
+             * @description Who can unlock the account's data (FR-KEY-02)
+             * @enum {string}
+             */
+            custody?: "STANDARD" | "PRIVATE";
+            /** @description Whether Private can be chosen yet (FR-KEY-14) */
+            privateOffered?: boolean;
+        };
         LastSet: {
             /** Format: int32 */
             count?: number | null;
             distanceMeters?: number | null;
             /** Format: int32 */
             durationSeconds?: number | null;
+            enteredAmount?: number | null;
+            /** @enum {string} */
+            enteredUnit?: "KG" | "LB";
             /** @enum {string} */
             kind?: "WARMUP" | "WORKING" | "DROP";
             loadCounted?: number | null;
@@ -6662,6 +9375,10 @@ export interface components {
             distanceMeters?: number;
             /** Format: int32 */
             durationSeconds?: number;
+            /** Format: int32 */
+            heartRateAvg?: number | null;
+            /** Format: int32 */
+            heartRateMax?: number | null;
             /** Format: uuid */
             id?: string;
             /** @enum {string} */
@@ -6670,11 +9387,14 @@ export interface components {
             notes?: string;
             /** Format: int32 */
             reps?: number;
+            restOff?: boolean | null;
             /** Format: int32 */
             restSecondsActual?: number;
             rpe?: number;
             /** Format: int32 */
             setNo: number;
+            /** @enum {string|null} */
+            unit?: "KG" | "LB" | null;
             value?: number;
             /** Format: uuid */
             workoutExerciseId: string;
@@ -6682,6 +9402,26 @@ export interface components {
         LoginRequest: {
             email: string;
             password: string;
+        };
+        ManagerOnlyRequest: {
+            managerOnly?: boolean;
+        };
+        ManagerProfileResponse: {
+            displayName?: string;
+            managerOnly?: boolean;
+            termsAccepted?: boolean;
+            /** Format: int32 */
+            termsVersion?: number;
+            title?: string;
+            titleSuggestions?: string[];
+        };
+        ManagerProfileUpdate: {
+            displayName: string;
+            title: string;
+        };
+        ManagerTermsRequest: {
+            /** Format: int32 */
+            version?: number;
         };
         MappingRequest: {
             mapping: components["schemas"]["ImportMapping"];
@@ -6810,6 +9550,8 @@ export interface components {
         MeasurementView: {
             /** Format: int32 */
             definitionVersion?: number;
+            entered?: number | null;
+            enteredUnit?: string | null;
             label?: string;
             note?: string | null;
             text?: string | null;
@@ -6837,9 +9579,107 @@ export interface components {
             days?: number;
             metric?: string;
         };
+        MetricNormal: {
+            /** Format: int32 */
+            days?: number;
+            /** Format: double */
+            high?: number;
+            /** Format: double */
+            highest?: number;
+            label?: string;
+            /** Format: double */
+            low?: number;
+            /** Format: double */
+            lowest?: number;
+            /** Format: double */
+            median?: number;
+            metric?: string;
+            unit?: string | null;
+            /** Format: double */
+            value?: number | null;
+        };
+        MetricNormals: {
+            /** Format: date */
+            date?: string;
+            normals?: components["schemas"]["MetricNormal"][];
+        };
+        MetricStateView: {
+            about?: string | null;
+            /** @enum {string|null} */
+            cause?: "NEVER" | "SWITCHED_OFF" | "STOPPED" | "PHONE_NOT_SYNCED" | "READ_FAILED" | "NOT_ALLOWED" | "NOT_LOGGED" | "GONE" | "NOT_IN_USE" | "INPUTS" | "IGNORED" | null;
+            from?: string[];
+            /** Format: date */
+            hiddenOn?: string | null;
+            inputs?: string[];
+            /** Format: int32 */
+            key?: number | null;
+            label?: string;
+            lastApp?: string | null;
+            lastDevice?: string | null;
+            /** Format: date */
+            lastOn?: string | null;
+            /** Format: date */
+            lateOn?: string | null;
+            logged?: boolean;
+            metric?: string;
+            notTracked?: boolean;
+            /** Format: double */
+            plausibleMax?: number | null;
+            /** Format: double */
+            plausibleMin?: number | null;
+            /** @enum {string} */
+            state?: "COMING_IN" | "LATE" | "NO_SOURCE" | "IGNORED";
+            types?: components["schemas"]["FeedingType"][];
+        };
+        MetricStates: {
+            hub?: components["schemas"]["SyncHub"];
+            /** Format: date-time */
+            lastSyncedAt?: string | null;
+            states?: components["schemas"]["MetricStateView"][];
+            /** Format: date */
+            today?: string;
+        };
         MetricsWithData: {
             metrics?: components["schemas"]["MetricDays"][];
             window?: components["schemas"]["WindowView"];
+        };
+        MilestoneInput: {
+            /** Format: date */
+            due: string;
+            value: number;
+        };
+        MilestonePace: {
+            /** Format: date */
+            due?: string;
+            own?: boolean;
+            /** Format: double */
+            perWeek?: number;
+        };
+        MilestonePlan: {
+            /** Format: date */
+            due?: string | null;
+            /** Format: int32 */
+            everyWeeks?: number;
+            milestones?: components["schemas"]["MilestoneInput"][];
+            paces?: components["schemas"]["MilestonePace"][];
+            problem?: string | null;
+            /** Format: double */
+            start?: number | null;
+            /** Format: date */
+            startedOn?: string;
+            unit?: string;
+        };
+        MilestonePlanRequest: {
+            /** @enum {string|null} */
+            comparator?: "AT_LEAST" | "AT_MOST" | "EQUAL" | "BETWEEN" | null;
+            /** Format: date */
+            due?: string | null;
+            /** Format: int32 */
+            everyWeeks?: number | null;
+            /** Format: uuid */
+            goalId?: string | null;
+            metric?: string | null;
+            target?: number | null;
         };
         Mix: {
             /** Format: double */
@@ -6848,6 +9688,339 @@ export interface components {
             precise?: number;
             /** Format: double */
             reconstructed?: number;
+        };
+        MoneyAccountKindView: {
+            byHand?: boolean;
+            key?: string;
+            name?: string;
+            owed?: boolean;
+            savings?: boolean;
+        };
+        MoneyAccountRequest: {
+            archived?: boolean | null;
+            countsAsSavings?: boolean | null;
+            keptByHand?: boolean | null;
+            kind?: string | null;
+            last4?: string | null;
+            name?: string | null;
+            /** Format: int64 */
+            openingBalanceCents?: number | null;
+            /** Format: date */
+            openingOn?: string | null;
+        };
+        MoneyAccountView: {
+            archived?: boolean;
+            /** Format: int64 */
+            balanceCents?: number | null;
+            countsAsSavings?: boolean;
+            /** Format: date */
+            coveredTo?: string | null;
+            /** Format: uuid */
+            id?: string;
+            keptByHand?: boolean;
+            kind?: string;
+            last4?: string | null;
+            name?: string;
+            /** Format: int64 */
+            openingBalanceCents?: number | null;
+            /** Format: date */
+            openingOn?: string | null;
+        };
+        MoneyAccountsResponse: {
+            accounts?: components["schemas"]["MoneyAccountView"][];
+        };
+        MoneyBalanceRequest: {
+            /** Format: int64 */
+            balanceCents: number;
+            /** Format: date */
+            onDate: string;
+        };
+        MoneyBatchRequest: {
+            /** Format: uuid */
+            categoryId?: string | null;
+            confirm?: boolean | null;
+            delete?: boolean | null;
+            ids: string[];
+        };
+        MoneyBatchResponse: {
+            /** Format: int32 */
+            changed?: number;
+            /** Format: uuid */
+            changesetId?: string | null;
+        };
+        MoneyBudgetLimitView: {
+            /** Format: uuid */
+            categoryId?: string | null;
+            /** Format: int64 */
+            limitCents?: number;
+        };
+        MoneyBudgetLimitsRequest: {
+            limits: components["schemas"]["MoneyBudgetLimitView"][];
+        };
+        MoneyBudgetRequest: {
+            /** @enum {string|null} */
+            cadence?: "DAILY" | "WEEKLY" | "MONTHLY" | "BY_DATE" | "ONGOING" | null;
+            limits: components["schemas"]["MoneyBudgetLimitView"][];
+            name: string;
+            /** Format: uuid */
+            sectionId: string;
+        };
+        MoneyBudgetView: {
+            /** Format: uuid */
+            id?: string;
+            limits?: components["schemas"]["MoneyBudgetLimitView"][];
+            metric?: string;
+            /** Format: uuid */
+            targetId?: string;
+            /** Format: int64 */
+            totalCents?: number;
+        };
+        MoneyBudgetsResponse: {
+            budgets?: components["schemas"]["MoneyBudgetView"][];
+        };
+        MoneyCategoriesResponse: {
+            categories?: components["schemas"]["MoneyCategoryView"][];
+        };
+        MoneyCategoryFigure: {
+            /** Format: uuid */
+            categoryId?: string;
+            name?: string;
+            /** Format: int64 */
+            spentCents?: number;
+            /** Format: int64 */
+            usualCents?: number | null;
+        };
+        MoneyCategoryRequest: {
+            archived?: boolean | null;
+            icon?: string | null;
+            kind?: string | null;
+            name?: string | null;
+            /** Format: uuid */
+            parentId?: string | null;
+            /** Format: int32 */
+            position?: number | null;
+        };
+        MoneyCategoryView: {
+            archived?: boolean;
+            icon?: string;
+            /** Format: uuid */
+            id?: string;
+            kind?: string;
+            name?: string;
+            /** Format: uuid */
+            parentId?: string | null;
+            /** Format: int32 */
+            position?: number;
+        };
+        MoneyCsvMapping: {
+            /** Format: int32 */
+            amountColumn?: number | null;
+            /** Format: int32 */
+            balanceColumn?: number | null;
+            /** Format: int32 */
+            dateColumn?: number;
+            dateFormat: string;
+            descriptionColumns: number[];
+            header?: boolean;
+            /** Format: int32 */
+            moneyInColumn?: number | null;
+            /** Format: int32 */
+            moneyOutColumn?: number | null;
+            negate?: boolean;
+        };
+        MoneyImportRequest: {
+            /** Format: uuid */
+            accountId?: string | null;
+            mapping?: components["schemas"]["MoneyCsvMapping"];
+        };
+        MoneyImportRowView: {
+            /** Format: int64 */
+            amountCents?: number;
+            categoryConfirmed?: boolean;
+            /** Format: uuid */
+            categoryId?: string | null;
+            description?: string | null;
+            duplicate?: boolean;
+            /** Format: date */
+            occurredOn?: string;
+        };
+        MoneyImportView: {
+            /** Format: uuid */
+            accountId?: string | null;
+            accountMatchedBy?: string | null;
+            /** Format: uuid */
+            changesetId?: string | null;
+            dateFormats?: string[];
+            /** Format: int32 */
+            duplicates?: number;
+            fileName?: string | null;
+            format?: string;
+            /** Format: date */
+            from?: string | null;
+            headers?: string[];
+            /** Format: uuid */
+            id?: string;
+            /** Format: int64 */
+            inCents?: number;
+            mapping?: components["schemas"]["MoneyCsvMapping"];
+            mappingSaved?: boolean;
+            /** Format: int32 */
+            newRecords?: number;
+            notes?: string[];
+            /** Format: int64 */
+            outCents?: number;
+            /** Format: int32 */
+            placedByRules?: number;
+            /** Format: int32 */
+            records?: number;
+            rows?: components["schemas"]["MoneyImportRowView"][];
+            sample?: string[][];
+            /** Format: int64 */
+            statementBalanceCents?: number | null;
+            /** Format: date */
+            statementBalanceOn?: string | null;
+            status?: string;
+            /** Format: int32 */
+            suggested?: number;
+            /** Format: date */
+            to?: string | null;
+            /** Format: int32 */
+            unreadable?: number;
+        };
+        MoneyImportsResponse: {
+            imports?: components["schemas"]["MoneyImportView"][];
+        };
+        MoneyRuleOrderRequest: {
+            ids: string[];
+        };
+        MoneyRuleRequest: {
+            /** Format: uuid */
+            accountId?: string | null;
+            applyToPast?: boolean | null;
+            /** Format: uuid */
+            categoryId: string;
+            matchText: string;
+            /** Format: int64 */
+            maxCents?: number | null;
+            /** Format: int64 */
+            minCents?: number | null;
+        };
+        MoneyRuleResult: {
+            /** Format: int32 */
+            applied?: number;
+            /** Format: uuid */
+            changesetId?: string | null;
+            rule?: components["schemas"]["MoneyRuleView"];
+        };
+        MoneyRuleView: {
+            /** Format: uuid */
+            accountId?: string | null;
+            /** Format: uuid */
+            categoryId?: string;
+            /** Format: uuid */
+            id?: string;
+            matchText?: string;
+            /** Format: int64 */
+            maxCents?: number | null;
+            /** Format: int64 */
+            minCents?: number | null;
+            /** Format: int32 */
+            position?: number;
+        };
+        MoneyRulesResponse: {
+            rules?: components["schemas"]["MoneyRuleView"][];
+        };
+        MoneySettingsRequest: {
+            coachCanSee?: boolean | null;
+            enabled?: boolean | null;
+            homeCurrency?: string | null;
+            /** Format: int32 */
+            monthStartDay?: number | null;
+        };
+        MoneySettingsView: {
+            accountKinds?: components["schemas"]["MoneyAccountKindView"][];
+            coachCanSee?: boolean;
+            enabled?: boolean;
+            homeCurrency?: string;
+            /** Format: int32 */
+            monthStartDay?: number;
+        };
+        MoneySuggestionsResponse: {
+            /** Format: int32 */
+            placed?: number;
+        };
+        MoneySummaryResponse: {
+            accounts?: components["schemas"]["MoneyAccountView"][];
+            byCategory?: components["schemas"]["MoneyCategoryFigure"][];
+            /** Format: date */
+            from?: string;
+            /** Format: int64 */
+            inCents?: number;
+            /** Format: date */
+            judgedTo?: string | null;
+            missing?: string[];
+            /** Format: int64 */
+            savedCents?: number;
+            /** Format: int64 */
+            spentCents?: number;
+            /** Format: date */
+            to?: string;
+            /** Format: int32 */
+            toReview?: number;
+            /** Format: int64 */
+            uncategorisedCents?: number;
+        };
+        MoneyTransactionRequest: {
+            /** Format: uuid */
+            accountId?: string | null;
+            /** Format: int64 */
+            amountCents?: number | null;
+            /** Format: uuid */
+            categoryId?: string | null;
+            description?: string | null;
+            note?: string | null;
+            /** Format: date */
+            occurredOn?: string | null;
+            pending?: boolean | null;
+            said?: boolean | null;
+        };
+        MoneyTransactionView: {
+            /** Format: uuid */
+            accountId?: string;
+            /** Format: int64 */
+            amountCents?: number;
+            categoryConfirmed?: boolean;
+            /** Format: uuid */
+            categoryId?: string | null;
+            /** Format: uuid */
+            changesetId?: string | null;
+            description?: string | null;
+            /** Format: uuid */
+            id?: string;
+            note?: string | null;
+            /** Format: date */
+            occurredOn?: string;
+            pending?: boolean;
+            source?: string;
+            transfer?: boolean;
+        };
+        MoneyTransactionsResponse: {
+            transactions?: components["schemas"]["MoneyTransactionView"][];
+        };
+        MovingFigure: {
+            helpsUp?: boolean;
+            label?: string;
+            metric?: string;
+            ownGoal?: boolean;
+            /** Format: double */
+            recent?: number;
+            /** Format: double */
+            size?: number;
+            unit?: string;
+            /** Format: double */
+            usual?: number;
+            /** @enum {string} */
+            verdict?: "HELPING" | "USUAL" | "WATCH";
         };
         MuscleAssignment: {
             /** Format: uuid */
@@ -6911,6 +10084,9 @@ export interface components {
             /** Format: int32 */
             weeks?: number | null;
         };
+        NotTrackedRequest: {
+            notTracked?: boolean;
+        };
         Nutrition: {
             /** Format: double */
             alcoholStd?: number | null;
@@ -6967,11 +10143,544 @@ export interface components {
         OverridesResponse: {
             overrides?: components["schemas"]["OverrideView"][];
         };
+        OwnAiChecks: {
+            everyday?: components["schemas"]["OwnAiModelAbilities"];
+            quick?: components["schemas"]["OwnAiModelAbilities"];
+            strongest?: components["schemas"]["OwnAiModelAbilities"];
+        };
+        OwnAiConnectRequest: {
+            apiKey?: string | null;
+            /** Format: uuid */
+            attemptId?: string | null;
+            baseUrl?: string | null;
+            /** Format: int32 */
+            consentVersion: number;
+            models: components["schemas"]["OwnAiModels"];
+            provider: string;
+            /** @enum {string} */
+            whenUnable: "RELENTLESS" | "OFF";
+        };
+        OwnAiConnection: {
+            baseUrl?: string | null;
+            /** Format: date-time */
+            checkedAt?: string | null;
+            checks?: components["schemas"]["OwnAiChecks"];
+            keyLast4?: string | null;
+            /** @enum {string|null} */
+            lastFailure?: "BAD_ADDRESS" | "KEY_REFUSED" | "NOT_ALLOWED" | "UNKNOWN_MODEL" | "RATE_LIMITED" | "TIMEOUT" | "UNAVAILABLE" | "REJECTED" | "BAD_ANSWER" | "CANT_DO" | null;
+            /** Format: date-time */
+            lastFailureAt?: string | null;
+            /** Format: date-time */
+            lastOkAt?: string | null;
+            models?: components["schemas"]["OwnAiModels"];
+            provider?: string;
+            providerLabel?: string;
+            /** @enum {string} */
+            whenUnable?: "RELENTLESS" | "OFF";
+        };
+        OwnAiModelAbilities: {
+            answers?: boolean;
+            images?: boolean;
+            model?: string;
+            structured?: boolean;
+            tools?: boolean;
+        };
+        OwnAiModelList: {
+            models?: string[];
+        };
+        OwnAiModels: {
+            everyday: string;
+            quick: string;
+            strongest: string;
+        };
+        OwnAiModelsRequest: {
+            apiKey?: string | null;
+            baseUrl?: string | null;
+            provider: string;
+        };
+        OwnAiProvider: {
+            documents?: boolean;
+            family?: string;
+            id?: string;
+            keyRequired?: boolean;
+            keyUrl?: string | null;
+            label?: string;
+            needsAddress?: boolean;
+            suggested?: components["schemas"]["OwnAiModels"];
+        };
+        OwnAiSpend: {
+            /** Format: int64 */
+            calls?: number;
+            /** Format: int64 */
+            inputTokens?: number;
+            model?: string;
+            /** Format: int64 */
+            outputTokens?: number;
+            provider?: string;
+            providerLabel?: string;
+        };
+        OwnAiStatus: {
+            connection?: components["schemas"]["OwnAiConnection"];
+            /** Format: int32 */
+            consentVersion?: number;
+            enabled?: boolean;
+            providers?: components["schemas"]["OwnAiProvider"][];
+        };
         Pace: {
             last?: number;
             /** Format: double */
             percent?: number | null;
             today?: number;
+        };
+        PastGoal: {
+            goal?: components["schemas"]["GoalProgress"];
+            /** Format: date */
+            reachedOn?: string | null;
+            /** Format: date */
+            retiredOn?: string;
+        };
+        PastGoalsResponse: {
+            goals?: components["schemas"]["PastGoal"][];
+        };
+        PeopleAsk: {
+            key?: string;
+            name?: string;
+        };
+        PeopleAskOptions: {
+            categories?: components["schemas"]["PeopleAsk"][];
+        };
+        PeopleCode: {
+            body?: boolean;
+            categories?: components["schemas"]["PeopleAsk"][];
+            code?: string;
+            /** Format: int64 */
+            joined?: number;
+        };
+        PeopleCodeRequest: {
+            body?: boolean;
+            categoryKeys: string[];
+        };
+        PeopleResponse: {
+            code?: components["schemas"]["PeopleCode"];
+            /** Format: int64 */
+            joined?: number;
+            people?: components["schemas"]["PersonSummary"][];
+        };
+        PersonBestSet: {
+            /** Format: date */
+            day?: string;
+            e1rm?: number | null;
+            enteredAmount?: number;
+            /** @enum {string} */
+            enteredUnit?: "KG" | "LB";
+            loadCounted?: number | null;
+            loadEntered?: number;
+            /** Format: int32 */
+            reps?: number;
+            /** Format: uuid */
+            sessionId?: string | null;
+        };
+        PersonBlock: {
+            /** Format: uuid */
+            blockId?: string;
+            name?: string;
+            /** Format: int32 */
+            sessionsDone?: number;
+            /** Format: int32 */
+            sessionsPlanned?: number;
+            /** Format: int32 */
+            week?: number;
+            /** Format: int32 */
+            weeks?: number;
+        };
+        PersonBody: {
+            /** Format: int32 */
+            days?: number;
+            measurements?: components["schemas"]["PersonTrend"][];
+            weight?: components["schemas"]["PersonTrend"];
+        };
+        PersonExercise: {
+            bestSets?: components["schemas"]["PersonBestSet"][];
+            bodyweightLeftOut?: boolean;
+            /** Format: uuid */
+            exerciseId?: string;
+            history?: components["schemas"]["PersonExerciseSession"][];
+            measures?: ("WEIGHT" | "REPS" | "TIME" | "DISTANCE" | "COUNT" | "NUMBER" | "DONE")[];
+            name?: string;
+            records?: components["schemas"]["PersonExerciseRecords"];
+            /** Format: int32 */
+            stallWeeks?: number;
+            /** @enum {string} */
+            weightRule?: "AS_SHOWN" | "DUMBBELL_PAIR" | "EACH_SIDE" | "BODYWEIGHT_MINUS" | "BODYWEIGHT_PLUS" | "BASE_PLUS";
+            /** @enum {string} */
+            weightUnit?: "KG" | "LB";
+        };
+        PersonExerciseItem: {
+            bodyweightLeftOut?: boolean;
+            /** Format: uuid */
+            exerciseId?: string;
+            /** Format: date */
+            firstDone?: string;
+            heaviestLoad?: number | null;
+            lastBest?: components["schemas"]["PersonBestSet"];
+            /** Format: date */
+            lastDone?: string;
+            name?: string;
+            /** Format: int32 */
+            sessions?: number;
+            /** Format: int32 */
+            sets?: number;
+            /** @enum {string} */
+            weightUnit?: "KG" | "LB";
+        };
+        PersonExerciseRecords: {
+            bestE1rm?: number | null;
+            bestE1rmSet?: components["schemas"]["PersonBestSet"];
+            bestVolume?: number | null;
+            /** Format: date */
+            bestVolumeOn?: string | null;
+            /** Format: uuid */
+            bestVolumeSessionId?: string | null;
+            heaviestLoad?: number | null;
+            heaviestSet?: components["schemas"]["PersonBestSet"];
+            mostRepsAtLoad?: components["schemas"]["PersonRepsAtLoad"][];
+        };
+        PersonExerciseSession: {
+            bestE1rm?: number | null;
+            /** Format: date */
+            day?: string;
+            /** Format: uuid */
+            sessionId?: string;
+            sessionName?: string;
+            sets?: components["schemas"]["PersonSet"][];
+            topLoad?: number | null;
+            volume?: number | null;
+            /** Format: int32 */
+            weekNo?: number | null;
+        };
+        PersonExercises: {
+            exercises?: components["schemas"]["PersonExerciseItem"][];
+        };
+        PersonGoal: {
+            /** @enum {string} */
+            cadence?: "DAILY" | "WEEKLY" | "MONTHLY" | "BY_DATE" | "ONGOING";
+            /** @enum {string} */
+            comparator?: "AT_LEAST" | "AT_MOST" | "EQUAL" | "BETWEEN";
+            /** Format: date */
+            due?: string | null;
+            /** Format: double */
+            expected?: number | null;
+            history?: ("DONE" | "ON_TRACK" | "BEHIND" | "OFF_TRACK" | "TO_GO" | "TOO_EARLY" | "NO_DATA" | "PAUSED")[];
+            /** Format: uuid */
+            id?: string;
+            metric?: string;
+            milestones?: components["schemas"]["PersonMilestones"];
+            name?: string;
+            /** Format: double */
+            neededPerWeek?: number | null;
+            /** Format: date */
+            periodFrom?: string;
+            /** Format: date */
+            periodTo?: string;
+            /** Format: double */
+            progress?: number;
+            /** Format: double */
+            severity?: number;
+            /** Format: double */
+            start?: number | null;
+            /** Format: date */
+            startedOn?: string | null;
+            /** @enum {string} */
+            status?: "DONE" | "ON_TRACK" | "BEHIND" | "OFF_TRACK" | "TO_GO" | "TOO_EARLY" | "NO_DATA" | "PAUSED";
+            target?: number;
+            targetHigh?: number | null;
+            unit?: string;
+            /** Format: double */
+            value?: number | null;
+        };
+        PersonHeader: {
+            body?: boolean;
+            name?: string;
+            /** Format: uuid */
+            shareId?: string;
+            shares?: string[];
+            /** Format: date-time */
+            since?: string;
+        };
+        PersonHeadline: {
+            name?: string;
+            previousValue?: number | null;
+            unit?: string;
+            value?: number;
+        };
+        PersonLabelRequest: {
+            label?: string;
+        };
+        PersonLastSession: {
+            /** Format: date */
+            day?: string;
+            name?: string;
+            /** Format: date-time */
+            startedAt?: string | null;
+        };
+        PersonMilestone: {
+            /** Format: date */
+            due?: string;
+            last?: boolean;
+            /** Format: int32 */
+            number?: number;
+            /** Format: date */
+            reachedOn?: string | null;
+            /** @enum {string} */
+            state?: "REACHED" | "PASSED" | "NEXT" | "AHEAD";
+            /** Format: double */
+            value?: number;
+        };
+        PersonMilestones: {
+            /** Format: int32 */
+            count?: number;
+            items?: components["schemas"]["PersonMilestone"][];
+            /** Format: int32 */
+            next?: number | null;
+            /** Format: double */
+            nextProgress?: number;
+            /** Format: int32 */
+            reached?: number;
+            /** Format: double */
+            toGo?: number | null;
+        };
+        PersonOverview: {
+            block?: components["schemas"]["PersonBlock"];
+            goals?: components["schemas"]["PersonGoal"][];
+            person?: components["schemas"]["PersonHeader"];
+            records?: components["schemas"]["PersonRecord"][];
+            thisWeek?: components["schemas"]["PersonSessionItem"][];
+            /** Format: date */
+            today?: string;
+            /** Format: date */
+            weekStart?: string;
+            /** Format: int32 */
+            weeklyTarget?: number | null;
+            weeks?: components["schemas"]["PersonWeekCount"][];
+            /** @enum {string} */
+            weightUnit?: "KG" | "LB";
+        };
+        PersonPlan: {
+            /** Format: uuid */
+            blockId?: string;
+            blockVolume?: number;
+            bodyweightLeftOut?: boolean;
+            name?: string;
+            sessions?: components["schemas"]["PersonPlanSession"][];
+            /** Format: int32 */
+            sessionsDone?: number;
+            /** Format: int32 */
+            sessionsPlanned?: number;
+            weekTotals?: components["schemas"]["PersonPlanWeek"][];
+            /** Format: int32 */
+            weeks?: number;
+            /** @enum {string} */
+            weightUnit?: "KG" | "LB";
+        };
+        PersonPlanCell: {
+            /** Format: date */
+            day?: string | null;
+            /** Format: double */
+            percentChange?: number | null;
+            previousVolume?: number | null;
+            /** Format: uuid */
+            sessionId?: string | null;
+            /** @enum {string} */
+            status?: "DONE" | "LIVE" | "NOT_DONE";
+            volume?: number | null;
+            /** Format: int32 */
+            week?: number;
+        };
+        PersonPlanExercise: {
+            bodyweightLeftOut?: boolean;
+            cells?: components["schemas"]["PersonPlanExerciseCell"][];
+            /** Format: uuid */
+            exerciseId?: string;
+            name?: string;
+        };
+        PersonPlanExerciseCell: {
+            /** Format: double */
+            percentChange?: number | null;
+            previousVolume?: number | null;
+            sets?: components["schemas"]["PersonPlanSet"][];
+            volume?: number | null;
+            /** Format: int32 */
+            week?: number;
+        };
+        PersonPlanSession: {
+            cells?: components["schemas"]["PersonPlanCell"][];
+            exercises?: components["schemas"]["PersonPlanExercise"][];
+            name?: string;
+            /** Format: uuid */
+            sessionTemplateId?: string;
+        };
+        PersonPlanSet: {
+            enteredAmount?: number;
+            /** @enum {string} */
+            enteredUnit?: "KG" | "LB";
+            /** @enum {string} */
+            kind?: "WARMUP" | "WORKING" | "DROP";
+            loadEntered?: number;
+            /** Format: int32 */
+            reps?: number;
+        };
+        PersonPlanWeek: {
+            /** Format: double */
+            percentChange?: number | null;
+            previousVolume?: number | null;
+            /** Format: int32 */
+            sessionsDone?: number;
+            /** Format: int32 */
+            sessionsPlanned?: number;
+            volume?: number;
+            /** Format: int32 */
+            week?: number;
+        };
+        PersonPoint: {
+            /** Format: date */
+            date?: string;
+            /** Format: double */
+            trend?: number | null;
+            /** Format: double */
+            value?: number | null;
+        };
+        PersonRecord: {
+            /** Format: date-time */
+            achievedAt?: string;
+            atLoad?: number | null;
+            /** Format: uuid */
+            exerciseId?: string | null;
+            exerciseName?: string | null;
+            /** @enum {string} */
+            kind?: "HEAVIEST_LOAD" | "BEST_E1RM" | "MOST_REPS_AT_LOAD" | "EXERCISE_VOLUME" | "SESSION_VOLUME";
+            previousValue?: number | null;
+            /** Format: uuid */
+            sessionId?: string;
+            value?: number;
+            /** @enum {string} */
+            weightUnit?: "KG" | "LB";
+        };
+        PersonRepsAtLoad: {
+            /** Format: date */
+            day?: string;
+            load?: number;
+            /** Format: int32 */
+            reps?: number;
+            /** Format: uuid */
+            sessionId?: string | null;
+        };
+        PersonSession: {
+            exercises?: components["schemas"]["PersonSessionExercise"][];
+            headline?: components["schemas"]["PersonHeadline"];
+            /** Format: double */
+            percentChange?: number | null;
+            records?: components["schemas"]["PersonRecord"][];
+            session?: components["schemas"]["PersonSessionItem"];
+            /** @enum {string} */
+            weightUnit?: "KG" | "LB";
+        };
+        PersonSessionExercise: {
+            bodyweightLeftOut?: boolean;
+            /** Format: uuid */
+            exerciseId?: string;
+            measures?: ("WEIGHT" | "REPS" | "TIME" | "DISTANCE" | "COUNT" | "NUMBER" | "DONE")[];
+            name?: string;
+            previousVolume?: number | null;
+            sets?: components["schemas"]["PersonSet"][];
+            unit?: string | null;
+            volume?: number | null;
+            /** @enum {string} */
+            weightRule?: "AS_SHOWN" | "DUMBBELL_PAIR" | "EACH_SIDE" | "BODYWEIGHT_MINUS" | "BODYWEIGHT_PLUS" | "BASE_PLUS";
+            /** @enum {string} */
+            weightUnit?: "KG" | "LB";
+        };
+        PersonSessionItem: {
+            bodyweightLeftOut?: boolean;
+            /** Format: date */
+            day?: string;
+            /** Format: date-time */
+            endedAt?: string | null;
+            /** Format: uuid */
+            id?: string;
+            name?: string;
+            previousVolume?: number | null;
+            /** Format: date-time */
+            startedAt?: string | null;
+            type?: string | null;
+            volume?: number | null;
+            /** Format: int32 */
+            weekNo?: number | null;
+        };
+        PersonSessions: {
+            /** Format: date */
+            from?: string;
+            sessions?: components["schemas"]["PersonSessionItem"][];
+            /** Format: date */
+            to?: string;
+            /** @enum {string} */
+            weightUnit?: "KG" | "LB";
+        };
+        PersonSet: {
+            /** Format: int32 */
+            count?: number | null;
+            distanceMeters?: number | null;
+            /** Format: int32 */
+            durationSeconds?: number | null;
+            enteredAmount?: number | null;
+            /** @enum {string|null} */
+            enteredUnit?: "KG" | "LB" | null;
+            /** @enum {string} */
+            kind?: "WARMUP" | "WORKING" | "DROP";
+            loadCounted?: number | null;
+            loadEntered?: number | null;
+            /** Format: int32 */
+            reps?: number | null;
+            /** Format: int32 */
+            setNo?: number;
+            value?: number | null;
+        };
+        PersonSummary: {
+            /** Format: date-time */
+            endedAt?: string | null;
+            label?: string | null;
+            lastSession?: components["schemas"]["PersonLastSession"];
+            /** Format: date-time */
+            lastViewedAt?: string | null;
+            name?: string;
+            newSinceLook?: boolean;
+            privateAccount?: boolean;
+            /** Format: int32 */
+            recordsThisWeek?: number;
+            /** Format: int32 */
+            sessionsThisWeek?: number;
+            /** Format: uuid */
+            shareId?: string;
+            shares?: string[];
+            /** Format: date-time */
+            since?: string;
+            /** Format: int32 */
+            weeklyTarget?: number | null;
+        };
+        PersonTrend: {
+            /** Format: double */
+            change?: number | null;
+            key?: string;
+            label?: string;
+            /** Format: double */
+            latest?: number | null;
+            series?: components["schemas"]["PersonPoint"][];
+            unit?: string | null;
+        };
+        PersonWeekCount: {
+            /** Format: int32 */
+            sessions?: number;
+            /** Format: date */
+            weekStart?: string;
         };
         PlaceGoalsRequest: {
             goals: components["schemas"]["GoalPlace"][];
@@ -7018,6 +10727,23 @@ export interface components {
             figure?: components["schemas"]["FigurePreview"];
             proposed?: components["schemas"]["ChartResponse"];
         };
+        ProblemReportItem: {
+            /** Format: int32 */
+            count?: number | null;
+            /** @enum {string} */
+            kind: "crash" | "request" | "shown" | "log_failed" | "log_retry" | "stuck";
+            message?: string | null;
+            method?: string | null;
+            route?: string | null;
+            screen?: string | null;
+            stack?: string | null;
+            /** Format: int32 */
+            status?: number | null;
+        };
+        ProblemReportRequest: {
+            build?: string | null;
+            problems: components["schemas"]["ProblemReportItem"][];
+        };
         Profile: {
             active?: boolean;
             /** Format: date-time */
@@ -7042,11 +10768,23 @@ export interface components {
             sections?: components["schemas"]["DataSetSection"][];
         };
         ProfileResponse: {
+            /**
+             * @description Body weight's unit (FR-MEAS-02)
+             * @enum {string}
+             */
+            bodyWeightUnit?: "KG" | "LB";
             /** Format: date-time */
             createdAt?: string;
+            /** @description A shared demo account of made-up data (FR-ACC-12) */
+            demo?: boolean;
             /** Format: date */
             dob?: string | null;
             email?: string;
+            /**
+             * @description Gym weights' default unit; an exercise can have its own (FR-TRN-49)
+             * @enum {string}
+             */
+            gymWeightUnit?: "KG" | "LB";
             heightCm?: number | null;
             /** Format: uuid */
             id?: string;
@@ -7152,6 +10890,139 @@ export interface components {
             /** Format: int32 */
             startMinute?: number;
         };
+        RecapCategory: {
+            /** Format: int32 */
+            count?: number;
+            days?: string[];
+            icon?: string | null;
+            key?: string;
+            /** Format: double */
+            minutes?: number;
+            name?: string;
+            types?: components["schemas"]["RecapType"][];
+        };
+        RecapDay: {
+            /** Format: date */
+            date?: string;
+            met?: boolean | null;
+            /** Format: double */
+            value?: number | null;
+        };
+        RecapFigure: {
+            /** @enum {string} */
+            against?: "ABOVE" | "WITHIN" | "BELOW" | "UNKNOWN";
+            /** Format: double */
+            average?: number;
+            /** Format: double */
+            change?: number | null;
+            /** Format: int32 */
+            days?: number;
+            metric?: string;
+            name?: string;
+            unit?: string;
+            /** Format: double */
+            usual?: number | null;
+            /** Format: double */
+            usualHigh?: number | null;
+            /** Format: double */
+            usualLow?: number | null;
+        };
+        RecapFood: {
+            /** Format: double */
+            averageBalance?: number | null;
+            /** Format: double */
+            averageKcal?: number;
+            /** Format: double */
+            averageProtein?: number | null;
+            /** Format: int32 */
+            daysLogged?: number;
+        };
+        RecapGoal: {
+            /** Format: double */
+            aheadOfLine?: number | null;
+            /** @enum {string} */
+            cadence?: "DAILY" | "WEEKLY" | "MONTHLY" | "BY_DATE" | "ONGOING";
+            /** Format: double */
+            change?: number | null;
+            /** @enum {string} */
+            comparator?: "AT_LEAST" | "AT_MOST" | "EQUAL" | "BETWEEN";
+            days?: components["schemas"]["RecapDay"][];
+            /** Format: int32 */
+            daysJudged?: number;
+            /** Format: int32 */
+            daysMet?: number | null;
+            /** Format: date */
+            due?: string | null;
+            /** @enum {string} */
+            figure?: "DAYS_MET" | "DAYS_TICKED" | "WEEK_TOTAL" | "MONTH_SO_FAR" | "CHANGE_BY_DATE" | "CHANGE_ONGOING" | "NO_DATA";
+            /** Format: uuid */
+            id?: string;
+            /** @enum {string} */
+            kind?: "MEASURED" | "HABIT";
+            metric?: string | null;
+            name?: string;
+            /** @enum {string} */
+            status?: "DONE" | "ON_TRACK" | "BEHIND" | "OFF_TRACK" | "TO_GO" | "TOO_EARLY" | "NO_DATA" | "PAUSED";
+            /** Format: int32 */
+            streak?: number;
+            target?: number;
+            targetHigh?: number | null;
+            unit?: string;
+            /** Format: double */
+            value?: number | null;
+        };
+        RecapMoment: {
+            /** @enum {string} */
+            cadence?: "DAILY" | "WEEKLY" | "MONTHLY" | "BY_DATE" | "ONGOING";
+            /** Format: int32 */
+            count?: number | null;
+            /** Format: uuid */
+            goalId?: string;
+            /** @enum {string} */
+            kind?: "GOAL_REACHED" | "MILESTONE_REACHED" | "NEW_LOW" | "NEW_HIGH" | "BEST_WEEK" | "STREAK";
+            name?: string;
+            unit?: string;
+            /** Format: double */
+            value?: number | null;
+        };
+        RecapNext: {
+            /** Format: double */
+            amount?: number | null;
+            /** @enum {string|null} */
+            comparator?: "AT_LEAST" | "AT_MOST" | "EQUAL" | "BETWEEN" | null;
+            /** Format: date */
+            due?: string | null;
+            /** Format: uuid */
+            goalId?: string | null;
+            /** @enum {string} */
+            kind?: "WEEK_TARGET" | "MONTH_LEFT" | "EACH_DAY" | "TICKS" | "BACK_TO_LINE" | "KEEP_MOVING" | "NEXT_MILESTONE" | "KEEP_GOING" | "SET_GOALS" | "NOTHING_JUDGED";
+            name?: string | null;
+            unit?: string | null;
+        };
+        RecapSessions: {
+            categories?: components["schemas"]["RecapCategory"][];
+            /** Format: int32 */
+            count?: number;
+            days?: string[];
+            /** Format: double */
+            minutes?: number;
+        };
+        RecapType: {
+            /** Format: int32 */
+            count?: number;
+            key?: string;
+            /** Format: double */
+            minutes?: number;
+            name?: string;
+        };
+        RecapWeekItem: {
+            /** Format: int32 */
+            daysWithData?: number;
+            /** Format: date */
+            weekEnd?: string;
+            /** Format: date */
+            weekStart?: string;
+        };
         RecordConsentsRequest: {
             decisions: components["schemas"]["ConsentDecision"][];
         };
@@ -7169,6 +11040,11 @@ export interface components {
             setId?: string | null;
             value?: number;
         };
+        /** @description A new recovery code, shown once */
+        RecoveryCodeResponse: {
+            /** @description 32 letters and digits in groups of 4. Its secret is the letters and digits alone, upper case */
+            code?: string;
+        };
         RefineBlockRequest: {
             text: string;
         };
@@ -7177,6 +11053,18 @@ export interface components {
         };
         RefreshTokenRequest: {
             refreshToken: string;
+        };
+        RelabelSetsRequest: {
+            setIds?: string[] | null;
+            /** @enum {string} */
+            unit: "KG" | "LB";
+        };
+        RelabelSetsResponse: {
+            /** @enum {string} */
+            from?: "KG" | "LB";
+            setIds?: string[];
+            /** @enum {string} */
+            unit?: "KG" | "LB";
         };
         RemindersResponse: {
             /** Format: int32 */
@@ -7193,6 +11081,10 @@ export interface components {
             occurredOn?: string;
             /** Format: int32 */
             reps?: number;
+            /** Format: uuid */
+            setId?: string | null;
+            /** Format: uuid */
+            workoutId?: string | null;
         };
         RequestProgress: {
             detail?: string | null;
@@ -7235,6 +11127,11 @@ export interface components {
             startDate?: string;
             /** Format: int32 */
             weeks: number;
+        };
+        SaveMilestonesRequest: {
+            /** Format: date */
+            due?: string | null;
+            milestones: components["schemas"]["MilestoneInput"][];
         };
         SaveRequest: {
             changes: {
@@ -7315,7 +11212,11 @@ export interface components {
         };
         ServiceHealth: {
             /** @enum {string} */
-            key?: "DATABASE" | "ENCRYPTION" | "AI_SERVICE" | "COACH" | "NUTRITIONIST" | "LOG_ASSISTANT" | "AI_BUDGET" | "DEVICE_SYNC";
+            key?: "DATABASE" | "ENCRYPTION" | "AI_SERVICE" | "COACH" | "NUTRITIONIST" | "LOG_ASSISTANT" | "AI_BUDGET" | "DEVICE_SYNC" | "OWN_AI";
+            /** Format: date-time */
+            lastFailureAt?: string | null;
+            /** Format: date-time */
+            lastOkAt?: string | null;
             /** Format: date-time */
             lastSyncedAt?: string | null;
             /** Format: int32 */
@@ -7374,6 +11275,7 @@ export interface components {
             key?: string;
             metrics?: components["schemas"]["SessionMetricView"][];
             name?: string;
+            panel?: string | null;
             prompts?: components["schemas"]["SessionCategoryPrompt"][];
             types?: components["schemas"]["SessionTypeView"][];
         };
@@ -7571,6 +11473,13 @@ export interface components {
             done?: boolean;
             /** Format: int32 */
             durationSeconds?: number | null;
+            enteredAmount?: number | null;
+            /** @enum {string|null} */
+            enteredUnit?: "KG" | "LB" | null;
+            /** Format: int32 */
+            heartRateAvg?: number | null;
+            /** Format: int32 */
+            heartRateMax?: number | null;
             /** Format: uuid */
             id?: string | null;
             /** @enum {string|null} */
@@ -7581,6 +11490,7 @@ export interface components {
             notes?: string;
             /** Format: int32 */
             reps?: number | null;
+            restOff?: boolean;
             /** Format: int32 */
             restSeconds?: number;
             rpe?: number | null;
@@ -7593,20 +11503,30 @@ export interface components {
         SettingUsed: {
             description?: string;
             key?: string;
+            name?: string;
             value?: unknown;
         };
         SettingValue: {
+            also?: string[];
+            /** @enum {string} */
+            category?: "DETAILS" | "COACH" | "NOTIFICATIONS" | "TRAINING" | "DEVICES" | "PRIVACY" | "MONEY" | "HELP";
             choices?: string[];
+            clients?: ("PHONE" | "WEB")[];
             /** @description The default from settings/defaults.yml */
             defaultValue?: unknown;
             description?: string;
+            /** @description The anchor of a client screen's own control for it; null when it's listed under More on its category's page (FR-SET-09) */
+            home?: string | null;
             key?: string;
+            /** @enum {string} */
+            level?: "EVERYDAY" | "ADVANCED";
             max?: number | null;
             min?: number | null;
             nullable?: boolean;
             overridden?: boolean;
+            title?: string;
             /** @enum {string} */
-            type?: "INTEGER" | "DECIMAL" | "BOOLEAN" | "CHOICE";
+            type?: "INTEGER" | "DECIMAL" | "BOOLEAN" | "CHOICE" | "NUMBERS" | "STEPS";
             /** @description The value in effect: the user's, or the default */
             value?: unknown;
         };
@@ -7615,6 +11535,72 @@ export interface components {
             /** Format: int32 */
             version?: number;
         };
+        SharingCategory: {
+            icon?: string;
+            /** Format: uuid */
+            id?: string;
+            key?: string;
+            name?: string;
+        };
+        SharingChoice: {
+            asked?: boolean;
+            icon?: string;
+            /** Format: uuid */
+            id?: string;
+            key?: string;
+            name?: string;
+        };
+        SharingCodeRequest: {
+            code: string;
+        };
+        SharingCreateRequest: {
+            body?: boolean;
+            categoryIds: string[];
+            code: string;
+        };
+        SharingEntry: {
+            body?: boolean;
+            categories?: components["schemas"]["SharingCategory"][];
+            /** Format: uuid */
+            id?: string;
+            /** Format: date-time */
+            lastViewedAt?: string | null;
+            manager?: components["schemas"]["SharingManager"];
+            /** Format: date-time */
+            since?: string;
+        };
+        SharingLook: {
+            /** Format: date-time */
+            at?: string;
+            page?: string;
+        };
+        SharingLooksResponse: {
+            looks?: components["schemas"]["SharingLook"][];
+        };
+        SharingManager: {
+            displayName?: string;
+            title?: string;
+        };
+        SharingPreview: {
+            askedNotRecorded?: string[];
+            bodyAsked?: boolean;
+            categories?: components["schemas"]["SharingChoice"][];
+            /** Format: uuid */
+            existingShareId?: string | null;
+            manager?: components["schemas"]["SharingManager"];
+        };
+        SharingResponse: {
+            available?: boolean;
+            categories?: components["schemas"]["SharingCategory"][];
+            /** Format: int32 */
+            maxManagers?: number;
+            shares?: components["schemas"]["SharingEntry"][];
+            unavailableReason?: string | null;
+        };
+        SharingUpdateRequest: {
+            body?: boolean;
+            categoryIds: string[];
+        };
         SheetView: {
             gymGrid?: boolean;
             headers?: string[];
@@ -7622,6 +11608,18 @@ export interface components {
             /** Format: int32 */
             rows?: number;
             sessions?: components["schemas"]["GridSession"][];
+        };
+        SignInMethods: {
+            apple?: boolean;
+            google?: boolean;
+            microsoft?: boolean;
+            password?: boolean;
+        };
+        SignInProviders: {
+            apple?: boolean;
+            appleInBrowser?: boolean;
+            google?: boolean;
+            microsoft?: boolean;
         };
         SignedInDevice: {
             current?: boolean;
@@ -7672,6 +11670,11 @@ export interface components {
             sessions?: number;
             /** Format: date-time */
             startAt?: string;
+        };
+        SomethingOffRequest: {
+            build?: string | null;
+            screen?: string | null;
+            words?: string | null;
         };
         /** @description Your connection to a source (FR-SRC-02) */
         SourceConnectionView: {
@@ -7792,6 +11795,9 @@ export interface components {
             weeks?: number;
         };
         StallTarget: {
+            enteredAmount?: number;
+            /** @enum {string} */
+            enteredUnit?: "KG" | "LB";
             loadEntered?: number;
             /** Format: int32 */
             reps?: number;
@@ -7802,6 +11808,13 @@ export interface components {
         };
         StartInterviewRequest: {
             itemKey?: string;
+        };
+        /** @description A new device asking to be approved (FR-KEY-05) */
+        StartKeyApprovalRequest: {
+            /** @description What this device will be listed as */
+            label: string;
+            /** @description This device's X25519 public key, 32 bytes, base64url */
+            publicKey: string;
         };
         StartWorkoutRequest: {
             exerciseIds?: string[] | null;
@@ -7838,6 +11851,7 @@ export interface components {
         StatResponse: {
             aggregation?: string;
             available?: boolean;
+            confidence?: components["schemas"]["FigureConfidence"];
             /** Format: double */
             coverage?: number;
             /** Format: int32 */
@@ -7846,6 +11860,8 @@ export interface components {
             metric?: string;
             paramsHash?: string;
             provenanceMix?: components["schemas"]["Mix"];
+            /** Format: date */
+            restartedOn?: string | null;
             series?: components["schemas"]["Point"][] | null;
             unit?: string | null;
             /** Format: double */
@@ -7872,6 +11888,7 @@ export interface components {
             targetId?: string | null;
         };
         SuggestionView: {
+            amount?: number | null;
             basis?: string;
             load?: number | null;
             /** Format: int32 */
@@ -7891,6 +11908,10 @@ export interface components {
             /** Format: int64 */
             durationMinutes?: number;
             headline?: components["schemas"]["SessionHeadline"];
+            /** Format: int32 */
+            heartRateAvg?: number | null;
+            /** Format: int32 */
+            heartRateMax?: number | null;
             /** @enum {string|null} */
             kcalSource?: "WATCH" | "COACH" | "LEARNED" | "DEFAULT" | null;
             /** Format: double */
@@ -7926,6 +11947,11 @@ export interface components {
             /** Format: int32 */
             updated?: number;
         };
+        /**
+         * @description A phone's health hub (FR-DEV-12)
+         * @enum {string}
+         */
+        SyncHub: "HEALTH_CONNECT" | "APPLE_HEALTH";
         SyncStatus: {
             /** Format: int32 */
             backgroundIntervalMinutes?: number;
@@ -7933,6 +11959,7 @@ export interface components {
             historyDays?: number;
             /** Format: int32 */
             hrRawRetentionDays?: number;
+            hub?: components["schemas"]["SyncHub"];
             /** Format: date-time */
             lastSyncedAt?: string | null;
             /** Format: int32 */
@@ -7942,7 +11969,7 @@ export interface components {
         };
         Target: {
             /** @enum {string} */
-            cadence?: "DAILY" | "WEEKLY" | "BY_DATE" | "ONGOING";
+            cadence?: "DAILY" | "WEEKLY" | "MONTHLY" | "BY_DATE" | "ONGOING";
             /** @enum {string} */
             comparator?: "AT_LEAST" | "AT_MOST" | "EQUAL" | "BETWEEN";
             /** Format: uuid */
@@ -7974,7 +12001,7 @@ export interface components {
         };
         TargetVersion: {
             /** @enum {string} */
-            cadence?: "DAILY" | "WEEKLY" | "BY_DATE" | "ONGOING";
+            cadence?: "DAILY" | "WEEKLY" | "MONTHLY" | "BY_DATE" | "ONGOING";
             /** Format: date-time */
             changedAt?: string;
             /** @enum {string} */
@@ -8000,6 +12027,7 @@ export interface components {
             versions?: components["schemas"]["TargetVersion"][];
         };
         TargetView: {
+            byDefault?: boolean;
             comparator?: string;
             metric?: string;
             name?: string;
@@ -8034,10 +12062,12 @@ export interface components {
             repMax: number;
             /** Format: int32 */
             repMin: number;
+            restAfter?: boolean;
             /** Format: int32 */
             restSeconds?: number;
             /** Format: int32 */
             sets: number;
+            /** @description In the exercise's unit for weights (FR-TRN-49) */
             startLoad?: number;
             supersetWithNext?: boolean;
             /** Format: int32 */
@@ -8059,6 +12089,7 @@ export interface components {
             repMax?: number;
             /** Format: int32 */
             repMin?: number;
+            restAfter?: boolean;
             restIsDefault?: boolean;
             /** Format: int32 */
             restSeconds?: number;
@@ -8074,6 +12105,8 @@ export interface components {
             /** @enum {string} */
             weightRule?: "AS_SHOWN" | "DUMBBELL_PAIR" | "EACH_SIDE" | "BODYWEIGHT_MINUS" | "BODYWEIGHT_PLUS" | "BASE_PLUS";
             weightStep?: number;
+            /** @enum {string} */
+            weightUnit?: "KG" | "LB";
         };
         Term: {
             label?: string;
@@ -8097,6 +12130,25 @@ export interface components {
             key: string;
             shown?: boolean;
         };
+        TodayCheck: {
+            actions?: ("KEEP" | "RAISE" | "RETIRE" | "MOVE_DATE" | "KEEP_GOING" | "REPLAN" | "REACTIVATE" | "PAUSE" | "RESUME")[];
+            /** Format: date */
+            day?: string | null;
+            /** Format: uuid */
+            draftId?: string | null;
+            goal?: components["schemas"]["GoalProgress"];
+            key?: string;
+            /** @enum {string} */
+            kind?: "GOAL_REACHED" | "GOAL_DATE_PASSED" | "MILESTONE_PASSED" | "DRAFT" | "COACH_QUESTION";
+            /** Format: date */
+            since?: string;
+            title?: string | null;
+        };
+        TodayChecks: {
+            /** Format: date */
+            date?: string;
+            items?: components["schemas"]["TodayCheck"][];
+        };
         TodayLayout: {
             cards: components["schemas"]["TodayCard"][];
             /** @description Whether food is part of how the person uses the app: food logged in the last today.foodRecentDays days, or an active goal on energy, a deficit or a macro (FR-TRD-12). Filled in a response; ignored in a save. */
@@ -8119,7 +12171,7 @@ export interface components {
             /** Format: date */
             due?: string | null;
             /** @enum {string} */
-            fix?: "SHORT_TODAY" | "OVER_TODAY" | "SHORT_THIS_WEEK" | "OVER_THIS_WEEK" | "UNDER_A_DAY_THIS_WEEK" | "OVER_A_DAY_THIS_WEEK" | "ABOVE_LINE" | "BELOW_LINE" | "ABOVE_TARGET" | "BELOW_TARGET" | "TICK_TODAY" | "STATUS" | "NO_DATA" | "TOO_EARLY";
+            fix?: "SHORT_TODAY" | "OVER_TODAY" | "SHORT_THIS_WEEK" | "OVER_THIS_WEEK" | "SHORT_THIS_MONTH" | "OVER_THIS_MONTH" | "UNDER_A_DAY_THIS_WEEK" | "OVER_A_DAY_THIS_WEEK" | "ABOVE_LINE" | "BELOW_LINE" | "ABOVE_TARGET" | "BELOW_TARGET" | "TICK_TODAY" | "STATUS" | "NO_DATA" | "TOO_EARLY";
             /** Format: uuid */
             goalId?: string;
             name?: string;
@@ -8150,6 +12202,7 @@ export interface components {
             available?: boolean;
             /** Format: double */
             change?: number | null;
+            confidence?: components["schemas"]["FigureConfidence"];
             /** Format: double */
             coverage?: number;
             /** Format: int32 */
@@ -8164,6 +12217,8 @@ export interface components {
             metric?: string;
             paramsHash?: string;
             provenanceMix?: components["schemas"]["Mix"];
+            /** Format: date */
+            restartedOn?: string | null;
             series?: components["schemas"]["TrendPoint"][];
             /** Format: double */
             slopePerWeek?: number | null;
@@ -8189,6 +12244,7 @@ export interface components {
             firstArrivedAt?: string;
             /** Format: date-time */
             lastArrivedAt?: string;
+            name?: string | null;
         };
         TypeStatus: {
             /** @enum {string} */
@@ -8225,6 +12281,15 @@ export interface components {
             storedAs?: "DAILY_ACTIVITY" | "EXERCISE" | "MEASUREMENT" | "SLEEP" | "HEART_RATE" | "NOT_IMPORTED";
             unit?: string | null;
         };
+        /** @description Changes a calendar's name and choices. It's read again with them. */
+        UpdateCalendarFeedRequest: {
+            /** Format: uuid */
+            categoryId?: string | null;
+            leaveOutRepeats?: boolean;
+            leaveOutWords: string[];
+            name: string;
+            onlyWords: string[];
+        };
         UpdateDraftRequest: {
             items?: components["schemas"]["DraftItemChange"][] | null;
             proposalDecisions?: components["schemas"]["DraftProposalDecision"][] | null;
@@ -8232,6 +12297,7 @@ export interface components {
         };
         UpdateExerciseRequest: {
             aliases?: string[];
+            barLoad?: number | null;
             baseLoad?: number;
             /** Format: int32 */
             defaultRestSeconds?: number;
@@ -8247,6 +12313,8 @@ export interface components {
             /** @enum {string} */
             weightRule?: "AS_SHOWN" | "DUMBBELL_PAIR" | "EACH_SIDE" | "BODYWEIGHT_MINUS" | "BODYWEIGHT_PLUS" | "BASE_PLUS";
             weightStep?: number;
+            /** @enum {string|null} */
+            weightUnit?: "DEFAULT" | "KG" | "LB" | null;
         };
         UpdateMeasurementTypeRequest: {
             aliases?: string[];
@@ -8257,8 +12325,12 @@ export interface components {
             label?: string;
         };
         UpdateProfileRequest: {
+            /** @enum {string} */
+            bodyWeightUnit?: "KG" | "LB";
             /** Format: date */
             dob?: string;
+            /** @enum {string} */
+            gymWeightUnit?: "KG" | "LB";
             heightCm?: number;
             preferredName?: string;
             /** @enum {string} */
@@ -8308,6 +12380,7 @@ export interface components {
         };
         UpdateSetRequest: {
             bodyweightKg?: number;
+            clearRpe?: boolean;
             /** Format: int32 */
             count?: number;
             distanceMeters?: number;
@@ -8322,6 +12395,8 @@ export interface components {
             /** Format: int32 */
             restSecondsActual?: number;
             rpe?: number;
+            /** @enum {string|null} */
+            unit?: "KG" | "LB" | null;
             value?: number;
         };
         UpdateSyncTypeRequest: {
@@ -8329,7 +12404,7 @@ export interface components {
         };
         UpdateTargetRequest: {
             /** @enum {string} */
-            cadence?: "DAILY" | "WEEKLY" | "BY_DATE" | "ONGOING";
+            cadence?: "DAILY" | "WEEKLY" | "MONTHLY" | "BY_DATE" | "ONGOING";
             /** @enum {string} */
             comparator?: "AT_LEAST" | "AT_MOST" | "EQUAL" | "BETWEEN";
             /** Format: int32 */
@@ -8356,6 +12431,8 @@ export interface components {
             repMin?: number;
             /** Format: int32 */
             restSeconds?: number;
+            /** Format: int32 */
+            warmupSets?: number;
         };
         UpdateWorkoutRequest: {
             /** Format: date-time */
@@ -8399,6 +12476,7 @@ export interface components {
             cache?: components["schemas"]["CacheSaving"][];
             month?: string | null;
             months?: components["schemas"]["UsageMonth"][];
+            ownAi?: components["schemas"]["OwnAiSpend"][];
             tasks?: components["schemas"]["TaskSpend"][];
             totalCostAud?: number;
         };
@@ -8414,10 +12492,51 @@ export interface components {
             expiresIn?: number;
             tokenType?: string;
         };
+        WebBrowserSignInRequest: {
+            sharedComputer?: boolean;
+            ticket: string;
+            timezone: string;
+            verifier: string;
+        };
+        WebDemoSignInRequest: {
+            /** Format: uuid */
+            profileId: string;
+            sharedComputer?: boolean;
+            timezone: string;
+        };
         WebSignInRequest: {
             idToken: string;
             sharedComputer?: boolean;
             timezone: string;
+        };
+        WeekRecap: {
+            /** Format: int32 */
+            cardSeconds?: number;
+            /** Format: int32 */
+            daysWithData?: number;
+            ended?: boolean;
+            figures?: components["schemas"]["RecapFigure"][];
+            food?: components["schemas"]["RecapFood"];
+            goals?: components["schemas"]["RecapGoal"][];
+            /** Format: int32 */
+            goalsOnTrack?: number;
+            /** Format: int32 */
+            goalsTotal?: number;
+            hasStory?: boolean;
+            moments?: components["schemas"]["RecapMoment"][];
+            /** Format: int32 */
+            moreGoals?: number;
+            next?: components["schemas"]["RecapNext"];
+            /** Format: date */
+            nextStart?: string | null;
+            onToday?: boolean;
+            /** Format: date */
+            previousStart?: string | null;
+            sessions?: components["schemas"]["RecapSessions"];
+            /** Format: date */
+            weekEnd?: string;
+            /** Format: date */
+            weekStart?: string;
         };
         WindowView: {
             /** Format: int32 */
@@ -8458,6 +12577,45 @@ export interface components {
             suggestions?: components["schemas"]["WorkingSuggestion"][];
             /** Format: date-time */
             writtenAt?: string | null;
+        };
+        WorkoutCsvDuplicate: {
+            /** Format: date */
+            date?: string;
+            matched?: string | null;
+            name?: string;
+            /** @enum {string} */
+            reason?: "IN_TRAIN" | "LOGGED";
+        };
+        WorkoutCsvExercise: {
+            matched?: string | null;
+            name?: string;
+            /** Format: int32 */
+            sets?: number;
+            /** @enum {string} */
+            source?: "EXISTING" | "LIBRARY" | "NEW";
+        };
+        WorkoutCsvImportResult: {
+            /** Format: int32 */
+            burnsPending?: number;
+            dryRun?: boolean;
+            /** Format: int32 */
+            duplicateCount?: number;
+            duplicates?: components["schemas"]["WorkoutCsvDuplicate"][];
+            exercises?: components["schemas"]["WorkoutCsvExercise"][];
+            /** Format: date */
+            first?: string | null;
+            /** Format: date */
+            last?: string | null;
+            leftOut?: string[];
+            /** Format: int32 */
+            sessionsAdded?: number;
+            /** Format: int32 */
+            sessionsInFile?: number;
+            /** Format: int32 */
+            setsAdded?: number;
+            unitFromFile?: boolean;
+            /** @enum {string} */
+            weightUnit?: "KG" | "LB";
         };
         WorkoutItem: {
             /** Format: int32 */
@@ -8556,6 +12714,120 @@ export interface operations {
             };
         };
     };
+    getAdminDemoProfiles: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminDemoProfilesResponse"];
+                };
+            };
+        };
+    };
+    deleteAdminDemoProfile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    describeAdminDemoProfile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminDemoProfileRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminDemoProfile"];
+                };
+            };
+        };
+    };
+    saveAdminDemoProfileAs: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminDemoProfileRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminDemoProfile"];
+                };
+            };
+        };
+    };
+    resetAdminDemoProfile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminDemoProfile"];
+                };
+            };
+        };
+    };
     getAdminEngagement: {
         parameters: {
             query?: {
@@ -8577,6 +12849,31 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AdminEngagementResponse"];
+                };
+            };
+        };
+    };
+    getAdminFirstRun: {
+        parameters: {
+            query?: {
+                /** @description The first day people joined, in your timezone; 90 days before `to` if left out */
+                from?: string;
+                /** @description The last day people joined, in your timezone; today if left out */
+                to?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminFirstRunResponse"];
                 };
             };
         };
@@ -8626,6 +12923,53 @@ export interface operations {
             };
         };
     };
+    getAdminProblems: {
+        parameters: {
+            query?: {
+                /** @description The first day, in your timezone; 28 days before `to` if left out */
+                from?: string;
+                /** @description The last day, in your timezone; today if left out */
+                to?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminProblemsResponse"];
+                };
+            };
+        };
+    };
+    getAdminProblemScreenshot: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ref: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/jpeg": string;
+                };
+            };
+        };
+    };
     getAdminRetention: {
         parameters: {
             query?: never;
@@ -8662,6 +13006,132 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AiModelsResponse"];
+                };
+            };
+        };
+    };
+    getOwnAi: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OwnAiStatus"];
+                };
+            };
+        };
+    };
+    connectOwnAi: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OwnAiConnectRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OwnAiConnection"];
+                };
+            };
+        };
+    };
+    disconnectOwnAi: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    cancelOwnAiAttempt: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                attemptId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    recheckOwnAi: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OwnAiConnection"];
+                };
+            };
+        };
+    };
+    listOwnAiModels: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OwnAiModelsRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OwnAiModelList"];
                 };
             };
         };
@@ -8730,6 +13200,216 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AiTaskSettings"];
+                };
+            };
+        };
+    };
+    apple: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AppleSignInRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TokenResponse"];
+                };
+            };
+        };
+    };
+    appleLinkStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AppleLinkStatus"];
+                };
+            };
+        };
+    };
+    linkApple: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AppleLinkRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    browserLink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BrowserLinkRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    browserSignIn: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BrowserSignInRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TokenResponse"];
+                };
+            };
+        };
+    };
+    callback: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                provider: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/x-www-form-urlencoded": {
+                    form: {
+                        [key: string]: string;
+                    };
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    start: {
+        parameters: {
+            query: {
+                /** @description app or web */
+                client: string;
+                /** @description base64url SHA-256 of a random verifier the client keeps */
+                challenge?: string;
+            };
+            header?: never;
+            path: {
+                /** @description microsoft or apple */
+                provider: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getDemoProfiles: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DemoProfilesResponse"];
+                };
+            };
+        };
+    };
+    signInToDemo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DemoSignInRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TokenResponse"];
                 };
             };
         };
@@ -8846,6 +13526,46 @@ export interface operations {
             };
         };
     };
+    methods: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignInMethods"];
+                };
+            };
+        };
+    };
+    providers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignInProviders"];
+                };
+            };
+        };
+    };
     refresh: {
         parameters: {
             query?: never;
@@ -8866,6 +13586,60 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TokenResponse"];
+                };
+            };
+        };
+    };
+    webBrowserSignIn: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description web/<version> */
+                "X-Relentless-Client": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WebBrowserSignInRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WebAccessToken"];
+                };
+            };
+        };
+    };
+    webSignInToDemo: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description web/<version> */
+                "X-Relentless-Client": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WebDemoSignInRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WebAccessToken"];
                 };
             };
         };
@@ -9861,6 +14635,120 @@ export interface operations {
             };
         };
     };
+    getCalendarFeeds: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalendarFeedsResponse"];
+                };
+            };
+        };
+    };
+    addCalendarFeed: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddCalendarFeedRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalendarFeedsResponse"];
+                };
+            };
+        };
+    };
+    updateCalendarFeed: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateCalendarFeedRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalendarFeedsResponse"];
+                };
+            };
+        };
+    };
+    removeCalendarFeed: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalendarFeedsResponse"];
+                };
+            };
+        };
+    };
+    readCalendarFeed: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalendarFeedsResponse"];
+                };
+            };
+        };
+    };
     undoLastChangeset: {
         parameters: {
             query?: never;
@@ -10031,6 +14919,52 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["CoachOutput"];
                 };
+            };
+        };
+    };
+    getComingUp: {
+        parameters: {
+            query?: {
+                days?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ComingUpResponse"];
+                };
+            };
+        };
+    };
+    hideComingUp: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HideComingUpRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -11619,6 +16553,48 @@ export interface operations {
             };
         };
     };
+    listExerciseDuplicates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExerciseDuplicatesResponse"];
+                };
+            };
+        };
+    };
+    dismissExerciseDuplicates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DismissDuplicatesRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     importExercises: {
         parameters: {
             query?: never;
@@ -11639,6 +16615,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ImportExercisesResponse"];
+                };
+            };
+        };
+    };
+    undoExerciseMerge: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mergeId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExerciseItem"];
                 };
             };
         };
@@ -11734,7 +16732,33 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ExerciseItem"];
+                    "application/json": components["schemas"]["ExerciseMergeResult"];
+                };
+            };
+        };
+    };
+    relabelExerciseSets: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RelabelSetsRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelabelSetsResponse"];
                 };
             };
         };
@@ -11783,6 +16807,30 @@ export interface operations {
             };
         };
     };
+    planMilestones: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MilestonePlanRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MilestonePlan"];
+                };
+            };
+        };
+    };
     placeGoals: {
         parameters: {
             query?: never;
@@ -11802,6 +16850,122 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    getPastGoals: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PastGoalsResponse"];
+                };
+            };
+        };
+    };
+    answerGoal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GoalLifecycleRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GoalsResponse"];
+                };
+            };
+        };
+    };
+    saveMilestones: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveMilestonesRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GoalsResponse"];
+                };
+            };
+        };
+    };
+    clearMilestones: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getGoalPage: {
+        parameters: {
+            query: {
+                date: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GoalPage"];
+                };
             };
         };
     };
@@ -12290,6 +17454,30 @@ export interface operations {
             };
         };
     };
+    saveLibraryFoodFromEntry: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                entryId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FoodSavedFromEntry"];
+                };
+            };
+        };
+    };
     updateLibraryFood: {
         parameters: {
             query?: never;
@@ -12696,6 +17884,314 @@ export interface operations {
             };
         };
     };
+    getKey: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KeyStatusResponse"];
+                };
+            };
+        };
+    };
+    startKeyApproval: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StartKeyApprovalRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KeyApprovalStarted"];
+                };
+            };
+        };
+    };
+    approveKeyApproval: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApproveKeyRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getKeyApproval: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KeyApprovalView"];
+                };
+            };
+        };
+    };
+    addKeyCopy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddKeyCopyRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KeyCopyView"];
+                };
+            };
+        };
+    };
+    removeKeyCopy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    goPrivate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KeyStatusResponse"];
+                };
+            };
+        };
+    };
+    newRecoveryCode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecoveryCodeResponse"];
+                };
+            };
+        };
+    };
+    goStandard: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KeyStatusResponse"];
+                };
+            };
+        };
+    };
+    getManagerProfile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ManagerProfileResponse"];
+                };
+            };
+        };
+    };
+    updateManagerProfile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ManagerProfileUpdate"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ManagerProfileResponse"];
+                };
+            };
+        };
+    };
+    setManagerOnly: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ManagerOnlyRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ManagerProfileResponse"];
+                };
+            };
+        };
+    };
+    acceptManagerTerms: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ManagerTermsRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ManagerProfileResponse"];
+                };
+            };
+        };
+    };
+    reportProblems: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Relentless-Client"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProblemReportRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     listSignedInDevices: {
         parameters: {
             query?: never;
@@ -12726,6 +18222,196 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getShares: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SharingResponse"];
+                };
+            };
+        };
+    };
+    createShare: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SharingCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SharingEntry"];
+                };
+            };
+        };
+    };
+    previewShare: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SharingCodeRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SharingPreview"];
+                };
+            };
+        };
+    };
+    stopShare: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    updateShare: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SharingUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SharingEntry"];
+                };
+            };
+        };
+    };
+    getShareViews: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SharingLooksResponse"];
+                };
+            };
+        };
+    };
+    sendSomethingOff: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Relentless-Client"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SomethingOffRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    sendSomethingOffWithScreenshot: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Relentless-Client"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "multipart/form-data": {
+                    build?: string | null;
+                    screen?: string | null;
+                    /** Format: binary */
+                    screenshot: string;
+                    words?: string | null;
+                };
+            };
+        };
         responses: {
             /** @description No Content */
             204: {
@@ -12824,6 +18510,972 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MeasurementDefinitionVersionsResponse"];
+                };
+            };
+        };
+    };
+    ignoreMetric: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IgnoreMetricRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MetricStateView"];
+                };
+            };
+        };
+    };
+    stopIgnoringMetric: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                metric: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MetricStateView"];
+                };
+            };
+        };
+    };
+    getKeyMetrics: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MetricStates"];
+                };
+            };
+        };
+    };
+    getMetricStates: {
+        parameters: {
+            query: {
+                /** @description Such as sleep.duration, measurement.waist or activity.steps */
+                metrics: string[];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MetricStates"];
+                };
+            };
+        };
+    };
+    setMetricNotTracked: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                metric: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NotTrackedRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MetricStateView"];
+                };
+            };
+        };
+    };
+    getMoneyAccounts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MoneyAccountsResponse"];
+                };
+            };
+        };
+    };
+    createMoneyAccount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MoneyAccountRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MoneyAccountView"];
+                };
+            };
+        };
+    };
+    updateMoneyAccount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MoneyAccountRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MoneyAccountView"];
+                };
+            };
+        };
+    };
+    addMoneyBalance: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MoneyBalanceRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MoneyAccountView"];
+                };
+            };
+        };
+    };
+    getMoneyBudgets: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MoneyBudgetsResponse"];
+                };
+            };
+        };
+    };
+    createMoneyBudget: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MoneyBudgetRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MoneyBudgetView"];
+                };
+            };
+        };
+    };
+    getMoneyBudget: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MoneyBudgetView"];
+                };
+            };
+        };
+    };
+    deleteMoneyBudget: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    putMoneyBudgetLimits: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MoneyBudgetLimitsRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MoneyBudgetView"];
+                };
+            };
+        };
+    };
+    getMoneyCategories: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MoneyCategoriesResponse"];
+                };
+            };
+        };
+    };
+    createMoneyCategory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MoneyCategoryRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MoneyCategoryView"];
+                };
+            };
+        };
+    };
+    updateMoneyCategory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MoneyCategoryRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MoneyCategoryView"];
+                };
+            };
+        };
+    };
+    listBankFeeds: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BankFeedsResponse"];
+                };
+            };
+        };
+    };
+    completeBankFeed: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BankFeedCompleteRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BankFeedsResponse"];
+                };
+            };
+        };
+    };
+    connectBankFeed: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BankFeedConnectView"];
+                };
+            };
+        };
+    };
+    syncBankFeeds: {
+        parameters: {
+            query?: {
+                /** @description Only feeds not fetched in the last few minutes */
+                ifDue?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BankFeedsResponse"];
+                };
+            };
+        };
+    };
+    disconnectBankFeed: {
+        parameters: {
+            query?: {
+                /** @description Keep the records that arrived */
+                keepRecords?: boolean;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BankFeedsResponse"];
+                };
+            };
+        };
+    };
+    getMoneyImports: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MoneyImportsResponse"];
+                };
+            };
+        };
+    };
+    uploadMoneyImport: {
+        parameters: {
+            query?: {
+                /** @description The account the records are for, if you know it */
+                accountId?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MoneyImportView"];
+                };
+            };
+        };
+    };
+    getMoneyImport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MoneyImportView"];
+                };
+            };
+        };
+    };
+    deleteMoneyImport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    patchMoneyImport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MoneyImportRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MoneyImportView"];
+                };
+            };
+        };
+    };
+    commitMoneyImport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MoneyImportView"];
+                };
+            };
+        };
+    };
+    getMoneyRules: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MoneyRulesResponse"];
+                };
+            };
+        };
+    };
+    createMoneyRule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MoneyRuleRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MoneyRuleResult"];
+                };
+            };
+        };
+    };
+    putMoneyRuleOrder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MoneyRuleOrderRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MoneyRulesResponse"];
+                };
+            };
+        };
+    };
+    putMoneyRule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MoneyRuleRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MoneyRuleResult"];
+                };
+            };
+        };
+    };
+    deleteMoneyRule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getMoneySettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MoneySettingsView"];
+                };
+            };
+        };
+    };
+    putMoneySettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MoneySettingsRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MoneySettingsView"];
+                };
+            };
+        };
+    };
+    suggestMoneyCategories: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MoneySuggestionsResponse"];
+                };
+            };
+        };
+    };
+    getMoneySummary: {
+        parameters: {
+            query?: {
+                day?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MoneySummaryResponse"];
+                };
+            };
+        };
+    };
+    getMoneyTransactions: {
+        parameters: {
+            query: {
+                from: string;
+                to: string;
+                accountId?: string | null;
+                categoryId?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MoneyTransactionsResponse"];
+                };
+            };
+        };
+    };
+    createMoneyTransaction: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MoneyTransactionRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MoneyTransactionView"];
+                };
+            };
+        };
+    };
+    batchMoneyTransactions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MoneyBatchRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MoneyBatchResponse"];
+                };
+            };
+        };
+    };
+    deleteMoneyTransaction: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MoneyTransactionView"];
+                };
+            };
+        };
+    };
+    updateMoneyTransaction: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MoneyTransactionRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MoneyTransactionView"];
                 };
             };
         };
@@ -12943,6 +19595,295 @@ export interface operations {
             };
         };
     };
+    getPeople: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PeopleResponse"];
+                };
+            };
+        };
+    };
+    getPeopleCode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PeopleCode"];
+                };
+            };
+        };
+    };
+    createPeopleCode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PeopleCodeRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PeopleCode"];
+                };
+            };
+        };
+    };
+    getPeopleCodeOptions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PeopleAskOptions"];
+                };
+            };
+        };
+    };
+    removePerson: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                shareId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    labelPerson: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                shareId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PersonLabelRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getPersonBody: {
+        parameters: {
+            query?: {
+                days?: number;
+            };
+            header?: never;
+            path: {
+                shareId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PersonBody"];
+                };
+            };
+        };
+    };
+    getPersonExercises: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                shareId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PersonExercises"];
+                };
+            };
+        };
+    };
+    getPersonExercise: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                shareId: string;
+                exerciseId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PersonExercise"];
+                };
+            };
+        };
+    };
+    getPersonOverview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                shareId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PersonOverview"];
+                };
+            };
+        };
+    };
+    getPersonPlan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                shareId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PersonPlan"];
+                };
+            };
+        };
+    };
+    getPersonSessions: {
+        parameters: {
+            query?: {
+                from?: string;
+                to?: string;
+            };
+            header?: never;
+            path: {
+                shareId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PersonSessions"];
+                };
+            };
+        };
+    };
+    getPersonSession: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                shareId: string;
+                sessionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PersonSession"];
+                };
+            };
+        };
+    };
     getRequestProgress: {
         parameters: {
             query?: never;
@@ -12961,6 +19902,49 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RequestProgress"];
+                };
+            };
+        };
+    };
+    getWeekRecap: {
+        parameters: {
+            query?: {
+                /** @description Any day in the week; the last week that has ended when left out */
+                start?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WeekRecap"];
+                };
+            };
+        };
+    };
+    listWeekRecaps: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecapWeekItem"][];
                 };
             };
         };
@@ -13757,6 +20741,30 @@ export interface operations {
             };
         };
     };
+    getNormals: {
+        parameters: {
+            query: {
+                date: string;
+                /** @description Such as activity.steps, sleep.duration or heart.resting */
+                metrics: string[];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MetricNormals"];
+                };
+            };
+        };
+    };
     askAboutWorking: {
         parameters: {
             query?: never;
@@ -13895,9 +20903,57 @@ export interface operations {
             };
         };
     };
-    ignoreQuietTypes: {
+    syncAppleHealth: {
         parameters: {
             query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SyncBatchRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyncBatchResponse"];
+                };
+            };
+        };
+    };
+    disconnectAppleHealth: {
+        parameters: {
+            query?: {
+                deleteData?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DisconnectResponse"];
+                };
+            };
+        };
+    };
+    ignoreQuietTypes: {
+        parameters: {
+            query?: {
+                hub?: components["schemas"]["SyncHub"];
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -13921,7 +20977,9 @@ export interface operations {
     };
     stopIgnoringType: {
         parameters: {
-            query?: never;
+            query?: {
+                hub?: components["schemas"]["SyncHub"];
+            };
             header?: never;
             path: {
                 key: string;
@@ -13943,7 +21001,9 @@ export interface operations {
     };
     getSyncStatus: {
         parameters: {
-            query?: never;
+            query?: {
+                hub?: components["schemas"]["SyncHub"];
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -13963,7 +21023,9 @@ export interface operations {
     };
     updateSyncType: {
         parameters: {
-            query?: never;
+            query?: {
+                hub?: components["schemas"]["SyncHub"];
+            };
             header?: never;
             path: {
                 key: string;
@@ -13983,6 +21045,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SyncStatus"];
+                };
+            };
+        };
+    };
+    getTodayChecks: {
+        parameters: {
+            query: {
+                date: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TodayChecks"];
                 };
             };
         };
@@ -14079,6 +21163,37 @@ export interface operations {
             };
         };
     };
+    importWorkoutAppCsv: {
+        parameters: {
+            query?: {
+                dryRun?: boolean;
+                /** @description The unit the file's weights are in, when its columns don't say */
+                weightUnit?: "KG" | "LB" | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkoutCsvImportResult"];
+                };
+            };
+        };
+    };
     getNextSession: {
         parameters: {
             query?: never;
@@ -14118,6 +21233,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["WorkoutView"];
+                };
+            };
+        };
+    };
+    getExerciseSummaries: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExerciseSummaries"];
                 };
             };
         };

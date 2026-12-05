@@ -4,6 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import app.relentless.ai.AiTestConfig;
 import app.relentless.ai.RecordedClaude;
+import app.relentless.common.crypto.SealedValues;
+import app.relentless.common.db.RowLevelSecurity;
 import app.relentless.support.Consents;
 import app.relentless.support.IntegrationTest;
 import app.relentless.support.TestApi.TestUser;
@@ -27,6 +29,8 @@ import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpStatus;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 import tools.jackson.databind.JsonNode;
 
 /** Back-fills propose drafts the person reviews; photos save straight away (FR-BACK-03 to FR-BACK-05, FR-BACK-07, FR-FOOD-04). */
@@ -35,6 +39,15 @@ class BackfillAndPhotoIntegrationTest extends IntegrationTest {
 
     @Autowired
     private RecordedClaude claude;
+
+    @Autowired
+    private SealedValues values;
+
+    @Autowired
+    private RowLevelSecurity rowLevelSecurity;
+
+    @Autowired
+    private PlatformTransactionManager transactionManager;
 
     @AfterEach
     void reset() {
@@ -128,11 +141,21 @@ class BackfillAndPhotoIntegrationTest extends IntegrationTest {
         assertThat(first.get(1).get("text").stringValue()).contains("ate about half, light mayo");
         assertThat(body(0).get("model").stringValue()).isEqualTo("claude-sonnet-5-5");
 
-        String stored = ownerJdbc()
-                .queryForObject(
-                        "select string_agg(content::text, '') from app.conversation_message where conversation_id = ?::uuid",
-                        String.class,
+        // The messages are sealed with the person's key (FR-KEY-01), so they're opened to look inside.
+        List<byte[]> sealed = ownerJdbc()
+                .queryForList(
+                        "select content from app.conversation_message where conversation_id = ?::uuid",
+                        byte[].class,
                         conversation);
+        assertThat(sealed)
+                .isNotEmpty()
+                .allSatisfy(content -> assertThat(content[0]).isIn((byte) 1, (byte) 2));
+        String stored = new TransactionTemplate(transactionManager).execute(tx -> {
+            rowLevelSecurity.bindUser(user.id());
+            StringBuilder all = new StringBuilder();
+            sealed.forEach(content -> all.append(values.open(user.id(), "conversation_message.content", content)));
+            return all.toString();
+        });
         assertThat(stored)
                 .contains("[[photo:")
                 .doesNotContain(image.get("source").get("data").stringValue().substring(0, 200));

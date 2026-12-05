@@ -2,12 +2,14 @@
 
 import '../../calculations/models/mix.dart';
 import '../../calculations/models/window_view.dart';
+import 'figure_confidence.dart';
 import 'trend_point.dart';
 
 class TrendResponse {
   const TrendResponse({
     this.available,
     this.change,
+    this.confidence,
     this.coverage,
     this.daysUsed,
     this.highest,
@@ -17,6 +19,7 @@ class TrendResponse {
     this.metric,
     this.paramsHash,
     this.provenanceMix,
+    this.restartedOn,
     this.series,
     this.slopePerWeek,
     this.unit,
@@ -27,6 +30,9 @@ class TrendResponse {
   factory TrendResponse.fromJson(Map<String, Object?> json) => TrendResponse(
     available: json.containsKey("available") ? json["available"] as bool : null,
     change: json.containsKey("change") ? json["change"] as num? : null,
+    confidence: json.containsKey("confidence")
+        ? FigureConfidence.fromJson(json["confidence"] as Map<String, Object?>)
+        : null,
     coverage: json.containsKey("coverage") ? json["coverage"] as num : null,
     daysUsed: json.containsKey("daysUsed") ? json["daysUsed"] as int : null,
     highest: json.containsKey("highest") ? json["highest"] as num? : null,
@@ -39,6 +45,9 @@ class TrendResponse {
         : null,
     provenanceMix: json.containsKey("provenanceMix")
         ? Mix.fromJson(json["provenanceMix"] as Map<String, Object?>)
+        : null,
+    restartedOn: json.containsKey("restartedOn")
+        ? json["restartedOn"] as String?
         : null,
     series: json.containsKey("series")
         ? (json["series"] as List<Object?>)
@@ -62,6 +71,8 @@ class TrendResponse {
 
   final num? change;
 
+  final FigureConfidence? confidence;
+
   final num? coverage;
 
   final int? daysUsed;
@@ -80,6 +91,8 @@ class TrendResponse {
 
   final Mix? provenanceMix;
 
+  final String? restartedOn;
+
   final List<TrendPoint>? series;
 
   final num? slopePerWeek;
@@ -91,6 +104,7 @@ class TrendResponse {
   static const _knownKeys = <String>{
     "available",
     "change",
+    "confidence",
     "coverage",
     "daysUsed",
     "highest",
@@ -100,6 +114,7 @@ class TrendResponse {
     "metric",
     "paramsHash",
     "provenanceMix",
+    "restartedOn",
     "series",
     "slopePerWeek",
     "unit",
@@ -113,6 +128,7 @@ class TrendResponse {
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     if (this.available != null) "available": this.available,
     if (this.change != null) "change": this.change,
+    if (this.confidence != null) "confidence": this.confidence?.toJson(),
     if (this.coverage != null) "coverage": this.coverage,
     if (this.daysUsed != null) "daysUsed": this.daysUsed,
     if (this.highest != null) "highest": this.highest,
@@ -123,6 +139,7 @@ class TrendResponse {
     if (this.paramsHash != null) "paramsHash": this.paramsHash,
     if (this.provenanceMix != null)
       "provenanceMix": this.provenanceMix?.toJson(),
+    if (this.restartedOn != null) "restartedOn": this.restartedOn,
     if (this.series != null)
       "series": this.series?.map((item) => item.toJson()).toList(),
     if (this.slopePerWeek != null) "slopePerWeek": this.slopePerWeek,

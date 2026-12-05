@@ -1,14 +1,16 @@
 package app.relentless.sync;
 
+import app.relentless.common.crypto.Sealed;
+import app.relentless.common.crypto.ValueChecks;
 import app.relentless.common.persistence.AbstractEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.PrePersist;
+import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.UUID;
-import org.hibernate.annotations.JdbcTypeCode;
-import org.hibernate.type.SqlTypes;
 import org.jspecify.annotations.Nullable;
 
 /** A night's sleep from Health Connect, with its stages. */
@@ -29,8 +31,7 @@ public class SleepSession extends AbstractEntity {
     private Instant endAt;
 
     /** JSON: [{"stage", "startAt", "endAt"}], in time order. */
-    @JdbcTypeCode(SqlTypes.JSON)
-    @Column(nullable = false)
+    @Sealed("sleep_session.stages")
     private String stages;
 
     @Column(nullable = false)
@@ -38,6 +39,7 @@ public class SleepSession extends AbstractEntity {
 
     private @Nullable String dataOrigin;
 
+    @Sealed("sleep_session.device")
     private @Nullable String device;
 
     @Column(nullable = false)
@@ -45,15 +47,24 @@ public class SleepSession extends AbstractEntity {
 
     protected SleepSession() {}
 
-    SleepSession(UUID userId, String externalId) {
-        this(UUID.randomUUID(), userId, externalId);
+    /** What the database checked before these values were encrypted (FR-KEY-01). */
+    @PrePersist
+    @PreUpdate
+    void checkValues() {
+        ValueChecks.required("sleep stages", stages);
+        ValueChecks.text("device", device, 0, 200);
     }
 
-    SleepSession(UUID id, UUID userId, String externalId) {
+    SleepSession(UUID userId, String source, String externalId) {
+        this(UUID.randomUUID(), userId, source, externalId);
+    }
+
+    /** @param source the hub it came through, {@link Hub#id()} */
+    SleepSession(UUID id, UUID userId, String source, String externalId) {
         super(id);
         this.userId = userId;
         this.externalId = externalId;
-        this.source = ExternalRef.HEALTH_CONNECT;
+        this.source = source;
     }
 
     void set(

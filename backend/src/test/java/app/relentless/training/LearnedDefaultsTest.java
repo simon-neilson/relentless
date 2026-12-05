@@ -2,6 +2,7 @@ package app.relentless.training;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import app.relentless.user.WeightUnit;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -94,11 +95,35 @@ class LearnedDefaultsTest {
         return out;
     }
 
+    @Test
+    void aStepInPoundsIsLearnedFromTheSetsTypedInPounds() {
+        // A stack in pounds, 10 lb a plate; the kg sets from another gym don't count (FR-TRN-49).
+        List<SetEntry> lb = List.of(
+                set(1, SetKind.WORKING, "140", null, WeightUnit.LB),
+                set(2, SetKind.WORKING, "150", null, WeightUnit.LB),
+                set(3, SetKind.WORKING, "140", null, WeightUnit.LB));
+        List<SetEntry> kg = List.of(
+                set(1, SetKind.WORKING, "60", null, WeightUnit.KG),
+                set(2, SetKind.WORKING, "61", null, WeightUnit.KG),
+                set(3, SetKind.WORKING, "60", null, WeightUnit.KG),
+                set(4, SetKind.WORKING, "61", null, WeightUnit.KG));
+
+        LearnedDefaults.Learned learned = LearnedDefaults.from(List.of(kg, lb, lb), 2, WeightUnit.LB);
+
+        assertThat(learned.step()).isEqualByComparingTo("10");
+        assertThat(LearnedDefaults.from(List.of(kg, lb, lb), 2, WeightUnit.KG).step())
+                .isEqualByComparingTo("1");
+    }
+
     private static SetEntry working(int setNo, String load) {
         return set(setNo, SetKind.WORKING, load, null);
     }
 
     private static SetEntry set(int setNo, SetKind kind, String load, Integer rest) {
+        return set(setNo, kind, load, rest, WeightUnit.KG);
+    }
+
+    private static SetEntry set(int setNo, SetKind kind, String load, Integer rest, WeightUnit unit) {
         SetEntry s = new SetEntry(UUID.randomUUID(), USER, UUID.randomUUID());
         WorkoutExercise we = new WorkoutExercise(UUID.randomUUID(), USER, UUID.randomUUID());
         we.set(0, UUID.randomUUID(), null, 3, 6, 10, 90, false);
@@ -106,7 +131,8 @@ class LearnedDefaultsTest {
         s.record(
                 kind,
                 new BigDecimal(load),
-                new BigDecimal(load),
+                unit,
+                unit.toKg(new BigDecimal(load)),
                 null,
                 WeightRule.AS_SHOWN,
                 8,

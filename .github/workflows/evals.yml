@@ -1,0 +1,124 @@
+# AI evals and the recorder (TEST-STRATEGY §4.3, §4.4, §5.6): by hand only, never on a schedule or a
+# pull request, because they call the real Claude API and cost money.
+#
+# They use the test-only Anthropic key (ANTHROPIC_TEST_API_KEY), which lives in its own Console
+# workspace with a US$10 monthly limit (D42). Prod's key never appears here. Each run also stops at
+# its own cap, relentless.test.max-spend (A$1 unless raised below).
+#
+# Results, and any recordings the recorder made, are kept as an artifact. Nothing is committed:
+# read and scrub new recordings before they go in a pull request (evals/README.md, "Recordings").
+
+name: Evals
+
+on:
+  workflow_dispatch:
+    inputs:
+      run:
+        description: What to run
+        type: choice
+        options: [safety, logging, backfill, all-cases, reports, record]
+        default: safety
+      models:
+        description: Models to compare, comma-separated (blank for each task's default)
+        default: ""
+      record:
+        description: "For 'record': test classes to record, comma-separated (e.g. AgentLoopIntegrationTest)"
+        default: ""
+      task_models:
+        description: "Put tasks on other models for the run, task=model pairs (e.g. briefing=claude-sonnet-5-5,nutritionist=claude-opus-5-5)"
+        default: ""
+      repeats:
+        description: "For 'reports': times to run each case (a model's output varies from run to run)"
+        default: "1"
+      cases:
+        description: "For 'reports': case ids to run, comma-separated (blank for all)"
+        default: ""
+      max_spend:
+        description: Most this run may spend, in A$
+        default: "1.00"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: evals
+  cancel-in-progress: false
+
+jobs:
+  evals:
+    name: ${{ inputs.run }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_TEST_API_KEY }}
+      RELENTLESS_TEST_MAX_SPEND: ${{ inputs.max_spend }}
+    steps:
+      - name: Check the test key is set
+        working-directory: .
+        run: |
+          if [ -z "$ANTHROPIC_API_KEY" ]; then
+            echo "::error::ANTHROPIC_TEST_API_KEY isn't set. See evals/README.md, \"The test key\"."
+            exit 1
+          fi
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "25"
+          cache: maven
+          cache-dependency-path: backend/pom.xml
+
+      - name: Run
+        env:
+          RUN: ${{ inputs.run }}
+          MODELS: ${{ inputs.models }}
+          RECORD: ${{ inputs.record }}
+          TASK_MODELS: ${{ inputs.task_models }}
+          REPEATS: ${{ inputs.repeats }}
+          CASES: ${{ inputs.cases }}
+        run: |
+          common=(-B -ntp -Djacoco.skip=true -Dspotbugs.skip=true -Dspotless.check.skip=true
+            "-Drelentless.ai.task-models=$TASK_MODELS")
+          case "$RUN" in
+            safety|logging|backfill)
+              ./mvnw "${common[@]}" test -Dtest=EvalRunnerTest -Drelentless.evals=true \
+                -Devals.file="$RUN" -Devals.models="$MODELS" ;;
+            all-cases)
+              ./mvnw "${common[@]}" test -Dtest=EvalRunnerTest -Drelentless.evals=true -Devals.models="$MODELS" ;;
+            reports)
+              ./mvnw "${common[@]}" test -Dgroups=eval -DexcludedGroups=none -Dtest=ReportAdherenceEval \
+                -Deval.repeats="$REPEATS" -Deval.case="$CASES" ;;
+            record)
+              if [ -z "$RECORD" ]; then echo "::error::Name the test classes to record." ; exit 1; fi
+              # The recorded tests may fail: a live answer can differ from what the test expects.
+              # The recordings are still written, for review.
+              ./mvnw "${common[@]}" test -Dtest="$RECORD" -Drelentless.record="$RECORD" \
+                -Drecordings.fingerprint=update -Dsurefire.failIfNoSpecifiedTests=false || true
+              git status --short -- src/test/resources
+              git diff --stat -- src/test/resources ;;
+          esac
+
+      - name: Summary
+        if: ${{ !cancelled() }}
+        run: |
+          for f in ../evals/results/*.md target/evals/*.md; do
+            [ -f "$f" ] && cat "$f" >> "$GITHUB_STEP_SUMMARY"
+          done
+          true
+
+      - name: Keep results and recordings
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: evals-${{ inputs.run }}
+          path: |
+            evals/results/
+            backend/target/evals/
+            backend/src/test/resources/ai/recorded/
+            backend/src/test/resources/coach/recorded/
+          retention-days: 14

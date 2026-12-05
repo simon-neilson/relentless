@@ -1,5 +1,6 @@
 import 'package:relentless/features/train/rest_alerts.dart';
 import 'package:relentless/features/train/rest_buzz.dart';
+import 'package:relentless/features/train/session_notice.dart';
 
 /// Records what the phone was asked to do around the rest timer.
 class FakeRestAlerts implements RestAlerts {
@@ -9,6 +10,14 @@ class FakeRestAlerts implements RestAlerts {
   var cancelled = 0;
   var finishedCount = 0;
   bool? awake;
+
+  /// The session's notification, each time it changed; null when taken away.
+  final sessions = <SessionNotice?>[];
+
+  SessionNotice? get session => sessions.lastOrNull;
+
+  @override
+  Future<void> showSession(SessionNotice? notice) async => sessions.add(notice);
 
   @override
   Future<void> schedule(

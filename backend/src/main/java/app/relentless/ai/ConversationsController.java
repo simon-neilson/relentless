@@ -1,5 +1,6 @@
 package app.relentless.ai;
 
+import app.relentless.common.crypto.KeyUnlock;
 import app.relentless.common.web.CurrentUser;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -191,7 +192,7 @@ class ConversationsController {
 
     private SseEmitter stream(Consumer<Consumer<AgentEvent>> turn) {
         SseEmitter emitter = new SseEmitter(STREAM_TIMEOUT_MS);
-        streams.submit(() -> {
+        streams.submit(KeyUnlock.carry(() -> {
             try {
                 turn.accept(event -> {
                     try {
@@ -215,7 +216,7 @@ class ConversationsController {
                 }
                 emitter.complete();
             }
-        });
+        }));
         return emitter;
     }
 }

@@ -9,6 +9,7 @@ import app.relentless.engine.EnergyModel;
 import app.relentless.engine.Provenance;
 import app.relentless.engine.ProvenanceMix;
 import app.relentless.engine.Reading;
+import app.relentless.settings.SettingsService;
 import app.relentless.stats.StatsApi.BmrView;
 import app.relentless.stats.StatsApi.ChartCoverage;
 import app.relentless.stats.StatsApi.ChartDay;
@@ -32,6 +33,7 @@ import app.relentless.stats.source.DailyValue;
 import app.relentless.stats.source.DayRecord;
 import app.relentless.stats.source.DerivedTargets;
 import app.relentless.stats.source.NutritionTotals;
+import app.relentless.stats.source.Target;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
@@ -64,18 +66,21 @@ public class StatsService {
     private final Metrics metrics;
     private final EnergyModel model;
     private final ObjectProvider<DerivedTargets> targets;
+    private final SettingsService settings;
 
     StatsService(
             RowLevelSecurity rowLevelSecurity,
             SnapshotLoader loader,
             Metrics metrics,
             EnergyModel model,
-            ObjectProvider<DerivedTargets> targets) {
+            ObjectProvider<DerivedTargets> targets,
+            SettingsService settings) {
         this.rowLevelSecurity = rowLevelSecurity;
         this.loader = loader;
         this.metrics = metrics;
         this.model = model;
         this.targets = targets;
+        this.settings = settings;
     }
 
     @Transactional(readOnly = true)
@@ -88,6 +93,24 @@ public class StatsService {
     public TrendResponse trend(UUID userId, String metric, String window) {
         rowLevelSecurity.bindUser(userId);
         return trend(loader.load(userId), metric, Window.parse(window));
+    }
+
+    /**
+     * Several metrics' trends over one window, from one load of the user's data. Metrics the user
+     * has nothing for are left out.
+     */
+    @Transactional(readOnly = true)
+    public List<TrendResponse> trends(UUID userId, List<String> metrics, String window) {
+        rowLevelSecurity.bindUser(userId);
+        Snapshot snapshot = loader.load(userId);
+        Window parsed = Window.parse(window);
+        List<TrendResponse> out = new ArrayList<>();
+        for (String metric : metrics) {
+            if (Metrics.isKnown(metric, snapshot)) {
+                out.add(trend(snapshot, metric, parsed));
+            }
+        }
+        return out;
     }
 
     /**
@@ -185,7 +208,13 @@ public class StatsService {
         ResolvedWindow resolved = snapshot.resolve(window);
         MetricSeries series = metrics.series(metric, snapshot, resolved.from(), resolved.to());
         List<DailyValue> complete = series.complete();
-        Double value = aggregation.apply(complete, resolved);
+        LocalDate restart = restartIn(snapshot, metric, resolved);
+        List<DailyValue> judged = complete;
+        if (restart != null && (aggregation == Aggregation.DELTA || aggregation == Aggregation.SLOPE)) {
+            // The trend started again from fresh readings: its jump there isn't a change (§5.2).
+            judged = complete.stream().filter(v -> !v.date().isBefore(restart)).toList();
+        }
+        Double value = aggregation.apply(judged, resolved);
         List<Point> points = withSeries
                 ? series.values().stream()
                         .map(v -> new Point(v.date(), round(v.value()), v.partial(), v.reconstructed()))
@@ -203,7 +232,66 @@ public class StatsService {
                 complete.size(),
                 series.available(),
                 points,
-                EngineSettings.hash(snapshot.params()));
+                EngineSettings.hash(snapshot.params()),
+                confidence(snapshot, metric, resolved, complete),
+                restart);
+    }
+
+    /**
+     * How many readings stand behind a figure, as a tier (FR-COACH-13). A trend counts real readings
+     * since it last started again; the smoothed deficit counts the logged days it looks back over;
+     * Estimated BMR's tier follows how tightly its data pins it (§5.3), or counts logged days for a
+     * method that doesn't say; anything else counts the days with a value.
+     */
+    FigureConfidence confidence(Snapshot snapshot, String metric, ResolvedWindow window, List<DailyValue> complete) {
+        LocalDate end = window.to().isAfter(snapshot.today()) ? snapshot.today() : window.to();
+        String noun = FigureConfidence.noun(metric);
+        var key = Metrics.measurementKey(metric);
+        if (Metrics.isTrend(metric) && key.isPresent()) {
+            LocalDate restart = metrics.trendRestarts(key.get(), snapshot).floor(end);
+            LocalDate from = restart != null && restart.isAfter(window.from()) ? restart : window.from();
+            return FigureConfidence.of(readingDays(snapshot, key.get(), from, end), noun);
+        }
+        if (metric.startsWith("bmr.")) {
+            int logged = loggedDays(snapshot, end.minusDays(snapshot.params().bmrWindowDays() - 1L), end);
+            DayResult result = snapshot.timeline().on(end);
+            BmrPoint bmr = result == null ? null : result.bmr();
+            // A method that says how tightly the data pins the figure is taken at its word.
+            return bmr == null || bmr.confidence() == null
+                    ? FigureConfidence.of(logged, noun)
+                    : RestingBurnExplainer.figureConfidence(bmr, logged);
+        }
+        if (metric.equals("energy.balanceSmoothed")) {
+            return FigureConfidence.of(
+                    loggedDays(snapshot, end.minusDays(snapshot.params().energySmoothingDays() - 1L), end), noun);
+        }
+        return FigureConfidence.of(
+                (int) complete.stream().map(DailyValue::date).distinct().count(), noun);
+    }
+
+    /** The last date a trend metric started again inside the window (§5.2), or null. */
+    private LocalDate restartIn(Snapshot snapshot, String metric, ResolvedWindow window) {
+        var key = Metrics.measurementKey(metric);
+        if (!Metrics.isTrend(metric) || key.isEmpty()) {
+            return null;
+        }
+        LocalDate end = window.to().isAfter(snapshot.today()) ? snapshot.today() : window.to();
+        LocalDate restart = metrics.trendRestarts(key.get(), snapshot).floor(end);
+        return restart != null && restart.isAfter(window.from()) ? restart : null;
+    }
+
+    private static int readingDays(Snapshot snapshot, String key, LocalDate from, LocalDate to) {
+        return (int) snapshot.readings(key).stream()
+                .map(Reading::date)
+                .filter(d -> !d.isBefore(from) && !d.isAfter(to))
+                .distinct()
+                .count();
+    }
+
+    private static int loggedDays(Snapshot snapshot, LocalDate from, LocalDate to) {
+        return (int) snapshot.inputs().subMap(from, true, to, true).values().stream()
+                .filter(DayInput::intakeComplete)
+                .count();
     }
 
     /**
@@ -237,7 +325,9 @@ public class StatsService {
                 .map(v -> new Reading(v.date(), null, v.value(), 0, Provenance.PRECISE))
                 .toList();
         NavigableMap<LocalDate, Double> trendLine;
+        java.util.NavigableSet<LocalDate> restarts = new java.util.TreeSet<>();
         if (Metrics.measurementKey(metric).isPresent()) {
+            restarts.addAll(metrics.trendRestarts(Metrics.measurementKey(metric).get(), snapshot));
             MetricSeries trend = metrics.series(
                     "measurement." + Metrics.measurementKey(metric).get() + ".trend",
                     snapshot,
@@ -246,7 +336,9 @@ public class StatsService {
             trendLine = new TreeMap<>();
             trend.values().forEach(v -> trendLine.put(v.date(), v.value()));
         } else {
-            trendLine = model.trend(readings, snapshot.today(), snapshot.params());
+            var line = model.trendLine(readings, snapshot.today(), snapshot.params());
+            trendLine = line.values();
+            restarts.addAll(line.restarts());
         }
 
         NavigableMap<LocalDate, Double> rawByDate = new TreeMap<>();
@@ -275,9 +367,17 @@ public class StatsService {
         List<Double> trends =
                 points.stream().map(TrendPoint::trend).filter(t -> t != null).toList();
         Double latest = trends.isEmpty() ? null : trends.getLast();
-        Double change = trends.size() < 2 ? null : round(trends.getLast() - trends.getFirst());
+        // Change and slope run from the last restart inside the window: the jump there isn't a change.
+        LocalDate restartedOn = restarts.floor(end);
+        LocalDate changeFrom =
+                restartedOn != null && restartedOn.isAfter(resolved.from()) ? restartedOn : resolved.from();
+        List<Double> sinceRestart = points.stream()
+                .filter(p -> p.trend() != null && !p.date().isBefore(changeFrom))
+                .map(TrendPoint::trend)
+                .toList();
+        Double change = sinceRestart.size() < 2 ? null : round(sinceRestart.getLast() - sinceRestart.getFirst());
         List<DailyValue> trendValues = points.stream()
-                .filter(p -> p.trend() != null)
+                .filter(p -> p.trend() != null && !p.date().isBefore(changeFrom))
                 .map(p -> new DailyValue(p.date(), p.trend(), ProvenanceMix.NONE, false, false))
                 .toList();
         Double slope = Aggregation.SLOPE.apply(trendValues, resolved);
@@ -297,7 +397,15 @@ public class StatsService {
                 inWindow.complete().size(),
                 raw.available(),
                 points,
-                EngineSettings.hash(snapshot.params()));
+                EngineSettings.hash(snapshot.params()),
+                restartedOn,
+                FigureConfidence.of(
+                        (int) inWindow.complete().stream()
+                                .map(DailyValue::date)
+                                .filter(d -> !d.isBefore(changeFrom))
+                                .distinct()
+                                .count(),
+                        FigureConfidence.noun(rawMetric)));
     }
 
     DayResponse day(Snapshot snapshot, LocalDate date) {
@@ -329,7 +437,7 @@ public class StatsService {
                 measure(snapshot, SnapshotLoader.WEIGHT, date),
                 measure(snapshot, WAIST, date),
                 record == null ? null : record.steps(),
-                targets(snapshot, date),
+                dayTargets(snapshot, date, result, totals),
                 EngineSettings.hash(snapshot.params()),
                 activeParts(snapshot.categories(date)));
     }
@@ -384,14 +492,21 @@ public class StatsService {
                     bmr == null ? null : round(bmr.estimate()),
                     bmr != null && bmr.lowConfidence(),
                     bmr != null && bmr.leaningOnPrior(),
+                    StatsApi.BmrConfidence.of(bmr),
                     weightNewLow,
                     waistNewLow));
         }
 
         Integer startKcal = snapshot.params().bmrStartKcal();
         Double startBmr = startKcal != null ? Double.valueOf(startKcal) : startingEstimate(snapshot, window.from());
-        ChartDay first =
-                days.stream().filter(d -> d.weightTrend() != null).findFirst().orElse(null);
+        // The weight's change runs from the trend's last restart inside the window (§5.2).
+        LocalDate restart =
+                metrics.trendRestarts(SnapshotLoader.WEIGHT, snapshot).floor(end);
+        LocalDate changeFrom = restart != null && restart.isAfter(window.from()) ? restart : window.from();
+        ChartDay first = days.stream()
+                .filter(d -> d.weightTrend() != null && !d.date().isBefore(changeFrom))
+                .findFirst()
+                .orElse(null);
         ChartDay last = days.reversed().stream()
                 .filter(d -> d.weightTrend() != null)
                 .findFirst()
@@ -411,7 +526,8 @@ public class StatsService {
                         ? null
                         : round(lastWaist.waistTrend() - firstWaist.waistTrend()),
                 endResult == null ? null : round(endResult.bmr().estimate()),
-                endResult == null ? null : round(endResult.balanceSmoothed()));
+                endResult == null ? null : round(endResult.balanceSmoothed()),
+                endResult == null ? null : RestingBurnExplainer.note(endResult.bmr()));
         ChartCoverage coverage = new ChartCoverage(
                 StatsApi.round(
                         metrics.series("intake.kcal", snapshot, window.from(), window.to())
@@ -450,14 +566,17 @@ public class StatsService {
 
     private static BmrView bmrView(BmrPoint bmr) {
         if (bmr == null) {
-            return new BmrView(null, false, false, 0, null);
+            return new BmrView(null, false, false, 0, null, null, null, null);
         }
         return new BmrView(
                 round(bmr.estimate()),
                 bmr.lowConfidence(),
                 bmr.leaningOnPrior(),
                 StatsApi.round(bmr.coverage(), 3),
-                bmr.prior() == null ? null : round(bmr.prior().kcal()));
+                bmr.prior() == null ? null : round(bmr.prior().kcal()),
+                StatsApi.BmrConfidence.of(bmr),
+                RestingBurnWords.plusMinus(bmr.estimateSd()),
+                RestingBurnExplainer.note(bmr));
     }
 
     private MeasureView measure(Snapshot snapshot, String key, LocalDate date) {
@@ -479,6 +598,29 @@ public class StatsService {
                 latest == null ? null : latest.date(),
                 round(trend),
                 snapshot.entries().measurementUnit(snapshot.userId(), key).orElse(null));
+    }
+
+    /** The day's targets, with defaults from its budget for macros without one (FR-TRD-17). */
+    private List<TargetView> dayTargets(Snapshot snapshot, LocalDate date, DayResult result, NutritionTotals totals) {
+        DerivedTargets source = targets.getIfAvailable();
+        List<Target> own = source == null ? List.of() : source.activeOn(snapshot.userId(), date);
+        List<TargetView> views = new ArrayList<>();
+        for (Target t : own) {
+            views.add(new TargetView(t.name(), t.metric(), t.comparator(), t.value(), t.unit()));
+        }
+        Double burn = result == null ? null : result.out();
+        Double eaten = totals == null ? null : totals.kcal();
+        DayBudget.of(burn, eaten, own).ifPresent(budget -> {
+            UUID userId = snapshot.userId();
+            for (Target t : budget.defaultMacros(
+                    own,
+                    settings.value(userId, "macros.defaultProteinShare").asDouble(),
+                    settings.value(userId, "macros.defaultFatShare").asDouble(),
+                    settings.value(userId, "macros.fibrePerThousandKcal").asDouble())) {
+                views.add(new TargetView(t.name(), t.metric(), t.comparator(), round(t.value()), t.unit(), true));
+            }
+        });
+        return views;
     }
 
     private List<TargetView> targets(Snapshot snapshot, LocalDate date) {

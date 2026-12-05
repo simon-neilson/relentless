@@ -5,6 +5,7 @@ import app.relentless.coach.CoachService;
 import app.relentless.coach.agent.AgentListener;
 import app.relentless.coach.agent.CoachAiException;
 import app.relentless.coach.output.CoachApi;
+import app.relentless.common.crypto.KeyUnlock;
 import java.io.IOException;
 import java.time.Duration;
 import java.util.Locale;
@@ -56,8 +57,27 @@ public class CoachStreams implements DisposableBean {
         UUID outputId = coach.start(userId, job);
         SseEmitter emitter = new SseEmitter(
                 tasks.get(job.task()).timeout().plus(STREAM_GRACE).toMillis());
-        runs.execute(() -> run(userId, outputId, job, emitter));
+        runs.execute(KeyUnlock.carry(() -> run(userId, outputId, job, emitter)));
         return emitter;
+    }
+
+    /**
+     * Writes an output {@link CoachService#start} recorded, in the background with no one watching.
+     * It's stored as any other, for the app to find.
+     */
+    void runUnwatched(UUID userId, UUID outputId, CoachJob job) {
+        runs.execute(KeyUnlock.carry(() -> {
+            try {
+                coach.run(userId, outputId, job, AgentListener.NONE);
+            } catch (CoachAiException e) {
+                log.info(
+                        "Coach run for {} written ahead didn't finish: {}",
+                        job.task().key(),
+                        e.failure());
+            } catch (RuntimeException e) {
+                log.error("Coach run for {} written ahead failed", job.task().key(), e);
+            }
+        }));
     }
 
     /** Streams an output that's already written: just its {@code done} event. */
@@ -75,7 +95,8 @@ public class CoachStreams implements DisposableBean {
             send(emitter, "done", output);
             emitter.complete();
         } catch (CoachAiException e) {
-            send(emitter, "error", Map.of("code", e.failure().name(), "message", message(e.failure())));
+            String words = e.forPerson() != null ? e.forPerson() : message(e.failure());
+            send(emitter, "error", Map.of("code", e.failure().name(), "message", words));
             emitter.complete();
         } catch (RuntimeException e) {
             log.error("Coach run for {} failed", job.task().key(), e);

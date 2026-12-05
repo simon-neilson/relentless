@@ -4,7 +4,6 @@ import 'dart:convert';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../../api/api_problem.dart';
 import '../../api/api_providers.dart';
 import '../../api/generated/relentless_api.dart';
 import '../../core/device_store.dart';
@@ -12,33 +11,44 @@ import '../../core/device_store.dart';
 /// The next session in the active block (FR-TRN-07). Retries are the Train
 /// screen's Try again button, not Riverpod's.
 ///
-/// It's kept on the phone with a preview of the session, so with no
-/// connection the Train tab still shows it and it can still start
-/// (FR-TRN-15).
-final nextSessionProvider = FutureProvider.autoDispose<NextSession>((
+/// It's kept on the phone with a preview of the session, so the Train tab
+/// opens on that copy at once and refreshes behind it (NFR-PERF-03), and with
+/// no connection it still shows it and the session can still start
+/// (FR-TRN-15). If the server can't be had, the phone's copy stays up; with
+/// no copy, the error shows.
+final nextSessionProvider = StreamProvider.autoDispose<NextSession>((
   ref,
-) async {
+) async* {
   final store = ref.watch(deviceStoreProvider);
   final training = ref.watch(apiProvider).training;
+  final kept = _keptNext(store);
+  if (kept != null) yield kept;
+  final NextSession next;
   try {
-    final next = await training.getTrainingNext();
-    await store.setString(DeviceKeys.trainingNext, jsonEncode(next.toJson()));
-    if (next.sessionTemplateId case final templateId?
-        when next.activeWorkoutId == null) {
-      unawaited(
-        TrainingCache.keepPreview(store, training, templateId, next.weekNo),
-      );
-    }
-    return next;
-  } on Object catch (error) {
-    final cached = store.getString(DeviceKeys.trainingNext);
-    if (cached == null ||
-        ApiProblem.from(error).kind != ApiProblemKind.offline) {
-      rethrow;
-    }
-    return NextSession.fromJson((jsonDecode(cached) as Map).cast());
+    next = await training.getTrainingNext();
+  } on Object {
+    if (kept == null) rethrow;
+    return;
   }
+  await store.setString(DeviceKeys.trainingNext, jsonEncode(next.toJson()));
+  if (next.sessionTemplateId case final templateId?
+      when next.activeWorkoutId == null) {
+    unawaited(
+      TrainingCache.keepPreview(store, training, templateId, next.weekNo),
+    );
+  }
+  yield next;
 }, retry: (_, _) => null);
+
+NextSession? _keptNext(SharedPreferencesWithCache store) {
+  final raw = store.getString(DeviceKeys.trainingNext);
+  if (raw == null) return null;
+  try {
+    return NextSession.fromJson((jsonDecode(raw) as Map).cast());
+  } on Object {
+    return null;
+  }
+}
 
 /// What the phone keeps so a session can start offline (FR-TRN-15).
 abstract final class TrainingCache {

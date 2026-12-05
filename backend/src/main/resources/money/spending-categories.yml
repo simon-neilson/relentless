@@ -1,0 +1,29 @@
+# The starter spending categories (SPEC FR-MON-04, D57). Each person gets their own copy when they
+# turn Money on, and can rename, merge, add to and archive any of it; a later version adds what's
+# new and never overwrites theirs. Code knows only the four kinds, never a particular category.
+#
+#   key     a slug that never changes, so a later version knows what a person already has
+#   kind    spending, income, transfer or savings. Only spending counts toward spending figures
+#   parent  another starter's key, for a category that sits under it
+#   icon    a key from the app's icon set; an unknown one shows a neutral icon
+
+version: 1
+
+categories:
+  - { key: groceries, name: Groceries, kind: spending, icon: shopping-basket }
+  - { key: eating_out, name: Eating out, kind: spending, icon: utensils }
+  - { key: transport, name: Transport, kind: spending, icon: car }
+  - { key: home, name: Home, kind: spending, icon: home }
+  - { key: bills, name: Bills, kind: spending, icon: receipt }
+  - { key: health, name: Health, kind: spending, icon: heart-pulse }
+  - { key: shopping, name: Shopping, kind: spending, icon: shopping-bag }
+  - { key: fun, name: Fun, kind: spending, icon: sparkles }
+  - { key: travel, name: Travel, kind: spending, icon: plane }
+  - { key: gifts, name: Gifts and giving, kind: spending, icon: gift }
+  - { key: education, name: Education, kind: spending, icon: book-open }
+  - { key: kids, name: Kids, kind: spending, icon: baby }
+  - { key: pets, name: Pets, kind: spending, icon: paw-print }
+  - { key: fees, name: Fees and interest, kind: spending, icon: percent }
+  - { key: other, name: Other, kind: spending, icon: circle-dashed }
+  - { key: income, name: Income, kind: income, icon: wallet }
+  - { key: transfers, name: Transfers, kind: transfer, icon: arrow-left-right }

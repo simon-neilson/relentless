@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:dio/dio.dart' show ListParam, ResponseBody;
 
 import 'fake_backend.dart';
+import 'resting_burn_people.dart';
 
 /// The engine's answers for the fake backend, laid out like the design
 /// canvas (row A, Today and Trends) but with made-up figures: fortnightly
@@ -27,45 +28,75 @@ class FakeStats {
     1380, 1720, 1510, 1540, 1820, 1870, 1590, 1450, 1050,
   ];
 
+  /// Metric states other than Coming in, by metric (FR-MET-02).
+  final metricStates = <String, Map<String, Object?>>{};
+
+  /// The key metrics (FR-MET-05).
+  List<String> keyMetrics = const [
+    'activity.steps',
+    'sleep.duration',
+    'heart.resting',
+  ];
+
+  /// [metric]'s state: [metricStates]' entry, or coming in and logged.
+  Map<String, Object?> metricState(String metric) => {
+    'metric': metric,
+    'label': metric,
+    'state': 'COMING_IN',
+    'types': <Object?>[],
+    'logged': true,
+    'lastOn': '2026-06-15',
+    'from': <Object?>[],
+    'inputs': <Object?>[],
+    ...?metricStates[metric],
+  };
+
   /// The coach's suggestions on resting burn's sheet (FR-TRD-10), made up.
   final suggestions = <Map<String, Object?>>[
     {
       'key': 'bmr.windowDays',
       'name': 'Days it looks back',
-      'value': 21,
+      'value': 28,
       'current': 7,
       'reason':
-          'Looking back 7 days lets one week of water set the sum. '
-          'Looking back 21 days evens it out.',
-      'figureNow': 1630,
-      'figureWith': 1880,
+          'Looking back 7 days, your weigh-ins and logged days put it at '
+          '2,193 on their own, give or take 760. Looking back 28 days, that '
+          'narrows to give or take 170.',
+      'figureNow': 1902,
+      'figureWith': 1998,
     },
   ];
+
+  /// Whose resting burn the sheet shows: one of [RestingBurnPeople]. By
+  /// default someone a month in who has set resting burn to look back over
+  /// 7 days, so the sheet has a setting to suggest.
+  String restingBurnPerson = 'a month in, looking back a week';
+
+  /// The same person looking back over 28 days, for the settings preview.
+  static const _restingBurnLookingBackFurther = 'a month in';
+
+  /// Changes the person's explanation before it's sent, for a case none of
+  /// the made-up people show.
+  void Function(Map<String, Object?> explanation)? changeRestingBurn;
 
   /// Suggestions put off with Not now, by setting.
   final dismissedSuggestions = <String>{};
 
-  /// A figure worked out with and without a change (FR-ENG-02), made up.
+  /// A figure worked out with and without a change (FR-ENG-02), made up. For
+  /// resting burn, the change is looking back over 28 days.
   Map<String, Object?> figurePreview(String figure) {
     final now = explanation(figure);
-    final proposed = explanation(figure);
-    final bmr = {...(proposed['bmr'] as Map<String, Object?>? ?? {})};
-    if (bmr.isNotEmpty) {
-      bmr['impliedBalance'] = 610;
-      bmr['observed'] = 1050;
-      bmr['observedUsed'] = 1500;
-      bmr['estimate'] = 1880;
-      proposed['bmr'] = bmr;
-    }
-    proposed['value'] = 1880;
+    final proposed = figure == 'bmr.estimate'
+        ? RestingBurnPeople.explanation(_restingBurnLookingBackFurther)
+        : explanation(figure);
     final start = DateTime(2026, 7, 12);
     return {
       'figure': figure,
       'date': '2026-08-08',
       'label': now['label'],
       'unit': 'kcal',
-      'now': 1630,
-      'proposed': 1880,
+      'now': now['value'],
+      'proposed': figure == 'bmr.estimate' ? proposed['value'] : 1880,
       'workingNow': now,
       'workingProposed': proposed,
       'days': [
@@ -131,6 +162,16 @@ class FakeStats {
         'comparator': 'atLeast',
         'value': 160,
         'unit': 'g',
+      },
+      // A default from the day's budget, with no carbs target of its own
+      // (FR-TRD-17).
+      {
+        'name': 'Carbs',
+        'metric': 'intake.carbs',
+        'comparator': 'about',
+        'value': 240,
+        'unit': 'g',
+        'byDefault': true,
       },
       {
         'name': 'Daily deficit',
@@ -248,6 +289,7 @@ class FakeStats {
         'waistChange': _round(waists.last - waists.first),
         'bmr': shown.last['bmr'],
         'balanceSmoothed': shown.last['balanceSmoothed'],
+        'bmrNote': 'Rough estimate',
       },
       'coverage': {'intake': 0.71, 'weight': 0.8, 'waist': 0.14},
       'paramsHash': '5f1c0e9a7d2b4c61',
@@ -255,12 +297,20 @@ class FakeStats {
     };
   }
 
-  /// Show the working for Estimated BMR on the chart's last day.
-  Map<String, Object?> explanation(String figure) => {
+  /// Show the working for a figure on the chart's last day. Resting burn's
+  /// is one of the server's made-up people, exactly as it sends them.
+  Map<String, Object?> explanation(String figure) {
+    if (figure != 'bmr.estimate') return _explanation(figure);
+    final explanation = RestingBurnPeople.explanation(restingBurnPerson);
+    changeRestingBurn?.call(explanation);
+    return explanation;
+  }
+
+  Map<String, Object?> _explanation(String figure) => {
     'figure': figure,
-    'label': 'Estimated BMR',
+    'label': figure == 'energy.active' ? 'Active burn' : 'Estimated BMR',
     'date': '2026-08-08',
-    'value': 1802,
+    'value': figure == 'energy.active' ? 720 : 1802,
     'unit': 'kcal',
     'formula': 'B_raw = λ × B_obs + (1 − λ) × prior\nB = B(yesterday) + β × (B_raw − B(yesterday))',
     'worked': 'B_raw = 0.34 × 1,030 + 0.66 × 2,200 = 1,802\nB = 1,770 + 0.15 × (1,802 − 1,770) = 1,775',
@@ -324,117 +374,10 @@ class FakeStats {
     ],
     'summary': "Estimated BMR is the energy you use in a day apart from logged activity. There wasn't enough logged to trust that fully, so it's blended with your starting estimate of 2,200 kcal.",
     'notes': [
-      'Leaning on your starting estimate: only 24% of the window has logged days, under the 70% needed to trust the observed value fully.',
+      if (figure != 'energy.active')
+        'Open days are shown but not counted, because they may still change.',
     ],
     'paramsHash': '5f1c0e9a7d2b4c61',
-    // Resting burn's working as values, for its pictures (FR-TRD-06). Made-up
-    // figures: an odd week whose weight jumped, so the sum is held.
-    if (figure == 'bmr.estimate') ...{
-      'label': 'Resting burn',
-      'value': 1630,
-      'window': {
-        'spec': 'last:7@2026-08-08',
-        'from': '2026-08-02',
-        'to': '2026-08-08',
-        'days': 7,
-      },
-      'coverage': 0.6,
-      'daysUsed': 6,
-      'inputs': [
-        for (final (day, intake, active, weighIn, trend, weight) in [
-          (2, 2240, 610, 80.1, 80.3, 1.0),
-          (3, 2510, 380, 81.9, 80.48, 0.5),
-          (4, null, null, null, 80.48, 0.0),
-          (5, 2050, 640, 82.2, 80.65, 1.0),
-          (6, 1980, 470, 81.8, 80.77, 0.5),
-          (7, 2210, 590, 82.1, 80.9, 1.0),
-          (8, 2090, 430, 81.9, 81.0, 0.5),
-        ])
-          {
-            'date': '2026-08-0$day',
-            'status': intake == null ? 'UNLOGGED' : 'CLOSED',
-            'value': null,
-            'intake': intake,
-            'active': active,
-            'weighIn': weighIn,
-            'trend': trend,
-            'weight': weight,
-            'counted': weight > 0,
-            'source': intake == null ? 'nothing logged' : '100% precise',
-          },
-      ],
-      'notes': [
-        "Can't be trusted this week: the sum comes to 240 kcal, below the expected range of 1,500–2,700 kcal, so it's counted as 1,500.",
-      ],
-      'bmr': {
-        'meanIntake': 2180,
-        'meanActive': 520,
-        'trendFrom': '2026-08-01',
-        'trendStart': 79.7,
-        'trendEnd': 81.0,
-        'trendChange': 1.29,
-        'trendSpanDays': 7,
-        'kcalPerKg': 7700,
-        'impliedBalance': 1419,
-        'observed': 241,
-        'observedUsed': 1500,
-        'held': true,
-        'gap': null,
-        'prior': 2000,
-        'priorFromProfile': false,
-        'coverage': 0.6,
-        'minCoverage': 0.7,
-        'lambda': 0.857,
-        'raw': 1571,
-        'previous': 1640,
-        'smoothingBeta': 0.15,
-        'estimate': 1630,
-        'bandLow': 1500,
-        'bandHigh': 2700,
-        'history': [
-          for (var i = 0; i < 28; i++)
-            {
-              'date': ApiDateForTests.day(DateTime(2026, 7, 12 + i)),
-              'estimate': i < 22
-                  ? 1760 + (i % 5) * 12 - i * 2
-                  : 1700 - (i - 22) * 12,
-              'raw': i < 22 ? 1700 + (i * 37 % 160) : 1571,
-              'observed': i < 22 ? 1700 + (i * 37 % 160) : 240 + i * 10,
-              'held': i >= 22,
-            },
-        ],
-        'lookBack': [
-          {
-            'days': 7,
-            'yours': true,
-            'stored': 1419,
-            'sum': 241,
-            'estimate': 1630,
-          },
-          {
-            'days': 14,
-            'yours': false,
-            'stored': 640,
-            'sum': 1020,
-            'estimate': 1690,
-          },
-          {
-            'days': 21,
-            'yours': false,
-            'stored': 410,
-            'sum': 1250,
-            'estimate': 1720,
-          },
-          {
-            'days': 28,
-            'yours': false,
-            'stored': 300,
-            'sum': 1360,
-            'estimate': 1735,
-          },
-        ],
-      },
-    },
     // Active burn as pictures (FR-TRD-06): its sum and last four weeks.
     if (figure == 'energy.active')
       'picture': {
@@ -769,6 +712,22 @@ class FakeStats {
         200,
         chart('${request.options.queryParameters['window'] ?? 'all'}'),
       ),
+      // Every metric is coming in, logged by you, but those in
+      // [metricStates] (FR-MET-02).
+      'GET /api/v1/metrics/states': (request) {
+        final asked = request.options.queryParameters['metrics'];
+        final metrics = asked is ListParam ? asked.value : asked as List;
+        return FakeBackend.json(200, {
+          'today': '2026-06-15',
+          'hub': 'HEALTH_CONNECT',
+          'states': [for (final m in metrics) metricState('$m')],
+        });
+      },
+      'GET /api/v1/metrics/key': (_) => FakeBackend.json(200, {
+        'today': '2026-06-15',
+        'hub': 'HEALTH_CONNECT',
+        'states': [for (final m in keyMetrics) metricState(m)],
+      }),
       // Every chart has data but drinking and heart rate.
       'GET /api/v1/trends/with-data': (request) {
         final asked = request.options.queryParameters['metrics'];

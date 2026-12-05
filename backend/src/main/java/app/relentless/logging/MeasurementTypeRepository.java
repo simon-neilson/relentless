@@ -21,14 +21,14 @@ interface MeasurementTypeRepository extends JpaRepository<MeasurementType, UUID>
 
     /**
      * Adds a seeded type unless the user already has one with this key. Plain SQL so that two
-     * first reads at the same moment can't both insert.
+     * first reads at the same moment can't both insert. Its words come sealed (SPEC FR-KEY-01).
      */
     @Modifying
     @Query(nativeQuery = true, value = """
             insert into {h-schema}measurement_type
                 (id, user_id, key, label, unit, value_kind, aliases, sensitive, seeded,
                  def_what, def_how, def_timing, def_equipment)
-            values (:id, :userId, :key, :label, :unit, :valueKind, string_to_array(:aliases, '|'),
+            values (:id, :userId, :key, :label, :unit, :valueKind, :aliases,
                     :sensitive, true, :what, :how, :timing, :equipment)
             on conflict (user_id, key) do nothing
             """)
@@ -36,13 +36,13 @@ interface MeasurementTypeRepository extends JpaRepository<MeasurementType, UUID>
             @Param("id") UUID id,
             @Param("userId") UUID userId,
             @Param("key") String key,
-            @Param("label") String label,
-            @Param("unit") String unit,
+            @Param("label") byte[] label,
+            @Param("unit") byte[] unit,
             @Param("valueKind") String valueKind,
-            @Param("aliases") String aliases,
+            @Param("aliases") byte[] aliases,
             @Param("sensitive") boolean sensitive,
-            @Param("what") String what,
-            @Param("how") String how,
-            @Param("timing") String timing,
-            @Param("equipment") String equipment);
+            @Param("what") byte[] what,
+            @Param("how") byte[] how,
+            @Param("timing") byte[] timing,
+            @Param("equipment") byte[] equipment);
 }

@@ -35,6 +35,7 @@ import java.util.Set;
 import java.util.TreeSet;
 import java.util.UUID;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -51,6 +52,8 @@ public class LibraryService {
     private static final int MAX_ITEMS = 1000;
     private static final int SUGGEST_AFTER = 3;
     private static final int SUGGEST_DAYS = 60;
+    /** How far back earlier entries of a food just saved are linked to it. */
+    private static final int LINK_DAYS = 365;
 
     private final FoodItemRepository foods;
     private final MealTemplateRepository meals;
@@ -83,9 +86,7 @@ public class LibraryService {
     public LibraryApi.FoodsResponse foods(UUID userId) {
         rowLevelSecurity.bindUser(userId);
         return new LibraryApi.FoodsResponse(
-                foods.findByUserIdAndArchivedAtIsNullOrderByUseCountDescNameAsc(userId).stream()
-                        .map(this::view)
-                        .toList());
+                foods.listed(userId).stream().map(this::view).toList());
     }
 
     @Transactional
@@ -97,12 +98,115 @@ public class LibraryService {
     /** Saves a food to the library, for Claude's {@code save_food_to_library} tool too. */
     @Transactional(propagation = Propagation.MANDATORY)
     public FoodItemView saveFoodBound(UUID userId, FoodItemInput input) {
-        if (foods.findByUserIdAndArchivedAtIsNullOrderByUseCountDescNameAsc(userId)
-                        .size()
-                >= MAX_ITEMS) {
+        if (foods.listed(userId).size() >= MAX_ITEMS) {
             throw Problems.conflict("The library holds at most " + MAX_ITEMS + " foods.");
         }
         return view(foods.saveAndFlush(new FoodItem(UUID.randomUUID(), userId, input)));
+    }
+
+    /**
+     * Saves a logged food to the library (FR-FOOD-05): its numbers worked out per 100 g, per 100
+     * ml, per piece or per serving from the amount logged, under its name without that amount. A
+     * food already saved under that name is used instead of a second one. Then this entry and the
+     * earlier entries of the same food, in an amount that scales against it, are linked to it, as
+     * one change that can be undone; their numbers stay as they are.
+     */
+    @Transactional
+    public LibraryApi.FoodSavedFromEntry saveFromEntry(UUID userId, UUID entryId, String idempotencyKey) {
+        rowLevelSecurity.bindUser(userId);
+        EntriesApi.Entry entry = entries.getBound(userId, entryId);
+        if (entry.kind() != EntryKind.FOOD || entry.food() == null) {
+            throw Problems.badRequest("Only food can be saved to your foods.");
+        }
+        if (entry.deleted()) {
+            throw Problems.conflict("That entry has been deleted. Restore it first.");
+        }
+        FoodItemInput input = perBasis(entry);
+        String key = Library.normalise(input.name());
+        Optional<FoodItem> known = foods.listed(userId).stream()
+                .filter(f -> key.equals(Library.normalise(f.getName()))
+                        || f.getAliases().stream().anyMatch(a -> key.equals(Library.normalise(a))))
+                .findFirst();
+        if (known.isEmpty() && entry.food().foodItemId() != null) {
+            known = foods.findByIdAndUserId(entry.food().foodItemId(), userId).filter(f -> f.getArchivedAt() == null);
+        }
+        FoodItemView food = known.map(this::view).orElseGet(() -> saveFoodBound(userId, input));
+        LocalDate today = entries.currentDay(userId);
+        Map<UUID, EntriesApi.EntryPatch> links = new LinkedHashMap<>();
+        Stream.concat(
+                        Stream.of(entry),
+                        entries
+                                .entriesBound(userId, today.minusDays(LINK_DAYS), today, Set.of(EntryKind.FOOD), false)
+                                .stream())
+                .filter(e -> e.food() != null && e.food().foodItemId() == null && !e.deleted())
+                .filter(e -> key.equals(Library.normalise(Library.foodName(
+                        e.description(), e.food().quantity(), e.food().unit()))))
+                .filter(e ->
+                        Library.fits(food.basis(), e.food().quantity(), e.food().unit()))
+                .forEach(e -> links.putIfAbsent(e.id(), linkTo(food.id())));
+        if (!links.isEmpty()) {
+            entries.updateBound(
+                    userId,
+                    links,
+                    ChangeMeta.of(ChangeOrigin.FORM, idempotencyKey)
+                            .withDescription("Linked " + links.size() + " " + (links.size() == 1 ? "entry" : "entries")
+                                    + " to " + food.name()));
+        }
+        return new LibraryApi.FoodSavedFromEntry(food, known.isEmpty(), links.size());
+    }
+
+    /** A patch that only points a food entry at a library food. */
+    private static EntriesApi.EntryPatch linkTo(UUID foodItemId) {
+        return new EntriesApi.EntryPatch(
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                new EntriesApi.FoodFields(null, null, null, null, null, null, null, null, null, null, foodItemId),
+                null,
+                null);
+    }
+
+    /**
+     * A logged food as a library food: its name without the amount, and its numbers per 100 g, per
+     * 100 ml, per one of its count unit or per serving, so any later amount scales in code (P2).
+     */
+    static FoodItemInput perBasis(EntriesApi.Entry entry) {
+        EntriesApi.FoodFields f = entry.food();
+        if (f.kcal() == null) {
+            throw Problems.badRequest("That entry has no calories to save.");
+        }
+        FoodBasis basis = Library.basisFor(f.quantity(), f.unit());
+        BigDecimal per = basis == FoodBasis.PER_SERVING
+                        && (f.quantity() == null || f.quantity().signum() <= 0)
+                ? BigDecimal.ONE
+                : Library.factor(basis, f.quantity(), f.unit());
+        String name = Library.foodName(entry.description(), f.quantity(), f.unit());
+        if (name.length() > 120) {
+            name = name.substring(0, 120).strip();
+        }
+        String unit = f.unit() == null ? "" : f.unit().strip();
+        String servingNote = basis == FoodBasis.PER_PIECE && !unit.isEmpty() ? "1 " + unit : null;
+        return new FoodItemInput(
+                name,
+                List.of(),
+                basis,
+                servingNote,
+                perUnit(f.kcal(), per, 1),
+                perUnit(f.proteinG(), per, 1),
+                perUnit(f.carbsG(), per, 1),
+                perUnit(f.fatG(), per, 1),
+                perUnit(f.sugarG(), per, 1),
+                perUnit(f.fibreG(), per, 1),
+                perUnit(f.alcoholStd(), per, 2),
+                entry.provenance() == Provenance.PRECISE ? Provenance.PRECISE : Provenance.ESTIMATED);
+    }
+
+    private static BigDecimal perUnit(BigDecimal value, BigDecimal per, int scale) {
+        return value == null ? null : value.divide(per, scale, RoundingMode.HALF_UP);
     }
 
     @Transactional
@@ -175,9 +279,7 @@ public class LibraryService {
     public LibraryApi.MealsResponse meals(UUID userId) {
         rowLevelSecurity.bindUser(userId);
         return new LibraryApi.MealsResponse(
-                meals.findByUserIdAndArchivedAtIsNullOrderByUseCountDescNameAsc(userId).stream()
-                        .map(m -> view(userId, m))
-                        .toList());
+                meals.listed(userId).stream().map(m -> view(userId, m)).toList());
     }
 
     @Transactional
@@ -267,9 +369,7 @@ public class LibraryService {
     public LibraryApi.ActivitiesResponse activities(UUID userId) {
         rowLevelSecurity.bindUser(userId);
         return new LibraryApi.ActivitiesResponse(
-                activities.findByUserIdAndArchivedAtIsNullOrderByUseCountDescNameAsc(userId).stream()
-                        .map(this::view)
-                        .toList());
+                activities.listed(userId).stream().map(this::view).toList());
     }
 
     @Transactional
@@ -364,7 +464,7 @@ public class LibraryService {
         if (activeKcal == null) {
             return false;
         }
-        List<ActivityItem> all = activities.findByUserIdAndArchivedAtIsNullOrderByUseCountDescNameAsc(userId);
+        List<ActivityItem> all = activities.listed(userId);
         String wanted = name == null ? "" : Library.normalise(name);
         Optional<ActivityItem> match = all.stream()
                 .filter(item -> Library.normalise(item.getName()).equals(wanted)
@@ -388,44 +488,46 @@ public class LibraryService {
     @Transactional(readOnly = true)
     public LibraryApi.ChipsResponse chips(UUID userId, MealSlot slot) {
         rowLevelSecurity.bindUser(userId);
-        List<MealTemplateView> mealViews =
-                meals.findByUserIdAndArchivedAtIsNullOrderByUseCountDescNameAsc(userId).stream()
-                        .sorted(Comparator.comparing(
-                                (MealTemplate m) -> slot != null && slot == m.getMealSlot() ? 0 : 1))
-                        .limit(12)
-                        .map(m -> view(userId, m))
-                        .toList();
+        List<MealTemplateView> mealViews = meals.listed(userId).stream()
+                .sorted(Comparator.comparing((MealTemplate m) -> slot != null && slot == m.getMealSlot() ? 0 : 1))
+                .limit(12)
+                .map(m -> view(userId, m))
+                .toList();
         return new LibraryApi.ChipsResponse(
-                foods.findByUserIdAndArchivedAtIsNullOrderByUseCountDescNameAsc(userId).stream()
-                        .limit(20)
-                        .map(this::view)
-                        .toList(),
+                foods.listed(userId).stream().limit(20).map(this::view).toList(),
                 mealViews,
-                activities.findByUserIdAndArchivedAtIsNullOrderByUseCountDescNameAsc(userId).stream()
-                        .limit(12)
-                        .map(this::view)
-                        .toList());
+                activities.listed(userId).stream().limit(12).map(this::view).toList());
     }
 
     /**
      * Foods logged at least three times in the last 60 days that aren't in the library, and foods
      * logged together on several days that aren't a meal template, offered for saving (FR-FOOD-05).
+     * Only entries the user logged count: imported totals and backfilled estimates are not foods.
      */
     @Transactional
     public LibraryApi.SuggestionsResponse suggestions(UUID userId) {
         rowLevelSecurity.bindUser(userId);
         LocalDate today = entries.currentDay(userId);
         List<EntriesApi.Entry> food =
-                entries.entriesBound(userId, today.minusDays(SUGGEST_DAYS), today, Set.of(EntryKind.FOOD), false);
+                entries
+                        .entriesBound(userId, today.minusDays(SUGGEST_DAYS), today, Set.of(EntryKind.FOOD), false)
+                        .stream()
+                        .filter(e -> e.source().isLoggedByUser())
+                        .toList();
         Set<String> known = new HashSet<>();
-        foods.findByUserIdAndArchivedAtIsNullOrderByUseCountDescNameAsc(userId).forEach(f -> {
+        foods.listed(userId).forEach(f -> {
             known.add(Library.normalise(f.getName()));
             f.getAliases().forEach(a -> known.add(Library.normalise(a)));
         });
         Map<String, List<EntriesApi.Entry>> byName = new LinkedHashMap<>();
         food.stream()
                 .filter(e -> e.food().foodItemId() == null)
-                .forEach(e -> byName.computeIfAbsent(Library.normalise(e.description()), k -> new ArrayList<>())
+                .forEach(e -> byName.computeIfAbsent(
+                                Library.normalise(Library.foodName(
+                                        e.description(),
+                                        e.food().quantity(),
+                                        e.food().unit())),
+                                k -> new ArrayList<>())
                         .add(e));
         List<LibraryApi.FoodSuggestion> foodSuggestions = byName.entrySet().stream()
                 .filter(e -> e.getValue().size() >= SUGGEST_AFTER && !known.contains(e.getKey()))
@@ -434,12 +536,21 @@ public class LibraryService {
                 .limit(10)
                 .map(e -> {
                     EntriesApi.Entry latest = e.getValue().getLast();
+                    FoodItemInput saved = latest.food().kcal() == null ? null : perBasis(latest);
                     return new LibraryApi.FoodSuggestion(
-                            latest.description(), e.getValue().size(), asInput(latest));
+                            saved == null
+                                    ? Library.foodName(
+                                            latest.description(),
+                                            latest.food().quantity(),
+                                            latest.food().unit())
+                                    : saved.name(),
+                            e.getValue().size(),
+                            asInput(latest),
+                            saved);
                 })
                 .toList();
 
-        Set<Set<String>> templates = meals.findByUserIdAndArchivedAtIsNullOrderByUseCountDescNameAsc(userId).stream()
+        Set<Set<String>> templates = meals.listed(userId).stream()
                 .map(m -> items(m).stream()
                         .map(i -> Library.normalise(i.description()))
                         .collect(Collectors.toSet()))
@@ -474,7 +585,7 @@ public class LibraryService {
     @Transactional(propagation = Propagation.MANDATORY, readOnly = true)
     public List<FoodItemView> searchFoods(UUID userId, String query) {
         Set<String> words = words(query);
-        return foods.findByUserIdAndArchivedAtIsNullOrderByUseCountDescNameAsc(userId).stream()
+        return foods.listed(userId).stream()
                 .filter(f -> matches(words, f.getName(), f.getAliases()))
                 .limit(10)
                 .map(this::view)
@@ -484,7 +595,7 @@ public class LibraryService {
     @Transactional(propagation = Propagation.MANDATORY, readOnly = true)
     public List<MealTemplateView> searchMeals(UUID userId, String query) {
         Set<String> words = words(query);
-        return meals.findByUserIdAndArchivedAtIsNullOrderByUseCountDescNameAsc(userId).stream()
+        return meals.listed(userId).stream()
                 .filter(m -> matches(words, m.getName(), List.of()))
                 .limit(5)
                 .map(m -> view(userId, m))
@@ -494,7 +605,7 @@ public class LibraryService {
     @Transactional(propagation = Propagation.MANDATORY, readOnly = true)
     public List<ActivityItemView> searchActivities(UUID userId, String query) {
         Set<String> words = words(query);
-        return activities.findByUserIdAndArchivedAtIsNullOrderByUseCountDescNameAsc(userId).stream()
+        return activities.listed(userId).stream()
                 .filter(a -> matches(words, a.getName(), a.getAliases()) || words.contains(a.getType()))
                 .limit(10)
                 .map(this::view)

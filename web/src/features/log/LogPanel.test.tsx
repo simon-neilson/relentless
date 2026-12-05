@@ -117,6 +117,52 @@ describe('the Log panel', () => {
     expect(call.headers.get('Accept')).toBe('text/event-stream');
   });
 
+  it('takes another message while the coach works, and sends it next', async () => {
+    let release: () => void = () => undefined;
+    const first = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    let calls = 0;
+    await open({
+      'POST /api/v1/conversations/:id/messages': async (call) => {
+        calls++;
+        if (calls === 1) await first;
+        const text = (call.body as { text: string }).text;
+        return stream([
+          { type: 'TEXT', text: `Logged ${text}.` },
+          { type: 'DONE', text: 'ACTIVE' },
+        ]);
+      },
+    });
+    const user = userEvent.setup();
+
+    const input = await screen.findByRole('textbox', { name: 'Log or ask' });
+    await waitFor(() => expect(input).not.toBeDisabled());
+    await user.type(input, 'a flat white{Enter}');
+    await waitFor(() => expect(server.to('POST /api/v1/conversations/a1/messages')).toHaveLength(1));
+
+    // The coach is still on the flat white: the banana is taken, and waits its turn.
+    await user.type(input, 'a banana{Enter}');
+    expect(screen.getByText('a banana')).toBeInTheDocument();
+    expect(screen.getByText('Goes next')).toBeInTheDocument();
+    expect(server.to('POST /api/v1/conversations/a1/messages')).toHaveLength(1);
+
+    release();
+    expect(await screen.findByText('Logged a banana.')).toBeInTheDocument();
+    expect(screen.getByText('Logged a flat white.')).toBeInTheDocument();
+    expect(screen.queryByText('Goes next')).not.toBeInTheDocument();
+    expect(
+      server.to('POST /api/v1/conversations/a1/messages').map((c) => (c.body as { text: string }).text),
+    ).toEqual(['a flat white', 'a banana']);
+    // Each reply sits under its own message, in the order things were said.
+    const said = ['a flat white', 'Logged a flat white.', 'a banana', 'Logged a banana.'].map((text) =>
+      screen.getByText(text),
+    );
+    for (const [earlier, later] of said.slice(0, -1).map((el, i) => [el, said[i + 1]!] as const)) {
+      expect(earlier.compareDocumentPosition(later) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    }
+  });
+
   it('asks a question with its controls and sends the answer', async () => {
     await open({
       'POST /api/v1/conversations/:id/messages': () =>
@@ -191,6 +237,30 @@ describe('the Log panel', () => {
 
     expect(await screen.findByText('Logged Porridge')).toBeInTheDocument();
     expect(server.to('POST /api/v1/library/foods/f1/log')[0]!.body).toEqual({ occurredOn: '2025-03-03' });
+  });
+
+  it('asks how much of a food measured by volume before logging it', async () => {
+    await open({
+      'GET /api/v1/library/chips': () => ({
+        meals: [],
+        foods: [{ id: 'f2', name: 'Latte', basis: 'PER_100ML' }],
+        activities: [],
+      }),
+      'POST /api/v1/library/foods/:id/log': () => ({ changesetId: 'c4', entries: [] }),
+    });
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole('button', { name: 'Latte' }));
+    expect(server.to('POST /api/v1/library/foods/f2/log')).toHaveLength(0);
+    await user.type(screen.getByRole('textbox', { name: /How much Latte/ }), '250');
+    await user.click(screen.getByRole('button', { name: 'Log it' }));
+
+    expect(await screen.findByText('Logged 250 ml Latte')).toBeInTheDocument();
+    expect(server.to('POST /api/v1/library/foods/f2/log')[0]!.body).toEqual({
+      occurredOn: '2025-03-03',
+      quantity: 250,
+      unit: 'ml',
+    });
   });
 
   it('sends photos in a photo conversation and offers the draft it proposes', async () => {

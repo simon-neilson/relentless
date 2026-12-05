@@ -18,7 +18,21 @@ public enum ConsentKind {
      * server and discarded, the processed image kept. Asked before the first one, not at onboarding,
      * and handled by the body photos API, because withdrawing it erases them.
      */
-    BODY_PHOTOS(true, false);
+    BODY_PHOTOS(true, false),
+    /**
+     * Explicit consent to send what the AI tasks need to the provider of the person's own AI, under
+     * their own account and terms (SPEC FR-OWN-08). Asked when they connect, again when the provider
+     * changes, and withdrawn when they disconnect, by the own AI API.
+     */
+    OWN_AI(true, false),
+    /**
+     * Consent to let one manager see the areas the person chose (SPEC FR-SHR-03, §9.4). One per
+     * manager, recorded again when what's shared changes; stopping sharing withdraws it. Handled by
+     * the sharing API.
+     */
+    SHARE(true, false),
+    /** A manager's acceptance of the Manager terms, before their first code (SPEC FR-SHR-11). */
+    MANAGER_TERMS(false, false);
 
     private final boolean withdrawable;
     private final boolean onboarding;

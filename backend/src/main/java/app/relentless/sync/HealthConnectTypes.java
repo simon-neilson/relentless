@@ -75,6 +75,11 @@ public final class HealthConnectTypes {
         return List.copyOf(byKey.values());
     }
 
+    /** The types the phone reads from a hub, in the file's order. */
+    public List<DataType> readBy(Hub hub) {
+        return byKey.values().stream().filter(type -> type.readBy(hub)).toList();
+    }
+
     public Optional<DataType> find(String key) {
         return Optional.ofNullable(byKey.get(key));
     }
@@ -98,8 +103,8 @@ public final class HealthConnectTypes {
             throw invalid("Type '" + key + "' needs a key of letters and digits, starting with a letter");
         }
         String name = "Type " + key;
-        if (entry.record() == null || entry.record().isBlank()) {
-            throw invalid(name + " needs its Health Connect record type");
+        if (blank(entry.record()) && blank(entry.appleHealth())) {
+            throw invalid(name + " needs its Health Connect record type, its Apple Health type, or both");
         }
         StoredAs storedAs = parse(StoredAs.class, entry.storedAs(), name + " storedAs");
         Aggregation aggregation = parse(Aggregation.class, entry.aggregation(), name + " aggregation");
@@ -124,7 +129,8 @@ public final class HealthConnectTypes {
         }
         return new DataType(
                 key,
-                entry.record(),
+                blank(entry.record()) ? null : entry.record(),
+                blank(entry.appleHealth()) ? null : entry.appleHealth(),
                 storedAs,
                 aggregation,
                 defaultState,
@@ -147,6 +153,10 @@ public final class HealthConnectTypes {
         } catch (IllegalArgumentException e) {
             throw invalid(what + " '" + value + "' isn't known");
         }
+    }
+
+    private static boolean blank(String value) {
+        return value == null || value.isBlank();
     }
 
     private static void checkPositive(Integer value, String what) {
@@ -172,6 +182,7 @@ public final class HealthConnectTypes {
     record TypeEntry(
             String key,
             String record,
+            String appleHealth,
             String storedAs,
             String aggregation,
             @JsonProperty("default") String defaultState,

@@ -13,6 +13,7 @@ import '../../ui/form_page.dart';
 import '../../ui/glass_card.dart';
 import '../../ui/gradient_button.dart';
 import '../../ui/session_icons.dart';
+import '../money/money_data.dart';
 import '../shell/session_menu.dart';
 import '../train/session_kinds_providers.dart';
 import 'setup_step.dart';
@@ -56,6 +57,9 @@ class _SetupKindsState extends ConsumerState<SetupKindsScreen> {
   String? _main;
   bool _saving = false;
 
+  /// Turn Money on (FR-MON-01): its session category joins the menu.
+  bool _money = false;
+
   void _toggle(String typeId) => setState(() {
     if (_ticked.remove(typeId)) {
       if (_main == typeId) _main = _ticked.firstOrNull;
@@ -70,6 +74,7 @@ class _SetupKindsState extends ConsumerState<SetupKindsScreen> {
     final messenger = ScaffoldMessenger.of(context);
     setState(() => _saving = true);
     try {
+      if (_money) entries = [...entries, ...await _turnMoneyOn()];
       await ref.read(sessionMenuWritesProvider).arrange(entries);
       await ref.read(setupStepProvider.notifier).kindsDone();
     } on Object catch (error) {
@@ -79,6 +84,27 @@ class _SetupKindsState extends ConsumerState<SetupKindsScreen> {
     } finally {
       if (mounted) setState(() => _saving = false);
     }
+  }
+
+  /// Turns Money on, which adds its session category, and gives that
+  /// category's menu entry.
+  Future<List<SessionMenuEntry>> _turnMoneyOn() async {
+    final api = ref.read(apiProvider);
+    await api.money.putMoneySettings(
+      body: const MoneySettingsRequest(enabled: true),
+    );
+    ref.invalidate(moneySettingsProvider);
+    final all = await api.sessionCategories.getSessionCategories();
+    ref.invalidate(sessionCatalogProvider);
+    final money = (all.categories ?? const <SessionCategoryView>[])
+        .where((c) => c.panel == moneyPanel && c.archived != true)
+        .firstOrNull;
+    final id = money?.id;
+    if (money == null || id == null) return const [];
+    final main = (money.types ?? const <SessionTypeView>[])
+        .where((t) => t.archived != true)
+        .firstOrNull;
+    return [SessionMenuEntry(categoryId: id, mainTypeId: main?.id)];
   }
 
   /// Adds a type or a category of your own, and ticks it. With no
@@ -201,6 +227,43 @@ class _SetupKindsState extends ConsumerState<SetupKindsScreen> {
             ),
             const SizedBox(height: TokenSpace.s12),
           ],
+          // Money sits beside the categories until it's turned on; then its
+          // own category is listed above (FR-MON-01).
+          if (ref.watch(moneyOfferedProvider) &&
+              !value.any((c) => c.panel == moneyPanel)) ...[
+            GlassCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      const Icon(
+                        LucideIcons.wallet,
+                        size: 20,
+                        color: TokenColors.accentLight,
+                      ),
+                      const SizedBox(width: TokenSpace.s8),
+                      Flexible(
+                        child: Text(l10n.moneyTitle, style: TokenText.title),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: TokenSpace.s4),
+                  Text(l10n.moneySettingsOff, style: muted),
+                  const SizedBox(height: TokenSpace.s12),
+                  FilterChip(
+                    key: const ValueKey('setupMoney'),
+                    label: Text(l10n.moneySettingsSwitch),
+                    selected: _money,
+                    onSelected: _saving
+                        ? null
+                        : (on) => setState(() => _money = on),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: TokenSpace.s12),
+          ],
           Align(
             alignment: Alignment.centerLeft,
             child: ActionChip(
@@ -241,7 +304,7 @@ class _SetupKindsState extends ConsumerState<SetupKindsScreen> {
           const SizedBox(height: TokenSpace.s24),
           GradientButton(
             label: l10n.setupKindsContinue,
-            onPressed: _saving || _ticked.isEmpty
+            onPressed: _saving || (_ticked.isEmpty && !_money)
                 ? null
                 : () => _save(menuFromTicks(value, _ticked, _main)),
           ),

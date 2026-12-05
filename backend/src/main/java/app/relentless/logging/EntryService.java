@@ -533,6 +533,8 @@ public class EntryService {
                     meta.sourceApp(),
                     meta.sourceDevice(),
                     meta.conversationId(),
+                    null,
+                    null,
                     null);
         }
         return new Measurement.State(
@@ -549,11 +551,21 @@ public class EntryService {
                 meta.sourceApp(),
                 meta.sourceDevice(),
                 meta.conversationId(),
-                null);
+                null,
+                value.entered(),
+                value.enteredUnit());
     }
 
-    /** A measurement's value in the type's own unit. */
-    record Value(BigDecimal value, BigDecimal value2, String text) {}
+    /**
+     * A measurement's value in the type's own unit, and the figure as typed when it was typed in
+     * another, such as a weigh-in in lb (FR-MEAS-02). Older values have no typed figure.
+     */
+    record Value(BigDecimal value, BigDecimal value2, String text, BigDecimal entered, String enteredUnit) {
+
+        Value(BigDecimal value, BigDecimal value2, String text) {
+            this(value, value2, text, null, null);
+        }
+    }
 
     private Value value(MeasurementType type, MeasurementFields m, String where) {
         String unit = m.unit() == null || m.unit().isBlank() ? type.getUnit() : m.unit();
@@ -566,7 +578,12 @@ public class EntryService {
                 if (m.value() == null) {
                     throw Problems.badRequest(where + type.getLabel() + " needs a value.");
                 }
-                yield new Value(UnitConversion.convert(m.value(), unit, type.getUnit()), null, null);
+                yield new Value(
+                        UnitConversion.convert(m.value(), unit, type.getUnit()),
+                        null,
+                        null,
+                        ownUnit ? null : m.value(),
+                        ownUnit ? null : UnitConversion.normalise(unit));
             }
             case PAIR -> {
                 if (m.value() == null || m.value2() == null) {
@@ -589,156 +606,179 @@ public class EntryService {
     // --- Patching ---
 
     private Stored applyPatch(Context context, Loaded loaded, EntryPatch patch) {
-        UUID userId = context.userId();
         if (patch.occurredOn() != null) {
             checkDate(context, patch.occurredOn(), "");
         }
-        switch (loaded.type()) {
-            case FOOD -> {
-                FoodEntry entry = foods.findByIdAndUserId(loaded.id(), userId).orElseThrow();
-                FoodEntry.State s = entry.state();
-                FoodFields f = patch.food() == null ? emptyFood() : patch.food();
-                LocalDate day = or(patch.occurredOn(), s.occurredOn());
-                Provenance provenance = or(patch.provenance(), s.provenance());
-                entry.apply(new FoodEntry.State(
-                        day,
-                        time(context, patch, s.occurredAt(), s.occurredOn(), day),
-                        or(f.mealSlot(), s.mealSlot()),
-                        or(patch.description(), s.description()),
-                        or(f.quantity(), s.quantity()),
-                        or(blankToNull(f.unit()), s.unit()),
-                        or(f.kcal(), s.kcal()),
-                        or(f.proteinG(), s.proteinG()),
-                        or(f.carbsG(), s.carbsG()),
-                        or(f.fatG(), s.fatG()),
-                        or(f.sugarG(), s.sugarG()),
-                        or(f.fibreG(), s.fibreG()),
-                        or(f.alcoholStd(), s.alcoholStd()),
-                        or(f.foodItemId(), s.foodItemId()),
-                        s.source(),
-                        provenance,
-                        patch.confidence() != null
-                                ? patch.confidence()
-                                : patch.provenance() != null ? confidence(null, provenance) : s.confidence(),
-                        or(patch.assumptions(), s.assumptions()),
-                        s.conversationId(),
-                        null));
-                return stored(entry);
-            }
-            case ACTIVITY -> {
-                ActivityEntry entry =
-                        activities.findByIdAndUserId(loaded.id(), userId).orElseThrow();
-                ActivityEntry.State s = entry.state();
-                ActivityFields a = patch.activity() == null ? emptyActivity() : patch.activity();
-                if (a.type() != null && !ACTIVITY_TYPE.matcher(a.type()).matches()) {
-                    throw Problems.badRequest("An activity type is lower case letters and underscores.");
-                }
-                LocalDate day = or(patch.occurredOn(), s.occurredOn());
-                Provenance provenance = or(patch.provenance(), s.provenance());
-                entry.apply(new ActivityEntry.State(
-                        day,
-                        time(context, patch, s.occurredAt(), s.occurredOn(), day),
-                        or(a.type(), s.type()),
-                        or(patch.description(), s.description()),
-                        or(a.durationMin(), s.durationMin()),
-                        or(a.steps(), s.steps()),
-                        or(a.distanceKm(), s.distanceKm()),
-                        or(a.activeKcal(), s.activeKcal()),
-                        or(a.activityItemId(), s.activityItemId()),
-                        s.source(),
-                        s.sourceApp(),
-                        s.sourceDevice(),
-                        provenance,
-                        patch.confidence() != null
-                                ? patch.confidence()
-                                : patch.provenance() != null ? confidence(null, provenance) : s.confidence(),
-                        or(patch.assumptions(), s.assumptions()),
-                        s.conversationId(),
-                        null));
-                return stored(entry);
-            }
-            default -> {
-                Measurement entry =
-                        measurements.findByIdAndUserId(loaded.id(), userId).orElseThrow();
-                Measurement.State s = entry.state();
-                MeasurementFields m = patch.measurement();
-                if (patch.provenance() != null && patch.provenance() != Provenance.PRECISE) {
-                    throw Problems.badRequest("Measurements are never estimated.");
-                }
-                MeasurementType type =
-                        typeRepository.findByIdAndUserId(s.typeId(), userId).orElseThrow();
-                if (m != null && m.typeKey() != null && !m.typeKey().equals(type.getKey())) {
-                    type = types.findByKey(userId, m.typeKey())
-                            .filter(t -> t.getArchivedAt() == null)
-                            .orElseThrow(() -> Problems.badRequest("No such measurement type."));
-                }
-                LocalDate day = or(patch.occurredOn(), s.occurredOn());
-                Instant at = time(context, patch, s.occurredAt(), s.occurredOn(), day);
-                boolean newValue = m != null && (m.value() != null || m.value2() != null || m.text() != null);
-                boolean typeChanged = !type.getId().equals(s.typeId());
-                Measurement.State next;
-                if (newValue || typeChanged) {
-                    Value old = plainValue(userId, s);
-                    MeasurementFields merged = new MeasurementFields(
-                            type.getKey(),
-                            m != null && m.value() != null ? m.value() : old.value(),
-                            m != null && m.value2() != null ? m.value2() : old.value2(),
-                            m != null && m.text() != null ? m.text() : old.text(),
-                            m != null && m.value() != null ? m.unit() : type.getUnit(),
-                            null);
-                    String note = m != null && m.note() != null ? blankToNull(m.note()) : s.note();
-                    Measurement.State fresh = storedValue(
-                            userId,
-                            type,
-                            value(type, merged, ""),
-                            day,
-                            at,
-                            note,
-                            s.source(),
-                            new ChangeMeta(
-                                    ChangeOrigin.FORM,
-                                    null,
-                                    null,
-                                    s.conversationId(),
-                                    s.sourceApp(),
-                                    s.sourceDevice()));
-                    // A corrected value keeps the definition it was taken under, unless the type changed.
-                    next = new Measurement.State(
-                            fresh.typeId(),
-                            typeChanged ? fresh.definitionVersion() : s.definitionVersion(),
-                            fresh.occurredOn(),
-                            fresh.occurredAt(),
-                            fresh.valueNum(),
-                            fresh.valueNum2(),
-                            fresh.valueText(),
-                            fresh.valueEncrypted(),
-                            fresh.note(),
-                            fresh.source(),
-                            fresh.sourceApp(),
-                            fresh.sourceDevice(),
-                            fresh.conversationId(),
-                            null);
-                } else {
-                    next = new Measurement.State(
-                            s.typeId(),
-                            s.definitionVersion(),
-                            day,
-                            at,
-                            s.valueNum(),
-                            s.valueNum2(),
-                            s.valueText(),
-                            s.valueEncrypted(),
-                            m != null && m.note() != null ? blankToNull(m.note()) : s.note(),
-                            s.source(),
-                            s.sourceApp(),
-                            s.sourceDevice(),
-                            s.conversationId(),
-                            null);
-                }
-                entry.apply(next);
-                return stored(entry);
-            }
+        return switch (loaded.type()) {
+            case FOOD -> patchFood(context, loaded, patch);
+            case ACTIVITY -> patchActivity(context, loaded, patch);
+            default -> patchMeasurement(context, loaded, patch);
+        };
+    }
+
+    private Stored patchFood(Context context, Loaded loaded, EntryPatch patch) {
+        FoodEntry entry = foods.findByIdAndUserId(loaded.id(), context.userId()).orElseThrow();
+        FoodEntry.State s = entry.state();
+        FoodFields f = patch.food() == null ? emptyFood() : patch.food();
+        LocalDate day = or(patch.occurredOn(), s.occurredOn());
+        Provenance provenance = or(patch.provenance(), s.provenance());
+        entry.apply(new FoodEntry.State(
+                day,
+                time(context, patch, s.occurredAt(), s.occurredOn(), day),
+                or(f.mealSlot(), s.mealSlot()),
+                or(patch.description(), s.description()),
+                or(f.quantity(), s.quantity()),
+                or(blankToNull(f.unit()), s.unit()),
+                or(f.kcal(), s.kcal()),
+                or(f.proteinG(), s.proteinG()),
+                or(f.carbsG(), s.carbsG()),
+                or(f.fatG(), s.fatG()),
+                or(f.sugarG(), s.sugarG()),
+                or(f.fibreG(), s.fibreG()),
+                or(f.alcoholStd(), s.alcoholStd()),
+                or(f.foodItemId(), s.foodItemId()),
+                s.source(),
+                provenance,
+                patchedConfidence(patch, provenance, s.confidence()),
+                or(patch.assumptions(), s.assumptions()),
+                s.conversationId(),
+                null));
+        return stored(entry);
+    }
+
+    private Stored patchActivity(Context context, Loaded loaded, EntryPatch patch) {
+        ActivityEntry entry =
+                activities.findByIdAndUserId(loaded.id(), context.userId()).orElseThrow();
+        ActivityEntry.State s = entry.state();
+        ActivityFields a = patch.activity() == null ? emptyActivity() : patch.activity();
+        if (a.type() != null && !ACTIVITY_TYPE.matcher(a.type()).matches()) {
+            throw Problems.badRequest("An activity type is lower case letters and underscores.");
         }
+        LocalDate day = or(patch.occurredOn(), s.occurredOn());
+        Provenance provenance = or(patch.provenance(), s.provenance());
+        entry.apply(new ActivityEntry.State(
+                day,
+                time(context, patch, s.occurredAt(), s.occurredOn(), day),
+                or(a.type(), s.type()),
+                or(patch.description(), s.description()),
+                or(a.durationMin(), s.durationMin()),
+                or(a.steps(), s.steps()),
+                or(a.distanceKm(), s.distanceKm()),
+                or(a.activeKcal(), s.activeKcal()),
+                or(a.activityItemId(), s.activityItemId()),
+                s.source(),
+                s.sourceApp(),
+                s.sourceDevice(),
+                provenance,
+                patchedConfidence(patch, provenance, s.confidence()),
+                or(patch.assumptions(), s.assumptions()),
+                s.conversationId(),
+                null));
+        return stored(entry);
+    }
+
+    /** The patch's confidence, else the provenance's default when the provenance changed, else the old one. */
+    private static BigDecimal patchedConfidence(EntryPatch patch, Provenance provenance, BigDecimal old) {
+        if (patch.confidence() != null) {
+            return patch.confidence();
+        }
+        return patch.provenance() != null ? confidence(null, provenance) : old;
+    }
+
+    private Stored patchMeasurement(Context context, Loaded loaded, EntryPatch patch) {
+        UUID userId = context.userId();
+        Measurement entry = measurements.findByIdAndUserId(loaded.id(), userId).orElseThrow();
+        Measurement.State s = entry.state();
+        MeasurementFields m = patch.measurement();
+        if (patch.provenance() != null && patch.provenance() != Provenance.PRECISE) {
+            throw Problems.badRequest("Measurements are never estimated.");
+        }
+        MeasurementType type = patchedType(userId, s, m);
+        LocalDate day = or(patch.occurredOn(), s.occurredOn());
+        Instant at = time(context, patch, s.occurredAt(), s.occurredOn(), day);
+        boolean newValue = m != null && (m.value() != null || m.value2() != null || m.text() != null);
+        boolean typeChanged = !type.getId().equals(s.typeId());
+        String note = m != null && m.note() != null ? blankToNull(m.note()) : s.note();
+        entry.apply(
+                newValue || typeChanged
+                        ? correctedValue(userId, s, m, type, typeChanged, day, at, note)
+                        : new Measurement.State(
+                                s.typeId(),
+                                s.definitionVersion(),
+                                day,
+                                at,
+                                s.valueNum(),
+                                s.valueNum2(),
+                                s.valueText(),
+                                s.valueEncrypted(),
+                                note,
+                                s.source(),
+                                s.sourceApp(),
+                                s.sourceDevice(),
+                                s.conversationId(),
+                                null,
+                                s.enteredNum(),
+                                s.enteredUnit()));
+        return stored(entry);
+    }
+
+    /** The reading's type, or the one the patch moves it to. */
+    private MeasurementType patchedType(UUID userId, Measurement.State s, MeasurementFields m) {
+        MeasurementType type =
+                typeRepository.findByIdAndUserId(s.typeId(), userId).orElseThrow();
+        if (m != null && m.typeKey() != null && !m.typeKey().equals(type.getKey())) {
+            return types.findByKey(userId, m.typeKey())
+                    .filter(t -> t.getArchivedAt() == null)
+                    .orElseThrow(() -> Problems.badRequest("No such measurement type."));
+        }
+        return type;
+    }
+
+    /** A new value or type: the reading stored again, merged with what the patch leaves out. */
+    private Measurement.State correctedValue(
+            UUID userId,
+            Measurement.State s,
+            MeasurementFields m,
+            MeasurementType type,
+            boolean typeChanged,
+            LocalDate day,
+            Instant at,
+            String note) {
+        Value old = plainValue(userId, s);
+        MeasurementFields merged = new MeasurementFields(
+                type.getKey(),
+                m != null && m.value() != null ? m.value() : old.value(),
+                m != null && m.value2() != null ? m.value2() : old.value2(),
+                m != null && m.text() != null ? m.text() : old.text(),
+                m != null && m.value() != null ? m.unit() : type.getUnit(),
+                null);
+        Measurement.State fresh = storedValue(
+                userId,
+                type,
+                value(type, merged, ""),
+                day,
+                at,
+                note,
+                s.source(),
+                new ChangeMeta(ChangeOrigin.FORM, null, null, s.conversationId(), s.sourceApp(), s.sourceDevice()));
+        // A corrected value keeps the definition it was taken under, unless the type changed.
+        return new Measurement.State(
+                fresh.typeId(),
+                typeChanged ? fresh.definitionVersion() : s.definitionVersion(),
+                fresh.occurredOn(),
+                fresh.occurredAt(),
+                fresh.valueNum(),
+                fresh.valueNum2(),
+                fresh.valueText(),
+                fresh.valueEncrypted(),
+                fresh.note(),
+                fresh.source(),
+                fresh.sourceApp(),
+                fresh.sourceDevice(),
+                fresh.conversationId(),
+                null,
+                fresh.enteredNum(),
+                fresh.enteredUnit());
     }
 
     /** The new moment: a new time, the old time moved to a new day, or cleared. */
@@ -910,7 +950,9 @@ public class EntryService {
                                 Numbers.plain(v.value2()),
                                 v.text(),
                                 s.note(),
-                                s.definitionVersion()));
+                                s.definitionVersion(),
+                                Numbers.plain(v.entered()),
+                                v.enteredUnit()));
             }
             default -> throw new IllegalStateException();
         };
@@ -923,7 +965,7 @@ public class EntryService {
     /** A measurement's value in the clear. */
     Value plainValue(UUID userId, Measurement.State s) {
         if (!s.valueEncrypted()) {
-            return new Value(s.valueNum(), s.valueNum2(), s.valueText());
+            return new Value(s.valueNum(), s.valueNum2(), s.valueText(), s.enteredNum(), s.enteredUnit());
         }
         return json.readValue(cipher.decrypt(userId, VALUE_FIELD, s.valueText()), Value.class);
     }
@@ -939,11 +981,7 @@ public class EntryService {
         Optional<SessionRegistry.Type> type = DEVICE_DAY.equals(s.type())
                 ? Optional.empty()
                 : context.sessions()
-                        .resolve(
-                                e.sessionTypeId(),
-                                s.type(),
-                                s.source() == EntrySource.HEALTH_CONNECT,
-                                s.source() == EntrySource.WORKOUT);
+                        .resolve(e.sessionTypeId(), s.type(), s.source().isDevice(), s.source() == EntrySource.WORKOUT);
         boolean burns = type.map(SessionRegistry.Type::burns).orElse(true);
         return new EntriesApi.ActivityView(
                 s.type(),
@@ -1049,7 +1087,7 @@ public class EntryService {
         return switch (source) {
             case CHAT, PHOTO -> Provenance.ESTIMATED;
             case BACKFILL, ESTIMATE -> Provenance.RECONSTRUCTED;
-            case FORM, IMPORT, HEALTH_CONNECT, WORKOUT, SOURCE -> Provenance.PRECISE;
+            case FORM, IMPORT, HEALTH_CONNECT, APPLE_HEALTH, WORKOUT, SOURCE -> Provenance.PRECISE;
         };
     }
 

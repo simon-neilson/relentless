@@ -2,7 +2,10 @@ package app.relentless.training;
 
 /** Where a finished session's active kcal came from (FR-TRN-14, SPEC §5.6). */
 public enum KcalSource {
-    /** The watch's exercise session that overlapped it. */
+    /**
+     * The largest burn a device measured for it: a watch's exercise session that overlapped it, or
+     * the Relentless watch app's own measure (FR-WATCH-08), whichever is larger.
+     */
     WATCH,
     /**
      * The coach's estimate from the session's sets, reps, loads and timing, with the person's

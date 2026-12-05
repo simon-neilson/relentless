@@ -18,7 +18,6 @@ import app.relentless.sync.seams.DeviceEntryWriter;
 import app.relentless.sync.seams.DeviceExercise;
 import app.relentless.sync.seams.DeviceMeasurement;
 import app.relentless.sync.seams.DeviceProvenance;
-import app.relentless.sync.seams.EntryChanges;
 import app.relentless.sync.seams.EntryKind;
 import app.relentless.sync.seams.EntryReader;
 import app.relentless.sync.seams.EstimatedBmr;
@@ -36,7 +35,6 @@ import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
-import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -57,10 +55,12 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * Takes in batches of Health Connect records from the phone (FR-DEV-03 to FR-DEV-06).
+ * Takes in batches of records from a phone's health hub, Health Connect or Apple Health (FR-DEV-03
+ * to FR-DEV-06, FR-DEV-11). Each hub has its own ids and sync state; where both send the same day,
+ * the larger figure wins (FR-DEV-12).
  *
  * <ul>
- *   <li><b>Dedupe.</b> Every record is matched on its Health Connect id in {@code external_ref}. One
+ *   <li><b>Dedupe.</b> Every record is matched on its hub's id in {@code external_ref}. One
  *       whose version hasn't changed is skipped; a changed one updates what it became in place,
  *       keeping its id, so overrides that point at it survive (FR-HIST-04); a deleted one deletes it.
  *       Daily totals have no record id, so their key is the type and date.
@@ -70,7 +70,8 @@ import tools.jackson.databind.json.JsonMapper;
  *   <li><b>Exercise</b> that overlaps a workout logged in the app attaches to it ({@link
  *       OverlapRules#sameSession}).
  *   <li><b>Measurements</b> that match one logged by hand merge with it ({@link
- *       OverlapRules#sameReading}).
+ *       OverlapRules#sameReading}). Of other apps' readings of a type within half an hour, the
+ *       latest counts, across syncs and hubs ({@link ReadingContest}, D74).
  * </ul>
  *
  * <p>A batch is one transaction. Its entry changes go to the logging feature together at the end, as
@@ -79,7 +80,6 @@ import tools.jackson.databind.json.JsonMapper;
 @Service
 public class SyncIngestService {
 
-    private static final String DESCRIPTION = "Health Connect sync";
     private static final String BMR_TYPE = "basalMetabolicRate";
     private static final String RESTING_HR_TYPE = "restingHeartRate";
     static final String ACTIVITY_ENTRY = "activity_entry";
@@ -93,9 +93,11 @@ public class SyncIngestService {
     private final HrDailyRepository heartRateDays;
     private final HrSamples heartRateSamples;
     private final StepsByHourRepository stepsByHour;
+    private final DeviceDays deviceDays;
     private final HealthSyncStateRepository states;
     private final DeviceEntryWriter entries;
     private final EntryReader entryReader;
+    private final ReadingContest readingContest;
     private final ChangesetService changesets;
     private final WorkoutSessions workouts;
     private final EstimatedBmr estimatedBmr;
@@ -115,9 +117,11 @@ public class SyncIngestService {
             HrDailyRepository heartRateDays,
             HrSamples heartRateSamples,
             StepsByHourRepository stepsByHour,
+            DeviceDays deviceDays,
             HealthSyncStateRepository states,
             DeviceEntryWriter entries,
             EntryReader entryReader,
+            ReadingContest readingContest,
             ChangesetService changesets,
             WorkoutSessions workouts,
             EstimatedBmr estimatedBmr,
@@ -135,9 +139,11 @@ public class SyncIngestService {
         this.heartRateDays = heartRateDays;
         this.heartRateSamples = heartRateSamples;
         this.stepsByHour = stepsByHour;
+        this.deviceDays = deviceDays;
         this.states = states;
         this.entries = entries;
         this.entryReader = entryReader;
+        this.readingContest = readingContest;
         this.changesets = changesets;
         this.workouts = workouts;
         this.estimatedBmr = estimatedBmr;
@@ -151,15 +157,16 @@ public class SyncIngestService {
     }
 
     @Transactional
-    public SyncApi.SyncBatchResponse ingest(UUID userId, SyncApi.SyncBatchRequest request) {
+    public SyncApi.SyncBatchResponse ingest(UUID userId, Hub hub, SyncApi.SyncBatchRequest request) {
         rowLevelSecurity.bindUser(userId);
         if (!consents.isCurrent(userId, ConsentKind.HEALTH_DATA)) {
             throw problem(HttpStatus.FORBIDDEN, "Agree to storing your health information first.");
         }
         Batch batch = new Batch(
                 userId,
+                hub,
                 ZoneId.of(profiles.get(userId).timezone()),
-                SyncStatusService.enabledKeys(types, states.findByUserId(userId)),
+                SyncStatusService.enabledKeys(types, hub, states.findByUserIdAndHub(userId, hub.id())),
                 clock.instant());
 
         // Measurements first: a day's active calories use the basal metabolic rate in force.
@@ -170,6 +177,7 @@ public class SyncIngestService {
         request.heartRateDaysOrEmpty().forEach(day -> heartRateDay(batch, day));
         heartRateSamples(batch, request.heartRateSamplesOrEmpty());
         request.deletionsOrEmpty().forEach(deletion -> delete(batch, deletion.externalId()));
+        settleReadings(batch);
         batch.flush();
         report(batch, request.typesOrEmpty());
 
@@ -187,6 +195,10 @@ public class SyncIngestService {
     // --- Measurements ---
 
     private void measurement(Batch batch, MeasurementRecord record) {
+        if (OwnRecords.isOwn(record.dataOrigin())) {
+            batch.skipped++; // Relentless wrote it: never read back (FR-DEV-13).
+            return;
+        }
         DataType type = batch.enabled(record.recordType(), StoredAs.MEASUREMENT);
         if (type == null) {
             batch.skipped++;
@@ -200,7 +212,7 @@ public class SyncIngestService {
             day.setRestingBpm((short) Math.round(record.value()));
             heartRateDays.save(day);
         }
-        Optional<ExternalRef> existing = findRef(batch.userId, record.externalId());
+        Optional<ExternalRef> existing = findRef(batch, record.externalId());
         if (existing.isPresent() && existing.get().getVersion().equals(record.version())) {
             batch.unchanged++;
             return;
@@ -212,44 +224,51 @@ public class SyncIngestService {
                 record.value(),
                 record.value2(),
                 new DeviceProvenance(record.dataOrigin(), record.device()));
-        ExternalRef ref = existing.orElseGet(() -> new ExternalRef(batch.userId, type.key(), record.externalId()));
-        Consumer<UUID> point = id -> {
+        ExternalRef ref = existing.orElseGet(
+                () -> new ExternalRef(batch.userId, batch.hub.id(), type.key(), record.externalId()));
+        @Nullable RefLink before = existing.map(ExternalRef::getLink).orElse(null);
+        if (before == RefLink.OWN) {
+            // It counted: weighed again against the other apps' readings around it.
+            batch.readings.enter(ref, before, reading, record.version());
+            return;
+        }
+        // New, merged before or outranked: merge (again) if a reading logged by hand matches.
+        UUID mergedBefore = before == RefLink.MERGED ? ref.getEntityId() : null;
+        Optional<LoggedMeasurement> match = mergeCandidate(batch, type, reading, mergedBefore);
+        if (match.isPresent()) {
+            batch.mergedInto.add(match.get().id());
             ref.point(
                     MEASUREMENT,
-                    id,
-                    batch.links.get(ref),
+                    match.get().id(),
+                    RefLink.MERGED,
                     record.version(),
                     record.at(),
                     record.at(),
                     record.dataOrigin(),
                     record.device());
             refs.save(ref);
-        };
-
-        if (existing.isPresent() && ref.getLink() == RefLink.OWN) {
-            batch.update(ref.getEntityId(), reading);
-            batch.links.put(ref, RefLink.OWN);
-            point.accept(ref.getEntityId());
-            batch.updated++;
-            return;
-        }
-        // New, or merged before: merge (again) if a reading logged by hand matches.
-        UUID mergedBefore = existing.map(ExternalRef::getEntityId).orElse(null);
-        Optional<LoggedMeasurement> match = mergeCandidate(batch, type, reading, mergedBefore);
-        if (match.isPresent()) {
-            batch.mergedInto.add(match.get().id());
-            batch.links.put(ref, RefLink.MERGED);
-            point.accept(match.get().id());
+            if (before == RefLink.OUTRANKED) {
+                // Where it was weighed against other apps' readings, it's gone.
+                batch.readings.vacate(ref.getRecordType(), record.at());
+            }
             batch.merged++;
             return;
         }
-        batch.links.put(ref, RefLink.OWN);
-        batch.create(reading, point);
-        if (existing.isPresent()) {
-            batch.updated++;
-        } else {
-            batch.created++;
+        batch.readings.enter(ref, before, reading, record.version());
+    }
+
+    /**
+     * Settles which of several apps' readings count (FR-DEV-06, D74), across this sync and the ones
+     * before: what the readings that came in, changed or went did to those around them.
+     */
+    private void settleReadings(Batch batch) {
+        if (batch.readings.isEmpty()) {
+            return;
         }
+        ReadingContest.Outcome outcome = readingContest.settle(batch.userId, batch.readings, batch.pending);
+        batch.created += outcome.created;
+        batch.updated += outcome.updated;
+        batch.merged += outcome.outranked;
     }
 
     /**
@@ -265,8 +284,7 @@ public class SyncIngestService {
         if (tolerance == null) {
             return Optional.empty();
         }
-        Duration window = Duration.ofMinutes(
-                settings.value(batch.userId, "sync.measurementMergeMinutes").asInt());
+        Duration window = batch.mergeWindow();
         List<LoggedMeasurement> candidates = entryReader
                 .loggedMeasurements(
                         batch.userId,
@@ -306,6 +324,10 @@ public class SyncIngestService {
     // --- Daily totals ---
 
     private void day(Batch batch, DeviceDayTotals totals) {
+        if (OwnRecords.allOwn(totals.dataOrigins())) {
+            batch.skipped++; // Relentless wrote it: never read back (FR-DEV-13).
+            return;
+        }
         Map<String, Number> values = new LinkedHashMap<>();
         values.put("steps", totals.steps());
         values.put("totalCalories", totals.totalKcal());
@@ -325,16 +347,12 @@ public class SyncIngestService {
             }
         });
 
-        Instant dayStart = totals.date().atStartOfDay(batch.zone).toInstant();
-        Instant dayEnd = totals.date().plusDays(1).atStartOfDay(batch.zone).toInstant();
+        LocalDate date = totals.date();
+        Instant dayStart = date.atStartOfDay(batch.zone).toInstant();
+        Instant dayEnd = date.plusDays(1).atStartOfDay(batch.zone).toInstant();
         Instant until = totals.asOf().isBefore(dayEnd) ? totals.asOf() : dayEnd;
-        Map<String, String> ids = new LinkedHashMap<>();
-        values.keySet().forEach(key -> ids.put(key, key + ":" + totals.date()));
-        Map<String, ExternalRef> existing =
-                refs
-                        .findByUserIdAndSourceAndExternalIdIn(batch.userId, ExternalRef.HEALTH_CONNECT, ids.values())
-                        .stream()
-                        .collect(Collectors.toMap(ExternalRef::getRecordType, ref -> ref));
+        Map<Hub, Map<String, ExternalRef>> refsByHub = deviceDays.refs(batch.userId, date);
+        Map<String, ExternalRef> existing = refsByHub.getOrDefault(batch.hub, Map.of());
         if (present.isEmpty() && existing.isEmpty()) {
             return;
         }
@@ -346,7 +364,7 @@ public class SyncIngestService {
                 fromRecords,
                 totalKcal,
                 bmrRecord,
-                bmrRecord.isPresent() ? OptionalDouble.empty() : estimatedBmr.kcalPerDay(batch.userId, totals.date()),
+                bmrRecord.isPresent() ? OptionalDouble.empty() : estimatedBmr.kcalPerDay(batch.userId, date),
                 Duration.between(dayStart, until));
 
         // A total's version is its value; total calories also carry what active was worked out
@@ -364,10 +382,6 @@ public class SyncIngestService {
             return;
         }
 
-        UUID existingId = existing.values().stream()
-                .map(ExternalRef::getEntityId)
-                .findFirst()
-                .orElse(null);
         String origins = totals.dataOrigins() == null || totals.dataOrigins().isEmpty()
                 ? null
                 : String.join(",", totals.dataOrigins());
@@ -376,15 +390,7 @@ public class SyncIngestService {
                 refs.delete(ref);
             }
         });
-        saveHours(batch, totals.date(), present.containsKey("steps") ? totals.stepsByHour() : null);
-        if (versions.isEmpty()) {
-            // Every total of the day has gone: so does its entry.
-            batch.delete(EntryKind.ACTIVITY, existingId);
-            batch.deleted++;
-            return;
-        }
-        DeviceDay day = new DeviceDay(
-                totals.date(),
+        HubDay mine = new HubDay(
                 (Integer) present.get("steps"),
                 present.containsKey("steps") ? totals.stepsByHour() : null,
                 totalKcal,
@@ -393,18 +399,38 @@ public class SyncIngestService {
                 (Double) present.get("distance"),
                 (Double) present.get("floors"),
                 totals.asOf(),
-                new DeviceProvenance(origins, null));
+                origins);
+        deviceDays.store(batch.userId, batch.hub, date, mine);
+
+        // The day has one device entry, whichever hub made it, with the larger of the hubs' figures
+        // (FR-DEV-12). With one phone, it's that phone's day as before.
+        List<HubDay> days = new ArrayList<>(HubDay.present(List.of(mine)));
+        days.addAll(deviceDays.others(batch.userId, date, batch.hub, refsByHub));
+        UUID entryId = DeviceDays.entryId(refsByHub).orElse(null);
+        if (days.isEmpty()) {
+            // Every total of the day has gone: so does its entry.
+            saveHours(batch, date, null);
+            if (entryId != null) {
+                batch.delete(EntryKind.ACTIVITY, entryId);
+            }
+            batch.deleted++;
+            return;
+        }
+        HubDay combined = HubDay.combine(days);
+        saveHours(batch, date, combined.steps() == null ? null : combined.stepsByHour());
+        DeviceDay day = combined.asEntry(date);
         Consumer<UUID> point = entityId -> versions.forEach((key, version) -> {
-            ExternalRef ref = existing.getOrDefault(key, new ExternalRef(batch.userId, key, ids.get(key)));
+            ExternalRef ref = existing.getOrDefault(
+                    key, new ExternalRef(batch.userId, batch.hub.id(), key, DeviceDays.externalId(key, date)));
             ref.point(ACTIVITY_ENTRY, entityId, RefLink.OWN, version, dayStart, until, origins, null);
             refs.save(ref);
         });
-        if (existingId == null) {
+        if (entryId == null) {
             batch.create(day, point);
             batch.created++;
         } else {
-            batch.update(existingId, day);
-            point.accept(existingId);
+            batch.update(entryId, day);
+            point.accept(entryId);
             batch.updated++;
         }
     }
@@ -476,13 +502,17 @@ public class SyncIngestService {
     }
 
     private void exercise(Batch batch, ExerciseRecord record) {
+        if (OwnRecords.isOwn(record.dataOrigin())) {
+            batch.skipped++; // Relentless wrote it: never read back (FR-DEV-13).
+            return;
+        }
         DataType type = batch.enabled("exercise", StoredAs.EXERCISE);
         if (type == null) {
             batch.skipped++;
             return;
         }
         requireOrder(record.startAt(), record.endAt());
-        Optional<ExternalRef> existing = findRef(batch.userId, record.externalId());
+        Optional<ExternalRef> existing = findRef(batch, record.externalId());
         if (existing.isPresent() && existing.get().getVersion().equals(record.version())) {
             batch.unchanged++;
             return;
@@ -512,7 +542,8 @@ public class SyncIngestService {
                 record.maxHeartRate(),
                 new DeviceProvenance(record.dataOrigin(), record.device()));
 
-        ExternalRef ref = existing.orElseGet(() -> new ExternalRef(batch.userId, type.key(), record.externalId()));
+        ExternalRef ref = existing.orElseGet(
+                () -> new ExternalRef(batch.userId, batch.hub.id(), type.key(), record.externalId()));
         ref.setActiveKcal(exercise.activeKcal());
         ref.setTotalKcal(exercise.totalKcal());
         if (existing.isPresent() && ref.getLink() == RefLink.ATTACHED) {
@@ -574,13 +605,17 @@ public class SyncIngestService {
     // --- Sleep ---
 
     private void sleep(Batch batch, SleepRecord record) {
+        if (OwnRecords.isOwn(record.dataOrigin())) {
+            batch.skipped++; // Relentless wrote it: never read back (FR-DEV-13).
+            return;
+        }
         DataType type = batch.enabled("sleep", StoredAs.SLEEP);
         if (type == null) {
             batch.skipped++;
             return;
         }
         requireOrder(record.startAt(), record.endAt());
-        Optional<ExternalRef> existing = findRef(batch.userId, record.externalId());
+        Optional<ExternalRef> existing = findRef(batch, record.externalId());
         if (existing.isPresent() && existing.get().getVersion().equals(record.version())) {
             batch.unchanged++;
             return;
@@ -590,8 +625,8 @@ public class SyncIngestService {
         JsonNode before = stored.map(sleepRevisions::state).orElse(null);
         SleepSession session = stored.orElseGet(() -> existing.isPresent()
                 // Undone since: the record coming back brings the session back under its old id.
-                ? new SleepSession(existing.get().getEntityId(), batch.userId, record.externalId())
-                : new SleepSession(batch.userId, record.externalId()));
+                ? new SleepSession(existing.get().getEntityId(), batch.userId, batch.hub.id(), record.externalId())
+                : new SleepSession(batch.userId, batch.hub.id(), record.externalId()));
         List<SyncApi.SleepStage> stages = record.stages() == null
                 ? List.of()
                 : record.stages().stream()
@@ -616,7 +651,8 @@ public class SyncIngestService {
         } else {
             batch.created++;
         }
-        ExternalRef ref = existing.orElseGet(() -> new ExternalRef(batch.userId, type.key(), record.externalId()));
+        ExternalRef ref = existing.orElseGet(
+                () -> new ExternalRef(batch.userId, batch.hub.id(), type.key(), record.externalId()));
         ref.point(
                 SleepRevisionStore.ENTITY_TYPE,
                 session.getId(),
@@ -677,13 +713,17 @@ public class SyncIngestService {
         if (!kept.isEmpty()) {
             heartRateSamples.upsert(batch.userId, kept);
         }
-        heartRateSamples.deleteBefore(batch.userId, retentionDays > 0 ? keepFrom : batch.now.plusSeconds(1));
+        if (retentionDays > 0) {
+            heartRateSamples.deleteBefore(batch.userId, keepFrom);
+        } else {
+            heartRateSamples.deleteAll(batch.userId);
+        }
     }
 
     // --- Deletions ---
 
     private void delete(Batch batch, String externalId) {
-        Optional<ExternalRef> found = findRef(batch.userId, externalId);
+        Optional<ExternalRef> found = findRef(batch, externalId);
         if (found.isEmpty()) {
             return;
         }
@@ -691,11 +731,17 @@ public class SyncIngestService {
         switch (ref.getLink()) {
             // A measurement logged by hand that the reading merged with stays: it was the user's own.
             case MERGED -> {}
+            // It counted nowhere, but a reading it beat may count now.
+            case OUTRANKED -> batch.readings.vacate(ref.getRecordType(), ref.getRecordStartAt());
             case ATTACHED -> workouts.detach(batch.userId, ref.getEntityId(), ref.getExternalId());
             case OWN -> {
                 switch (ref.getEntityType()) {
                     case ACTIVITY_ENTRY -> batch.delete(EntryKind.ACTIVITY, ref.getEntityId());
-                    case MEASUREMENT -> batch.delete(EntryKind.MEASUREMENT, ref.getEntityId());
+                    case MEASUREMENT -> {
+                        batch.delete(EntryKind.MEASUREMENT, ref.getEntityId());
+                        // A reading it beat counts again.
+                        batch.readings.vacate(ref.getRecordType(), ref.getRecordStartAt());
+                    }
                     case SleepRevisionStore.ENTITY_TYPE ->
                         sleeps.findByIdAndUserId(ref.getEntityId(), batch.userId)
                                 .ifPresent(session -> {
@@ -718,14 +764,14 @@ public class SyncIngestService {
     // --- Where each type got to ---
 
     private void report(Batch batch, List<SyncApi.TypeReport> reports) {
-        Map<String, HealthSyncState> byType = states.findByUserId(batch.userId).stream()
+        Map<String, HealthSyncState> byType = states.findByUserIdAndHub(batch.userId, batch.hub.id()).stream()
                 .collect(Collectors.toMap(HealthSyncState::getRecordType, state -> state));
         for (SyncApi.TypeReport report : reports) {
             if (types.find(report.recordType()).isEmpty()) {
                 continue;
             }
-            HealthSyncState state =
-                    byType.computeIfAbsent(report.recordType(), key -> new HealthSyncState(batch.userId, key));
+            HealthSyncState state = byType.computeIfAbsent(
+                    report.recordType(), key -> new HealthSyncState(batch.userId, batch.hub, key));
             if (report.error() != null) {
                 state.failed(batch.now, report.error());
             } else {
@@ -737,8 +783,8 @@ public class SyncIngestService {
 
     // --- Helpers ---
 
-    private Optional<ExternalRef> findRef(UUID userId, String externalId) {
-        return refs.findByUserIdAndSourceAndExternalId(userId, ExternalRef.HEALTH_CONNECT, externalId);
+    private Optional<ExternalRef> findRef(Batch batch, String externalId) {
+        return refs.findByUserIdAndSourceAndExternalId(batch.userId, batch.hub.id(), externalId);
     }
 
     private static void requireOrder(Instant start, Instant end) {
@@ -756,17 +802,16 @@ public class SyncIngestService {
     /** One batch's user, settings, running counts, and the entry changes waiting to be written. */
     private final class Batch {
         final UUID userId;
+        final Hub hub;
         final ZoneId zone;
         final Set<String> enabledKeys;
         final Instant now;
         final List<BmrReading> bmrReadings = new ArrayList<>();
         final Set<UUID> mergedInto = new HashSet<>();
-        final Map<ExternalRef, RefLink> links = new IdentityHashMap<>();
-        private final List<EntryChanges.Create> creates = new ArrayList<>();
-        private final Map<String, Consumer<UUID>> afterCreate = new LinkedHashMap<>();
-        private final List<EntryChanges.Update> updates = new ArrayList<>();
-        private final List<EntryChanges.Delete> deletes = new ArrayList<>();
+        final ReadingContest.Round readings = new ReadingContest.Round();
+        final PendingEntries pending = new PendingEntries();
         private @Nullable Changeset sleepChangeset;
+        private @Nullable Duration mergeWindow;
         int created;
         int updated;
         int unchanged;
@@ -775,11 +820,21 @@ public class SyncIngestService {
         int attached;
         int skipped;
 
-        Batch(UUID userId, ZoneId zone, Set<String> enabledKeys, Instant now) {
+        Batch(UUID userId, Hub hub, ZoneId zone, Set<String> enabledKeys, Instant now) {
             this.userId = userId;
+            this.hub = hub;
             this.zone = zone;
             this.enabledKeys = enabledKeys;
             this.now = now;
+        }
+
+        /** How close in time a reading must be to one logged by hand to be the same reading. */
+        Duration mergeWindow() {
+            if (mergeWindow == null) {
+                mergeWindow = Duration.ofMinutes(
+                        settings.value(userId, "sync.measurementMergeMinutes").asInt());
+            }
+            return mergeWindow;
         }
 
         /** The type, if it's switched on and stored this way. */
@@ -792,31 +847,25 @@ public class SyncIngestService {
 
         /** Creates an entry when the batch is written, then hands its id on. */
         void create(DeviceEntry entry, Consumer<UUID> then) {
-            String key = Integer.toString(creates.size());
-            creates.add(new EntryChanges.Create(key, entry));
-            afterCreate.put(key, then);
+            pending.create(hub, entry, then);
         }
 
         void update(UUID entryId, DeviceEntry entry) {
-            updates.add(new EntryChanges.Update(entryId, entry));
+            pending.update(entryId, entry);
         }
 
         void delete(EntryKind kind, UUID entryId) {
-            deletes.add(new EntryChanges.Delete(kind, entryId));
+            pending.delete(kind, entryId);
         }
 
         void flush() {
-            EntryChanges changes = new EntryChanges(creates, updates, deletes);
-            if (changes.isEmpty()) {
-                return;
-            }
-            Map<String, UUID> ids = entries.apply(userId, changes);
-            afterCreate.forEach((key, then) -> then.accept(Objects.requireNonNull(ids.get(key))));
+            pending.apply(entries, userId, hub);
         }
 
         Changeset sleepChangeset() {
             if (sleepChangeset == null) {
-                sleepChangeset = changesets.open(userId, ChangeOrigin.SYNC, DESCRIPTION + ": sleep", null, null);
+                sleepChangeset = changesets.open(
+                        userId, ChangeOrigin.SYNC, LoggedEntries.description(hub) + ": sleep", null, null);
             }
             return sleepChangeset;
         }

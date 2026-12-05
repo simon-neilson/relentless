@@ -9,8 +9,10 @@ import app.relentless.consent.ConsentService;
 import app.relentless.library.LibraryService;
 import app.relentless.sessions.SessionCatalog;
 import app.relentless.sessions.SessionCatalog.SetRecord;
+import app.relentless.sessions.SessionRecordedTotals;
 import app.relentless.sessions.SessionRegistry;
 import app.relentless.settings.SettingsService;
+import app.relentless.user.WeightUnit;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Duration;
@@ -62,6 +64,7 @@ public class WorkoutService {
     private final Clock clock;
     private final SessionEnergy energy;
     private final WorkoutOverview overview;
+    private final SessionRecordedTotals recordedTotals;
 
     WorkoutService(
             WorkoutSessionRepository sessions,
@@ -82,7 +85,8 @@ public class WorkoutService {
             RowLevelSecurity rowLevelSecurity,
             Clock clock,
             SessionEnergy energy,
-            WorkoutOverview overview) {
+            WorkoutOverview overview,
+            SessionRecordedTotals recordedTotals) {
         this.sessions = sessions;
         this.workoutExercises = workoutExercises;
         this.sets = sets;
@@ -102,6 +106,7 @@ public class WorkoutService {
         this.clock = clock;
         this.energy = energy;
         this.overview = overview;
+        this.recordedTotals = recordedTotals;
     }
 
     /**
@@ -359,6 +364,7 @@ public class WorkoutService {
                         t.getRepMax(),
                         rest,
                         t.isSupersetWithNext());
+                we.setRestAfter(t.isRestAfter());
                 planned.add(we);
             }
             workoutExercises.saveAllAndFlush(planned);
@@ -445,6 +451,46 @@ public class WorkoutService {
             }
         }
         return overview.view(userId, session);
+    }
+
+    // --- Units (FR-TRN-49) ---
+
+    /**
+     * Relabels an exercise's sets as typed in {@code request.unit()}: the numbers stay. Each set's
+     * counted load follows, and the sessions they're in, and every later one, are worked out again,
+     * as after any change to a set (FR-TRN-48).
+     */
+    @Transactional
+    public ExerciseApi.RelabelSetsResponse relabelSets(
+            UUID userId, UUID exerciseId, ExerciseApi.RelabelSetsRequest request) {
+        rowLevelSecurity.bindUser(userId);
+        requireHealthDataConsent(userId);
+        Exercise exercise = exercises.load(userId, exerciseId);
+        WeightUnit to = request.unit();
+        WeightUnit from = to == WeightUnit.KG ? WeightUnit.LB : WeightUnit.KG;
+        Set<UUID> only = request.setIds() == null ? null : Set.copyOf(request.setIds());
+        List<SetEntry> relabelled = sets.findByUserIdAndExerciseId(userId, exerciseId).stream()
+                .filter(s -> s.loadEnteredOrNull() != null && s.getEnteredUnit() == from)
+                .filter(s -> only == null || only.contains(s.getId()))
+                .toList();
+        for (SetEntry set : relabelled) {
+            set.relabel(to);
+            set.recount(set.getWeightRule(), recounted(exercise, set));
+        }
+        sets.saveAllAndFlush(relabelled);
+        Set<UUID> touched = relabelled.stream().map(SetEntry::getSessionId).collect(Collectors.toSet());
+        List<WorkoutSession> edited = sessions.findByUserIdAndIdIn(userId, touched).stream()
+                .filter(WorkoutSession::isFinished)
+                .toList();
+        // Their burns read the volume, so the coach's estimates are asked for again (FR-TRN-14).
+        edited.forEach(WorkoutSession::markKcalStale);
+        sessions.saveAllAndFlush(edited);
+        edited.stream()
+                .map(WorkoutSession::getStartedAt)
+                .min(Comparator.naturalOrder())
+                .ifPresent(earliest -> refreshFrom(userId, earliest));
+        return new ExerciseApi.RelabelSetsResponse(
+                relabelled.stream().map(SetEntry::getId).toList(), to, from);
     }
 
     // --- Changes made from the Log (FR-TRN-14, FR-HIST-02) ---
@@ -559,6 +605,10 @@ public class WorkoutService {
     }
 
     /** Works out again the previous session and records of every finished session from a time on. */
+    void recordsFrom(UUID userId, Instant from) {
+        refreshFrom(userId, from);
+    }
+
     private void refreshFrom(UUID userId, Instant from) {
         for (WorkoutSession session : sessions.findByUserIdAndStatusAndStartedAtGreaterThanEqualOrderByStartedAtAsc(
                 userId, WorkoutStatus.FINISHED, from)) {
@@ -617,6 +667,7 @@ public class WorkoutService {
                 set,
                 new Quantities(
                         request.loadEntered(),
+                        request.unit() == null ? WeightUnit.KG : request.unit(),
                         request.reps(),
                         request.durationSeconds(),
                         request.distanceMeters(),
@@ -629,6 +680,11 @@ public class WorkoutService {
                 request.completedAt() == null ? clock.instant() : request.completedAt(),
                 request.restSecondsActual(),
                 request.notes() == null ? "" : request.notes().strip());
+        set.restOff(Boolean.TRUE.equals(request.restOff()));
+        // The watch app's heart rate stays when the set is logged again without it (FR-WATCH-08).
+        if (request.heartRateAvg() != null || request.heartRateMax() != null) {
+            set.heartRate(request.heartRateAvg(), request.heartRateMax());
+        }
         if (request.setNo() > we.getPlannedSets()) {
             we.setPlannedSets(Math.min(12, request.setNo()));
             workoutExercises.save(we);
@@ -653,7 +709,9 @@ public class WorkoutService {
                 exercise,
                 set,
                 new Quantities(
-                        request.loadEntered() == null ? set.loadEnteredOrNull() : request.loadEntered(),
+                        // A unit alone relabels: the number stays (FR-TRN-49).
+                        request.loadEntered() == null ? set.enteredAmountOrNull() : request.loadEntered(),
+                        request.unit() == null ? set.getEnteredUnit() : request.unit(),
                         request.reps() == null ? set.repsOrNull() : request.reps(),
                         request.durationSeconds() == null ? set.getDurationSeconds() : request.durationSeconds(),
                         request.distanceMeters() == null ? set.getDistanceMeters() : request.distanceMeters(),
@@ -662,7 +720,7 @@ public class WorkoutService {
                 request.bodyweightKg(),
                 set.getBodyweightUsed(),
                 request.kind() == null ? set.getKind() : request.kind(),
-                request.rpe() == null ? set.getRpe() : request.rpe(),
+                Boolean.TRUE.equals(request.clearRpe()) ? null : request.rpe() == null ? set.getRpe() : request.rpe(),
                 set.getCompletedAt(),
                 request.restSecondsActual() == null ? set.getRestSecondsActual() : request.restSecondsActual(),
                 request.notes() == null ? set.getNotes() : request.notes().strip());
@@ -676,6 +734,7 @@ public class WorkoutService {
     /** What a set holds, as given, before it's checked against what its exercise records. */
     private record Quantities(
             BigDecimal loadEntered,
+            WeightUnit unit,
             Integer reps,
             Integer durationSeconds,
             BigDecimal distanceMeters,
@@ -717,8 +776,9 @@ public class WorkoutService {
                 weight ? bodyweightFor(userId, session, exercise, bodyweightKg, bodyweightBefore) : null;
         set.record(
                 kind,
-                weight ? TrainingMaths.kg(q.loadEntered()) : null,
-                weight ? TrainingMaths.kg(exercise.counted(q.loadEntered(), bodyweight)) : null,
+                weight ? q.loadEntered() : null,
+                q.unit(),
+                weight ? exercise.counted(q.unit().toKg(q.loadEntered()), bodyweight) : null,
                 bodyweight,
                 exercise.getWeightRule(),
                 records.contains(SetRecord.REPS) ? q.reps() : null,
@@ -823,6 +883,14 @@ public class WorkoutService {
         }
         if (request.plannedSets() != null) {
             we.setPlannedSets(request.plannedSets());
+            // Fewer sets than warm-ups planned leaves only warm-ups.
+            we.setWarmupSets(Math.min(we.getWarmupSets(), request.plannedSets()));
+        }
+        if (request.warmupSets() != null) {
+            if (request.warmupSets() > we.getPlannedSets()) {
+                throw problem(HttpStatus.UNPROCESSABLE_CONTENT, "There can't be more warm-ups than sets.");
+            }
+            we.setWarmupSets(request.warmupSets());
         }
         if (request.repMin() != null || request.repMax() != null) {
             int min = request.repMin() == null ? we.getRepMin() : request.repMin();
@@ -881,9 +949,16 @@ public class WorkoutService {
             throw problem(HttpStatus.UNPROCESSABLE_CONTENT, "A session ends after it starts.");
         }
         session.finish(end);
+        if (request != null) {
+            session.setWorn(request.wearKcal(), request.heartRateAvg(), request.heartRateMax());
+        }
         sessions.saveAndFlush(session);
         refresh(userId, session);
         recordCalories(userId, session);
+        Map<String, BigDecimal> totals = request == null ? null : request.totals();
+        if (totals != null && !totals.isEmpty()) {
+            recordTotals(userId, session, totals);
+        }
         if (session.getBlockId() != null) {
             blocks.active(userId)
                     .filter(b -> Objects.equals(b.getId(), session.getBlockId()))
@@ -891,6 +966,19 @@ public class WorkoutService {
                     .ifPresent(blocks::complete);
         }
         return overview.view(userId, session);
+    }
+
+    /** The figures the session recorded for its type's recorded totals (FR-TRN-39). */
+    private void recordTotals(UUID userId, WorkoutSession session, Map<String, BigDecimal> totals) {
+        SessionRegistry.Type type = energy.type(userId, session)
+                .filter(t -> t.id() != null)
+                .orElseThrow(
+                        () -> problem(HttpStatus.UNPROCESSABLE_CONTENT, "Only a session with a type records totals."));
+        UUID entry = session.getActivityEntryId();
+        if (entry == null) {
+            throw problem(HttpStatus.UNPROCESSABLE_CONTENT, "This session has no entry to hold its totals.");
+        }
+        recordedTotals.record(userId, type, entry, session.getOccurredOn(), totals);
     }
 
     @Transactional(readOnly = true)
@@ -974,17 +1062,28 @@ public class WorkoutService {
 
     /**
      * The session's active kcal (FR-TRN-14), as its activity entry for the day: the larger of the
-     * overlapping watch session's and the coach's estimate from the sets. With neither yet, a
-     * stand-in from its length until the coach's estimate arrives ({@link SessionBurns}).
+     * largest burn a device measured for it and the coach's estimate from the sets. With neither
+     * yet, a stand-in from its length until the coach's estimate arrives ({@link SessionBurns}).
      *
-     * @param fromWatch false to leave the watch out, when its session was taken off
+     * @param fromWatch false to leave the watch session out, when it was taken off
      */
     private void recordCalories(UUID userId, WorkoutSession session, boolean fromWatch) {
         Optional<Integer> watched = fromWatch
                 ? watch.claim(userId, session.getId(), session.getStartedAt(), session.getEndedAt())
                 : Optional.empty();
-        session.setWatchKcal(watched.orElse(null));
+        session.setWatchKcal(largerDevice(watched.orElse(null), session.getWearKcal()));
         applyCalories(userId, session);
+    }
+
+    /**
+     * The larger of two devices' measures of one session, never their sum: the watch app's own is
+     * one more device, compared with the others (FR-WATCH-08, FR-TRN-14). Null when neither measured.
+     */
+    static Integer largerDevice(Integer measured, Integer worn) {
+        if (measured == null) {
+            return worn;
+        }
+        return worn == null ? measured : Math.max(measured, worn);
     }
 
     /**
@@ -1078,7 +1177,7 @@ public class WorkoutService {
         if (!session.isFinished() || kcal == null) {
             return;
         }
-        session.setWatchKcal((int) Math.round(kcal));
+        session.setWatchKcal(largerDevice((int) Math.round(kcal), session.getWearKcal()));
         applyCalories(userId, session);
     }
 
@@ -1107,9 +1206,11 @@ public class WorkoutService {
 
     /** A finished session's sets changed: its volume and records again, and a fresh burn estimate. */
     private void refreshEdited(UUID userId, WorkoutSession session) {
-        refresh(userId, session);
         session.markKcalStale();
         sessions.saveAndFlush(session);
+        // Later sessions compare against this one, so their previous session and records are
+        // worked out again too (FR-TRN-48).
+        refreshFrom(userId, session.getStartedAt());
     }
 
     /** The session's overview, as every call here returns it. */
@@ -1174,7 +1275,7 @@ public class WorkoutService {
         if (exercise.getWeightRule().needsBodyweight() && set.getBodyweightUsed() == null) {
             return set.getLoadCounted();
         }
-        return TrainingMaths.kg(exercise.counted(set.getLoadEntered(), set.getBodyweightUsed()));
+        return exercise.counted(set.getLoadEntered(), set.getBodyweightUsed());
     }
 
     private static List<Records.Done> done(List<SetEntry> of, UUID exerciseId) {

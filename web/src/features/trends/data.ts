@@ -1,6 +1,7 @@
 import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, data } from '../../api/client';
 import type { components } from '../../api/schema';
+import { normalsIn, trendIn, useBodyUnit } from '../settings/bodyUnits';
 
 export type TrendResponse = components['schemas']['TrendResponse'];
 export type Explanation = components['schemas']['Explanation'];
@@ -11,10 +12,13 @@ async function fetchTrend(metric: string, window: string): Promise<TrendResponse
 
 /** Each metric's daily values and trend over a window. */
 export function useTrends(metrics: string[], window: string | null) {
+  const body = useBodyUnit();
   return useQueries({
     queries: metrics.map((metric) => ({
       queryKey: ['trend', metric, window],
       queryFn: () => fetchTrend(metric, window!),
+      // Weights in the body-weight unit (FR-MEAS-02).
+      select: (trend: TrendResponse) => trendIn(trend, body),
       enabled: window != null,
       placeholderData: (previous: TrendResponse | undefined) => previous,
     })),
@@ -22,9 +26,11 @@ export function useTrends(metrics: string[], window: string | null) {
 }
 
 export function useHistory(metric: string | undefined) {
+  const body = useBodyUnit();
   return useQuery({
     queryKey: ['trend', metric, 'all'],
     queryFn: () => fetchTrend(metric!, 'all'),
+    select: (trend) => trendIn(trend, body),
     enabled: !!metric,
     staleTime: 5 * 60_000,
   });
@@ -114,5 +120,24 @@ export function useApplyChange() {
     mutationFn: async (change: SettingChange) =>
       data(await api.POST('/api/v1/calc-profiles', { body: { changes: { [change.key]: change.value } } })),
     onSuccess: () => client.invalidateQueries(),
+  });
+}
+
+export type MetricNormal = components['schemas']['MetricNormal'];
+
+/** Your normal for each metric on a day (FR-TRD-13); metrics without one are left out. */
+export function useNormals(metrics: string[], date: string, enabled: boolean) {
+  const body = useBodyUnit();
+  return useQuery({
+    queryKey: ['normals', date, metrics.join(',')],
+    queryFn: async () =>
+      data(
+        await api.GET('/api/v1/stats/normal', {
+          params: { query: { date, metrics } },
+          querySerializer: { array: { style: 'form', explode: false } },
+        }),
+      ),
+    select: (normals) => normalsIn(normals, body),
+    enabled: enabled && metrics.length > 0,
   });
 }

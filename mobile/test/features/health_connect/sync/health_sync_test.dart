@@ -248,7 +248,8 @@ void main() {
     },
   );
 
-  test('the same reading from two apps: the larger value wins', () async {
+  test('readings from two apps go as each recorded them, for the server to '
+      'settle (D74)', () async {
     const phone = 'android';
     source.readings.addAll([
       weight('w-watch', today.add(const Duration(hours: 7)), 81.0),
@@ -259,13 +260,13 @@ void main() {
         value: 81.4,
         origin: phone,
       ),
-      // Hours apart, so a different reading: both kept.
       weight('w-evening', today.add(const Duration(hours: 13)), 80.6),
     ]);
 
     await engine().run();
 
     expect(backend.all((b) => b.measurements).map((m) => m.externalId), [
+      'w-watch',
       'w-phone',
       'w-evening',
     ]);

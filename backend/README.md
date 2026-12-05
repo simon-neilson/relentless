@@ -26,6 +26,7 @@ The Spring Boot backend for Relentless (see [the spec](../docs/SPEC.md), §8.3).
 | `imports` | Bulk back-load (`/api/v1/imports`): CSV, XLSX or text up to 10 MB, parsed in memory, with only the rows kept. The old Diet sheet is recognised from its headers; otherwise Claude proposes a mapping (`import_map`). Days come in as daily totals (no AI) or itemised by Claude in the background, with the cost shown first. Either way the result is a draft, and rows already imported are skipped by their `sourceRef` | FR-BACK-06 |
 | `common` | Database URLs, row-level security, field encryption, JSON logging, errors, OpenAPI | §9.2, §9.3, NFR-OBS-01 |
 | `engine` | The calculation engine: days and closing, trend weight, Estimated BMR, energy balance and the smoothed deficit. Pure Java with no I/O; methods are strategies chosen by settings | §5.1–5.4, FR-ENG-03, FR-ENG-05 |
+| `sharing` | Sharing with a manager, such as a personal trainer: the person's `/api/v1/me/shares` (consent, choice, stopping, the view log) and the manager's `/api/v1/me/manager` and `/api/v1/people` (their code and the people sharing with them). See [Managers](#managers) | §4.26, FR-SHR-01 to FR-SHR-12 |
 | `stats` | `/api/v1/stats`, `/api/v1/trends`, `/api/v1/stats/explain`: one figure, trend or Show the working for any metric and window, and the `get_stats` / `get_trend` tools | §5.5, FR-TRD-01 to FR-TRD-06, §6.4 |
 
 ### How user data is isolated
@@ -85,7 +86,7 @@ The phone reads Health Connect and sends batches. Each record is matched on its 
 - **Steps, calories, distance, floors** become one device activity entry per day. Active calories are total minus basal where no app shares them (`ActiveEnergy`): the BMR record in force, else the engine's Estimated BMR. The working goes in the entry's assumptions.
 - **Exercise** that overlaps a logged workout for at least half of the shorter one attaches to it (`OverlapRules.sameSession`); otherwise it's an activity entry.
 - **Measurements** that match one logged by hand (same type, within the registry's tolerance, within `sync.measurementMergeMinutes`) merge with it instead of adding a second reading.
-- **Sleep and heart rate** live in `sleep_session`, `hr_daily` and `hr_sample` (raw samples kept for `sync.hrRawRetentionDays`).
+- **Sleep and heart rate** live in `sleep_session`, `hr_daily` and `hr_sample_day` (a day of raw samples packed into one sealed value, kept for `sync.hrRawRetentionDays`; the old row-per-sample `hr_sample` is read until it empties).
 - A day's **effective** steps and active calories come from M4's `OverrideService.effective`, which applies overrides (FR-HIST-04) to the device entries.
 - `DeviceSummaryService` gives daily sleep, heart-rate and hourly-steps summaries (`GET /api/v1/sync/daily`).
 - `GetSyncStatusTool` is the `get_sync_status()` tool contract for the coach.
@@ -231,6 +232,13 @@ Settings live in [`application.yml`](src/main/resources/application.yml). Secret
 
 One more variable isn't a secret: `FIELD_ENCRYPTION_KMS_KEY`, the name of the Cloud KMS key that wraps users' data keys. `deploy.yml` sets it from the repository variable `GCP_KMS_KEY`.
 
+Two switches for "your key" (SPEC §4.23, FR-KEY-14), both off unless set to `true`:
+
+- `SEAL_HEALTH_VALUES` encrypts health values with each person's key as they're written (`@Sealed` columns), and the ones still waiting when that person next signs in or renews their session. Once anyone has gone Private it must stay on.
+- `PRIVATE_CUSTODY_OFFERED` lets people choose Private custody. It needs `SEAL_HEALTH_VALUES`.
+
+Which columns are encrypted is listed in [`column-classes.txt`](src/test/resources/keys/column-classes.txt), and `ColumnClassesIntegrationTest` fails for a new column until it's listed there.
+
 `DatabaseUrlEnvironmentPostProcessor` turns the two `postgres://` URIs into Spring's JDBC URL, user and password settings.
 
 Profiles:
@@ -275,6 +283,18 @@ DB_URL_APP="$(gcloud secrets versions access latest --secret=db-url-app --projec
 
 Enter the printed code in the app to register.
 
+### The after-deploy check account
+
+After each deploy, the **After deploy** workflow signs in to prod as a made-up account, reads Today, and checks the database, field encryption and the AI service (through the Models API, which costs nothing). A failure opens a GitHub issue; nothing is rolled back (TEST-STRATEGY §5.7). The account signs in with a password, holds no data, and has agreed to the terms, privacy and health data only, never to AI processing, so the check can't call Claude.
+
+Make it once from your Mac, like an invite. The password is printed once:
+
+```bash
+DB_URL_APP="$(gcloud secrets versions access latest --secret=db-url-app --project=relentless-prod-4f56)" java -jar target/relentless-api.jar --make-check-account
+```
+
+Then, in GitHub, add two repository secrets (**Settings → Secrets and variables → Actions**): `CHECK_ACCOUNT_EMAIL` (`deploy-check@relentless.invalid`) and `CHECK_ACCOUNT_PASSWORD` (the printed password). Running the command again gives the account a new password. Until the secrets exist, the workflow does nothing. The account shows up in the admin console's people list as one more member.
+
 ### The admin role
 
 The admin console (SPEC §4.22) is for accounts with the admin role. Nothing in the API or the apps can give it: the operator runs a database function as the owner role, and every grant and removal is audited. The database URL goes straight from Secret Manager into the container's environment and is never printed. Put the account's email in place of `you@example.com`:
@@ -284,6 +304,36 @@ docker run --rm -e DB_URL="$(gcloud secrets versions access latest --secret=db-u
 ```
 
 It prints `Member N is now an admin`. `app.revoke_admin('…')` takes the role away, and it works at once: the API checks the role in the database on every admin request, and each `admin_*` function checks it again. The console's figures come only from those functions, which return counts, tokens, durations and costs by label, never ids, emails or health data (FR-ADM-02).
+
+### Whose reports are actioned
+
+The investigation (SPEC FR-ADM-19, D71) fixes a report straight away only when its sender is an admin or has been given this permission; anyone else's is reviewed, and the fix waits for the owner's yes. Give it the same way as the admin role:
+
+```bash
+docker run --rm -e DB_URL="$(gcloud secrets versions access latest --secret=db-url-migrator --project=relentless-prod-4f56)" postgres:18-alpine sh -c 'psql "$DB_URL" -c "select app.grant_feedback_actioner('"'"'you@example.com'"'"')"'
+```
+
+`app.revoke_feedback_actioner('…')` takes it away. Both are audited. A demo account never has it.
+
+### Managers
+
+A manager, such as a personal trainer, sees what people choose to share with them, read-only (SPEC §4.26). Like the admin role, nothing in the API or the apps can give it. There are two ways, and both are audited:
+
+- **A manager invite.** The account made with it is a manager. Mint one as any invite, adding `--manager`:
+
+  ```bash
+  java -jar relentless-api.jar --spring.profiles.active=cli --mint-invite --manager
+  ```
+
+- **An existing account**, by its email, with the name and title people will see, and how many new accounts each of their codes may let in (20 if left out):
+
+  ```bash
+  docker run --rm -e DB_URL="$(gcloud secrets versions access latest --secret=db-url-migrator --project=relentless-prod-4f56)" postgres:18-alpine sh -c 'psql "$DB_URL" -c "select app.grant_manager('"'"'you@example.com'"'"', '"'"'Their name'"'"', '"'"'Personal trainer'"'"')"'
+  ```
+
+`app.revoke_manager('…')` takes the role away, ends every share at once and deletes the codes; who joined with them stays counted (FR-SHR-10). Sharing is behind `SHARING_ENABLED` until its slices are done: off, every sharing and People route answers 404.
+
+How it's kept to what was shared: a manager reads a person through `/api/v1/people/{shareId}/…` only. Each request binds the transaction to the person, checks in that transaction that the share is live and the manager's, and reads only the session types of the shared categories (`PersonReader`, `training.SharedTraining`). Every look is recorded in `share_view`, which the person sees. Answers are `PersonApi` types built for the manager, never the person's own (`PersonService` maps to them), so nothing such as calories, notes or bodyweight rides along. Without body measurements shared, an exercise that counts bodyweight shows its entered load and reps, and its volume is left out of every figure (`bodyweightLeftOut`). Goals come along only when their metric reads shared data alone (`SharedGoals`). `SharingIntegrationTest` holds the list of every field a People answer may carry, and checks that each People route reaches only People and Person types.
 
 ### Fast cold starts
 

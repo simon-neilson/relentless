@@ -7,6 +7,7 @@ import app.relentless.support.Consents;
 import app.relentless.support.IntegrationTest;
 import app.relentless.support.TestApi;
 import app.relentless.support.TestApi.TestUser;
+import app.relentless.support.WaitingValues;
 import java.sql.Timestamp;
 import java.time.LocalDate;
 import java.time.ZoneId;
@@ -152,28 +153,20 @@ class MovementAndMealsIntegrationTest extends IntegrationTest {
 
     /** The device's totals for a day. */
     private void deviceDay(LocalDate on) {
-        ownerJdbc()
-                .update(
-                        "insert into app.activity_entry (id, user_id, occurred_on, type, description, steps,"
-                                + " active_kcal, source, provenance, confidence) values (?, ?, ?, 'device_day',"
-                                + " 'Watch', 6000, 300, 'HEALTH_CONNECT', 'PRECISE', 1)",
-                        UUID.randomUUID(),
-                        user.id(),
-                        on);
+        WaitingValues.insertActivity(
+                ownerJdbc(),
+                user.id(),
+                on,
+                Map.of("type", "device_day", "description", "Watch", "steps", 6000, "active_kcal", 300));
     }
 
     private void watch(LocalDate on, String type, int minutes, Double km) {
-        ownerJdbc()
-                .update(
-                        "insert into app.activity_entry (id, user_id, occurred_on, type, description, duration_min,"
-                                + " distance_km, active_kcal, source, provenance, confidence) values (?, ?, ?, ?,"
-                                + " 'Watch', ?, ?, 200, 'HEALTH_CONNECT', 'PRECISE', 1)",
-                        UUID.randomUUID(),
-                        user.id(),
-                        on,
-                        type,
-                        minutes,
-                        km);
+        Map<String, Object> values = new java.util.HashMap<>(
+                Map.of("type", type, "description", "Watch", "duration_min", minutes, "active_kcal", 200));
+        if (km != null) {
+            values.put("distance_km", km);
+        }
+        WaitingValues.insertActivity(ownerJdbc(), user.id(), on, values);
     }
 
     /** Steps by hour: 800 in each active hour, 400 at 7, none otherwise. */
@@ -187,11 +180,11 @@ class MovementAndMealsIntegrationTest extends IntegrationTest {
         }
         ownerJdbc()
                 .update(
-                        "insert into app.steps_by_hour (id, user_id, date, hours) values (?, ?, ?, ?::jsonb)",
+                        "insert into app.steps_by_hour (id, user_id, date, hours) values (?, ?, ?, ?)",
                         UUID.randomUUID(),
                         user.id(),
                         on,
-                        hours.toString());
+                        WaitingValues.of(hours.toString()));
     }
 
     private void sleep(LocalDate endedOn, java.time.LocalDateTime start, java.time.LocalDateTime end) {

@@ -16,7 +16,10 @@ import '../../ui/error_message.dart';
 import '../../ui/gradient_button.dart';
 import '../../ui/section_label.dart';
 import 'entry_view.dart';
+import 'library_screen.dart'
+    show libraryFoodsProvider, librarySuggestionsProvider;
 import 'log_date.dart';
+import '../stats/body_units.dart';
 
 /// What came of the entry sheet: the entry as saved, or deleted, with the
 /// change to undo.
@@ -62,14 +65,24 @@ class _EntrySheetState extends ConsumerState<EntrySheet> {
   bool _busy = false;
   Object? _error;
 
+  /// The library food this entry was saved as, once it is (FR-FOOD-05).
+  FoodSavedFromEntry? _saved;
+
   Entry get _entry => widget.entry;
 
+  /// A measurement as the form shows it: a reading in kg in the body-weight
+  /// unit (FR-MEAS-02).
+  ({num? value, String? unit})? get _reading {
+    final m = _entry.measurement;
+    return m == null ? null : readingIn(m, ref.read(bodyWeightUnitProvider));
+  }
+
   /// The number the form edits: kcal for food, active kcal for activity, the
-  /// value for a measurement.
+  /// value for a measurement, in the unit it's shown in.
   num? get _currentAmount => switch (_entry.kind) {
     EntryKind.food => _entry.food?.kcal,
     EntryKind.activity => _entry.activity?.activeKcal,
-    EntryKind.measurement => _entry.measurement?.value,
+    EntryKind.measurement => _reading?.value,
     null => null,
   };
 
@@ -146,7 +159,13 @@ class _EntrySheetState extends ConsumerState<EntrySheet> {
           ? EntryPatchActivity(activeKcal: amount)
           : null,
       measurement: amountChanged && _entry.kind == EntryKind.measurement
-          ? EntryPatchMeasurement(value: amount)
+          ? EntryPatchMeasurement(
+              value: amount,
+              // Typed in lb, it's kept as typed with kg underneath.
+              unit: _reading?.unit == _entry.measurement?.unit
+                  ? null
+                  : _reading?.unit,
+            )
           : null,
     );
     if (patch.toJson().isEmpty) {
@@ -160,6 +179,52 @@ class _EntrySheetState extends ConsumerState<EntrySheet> {
           .patchEntriesById(id: _entry.id!, body: patch),
       deleted: false,
     );
+  }
+
+  /// Saves the food to the library, per 100 g, 100 ml, piece or serving, and
+  /// links earlier entries of it (FR-FOOD-05). The sheet stays open.
+  Future<void> _saveToFoods() async {
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final saved = await ref
+          .read(apiProvider)
+          .library2
+          .postLibraryFoodsFromEntryByEntryId(entryId: _entry.id!);
+      ref
+        ..invalidate(libraryFoodsProvider)
+        ..invalidate(librarySuggestionsProvider);
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _saved = saved;
+        });
+      }
+    } on Object catch (error) {
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _error = error;
+        });
+      }
+    }
+  }
+
+  String _savedLine(AppLocalizations l10n, FoodSavedFromEntry saved) {
+    final name = saved.food?.name ?? '';
+    final basis = switch (saved.food?.basis) {
+      FoodItemViewBasis.per100g => l10n.logFoodPer100g,
+      FoodItemViewBasis.per100ml => l10n.logFoodPer100ml,
+      FoodItemViewBasis.perPiece => l10n.logFoodPerPiece,
+      _ => l10n.logFoodPerServing,
+    };
+    final what = saved.created == true
+        ? l10n.logFoodSavedAs(name, basis)
+        : l10n.logFoodAlreadySaved(name);
+    final linked = saved.linked ?? 0;
+    return linked == 0 ? what : '$what ${l10n.logFoodLinked(linked)}';
   }
 
   Future<void> _delete() => _run(
@@ -200,7 +265,7 @@ class _EntrySheetState extends ConsumerState<EntrySheet> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final unit = switch (_entry.kind) {
-      EntryKind.measurement => _entry.measurement?.unit ?? '',
+      EntryKind.measurement => _reading?.unit ?? '',
       _ => l10n.logKcalUnit,
     };
     final amountLabel = switch (_entry.kind) {
@@ -313,6 +378,27 @@ class _EntrySheetState extends ConsumerState<EntrySheet> {
         ],
         const SizedBox(height: TokenSpace.s20),
         GradientButton(label: l10n.logSave, busy: _busy, onPressed: _save),
+        if (_entry.kind == EntryKind.food && _entry.food?.kcal != null) ...[
+          const SizedBox(height: TokenSpace.s8),
+          if (_saved != null)
+            Text(
+              _savedLine(l10n, _saved!),
+              textAlign: TextAlign.center,
+              style: TokenText.bodyS.copyWith(color: TokenColors.textMuted),
+            )
+          else if (_entry.food?.foodItemId != null)
+            Text(
+              l10n.logFoodInYourFoods,
+              textAlign: TextAlign.center,
+              style: TokenText.bodyS.copyWith(color: TokenColors.textMuted),
+            )
+          else
+            TextButton.icon(
+              onPressed: _busy ? null : _saveToFoods,
+              icon: const Icon(LucideIcons.bookmarkPlus),
+              label: Text(l10n.logSaveToMyFoods),
+            ),
+        ],
         const SizedBox(height: TokenSpace.s8),
         TextButton.icon(
           onPressed: _busy ? null : _delete,

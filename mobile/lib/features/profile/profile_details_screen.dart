@@ -16,12 +16,15 @@ import '../../ui/form_page.dart';
 import '../../ui/gradient_button.dart';
 import '../../ui/section_label.dart';
 import 'height.dart';
+import '../settings/structure/setting_anchor.dart';
 import '../setup/setup_step.dart';
 import 'profile_setup.dart';
 
 // The generated client has one enum per request and response; the form holds
 // the request's.
 typedef _Units = UpdateProfileRequestUnits;
+typedef _GymUnit = UpdateProfileRequestGymWeightUnit;
+typedef _BodyUnit = UpdateProfileRequestBodyWeightUnit;
 typedef _Sex = UpdateProfileRequestSex;
 
 /// The Quick profile (FR-ACC-04): the name the coach uses, units, date of
@@ -94,6 +97,14 @@ class _ProfileFormState extends ConsumerState<_ProfileForm> {
   final _inches = TextEditingController();
 
   late _Units _units;
+
+  /// Gym weights in kg or lb (FR-TRN-49): an exercise can have its own.
+  late _GymUnit _gymUnit;
+  late final _GymUnit _savedGymUnit;
+
+  /// Body weight in kg or lb (FR-MEAS-02): weigh-ins, the trend and goals.
+  late _BodyUnit _bodyUnit;
+  late final _BodyUnit _savedBodyUnit;
   DateTime? _dob;
   _Sex? _sex;
 
@@ -119,6 +130,14 @@ class _ProfileFormState extends ConsumerState<_ProfileForm> {
         ? _Units.imperial
         : _Units.metric;
     _imperialOffered = _units == _Units.imperial;
+    _gymUnit = _savedGymUnit =
+        profile.gymWeightUnit == ProfileResponseGymWeightUnit.lb
+        ? _GymUnit.lb
+        : _GymUnit.kg;
+    _bodyUnit = _savedBodyUnit =
+        profile.bodyWeightUnit == ProfileResponseBodyWeightUnit.lb
+        ? _BodyUnit.lb
+        : _BodyUnit.kg;
     _sex = switch (profile.sex) {
       ProfileResponseSex.female => _Sex.female,
       ProfileResponseSex.male => _Sex.male,
@@ -214,11 +233,16 @@ class _ProfileFormState extends ConsumerState<_ProfileForm> {
             body: UpdateProfileRequest(
               preferredName: name.isEmpty ? null : name,
               units: _units,
+              // Sent only when changed, so a new unit is a choice.
+              gymWeightUnit: _gymUnit == _savedGymUnit ? null : _gymUnit,
+              bodyWeightUnit: _bodyUnit == _savedBodyUnit ? null : _bodyUnit,
               dob: _dob == null ? null : _apiDate.format(_dob!),
               sex: _sex,
               heightCm: height,
             ),
           );
+      // Screens that show weights follow the new default.
+      ref.invalidate(profileProvider);
       if (widget.onboarding) {
         // The router moves on to connecting devices when this becomes true.
         await ref.read(setupStepProvider.notifier).start();
@@ -242,16 +266,19 @@ class _ProfileFormState extends ConsumerState<_ProfileForm> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        TextField(
-          controller: _name,
-          decoration: InputDecoration(
-            labelText: l10n.fieldPreferredName,
-            errorText: _problem?.fieldErrors['preferredName'],
-            counterText: '',
+        SettingAnchor(
+          id: 'details.name',
+          child: TextField(
+            controller: _name,
+            decoration: InputDecoration(
+              labelText: l10n.fieldPreferredName,
+              errorText: _problem?.fieldErrors['preferredName'],
+              counterText: '',
+            ),
+            maxLength: 50,
+            textCapitalization: TextCapitalization.words,
+            autofillHints: const [AutofillHints.givenName],
           ),
-          maxLength: 50,
-          textCapitalization: TextCapitalization.words,
-          autofillHints: const [AutofillHints.givenName],
         ),
         // Imperial only changes the height field so far, so the choice is
         // offered only to someone who already has it, to switch back
@@ -277,18 +304,65 @@ class _ProfileFormState extends ConsumerState<_ProfileForm> {
           ),
         ],
         gap,
-        TextField(
-          controller: _dobText,
-          readOnly: true,
-          onTap: _pickDob,
-          decoration: InputDecoration(
-            labelText: l10n.profileDateOfBirth,
-            errorText: _problem?.fieldErrors['dob'],
-            suffixIcon: const Icon(LucideIcons.calendar),
+        SettingAnchor(
+          id: 'details.gymWeight',
+          child: SectionLabel(l10n.profileGymWeights),
+        ),
+        labelGap,
+        SegmentedButton<_GymUnit>(
+          key: const ValueKey('gymWeightUnit'),
+          showSelectedIcon: false,
+          segments: [
+            ButtonSegment(value: _GymUnit.kg, label: Text(l10n.trainKg)),
+            ButtonSegment(value: _GymUnit.lb, label: Text(l10n.trainLb)),
+          ],
+          selected: {_gymUnit},
+          onSelectionChanged: (selected) =>
+              setState(() => _gymUnit = selected.single),
+        ),
+        const SizedBox(height: TokenSpace.s4),
+        Text(
+          l10n.profileGymWeightsHint,
+          style: TokenText.caption.copyWith(color: TokenColors.textMuted),
+        ),
+        gap,
+        SettingAnchor(
+          id: 'details.bodyWeight',
+          child: SectionLabel(l10n.profileBodyWeight),
+        ),
+        labelGap,
+        SegmentedButton<_BodyUnit>(
+          key: const ValueKey('bodyWeightUnit'),
+          showSelectedIcon: false,
+          segments: [
+            ButtonSegment(value: _BodyUnit.kg, label: Text(l10n.trainKg)),
+            ButtonSegment(value: _BodyUnit.lb, label: Text(l10n.trainLb)),
+          ],
+          selected: {_bodyUnit},
+          onSelectionChanged: (selected) =>
+              setState(() => _bodyUnit = selected.single),
+        ),
+        const SizedBox(height: TokenSpace.s4),
+        Text(
+          l10n.profileBodyWeightHint,
+          style: TokenText.caption.copyWith(color: TokenColors.textMuted),
+        ),
+        gap,
+        SettingAnchor(
+          id: 'details.dob',
+          child: TextField(
+            controller: _dobText,
+            readOnly: true,
+            onTap: _pickDob,
+            decoration: InputDecoration(
+              labelText: l10n.profileDateOfBirth,
+              errorText: _problem?.fieldErrors['dob'],
+              suffixIcon: const Icon(LucideIcons.calendar),
+            ),
           ),
         ),
         gap,
-        SectionLabel(l10n.profileSex),
+        SettingAnchor(id: 'details.sex', child: SectionLabel(l10n.profileSex)),
         labelGap,
         SegmentedButton<_Sex>(
           showSelectedIcon: false,
@@ -311,9 +385,15 @@ class _ProfileFormState extends ConsumerState<_ProfileForm> {
         ),
         gap,
         if (_metric)
-          _heightField(_cm, l10n.profileHeightCm, decimal: true)
+          SettingAnchor(
+            id: 'details.height',
+            child: _heightField(_cm, l10n.profileHeightCm, decimal: true),
+          )
         else ...[
-          SectionLabel(l10n.profileHeight),
+          SettingAnchor(
+            id: 'details.height',
+            child: SectionLabel(l10n.profileHeight),
+          ),
           labelGap,
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,

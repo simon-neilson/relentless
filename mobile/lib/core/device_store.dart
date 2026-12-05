@@ -10,6 +10,10 @@ abstract final class DeviceKeys {
   /// The signed-in user has every consent at its current version (FR-ACC-03).
   static const consentsComplete = 'consents.complete';
 
+  /// The signed-in manager uses Relentless only for the people they look
+  /// after (FR-SHR-01): no health setup of their own, and People first.
+  static const managerOnly = 'manager.only';
+
   /// The Quick profile step is behind the signed-in user: saved, skipped, or
   /// already on the server (FR-ACC-04).
   static const profileSetupDone = 'profile.setupDone';
@@ -23,6 +27,34 @@ abstract final class DeviceKeys {
   /// still to reach the server, so a session keeps going offline (FR-TRN-15).
   static const trainingSession = 'training.session';
   static const trainingOutbox = 'training.outbox';
+
+  /// Sets still to do in that session whose figures were changed by hand,
+  /// kept as you move about it (FR-TRN-08).
+  static const trainingPlans = 'training.plans';
+
+  /// Done pressed on the session's notification while the app wasn't
+  /// running, kept until the session opens again (FR-TRN-10).
+  static const trainingNoticeDone = 'training.noticeDone';
+
+  /// Your plates and warm-up ramp, as last fetched, so the plate calculator
+  /// works offline (FR-TRN-20).
+  static const trainingPlates = 'training.plates';
+
+  /// The phone's link to the watch is on (`watch.enabled`, FR-WATCH-12),
+  /// kept so it's right before the server answers.
+  static const watchEnabled = 'watch.enabled';
+
+  /// The watch's last operations, by id, with the phone's answer to each, so
+  /// one sent again is answered the same and done once (SPEC §8.9). No
+  /// figures.
+  static const watchAnswered = 'watch.answered';
+
+  /// Settings → Watch (FR-WATCH-11): about this phone and its watch, so
+  /// they're kept here.
+  static const watchBuzzOnWatch = 'watch.buzzOnWatch';
+  static const watchHeartRate = 'watch.heartRate';
+  static const watchAskEffort = 'watch.askEffort';
+  static const watchKeepScreenOn = 'watch.keepScreenOn';
 
   /// The next session as last seen, and a preview of it with its suggested
   /// weights, so a session can start with no connection (FR-TRN-15).
@@ -91,8 +123,70 @@ abstract final class DeviceKeys {
   /// The Add what you do card on Today was hidden (FR-TRN-46).
   static const addWhatYouDoHidden = 'menu.addWhatYouDoHidden';
 
+  /// The Goals layout is on (`ui.goalsLayout`, D51), kept so the bar is right
+  /// before the server answers.
+  static const goalsLayout = 'ui.goalsLayout';
+
+  /// How a set's effort is entered (`training.effortScale`, FR-TRN-12): rpe
+  /// or rir, kept so a session with no signal shows it right.
+  static const effortScale = 'training.effortScale';
+
+  /// The next set steps down after a short one (`training.autoAdjust`,
+  /// SPEC §5.6), kept so the live session's menu shows it with no signal.
+  static const autoAdjust = 'training.autoAdjust';
+
+  /// The milestone moments that have played on this phone, and those
+  /// closed, by goal id and milestone (FR-GOAL-20). No figures.
+  static const milestoneMoments = 'goals.milestoneMoments';
+
+  /// The signed-in account is a shared demo account (FR-ACC-12): the phone
+  /// sends it nothing from Health Connect.
+  static const demoAccount = 'account.demo';
+
+  /// This phone writes finished sessions to Health Connect (FR-DEV-13).
+  static const healthWriteSessions = 'healthConnect.writeSessions';
+
+  /// The sessions written to Health Connect, by id, with a fingerprint of
+  /// what was written: no figures.
+  static const healthWrittenSessions = 'healthConnect.writtenSessions';
+
+  /// Whether the Something's off tab shows on every screen, and where it
+  /// sits on the screen's edge, as a fraction of the height (FR-ADM-16).
+  static const somethingOffTab = 'problems.somethingOffTab';
+  static const somethingOffTabAt = 'problems.somethingOffTabAt';
+
+  /// The last few settings picked in Search settings, as ids only, never
+  /// what was typed (FR-SET-08).
+  static const settingsSearchRecent = 'settings.searchRecent';
+
+  /// This install has started once, on iPhone (FR-IOS-09). iOS keeps
+  /// Keychain items when an app is deleted, so the first start without this
+  /// clears any left over, and a reinstall starts signed out.
+  static const installStarted = 'install.started';
+
+  /// Copy of `ios.preview`, the switch that shows the iPhone's half-built
+  /// parts (DESIGN IPHONE.md §1), so it's right before the server answers.
+  static const iosPreview = 'ios.preview';
+
+  /// The ids and times of the sleep sessions sent from Apple Health in the
+  /// last month, so a regrouped night can delete what's gone (IPHONE.md §3).
+  static const healthKitSleep = 'healthKit.sleep';
+
   static const all = {
+    installStarted,
+    iosPreview,
+    healthKitSleep,
+    settingsSearchRecent,
+    somethingOffTab,
+    somethingOffTabAt,
+    healthWriteSessions,
+    healthWrittenSessions,
+    demoAccount,
     addWhatYouDoHidden,
+    goalsLayout,
+    effortScale,
+    autoAdjust,
+    milestoneMoments,
     advancedTools,
     dailyTotalsVersion,
     setupStep,
@@ -104,11 +198,21 @@ abstract final class DeviceKeys {
     trainingFinished,
     tourSeen,
     consentsComplete,
+    managerOnly,
     profileSetupDone,
     appLockEnabled,
     appLockTimeoutMinutes,
     trainingSession,
     trainingOutbox,
+    trainingPlans,
+    trainingNoticeDone,
+    trainingPlates,
+    watchEnabled,
+    watchAnswered,
+    watchBuzzOnWatch,
+    watchHeartRate,
+    watchAskEffort,
+    watchKeepScreenOn,
     trainingNext,
     trainingPreview,
     reminderSettings,

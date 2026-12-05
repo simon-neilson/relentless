@@ -1,0 +1,165 @@
+# SVT tier 2 (TEST-STRATEGY §5.5, D41): by hand, after tier 1 passes. Deploys the image prod runs to
+# the private staging service on Cloud Run, then measures what a GitHub runner can't: real latency
+# and the 2-instance ceiling, as Cloud Run saw them, and a cold start after scaling to zero.
+#
+# Staging is its own service (relentless-api-staging, at most 2 instances, scale to zero) on its own
+# Neon branch with synthetic users only, simulated Claude and a local encryption phrase. It can't
+# reach prod's database, keys or buckets, and it only lets in requests with an identity token.
+# SVT never runs against prod. Set it up once with infra/staging-bootstrap.sh (infra/README.md,
+# "Staging"); until then this stops at its first step.
+#
+# Runs from main only: Google accepts this repo's tokens only from the main branch.
+
+name: Staging SVT
+
+on:
+  workflow_dispatch:
+    inputs:
+      users:
+        description: Synthetic users
+        default: "10"
+      duration:
+        description: How long the load runs (15m at most)
+        default: "10m"
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: staging-svt
+  cancel-in-progress: false
+
+env:
+  SERVICE: relentless-api-staging
+  GCP_PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
+  REGION: ${{ vars.GCP_REGION }}
+  IMAGE: ${{ vars.GCP_IMAGE_REPO }}/relentless-api:${{ github.sha }}
+
+jobs:
+  tier2:
+    name: Tier 2 on staging
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - name: Check staging is set up
+        env:
+          STAGING_SA: ${{ vars.GCP_STAGING_SA }}
+        run: |
+          if [ -z "$STAGING_SA" ]; then
+            echo "::error::Staging isn't set up yet: run infra/staging-bootstrap.sh (infra/README.md, \"Staging\")."
+            exit 1
+          fi
+          case "${{ inputs.duration }}" in
+            [1-9]m|1[0-5]m) ;;
+            *) echo "::error::Duration must be 1m to 15m."; exit 1 ;;
+          esac
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Sign in to Google Cloud
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOYER_SA }}
+
+      - uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db # v3.0.1
+
+      # The image the deploy workflow built for this commit: staging runs exactly what prod runs.
+      - name: Deploy to staging
+        id: deploy
+        env:
+          STAGING_SA: ${{ vars.GCP_STAGING_SA }}
+        run: |
+          if ! gcloud artifacts docker images describe "$IMAGE" --quiet >/dev/null 2>&1; then
+            echo "::error::No image for ${GITHUB_SHA::7}. Run this from main after its deploy has finished."
+            exit 1
+          fi
+          gcloud run deploy "$SERVICE" --image="$IMAGE" --region="$REGION" --project="$GCP_PROJECT_ID" \
+            --service-account="$STAGING_SA" \
+            --set-env-vars=SPRING_PROFILES_ACTIVE=e2e \
+            --set-secrets=DB_URL_APP=staging-db-url-app:latest,DB_URL_MIGRATOR=staging-db-url-migrator:latest,JWT_SIGNING_KEY=staging-jwt-signing-key:latest \
+            --min-instances=0 --max-instances=2 --cpu=1 --memory=1Gi --cpu-boost --no-cpu-throttling \
+            --port=8080 --no-allow-unauthenticated --quiet
+          url="$(gcloud run services describe "$SERVICE" --region="$REGION" --project="$GCP_PROJECT_ID" --format='value(status.url)')"
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+
+      - name: Identity token for staging
+        id: gate
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOYER_SA }}
+          token_format: id_token
+          id_token_audience: ${{ steps.deploy.outputs.url }}
+          id_token_include_email: true
+          create_credentials_file: false
+
+      - name: Install k6
+        run: |
+          curl -sSfL https://github.com/grafana/k6/releases/download/v1.4.2/k6-v1.4.2-linux-amd64.tar.gz \
+            | sudo tar xz --strip-components=1 -C /usr/local/bin k6-v1.4.2-linux-amd64/k6
+          k6 version
+
+      - name: Load
+        id: load
+        env:
+          BASE_URL: ${{ steps.deploy.outputs.url }}
+          GATE_TOKEN: ${{ steps.gate.outputs.id_token }}
+          USERS: ${{ inputs.users }}
+          DURATION: ${{ inputs.duration }}
+        run: |
+          echo "start=$(date +%s)" >> "$GITHUB_OUTPUT"
+          mkdir -p out
+          set +e
+          (cd out && k6 run -q -e TEST=load -e TIER=2 -e USERS="$USERS" -e DURATION="$DURATION" \
+            -e HISTORY_DAYS=14 ../svt/k6/day.js)
+          status=$?
+          echo "end=$(date +%s)" >> "$GITHUB_OUTPUT"
+          exit $status
+
+      # Cloud Run's metrics arrive a few minutes after the requests.
+      - name: What Cloud Run saw
+        if: ${{ !cancelled() && steps.load.outputs.start != '' }}
+        env:
+          START: ${{ steps.load.outputs.start }}
+          END: ${{ steps.load.outputs.end }}
+        run: |
+          sleep 240
+          ACCESS_TOKEN="$(gcloud auth print-access-token)" python3 -I svt/cloudrun.py report "$START" "$END"
+
+      - name: Wait for staging to scale to zero
+        run: ACCESS_TOKEN="$(gcloud auth print-access-token)" python3 -I svt/cloudrun.py wait-idle 1800
+
+      - name: Fresh identity token
+        id: gate2
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOYER_SA }}
+          token_format: id_token
+          id_token_audience: ${{ steps.deploy.outputs.url }}
+          id_token_include_email: true
+          create_credentials_file: false
+
+      # NFR-PERF-03: the first request after idle may take a few seconds. Ten at once, from cold.
+      - name: Cold start
+        env:
+          URL: ${{ steps.deploy.outputs.url }}
+          GATE_TOKEN: ${{ steps.gate2.outputs.id_token }}
+        run: |
+          for i in $(seq 1 10); do
+            curl --silent --output /dev/null --max-time 60 --write-out '%{http_code} %{time_starttransfer}\n' \
+              --header "X-Serverless-Authorization: Bearer $GATE_TOKEN" "$URL/actuator/health" > "cold-$i.txt" &
+          done
+          wait
+          cat cold-*.txt | sort -k2 -n > cold.txt
+          {
+            echo "## Cold start (10 requests at once after scaling to zero)"
+            echo
+            echo "| Status | Time to first byte (s) |"
+            echo "|---|---|"
+            awk '{print "| " $1 " | " $2 " |"}' cold.txt
+          } >> "$GITHUB_STEP_SUMMARY"
+          cat cold.txt
+          ! grep -qv '^200 ' cold.txt

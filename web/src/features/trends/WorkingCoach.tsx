@@ -57,7 +57,10 @@ function Suggestions({
         </span>
         Coach suggests
       </p>
-      <p className="muted caption">Nothing changes until you preview a suggestion and apply it.</p>
+      <p className="muted caption">
+        Your coach can check whether this figure’s settings suit your data, and suggest a change if one would
+        help. You preview it first, and nothing changes unless you apply it.
+      </p>
       {!opened ? (
         <Button icon={<Sparkles aria-hidden />} onClick={() => setOpened(true)}>
           See what your coach suggests
@@ -200,8 +203,8 @@ function Ask({
         Ask about this figure
       </p>
       <p className="muted caption">
-        Your coach answers from this working and what the calculation can and can’t do. A change is only ever
-        previewed, never made for you.
+        Your coach answers from this working and what the calculation can and can’t do. If it suggests
+        changing a setting, you preview it first, and nothing changes unless you apply it.
       </p>
       {turns.length === 0 && (
         <div className={styles.chips}>
@@ -234,7 +237,8 @@ function Ask({
           aria-label="Ask about this figure"
           maxLength={2000}
         />
-        <Button type="submit" variant="primary" disabled={busy || !draft.trim()}>
+        {/* The same height as the box beside it, and quiet until there's something to send. */}
+        <Button type="submit" disabled={busy || !draft.trim()}>
           Ask
         </Button>
       </form>

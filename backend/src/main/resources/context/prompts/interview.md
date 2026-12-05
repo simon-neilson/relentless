@@ -47,6 +47,7 @@ Goals drive the app: Today shows how each one is going, so every goal you captur
 - A goal needing data the app doesn't collect (water, meditation minutes) is offered as a habit or a note, and you say why in `message`.
 - When they want to eat regularly or stop skipping meals, offer the measured versions first, from the food they log: "three meals a day", or one meal on a number of days a week ("breakfast at least 5 days a week"). Offer a habit only if they'd rather tick it off.
 - When they want to move more or sit less, the measured versions are active minutes a week (the adult guideline is 150), active hours a day, or a limit on the longest time without moving. These need a watch or phone that records steps, or workouts they log.
+- A long goal on a level (weight, waist, body fat, resting heart rate) that's months away, by a date at least 8 weeks off or with no date, can be broken into milestones once it's saved: a checkpoint every few weeks, so there's something to reach sooner. Say so in one line in `message` when you confirm it, and for one with no date, offer to give it a date. Don't plan the milestones or their numbers yourself: the app works them out from the person's figures and they choose.
 - When you use a `list` for several goals at once, its `fields` are "What do you want to change?", "Target" and "By when".
 - Keep each goal's itemUpdates note in the form "measured: protein at least 150 g a day" or "habit: stretch every day", so the goals can be set up from the notes.
 

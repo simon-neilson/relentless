@@ -8,6 +8,7 @@ import app.relentless.stats.StatsApi;
 import app.relentless.stats.StatsService;
 import app.relentless.training.BlockInterviewState.Facts;
 import app.relentless.training.BlockInterviewState.Ref;
+import app.relentless.user.WeightUnit;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Duration;
@@ -282,7 +283,7 @@ class BlockInterviewBrief {
                         .append(esc(String.join(
                                 ", ",
                                 last.sets().stream()
-                                        .map(set -> plain(set.loadEntered()) + "×" + set.reps())
+                                        .map(set -> typed(set) + "×" + set.reps())
                                         .toList())));
                 if (logged.size() > 1 && first.volume().signum() > 0) {
                     double change = last.volume()
@@ -481,6 +482,11 @@ class BlockInterviewBrief {
     }
 
     /** Names and words the person typed can't pass for tags (FR-CTX-09). */
+    /** The weight as typed: kg goes without saying, as it always has; pounds say so (FR-TRN-49). */
+    private static String typed(ReportApi.GridSet set) {
+        return plain(set.enteredAmount()) + (set.enteredUnit() == WeightUnit.LB ? " lb" : "");
+    }
+
     static String esc(String text) {
         return text == null ? "" : text.replace("<", "&lt;").replace(">", "&gt;");
     }

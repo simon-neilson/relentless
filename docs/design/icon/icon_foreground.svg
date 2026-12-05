@@ -195,5 +195,6 @@
     <path d="M54,54 L28.376,37.457 L29.43,35.929 Z" fill="#FDFEFF"/>
     <path d="M54,54 L28.891,36.685 L29.43,35.929 Z" fill="#FEFFFF"/>
   </g>
-  <path d="M47.4,64.4 L47.4,43.6 L55.2,43.6 A5.4,5.4 0 0,1 55.2,54.4 L47.4,54.4 M52.8,54.4 L60.6,64.4" fill="none" stroke="url(#fg-mark)" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M43,64.4 L43,43.6 L50.8,43.6 A5.4,5.4 0 0,1 50.8,54.4 L43,54.4 M48.4,54.4 L56.2,64.4" fill="none" stroke="url(#fg-mark)" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="64.2" cy="63.6" r="3.4" fill="#2E6BFF"/>
 </svg>

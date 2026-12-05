@@ -24,4 +24,11 @@ public final class Problems {
     public static ErrorResponseException conflict(String detail) {
         return of(HttpStatus.CONFLICT, detail);
     }
+
+    /** A conflict with a {@code reason} code, so a client can tell it from others without reading the words. */
+    public static ErrorResponseException conflict(String detail, String reason) {
+        ErrorResponseException e = conflict(detail);
+        e.getBody().setProperty("reason", reason);
+        return e;
+    }
 }

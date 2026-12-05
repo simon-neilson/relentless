@@ -13,6 +13,7 @@ void main() {
     List<Map<String, Object?>>? tasks,
     List<Map<String, Object?>> cache = const [],
     List<Map<String, Object?>> months = const [],
+    List<Map<String, Object?>> ownAi = const [],
   }) => {
     'month': '2026-11',
     'months': months,
@@ -48,6 +49,7 @@ void main() {
           },
         ],
     'cache': cache,
+    'ownAi': ownAi,
   };
 
   Future<FakeBackend> openUsage(
@@ -59,6 +61,8 @@ void main() {
     await tester.pumpApp(backend: backend, advancedTools: true);
     await tester.skipSplash();
     await tester.tap(find.bySemanticsLabel('Profile'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Help & advanced'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Usage'));
     await tester.pumpAndSettle();
@@ -84,6 +88,40 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('A\$3.40'), findsOneWidget);
+  });
+
+  testWidgets('calls on your own AI are shown apart, with no cost '
+      '(FR-OWN-09)', (tester) async {
+    tester.usePhoneScreen();
+    await openUsage(
+      tester,
+      usage(
+        ownAi: [
+          {
+            'provider': 'made-up',
+            'providerLabel': 'Made-up AI',
+            'model': 'made-up-large',
+            'calls': 7,
+            'inputTokens': 12000,
+            'outputTokens': 900,
+          },
+        ],
+      ),
+    );
+    final row = find.text('Made-up AI · made-up-large');
+    await tester.scrollUntilVisible(
+      row,
+      200,
+      scrollable: find
+          .descendant(
+            of: find.byType(UsageScreen),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    expect(row, findsOneWidget);
+    expect(find.text('7 calls'), findsOneWidget);
+    expect(find.textContaining('Your provider bills you'), findsOneWidget);
   });
 
   testWidgets('a paused budget can be raised', (tester) async {

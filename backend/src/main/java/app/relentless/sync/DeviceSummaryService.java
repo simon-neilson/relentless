@@ -83,7 +83,7 @@ public class DeviceSummaryService {
                             HttpStatus.BAD_REQUEST, "A range runs forwards, for at most a year."),
                     null);
         }
-        Set<String> enabled = SyncStatusService.enabledKeys(types, states.findByUserId(userId));
+        Set<String> enabled = SyncStatusService.enabledKeysAcrossHubs(types, states.findByUserId(userId));
         boolean sleepShown = shown("sleep", enabled, forCoach);
         boolean heartShown = shown("heartRate", enabled, forCoach);
         boolean stepsShown = shown("steps", enabled, forCoach);

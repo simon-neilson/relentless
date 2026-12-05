@@ -11,6 +11,18 @@ final exercisesProvider = FutureProvider.autoDispose<List<ExerciseItem>>(
   retry: (_, _) => null,
 );
 
+/// Exercises in the library that look like the same one (FR-TRN-02), to
+/// offer a merge. Watches the library so it refreshes after any change.
+final exerciseDuplicatesProvider =
+    FutureProvider.autoDispose<List<List<ExerciseItem>>>((ref) async {
+      await ref.watch(exercisesProvider.future);
+      final groups =
+          (await ref.watch(apiProvider).training.getExercisesDuplicates())
+              .groups ??
+          const [];
+      return [for (final g in groups) g.exercises ?? const []];
+    }, retry: (_, _) => null);
+
 /// The starter exercises you haven't added yet (FR-TRN-02). Without a
 /// connection the picker just shows your own library.
 final catalogProvider = FutureProvider.autoDispose<CatalogExercisesResponse>(
@@ -52,3 +64,17 @@ const equipmentKinds = [
   ('BODYWEIGHT', 'BW'),
   ('OTHER', 'OTH'),
 ];
+
+/// What each exercise's history comes to (FR-TRN-47), by exercise id: for
+/// the exercises list and merging. Exercises never done aren't in it.
+final exerciseSummariesProvider =
+    FutureProvider.autoDispose<Map<String, ExerciseSummary>>((ref) async {
+      final summaries =
+          (await ref.watch(apiProvider).training.getTrainingReportsExercises())
+              .exercises ??
+          const [];
+      return {
+        for (final s in summaries)
+          if (s.exerciseId != null) s.exerciseId!: s,
+      };
+    }, retry: (_, _) => null);

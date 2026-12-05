@@ -10,6 +10,7 @@ import '../../theme/tokens.g.dart';
 import '../../ui/glass_card.dart';
 import '../../ui/section_label.dart';
 import 'body_photo_widgets.dart';
+import '../stats/body_units.dart';
 
 /// The fat and muscle analysis of a photo against an earlier one of the same
 /// pose, or of the photo on its own when the second id is null
@@ -139,13 +140,15 @@ class _Unavailable extends StatelessWidget {
   }
 }
 
-class _Analysis extends StatelessWidget {
+class _Analysis extends ConsumerWidget {
   const _Analysis({required this.analysis});
 
   final BodyPhotoAnalysisResultAnalysis analysis;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final body = ref.watch(bodyWeightUnitProvider);
+    final unit = body.symbol(AppLocalizations.of(context));
     final l10n = AppLocalizations.of(context);
     final pair = analysis.earlierOn != null;
     final regions = analysis.regions ?? const <BodyPhotoRegion>[];
@@ -202,20 +205,34 @@ class _Analysis extends StatelessWidget {
         if (composition != null) ...[
           _Figure(
             label: l10n.bodyPhotoFatKg,
-            value: l10n.bodyPhotoKgChange(_signed(composition.fatChangeKg)),
+            value: l10n.bodyPhotoKgChange(
+              _signed(BodyUnits.value(composition.fatChangeKg, 'kg', body)),
+              unit,
+            ),
           ),
           _Figure(
             label: l10n.bodyPhotoLeanKg,
-            value: l10n.bodyPhotoKgChange(_signed(composition.leanChangeKg)),
+            value: l10n.bodyPhotoKgChange(
+              _signed(BodyUnits.value(composition.leanChangeKg, 'kg', body)),
+              unit,
+            ),
           ),
           _Figure(
             label: l10n.bodyPhotoWeightKg,
-            value: l10n.bodyPhotoKgChange(_signed(composition.weightChangeKg)),
+            value: l10n.bodyPhotoKgChange(
+              _signed(BodyUnits.value(composition.weightChangeKg, 'kg', body)),
+              unit,
+            ),
             muted: true,
           ),
           Text(
             l10n.bodyPhotoKgPlusMinus(
-              (composition.plusMinusKg ?? 0).toStringAsFixed(1),
+              (BodyUnits.value(
+                composition.plusMinusKg ?? 0,
+                'kg',
+                body,
+              )!).toStringAsFixed(1),
+              unit,
             ),
             style: TokenText.caption.copyWith(color: TokenColors.textMuted),
           ),

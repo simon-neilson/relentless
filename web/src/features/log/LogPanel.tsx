@@ -28,7 +28,7 @@ import { CoachMarkdown } from '../coach/CoachMarkdown';
 import { screenOf, type ChatItem } from './chat';
 import { isPhoto, MAX_PHOTOS, useFavourites, type Favourite } from './data';
 import { QuestionCard } from './QuestionCard';
-import { useLogChat, type LogChat } from './useLogChat';
+import { useLogChat, waitingFrom, type LogChat } from './useLogChat';
 import styles from './Log.module.css';
 
 /**
@@ -108,6 +108,7 @@ function Chat({ chat }: { chat: LogChat }) {
   const end = useRef<HTMLDivElement>(null);
   const count = chat.items.length;
   const replying = chat.reply?.text.length ?? -1;
+  const waiting = waitingFrom(chat.items);
   useEffect(() => {
     end.current?.scrollIntoView?.({ block: 'end' });
   }, [count, replying]);
@@ -127,9 +128,10 @@ function Chat({ chat }: { chat: LogChat }) {
           5 km at lunch”. Drop in a photo of a meal or a label, or click a favourite.
         </p>
       )}
-      {chat.items.map((item) => (
+      {chat.items.slice(0, waiting).map((item) => (
         <Item key={item.key} item={item} chat={chat} />
       ))}
+      {/* The reply being written sits under its own message, above what waits its turn. */}
       {chat.reply && (
         <div className={styles.coach}>
           {chat.reply.text ? (
@@ -141,6 +143,9 @@ function Chat({ chat }: { chat: LogChat }) {
           )}
         </div>
       )}
+      {chat.items.slice(waiting).map((item) => (
+        <Item key={item.key} item={item} chat={chat} />
+      ))}
       <div ref={end} />
     </div>
   );
@@ -153,11 +158,12 @@ function Item({ item, chat }: { item: ChatItem; chat: LogChat }) {
       return (
         <div className={styles.mine}>
           <p className={`${styles.bubble} ${item.failed ? styles.failedBubble : ''}`}>{item.text}</p>
+          {item.waiting && <p className={styles.waiting}>Goes next</p>}
           {item.failed && (
             <div className={styles.failed}>
               <span>{item.failed === 'No reply' ? 'This got no reply.' : item.failed}</span>
               {item.canRetry !== false && (
-                <button type="button" disabled={chat.sending} onClick={() => void chat.retry(item)}>
+                <button type="button" disabled={!chat.canSend} onClick={() => void chat.retry(item)}>
                   Try again
                 </button>
               )}
@@ -276,34 +282,95 @@ const ICONS = { meal: UtensilsCrossed, food: Star, activity: Activity } as const
 function Favourites({ chat }: { chat: LogChat }) {
   const favourites = useFavourites();
   const [logging, setLogging] = useState<string | null>(null);
+  // A food measured by weight or volume asks how much before it logs.
+  const [asking, setAsking] = useState<Favourite | null>(null);
   // The most used, in two rows at most on a wide panel; the rest are in Libraries.
   const list = (favourites.data ?? []).slice(0, MAX_FAVOURITES);
   if (!list.length) return null;
-  const log = async (favourite: Favourite) => {
+  const log = async (favourite: Favourite, amount?: number) => {
+    setAsking(null);
     setLogging(favourite.id);
-    await chat.logOne(favourite);
+    await chat.logOne(favourite, amount);
     setLogging(null);
   };
   return (
-    <ul className={styles.favourites} aria-label="Favourites">
-      {list.map((favourite) => {
-        const Icon = ICONS[favourite.kind];
-        return (
-          <li key={`${favourite.kind}-${favourite.id}`}>
-            <button
-              type="button"
-              className={styles.chip}
-              disabled={logging !== null}
-              title={`Log ${favourite.name}`}
-              onClick={() => void log(favourite)}
-            >
-              <Icon aria-hidden />
-              {favourite.name}
-            </button>
-          </li>
-        );
-      })}
-    </ul>
+    <>
+      <ul className={styles.favourites} aria-label="Favourites">
+        {list.map((favourite) => {
+          const Icon = ICONS[favourite.kind];
+          return (
+            <li key={`${favourite.kind}-${favourite.id}`}>
+              <button
+                type="button"
+                className={styles.chip}
+                disabled={logging !== null}
+                aria-expanded={favourite.unit ? asking?.id === favourite.id : undefined}
+                title={`Log ${favourite.name}`}
+                onClick={() => (favourite.unit ? setAsking(favourite) : void log(favourite))}
+              >
+                <Icon aria-hidden />
+                {favourite.name}
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+      {asking && (
+        <FoodAmount
+          key={asking.id}
+          food={asking}
+          onLog={(amount) => void log(asking, amount)}
+          onCancel={() => setAsking(null)}
+        />
+      )}
+    </>
+  );
+}
+
+/** How much of a library food measured by weight or volume to log (FR-FOOD-09). */
+function FoodAmount({
+  food,
+  onLog,
+  onCancel,
+}: {
+  food: Favourite;
+  onLog: (amount: number) => void;
+  onCancel: () => void;
+}) {
+  const [typed, setTyped] = useState('');
+  const amount = Number(typed.trim().replace(',', '.'));
+  const valid = typed.trim() !== '' && Number.isFinite(amount) && amount > 0 && amount <= 100_000;
+  return (
+    <form
+      className={styles.amount}
+      aria-label={`How much ${food.name}`}
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (valid) onLog(amount);
+      }}
+      onKeyDown={(event) => {
+        if (event.key === 'Escape') onCancel();
+      }}
+    >
+      <label>
+        How much {food.name}?
+        <span className={styles.amountField}>
+          <input
+            autoFocus
+            inputMode="decimal"
+            value={typed}
+            onChange={(event) => setTyped(event.target.value)}
+          />
+          {food.unit}
+        </span>
+      </label>
+      <Button type="submit" variant="primary" disabled={!valid}>
+        Log it
+      </Button>
+      <Button variant="ghost" onClick={onCancel}>
+        Cancel
+      </Button>
+    </form>
   );
 }
 
@@ -332,6 +399,13 @@ function Composer({
     if (panel.askFocus > 0) input.current?.focus();
   }, [panel.askFocus]);
 
+  // Text handed over from Find or add starts the input, ready to send (FR-WEB-15).
+  const handed = panel.logDraft;
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (handed) setDraft(handed.text);
+  }, [handed]);
+
   useEffect(() => {
     const urls = photos.map((photo) => URL.createObjectURL(photo));
     // The previews follow the photos chosen; the URLs are let go with them.
@@ -340,8 +414,10 @@ function Composer({
     return () => urls.forEach((url) => URL.revokeObjectURL(url));
   }, [photos]);
 
-  const ready = chat.state === 'ready' && !chat.sending;
-  const canSend = ready && (draft.trim().length > 0 || photos.length > 0);
+  // Text is taken while the coach works and goes next; photos start a conversation of their own,
+  // so they wait for the reply.
+  const ready = chat.state === 'ready' && chat.canSend;
+  const canSend = ready && (photos.length > 0 ? !chat.sending : draft.trim().length > 0);
 
   function submit(event?: FormEvent) {
     event?.preventDefault();

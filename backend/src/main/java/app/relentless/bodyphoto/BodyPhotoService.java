@@ -11,6 +11,8 @@ import app.relentless.bodyphoto.BodyPhotosApi.BodyPhotoProblem;
 import app.relentless.bodyphoto.BodyPhotosApi.BodyPhotoSaveRequest;
 import app.relentless.bodyphoto.BodyPhotosApi.BodyPhotoView;
 import app.relentless.common.crypto.FieldCipher;
+import app.relentless.common.crypto.KeyUnlock;
+import app.relentless.common.crypto.SealedValues;
 import app.relentless.common.db.RowLevelSecurity;
 import app.relentless.common.web.Problems;
 import app.relentless.consent.ConsentApi;
@@ -108,6 +110,7 @@ public class BodyPhotoService {
     private final SettingsService settings;
     private final AuditService audit;
     private final AppUserRepository users;
+    private final SealedValues sealed;
     private final EntryService entries;
     private final JsonMapper json;
     private final Clock clock;
@@ -145,6 +148,7 @@ public class BodyPhotoService {
             SettingsService settings,
             AuditService audit,
             AppUserRepository users,
+            SealedValues sealed,
             EntryService entries,
             JsonMapper json,
             Clock clock,
@@ -161,6 +165,7 @@ public class BodyPhotoService {
         this.settings = settings;
         this.audit = audit;
         this.users = users;
+        this.sealed = sealed;
         this.entries = entries;
         this.json = json;
         this.clock = clock;
@@ -222,7 +227,9 @@ public class BodyPhotoService {
                 requireConsents(userId);
                 AppUser user = users.findById(userId).orElseThrow();
                 return new Person(
-                        user.getHeightCm() == null ? null : user.getHeightCm().doubleValue() * 10,
+                        user.getHeightCm(sealed) == null
+                                ? null
+                                : user.getHeightCm(sealed).doubleValue() * 10,
                         ownTorsoShare(userId));
             });
         } catch (RuntimeException e) {
@@ -300,7 +307,9 @@ public class BodyPhotoService {
                 AppUser user = users.findById(userId).orElseThrow();
                 return new Ready(
                         Optional.empty(),
-                        user.getHeightCm() == null ? null : user.getHeightCm().doubleValue() * 10,
+                        user.getHeightCm(sealed) == null
+                                ? null
+                                : user.getHeightCm(sealed).doubleValue() * 10,
                         ownTorsoShare(userId));
             });
             done = ready.done();
@@ -422,7 +431,7 @@ public class BodyPhotoService {
         }
         try {
             return processor
-                    .submit(() -> processNow(bytes, pose, heightMm, ownTorsoShare))
+                    .submit(KeyUnlock.carry(() -> processNow(bytes, pose, heightMm, ownTorsoShare)))
                     .get();
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
@@ -775,8 +784,8 @@ public class BodyPhotoService {
                 boolean better = held == null
                         || away < held.daysAway()
                         || (away == held.daysAway()
-                                && held.source() == EntrySource.HEALTH_CONNECT
-                                && r.source() != EntrySource.HEALTH_CONNECT);
+                                && held.source().isDevice()
+                                && !r.source().isDevice());
                 if (away <= days && better) {
                     nearest.put(
                             r.type(), new NearbyMeasurement(r.type(), r.value(), r.unit(), r.on(), away, r.source()));
@@ -863,7 +872,9 @@ public class BodyPhotoService {
                 live,
                 figures,
                 tapes,
-                user.getHeightCm() == null ? null : user.getHeightCm().doubleValue(),
+                user.getHeightCm(sealed) == null
+                        ? null
+                        : user.getHeightCm(sealed).doubleValue(),
                 settings.value(userId, "bodyPhotos.calibrationDays").asInt(3),
                 ZoneId.of(user.getTimezone()));
     }

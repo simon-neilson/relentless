@@ -18,6 +18,8 @@ import '../../ui/gradient_text.dart';
 import '../../ui/section_label.dart';
 import '../../ui/term_help.dart';
 import '../../ui/bottom_insets.dart';
+import '../money/money_data.dart';
+import '../money/money_screen.dart';
 import '../reminders/reminder_offer.dart';
 import '../shell/session_menu.dart';
 import '../shell/tab_page.dart';
@@ -26,8 +28,22 @@ import 'live_session.dart';
 import 'rest_timer.dart';
 import 'session_kinds_providers.dart';
 import 'session_type_picker.dart';
-import 'train_format.dart';
 import 'training_providers.dart';
+import 'weight_units.dart';
+
+/// Whether a category's live types record weight and reps, so blocks, the
+/// grid and reports apply; true until the category is known. The server sends
+/// what a set records in lower case ("weight", "reps"); any case reads the
+/// same.
+bool usesBlocks(SessionCategoryView? category) =>
+    category == null ||
+    (category.types ?? const <SessionTypeView>[]).any((t) {
+      if (t.archived == true) return false;
+      final records = {
+        for (final r in t.setRecords ?? const <String>[]) r.toLowerCase(),
+      };
+      return records.contains('weight') && records.contains('reps');
+    });
 
 /// A session category's screen (SPEC §7.4, FR-TRN-46), opened from its
 /// button in the bar: the next session with its volume to beat, or the
@@ -165,20 +181,15 @@ class TrainScreen extends ConsumerWidget {
         .firstOrNull;
     // Blocks, the grid and reports are for types whose exercises record
     // weight and reps. Until the category is known, they show as before.
-    final blocks =
-        category == null ||
-        (category.types ?? const <SessionTypeView>[]).any(
-          (t) =>
-              t.archived != true &&
-              (t.setRecords ?? const []).contains('WEIGHT') &&
-              (t.setRecords ?? const []).contains('REPS'),
-        );
+    final blocks = usesBlocks(category);
     final under = next.value?.activeWorkoutId;
 
     if (!blocks) {
       return TabPage(
         title: item?.name ?? l10n.tabTrain,
         children: [
+          // A category can show a screen above its sessions (FR-MON-13).
+          if (category?.panel == moneyPanel) const MoneyPanel(),
           if (under != null)
             GlassCard(
               hero: true,
@@ -275,7 +286,8 @@ class TrainScreen extends ConsumerWidget {
                       style: muted,
                     ),
                     GradientText(
-                      '${TrainFormat.volume(value.volumeToBeat)} ${l10n.trainKg}',
+                      '${WeightFormat.volume(value.volumeToBeat, ref.watch(gymWeightUnitProvider))} '
+                      '${ref.watch(gymWeightUnitProvider).symbol(l10n)}',
                       style: TokenText.displayXL,
                     ),
                     const SizedBox(height: TokenSpace.s16),
@@ -416,6 +428,29 @@ class TrainScreen extends ConsumerWidget {
                   ),
                   icon: const Icon(LucideIcons.play, size: 16),
                   label: Text(l10n.trainQuickWorkoutStart),
+                ),
+                // Any other type, such as a run or a sport, without a plan
+                // (FR-TRN-46): it gets the screen its type records.
+                TextButton(
+                  key: const ValueKey('trainQuickPickType'),
+                  onPressed: () async {
+                    final picked = await pickSessionType(
+                      context,
+                      selected: item?.mainTypeId,
+                    );
+                    if (picked == null || !context.mounted) return;
+                    final kind = kindOf(
+                      ref.read(sessionCategoriesProvider).value ?? const [],
+                      picked,
+                    );
+                    await _startFree(
+                      context,
+                      ref,
+                      name: kind?.type.name,
+                      typeId: picked,
+                    );
+                  },
+                  child: Text(l10n.menuPickType),
                 ),
                 const SizedBox(height: TokenSpace.s12),
                 Row(

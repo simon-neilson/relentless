@@ -162,6 +162,25 @@ public class TargetService {
         return goals;
     }
 
+    /**
+     * Retired targets as goals, for Past goals (FR-GOAL-22), most recently retired first. For
+     * callers already inside a transaction bound to the user.
+     */
+    public List<Goal> retiredGoalsBound(UUID userId) {
+        Map<UUID, SectionRef> sections = sections(userId);
+        List<DerivedTarget> found = targets.findByUserIdOrderByCreatedAtAscIdAsc(userId).stream()
+                .filter(t -> t.getStatus() == TargetStatus.RETIRED)
+                .toList();
+        List<TargetsApi.Target> read = read(userId, found, sections);
+        List<Goal> goals = new ArrayList<>();
+        for (int i = 0; i < found.size(); i++) {
+            DerivedTarget t = found.get(i);
+            goals.add(new Goal(read.get(i), t.getPriority(), false, t.getCreatedAt()));
+        }
+        goals.sort(Comparator.comparing((Goal g) -> g.target().updatedAt()).reversed());
+        return goals;
+    }
+
     /** What makes two goals the same: what they measure and the target they set, not their names. */
     static String sameGoal(TargetsApi.Target t) {
         return String.join(
@@ -216,6 +235,39 @@ public class TargetService {
         if (target.getStatus() != TargetStatus.CONFIRMED || !isHabit(target.getMetric())) {
             throw Problems.badRequest("Only a confirmed habit goal can be ticked.");
         }
+    }
+
+    /**
+     * Records a change to a goal's milestones as a new version of the goal (FR-GOAL-18), and gives
+     * an ongoing goal the date its milestones run to, which makes it a goal by that date. For callers
+     * already inside a transaction bound to the user.
+     *
+     * @param due the goal's new date, or null to keep it
+     * @param milestones the plan and milestones as they now stand, as JSON; null for none
+     */
+    public TargetsApi.Target recordMilestonesBound(UUID userId, UUID targetId, LocalDate due, String milestones) {
+        DerivedTarget target = load(userId, targetId);
+        if (target.getStatus() != TargetStatus.CONFIRMED) {
+            throw Problems.badRequest("Only an active goal can have milestones.");
+        }
+        if (due != null) {
+            target.setMeasure(
+                    target.getMetric(),
+                    target.getComparator(),
+                    target.getValue(),
+                    target.getValueHigh(),
+                    target.getUnit(),
+                    TargetCadence.BY_DATE);
+            target.setValidity(target.getValidFrom(), due);
+        }
+        target.nextVersion();
+        try {
+            target = targets.saveAndFlush(target);
+        } catch (OptimisticLockingFailureException e) {
+            throw new TargetChangedException(null);
+        }
+        versions.save(DerivedTargetVersion.of(target, TargetOrigin.USER, clock.instant(), milestones));
+        return read(userId, List.of(target), sections(userId)).getFirst();
     }
 
     /** Whether a target's key is a habit (FR-GOAL-01): {@code habit.<name>}. */
@@ -581,6 +633,10 @@ public class TargetService {
         if (wanted.cadence() == TargetCadence.BY_DATE && wanted.validTo() == null) {
             throw Problems.badRequest("A target to reach by a date needs the date.");
         }
+        if (wanted.cadence() == TargetCadence.MONTHLY
+                && (wanted.metric() == null || !wanted.metric().startsWith("money."))) {
+            throw Problems.badRequest("Only money goals run by the money month.");
+        }
         if (wanted.value().abs().compareTo(new BigDecimal("1000000000")) >= 0) {
             throw Problems.badRequest("That figure is too big.");
         }
@@ -622,7 +678,9 @@ public class TargetService {
     }
 
     private TargetsApi.Target toApi(UUID userId, DerivedTarget t, SectionRef section) {
-        String name = plain(userId, t.getName(), t.isTextEncrypted());
+        // A name agrees with its target (FR-GOAL-04, D75).
+        String name = TargetWords.agreeing(
+                plain(userId, t.getName(), t.isTextEncrypted()), t.getComparator(), t.getValue(), t.getValueHigh());
         return new TargetsApi.Target(
                 t.getId(),
                 t.getSectionId(),

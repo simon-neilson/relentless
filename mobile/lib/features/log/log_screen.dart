@@ -13,11 +13,13 @@ import '../../core/clock.dart';
 import '../../l10n/app_localizations.dart';
 import '../../routing/app_routes.dart';
 import '../../theme/tokens.g.dart';
+import '../../ui/stuck_watch.dart';
 import '../../ui/bottom_insets.dart';
 import '../../ui/sync_pill.dart';
 import '../../ui/error_message.dart';
 import '../../ui/glass_card.dart';
 import '../../ui/section_label.dart';
+import '../auth/demo_account.dart';
 import '../reminders/reminder_offer.dart';
 import '../today/goals_data.dart' show tickHabit;
 import '../today/today_data.dart' show currentDayProvider;
@@ -36,6 +38,7 @@ import 'log_navigation.dart';
 import 'log_settings.dart';
 import 'photos.dart';
 import 'speech.dart';
+import 'toast_area.dart';
 import 'undo.dart';
 import 'voice_session.dart';
 import 'voice_widgets.dart';
@@ -61,6 +64,9 @@ class LogScreen extends ConsumerStatefulWidget {
 class _LogScreenState extends ConsumerState<LogScreen> {
   final _text = TextEditingController();
   final _textFocus = FocusNode();
+
+  /// The chat's own scaffold, so toasts show above the composer, not on it.
+  final _toasts = GlobalKey<ScaffoldState>();
   late final StreamSubscription<LogSignal> _signals;
   late final _voice = VoiceSession(
     recogniser: ref.read(speechRecogniserProvider),
@@ -78,6 +84,9 @@ class _LogScreenState extends ConsumerState<LogScreen> {
   String? _backfillDismissed;
 
   LogChatController get _chat => ref.read(logChatProvider.notifier);
+
+  /// Where toasts go: over the chat, just above the composer.
+  BuildContext get _toastContext => _toasts.currentContext ?? context;
 
   @override
   void initState() {
@@ -107,6 +116,8 @@ class _LogScreenState extends ConsumerState<LogScreen> {
         case LogStart.measurement:
           _text.text = AppLocalizations.of(context).logMeasurementPrefill;
           _textFocus.requestFocus();
+        case LogStart.photo when LogFeatures.photos:
+          await _pickPhotos(camera: true);
         case LogStart.backfill:
           final List<DateTime> days;
           try {
@@ -129,7 +140,7 @@ class _LogScreenState extends ConsumerState<LogScreen> {
   /// Ticks the habit for the log day, if the person says so.
   Future<void> _offerHabit(String goalId, String name) async {
     final l10n = AppLocalizations.of(context);
-    final messenger = ScaffoldMessenger.of(context);
+    final messenger = ScaffoldMessenger.of(_toastContext);
     final tick = await showReminderOffer(
       context,
       title: name,
@@ -176,7 +187,7 @@ class _LogScreenState extends ConsumerState<LogScreen> {
         ref.read(entriesChangedProvider.notifier).changed();
         unawaited(HapticFeedback.lightImpact());
         showUndoToast(
-          context,
+          _toastContext,
           ref,
           message: applied.summary,
           changesetId: applied.changesetId,
@@ -184,7 +195,7 @@ class _LogScreenState extends ConsumerState<LogScreen> {
         );
       case Changed(:final message, :final changesetIds, :final undoSeconds):
         showUndoToast(
-          context,
+          _toastContext,
           ref,
           message: message,
           changesetId: changesetIds.lastOrNull,
@@ -192,7 +203,7 @@ class _LogScreenState extends ConsumerState<LogScreen> {
           seconds: undoSeconds ?? _settings.undoSeconds,
         );
       case Synced(:final count):
-        ScaffoldMessenger.of(context)
+        ScaffoldMessenger.of(_toastContext)
           ..hideCurrentSnackBar()
           ..showSnackBar(
             SnackBar(
@@ -210,7 +221,7 @@ class _LogScreenState extends ConsumerState<LogScreen> {
       ref.read(logSettingsProvider).value ?? const LogSettings();
 
   void _send(String text) {
-    if (ref.read(logChatProvider).sending) return;
+    if (!_chat.canSend) return;
     if (_photos.isNotEmpty) {
       final photos = _photos;
       setState(() => _photos = const []);
@@ -321,7 +332,7 @@ class _LogScreenState extends ConsumerState<LogScreen> {
   /// first when `voice.autoSend` is off (FR-NLI-07).
   void _heard(String words) {
     if (!mounted) return;
-    if (_settings.voiceAutoSend && !ref.read(logChatProvider).sending) {
+    if (_settings.voiceAutoSend && _chat.canSend) {
       voiceCue(sent: true);
       _send(words);
       return;
@@ -404,7 +415,7 @@ class _LogScreenState extends ConsumerState<LogScreen> {
       await _chat.logFavourite(
         favourite,
         ref.read(logDateProvider),
-        l10n.logLoggedFavourite(favourite.name),
+        l10n.logLoggedFavourite(favourite.described),
       );
     } on Object catch (error) {
       messenger.showSnackBar(
@@ -429,9 +440,17 @@ class _LogScreenState extends ConsumerState<LogScreen> {
           const _Header(),
           if (LogFeatures.library) const LogShortcuts(),
           if (LogFeatures.gaps && chat.side == null) _gapPrompt(),
-          Expanded(child: _body(l10n, chat)),
+          Expanded(
+            child: ToastArea(scaffoldKey: _toasts, child: _body(l10n, chat)),
+          ),
           if (chat.side case final side?)
-            _SideBanner(side: side, onStop: _chat.endSide),
+            StuckWatch(
+              // A side conversation can rightly run a while; one up this long
+              // was likely left behind (FR-ADM-15).
+              what: 'log side banner',
+              after: const Duration(minutes: 10),
+              child: _SideBanner(side: side, onStop: _chat.endSide),
+            ),
           if (LogFeatures.voice) ListeningPanel(session: _voice),
           Composer(
             controller: _text,
@@ -456,7 +475,7 @@ class _LogScreenState extends ConsumerState<LogScreen> {
             onPickDay: _dayChip,
             onSend: _send,
             onFavourite: _logFavourite,
-            sending: chat.sending,
+            sending: chat.sending && chat.side != null,
           ),
         ],
       ),
@@ -487,7 +506,8 @@ class _LogScreenState extends ConsumerState<LogScreen> {
     final children = [
       for (final item in items)
         ChatItemTile(key: ValueKey(item.key), item: item),
-      if (chat.sending) const CoachThinking(),
+      if (chat.sending)
+        const StuckWatch(what: 'log coach thinking', child: CoachThinking()),
     ];
     // Reversed, so the newest stays at the bottom by the composer.
     return ListView.separated(
@@ -690,7 +710,7 @@ class _Header extends ConsumerWidget {
 }
 
 /// The Log tab's other screens: drafts to review and importing a file.
-class LogMenu extends StatelessWidget {
+class LogMenu extends ConsumerWidget {
   const LogMenu({super.key, this.failed = 0, this.onClearFailed});
 
   /// How many messages didn't get through or got no reply.
@@ -702,14 +722,16 @@ class LogMenu extends StatelessWidget {
   static const _clearFailed = 'clear-failed';
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
+    // A demo account takes in no files (FR-ACC-12).
+    final demo = ref.watch(demoAccountProvider);
     final items = [
       if (failed > 0 && onClearFailed != null)
         (LucideIcons.trash2, l10n.logClearFailed(failed), _clearFailed),
       if (LogFeatures.drafts)
         (LucideIcons.listChecks, l10n.draftsTitle, AppRoutes.logDrafts),
-      if (LogFeatures.imports)
+      if (LogFeatures.imports && !demo)
         (LucideIcons.fileUp, l10n.importsTitle, AppRoutes.logImports),
       // The library and measurements are on the Log tab itself, and body
       // photos are with Trends (app review, recommendation 15).

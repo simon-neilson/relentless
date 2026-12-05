@@ -1,0 +1,153 @@
+.dialog {
+  width: min(440px, calc(100vw - 32px));
+  padding: 20px 22px;
+  border-radius: var(--radius-card);
+  border: 1px solid var(--color-border-glass);
+  background: var(--color-bg-deep);
+  color: var(--color-text-primary);
+  box-shadow: var(--glow-card);
+}
+
+.dialog::backdrop {
+  background: color-mix(in srgb, var(--color-bg-deep) 60%, transparent);
+  backdrop-filter: blur(4px);
+}
+
+.dialog form p {
+  margin: 0;
+}
+
+.title {
+  margin: 0 0 4px;
+  font-size: var(--type-title-size);
+}
+
+.fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.inputRow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.input {
+  width: 100%;
+  min-width: 0;
+  height: 36px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid var(--color-border-glass);
+  background: var(--color-surface-pill);
+  color: var(--color-text-primary);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+}
+
+.input:focus {
+  outline: none;
+  border-color: var(--color-accent-light);
+}
+
+.error {
+  margin-top: 10px !important;
+  color: var(--color-status-warning);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 18px;
+}
+
+.grow {
+  flex: 1;
+}
+
+.undoBar {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  z-index: 20;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px 6px 16px;
+  border-radius: var(--radius-card);
+  border: 1px solid var(--color-border-glass);
+  background: var(--color-bg-deep);
+  box-shadow: var(--glow-card);
+}
+
+/** A done set as a button: its figures, which open its editor. */
+.setButton {
+  padding: 3px 9px;
+  border-radius: 8px;
+  border: 1px solid var(--color-border-glass);
+  background: var(--color-surface-pill);
+  color: var(--color-text-primary);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.setButton:hover,
+.setButton:focus-visible {
+  border-color: var(--color-accent-light);
+  outline: none;
+}
+
+.warmUp {
+  color: var(--color-text-muted);
+}
+
+.record {
+  border-color: var(--color-accent-light);
+}
+
+.scaleSwitch {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-accent-light);
+  font: inherit;
+  cursor: pointer;
+}
+
+.scaleSwitch:hover {
+  text-decoration: underline;
+}
+
+.unitSelect {
+  height: 36px;
+  padding: 0 6px;
+  border-radius: 8px;
+  border: 1px solid var(--color-border-glass);
+  background: var(--color-surface-pill);
+  color: var(--color-text-muted);
+  font: inherit;
+}
+
+.unitSelect:focus {
+  outline: none;
+  border-color: var(--color-accent-light);
+}
+
+.unitChoice {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}

@@ -126,7 +126,13 @@ public class SettingsService {
                             definition.max(),
                             definition.choices(),
                             definition.nullable(),
-                            definition.description());
+                            definition.description(),
+                            definition.title(),
+                            definition.category(),
+                            definition.level(),
+                            definition.also(),
+                            definition.clients(),
+                            definition.home());
                 })
                 .toList();
         return new SettingsApi.SettingsResponse(catalog.version(), values);

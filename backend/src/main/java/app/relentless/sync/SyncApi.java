@@ -190,7 +190,8 @@ public final class SyncApi {
     /**
      * What a batch did.
      *
-     * @param merged device readings merged with a measurement logged by hand
+     * @param merged device readings merged with a measurement logged by hand, or that lost to
+     *     another app's reading taken soon after (FR-DEV-06)
      * @param attached watch sessions attached to a workout logged in the app
      * @param skipped records of types that are off or not imported
      */
@@ -198,8 +199,9 @@ public final class SyncApi {
             int created, int updated, int unchanged, int deleted, int merged, int attached, int skipped) {}
 
     /**
-     * Where syncing stands (FR-DEV-07).
+     * Where syncing stands with one hub (FR-DEV-07, FR-DEV-12).
      *
+     * @param hub the hub this is the status of
      * @param lastSyncedAt the latest successful sync of any type; null if never
      * @param syncedMeasurementTypes measurement types that arrive from a device, which get no
      *     measurement reminder (FR-DEV-09); the app's reminders skip them
@@ -208,6 +210,7 @@ public final class SyncApi {
      * @param hrRawRetentionDays how long raw heart-rate samples are kept; 0 sends none
      */
     public record SyncStatus(
+            Hub hub,
             @Schema(nullable = true) Instant lastSyncedAt,
             int registryVersion,
             List<TypeStatus> types,
@@ -219,6 +222,8 @@ public final class SyncApi {
     /**
      * One data type: its registry entry and where it stands.
      *
+     * @param record the hub's own name for it: a Health Connect record type, such as {@code
+     *     StepsRecord}, or an Apple Health type, such as {@code HKQuantityTypeIdentifierStepCount}
      * @param health OFF, OK, WAITING (on if shared, and nothing has arrived yet), NO_DATA, STALE (it
      *     usually arrives and hasn't lately) or ERROR
      * @param ignored the type is STALE and the user chose to ignore it until newer data arrives, so it
@@ -263,12 +268,15 @@ public final class SyncApi {
      * @param firstArrivedAt when its first record of the type in the last 90 days started, so a device
      *     that took over from another can be told from one that sent it all along
      * @param lastArrivedAt when its newest record of the type ended
+     * @param name what to call it: the device's friendly name where Health Connect names a device, else
+     *     the app's, from {@code sync/source-names.yml}; the model or package when none is known
      */
     public record TypeSource(
             @Schema(nullable = true) String device,
             @Schema(nullable = true) String app,
             Instant firstArrivedAt,
-            Instant lastArrivedAt) {}
+            Instant lastArrivedAt,
+            @Schema(nullable = true) String name) {}
 
     /** @param types the keys of quiet types to ignore until newer data arrives */
     public record IgnoreQuietTypesRequest(

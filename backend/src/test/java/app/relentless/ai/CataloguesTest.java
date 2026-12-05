@@ -28,9 +28,58 @@ class CataloguesTest {
         assertThat(tasks.find("photo").orElseThrow().model()).isEqualTo("claude-sonnet-5-5");
         assertThat(tasks.find("backfill").orElseThrow().effort()).isEqualTo("medium");
         assertThat(tasks.find("import_map").orElseThrow().escalation()).isEqualTo("claude-opus-5-5");
-        assertThat(tasks.find("briefing").orElseThrow().model()).isEqualTo("claude-opus-5-5");
+        // D66: the nutritionist on Haiku, the briefing on Sonnet, Ask still on Opus.
+        assertThat(tasks.find("briefing").orElseThrow().model()).isEqualTo("claude-sonnet-5-5");
+        assertThat(tasks.find("nutritionist").orElseThrow().model()).isEqualTo("claude-haiku-5-5");
+        assertThat(tasks.find("nutritionist").orElseThrow().escalation()).isEqualTo("claude-sonnet-5-5");
+        assertThat(tasks.find("ask").orElseThrow().model()).isEqualTo("claude-opus-5-5");
+        assertThat(tasks.find("context_extract").orElseThrow().model()).isEqualTo("claude-opus-5-5");
         assertThat(models.get("claude-haiku-5-5").serverFallback()).isFalse();
         assertThat(models.get("claude-opus-5-5").serverFallback()).isTrue();
+        assertThat(models.get("claude-haiku-5-5").tier()).isEqualTo("quick");
+        assertThat(models.get("claude-sonnet-5-5").tier()).isEqualTo("everyday");
+        assertThat(models.get("claude-opus-5-5").tier()).isEqualTo("strongest");
+    }
+
+    @Test
+    void theOperatorsOverridePutsATaskOnAnotherModel() {
+        TaskCatalogue tasks = new TaskCatalogue(
+                models,
+                new SectionTemplates(),
+                new TaskModelOverrides("nutritionist=claude-opus-5-5,assistant=claude-sonnet-5-5", models));
+
+        assertThat(tasks.find("nutritionist").orElseThrow().model()).isEqualTo("claude-opus-5-5");
+        // Escalating from Opus to the cheaper Sonnet would gain nothing, so it's dropped.
+        assertThat(tasks.find("nutritionist").orElseThrow().escalation()).isNull();
+        assertThat(tasks.find("nutritionist").orElseThrow().effort()).isEqualTo("medium");
+        // Sonnet to Sonnet is no escalation either.
+        assertThat(tasks.find("assistant").orElseThrow().model()).isEqualTo("claude-sonnet-5-5");
+        assertThat(tasks.find("assistant").orElseThrow().escalation()).isNull();
+        assertThat(tasks.find("briefing").orElseThrow().model()).isEqualTo("claude-sonnet-5-5");
+    }
+
+    @Test
+    void aBadOverrideStopsTheApp() {
+        assertThatThrownBy(() -> new TaskModelOverrides("briefing=claude-opus-9", models))
+                .hasMessageContaining("isn't in the catalogue");
+        assertThatThrownBy(() -> new TaskModelOverrides("briefing", models)).hasMessageContaining("task=model pairs");
+        assertThatThrownBy(() -> new TaskModelOverrides("ask=claude-opus-5-5,ask=claude-sonnet-5-5", models))
+                .hasMessageContaining("twice");
+        assertThat(new TaskModelOverrides(" ", models).all()).isEmpty();
+    }
+
+    @Test
+    void aModelNeedsATier() {
+        String yaml = """
+                version: 1
+                audPerUsd: 1.5
+                models:
+                  - id: claude-x
+                    label: X
+                    prices: {input: 1, output: 2, cacheWrite: 1.25, cacheRead: 0.1}
+                    efforts: [low]
+                """;
+        assertThatThrownBy(() -> new ModelCatalogue(resource(yaml))).hasMessageContaining("needs a tier");
     }
 
     @Test
@@ -74,7 +123,8 @@ class CataloguesTest {
 
     @Test
     void callsAreCostedInAustralianDollarsFromTheCatalogue() {
-        var ledger = new app.relentless.ai.usage.UsageLedger(null, null, models, null, null, null);
+        var ledger = new app.relentless.ai.usage.UsageLedger(
+                null, null, models, null, null, null, app.relentless.ai.usage.RunSpendCap.none());
 
         // A million input tokens on Haiku is US$0.10; on Opus, a million output tokens is US$20.
         assertThat(ledger.costAud(usage("claude-haiku-5-5", 1_000_000, 0, 0, 0)))

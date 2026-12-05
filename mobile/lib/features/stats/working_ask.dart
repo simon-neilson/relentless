@@ -270,10 +270,18 @@ class _FigureHeader extends StatelessWidget {
             ),
             style: TokenText.title,
           ),
+          // As on the sheet: how sure the figure is, then the sum behind it,
+          // named as the days it's an average of.
+          if (b != null) ...[
+            const SizedBox(height: TokenSpace.s4),
+            BmrConfidenceLine(b: b),
+          ],
           const SizedBox(height: TokenSpace.s12),
-          if (b != null && b.observed != null)
-            BmrEquation(b: b)
-          else
+          if (b != null && (b.equation?.known ?? false)) ...[
+            BmrEquationHeading(b: b),
+            const SizedBox(height: TokenSpace.s8),
+            BmrEquationRow(b: b),
+          ] else
             Text(
               e.summary ?? '',
               style: TokenText.bodyS.copyWith(color: TokenColors.textMuted),

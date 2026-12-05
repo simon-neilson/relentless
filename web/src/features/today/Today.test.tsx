@@ -1,12 +1,13 @@
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
-import { describe, expect, it } from 'vitest';
-import type { DayResponse, Entry } from '../../api/types';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { DayResponse, DayTile, Entry, GoalProgress } from '../../api/types';
 import { PanelProvider, usePanel } from '../../shell/panel';
 import { classOf, entryAmount, kindOf } from '../entries/entryClass';
-import { BudgetCard, tileFigure } from './Cards';
+import type { MetricStateView } from '../metrics/states';
+import { BudgetCard, EnergyCard, goalStatusWord, MacrosCard, MetricsCard, tileFigure } from './Cards';
 import { Timeline } from './Timeline';
 
 // Made-up figures.
@@ -76,8 +77,62 @@ describe('Calories left', () => {
   });
 });
 
+describe('Energy', () => {
+  const withBmr = (estimatedBmr: DayResponse['estimatedBmr']) =>
+    ({ ...day, activeKcal: 300, balance: -1500, estimatedBmr }) as DayResponse;
+
+  it('says under resting burn what its working says beside the figure, in the server’s words', () => {
+    const early = { value: 1800, coverage: 1, lowConfidence: false, leaningOnPrior: false };
+    const { unmount } = render(
+      wrap(
+        <EnergyCard
+          day={withBmr({ ...early, confidence: 'EARLY', note: 'Early read' })}
+          share={0.5}
+          holding={false}
+        />,
+      ),
+    );
+    expect(screen.getByText('so far, of 1,800 today · Early read')).toBeInTheDocument();
+    unmount();
+
+    render(
+      wrap(
+        <EnergyCard
+          day={withBmr({ ...early, confidence: 'FIRM', note: 'Last checked 21 April' })}
+          share={1}
+          holding={false}
+        />,
+      ),
+    );
+    expect(screen.getByText('Last checked 21 April')).toBeInTheDocument();
+  });
+
+  it('says nothing of a figure with nothing to qualify, and warns of one that’s flagged', () => {
+    const firm = { value: 1800, coverage: 1, lowConfidence: false, leaningOnPrior: false };
+    const { unmount } = render(
+      wrap(
+        <EnergyCard day={withBmr({ ...firm, confidence: 'FIRM', note: null })} share={1} holding={false} />,
+      ),
+    );
+    // Only the figure and its name: no words under it.
+    expect(screen.queryByText(/Firm|Early read|Starting figure|Looks too/)).not.toBeInTheDocument();
+    unmount();
+
+    render(
+      wrap(
+        <EnergyCard
+          day={withBmr({ ...firm, lowConfidence: true, note: 'Looks too low' })}
+          share={1}
+          holding={false}
+        />,
+      ),
+    );
+    expect(screen.getByText('Looks too low')).toBeInTheDocument();
+  });
+});
+
 describe('Timeline', () => {
-  it('lists entries by time, filters by class and opens one in the panel', async () => {
+  it('lists all-day entries apart, then entries by time, filters by class and opens one in the panel', async () => {
     function Shown() {
       const panel = usePanel();
       return <p data-testid="shown">{panel.details?.label ?? 'none'}</p>;
@@ -90,20 +145,31 @@ describe('Timeline', () => {
         </>,
       ),
     );
-    const list = screen.getByRole('list');
+    // FR-TRD-18: the day's steps under All day, above the timed entries.
+    const allDay = screen.getByRole('region', { name: 'All day' });
     expect(
-      within(list)
+      within(allDay)
+        .getAllByRole('button')
+        .map((b) => b.textContent),
+    ).toEqual([expect.stringContaining('Steps')]);
+    const byTime = screen.getByRole('region', { name: 'By time' });
+    expect(
+      within(byTime)
         .getAllByRole('button')
         .map((b) => b.textContent),
     ).toEqual([
       expect.stringContaining('Run'),
       expect.stringContaining('Oats'),
       expect.stringContaining('Toast'),
-      expect.stringContaining('Steps'),
+    ]);
+    expect(screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual([
+      'All day',
+      'By time',
     ]);
 
     await userEvent.click(screen.getByRole('radio', { name: 'Out 2' }));
-    expect(within(screen.getByRole('list')).getAllByRole('button')).toHaveLength(2);
+    const shown = screen.getAllByRole('list').flatMap((l) => within(l).getAllByRole('button'));
+    expect(shown).toHaveLength(2);
 
     await userEvent.click(screen.getByRole('button', { name: /Run/ }));
     expect(screen.getByTestId('shown')).toHaveTextContent('Run');
@@ -124,5 +190,141 @@ describe('metric tiles', () => {
     expect(tileFigure('measurement.weight', 84.62, 'kg')).toEqual({ value: '84.6', unit: 'kg' });
     expect(tileFigure('activity.steps', 8412, 'steps')).toEqual({ value: '8,412', unit: null });
     expect(tileFigure('heart.resting', null, 'bpm').value).toBe('–');
+  });
+});
+
+describe('Your metrics and where they come from (FR-MET-03, FR-MET-04, FR-MET-06)', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  // Made-up figures and a made-up device.
+  const tiles: DayTile[] = [
+    { metric: 'activity.steps', label: 'Steps', value: 6420, unit: 'steps', average7: 8105 },
+    { metric: 'sleep.duration', label: 'Sleep', value: 6.5, unit: 'h' },
+    { metric: 'measurement.waist', label: 'Waist', value: null, unit: 'cm' },
+    { metric: 'heart.resting', label: 'Resting HR', value: 58, unit: 'bpm' },
+    { metric: 'heart.average', label: 'Average HR', value: 240, unit: 'bpm' },
+  ];
+  const view = (metric: string, extra: Partial<MetricStateView>): MetricStateView => ({
+    metric,
+    types: [{ key: 'sleepSession', health: 'STALE', ignored: false, error: null }],
+    logged: false,
+    inputs: [],
+    notTracked: false,
+    ...extra,
+  });
+  const states: Record<string, MetricStateView> = {
+    'activity.steps': view('activity.steps', { label: 'Steps', state: 'COMING_IN' }),
+    'sleep.duration': view('sleep.duration', {
+      label: 'Sleep',
+      state: 'LATE',
+      cause: 'STOPPED',
+      lastOn: '2026-11-28',
+      hiddenOn: '2026-12-12',
+      lastDevice: 'Made-up Band',
+    }),
+    'measurement.waist': view('measurement.waist', { label: 'Waist', state: 'NO_SOURCE', cause: 'NEVER' }),
+    'heart.resting': view('heart.resting', { label: 'Resting HR', state: 'IGNORED', cause: 'IGNORED' }),
+    'heart.average': view('heart.average', {
+      label: 'Average HR',
+      state: 'COMING_IN',
+      plausibleMin: 25,
+      plausibleMax: 220,
+    }),
+  };
+
+  it('leaves off a tile with no source or ignored, and flags a late one and a wrong one', () => {
+    render(wrap(<MetricsCard tiles={tiles} loading={false} states={states} />));
+    expect(screen.getByText('Steps')).toBeInTheDocument();
+    expect(screen.getByText('Sleep')).toBeInTheDocument();
+    expect(screen.queryByText('Waist')).not.toBeInTheDocument();
+    expect(screen.queryByText('Resting HR')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Sleep is late. Why?' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Average HR looks wrong. Why?' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Steps .* Why\?/ })).not.toBeInTheDocument();
+  });
+
+  it('says so when none of the chosen metrics are coming in', () => {
+    render(wrap(<MetricsCard tiles={tiles.slice(2, 4)} loading={false} states={states} />));
+    expect(screen.getByText(/None of these metrics are coming in/)).toBeInTheDocument();
+  });
+
+  it('opens the (!) to say what is wrong and where it came from, and ignores it until it is back', async () => {
+    const fetch = vi.fn((input: RequestInfo | URL) => {
+      void input;
+      return Promise.resolve(
+        new Response(JSON.stringify({ ...states['sleep.duration'], state: 'IGNORED', cause: 'IGNORED' }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        }),
+      );
+    });
+    vi.stubGlobal('fetch', fetch);
+    render(wrap(<MetricsCard tiles={tiles} loading={false} states={states} hub="Health Connect" />));
+
+    await userEvent.click(screen.getByRole('button', { name: 'Sleep is late. Why?' }));
+    const popover = screen.getByRole('dialog', { name: 'Sleep is late' });
+    expect(
+      within(popover).getByText(/Nothing new for Sleep since 28 Nov. It last came from Made-up Band./),
+    ).toBeInTheDocument();
+    expect(within(popover).getByText('From Made-up Band through Health Connect')).toBeInTheDocument();
+    expect(within(popover).getByText(/If nothing comes by 12 Dec/)).toBeInTheDocument();
+
+    await userEvent.click(within(popover).getByRole('button', { name: 'Ignore until it’s back' }));
+    await waitFor(() => expect(fetch).toHaveBeenCalled());
+    const request = fetch.mock.calls[0]![0] as Request;
+    expect(request.method).toBe('POST');
+    expect(new URL(request.url).pathname).toBe('/api/v1/metrics/ignored');
+    expect(await request.json()).toEqual({ metric: 'sleep.duration' });
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  });
+
+  it('closes the (!) with Escape', async () => {
+    render(wrap(<MetricsCard tiles={tiles} loading={false} states={states} />));
+    await userEvent.click(screen.getByRole('button', { name: 'Sleep is late. Why?' }));
+    expect(screen.getByRole('dialog', { name: 'Sleep is late' })).toBeInTheDocument();
+    await userEvent.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('says a figure outside what it can be looks wrong, with no Ignore', async () => {
+    render(wrap(<MetricsCard tiles={tiles} loading={false} states={states} />));
+    await userEvent.click(screen.getByRole('button', { name: 'Average HR looks wrong. Why?' }));
+    const popover = screen.getByRole('dialog', { name: 'Average HR looks wrong' });
+    expect(within(popover).getByText(/240 bpm is outside what Average HR can be/)).toBeInTheDocument();
+    expect(within(popover).queryByRole('button', { name: /Ignore/ })).not.toBeInTheDocument();
+  });
+});
+
+describe('Macros', () => {
+  it('fills against your own target, and says when a target is a default from the budget', () => {
+    const withMacros = {
+      ...day,
+      intake: { kcal: 900, proteinG: 60, carbsG: 50, fatG: 20, fibreG: 5 },
+      targets: [
+        ...(day.targets ?? []),
+        { name: 'Protein', metric: 'intake.protein', comparator: 'atLeast', value: 180, unit: 'g' },
+        {
+          name: 'Carbs',
+          metric: 'intake.carbs',
+          comparator: 'about',
+          value: 220,
+          unit: 'g',
+          byDefault: true,
+        },
+      ],
+    } as DayResponse;
+    render(wrap(<MacrosCard day={withMacros} />));
+    expect(screen.getByText(/of 180 g$/)).toBeInTheDocument();
+    expect(screen.getByText(/of 220 g, default/)).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: 'Carbs: 50 g of 220 g default target' })).toBeInTheDocument();
+  });
+});
+
+describe('goalStatusWord', () => {
+  it('says when a goal is judged on the day’s deficit', () => {
+    expect(goalStatusWord({ status: 'ON_TRACK', onDeficit: true } as GoalProgress)).toBe(
+      'On track on today’s deficit',
+    );
+    expect(goalStatusWord({ status: 'BEHIND' } as GoalProgress)).toBe('Behind');
   });
 });

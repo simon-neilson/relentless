@@ -1,9 +1,12 @@
 package app.relentless.coach.usage;
 
 import app.relentless.ai.BudgetGuard;
+import app.relentless.ai.PersonalAi;
 import app.relentless.ai.usage.TaskUsage;
 import app.relentless.ai.usage.UsageLedger;
 import app.relentless.common.db.RowLevelSecurity;
+import app.relentless.common.demo.DemoProperties;
+import app.relentless.common.demo.DemoUsers;
 import app.relentless.nutrition.Nutritionist;
 import app.relentless.settings.SettingsService;
 import app.relentless.training.SessionBurns;
@@ -59,6 +62,9 @@ public class BudgetService implements BudgetGuard {
     private final RowLevelSecurity rowLevelSecurity;
     private final AiBudgetProperties limits;
     private final Clock clock;
+    private final org.springframework.beans.factory.ObjectProvider<PersonalAi> personal;
+    private final DemoUsers demoUsers;
+    private final DemoProperties demo;
 
     BudgetService(
             UsageLedger ledger,
@@ -66,7 +72,13 @@ public class BudgetService implements BudgetGuard {
             ProfileService profiles,
             RowLevelSecurity rowLevelSecurity,
             AiBudgetProperties limits,
-            Clock clock) {
+            Clock clock,
+            org.springframework.beans.factory.ObjectProvider<app.relentless.ai.PersonalAi> personal,
+            DemoUsers demoUsers,
+            DemoProperties demo) {
+        this.personal = personal;
+        this.demoUsers = demoUsers;
+        this.demo = demo;
         this.ledger = ledger;
         this.settings = settings;
         this.profiles = profiles;
@@ -83,7 +95,9 @@ public class BudgetService implements BudgetGuard {
     }
 
     /**
-     * Stops an AI feature before it calls Claude once the month's budget is used up.
+     * Stops an AI feature before it calls Claude once the month's budget is used up. Someone with
+     * their own AI isn't stopped here: their calls cost Relentless nothing, and whatever falls back
+     * to Relentless's AI is checked on its way there ({@link #checkRelentless}, FR-OWN-09).
      *
      * @return the budget's status, for the caller to pass on (it may be a warning)
      * @throws BudgetPausedException with status 429 if AI features are paused
@@ -91,8 +105,8 @@ public class BudgetService implements BudgetGuard {
     @Transactional(readOnly = true)
     public UsageApi.BudgetStatus requireAvailable(UUID userId) {
         UsageApi.BudgetStatus status = status(userId);
-        if (status.state() == UsageApi.BudgetState.PAUSED) {
-            throw new BudgetPausedException(status);
+        if (status.state() == UsageApi.BudgetState.PAUSED && !ownAi(userId)) {
+            throw paused(userId, status);
         }
         return status;
     }
@@ -102,6 +116,28 @@ public class BudgetService implements BudgetGuard {
     @Transactional(readOnly = true)
     public void check(UUID userId) {
         requireAvailable(userId);
+    }
+
+    /** As {@link #check}, for a call about to run on Relentless's AI whether or not the person has their own. */
+    @Override
+    @Transactional(readOnly = true)
+    public void checkRelentless(UUID userId) {
+        UsageApi.BudgetStatus status = status(userId);
+        if (status.state() == UsageApi.BudgetState.PAUSED) {
+            throw paused(userId, status);
+        }
+    }
+
+    private BudgetPausedException paused(UUID userId, UsageApi.BudgetStatus status) {
+        return demoUsers.isDemo(userId)
+                ? new BudgetPausedException(
+                        status, "The demo accounts have used today's AI. AI features start again tomorrow.")
+                : new BudgetPausedException(status);
+    }
+
+    private boolean ownAi(UUID userId) {
+        app.relentless.ai.PersonalAi ai = personal.getIfAvailable();
+        return ai != null && ai.connected(userId);
     }
 
     /**
@@ -136,7 +172,22 @@ public class BudgetService implements BudgetGuard {
                 status(userId, zone),
                 tasks,
                 cache(userId, used, from, to, perCall),
-                months(userId, zone, perCall));
+                months(userId, zone, perCall),
+                ownAi(userId, from, to));
+    }
+
+    /** Calls on the person's own AI, apart from Relentless's, in tokens (SPEC FR-OWN-09). */
+    private List<UsageApi.OwnAiSpend> ownAi(UUID userId, Instant from, Instant to) {
+        PersonalAi own = personal.getIfAvailable();
+        return ledger.ownAi(userId, from, to).stream()
+                .map(u -> new UsageApi.OwnAiSpend(
+                        u.provider(),
+                        own == null ? u.provider() : own.providerLabel(u.provider()),
+                        u.model(),
+                        u.calls(),
+                        u.inputTokens(),
+                        u.outputTokens()))
+                .toList();
     }
 
     /** What one call of each reusable task costs on average, for counting what a reuse saved. */
@@ -216,6 +267,9 @@ public class BudgetService implements BudgetGuard {
     }
 
     private UsageApi.BudgetStatus status(UUID userId, ZoneId zone) {
+        if (demoUsers.isDemo(userId)) {
+            return demoStatus(zone);
+        }
         YearMonth month = YearMonth.now(clock.withZone(zone));
         LocalDate start = month.atDay(1);
         LocalDate next = month.plusMonths(1).atDay(1);
@@ -239,6 +293,33 @@ public class BudgetService implements BudgetGuard {
                 next);
     }
 
+    /**
+     * A demo account's budget is the day's, shared by every demo (FR-ACC-12): anyone can open a
+     * demo, so its AI is capped by the operator, whatever the demo's own setting says.
+     */
+    private UsageApi.BudgetStatus demoStatus(ZoneId zone) {
+        LocalDate today = LocalDate.now(clock.withZone(zone));
+        BigDecimal spent = demoUsers.aiSpendSince(today.atStartOfDay(zone).toInstant());
+        BigDecimal limit = demo.aiDailyCapAud();
+        int percent = limit.signum() <= 0
+                ? 100
+                : Math.min(
+                        100,
+                        spent.multiply(BigDecimal.valueOf(100))
+                                .divide(limit, 0, RoundingMode.FLOOR)
+                                .intValue());
+        UsageApi.BudgetState state = spent.compareTo(limit) >= 0
+                ? UsageApi.BudgetState.PAUSED
+                : percent >= WARN_AT_PERCENT ? UsageApi.BudgetState.WARNING : UsageApi.BudgetState.OK;
+        return new UsageApi.BudgetStatus(
+                limit.setScale(2, RoundingMode.HALF_UP),
+                spent.setScale(2, RoundingMode.HALF_UP),
+                percent,
+                state,
+                today,
+                today.plusDays(1));
+    }
+
     private ZoneId zone(UUID userId) {
         return ZoneId.of(profiles.get(userId).timezone());
     }
@@ -249,12 +330,16 @@ public class BudgetService implements BudgetGuard {
         public static final String CODE = "BUDGET_PAUSED";
 
         public BudgetPausedException(UsageApi.BudgetStatus status) {
+            this(
+                    status,
+                    "This month's AI budget is used up. AI features start again on " + status.resetsOn()
+                            + ", or raise the budget in Settings.");
+        }
+
+        BudgetPausedException(UsageApi.BudgetStatus status, String detail) {
             super(
                     HttpStatus.TOO_MANY_REQUESTS,
-                    ProblemDetail.forStatusAndDetail(
-                            HttpStatus.TOO_MANY_REQUESTS,
-                            "This month's AI budget is used up. AI features start again on " + status.resetsOn()
-                                    + ", or raise the budget in Settings."),
+                    ProblemDetail.forStatusAndDetail(HttpStatus.TOO_MANY_REQUESTS, detail),
                     null);
             getBody().setProperty("code", CODE);
             getBody().setProperty("resetsOn", status.resetsOn().toString());

@@ -16,7 +16,7 @@ class EngineParamsTest {
 
         assertThat(params.asSettings()).containsExactlyEntriesOf(TestParams.defaultValues());
         assertThat(params.trendMethod()).isEqualTo("ewma");
-        assertThat(params.bmrWindowDays()).isEqualTo(21);
+        assertThat(params.bmrWindowDays()).isEqualTo(28);
         assertThat(params.bmrStartKcal()).isNull();
         assertThat(params.activeKcalSource()).isEqualTo(ActiveKcalSource.ADDED);
         assertThat(params.kcalPerStepPerKg()).isEqualTo(0.00038);
@@ -33,9 +33,9 @@ class EngineParamsTest {
 
     @Test
     void withChangesOnlyWhatsGiven() {
-        EngineParams changed = TestParams.defaults().with(Map.of("bmr.windowDays", 28));
+        EngineParams changed = TestParams.defaults().with(Map.of("bmr.windowDays", 14));
 
-        assertThat(changed.bmrWindowDays()).isEqualTo(28);
+        assertThat(changed.bmrWindowDays()).isEqualTo(14);
         assertThat(changed.bmrKcalPerKg()).isEqualTo(TestParams.defaults().bmrKcalPerKg());
         assertThatThrownBy(() -> TestParams.defaults().with(Map.of("voice.pauseMs", 1)))
                 .hasMessageContaining("Not an engine setting");

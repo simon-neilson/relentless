@@ -17,6 +17,14 @@
   "tabTrain": "Train",
   "tabTrends": "Trends",
   "tabCoach": "Coach",
+  "tabGoals": "Goals",
+  "@tabGoals": {
+    "description": "The Goals tab in the Goals layout (D51): each goal, then every other chart."
+  },
+  "tabAdd": "Add",
+  "@tabAdd": {
+    "description": "The + button in the middle of the bottom bar in the Goals layout (FR-NLI-11). It opens the quick log over any screen."
+  },
   "tabSemantics": "{label}, tab {position} of {count}",
   "@tabSemantics": {
     "description": "Screen-reader label for a bottom-bar tab.",
@@ -49,11 +57,38 @@
   "todayPlaceholder": "Your energy ring, macros, timeline and watch metrics will live here.",
   "logPlaceholder": "Chat with your coach to log food, drink, activity and measurements, for any day.",
   "trainPlaceholder": "Your next session, live logging with the rest timer, and your training blocks.",
+  "goalsPlaceholder": "Each goal with its chart and what's moving with it, then every other chart.",
+  "goalsEverythingElse": "Everything else",
+  "@goalsEverythingElse": {
+    "description": "Section title on the Goals tab, above every chart that isn't a goal's (FR-GOAL-15)."
+  },
+  "menuGoalsLayout": "Goals layout",
+  "@menuGoalsLayout": {
+    "description": "Switch in Settings, Menu that turns on the Goals layout while it's being tried (D51)."
+  },
+  "menuGoalsLayoutBody": "Goals gets its own tab with your charts under it, and + opens the log from any screen. Switch it off to go back.",
   "trendsPlaceholder": "Your body and energy chart, with the working behind every figure.",
   "coachPlaceholder": "Your morning briefing, weekly reviews, and anything you want to ask.",
   "profileTitle": "Profile",
   "profileYourCoach": "Your coach",
   "profileDataPrivacy": "Data & privacy",
+  "somethingOffRow": "Something's off?",
+  "somethingOffRowSubtitle": "Tell us what went wrong",
+  "somethingOffTitle": "Something's off?",
+  "somethingOffBody": "Say what happened, if you like. The screen you were on and anything that went wrong in the last few minutes go with it, never your health data.",
+  "somethingOffHint": "What happened? (optional)",
+  "somethingOffSend": "Send",
+  "somethingOffSent": "Sent. Thanks for telling us.",
+  "somethingOffBodyWithScreenshot": "Say what happened, if you like. The screen you were on and anything that went wrong in the last few minutes go with it.",
+  "somethingOffScreenshotNote": "A picture of the screen you were on goes too. It may show your health data: only the owner sees it, and it's deleted after 30 days. Tap it to check.",
+  "somethingOffScreenshotRemove": "Take it out",
+  "somethingOffScreenshotRemoved": "No picture goes with it.",
+  "somethingOffScreenshotPutBack": "Put it back",
+  "somethingOffScreenshotOpen": "The screenshot that goes with it. Opens it full size.",
+  "somethingOffScreenshotClose": "Close",
+  "somethingOffTabLabel": "Something's off? Tell us, with a picture of this screen",
+  "somethingOffTabSetting": "Something's off tab on every screen",
+  "somethingOffTabSettingSubtitle": "A small tab on the screen's edge. Drag it up or down to move it.",
   "profileUsage": "Usage",
   "profileYourDetails": "Your details",
   "privacyConsentsHeading": "Your consents",
@@ -94,6 +129,8 @@
   "privacyDeleteWarning": "This deletes your account and all of its data for good. It can't be undone. Export your data first if you want a copy.",
   "privacyDeleteWithGoogle": "To confirm, pick your Google account again.",
   "privacyDeleteWithPassword": "Enter your password to confirm.",
+  "privacyDeleteWithMicrosoft": "To confirm, sign in with your Microsoft account again.",
+  "privacyDeleteWithApple": "To confirm, sign in with your Apple account again.",
   "privacyDeleteConfirm": "Delete account",
   "testingToolsHeading": "Testing tools",
   "dataSetSave": "Save my profile data set",
@@ -214,6 +251,10 @@
   "profileSetupTitle": "About you",
   "profileDetailsIntro": "Your coach uses these for its starting estimates. Leave out anything you'd rather not give: you can add or change it later in Profile.",
   "profileUnits": "Units",
+  "profileGymWeights": "Gym weights",
+  "profileGymWeightsHint": "An exercise can have its own unit, for a machine stacked in pounds.",
+  "profileBodyWeight": "Body weight",
+  "profileBodyWeightHint": "Weigh-ins, your trend and weight goals show in this unit.",
   "profileUnitsMetric": "Metric",
   "profileUnitsImperial": "Imperial",
   "profileDateOfBirth": "Date of birth",
@@ -307,8 +348,29 @@
   "signInTitle": "Welcome back",
   "signInIntro": "Sign in with your Google account.",
   "signInGoogle": "Continue with Google",
+  "signInIntroAny": "Sign in with the account you joined with.",
+  "signInMicrosoft": "Continue with Microsoft",
+  "signInApple": "Continue with Apple",
+  "browserSignInNotConfigured": "That sign-in isn't set up on the server yet.",
+  "browserSignInTooMany": "Too many tries. Wait a few minutes, then try again.",
+  "browserSignInFailed": "That sign-in didn't work. Check your connection and try again.",
   "signInButton": "Sign in",
   "signInCreateAccount": "New here? Create an account",
+  "signInTryDemo": "Try a demo, no sign-in needed",
+  "demoTitle": "Try a demo",
+  "demoIntro": "Made-up people with months of data. Each is one account shared by everyone who opens it, so what you change stays.",
+  "demoNone": "There are no demos on this server.",
+  "demoUnavailable": "The demos couldn't load. Check your connection and try again.",
+  "demoOpeningSlow": "Getting {name}'s data ready. The first open after an update fills in months of data, so it can take a minute or two.",
+  "@demoOpeningSlow": {
+    "description": "Shown under the demo list when opening one takes more than a few seconds.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "demoBanner": "Demo account. A made-up person, shared by everyone who opens it.",
   "signInNeedsInvite": "Create an account with an invite code",
   "signInUsePassword": "Made your account before Google sign-in? Use your password",
   "signInPasswordIntro": "Only for accounts made before Google sign-in. Afterwards you'll link your Google account once.",
@@ -322,6 +384,7 @@
   "registerTitle": "Create your account",
   "registerIntro": "Relentless is invite-only for now. Enter the code you were given, then continue with your Google account.",
   "registerButton": "Continue with Google",
+  "registerIntroAny": "Relentless is invite-only for now. Enter the code you were given, then choose how you'll sign in.",
   "registerHaveAccount": "Already have an account? Sign in",
   "registerTimezone": "Timezone: {timezone}",
   "@registerTimezone": {
@@ -886,21 +949,34 @@
   "trainColumnSet": "Set",
   "trainColumnLastWeek": "Last week",
   "trainColumnToday": "Today",
-  "trainColumnChange": "± kg",
-  "trainDecreaseReps": "Decrease reps",
-  "trainIncreaseReps": "Increase reps",
-  "trainDecreaseWeight": "Decrease weight by {step} kg",
-  "@trainDecreaseWeight": {
+  "trainColumnChange": "± {unit}",
+  "@trainColumnChange": {
     "placeholders": {
-      "step": {
+      "unit": {
         "type": "String"
       }
     }
   },
-  "trainIncreaseWeight": "Increase weight by {step} kg",
+  "trainDecreaseReps": "Decrease reps",
+  "trainIncreaseReps": "Increase reps",
+  "trainDecreaseWeight": "Decrease weight by {step} {unit}",
+  "@trainDecreaseWeight": {
+    "placeholders": {
+      "step": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "trainIncreaseWeight": "Increase weight by {step} {unit}",
   "@trainIncreaseWeight": {
     "placeholders": {
       "step": {
+        "type": "String"
+      },
+      "unit": {
         "type": "String"
       }
     }
@@ -909,6 +985,74 @@
   "trainDropSet": "Drop set",
   "trainWarmUp": "Warm-up",
   "trainWorkingSet": "Working",
+  "trainEffort": "Effort",
+  "trainEffortTitle": "How hard was it?",
+  "trainEffortScale": "Effort as",
+  "trainEffortRpe": "RPE",
+  "trainEffortRir": "Reps left",
+  "trainEffortRpeHint": "RPE 10 is all you had, 8 is two reps left in the tank.",
+  "trainEffortRirHint": "How many more reps you could have done. 0 is to failure.",
+  "trainEffortClear": "Clear effort",
+  "trainEffortRpeShort": "@ {value}",
+  "@trainEffortRpeShort": {
+    "description": "A set's effort as RPE, after its figures: 100 × 8 · @ 8",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "trainImportTitle": "Import from another app",
+  "trainImportIntro": "In your other workout app, export your workouts as a CSV file, then choose it here. Sessions you already have, from Train or logged another way, aren't added again.",
+  "trainImportChoose": "Choose CSV file",
+  "trainImportChooseAnother": "Choose another file",
+  "trainImportChecking": "Reading your file…",
+  "trainImportSummary": "{sessions, plural, =1{1 session} other{{sessions} sessions}} · {sets, plural, =1{1 set} other{{sets} sets}}",
+  "@trainImportSummary": {"placeholders": {"sessions": {"type": "int"}, "sets": {"type": "int"}}},
+  "trainImportSpan": "{first} to {last}",
+  "@trainImportSpan": {"placeholders": {"first": {"type": "String"}, "last": {"type": "String"}}},
+  "trainImportNothing": "Everything in this file is already here, so there's nothing to add.",
+  "trainImportUnit": "Weights in this file are in",
+  "trainImportUnitHint": "The file doesn't say, so check this before importing.",
+  "trainImportKg": "kg",
+  "trainImportLb": "lb",
+  "trainImportDuplicates": "{count, plural, =1{1 session already here, left out} other{{count} sessions already here, left out}}",
+  "@trainImportDuplicates": {"placeholders": {"count": {"type": "int"}}},
+  "trainImportDuplicateInTrain": "Same as {session} in Train",
+  "@trainImportDuplicateInTrain": {"placeholders": {"session": {"type": "String"}}},
+  "trainImportDuplicateLogged": "Logged as {activity}",
+  "@trainImportDuplicateLogged": {"placeholders": {"activity": {"type": "String"}}},
+  "trainImportDuplicateMore": "{count, plural, =1{and 1 more} other{and {count} more}}",
+  "@trainImportDuplicateMore": {"placeholders": {"count": {"type": "int"}}},
+  "trainImportExercises": "Exercises",
+  "trainImportExisting": "Yours: {name}",
+  "@trainImportExisting": {"placeholders": {"name": {"type": "String"}}},
+  "trainImportLibrary": "From the starter library: {name}",
+  "@trainImportLibrary": {"placeholders": {"name": {"type": "String"}}},
+  "trainImportNew": "New: the coach proposes its muscles, for you to review",
+  "trainImportSets": "{count, plural, =1{1 set} other{{count} sets}}",
+  "@trainImportSets": {"placeholders": {"count": {"type": "int"}}},
+  "trainImportLeftOut": "Also left out",
+  "trainImportGo": "{count, plural, =1{Import 1 session} other{Import {count} sessions}}",
+  "@trainImportGo": {"placeholders": {"count": {"type": "int"}}},
+  "trainImportSaving": "Adding your sessions…",
+  "trainImportDone": "{count, plural, =1{Added 1 session} other{Added {count} sessions}}",
+  "@trainImportDone": {"placeholders": {"count": {"type": "int"}}},
+  "trainImportBurns": "{count, plural, =1{Working out 1 session's burn} other{Working out {count} sessions' burns}}. It carries on if you leave.",
+  "@trainImportBurns": {"placeholders": {"count": {"type": "int"}}},
+  "trainImportBurnsDone": "Burns worked out.",
+  "syncWriteSessions": "Save your sessions to Health Connect",
+  "syncWriteSessionsHint": "Finished sessions that count as exercise, with their times, so other apps see them. Never calories or steps, and a session your watch already recorded isn't added again.",
+  "syncWriteSessionsDeclined": "Health Connect didn't allow saving sessions. You can allow it in its settings.",
+  "trainEffortRirShort": "{value} RIR",
+  "@trainEffortRirShort": {
+    "description": "A set's effort as reps in reserve, after its figures: 100 × 8 · 2 RIR",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
   "trainDuration": "Duration",
   "trainSets": "Sets",
   "trainFinish": "Finish",
@@ -921,6 +1065,10 @@
       }
     }
   },
+  "trainAutoAdjust": "Lighten after a short set",
+  "@trainAutoAdjust": {
+    "description": "Session menu switch: when a set falls 2 or more reps short, suggest the next set one step lighter."
+  },
   "trainFinishAllDone": "All {done} sets are done.",
   "@trainFinishAllDone": {
     "placeholders": {
@@ -930,6 +1078,92 @@
     }
   },
   "trainKg": "kg",
+  "trainLb": "lb",
+  "trainWeightUnit": "Weight unit",
+  "trainWeightUnitSemantics": "Weights in {unit}. Tap to change",
+  "@trainWeightUnitSemantics": {
+    "placeholders": {
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "trainUnitSheetTitle": "Weights for {exercise}",
+  "@trainUnitSheetTitle": {
+    "placeholders": {
+      "exercise": {
+        "type": "String"
+      }
+    }
+  },
+  "trainUnitSheetBody": "For a machine stacked in pounds, pick lb. Each set keeps the unit it was typed in.",
+  "trainUnitDefault": "Your default ({unit})",
+  "@trainUnitDefault": {
+    "placeholders": {
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "trainUnitKgLong": "Kilograms (kg)",
+  "trainUnitLbLong": "Pounds (lb)",
+  "trainUnitNow": "{exercise} is now in {unit}",
+  "@trainUnitNow": {
+    "placeholders": {
+      "exercise": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "trainEarlierSetsTitle": "Your earlier sets",
+  "trainEarlierSetsBody": "{count, plural, =1{1 earlier set of {exercise} is logged in {from}.} other{{count} earlier sets of {exercise} are logged in {from}.}} Were they really {from}?",
+  "@trainEarlierSetsBody": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "exercise": {
+        "type": "String"
+      },
+      "from": {
+        "type": "String"
+      }
+    }
+  },
+  "trainEarlierSetsKeep": "They were {from}",
+  "@trainEarlierSetsKeep": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      }
+    }
+  },
+  "trainEarlierSetsRelabel": "They were {to} too",
+  "@trainEarlierSetsRelabel": {
+    "placeholders": {
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "trainSetsRelabelled": "{count, plural, =1{1 set now reads {unit}} other{{count} sets now read {unit}}}",
+  "@trainSetsRelabelled": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "trainLoggedIn": "Logged in",
+  "trainLoggedInHint": "Changes the unit, not the number: 65 kg becomes 65 lb.",
+  "trainExerciseUnit": "Weights in",
+  "trainExerciseUnitHint": "Plates and machines in pounds? Pick lb for this exercise.",
   "trainLogByVoice": "Log a set by voice",
   "trainVoiceLater": "Logging sets by voice arrives with the type-or-talk bar.",
   "trainMinimise": "Back to Train; the session keeps going",
@@ -963,7 +1197,7 @@
     }
   },
   "trainNow": "Now",
-  "trainBeatLastTimeReps": "{reps, plural, =1{1 rep beats last time} other{{reps} reps beat last time}} ({volume} kg)",
+  "trainBeatLastTimeReps": "{reps, plural, =1{1 rep beats last time} other{{reps} reps beat last time}} ({volume} {unit})",
   "@trainBeatLastTimeReps": {
     "description": "On the last set of an exercise: the fewest reps at this weight that take the exercise past last time's volume (FR-TRN-30).",
     "placeholders": {
@@ -972,14 +1206,20 @@
       },
       "volume": {
         "type": "String"
+      },
+      "unit": {
+        "type": "String"
       }
     }
   },
-  "trainBeatLastTimeDone": "Last time beaten ({volume} kg). Every rep adds",
+  "trainBeatLastTimeDone": "Last time beaten ({volume} {unit}). Every rep adds",
   "@trainBeatLastTimeDone": {
     "description": "On the last set of an exercise, when today's sets have already passed last time's volume (FR-TRN-30).",
     "placeholders": {
       "volume": {
+        "type": "String"
+      },
+      "unit": {
         "type": "String"
       }
     }
@@ -996,20 +1236,23 @@
   "trainWeight": "Weight",
   "trainRestDone": "Rest done",
   "trainRestDoneSemantics": "Rest done. Time for the next set.",
-  "trainRestGo": "Go",
+  "trainRestOver": "Rest over",
+  "trainRestOverSet": "{exercise} · Set {setNo}",
+  "@trainRestOverSet": {
+    "placeholders": {
+      "exercise": {
+        "type": "String"
+      },
+      "setNo": {
+        "type": "int"
+      }
+    }
+  },
   "trainRestLabel": "Rest",
   "trainRestMinus15": "−15 s",
   "trainRestPlus15": "+15 s",
   "trainRestPlus30": "+30 s",
   "trainRestSkip": "Skip",
-  "trainRestComplete": "{seconds} s complete",
-  "@trainRestComplete": {
-    "placeholders": {
-      "seconds": {
-        "type": "int"
-      }
-    }
-  },
   "trainRestSemantics": "Rest timer, {time} left. Tap for more time or to skip.",
   "@trainRestSemantics": {
     "placeholders": {
@@ -1068,12 +1311,47 @@
   "trainRuleBodyweightPlusHint": "Enter the belt or vest weight · e.g. weighted dips",
   "trainRuleBasePlus": "Fixed base plus added",
   "trainRuleBasePlusHint": "e.g. hamstring bends, 50 kg base + what you add",
-  "trainUnitAsShown": "kg · as shown",
-  "trainUnitEach": "kg each",
-  "trainUnitEachSide": "kg each side",
-  "trainUnitAssist": "kg assist",
-  "trainUnitAdded": "kg added",
-  "trainCounts": "{unit} · counts {load} kg",
+  "trainUnitAsShown": "{unit} · as shown",
+  "@trainUnitAsShown": {
+    "placeholders": {
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "trainUnitEach": "{unit} each",
+  "@trainUnitEach": {
+    "placeholders": {
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "trainUnitEachSide": "{unit} each side",
+  "@trainUnitEachSide": {
+    "placeholders": {
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "trainUnitAssist": "{unit} assist",
+  "@trainUnitAssist": {
+    "placeholders": {
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "trainUnitAdded": "{unit} added",
+  "@trainUnitAdded": {
+    "placeholders": {
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "trainCounts": "{unit} · counts {load} {weightUnit}",
   "@trainCounts": {
     "placeholders": {
       "unit": {
@@ -1081,10 +1359,13 @@
       },
       "load": {
         "type": "String"
+      },
+      "weightUnit": {
+        "type": "String"
       }
     }
   },
-  "trainAheadOfLast": "ahead of last {session} for the same sets ({volume} kg)",
+  "trainAheadOfLast": "ahead of last {session} for the same sets ({volume} {unit})",
   "@trainAheadOfLast": {
     "placeholders": {
       "session": {
@@ -1092,16 +1373,22 @@
       },
       "volume": {
         "type": "String"
+      },
+      "unit": {
+        "type": "String"
       }
     }
   },
-  "trainBehindLast": "behind last {session} for the same sets ({volume} kg)",
+  "trainBehindLast": "behind last {session} for the same sets ({volume} {unit})",
   "@trainBehindLast": {
     "placeholders": {
       "session": {
         "type": "String"
       },
       "volume": {
+        "type": "String"
+      },
+      "unit": {
         "type": "String"
       }
     }
@@ -1215,7 +1502,7 @@
       }
     }
   },
-  "trainLastSession": "Last {session}: {volume} kg",
+  "trainLastSession": "Last {session}: {volume} {unit}",
   "@trainLastSession": {
     "placeholders": {
       "session": {
@@ -1223,10 +1510,13 @@
       },
       "volume": {
         "type": "String"
+      },
+      "unit": {
+        "type": "String"
       }
     }
   },
-  "trainLastSessionWeek": "Last {session} (week {week}): {volume} kg",
+  "trainLastSessionWeek": "Last {session} (week {week}): {volume} {unit}",
   "@trainLastSessionWeek": {
     "placeholders": {
       "session": {
@@ -1237,13 +1527,19 @@
       },
       "volume": {
         "type": "String"
+      },
+      "unit": {
+        "type": "String"
       }
     }
   },
-  "trainLastVolume": "last {volume} kg",
+  "trainLastVolume": "last {volume} {unit}",
   "@trainLastVolume": {
     "placeholders": {
       "volume": {
+        "type": "String"
+      },
+      "unit": {
         "type": "String"
       }
     }
@@ -1278,13 +1574,16 @@
       }
     }
   },
-  "trainOfLast": "/ {volume} kg last {session}",
+  "trainOfLast": "/ {volume} {unit} last {session}",
   "@trainOfLast": {
     "placeholders": {
       "volume": {
         "type": "String"
       },
       "session": {
+        "type": "String"
+      },
+      "unit": {
         "type": "String"
       }
     }
@@ -1297,7 +1596,7 @@
       }
     }
   },
-  "trainRecordE1rm": "{exercise} · {set} · best est. 1RM {load} kg",
+  "trainRecordE1rm": "{exercise} · {set} · best est. 1RM {load} {unit}",
   "@trainRecordE1rm": {
     "placeholders": {
       "exercise": {
@@ -1308,10 +1607,13 @@
       },
       "load": {
         "type": "String"
+      },
+      "unit": {
+        "type": "String"
       }
     }
   },
-  "trainRecordExerciseVolume": "{exercise} · most volume in a session, {volume} kg",
+  "trainRecordExerciseVolume": "{exercise} · most volume in a session, {volume} {unit}",
   "@trainRecordExerciseVolume": {
     "placeholders": {
       "exercise": {
@@ -1319,10 +1621,13 @@
       },
       "volume": {
         "type": "String"
+      },
+      "unit": {
+        "type": "String"
       }
     }
   },
-  "trainRecordHeaviest": "{exercise} · heaviest yet, {load} kg",
+  "trainRecordHeaviest": "{exercise} · heaviest yet, {load} {unit}",
   "@trainRecordHeaviest": {
     "placeholders": {
       "exercise": {
@@ -1330,10 +1635,13 @@
       },
       "load": {
         "type": "String"
+      },
+      "unit": {
+        "type": "String"
       }
     }
   },
-  "trainRecordReps": "{exercise} · {set} · most reps at {load} kg",
+  "trainRecordReps": "{exercise} · {set} · most reps at {load} {unit}",
   "@trainRecordReps": {
     "placeholders": {
       "exercise": {
@@ -1344,16 +1652,22 @@
       },
       "load": {
         "type": "String"
+      },
+      "unit": {
+        "type": "String"
       }
     }
   },
-  "trainRecordSessionVolume": "{session} · most volume in a session, {volume} kg",
+  "trainRecordSessionVolume": "{session} · most volume in a session, {volume} {unit}",
   "@trainRecordSessionVolume": {
     "placeholders": {
       "session": {
         "type": "String"
       },
       "volume": {
+        "type": "String"
+      },
+      "unit": {
         "type": "String"
       }
     }
@@ -1564,6 +1878,9 @@
   "trainRepsTo": "Reps to",
   "trainRest": "Rest",
   "trainRestDefault": "the exercise’s rest",
+  "trainRestAfterEachSet": "Rest after each set",
+  "trainRestAfterHint": "The rest timer runs after each set. Each set’s Rest tick can still change it.",
+  "trainRestAfterSuperset": "In a superset with the next exercise, so it goes straight on to it.",
   "trainReview": "Review",
   "trainSaveExercise": "Save exercise",
   "trainSearchExercises": "Search exercises",
@@ -1652,10 +1969,13 @@
       }
     }
   },
-  "trainStepKg": "step {step} kg",
+  "trainStepKg": "step {step} {unit}",
   "@trainStepKg": {
     "placeholders": {
       "step": {
+        "type": "String"
+      },
+      "unit": {
         "type": "String"
       }
     }
@@ -1669,7 +1989,14 @@
     }
   },
   "trainBlockGrid": "Block grid",
-  "trainGridSubtitle": "Volume (kg) · % vs the previous week",
+  "trainGridSubtitle": "Volume ({unit}) · % vs the previous week",
+  "@trainGridSubtitle": {
+    "placeholders": {
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
   "trainColumnExercise": "Exercise",
   "trainBlockTotal": "Block total",
   "trainNotDone": "not done",
@@ -1690,6 +2017,10 @@
   "trainByMuscle": "By muscle",
   "trainBodyMap": "Body map",
   "trainBodyMapEmpty": "Body map: no training in these weeks",
+  "trainBodyMapFront": "Front",
+  "trainBodyMapBack": "Back",
+  "trainBodyMapLess": "Less",
+  "trainBodyMapMore": "More",
   "trainWeeklyAverage": "Weekly average",
   "trainBlockVolumeLabel": "Block volume",
   "trainStalls": "Stalls",
@@ -1712,15 +2043,18 @@
       }
     }
   },
-  "trainBlockVolume": "Block volume so far: {volume} kg",
+  "trainBlockVolume": "Block volume so far: {volume} {unit}",
   "@trainBlockVolume": {
     "placeholders": {
       "volume": {
         "type": "String"
+      },
+      "unit": {
+        "type": "String"
       }
     }
   },
-  "trainBlockAgainst": "Block volume {volume} kg against {previous} kg last block ({percent})",
+  "trainBlockAgainst": "Block volume {volume} {unit} against {previous} {unit} last block ({percent})",
   "@trainBlockAgainst": {
     "placeholders": {
       "volume": {
@@ -1730,6 +2064,9 @@
         "type": "String"
       },
       "percent": {
+        "type": "String"
+      },
+      "unit": {
         "type": "String"
       }
     }
@@ -1758,13 +2095,16 @@
       }
     }
   },
-  "trainSetsAndVolume": "{sets} sets · {volume} kg",
+  "trainSetsAndVolume": "{sets} sets · {volume} {unit}",
   "@trainSetsAndVolume": {
     "placeholders": {
       "sets": {
         "type": "String"
       },
       "volume": {
+        "type": "String"
+      },
+      "unit": {
         "type": "String"
       }
     }
@@ -1845,7 +2185,7 @@
     }
   },
   "trainPerSession": "Per session",
-  "trainBlockSoFar": "So far {percent}% of {block}'s {volume} kg",
+  "trainBlockSoFar": "So far {percent}% of {block}'s {volume} {unit}",
   "@trainBlockSoFar": {
     "placeholders": {
       "percent": {
@@ -1855,6 +2195,9 @@
         "type": "String"
       },
       "volume": {
+        "type": "String"
+      },
+      "unit": {
         "type": "String"
       }
     }
@@ -1868,7 +2211,14 @@
     }
   },
   "trainSessionsByWeek": "Sessions by week",
-  "trainSessionsByWeekNote": "Volume in kg. ▲ ▼ compare with the same session the week before; week 1 with the last block.",
+  "trainSessionsByWeekNote": "Volume in {unit}. ▲ ▼ compare with the same session the week before; week 1 with the last block.",
+  "@trainSessionsByWeekNote": {
+    "placeholders": {
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
   "trainWeekTotal": "Total",
   "trainWeekNotDone": "week {week} not done",
   "@trainWeekNotDone": {
@@ -1878,7 +2228,7 @@
       }
     }
   },
-  "trainWeekVolume": "week {week} {volume} kg {change}",
+  "trainWeekVolume": "week {week} {volume} {unit} {change}",
   "@trainWeekVolume": {
     "placeholders": {
       "week": {
@@ -1888,6 +2238,9 @@
         "type": "String"
       },
       "change": {
+        "type": "String"
+      },
+      "unit": {
         "type": "String"
       }
     }
@@ -1913,7 +2266,7 @@
   },
   "trainStallBest": "Best",
   "trainStallLatest": "Latest",
-  "trainStallSetDetail": "Est. 1RM {e1rm} kg · {date}",
+  "trainStallSetDetail": "Est. 1RM {e1rm} {unit} · {date}",
   "@trainStallSetDetail": {
     "placeholders": {
       "e1rm": {
@@ -1921,11 +2274,14 @@
       },
       "date": {
         "type": "String"
+      },
+      "unit": {
+        "type": "String"
       }
     }
   },
   "trainStallTarget": "Target to beat your best: ",
-  "trainStallTargetSet": "{load} kg × {reps}",
+  "trainStallTargetSet": "{load} {unit} × {reps}",
   "@trainStallTargetSet": {
     "placeholders": {
       "load": {
@@ -1933,6 +2289,9 @@
       },
       "reps": {
         "type": "int"
+      },
+      "unit": {
+        "type": "String"
       }
     }
   },
@@ -1975,7 +2334,14 @@
       }
     }
   },
-  "trainWeeklyAverageNote": "Sets and kg in an average week, busiest first.",
+  "trainWeeklyAverageNote": "Sets and {unit} in an average week, busiest first.",
+  "@trainWeeklyAverageNote": {
+    "placeholders": {
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
   "trainRecentlyUsed": "In your blocks",
   "trainMerge": "Merge into another",
   "trainMergeTitle": "Merge these exercises?",
@@ -1998,6 +2364,28 @@
       }
     }
   },
+  "trainDuplicatesTitle": "These look like the same exercise",
+  "trainDuplicatesKeep": "Which one do you want to keep?",
+  "trainDuplicatesKeepThis": "Keep {exercise}",
+  "@trainDuplicatesKeepThis": {
+    "placeholders": {
+      "exercise": {
+        "type": "String"
+      }
+    }
+  },
+  "trainDuplicatesBody": "{others} becomes an alias of {keep}. Its sets, history and records move there, and it’s archived.",
+  "@trainDuplicatesBody": {
+    "placeholders": {
+      "others": {
+        "type": "String"
+      },
+      "keep": {
+        "type": "String"
+      }
+    }
+  },
+  "trainDuplicatesMerge": "Merge",
   "interviewStart": "Interview me",
   "interviewResume": "Carry on with the interview",
   "interviewCardTitle": "Let your coach interview you",
@@ -2182,6 +2570,13 @@
   "logUndoneLabel": "Undone",
   "logLoggedFavourite": "Logged {name}",
   "@logLoggedFavourite": {"placeholders": {"name": {"type": "String"}}},
+  "logFoodAmountTitle": "How much {name}?",
+  "@logFoodAmountTitle": {"placeholders": {"name": {"type": "String"}}},
+  "logFoodAmountGrams": "Grams",
+  "logFoodAmountMillilitres": "Millilitres",
+  "logFoodAmountPieces": "How many",
+  "logFoodAmountServings": "Servings",
+  "logFoodAmountLog": "Log it",
   "logEntrySaved": "Entry saved",
   "logEntryDeleted": "Entry deleted",
   "logConflictTitle": "Keep later changes?",
@@ -2213,6 +2608,19 @@
   "logAssumptions": "Assumed",
   "logSave": "Save",
   "logDeleteEntry": "Delete entry",
+  "logSaveToMyFoods": "Save to my foods",
+  "@logSaveToMyFoods": {"description": "Saves a logged food to the library, worked out per unit, and links earlier entries of it"},
+  "logFoodInYourFoods": "In your foods.",
+  "logFoodPer100g": "per 100 g",
+  "logFoodPer100ml": "per 100 ml",
+  "logFoodPerPiece": "per piece",
+  "logFoodPerServing": "per serving",
+  "logFoodSavedAs": "Saved to your foods as {name}, {basis}.",
+  "@logFoodSavedAs": {"placeholders": {"name": {"type": "String"}, "basis": {"type": "String"}}},
+  "logFoodAlreadySaved": "Already in your foods as {name}.",
+  "@logFoodAlreadySaved": {"placeholders": {"name": {"type": "String"}}},
+  "logFoodLinked": "{count, plural, =1{1 entry of it is linked.} other{{count} entries of it are linked.}}",
+  "@logFoodLinked": {"placeholders": {"count": {"type": "int"}}},
   "logNoReply": "This one didn't get a reply, so nothing from it was saved.",
   "logRemoveFailed": "Remove",
   "logClearFailed": "{count, plural, =1{Clear the failed message} other{Clear {count} failed messages}}",
@@ -2843,14 +3251,6 @@
   "@surplus": {
     "description": "A positive energy balance."
   },
-  "bmrLowConfidence": "Low confidence",
-  "@bmrLowConfidence": {
-    "description": "Estimated BMR is outside its plausible band (SPEC §5.3)."
-  },
-  "bmrLeaningOnStart": "Leaning on your starting estimate",
-  "@bmrLeaningOnStart": {
-    "description": "Estimated BMR blends in the starting estimate because data is sparse (FR-TRD-06)."
-  },
   "smoothedDeficitLine": "14-day average: {amount} a day",
   "@smoothedDeficitLine": {
     "description": "The smoothed balance on Today's energy card. amount is kcalDeficitAmount or kcalSurplusAmount.",
@@ -2879,6 +3279,15 @@
   "fibre": "Fibre",
   "@fibre": {
     "description": "Macro."
+  },
+  "ofDefaultTarget": "of {target} g, default",
+  "@ofDefaultTarget": {
+    "description": "After a macro amount, a default target from the day's calorie budget (FR-TRD-17).",
+    "placeholders": {
+      "target": {
+        "type": "String"
+      }
+    }
   },
   "ofTarget": "of {target} g",
   "@ofTarget": {
@@ -2986,6 +3395,14 @@
   "@timeline": {
     "description": "Label over the day's timeline of entries."
   },
+  "timelineAllDay": "All day",
+  "@timelineAllDay": {
+    "description": "Today's timeline: the group of entries for the whole day, such as the day's steps (FR-TRD-18)."
+  },
+  "timelineByTime": "By time",
+  "@timelineByTime": {
+    "description": "Today's timeline: the group of timed entries, in time order (FR-TRD-18)."
+  },
   "timelineEmpty": "Nothing logged yet.",
   "@timelineEmpty": {
     "description": "The timeline when the day has no entries."
@@ -3038,9 +3455,14 @@
   "@bodyAndEnergy": {
     "description": "Title of the main Trends chart (FR-TRD-05)."
   },
-  "chartLeftUnit": "kg · cm",
+  "chartLeftUnit": "{weight} · cm",
   "@chartLeftUnit": {
-    "description": "Units of the chart's left axis."
+    "description": "Units of the chart's left axis.",
+    "placeholders": {
+      "weight": {
+        "type": "String"
+      }
+    }
   },
   "startBmr": "Starting estimate",
   "@startBmr": {
@@ -3050,7 +3472,7 @@
   "@newLow": {
     "description": "Next to the latest new low on a chart (FR-TRD-04)."
   },
-  "chartSemantics": "Body and energy chart. Weight trend {weight} kg, {weightChange} over the period. Waist trend {waist} cm, {waistChange}. Average day {deficit}. Resting burn {bmr} kcal.",
+  "chartSemantics": "Body and energy chart. Weight trend {weight} {weightUnit}, {weightChange} over the period. Waist trend {waist} cm, {waistChange}. Average day {deficit}. Resting burn {bmr} kcal.",
   "@chartSemantics": {
     "description": "Screen-reader summary of the chart.",
     "placeholders": {
@@ -3070,6 +3492,9 @@
         "type": "String"
       },
       "bmr": {
+        "type": "String"
+      },
+      "weightUnit": {
         "type": "String"
       }
     }
@@ -3210,6 +3635,14 @@
   "@metricNotAvailable": {
     "description": "A metric whose source isn't connected or built yet."
   },
+  "chartNewLow": "New low",
+  "@chartNewLow": {
+    "description": "A pill beside a chart's newest low point."
+  },
+  "chartNewHigh": "New high",
+  "@chartNewHigh": {
+    "description": "A pill beside a chart's newest high point."
+  },
   "metricChartSemantics": "{label} chart. Latest trend {latest}, change {change}.",
   "@metricChartSemantics": {
     "description": "Screen-reader summary of a metric chart.",
@@ -3245,6 +3678,24 @@
   "@metricChange": {
     "description": "Metric tile."
   },
+  "trendEarlyRead": "Early read · {count} readings",
+  "@trendEarlyRead": {
+    "description": "Under the latest trend when it rests on a few readings (3 to 6) since it last started again: usable, but early (FR-COACH-13).",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "trendFewReadings": "{count, plural, =1{1 reading so far} other{{count} readings so far}}",
+  "@trendFewReadings": {
+    "description": "Under the latest trend when only one or two readings stand behind it (FR-COACH-13).",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "perWeekNote": "{change} a week",
   "@perWeekNote": {
     "description": "Under a change, its weekly slope.",
@@ -3278,7 +3729,11 @@
   "@workingWithYourNumbers": {
     "description": "Section of the panel: the formula filled in."
   },
-  "workingWindow": "Window",
+  "workingRounded": "Each number is rounded as it's shown, so a line checked by hand can come out a little either side.",
+  "@workingRounded": {
+    "description": "Under the formula filled in with the user's numbers."
+  },
+  "workingWindow": "How far back it looks",
   "@workingWindow": {
     "description": "Section of the panel: the days the figure used."
   },
@@ -3297,7 +3752,7 @@
       }
     }
   },
-  "workingCoverage": "Coverage {coverage} · {days} days counted",
+  "workingCoverage": "{days} days counted ({coverage})",
   "@workingCoverage": {
     "description": "How much data was behind the figure.",
     "placeholders": {
@@ -3321,6 +3776,10 @@
   "@workingDays": {
     "description": "Section of the panel: the days that went in."
   },
+  "workingDaysOneByOne": "The days, one by one",
+  "@workingDaysOneByOne": {
+    "description": "Section of resting burn's full working: each day, with whether it counts."
+  },
   "workingSettings": "Settings applied",
   "@workingSettings": {
     "description": "Section of the panel: the engine settings used."
@@ -3329,7 +3788,7 @@
   "@workingNotSet": {
     "description": "A setting with no value, such as bmr.startKcal."
   },
-  "workingParams": "Parameter set {hash}",
+  "workingParams": "Worked out with your settings as they are now (reference {hash}).",
   "@workingParams": {
     "description": "The engine parameter set the figure used (FR-ENG-04).",
     "placeholders": {
@@ -3346,7 +3805,7 @@
   "@workingNotCounted": {
     "description": "A day that didn't go into the figure."
   },
-  "workingDayIntake": "{kcal} in",
+  "workingDayIntake": "{kcal} eaten",
   "@workingDayIntake": {
     "description": "A day's intake in kcal.",
     "placeholders": {
@@ -3364,16 +3823,21 @@
       }
     }
   },
-  "workingDayWeighIn": "{kg} kg",
+  "workingDayWeighIn": "{kg} {unit}",
   "@workingDayWeighIn": {
     "description": "A day's weigh-in.",
     "placeholders": {
       "kg": {
         "type": "String"
+      },
+      "unit": {
+        "type": "String"
       }
     }
   },
   "workingDayNothing": "Nothing logged",
+  "workingDayRun": "{from} to {to}",
+  "@workingDayRun": {"placeholders": {"from": {"type": "String"}, "to": {"type": "String"}}},
   "@workingDayNothing": {
     "description": "A day with nothing logged."
   },
@@ -3553,6 +4017,7 @@
   "settingsRestVibrateBody": "Also when the phone is locked or the app is in the background",
   "settingsRestBuzz": "Buzz pattern",
   "settingsRestBuzzHint": "Tap one to feel it",
+  "settingsRestBuzzHintIphone": "Tap one to feel it. With your phone locked, iOS plays its own vibration instead.",
   "restBuzzName": "{pattern, select, twin{Double} long{Long} triple{Triple} heartbeat{Heartbeat} rising{Build-up} other{Double}}",
   "@restBuzzName": {
     "description": "A rest timer vibration pattern (FR-TRN-10).",
@@ -3594,6 +4059,12 @@
   "setupCoachLater": "I'll do it later",
   "syncTitle": "Health Connect",
   "syncIntro": "Relentless reads your watch and phone data from Health Connect, so most activity and vitals need no typing. It only reads, never writes, and you choose the types.",
+  "syncTitleApple": "Apple Health",
+  "syncIntroApple": "Relentless reads your watch and phone data from Apple Health, so most activity and vitals need no typing. It only reads, and you choose the types.",
+  "syncAppleUnavailable": "Apple Health isn't available on this device.",
+  "syncAppleNoDataHelp": "iOS doesn't tell apps which types you allowed. If a type stays at No data yet, check it's switched on in the Health app, under Sharing, Apps, Relentless.",
+  "syncOpenHealthApp": "Open the Health app",
+  "syncDisconnectBodyApple": "Relentless stops reading. Keep what has already come in, or delete it? Readings you typed yourself are always kept. To take back its access too, switch it off in the Health app.",
   "syncWhatAndWhy": "What it reads, and why",
   "syncConnect": "Connect Health Connect",
   "syncConnectDeclined": "Health Connect didn't give access. You can allow it in Health Connect's own settings.",
@@ -3690,6 +4161,9 @@
   "syncWhyFloors": "Floors climbed",
   "syncWhyHeartRate": "Daily heart rate, and heart rate in workouts",
   "syncWhyRestingHeartRate": "Resting heart rate, a sign of fitness and recovery",
+  "syncLabelHrvSdnn": "Heart rate variability (SDNN)",
+  "syncLabelWaist": "Waist",
+  "syncWhyWaist": "Waist measurements, for body shape goals",
   "syncWhyHeartRateVariability": "Heart rate variability, for recovery",
   "syncWhyBloodPressure": "Blood pressure readings",
   "syncWhyOxygenSaturation": "Blood oxygen",
@@ -3859,13 +4333,43 @@
   "trainMinutesUnit": "min",
   "trainWeekOf": "Week of {date}",
   "@trainWeekOf": {"placeholders": {"date": {"type": "String"}}},
-  "trainWeekTotals": "{sessions} · {volume} kg",
-  "@trainWeekTotals": {"placeholders": {"sessions": {"type": "String"}, "volume": {"type": "String"}}},
+  "trainWeekTotals": "{sessions} · {volume} {unit}",
+  "@trainWeekTotals": {
+    "placeholders": {
+      "sessions": {
+        "type": "String"
+      },
+      "volume": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
   "trainSessionsEmpty": "No sessions in this range.",
   "trainSessionsEmptyHint": "Try a wider range, such as This year or All.",
   "trainUnderWayShort": "Under way",
-  "trainSessionRowSemantics": "{session}, {day}, {volume} kg, {change}",
-  "@trainSessionRowSemantics": {"placeholders": {"session": {"type": "String"}, "day": {"type": "String"}, "volume": {"type": "String"}, "change": {"type": "String"}}},
+  "trainSessionRowSemantics": "{session}, {day}, {volume} {unit}, {change}",
+  "@trainSessionRowSemantics": {
+    "placeholders": {
+      "session": {
+        "type": "String"
+      },
+      "day": {
+        "type": "String"
+      },
+      "volume": {
+        "type": "String"
+      },
+      "change": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
   "trainEditSession": "Edit session",
   "trainSessionDeleted": "Session deleted",
   "trainDeleteSession": "Delete session",
@@ -3885,6 +4389,7 @@
   "syncQueuedWaiting": "Saved on phone · sends when you're online",
   "syncQueuedBehindQuestion": "Saved on phone · sends after you answer above",
   "syncQueuedSending": "Sending…",
+  "syncQueuedNext": "Goes next",
   "syncQueuedExplain": "This hasn't been sent yet. It's saved on this phone and sends by itself when you're back online. Then the coach logs it at the time you wrote it.",
   "syncQueuedRemove": "Remove it",
   "syncPillOffline": "Offline · {count} on phone",
@@ -4243,6 +4748,9 @@
     }
   },
   "healthSyncNeedsHc": "Starts once Health Connect is connected.",
+  "healthSyncNeedsAppleHealth": "Starts once Apple Health is connected.",
+  "healthAppleOk": "Connected. iOS decides when data comes in the background; it always comes in when you open the app.",
+  "healthAppleNotConnected": "Not connected. Connect it to bring in steps, sleep, heart rate and workouts from your iPhone and watch.",
   "healthSyncNever": "Health Connect is connected, but nothing has reached the server yet.",
   "healthSyncLate": "The last sync reached the server {when}. Android may be holding background sync back to save battery.",
   "@healthSyncLate": {
@@ -4322,6 +4830,7 @@
   "bodyPhotoConsentOriginal": "Your original photo is processed in memory on our server and discarded straight away. It's never stored, and never sent to anyone else.",
   "bodyPhotoConsentClaude": "Claude checks the processed photo, never the original, for things that make photos hard to compare, like loose clothing. Your coach can look at processed photos while you allow it in Settings.",
   "bodyPhotoConsentStored": "Processed photos and their figures are encrypted. They're hidden from screenshots and never saved to your phone.",
+  "bodyPhotoConsentStoredIphone": "Processed photos and their figures are encrypted, and never saved to your phone. iPhones don't let apps block screenshots, so these screens are covered in the app switcher and while your screen is recorded or shared, but a screenshot can still be taken.",
   "bodyPhotoConsentTattoos": "Heavily inked tattoos can still show faintly as shading.",
   "bodyPhotoConsentWithdraw": "You can stop at any time from Body photos. That erases every photo for good.",
   "bodyPhotoConsentAgree": "Agree and continue",
@@ -4463,10 +4972,28 @@
   "bodyPhotoFatKg": "Fat",
   "bodyPhotoLeanKg": "Lean",
   "bodyPhotoWeightKg": "Weight",
-  "bodyPhotoKgChange": "{kg} kg",
-  "@bodyPhotoKgChange": {"placeholders": {"kg": {"type": "String"}}},
-  "bodyPhotoKgPlusMinus": "± {kg} kg, from the body-fat ranges and your weight near each photo",
-  "@bodyPhotoKgPlusMinus": {"placeholders": {"kg": {"type": "String"}}},
+  "bodyPhotoKgChange": "{kg} {unit}",
+  "@bodyPhotoKgChange": {
+    "placeholders": {
+      "kg": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "bodyPhotoKgPlusMinus": "± {kg} {unit}, from the body-fat ranges and your weight near each photo",
+  "@bodyPhotoKgPlusMinus": {
+    "placeholders": {
+      "kg": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
   "bodyPhotoDaysApart": "{days, plural, =1{1 day apart} other{{days} days apart}}",
   "@bodyPhotoDaysApart": {"placeholders": {"days": {"type": "int"}}},
   "bodyPhotoRegionShoulders": "Shoulders",
@@ -4783,6 +5310,109 @@
       }
     }
   },
+  "goalHeroCount": "{count} of {total}",
+  "@goalHeroCount": {
+    "description": "Today's goal hero: how many goals are on track, in display type.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "goalHeroRing": "{count}/{total}",
+  "@goalHeroRing": {
+    "description": "Today's goal hero: the count in the middle of the ring.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "goalHeroRingOnTrack": "on track",
+  "@goalHeroRingOnTrack": {
+    "description": "Today's goal hero: under the count in the middle of the ring."
+  },
+  "goalHeroCaptionToday": "{total, plural, =1{goal on track today} other{goals on track today}}",
+  "@goalHeroCaptionToday": {
+    "description": "Today's goal hero: under the count, for today.",
+    "placeholders": {
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "goalHeroCaption": "{total, plural, =1{goal on track} other{goals on track}}",
+  "@goalHeroCaption": {
+    "description": "Today's goal hero: under the count, for an earlier day.",
+    "placeholders": {
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "goalHeroA11y": "{count} of {total} goals on track",
+  "@goalHeroA11y": {
+    "description": "Today's goal hero, read by screen readers.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "goalTargetDay": "{target} {unit} a day",
+  "@goalTargetDay": {
+    "description": "A daily goal's target, muted under its name.",
+    "placeholders": {
+      "target": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "goalTargetWeek": "{target} {unit} a week",
+  "@goalTargetWeek": {
+    "description": "A weekly goal's target, muted under its name.",
+    "placeholders": {
+      "target": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "goalTargetMonth": "{target} {unit} a month",
+  "@goalTargetMonth": {
+    "description": "A money month's goal's target, muted under its name.",
+    "placeholders": {
+      "target": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "goalFigureOf": "/ {target}",
+  "@goalFigureOf": {
+    "description": "After a goal's figure on the right of its row: its target.",
+    "placeholders": {
+      "target": {
+        "type": "String"
+      }
+    }
+  },
   "todayLineShortToday": "{name}: {amount} {unit} to go today.",
   "@todayLineShortToday": {
     "description": "Today's line under Your goals (FR-GOAL-13), worked out by code from goal progress.",
@@ -4830,6 +5460,36 @@
   },
   "todayLineOverWeek": "{name}: {amount} {unit} over this week.",
   "@todayLineOverWeek": {
+    "description": "Today's line under Your goals (FR-GOAL-13), worked out by code from goal progress.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "todayLineShortMonth": "{name}: {amount} {unit} to go this month.",
+  "@todayLineShortMonth": {
+    "description": "Today's line under Your goals (FR-GOAL-13), worked out by code from goal progress.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "todayLineOverMonth": "{name}: {amount} {unit} over this month.",
+  "@todayLineOverMonth": {
     "description": "Today's line under Your goals (FR-GOAL-13), worked out by code from goal progress.",
     "placeholders": {
       "name": {
@@ -5011,6 +5671,15 @@
   "@goalStatusDone": {
     "description": "Goal status: reached for the period."
   },
+  "goalStatusOnDeficit": "{status} on today's deficit",
+  "@goalStatusOnDeficit": {
+    "description": "A weight goal's status judged on the day's calorie deficit while weigh-ins are too few (FR-GOAL-04).",
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
+  },
   "goalStatusOnTrack": "On track",
   "@goalStatusOnTrack": {
     "description": "Goal status."
@@ -5095,6 +5764,21 @@
       }
     }
   },
+  "goalFigureMonth": "{value} of {target} {unit} this month",
+  "@goalFigureMonth": {
+    "description": "A money month's goal's figure (FR-MON-11).",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      },
+      "target": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
   "goalFigureByDate": "{value} {unit} now · {percent} of the way",
   "@goalFigureByDate": {
     "description": "A by-date goal's figure: the latest trend and how far along.",
@@ -5161,6 +5845,42 @@
   "goalFigureNotMeasured": "The app can't measure this yet",
   "@goalFigureNotMeasured": {
     "description": "A goal with no figure the app collects."
+  },
+  "streakDays": "{count, plural, =1{1 day} other{{count} days}}",
+  "@streakDays": {
+    "description": "A goal's streak chip, in days (DESIGN.md StreakChip).",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "streakWeeks": "{count, plural, =1{1 week} other{{count} weeks}}",
+  "@streakWeeks": {
+    "description": "A goal's streak chip, in weeks.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "streakDaysA11y": "{count}-day streak",
+  "@streakDaysA11y": {
+    "description": "What a screen reader says for a streak chip in days.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "streakWeeksA11y": "{count}-week streak",
+  "@streakWeeksA11y": {
+    "description": "What a screen reader says for a streak chip in weeks.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   },
   "goalHabitTicked": "Ticked · {count}-day streak",
   "@goalHabitTicked": {
@@ -5246,6 +5966,10 @@
   "goalPace": "Pace so far",
   "@goalPace": {
     "description": "Opened goal: where a weekly goal should be by now."
+  },
+  "goalJudgedTo": "Judged to",
+  "@goalJudgedTo": {
+    "description": "Opened goal: the last day its figures are complete for, such as the last day every bank account is loaded (FR-MON-09). The date follows."
   },
   "goalLastDays": "Last {count} days",
   "@goalLastDays": {
@@ -5364,8 +6088,6 @@
   "editTodayMetricsFull": "The card holds {max}. Remove one to add another.",
   "@editTodayMetricsFull": {"placeholders": {"max": {"type": "int"}}},
   "addMetricTitle": "Add a metric",
-  "addMetricNoRecent": "No recent data",
-  "addMetricNoRecentNote": "Nothing in the last 30 days yet",
   "addMetricNone": "Every metric is already on the card.",
   "metricGroupBody": "Body",
   "metricGroupActivity": "Activity",
@@ -5407,8 +6129,17 @@
   "nextSessionTitle": "Your next workout",
   "nextSessionUnderWay": "Under way. Tap to carry on.",
   "nextSessionReady": "Ready when you are.",
-  "nextSessionToBeat": "{volume} kg to beat",
-  "@nextSessionToBeat": {"placeholders": {"volume": {"type": "String"}}},
+  "nextSessionToBeat": "{volume} {unit} to beat",
+  "@nextSessionToBeat": {
+    "placeholders": {
+      "volume": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
   "nextSessionNone": "Nothing planned. Your watch workouts count on their own.",
   "@todayCardTimeline": {
     "description": "Edit Today: the day's entries."
@@ -5509,6 +6240,33 @@
   "trainAddToSessionShort": "Exercise",
   "trainFirstExerciseTitle": "What are you doing first?",
   "trainFirstExerciseBody": "Pick an exercise from your library. Add more as you go. Each one only goes in this workout.",
+  "trainDeleteSessionUndoable": "It comes off your log and your figures. You can undo it straight after.",
+  "trainSessionName": "Name",
+  "trainSessionStarted": "Started",
+  "trainSessionEnded": "Ended",
+  "trainDiscardSession": "Discard session",
+  "@trainDiscardSession": {"description": "Ends a session under way without keeping it."},
+  "trainDiscardTitle": "Discard this session?",
+  "trainDiscardBody": "It won't be kept: nothing of it goes on your log or your figures. To keep it, finish it instead.",
+  "trainDiscard": "Discard",
+  "trainFinishDiscardInstead": "Discard instead",
+  "@trainFinishDiscardInstead": {"description": "In the Finish dialog: ends the session without keeping it, after asking."},
+  "trainSessionDiscarded": "Session discarded",
+  "trainSessionMore": "More for this session",
+  "trainTimedHint": "Timed from when you started until you finish.",
+  "@trainTimedHint": {"description": "The live screen of a session whose type records no weight (FR-TRN-40): under its running time."},
+  "trainElapsedSemantics": "Running for {time}",
+  "@trainElapsedSemantics": {"placeholders": {"time": {"type": "String"}}},
+  "trainTimedNotesHint": "What you worked on, or anything to remember",
+  "@trainTimedNotesHint": {"description": "The notes field on the live screen of a session whose type records no weight."},
+  "trainAddOwnExercise": "Add from your library",
+  "@trainAddOwnExercise": {"description": "Adds one of your exercises of this session's type to a session that records no weight."},
+  "trainFinishTimedBody": "{minutes, plural, =0{Under a minute so far.} =1{1 minute so far.} other{{minutes} minutes so far.}} You can edit the session afterwards.",
+  "@trainFinishTimedBody": {"description": "Finishing a session with no sets: how long it has run.", "placeholders": {"minutes": {"type": "int"}}},
+  "trainWeekTotalsTime": "{sessions} · {time}",
+  "@trainWeekTotalsTime": {"description": "Sessions: a week's sessions and minutes when none of them record weight.", "placeholders": {"sessions": {"type": "String"}, "time": {"type": "String"}}},
+  "trainSessionRowTimedSemantics": "{session}, {day}, {minutes}, {change}",
+  "@trainSessionRowTimedSemantics": {"placeholders": {"session": {"type": "String"}, "day": {"type": "String"}, "minutes": {"type": "String"}, "change": {"type": "String"}}},
   "close": "Close",
   "termHelpLabel": "{term}. Tap to see what it means",
   "@termHelpLabel": {
@@ -5781,6 +6539,42 @@
   "settingsSources": "Connected sources",
   "settingsSourcesSubtitle": "Where sessions come from without typing them",
   "sourcesTitle": "Connected sources",
+  "calendarFeedsTitle": "Calendar feeds",
+  "calendarFeedsSubtitle": "Dates from a school, club or any calendar, as Coming up",
+  "calendarFeedsReads": "The calendar at a link you paste: each item's title, day and time, for the next 60 days. Read when you add it, and again when you open the app if it's been more than 6 hours. Never in the background.",
+  "calendarFeedsWhy": "So tests, due dates and matches show on Today as Coming up, and your coach can plan around them, such as suggesting study before a test.",
+  "calendarFeedsNeverSessions": "Nothing on a calendar becomes a session. A class on a timetable or a due date isn't a record that anything was done.",
+  "calendarFeedsOwnLink": "Treat the link like a password: anyone with it can read that calendar. A parent's link brings every child's calendar, so a student should connect their own.",
+  "calendarFeedAdd": "Add a calendar",
+  "calendarFeedLink": "Calendar link",
+  "calendarFeedLinkHint": "Copy the iCal or calendar subscription link from the app or site that has your calendar, such as your school's.",
+  "calendarFeedName": "Name",
+  "calendarFeedNameHint": "For example, School",
+  "calendarFeedCategory": "What it relates to",
+  "calendarFeedNoCategory": "Nothing in particular",
+  "calendarFeedWhatComesIn": "What comes in",
+  "calendarFeedLeaveOutRepeats": "Leave out what repeats",
+  "calendarFeedLeaveOutRepeatsHint": "Such as a timetable's classes: anything that repeats, or comes up 3 or more times.",
+  "calendarFeedOnlyWords": "Only items with these words",
+  "calendarFeedOnlyWordsHint": "Optional, separated by commas, such as test, due",
+  "calendarFeedLeaveOutWords": "Leave out items with these words",
+  "calendarFeedWordsHint": "Optional, separated by commas",
+  "calendarFeedReadAndAdd": "Read and add",
+  "calendarFeedSave": "Save",
+  "calendarFeedReadNow": "Read it now",
+  "calendarFeedRemove": "Remove this calendar",
+  "calendarFeedRemoveHint": "Removing it forgets the link and everything it brought in.",
+  "calendarErrorNotFound": "There's no calendar at that link any more. Copy it again from where you got it.",
+  "calendarErrorUnreachable": "Its site couldn't be reached last time. It will try again.",
+  "calendarErrorNotACalendar": "That link isn't a calendar any more.",
+  "calendarErrorTooBig": "That calendar is too big to read.",
+  "calendarErrorRefused": "Its site wouldn't share it last time. Copy the link again from where you got it.",
+  "comingUpTitle": "Coming up",
+  "comingUpHide": "Hide",
+  "calendarFeedStatus": "{host} · read {when} · {count, plural, =0{nothing coming up} =1{1 item coming up} other{{count} items coming up}}",
+  "@calendarFeedStatus": {"placeholders": {"host": {"type": "String"}, "when": {"type": "String"}, "count": {"type": "int"}}},
+  "comingUpSeeAll": "See all {count}",
+  "@comingUpSeeAll": {"placeholders": {"count": {"type": "int"}}},
   "sourcesIntro": "A source only brings in what happened. Nothing here makes a session that wasn't done.",
   "sourceConnected": "Connected",
   "sourceNotConnected": "Not connected",
@@ -5860,80 +6654,60 @@
   "estimateCautionBmis": "Your BMI is outside the range this equation was made for, so it may be less accurate.",
   "estimateCautionBelowZero": "The equation gave less than zero, which means very little. It's shown as zero.",
   "estimateNotAScan": "An estimate from tape measurements, not a scan. It's never saved as a measurement.",
-  "workingBmrLead": "Worked out from a sum: what you ate, less your activity, less what your weight says was stored. What's left is what your body burned at rest.",
   "workingPerDay": "kcal a day",
-  "workingBmrSumHeading": "This week's sum · a day, looking back {days} days",
-  "@workingBmrSumHeading": {"placeholders": {"days": {"type": "int"}}},
+  "workingNoFigure": "No figure yet",
+  "workingGiveOrTake": "give or take {kcal}",
+  "@workingGiveOrTake": {"placeholders": {"kcal": {"type": "String"}}},
+  "workingGiveOrTakeValue": "{value}, give or take {margin}",
+  "@workingGiveOrTakeValue": {"placeholders": {"value": {"type": "String"}, "margin": {"type": "String"}}},
+  "workingNext": "Next",
+  "workingFull": "See the full working",
+  "workingTodaySoFar": "Today so far",
+  "workingBmrEquationLabel": "Eaten {eaten}, less resting {resting} and active {active}, is a weight change of {change}, in kcal a day",
+  "@workingBmrEquationLabel": {"placeholders": {"eaten": {"type": "String"}, "resting": {"type": "String"}, "active": {"type": "String"}, "change": {"type": "String"}}},
   "workingTermEaten": "eaten",
-  "workingTermActivity": "activity",
-  "workingTermStored": "stored as weight",
-  "workingTermLost": "lost from weight",
-  "workingTermResting": "resting burn",
-  "workingBmrBarEaten": "eaten {kcal}",
-  "@workingBmrBarEaten": {"placeholders": {"kcal": {"type": "String"}}},
-  "workingBmrShouldNeed": "resting burn should need at least {kcal}",
-  "@workingBmrShouldNeed": {"placeholders": {"kcal": {"type": "String"}}},
-  "workingBmrBarCaption": "Where each day's {kcal} kcal went.",
-  "@workingBmrBarCaption": {"placeholders": {"kcal": {"type": "String"}}},
-  "workingBmrUntrustedLow": "Resting burn should need at least {kcal}, so the sum doesn't add up: one of its parts is off.",
-  "@workingBmrUntrustedLow": {"placeholders": {"kcal": {"type": "String"}}},
-  "workingBmrUntrustedHigh": "Resting burn shouldn't need more than {kcal}, so the sum doesn't add up: one of its parts is off.",
-  "@workingBmrUntrustedHigh": {"placeholders": {"kcal": {"type": "String"}}},
-  "workingBmrNoSum": "No sum this week: {why}.",
-  "@workingBmrNoSum": {"placeholders": {"why": {"type": "String"}}},
-  "workingDriversHeading": "What's driving this week's result",
-  "workingDriverBiggest": "Biggest effect",
-  "workingDriverSome": "Some effect",
-  "workingDriverLittle": "Little effect",
-  "workingDriverLikelyWater": "Likely water",
-  "workingLookBackTitle": "Looks back {days} days",
-  "@workingLookBackTitle": {"placeholders": {"days": {"type": "int"}}},
-  "workingLookBackWhy": "\"Stored as weight\" is the weight change spread over the days it looks back. Fewer days magnify any swing.",
-  "workingLookBackStored": "stored a day",
-  "workingLookBackResting": "resting",
-  "workingLookBackDays": "{days} days",
-  "@workingLookBackDays": {"placeholders": {"days": {"type": "int"}}},
-  "workingLookBackYours": "{days} days (yours)",
-  "@workingLookBackYours": {"placeholders": {"days": {"type": "int"}}},
-  "workingLookBackNote": "Each row is the whole sum worked out again, looking back that many days.",
-  "workingWeightRose": "Weight rose {kg} kg",
-  "@workingWeightRose": {"placeholders": {"kg": {"type": "String"}}},
-  "workingWeightFell": "Weight fell {kg} kg",
-  "@workingWeightFell": {"placeholders": {"kg": {"type": "String"}}},
-  "workingWeightFast": "{kg} kg a day is faster than fat can change. It's usually water, salt, or a different scale or time of day.",
-  "@workingWeightFast": {"placeholders": {"kg": {"type": "String"}}},
-  "workingWeightWhy": "Your weigh-ins and smoothed weight over the days it looks back.",
-  "workingWeightAxis": "{kg} kg",
-  "@workingWeightAxis": {"placeholders": {"kg": {"type": "String"}}},
-  "workingLoggedTitle": "{used} of {days} days logged",
-  "@workingLoggedTitle": {"placeholders": {"used": {"type": "int"}, "days": {"type": "int"}}},
-  "workingLoggedWhy": "{coverage} counted, against the {needed} it needs to trust this week's sum fully. Days filled in later count half.",
-  "@workingLoggedWhy": {"placeholders": {"coverage": {"type": "String"}, "needed": {"type": "String"}}},
-  "workingLoggedKey": "Solid: logged · dashed: filled in later · faint: not logged",
-  "workingPathHeading": "From {sum} to today's {estimate}",
-  "@workingPathHeading": {"placeholders": {"sum": {"type": "String"}, "estimate": {"type": "String"}}},
-  "workingPathSum": "The sum says {kcal}",
-  "@workingPathSum": {"placeholders": {"kcal": {"type": "String"}}},
-  "workingPathBelow": "Below the expected range",
-  "workingPathAbove": "Above the expected range",
-  "workingPathInRange": "In the expected range",
-  "workingPathHeld": "Held to the range: {kcal}",
-  "@workingPathHeld": {"placeholders": {"kcal": {"type": "String"}}},
-  "workingPathHeldSub": "One odd week can only count at the edge",
-  "workingPathMixed": "Mixed: {kcal}",
-  "@workingPathMixed": {"placeholders": {"kcal": {"type": "String"}}},
-  "workingPathMixedSub": "{week} this week, {start} your starting figure of {prior}",
-  "@workingPathMixedSub": {"placeholders": {"week": {"type": "String"}, "start": {"type": "String"}, "prior": {"type": "String"}}},
-  "workingPathMoved": "Moves {beta} of the way: {kcal}",
-  "@workingPathMoved": {"placeholders": {"beta": {"type": "String"}, "kcal": {"type": "String"}}},
-  "workingPathMovedSub": "From yesterday's {kcal}, so it changes gradually",
-  "@workingPathMovedSub": {"placeholders": {"kcal": {"type": "String"}}},
-  "workingAxisRange": "expected from {kcal}",
-  "@workingAxisRange": {"placeholders": {"kcal": {"type": "String"}}},
-  "workingAxisStart": "start {kcal}",
-  "@workingAxisStart": {"placeholders": {"kcal": {"type": "String"}}},
+  "workingTermResting": "resting",
+  "workingTermActive": "active",
+  "workingTermWeightChange": "weight change",
+  "workingTermKg": "{kg} {unit}",
+  "@workingTermKg": {"placeholders": {"kg": {"type": "String"}, "unit": {"type": "String"}}},
+  "workingTermBurned": "burned",
+  "workingWeighInsHeading": "Your weigh-ins",
+  "workingKeyWeighIns": "your weigh-ins",
+  "workingKeyWeighInsUsed": "weigh-ins used",
+  "workingKeyChange": "the change read from them",
+  "workingKeyChangeTrend": "the change, read from your weight trend",
+  "workingKeyNotUsed": "not used",
+  "workingKeyTrend": "your weight trend",
+  "workingKeyLeftOut": "left out",
+  "workingKeyToCheck": "worth checking",
+  "workingKeyLogged": "{count} logged",
+  "@workingKeyLogged": {"placeholders": {"count": {"type": "int"}}},
+  "workingKeyCounted": "{count} counted",
+  "@workingKeyCounted": {"placeholders": {"count": {"type": "int"}}},
+  "workingKeyLater": "{count} filled in later",
+  "@workingKeyLater": {"placeholders": {"count": {"type": "int"}}},
+  "workingKeyLaterNotCounted": "{count} filled in later, not counted",
+  "@workingKeyLaterNotCounted": {"placeholders": {"count": {"type": "int"}}},
+  "workingKeyNotLogged": "{count} not logged",
+  "@workingKeyNotLogged": {"placeholders": {"count": {"type": "int"}}},
+  "workingKeyDaysLeftOut": "{count} left out",
+  "@workingKeyDaysLeftOut": {"placeholders": {"count": {"type": "int"}}},
+  "workingKeyOpen": "{count} still open",
+  "@workingKeyOpen": {"placeholders": {"count": {"type": "int"}}},
+  "workingScaleHeading": "How it moved",
+  "workingScaleHeadingFigure": "How sure it is",
+  "workingKeyExpected": "the range expected, {low} to {high}",
+  "@workingKeyExpected": {"placeholders": {"low": {"type": "String"}, "high": {"type": "String"}}},
+  "workingKeyUsual": "the usual figure for your height, weight, age and sex, {kcal}",
+  "@workingKeyUsual": {"placeholders": {"kcal": {"type": "String"}}},
+  "workingKeyStartSet": "the starting figure you set, {kcal}",
+  "@workingKeyStartSet": {"placeholders": {"kcal": {"type": "String"}}},
   "workingHistoryHeading": "Last 4 weeks",
-  "workingHistoryCaption": "The line is your resting burn. Dots are each day's sum after the range check, orange where it was held. Shaded: the expected range.",
+  "workingKeyFigure": "your resting burn",
+  "workingKeyMargin": "its give or take",
+  "workingKeyFarOut": "days too far out to count",
+  "workingKeyHeld": "days held to the range expected",
   "workingChartLabel": "Chart: {summary}",
   "@workingChartLabel": {"placeholders": {"summary": {"type": "String"}}},
   "workingNDays": "{count, plural, =1{1 day} other{{count} days}}",
@@ -5941,13 +6715,15 @@
   "workingSettingOn": "On",
   "workingSettingOff": "Off",
   "workingSettingUnset": "Not set",
+  "workingSettingKcal": "{value} kcal",
+  "@workingSettingKcal": {"description": "A setting held in kcal, such as how much resting burn changes in a typical week.", "placeholders": {"value": {"type": "String"}}},
   "workingPreviewTitle": "PREVIEW",
   "workingPreviewFromCoach": "suggested by your coach",
   "workingPreviewToday": "TODAY",
   "workingPreviewNow": "Now",
   "workingPreviewWith": "With the change",
-  "workingPreviewEquation": "Redone: eaten {eaten} − active {active} − stored {stored} = {result} a day",
-  "@workingPreviewEquation": {"placeholders": {"eaten": {"type": "String"}, "active": {"type": "String"}, "stored": {"type": "String"}, "result": {"type": "String"}}},
+  "workingPreviewEquation": "{heading}: eaten {eaten} − ({restingLabel} {resting} + active {active}) = weight change {change}, kcal a day",
+  "@workingPreviewEquation": {"placeholders": {"heading": {"type": "String"}, "eaten": {"type": "String"}, "restingLabel": {"type": "String"}, "resting": {"type": "String"}, "active": {"type": "String"}, "change": {"type": "String"}}},
   "workingPreviewLeftMore": "Calories left today: {kcal} kcal more",
   "@workingPreviewLeftMore": {"placeholders": {"kcal": {"type": "String"}}},
   "workingPreviewLeftLess": "Calories left today: {kcal} kcal less",
@@ -5968,7 +6744,7 @@
   "workingPreviewApply": "Apply",
   "workingPreviewSwitchBack": "You can switch back to an earlier set in Calculations. Coach reports already written keep their figures.",
   "workingSuggestTitle": "COACH SUGGESTS",
-  "workingSuggestLead": "Nothing changes until you preview a suggestion and apply it.",
+  "workingSuggestLead": "Your coach can check whether this figure's settings suit your data, and suggest a change if one would help. You preview it first, and nothing changes unless you apply it.",
   "workingSuggestOpen": "See what your coach suggests",
   "workingSuggestLooking": "Your coach is looking at this figure",
   "workingSuggestOff": "Suggestions need AI processing turned on, in Data & privacy and AI settings.",
@@ -6177,6 +6953,17 @@
   "@devicesSignOutOthersTitle": {"placeholders": {"count": {"type": "int"}}},
   "devicesSignOutOthersBody": "They'll need to sign in again. This phone stays signed in.",
   "devicesSignOutConfirm": "Sign them out",
+  "signInMethodsTitle": "Sign-in methods",
+  "signInMethodsSubtitle": "The accounts you sign in with",
+  "signInMethodsIntro": "You can sign in with any account linked here. Link another to sign in with it too. If Apple hides your email, link it here once so it finds this account.",
+  "signInMethodsLinked": "Linked",
+  "signInMethodsNotLinked": "Not linked",
+  "signInMethodsLink": "Link",
+  "signInMethodsGoogle": "Google",
+  "signInMethodsApple": "Apple",
+  "signInMethodsMicrosoft": "Microsoft",
+  "signInMethodsLinkedDone": "{name} is linked. You can sign in with it now.",
+  "@signInMethodsLinkedDone": {"placeholders": {"name": {"type": "String"}}},
   "devicesSignedOut": "{count, plural, =1{Signed out} other{Signed out {count} devices}}",
   "@devicesSignedOut": {"placeholders": {"count": {"type": "int"}}},
   "devicesSignedIn": "Signed in {date}",
@@ -6197,7 +6984,7 @@
   "workingAskWhy": "Why is it this number today?",
   "workingAskSteadier": "What would make it steadier?",
   "workingAskCantTell": "What can't this figure tell me?",
-  "workingAskBounds": "Your coach answers from this working and what the calculation can and can't do. A change is only ever previewed, never made for you.",
+  "workingAskBounds": "Your coach answers from this working and what the calculation can and can't do. If it suggests changing a setting, you preview it first, and nothing changes unless you apply it.",
   "workingAskPreview": "Preview: {setting} {value}",
   "@workingAskPreview": {
     "description": "A setting change the coach offers, opening the preview",
@@ -6211,5 +6998,2348 @@
   "workingHistoryWeighed": "Weighed in on {logged} of {days} days.",
   "@workingHistoryWeighed": {"placeholders": {"logged": {"type": "int"}, "days": {"type": "int"}}},
   "workingHistoryFlagged": "{count, plural, =1{1 day can't be trusted, in amber.} other{{count} days can't be trusted, in amber.}}",
-  "@workingHistoryFlagged": {"placeholders": {"count": {"type": "int"}}}
+  "@workingHistoryFlagged": {"placeholders": {"count": {"type": "int"}}},
+  "settingsAi": "AI",
+  "ownAiTitle": "Your own AI",
+  "ownAiSettingsOff": "Relentless's AI runs your coach",
+  "ownAiSettingsOn": "Your coach runs on {provider}",
+  "@ownAiSettingsOn": {"placeholders": {"provider": {"type": "String"}}},
+  "ownAiUnavailable": "Your own AI can't be connected yet.",
+  "ownAiIntro": "Run your coach on your own account with an AI provider. Your provider bills you for what you use, and Relentless's monthly AI budget doesn't apply to it. The coach, its rules and your data stay the same.",
+  "ownAiStepProvider": "1. Provider",
+  "ownAiStepKey": "2. Your key",
+  "ownAiStepAddress": "2. Your server",
+  "ownAiStepModels": "3. Models",
+  "ownAiStepWhenUnable": "4. When your AI can't do something",
+  "ownAiStepConsent": "5. Your consent",
+  "ownAiFamily": "{family} models, on your own key",
+  "@ownAiFamily": {"placeholders": {"family": {"type": "String"}}},
+  "ownAiSelfHostedHint": "Any server that speaks the OpenAI Chat Completions API, such as Ollama, vLLM or LM Studio",
+  "ownAiAddress": "Server address",
+  "ownAiAddressHint": "Only https, and only public addresses. For a model on your own computer, set up an HTTPS tunnel, such as Cloudflare Tunnel or Tailscale Funnel, and paste its address.",
+  "ownAiKey": "API key",
+  "ownAiKeyOptional": "API key (if your server needs one)",
+  "ownAiKeyKeep": "Leave empty to keep the key ending {last4}",
+  "@ownAiKeyKeep": {"placeholders": {"last4": {"type": "String"}}},
+  "ownAiKeySafe": "Your key is encrypted on the server and never shown again, only its last four characters.",
+  "ownAiKeyWhere": "Make a key at {address}",
+  "@ownAiKeyWhere": {"placeholders": {"address": {"type": "String"}}},
+  "ownAiCopyAddress": "Copy the address",
+  "ownAiCopied": "Copied",
+  "ownAiModelsIntro": "Three models, one for each kind of task. Your provider's suggestions are filled in. One model can do all three.",
+  "ownAiTierQuick": "Quick",
+  "ownAiTierEveryday": "Everyday",
+  "ownAiTierStrongest": "Strongest",
+  "ownAiTierQuickUse": "Reading what you type or say in Log",
+  "ownAiTierEverydayUse": "Photos, interviews and imports",
+  "ownAiTierStrongestUse": "Briefings, reviews, Ask, nutrition, and anything the others can't finish",
+  "ownAiChooseModel": "Choose from your provider's models",
+  "ownAiPickModel": "Model for {tier}",
+  "@ownAiPickModel": {"placeholders": {"tier": {"type": "String"}}},
+  "ownAiNoModelList": "Your provider didn't list its models. Type a model's name instead.",
+  "ownAiWhenUnableRelentless": "Use Relentless's AI for these",
+  "ownAiWhenUnableRelentlessBody": "What your AI can't do runs on Relentless's AI, under your monthly AI budget.",
+  "ownAiWhenUnableOff": "Turn them off",
+  "ownAiWhenUnableOffBody": "What your AI can't do is turned off, and says so. Nothing goes to Relentless's AI.",
+  "ownAiConsentBody": "Your context, your logs and what the coach looks up will be sent to {provider} under your own account and its terms. Relentless doesn't control what {provider} keeps. If you chose Relentless's AI for what yours can't do, that still goes to Anthropic.",
+  "@ownAiConsentBody": {"placeholders": {"provider": {"type": "String"}}},
+  "sharingConsentTitle": "Sharing with someone",
+  "sharingConsentBody": "Asked when you let someone, such as a trainer, see part of your record. One for each person, and stopping sharing withdraws it.",
+  "managerTermsTitle": "Manager terms",
+  "managerTermsBody": "Accepted before you make your first code: use what people share only to support them.",
+  "ownAiConsentListed": "Your data goes to the AI provider you connected, under your own account and its terms. Change it or disconnect in Settings, Your own AI.",
+  "ownAiConsentAgree": "I agree to send my data to {provider}",
+  "@ownAiConsentAgree": {"placeholders": {"provider": {"type": "String"}}},
+  "ownAiChecking": "Checking each model with a few tiny requests on your key. This costs a fraction of a cent on your account.",
+  "ownAiTestAndConnect": "Test and connect",
+  "ownAiConnected": "Your own AI is connected",
+  "ownAiCancelTooLate": "It had already connected before you cancelled. Disconnect it below if you don't want it.",
+  "@ownAiCancelTooLate": {"description": "Snack bar when Cancel came after the check passed and saved."},
+  "ownAiRunsNow": "Running your coach now",
+  "ownAiRunsOn": "{provider}",
+  "@ownAiRunsOn": {"placeholders": {"provider": {"type": "String"}}},
+  "ownAiKeyEnding": "Key ending {last4}",
+  "@ownAiKeyEnding": {"placeholders": {"last4": {"type": "String"}}},
+  "ownAiNoCallsYet": "No calls yet",
+  "ownAiLastWorked": "Last call worked {when}",
+  "@ownAiLastWorked": {"placeholders": {"when": {"type": "String"}}},
+  "ownAiLastFailed": "Last call failed {when}: {why}",
+  "@ownAiLastFailed": {"placeholders": {"when": {"type": "String"}, "why": {"type": "String"}}},
+  "ownAiFailureKey": "the key was refused",
+  "ownAiFailureNotAllowed": "the key isn't allowed to use that model, or has no credit",
+  "ownAiFailureModel": "the model isn't offered",
+  "ownAiFailureBusy": "too many requests",
+  "ownAiFailureTimeout": "it didn't answer in time",
+  "ownAiFailureAddress": "the address can't be used",
+  "ownAiFailureUnavailable": "it couldn't be reached",
+  "ownAiFailureOther": "it answered with an error",
+  "ownAiAbilities": "What each model can do",
+  "ownAiCanAnswer": "Answers",
+  "ownAiCanUseData": "Uses your data",
+  "ownAiCanReadPhotos": "Reads photos",
+  "ownAiCanStructure": "Structured answers",
+  "ownAiCan": "Can: {ability}",
+  "@ownAiCan": {"placeholders": {"ability": {"type": "String"}}},
+  "ownAiCant": "Can't: {ability}",
+  "@ownAiCant": {"placeholders": {"ability": {"type": "String"}}},
+  "ownAiNeverChecked": "Not checked yet",
+  "ownAiCheckedAt": "Checked {when}",
+  "@ownAiCheckedAt": {"placeholders": {"when": {"type": "String"}}},
+  "ownAiCheckAgain": "Check again",
+  "ownAiWhereTitle": "What runs where",
+  "ownAiFeaturesTools": "Chat, Ask, interviews and block drafts",
+  "ownAiFeaturesImages": "Meal photos and body photos",
+  "ownAiFeaturesDocuments": "Reading PDFs you upload",
+  "ownAiFeaturesOther": "Everything else",
+  "ownAiWhereYours": "On {provider}",
+  "@ownAiWhereYours": {"placeholders": {"provider": {"type": "String"}}},
+  "ownAiWherePartly": "Partly on {provider}: a model that can't, hands these on",
+  "@ownAiWherePartly": {"placeholders": {"provider": {"type": "String"}}},
+  "ownAiWhereRelentless": "On Relentless's AI",
+  "ownAiWhereOff": "Turned off",
+  "ownAiChange": "Change",
+  "ownAiChangeBody": "Provider, key, models or what runs where",
+  "ownAiDisconnect": "Disconnect",
+  "ownAiDisconnectHint": "Your key is erased at once",
+  "ownAiDisconnectTitle": "Disconnect {provider}?",
+  "@ownAiDisconnectTitle": {"placeholders": {"provider": {"type": "String"}}},
+  "ownAiDisconnectBody": "Your key is erased at once, and Relentless's AI runs your coach again.",
+  "healthOwnAi": "Your own AI",
+  "healthOwnAiOk": "{provider} is answering",
+  "@healthOwnAiOk": {"placeholders": {"provider": {"type": "String"}}},
+  "healthOwnAiNoCalls": "{provider} is connected and hasn't been used yet",
+  "@healthOwnAiNoCalls": {"placeholders": {"provider": {"type": "String"}}},
+  "healthOwnAiFailing": "{provider}'s last call failed: {why}",
+  "@healthOwnAiFailing": {"placeholders": {"provider": {"type": "String"}, "why": {"type": "String"}}},
+  "healthOwnAiTodo": "Check it in Your own AI.",
+  "healthActionOpenOwnAi": "Open Your own AI",
+  "milestoneOf": "Milestone {number} of {count}",
+  "@milestoneOf": {"description": "A goal row's lead when it has milestones (FR-GOAL-20).", "placeholders": {"number": {"type": "int"}, "count": {"type": "int"}}},
+  "milestoneFigure": "{value} → {next} {unit} by {date}",
+  "@milestoneFigure": {"description": "The figure now against the next milestone.", "placeholders": {"value": {"type": "String"}, "next": {"type": "String"}, "unit": {"type": "String"}, "date": {"type": "String"}}},
+  "milestoneFigureNoValue": "Next: {next} {unit} by {date}",
+  "@milestoneFigureNoValue": {"description": "The next milestone when there's no recent figure.", "placeholders": {"next": {"type": "String"}, "unit": {"type": "String"}, "date": {"type": "String"}}},
+  "milestoneAllReached": "Every milestone reached",
+  "@milestoneAllReached": {"description": "A goal row when every milestone and the goal are reached."},
+  "milestoneNext": "Next milestone",
+  "@milestoneNext": {"description": "Detail row label."},
+  "milestoneNextValue": "{amount} by {date}",
+  "@milestoneNextValue": {"description": "The next milestone's figure and date.", "placeholders": {"amount": {"type": "String"}, "date": {"type": "String"}}},
+  "milestoneToGo": "{amount} to go",
+  "@milestoneToGo": {"description": "How far the figure is from the next milestone.", "placeholders": {"amount": {"type": "String"}}},
+  "milestonesLabel": "Milestones",
+  "@milestonesLabel": {"description": "Detail row label."},
+  "milestonesReached": "{reached} of {count} reached",
+  "@milestonesReached": {"description": "How many milestones are reached.", "placeholders": {"reached": {"type": "int"}, "count": {"type": "int"}}},
+  "milestoneNeeded": "Needed for this one",
+  "@milestoneNeeded": {"description": "Detail row label: the weekly change the next milestone needs."},
+  "milestoneReachedEarly": "Reached {date} · {count, plural, =0{on the day} =1{1 day early} other{{count} days early}}",
+  "@milestoneReachedEarly": {"description": "A reached milestone, on or before its date.", "placeholders": {"date": {"type": "String"}, "count": {"type": "int"}}},
+  "milestoneReachedLate": "Reached {date} · {count, plural, =1{1 day late} other{{count} days late}}",
+  "@milestoneReachedLate": {"description": "A milestone reached after its date.", "placeholders": {"date": {"type": "String"}, "count": {"type": "int"}}},
+  "milestonePassed": "Date passed",
+  "@milestonePassed": {"description": "A milestone whose date passed before it was reached. Muted, never a fault."},
+  "milestoneIsNext": "Next",
+  "@milestoneIsNext": {"description": "The milestone the goal is judged by now."},
+  "milestoneToCome": "To come",
+  "@milestoneToCome": {"description": "A milestone after the next."},
+  "milestoneTheGoal": "The goal",
+  "@milestoneTheGoal": {"description": "The last milestone, which is the goal itself."},
+  "milestoneTrackA11y": "{reached} of {count} milestones reached",
+  "@milestoneTrackA11y": {"description": "Screen reader label for the milestone track.", "placeholders": {"reached": {"type": "int"}, "count": {"type": "int"}}},
+  "milestoneBreakDown": "Break into milestones",
+  "@milestoneBreakDown": {"description": "Button on a long goal (FR-GOAL-21)."},
+  "milestoneChange": "Change milestones",
+  "@milestoneChange": {"description": "Button on a goal with milestones."},
+  "milestoneSheetTitle": "Milestones",
+  "@milestoneSheetTitle": {"description": "Title of the milestones sheet."},
+  "milestoneSheetBody": "A checkpoint every few weeks on the way, so there's progress to see long before the end. Each one sits on a straight line from today's figure to your target. Tap one to change it.",
+  "@milestoneSheetBody": {"description": "What milestones are, in the sheet."},
+  "milestoneEvery": "How often",
+  "@milestoneEvery": {"description": "Label for the spacing choice."},
+  "milestoneEveryWeeks": "{count} weeks",
+  "@milestoneEveryWeeks": {"description": "A spacing choice.", "placeholders": {"count": {"type": "int"}}},
+  "milestoneByWhen": "By when?",
+  "@milestoneByWhen": {"description": "Heading when an ongoing goal needs a date."},
+  "milestoneByWhenBody": "Milestones need a date to aim for. Pick one:",
+  "@milestoneByWhenBody": {"description": "Body when an ongoing goal needs a date."},
+  "milestonePace": "{amount} a week · by {date}",
+  "@milestonePace": {"description": "A pace to pick.", "placeholders": {"amount": {"type": "String"}, "date": {"type": "String"}}},
+  "milestoneYourPace": "Your pace over the last 8 weeks",
+  "@milestoneYourPace": {"description": "Marks the pace that is the person's own rate."},
+  "milestoneStartsFrom": "From {amount} today",
+  "@milestoneStartsFrom": {"description": "Where the plan starts.", "placeholders": {"amount": {"type": "String"}}},
+  "milestoneSave": "Save milestones",
+  "@milestoneSave": {"description": "Saves the plan."},
+  "milestoneRemove": "Remove milestones",
+  "@milestoneRemove": {"description": "Removes a goal's milestones."},
+  "milestoneSaved": "Milestones saved",
+  "@milestoneSaved": {"description": "Snack bar after saving."},
+  "milestoneRemoved": "Milestones removed",
+  "@milestoneRemoved": {"description": "Snack bar after removing."},
+  "milestoneLoadFailed": "Couldn't work out a plan. Try again.",
+  "@milestoneLoadFailed": {"description": "When the plan can't be fetched."},
+  "milestoneEditTitle": "Milestone {number}",
+  "@milestoneEditTitle": {"description": "Title of the dialog that edits one milestone.", "placeholders": {"number": {"type": "int"}}},
+  "milestoneEditValue": "Figure ({unit})",
+  "@milestoneEditValue": {"description": "Field label.", "placeholders": {"unit": {"type": "String"}}},
+  "milestoneEditDate": "Date",
+  "@milestoneEditDate": {"description": "Field label."},
+  "milestoneEditDone": "Done",
+  "@milestoneEditDone": {"description": "Closes the edit dialog."},
+  "todayCardRecap": "Your week",
+  "@todayCardRecap": {
+    "description": "Edit Today: the Your week card, shown for the first days of a week (FR-COACH-11)."
+  },
+  "recapTitle": "Your week",
+  "@recapTitle": {
+    "description": "Your week's title (FR-COACH-11)."
+  },
+  "recapTodayLabel": "Your week · {dates}",
+  "@recapTodayLabel": {
+    "description": "Today's Your week card: its label, with the week's dates.",
+    "placeholders": {
+      "dates": {
+        "type": "String"
+      }
+    }
+  },
+  "recapTodayOpen": "Open your week",
+  "@recapTodayOpen": {
+    "description": "Today's Your week card: what tapping it does, for screen readers."
+  },
+  "recapGoalsOnTrack": "{onTrack} of {total, plural, =1{1 goal} other{{total} goals}} on track",
+  "@recapGoalsOnTrack": {
+    "description": "How many goals were on track or done for the week.",
+    "placeholders": {
+      "onTrack": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "recapDaysRecorded": "{count, plural, =1{1 day} other{{count} days}} with something recorded",
+  "@recapDaysRecorded": {
+    "description": "A week without goals: the days with any data.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "recapOfTotal": "{part} of {total}",
+  "@recapOfTotal": {
+    "description": "A hero figure, such as 6 of 7.",
+    "placeholders": {
+      "part": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "recapVerdictSub": "{total, plural, =1{goal on track or done} other{goals on track or done}}",
+  "@recapVerdictSub": {
+    "description": "Under the week's hero figure.",
+    "placeholders": {
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "recapDaysWithDataSub": "{count, plural, =1{day with something recorded} other{days with something recorded}}",
+  "@recapDaysWithDataSub": {
+    "description": "Under the hero figure of a week without goals.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "recapMoreGoals": "{count, plural, =1{and 1 more goal} other{and {count} more goals}} in Goals",
+  "@recapMoreGoals": {
+    "description": "The first card: goals left out of the story.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "recapTargetAtLeast": "{amount} {unit} or more",
+  "@recapTargetAtLeast": {
+    "description": "A goal's target.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "recapTargetAtMost": "{amount} {unit} or less",
+  "@recapTargetAtMost": {
+    "description": "A goal's target.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "recapTargetBetween": "{low} to {high} {unit}",
+  "@recapTargetBetween": {
+    "description": "A goal's target range.",
+    "placeholders": {
+      "low": {
+        "type": "String"
+      },
+      "high": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "recapTargetEqual": "{amount} {unit}",
+  "@recapTargetEqual": {
+    "description": "A goal's target.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "recapDaysMetSub": "days at {target}",
+  "@recapDaysMetSub": {
+    "description": "A goal for each day: under the days met.",
+    "placeholders": {
+      "target": {
+        "type": "String"
+      }
+    }
+  },
+  "recapDaysTickedSub": "days ticked",
+  "@recapDaysTickedSub": {
+    "description": "A habit: under the days ticked."
+  },
+  "recapWeekTotalSub": "{unit} this week, for a goal of {target}",
+  "@recapWeekTotalSub": {
+    "description": "A weekly goal: under the week's total.",
+    "placeholders": {
+      "unit": {
+        "type": "String"
+      },
+      "target": {
+        "type": "String"
+      }
+    }
+  },
+  "recapMonthSoFarSub": "{unit} this month so far, for a goal of {target}",
+  "@recapMonthSoFarSub": {
+    "description": "A money month's goal: under the month's figure so far.",
+    "placeholders": {
+      "unit": {
+        "type": "String"
+      },
+      "target": {
+        "type": "String"
+      }
+    }
+  },
+  "recapChangeSub": "{unit} this week",
+  "@recapChangeSub": {
+    "description": "A level, such as weight: under the week's change.",
+    "placeholders": {
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "recapAheadOfLine": "{amount} {unit} ahead of the line to {due}",
+  "@recapAheadOfLine": {
+    "description": "A goal by a date: where it stands against the line to its target.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      },
+      "due": {
+        "type": "String"
+      }
+    }
+  },
+  "recapOnTheLine": "Right on the line to {due}",
+  "@recapOnTheLine": {
+    "description": "A goal by a date, level with the line.",
+    "placeholders": {
+      "due": {
+        "type": "String"
+      }
+    }
+  },
+  "recapToTheLine": "{amount} {unit} from the line to {due}",
+  "@recapToTheLine": {
+    "description": "A goal by a date behind its line, said without blame.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      },
+      "due": {
+        "type": "String"
+      }
+    }
+  },
+  "recapNoDataSub": "Nothing recorded for this goal this week",
+  "@recapNoDataSub": {
+    "description": "A goal with no data for the week. Never zero."
+  },
+  "recapStatusDone": "Done",
+  "@recapStatusDone": {
+    "description": "A goal's week: done."
+  },
+  "recapStatusOnTrack": "On track",
+  "@recapStatusOnTrack": {
+    "description": "A goal's week: on track."
+  },
+  "recapStatusBehind": "Behind",
+  "@recapStatusBehind": {
+    "description": "A goal's week: behind. Said softly, never as a failure."
+  },
+  "recapStatusNoData": "No data",
+  "@recapStatusNoData": {
+    "description": "A goal's week: nothing to judge it on."
+  },
+  "recapStatusTooEarly": "Too early to say",
+  "@recapStatusTooEarly": {
+    "description": "A goal's week: too early to judge."
+  },
+  "recapStreakDays": "{count, plural, =1{1 day} other{{count} days}} in a row",
+  "@recapStreakDays": {
+    "description": "A goal's streak, in days.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "recapStreakWeeks": "{count, plural, =1{1 week} other{{count} weeks}} in a row",
+  "@recapStreakWeeks": {
+    "description": "A goal's streak, in weeks.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "recapOpenGoal": "Open goal",
+  "@recapOpenGoal": {
+    "description": "A goal's card: opens the goal."
+  },
+  "recapMomentsTitle": "Moments",
+  "@recapMomentsTitle": {
+    "description": "The moments card's title."
+  },
+  "recapMomentGoalReached": "{name}: goal reached",
+  "@recapMomentGoalReached": {
+    "description": "A moment.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "recapMomentMilestone": "{name}: milestone {number} reached, {value} {unit}",
+  "@recapMomentMilestone": {
+    "description": "A moment.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "number": {
+        "type": "int"
+      },
+      "value": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "recapMomentNewLow": "{name}: a new low, {value} {unit}",
+  "@recapMomentNewLow": {
+    "description": "A moment.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "value": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "recapMomentNewHigh": "{name}: a new high, {value} {unit}",
+  "@recapMomentNewHigh": {
+    "description": "A moment.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "value": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "recapMomentBestWeek": "{name}: your best week since you started, {value} {unit}",
+  "@recapMomentBestWeek": {
+    "description": "A moment.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "value": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "recapMomentStreakDays": "{name}: {count} days in a row",
+  "@recapMomentStreakDays": {
+    "description": "A moment: a streak in days.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "recapMomentStreakWeeks": "{name}: {count} weeks in a row",
+  "@recapMomentStreakWeeks": {
+    "description": "A moment: a streak in weeks.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "recapSessionsTitle": "Sessions",
+  "@recapSessionsTitle": {
+    "description": "The sessions card's title."
+  },
+  "recapSessionsSub": "{count, plural, =1{session} other{sessions}}, {duration} in all",
+  "@recapSessionsSub": {
+    "description": "Under the week's session count.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "recapSessionLine": "{count} · {duration}",
+  "@recapSessionLine": {
+    "description": "A category or type's sessions this week.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "recapHoursMinutes": "{hours} h {minutes} min",
+  "@recapHoursMinutes": {
+    "description": "A duration.",
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      },
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "recapMinutes": "{minutes} min",
+  "@recapMinutes": {
+    "description": "A duration under an hour.",
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "recapFiguresTitle": "Your figures",
+  "@recapFiguresTitle": {
+    "description": "The card of the person's own figures against their usual."
+  },
+  "recapFigureADay": "{value} {unit} a day",
+  "@recapFigureADay": {
+    "description": "A figure's daily average this week.",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "recapAboveUsual": "about {amount} more than usual",
+  "@recapAboveUsual": {
+    "description": "A figure above the person's own usual. Neutral, never a fault.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "recapBelowUsual": "about {amount} less than usual",
+  "@recapBelowUsual": {
+    "description": "A figure below the person's own usual. Neutral, never a fault.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "recapWithinUsual": "within your usual",
+  "@recapWithinUsual": {
+    "description": "A figure within the person's own usual."
+  },
+  "recapUsualUnknown": "not enough data yet for your usual",
+  "@recapUsualUnknown": {
+    "description": "A figure without enough data before the week to know the usual."
+  },
+  "recapFoodTitle": "Food",
+  "@recapFoodTitle": {
+    "description": "The food card's title."
+  },
+  "recapFoodSub": "kcal a day, over the {days, plural, =1{1 day} other{{days} days}} you logged",
+  "@recapFoodSub": {
+    "description": "Under the food card's average intake.",
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "recapFoodProtein": "{grams} g protein a day",
+  "@recapFoodProtein": {
+    "description": "Food card: average protein.",
+    "placeholders": {
+      "grams": {
+        "type": "String"
+      }
+    }
+  },
+  "recapFoodBalance": "{kcal} kcal balance a day",
+  "@recapFoodBalance": {
+    "description": "Food card: average energy balance, signed.",
+    "placeholders": {
+      "kcal": {
+        "type": "String"
+      }
+    }
+  },
+  "recapNextTitle": "Next week",
+  "@recapNextTitle": {
+    "description": "The last card's title."
+  },
+  "recapNextWeekTarget": "{amount} {unit} keeps {name} on pace",
+  "@recapNextWeekTarget": {
+    "description": "Next week: a weekly goal behind.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "recapNextMonthLimit": "{amount} {unit} left this month for {name}",
+  "@recapNextMonthLimit": {
+    "description": "Next week: a monthly limit behind, with what's left of it.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "recapNextMonthTarget": "{amount} {unit} more this month keeps {name} on pace",
+  "@recapNextMonthTarget": {
+    "description": "Next week: a monthly goal behind.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "recapNextWeekLimit": "Staying under {amount} {unit} keeps {name} on pace",
+  "@recapNextWeekLimit": {
+    "description": "Next week: a weekly limit over.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "recapNextEachDay": "{name}: {target} on most days",
+  "@recapNextEachDay": {
+    "description": "Next week: a goal for each day behind.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "target": {
+        "type": "String"
+      }
+    }
+  },
+  "recapNextTicks": "Ticking {name} on most days keeps it on pace",
+  "@recapNextTicks": {
+    "description": "Next week: a habit behind.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "recapNextTicksDays": "Ticking {name} on {amount} days keeps it on pace",
+  "@recapNextTicksDays": {
+    "description": "Next week: a habit for N days a week behind.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "recapNextBackToLine": "{amount} {unit} brings {name} back to the line for {due}",
+  "@recapNextBackToLine": {
+    "description": "Next week: a goal by a date behind its line.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      },
+      "due": {
+        "type": "String"
+      }
+    }
+  },
+  "recapNextKeepMoving": "Keep {name} moving toward its target",
+  "@recapNextKeepMoving": {
+    "description": "Next week: an ongoing level that isn't moving.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "recapNextMilestone": "Next for {name}: {amount} {unit} by {due}",
+  "@recapNextMilestone": {
+    "description": "Next week: the next milestone and its date.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      },
+      "due": {
+        "type": "String"
+      }
+    }
+  },
+  "recapNextKeepGoing": "Keep it going",
+  "@recapNextKeepGoing": {
+    "description": "Next week: every goal went well."
+  },
+  "recapNextSetGoals": "Set a goal or two, and next week's story shows how they go",
+  "@recapNextSetGoals": {
+    "description": "Next week: no goals yet."
+  },
+  "recapNextNothingJudged": "Your goals had nothing to go on this week. Next week's data brings them back in.",
+  "@recapNextNothingJudged": {
+    "description": "Next week: goals, but none could be judged. Never blames."
+  },
+  "recapReadReview": "Read your coach's review",
+  "@recapReadReview": {
+    "description": "The last card's main button: the weekly review (FR-COACH-04)."
+  },
+  "recapSetGoals": "Set goals",
+  "@recapSetGoals": {
+    "description": "The last card's main button when there are no goals."
+  },
+  "recapEarlierWeeks": "Earlier weeks",
+  "@recapEarlierWeeks": {
+    "description": "Opens the list of past weeks' stories."
+  },
+  "recapDone": "Done",
+  "@recapDone": {
+    "description": "Closes the story."
+  },
+  "recapClose": "Close",
+  "@recapClose": {
+    "description": "Closes the story."
+  },
+  "recapNextCard": "Next card",
+  "@recapNextCard": {
+    "description": "Screen reader button: the next card."
+  },
+  "recapPreviousCard": "Previous card",
+  "@recapPreviousCard": {
+    "description": "Screen reader button: the card before."
+  },
+  "recapCardOf": "Card {index} of {total}",
+  "@recapCardOf": {
+    "description": "Screen reader: where you are in the story.",
+    "placeholders": {
+      "index": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "recapNoStory": "There's no story for this week yet. A week needs a few days of data, or a goal to judge.",
+  "@recapNoStory": {
+    "description": "A week without a story."
+  },
+  "recapLoadError": "Your week couldn't load just now.",
+  "@recapLoadError": {
+    "description": "Your week failed to load."
+  },
+  "recapRetry": "Try again",
+  "@recapRetry": {
+    "description": "Retries loading Your week."
+  },
+  "recapWeeksTitle": "Earlier weeks",
+  "@recapWeeksTitle": {
+    "description": "The list of past weeks' stories."
+  },
+  "recapWeeksNone": "No weeks with a story yet. They start once a week has a few days of data.",
+  "@recapWeeksNone": {
+    "description": "No past weeks yet."
+  },
+  "recapWeekDays": "{count, plural, =1{1 day} other{{count} days}} with data",
+  "@recapWeekDays": {
+    "description": "A past week in the list.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "recapCoachTitle": "Your week",
+  "@recapCoachTitle": {
+    "description": "Coach tab: the card listing past weeks' stories."
+  },
+  "recapCoachLatest": "Last week: {dates}",
+  "@recapCoachLatest": {
+    "description": "Coach tab: opens the last week's story.",
+    "placeholders": {
+      "dates": {
+        "type": "String"
+      }
+    }
+  },
+  "goalActionKeep": "Keep it",
+  "@goalActionKeep": {"description": "Reached goal: hold it as an ongoing goal at the target (FR-GOAL-22)."},
+  "goalActionRaise": "Raise it",
+  "@goalActionRaise": {"description": "Reached goal: set a new target."},
+  "goalActionRetire": "Retire it",
+  "@goalActionRetire": {"description": "Retire a goal: it leaves Today, its history stays."},
+  "goalActionMoveDate": "Move the date",
+  "@goalActionMoveDate": {"description": "A goal whose date passed: give it a new date."},
+  "goalActionKeepGoing": "Keep it going",
+  "@goalActionKeepGoing": {"description": "A goal whose date passed: carry on without a date."},
+  "goalActionReplan": "Re-plan from here",
+  "@goalActionReplan": {"description": "After a milestone's date passed: spread what's left over the remaining dates."},
+  "goalReachedPrompt": "Reached. What's next?",
+  "@goalReachedPrompt": {"description": "Over a reached goal's choices."},
+  "goalDatePassedPrompt": "Its date has passed. What's next?",
+  "@goalDatePassedPrompt": {"description": "Over the choices of a goal whose date passed."},
+  "goalReplanPrompt": "A milestone's date went by. Re-plan what's left from today's figure, or keep the plan as it is.",
+  "@goalReplanPrompt": {"description": "Over the re-plan choice. Never a fault."},
+  "goalRaiseTitle": "A new target",
+  "@goalRaiseTitle": {"description": "Title of the raise dialog."},
+  "goalRaiseTarget": "Target ({unit})",
+  "@goalRaiseTarget": {"description": "Field label.", "placeholders": {"unit": {"type": "String"}}},
+  "goalRaiseDate": "By",
+  "@goalRaiseDate": {"description": "Label for the new date."},
+  "goalAnswered": "Goal updated",
+  "@goalAnswered": {"description": "Snack bar after an answer."},
+  "goalRetired": "Goal retired",
+  "@goalRetired": {"description": "Snack bar after retiring."},
+  "goalRange1m": "1M",
+  "@goalRange1m": {"description": "Range chip on a goal's chart: the last month (FR-GOAL-16)."},
+  "goalRange3m": "3M",
+  "@goalRange3m": {"description": "Range chip on a goal's chart: the last 3 months."},
+  "goalRange6m": "6M",
+  "@goalRange6m": {"description": "Range chip on a goal's chart: the last 6 months."},
+  "goalRange1y": "1Y",
+  "@goalRange1y": {"description": "Range chip on a goal's chart: the last year."},
+  "goalPageStreakUnit": "in a row",
+  "@goalPageStreakUnit": {"description": "After a habit's streak in the headline of its page, as in '5 in a row'."},
+  "goalPageTargetChip": "Target {target}",
+  "@goalPageTargetChip": {
+    "description": "Chip in a goal page's headline with its target.",
+    "placeholders": {"target": {"type": "String", "example": "85 kg"}}
+  },
+  "goalPageLastYear": "A year earlier",
+  "@goalPageLastYear": {"description": "Legend for the same weeks a year earlier, drawn faintly behind a goal's line."},
+  "goalPageMovingWith": "What's moving with it",
+  "@goalPageMovingWith": {"description": "Section title on a goal's page: the figures that tend to move it (FR-GOAL-17)."},
+  "goalPageMovingNone": "Nothing to compare yet. A figure shows here once it has data on at least 14 of the last 28 days.",
+  "@goalPageMovingNone": {"description": "What's moving with it, when no related figure has enough data."},
+  "goalPageMovingLine": "{recent} lately, usually {usual}",
+  "@goalPageMovingLine": {
+    "description": "A related figure on a goal's page: the last 4 weeks' average against the 8 weeks before.",
+    "placeholders": {
+      "recent": {"type": "String", "example": "8,400 steps"},
+      "usual": {"type": "String", "example": "7,100 steps"}
+    }
+  },
+  "goalPageHelping": "Helping",
+  "@goalPageHelping": {"description": "Verdict on a related figure that has moved the way that helps the goal."},
+  "goalPageUsual": "Usual",
+  "@goalPageUsual": {"description": "Verdict on a related figure that is about where it usually is."},
+  "goalPageWatch": "Watch",
+  "@goalPageWatch": {"description": "Verdict on a related figure that has moved the way that works against the goal."},
+  "goalPageFigures": "The figures",
+  "@goalPageFigures": {"description": "Section title on a goal's page above its figures."},
+  "goalPageHitRate": "Hit rate",
+  "@goalPageHitRate": {"description": "Label for how many of a goal's recent periods were on track."},
+  "goalPageHits": "{hits} of {total}",
+  "@goalPageHits": {
+    "description": "A goal's hit rate over its recent periods.",
+    "placeholders": {"hits": {"type": "int"}, "total": {"type": "int"}}
+  },
+  "goalPageAsk": "Ask about this goal",
+  "@goalPageAsk": {"description": "Button on a goal's page that opens Coach with the goal in view."},
+  "goalPageAskQuestion": "How is my goal \"{name}\" going, and what would help most?",
+  "@goalPageAskQuestion": {
+    "description": "The question Ask about this goal puts to the coach.",
+    "placeholders": {"name": {"type": "String", "example": "Lose weight"}}
+  },
+  "usageOwnAiTitleIn": "Your own AI, {period}",
+  "@usageOwnAiTitleIn": {"placeholders": {"period": {"type": "String"}}},
+  "usageOwnAiCalls": "{count, plural, =1{1 call} other{{count} calls}}",
+  "@usageOwnAiCalls": {"placeholders": {"count": {"type": "int"}}},
+  "usageOwnAiTokens": "{input} tokens in, {output} out",
+  "@usageOwnAiTokens": {"placeholders": {"input": {"type": "String"}, "output": {"type": "String"}}},
+  "usageOwnAiNote": "These ran on your own account with your provider, so they cost Relentless nothing and don't count toward your budget. Your provider bills you for them.",
+  "milestoneMomentEarly": "{count, plural, =0{on the day} =1{1 day early} other{{count} days early}}",
+  "@milestoneMomentEarly": {"description": "How a milestone was reached, on its moment.", "placeholders": {"count": {"type": "int"}}},
+  "milestoneMomentLate": "{count, plural, =1{1 day after its date} other{{count} days after its date}}",
+  "@milestoneMomentLate": {"description": "A milestone reached after its date, on its moment. Never a reproach.", "placeholders": {"count": {"type": "int"}}},
+  "milestoneMomentNextBy": "next, by {date}",
+  "@milestoneMomentNextBy": {"description": "Label under the next milestone's figure on a milestone moment.", "placeholders": {"date": {"type": "String"}}},
+  "milestoneMomentGoalBy": "the goal, by {date}",
+  "@milestoneMomentGoalBy": {"description": "Label under the goal's own figure when every milestone is reached.", "placeholders": {"date": {"type": "String"}}},
+  "milestoneMomentClose": "Onwards",
+  "@milestoneMomentClose": {"description": "Closes a milestone's moment on Today."},
+  "goalActionPause": "Pause",
+  "@goalActionPause": {"description": "Pause a goal: it isn't judged while paused, and its dates hold (FR-GOAL-22)."},
+  "goalActionResume": "Resume",
+  "@goalActionResume": {"description": "Judge a paused goal again."},
+  "goalPausedSince": "Paused since {date}",
+  "@goalPausedSince": {"description": "On a paused goal's page.", "placeholders": {"date": {"type": "String", "example": "3 Dec"}}},
+  "goalPaused": "Goal paused",
+  "@goalPaused": {"description": "Snack bar after pausing a goal."},
+  "goalResumed": "Goal resumed",
+  "@goalResumed": {"description": "Snack bar after resuming a goal."},
+  "goalResumeTitle": "Move the dates back?",
+  "@goalResumeTitle": {"description": "Asked when resuming a paused goal that has a date."},
+  "goalResumeBody": "{days, plural, =1{It was paused for 1 day.} other{It was paused for {days} days.}} Move its date and the milestones still to come back by as much?",
+  "@goalResumeBody": {"description": "Body of the resume question.", "placeholders": {"days": {"type": "int"}}},
+  "goalResumeShift": "Move them back",
+  "@goalResumeShift": {"description": "Resume and move the date and open milestones back by the days paused."},
+  "goalResumeKeep": "Keep the dates",
+  "@goalResumeKeep": {"description": "Resume and keep the goal's dates as they are."},
+  "goalsPast": "Past goals",
+  "@goalsPast": {"description": "Section at the end of the Goals tab listing retired goals (FR-GOAL-22)."},
+  "goalPastReached": "Reached {date}",
+  "@goalPastReached": {"description": "How a past goal ended.", "placeholders": {"date": {"type": "String", "example": "12 May"}}},
+  "goalPastReachedNoDate": "Reached",
+  "@goalPastReachedNoDate": {"description": "How a past goal ended, when the day isn't known."},
+  "goalPastRetired": "Retired {date}",
+  "@goalPastRetired": {"description": "How a past goal ended, not reached.", "placeholders": {"date": {"type": "String", "example": "3 Dec"}}},
+  "goalPastMilestones": "{reached} of {count} milestones",
+  "@goalPastMilestones": {"description": "A past goal's milestones.", "placeholders": {"reached": {"type": "int"}, "count": {"type": "int"}}},
+  "goalMakeActive": "Make it active again",
+  "@goalMakeActive": {"description": "Brings a past goal back (FR-GOAL-22)."},
+  "toCheckTitle": "To check",
+  "@toCheckTitle": {"description": "Today's card of things waiting on the person's answer (FR-TRD-16)."},
+  "toCheckGoalReached": "{name}: reached",
+  "@toCheckGoalReached": {"description": "A To check item: a goal was reached.", "placeholders": {"name": {"type": "String"}}},
+  "toCheckGoalDatePassed": "{name}: its date has passed",
+  "@toCheckGoalDatePassed": {"description": "A To check item: a goal's date passed before it was reached.", "placeholders": {"name": {"type": "String"}}},
+  "toCheckMilestonePassed": "{name}: a milestone's date went by",
+  "@toCheckMilestonePassed": {"description": "A To check item: a milestone's date passed before it was reached. Never a reproach.", "placeholders": {"name": {"type": "String"}}},
+  "toCheckDraft": "{title}: ready to review",
+  "@toCheckDraft": {"description": "A To check item: a back-fill, import or photo draft.", "placeholders": {"title": {"type": "String"}}},
+  "toCheckReview": "Review",
+  "@toCheckReview": {"description": "Opens a draft to review."},
+  "toCheckCoach": "The coach asked you something on {day}",
+  "@toCheckCoach": {"description": "A To check item: an unanswered question in Log.", "placeholders": {"day": {"type": "String", "example": "2 Dec"}}},
+  "toCheckAnswer": "Answer",
+  "@toCheckAnswer": {"description": "Opens the Log day where the coach asked."},
+  "toCheckSeeAll": "See all {count}",
+  "@toCheckSeeAll": {"description": "Shows every To check item past the first three.", "placeholders": {"count": {"type": "int"}}},
+  "goalChangeReached": "Reached",
+  "@goalChangeReached": {"description": "Mark on a goal row that moved to the top of Your goals: it was reached (FR-TRD-15)."},
+  "goalChangeMilestone": "Milestone reached",
+  "@goalChangeMilestone": {"description": "Mark on a goal row: a milestone was reached on the day."},
+  "goalChangeSlipped": "Slipped",
+  "@goalChangeSlipped": {"description": "Mark on a goal row: it slipped to Behind or Off track."},
+  "goalChangeBack": "Back on track",
+  "@goalChangeBack": {"description": "Mark on a goal row: it's back on track."},
+  "recapShare": "Share this card",
+  "@recapShare": {
+    "description": "Your week: the button that opens Share for the card showing (FR-COACH-12)."
+  },
+  "recapShareTitle": "Share this card",
+  "@recapShareTitle": {
+    "description": "The share sheet's title."
+  },
+  "recapShareHideNames": "Hide names",
+  "@recapShareHideNames": {
+    "description": "Switch, on by default: goals and session kinds show as what they are."
+  },
+  "recapShareHideNamesNote": "Goals and session kinds show as what they are, such as Weekly goal",
+  "@recapShareHideNamesNote": {
+    "description": "Under the Hide names switch."
+  },
+  "recapShareButton": "Share image",
+  "@recapShareButton": {
+    "description": "Makes the image and opens the phone's share sheet."
+  },
+  "recapShareLocal": "The image is made on your phone. Nothing is sent to Relentless, and nothing is shared unless you choose to.",
+  "@recapShareLocal": {
+    "description": "Under the share button."
+  },
+  "recapShareFailed": "The image couldn't be made just now.",
+  "@recapShareFailed": {
+    "description": "The image failed to render."
+  },
+  "recapKindHabit": "Habit",
+  "@recapKindHabit": {
+    "description": "A goal's kind, in place of its name on a shared image."
+  },
+  "recapKindDaily": "Daily goal",
+  "@recapKindDaily": {
+    "description": "A goal's kind, in place of its name on a shared image."
+  },
+  "recapKindWeekly": "Weekly goal",
+  "@recapKindWeekly": {
+    "description": "A goal's kind, in place of its name on a shared image."
+  },
+  "recapKindMonthly": "Monthly goal",
+  "@recapKindMonthly": {
+    "description": "A goal's kind, in place of its name on a shared image."
+  },
+  "recapKindByDate": "Goal by a date",
+  "@recapKindByDate": {
+    "description": "A goal's kind, in place of its name on a shared image."
+  },
+  "recapKindOngoing": "Ongoing goal",
+  "@recapKindOngoing": {
+    "description": "A goal's kind, in place of its name on a shared image."
+  },
+  "recapKindNumbered": "{kind} {number}",
+  "@recapKindNumbered": {
+    "description": "A goal's kind with a number, when two goals share a kind.",
+    "placeholders": {
+      "kind": {
+        "type": "String"
+      },
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "recapShareSessionKind": "Session kind {number}",
+  "@recapShareSessionKind": {
+    "description": "A session category, in place of its name on a shared image.",
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "recapShareSessionType": "Type {number}",
+  "@recapShareSessionType": {
+    "description": "A session type, in place of its name on a shared image.",
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "normalInside": "{value}, inside your normal of {low} to {high}",
+  "@normalInside": {"description": "Screen reader text for your normal on a tile (FR-TRD-13).", "placeholders": {"value": {"type": "String"}, "low": {"type": "String"}, "high": {"type": "String"}}},
+  "normalAbove": "{value}, above your normal of {low} to {high}",
+  "@normalAbove": {"placeholders": {"value": {"type": "String"}, "low": {"type": "String"}, "high": {"type": "String"}}},
+  "normalBelow": "{value}, below your normal of {low} to {high}",
+  "@normalBelow": {"placeholders": {"value": {"type": "String"}, "low": {"type": "String"}, "high": {"type": "String"}}},
+  "goalWeekDay": "{day}: {good} of {count} goals on track",
+  "@goalWeekDay": {"description": "Screen reader text for a day on the Goals tab's 7-day strip (FR-GOAL-15).", "placeholders": {"day": {"type": "String"}, "good": {"type": "int"}, "count": {"type": "int"}}},
+  "goalWeekDayNone": "{day}: no goals judged",
+  "@goalWeekDayNone": {"placeholders": {"day": {"type": "String"}}},
+  "moneyTitle": "Money",
+  "@moneyTitle": {
+    "description": "The Money screen and its settings (SPEC §4.25)."
+  },
+  "moneyMonth": "This money month",
+  "@moneyMonth": {
+    "description": "The Money screen: the hero card when its dates are unknown."
+  },
+  "moneyMonthDates": "Money month · {from} to {to}",
+  "@moneyMonthDates": {
+    "description": "The Money screen: the money month's dates (FR-MON-10).",
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "moneySpent": "spent",
+  "@moneySpent": {
+    "description": "The Money screen: after the month's spending, with no budget."
+  },
+  "moneySpentOf": "spent of {budget}",
+  "@moneySpentOf": {
+    "description": "The Money screen: after the month's spending, against the budget.",
+    "placeholders": {
+      "budget": {
+        "type": "String"
+      }
+    }
+  },
+  "moneyIn": "{amount} in",
+  "@moneyIn": {
+    "description": "The Money screen: the month's money in.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "moneyDaysLeft": "{days, plural, =1{1 day left} other{{days} days left}}",
+  "@moneyDaysLeft": {
+    "description": "The Money screen: days left in the money month.",
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "moneyNothingLoaded": "No account is loaded for this month yet, so nothing is judged.",
+  "@moneyNothingLoaded": {
+    "description": "The Money screen: no day of the month is covered by every account (FR-MON-09)."
+  },
+  "moneyJudgedToMissing": "Judged to {day}: {accounts} not loaded since.",
+  "@moneyJudgedToMissing": {
+    "description": "The Money screen: the month is judged only to the last day every account is covered for (FR-MON-09).",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      },
+      "accounts": {
+        "type": "String"
+      }
+    }
+  },
+  "moneyGoals": "Your money goals",
+  "@moneyGoals": {
+    "description": "The Money screen: section label."
+  },
+  "moneyToReview": "{count, plural, =1{1 record to review this month} other{{count} records to review this month}}",
+  "@moneyToReview": {
+    "description": "The Money screen: records whose category isn't confirmed yet.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "moneyByCategory": "Spending against your usual",
+  "@moneyByCategory": {
+    "description": "The Money screen: section label (FR-MON-12)."
+  },
+  "moneyByCategoryNote": "Bars show this month so far against your usual month, the median of your last six loaded months. Orange is ahead of the month's pace.",
+  "@moneyByCategoryNote": {
+    "description": "The Money screen: under spending by category."
+  },
+  "moneyByCategoryNoUsual": "Your usual month shows once a month before this one is loaded.",
+  "@moneyByCategoryNoUsual": {
+    "description": "The Money screen: under spending by category, before any earlier month is covered."
+  },
+  "moneyAccounts": "Accounts",
+  "@moneyAccounts": {
+    "description": "The Money screen: section label."
+  },
+  "moneyNoAccounts": "No accounts yet. Add one, then load a file from your bank or type records.",
+  "@moneyNoAccounts": {
+    "description": "The Money screen: no accounts."
+  },
+  "moneyTypedRecords": "Typed records",
+  "@moneyTypedRecords": {
+    "description": "The Money screen: an account kept by hand, such as cash."
+  },
+  "moneyNotLoaded": "Not loaded yet",
+  "@moneyNotLoaded": {
+    "description": "The Money screen: an account with no file loaded."
+  },
+  "moneyCoveredTo": "to {day}",
+  "@moneyCoveredTo": {
+    "description": "The Money screen: the last day an account is loaded for.",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "moneyRecords": "{days, plural, other{Records, last {days} days}}",
+  "@moneyRecords": {
+    "description": "The Money screen: section label for the records list.",
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "moneyNoRecords": "No records in these days.",
+  "@moneyNoRecords": {
+    "description": "The Money screen: an empty records list."
+  },
+  "moneyTransfer": "Transfer",
+  "@moneyTransfer": {
+    "description": "A record that moves your own money between accounts."
+  },
+  "moneyUncategorised": "No category",
+  "@moneyUncategorised": {
+    "description": "A record with no category yet."
+  },
+  "moneyPending": "pending",
+  "@moneyPending": {
+    "description": "A record the bank hasn't posted yet."
+  },
+  "moneyAddRecord": "Add a record",
+  "@moneyAddRecord": {
+    "description": "The Money screen: the action to type a record."
+  },
+  "moneyRecordAdded": "Record added. Undo is in the history.",
+  "@moneyRecordAdded": {
+    "description": "After a typed record is saved."
+  },
+  "moneyRecordTitle": "Add a record",
+  "@moneyRecordTitle": {
+    "description": "The typed record sheet: title (FR-MON-04)."
+  },
+  "moneyRecordAccount": "Account",
+  "@moneyRecordAccount": {
+    "description": "The typed record sheet: field."
+  },
+  "moneyRecordOut": "Money out",
+  "@moneyRecordOut": {
+    "description": "The typed record sheet: spending."
+  },
+  "moneyRecordIn": "Money in",
+  "@moneyRecordIn": {
+    "description": "The typed record sheet: income or a refund."
+  },
+  "moneyRecordAmount": "Amount",
+  "@moneyRecordAmount": {
+    "description": "The typed record sheet: field."
+  },
+  "moneyRecordDescription": "What it was",
+  "@moneyRecordDescription": {
+    "description": "The typed record sheet: field."
+  },
+  "moneyRecordDescriptionHint": "Such as the shop or payee",
+  "@moneyRecordDescriptionHint": {
+    "description": "The typed record sheet: hint."
+  },
+  "moneyRecordCategory": "Category",
+  "@moneyRecordCategory": {
+    "description": "The typed record sheet: field."
+  },
+  "moneyRecordCategoryAuto": "Let your rules choose",
+  "@moneyRecordCategoryAuto": {
+    "description": "The typed record sheet: no category, so rules and starter words place it (FR-MON-05)."
+  },
+  "moneyRecordDay": "Day",
+  "@moneyRecordDay": {
+    "description": "The typed record sheet: the day it happened."
+  },
+  "moneyRecordNeeds": "Choose an account, and give an amount and what it was.",
+  "@moneyRecordNeeds": {
+    "description": "The typed record sheet: something is missing."
+  },
+  "moneyRecordSave": "Save",
+  "@moneyRecordSave": {
+    "description": "The typed record sheet: save."
+  },
+  "moneySettingsSwitch": "Track money",
+  "@moneySettingsSwitch": {
+    "description": "Settings → Money: the switch (FR-MON-01)."
+  },
+  "moneySettingsOn": "On. Turning it off hides Money and keeps your records.",
+  "@moneySettingsOn": {
+    "description": "Settings → Money: on."
+  },
+  "moneySettingsOff": "Spending, budgets and saving goals, from files from your bank or records you type.",
+  "@moneySettingsOff": {
+    "description": "Settings → Money: off."
+  },
+  "moneyOpen": "Open Money",
+  "@moneyOpen": {
+    "description": "Settings → Money: open the Money screen."
+  },
+  "moneyBudgetSet": "Set a budget",
+  "@moneyBudgetSet": {
+    "description": "The Money screen: make a budget (FR-MON-11)."
+  },
+  "moneyBudgetChange": "Change budget",
+  "@moneyBudgetChange": {
+    "description": "The Money screen: change the budget's limits."
+  },
+  "moneyBudgetTitleNew": "Set a budget",
+  "@moneyBudgetTitleNew": {
+    "description": "The budget sheet's title, for a new budget."
+  },
+  "moneyBudgetTitleEdit": "Your budget",
+  "@moneyBudgetTitleEdit": {
+    "description": "The budget sheet's title, for an existing budget."
+  },
+  "moneyBudgetName": "Name",
+  "@moneyBudgetName": {
+    "description": "The budget sheet: the budget's name."
+  },
+  "moneyBudgetDefaultName": "Monthly budget",
+  "@moneyBudgetDefaultName": {
+    "description": "The budget sheet: the name a new budget starts with."
+  },
+  "moneyBudgetAbout": "One goal: each money month, spend at most the total of these limits. A limit on a category counts its subcategories too.",
+  "@moneyBudgetAbout": {
+    "description": "The budget sheet: what a budget is."
+  },
+  "moneyBudgetCategory": "Category",
+  "@moneyBudgetCategory": {
+    "description": "The budget sheet: a limit's category."
+  },
+  "moneyBudgetEverythingElse": "Everything else",
+  "@moneyBudgetEverythingElse": {
+    "description": "The budget sheet: one limit for the spending no other limit counts."
+  },
+  "moneyBudgetLimit": "Limit",
+  "@moneyBudgetLimit": {
+    "description": "The budget sheet: a limit's amount."
+  },
+  "moneyBudgetAddLimit": "Add a limit",
+  "@moneyBudgetAddLimit": {
+    "description": "The budget sheet: add another limit."
+  },
+  "moneyBudgetRemoveLimit": "Remove this limit",
+  "@moneyBudgetRemoveLimit": {
+    "description": "The budget sheet: remove a limit (tooltip)."
+  },
+  "moneyBudgetTotal": "Total {total} a month",
+  "@moneyBudgetTotal": {
+    "description": "The budget sheet: the sum of the limits.",
+    "placeholders": {
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "moneyBudgetNeeds": "Give each limit a category and an amount.",
+  "@moneyBudgetNeeds": {
+    "description": "The budget sheet: something is missing."
+  },
+  "moneyBudgetNoGoals": "Your goals section isn't ready yet. Open Your coach once, then try again.",
+  "@moneyBudgetNoGoals": {
+    "description": "The budget sheet: no goals section to put the budget in."
+  },
+  "moneyBudgetSave": "Save budget",
+  "@moneyBudgetSave": {
+    "description": "The budget sheet: save."
+  },
+  "moneyBudgetDelete": "Remove budget",
+  "@moneyBudgetDelete": {
+    "description": "The budget sheet: remove the budget."
+  },
+  "moneyBudgetDeleteTitle": "Remove this budget?",
+  "@moneyBudgetDeleteTitle": {
+    "description": "Confirming removing a budget."
+  },
+  "moneyBudgetDeleteBody": "Its goal goes too. Your records stay as they are.",
+  "@moneyBudgetDeleteBody": {
+    "description": "Confirming removing a budget."
+  },
+  "moneyBudgetDeleteCancel": "Keep it",
+  "@moneyBudgetDeleteCancel": {
+    "description": "Confirming removing a budget: don't."
+  },
+  "moneyBudgetSaved": "Budget saved",
+  "@moneyBudgetSaved": {
+    "description": "Snack bar after saving a budget."
+  },
+  "moneyBudgetRemoved": "Budget removed",
+  "@moneyBudgetRemoved": {
+    "description": "Snack bar after removing a budget."
+  },
+  "addSpeak": "Speak to log",
+  "@addSpeak": {"description": "Add's mic in the Goals layout (FR-NLI-11)."},
+  "addPhoto": "Photo",
+  "addType": "Type",
+  "addMeasure": "Measure",
+  "goalCardsFolded": "{count, plural, =1{1 paused or reached} other{{count} paused or reached}}",
+  "@goalCardsFolded": {"description": "The Goals tab's fold for paused and reached goals (FR-GOAL-15).", "placeholders": {"count": {"type": "int"}}},
+  "goalCardsAdd": "Add a goal",
+  "metricNormalLegend": "Your normal, {low} to {high}",
+  "@metricNormalLegend": {"description": "The legend chip for your normal behind a chart's line (FR-TRD-13).", "placeholders": {"low": {"type": "String"}, "high": {"type": "String"}}},
+  "keyTitle": "Your key",
+  "keySettingsSubtitle": "Who can unlock your data",
+  "keyStandard": "Standard",
+  "keyStandardBody": "Your data is encrypted with a key of your own. If you lose access, we can restore it.",
+  "keyPrivate": "Private",
+  "keyPrivateBody": "Only you hold the key. Relentless can read your data only while you're using it, and a copy of our database or backups shows nothing.",
+  "keyCopies": "Copies of your key",
+  "keyCopyRelentless": "Relentless's copy",
+  "keyCopyRecovery": "Recovery code",
+  "keyCopyPasskey": "A passkey",
+  "keyCopyDevice": "A device",
+  "keyCopyAdded": "Added {date}",
+  "@keyCopyAdded": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "keyCopyUsed": "last used {date}",
+  "@keyCopyUsed": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "keyRemove": "Remove",
+  "keyRemoveTitle": "Remove {name}?",
+  "@keyRemoveTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "keyRemoveBody": "It will no longer unlock your data. At least one other copy has to be left.",
+  "keyApproveDevice": "Approve a device",
+  "keyApproveDeviceSubtitle": "Let a new phone or browser unlock your data",
+  "keyApproveDeviceBody": "Type the six digits the new device shows.",
+  "keyApproveCode": "Code",
+  "keyApprove": "Approve",
+  "keyApproved": "Approved. The new device is unlocked.",
+  "keyApproveNoMatch": "No device is waiting with that code. Check it and try again.",
+  "keyNewRecovery": "New recovery code",
+  "keyNewRecoverySubtitle": "Replaces your old one",
+  "keyNewRecoveryTitle": "Make a new recovery code?",
+  "keyNewRecoveryBody": "Your old recovery code stops working as soon as the new one is made.",
+  "keyNewRecoveryMake": "Make one",
+  "keyRecoveryTitle": "Your recovery code",
+  "keyRecoveryBody": "Save or print it now: it's shown only this once. It unlocks your data if you lose every device.",
+  "keyRecoveryCopy": "Copy",
+  "keyRecoveryCheckBack": "Type its last four characters",
+  "keySaved": "I've saved it",
+  "keyGoPrivate": "Go Private",
+  "keyGoPrivateTitle": "Go Private?",
+  "keyGoPrivateBody": "Only your devices, passkey and recovery code will unlock your data.\n\nIf you lose every device, your passkey and your recovery code, your data can't be recovered, by you or by us.\n\nRelentless can read your data only while you're using it. The coach still sends what it needs to the AI provider, as it does now.\n\nSupport can't look at your data. To get help with a figure, you send us an export.",
+  "keyContinue": "Continue",
+  "keyNowPrivate": "You're Private. Only your copies unlock your data.",
+  "keyGoStandard": "Go back to Standard",
+  "keyGoStandardTitle": "Go back to Standard?",
+  "keyNowStandard": "You're on Standard again.",
+  "keyAuthReason": "Confirm it's you to change who can unlock your data",
+  "keyUnlockTitle": "Unlock your data",
+  "keyUnlockBody": "Your data is Private, and this phone doesn't hold a copy of your key yet.",
+  "keyApproveFromOther": "Approve from another device",
+  "keyApproveHow": "On a phone or browser that's unlocked, open Settings, then Your key, then Approve a device, and type this code.",
+  "keyApproveWaiting": "Waiting for approval",
+  "keyApproveExpired": "That code expired. Codes last 10 minutes.",
+  "keyApproveAgain": "Get a new code",
+  "keyEnterRecovery": "Enter your recovery code",
+  "keyRecoveryField": "Recovery code",
+  "keyUnlock": "Unlock",
+  "keyRecoveryWrong": "That recovery code didn't unlock your data. Check it and try again.",
+  "keyNoRecovery": "Your account has no recovery code. Approve this phone from another device instead.",
+  "keyUsePasskey": "Use your passkey",
+  "keyPasskeyNoMatch": "That passkey doesn't hold a copy of your key. Try another, or approve from another device.",
+  "keyPasskeyCantUnlock": "That passkey can't unlock your data. Approve from another device or use your recovery code.",
+  "keyAddPasskey": "Add a passkey",
+  "keyAddPasskeySubtitle": "Unlock your data with a passkey, with no code to type",
+  "keyPasskeyAdded": "Added. Your passkey can now unlock your data.",
+  "keyPasskeyNoPrf": "That passkey can't hold a copy of your key. Try one saved in Google Password Manager or on a security key.",
+  "moneyCheckInStart": "Start a check-in",
+  "@moneyCheckInStart": {
+    "description": "Money: start a money check-in session (FR-MON-13)."
+  },
+  "moneyCheckInReview": "Records to review",
+  "@moneyCheckInReview": {
+    "description": "Money check-in: the records waiting for a look."
+  },
+  "moneyCheckInNothingToReview": "Nothing to review this month.",
+  "@moneyCheckInNothingToReview": {
+    "description": "Money check-in: no records wait for a look."
+  },
+  "moneyCheckInConfirm": "Confirm",
+  "@moneyCheckInConfirm": {
+    "description": "Money check-in: confirm a record's category."
+  },
+  "moneyCheckInConfirmed": "Confirmed",
+  "@moneyCheckInConfirmed": {
+    "description": "Money check-in: a record confirmed (for screen readers)."
+  },
+  "moneyCheckInBehind": "Budget lines behind",
+  "@moneyCheckInBehind": {
+    "description": "Money check-in: the budget's limits that are ahead of the month's pace."
+  },
+  "moneyCheckInNoBudget": "No budget yet. You can set one on the Money screen.",
+  "@moneyCheckInNoBudget": {
+    "description": "Money check-in: there's no budget."
+  },
+  "moneyCheckInNothingBehind": "Every line is on pace.",
+  "@moneyCheckInNothingBehind": {
+    "description": "Money check-in: no budget line is behind."
+  },
+  "moneyCheckInOfLimit": "{spent} of {limit}",
+  "@moneyCheckInOfLimit": {
+    "description": "Money check-in: a budget line's spending against its limit.",
+    "placeholders": {
+      "spent": {
+        "type": "String"
+      },
+      "limit": {
+        "type": "String"
+      }
+    }
+  },
+  "moneyCheckInSaving": "Saving goals",
+  "@moneyCheckInSaving": {
+    "description": "Money check-in: the person's other money goals."
+  },
+  "moneyCheckInDone": "{reviewed, plural, =0{No records reviewed yet} =1{1 record reviewed} other{{reviewed} records reviewed}}, {categorised} categorised",
+  "@moneyCheckInDone": {
+    "description": "Money check-in: what was done so far.",
+    "placeholders": {
+      "reviewed": {
+        "type": "int"
+      },
+      "categorised": {
+        "type": "int"
+      }
+    }
+  },
+  "moneyCheckInFinishBody": "{reviewed, plural, =0{Finish this check-in? Nothing was reviewed.} =1{Finish this check-in? 1 record reviewed.} other{Finish this check-in? {reviewed} records reviewed.}}",
+  "@moneyCheckInFinishBody": {
+    "description": "Money check-in: confirming finishing.",
+    "placeholders": {
+      "reviewed": {
+        "type": "int"
+      }
+    }
+  },
+  "moneyFeedsAbout": "Connect your bank and records arrive on their own. You sign in at your bank's own page: Relentless never sees your password.",
+  "@moneyFeedsAbout": {"description": "Money: about bank feeds, before one is connected (FR-MON-17)."},
+  "moneyFeedsConnect": "Connect your bank",
+  "@moneyFeedsConnect": {"description": "Money: start connecting a bank feed."},
+  "moneyFeedsAnother": "Connect another bank",
+  "@moneyFeedsAnother": {"description": "Money: connect a second bank feed."},
+  "moneyFeedsConnected": "Bank connected. Records are on their way.",
+  "@moneyFeedsConnected": {"description": "Snack bar after a bank feed is connected."},
+  "moneyFeedsSoon": "Connecting a bank isn't ready on this phone yet.",
+  "@moneyFeedsSoon": {"description": "Snack bar while the provider's consent pages can't be opened yet."},
+  "moneyFeedsBank": "Bank feed",
+  "@moneyFeedsBank": {"description": "Money: a bank feed with no accounts named."},
+  "moneyFeedsSynced": "Fetched {time}, {day}",
+  "@moneyFeedsSynced": {"description": "Money: when a bank feed last fetched records.", "placeholders": {"time": {"type": "String"}, "day": {"type": "String"}}},
+  "moneyFeedsNotYet": "Not fetched yet",
+  "@moneyFeedsNotYet": {"description": "Money: a bank feed that hasn't fetched yet."},
+  "moneyFeedsEnding": "Sharing ends {date}. Renew it at your bank to keep records coming.",
+  "@moneyFeedsEnding": {"description": "Money: a bank feed's consent ends within 14 days.", "placeholders": {"date": {"type": "String"}}},
+  "moneyFeedsFailed": "Couldn't connect. Try connecting again.",
+  "@moneyFeedsFailed": {"description": "Money: a bank feed whose consent failed."},
+  "moneyFeedsDisconnect": "Disconnect",
+  "@moneyFeedsDisconnect": {"description": "Money: disconnect a bank feed (tooltip)."},
+  "moneyFeedsDisconnectTitle": "Disconnect this bank?",
+  "@moneyFeedsDisconnectTitle": {"description": "Dialog title: disconnect a bank feed."},
+  "moneyFeedsDisconnectBody": "Sharing stops with your bank. Keep the records that arrived, or delete them?",
+  "@moneyFeedsDisconnectBody": {"description": "Dialog body: disconnect a bank feed."},
+  "moneyFeedsKeepRecords": "Keep records",
+  "@moneyFeedsKeepRecords": {"description": "Dialog: disconnect and keep what arrived."},
+  "moneyFeedsDeleteRecords": "Delete records",
+  "@moneyFeedsDeleteRecords": {"description": "Dialog: disconnect and delete what arrived."},
+  "moneyFeedsCancel": "Cancel",
+  "@moneyFeedsCancel": {"description": "Dialog: don't disconnect."},
+  "moneyFeedsDisconnected": "Bank disconnected",
+  "@moneyFeedsDisconnected": {"description": "Snack bar after a bank feed is disconnected."},
+  "trainSetKind": "Kind",
+  "@trainSetKind": {"description": "Set sheet: the set kind control."},
+  "trainKindWorking": "Working",
+  "@trainKindWorking": {"description": "A working set, as against a warm-up or drop set."},
+  "trainOpenWholeSession": "Open the whole session",
+  "@trainOpenWholeSession": {"description": "Set sheet row."},
+  "trainWrongExercise": "Logged under the wrong exercise?",
+  "@trainWrongExercise": {"description": "Set sheet row: move the session's sets to another exercise."},
+  "trainMoveSetsTitle": "Move this session's {exercise} sets to…",
+  "@trainMoveSetsTitle": {"placeholders": {"exercise": {"type": "String"}}},
+  "trainSetsMoved": "Moved to {exercise}",
+  "@trainSetsMoved": {"placeholders": {"exercise": {"type": "String"}}},
+  "trainSetDeleted": "Set deleted",
+  "trainBestSession": "Best session",
+  "@trainBestSession": {"description": "Exercise page record: the most volume in one session."},
+  "trainPeriod3m": "3M",
+  "trainPeriod1y": "1Y",
+  "trainPeriodAll": "All",
+  "trainPeriodLabel": "Period",
+  "trainSessionsHeading": "Sessions · {count}",
+  "@trainSessionsHeading": {"placeholders": {"count": {"type": "int"}}},
+  "trainTapSetToChange": "Tap a set to change it",
+  "trainEditDetails": "Edit details",
+  "trainMergeWithAnother": "Merge with another exercise",
+  "trainExerciseMenu": "More",
+  "trainNotDoneYet": "Not done yet",
+  "trainDoneLately": "Done lately",
+  "trainSortRecent": "Recent",
+  "trainSortByMuscle": "By muscle",
+  "trainSortAz": "A–Z",
+  "trainSortLabel": "Order",
+  "trainBestShort": "best {set}",
+  "@trainBestShort": {"placeholders": {"set": {"type": "String"}}},
+  "trainSessionsN": "{count, plural, =1{1 session} other{{count} sessions}}",
+  "@trainSessionsN": {"placeholders": {"count": {"type": "int"}}},
+  "trainSetsN": "{count, plural, =1{1 set} other{{count} sets}}",
+  "@trainSetsN": {"placeholders": {"count": {"type": "int"}}},
+  "trainFromTo": "{from} to {to}",
+  "@trainFromTo": {"placeholders": {"from": {"type": "String"}, "to": {"type": "String"}}},
+  "trainHeaviestKg": "heaviest {load} {unit}",
+  "@trainHeaviestKg": {
+    "placeholders": {
+      "load": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "trainMergeSameAs": "Same exercise as {exercise}?",
+  "@trainMergeSameAs": {"placeholders": {"exercise": {"type": "String"}}},
+  "trainMergePickHint": "Pick the one it duplicates. You'll choose which name to keep next.",
+  "trainLikelyMatches": "Likely matches",
+  "trainKeepWhich": "Keep which one?",
+  "trainKeepWhichBody": "The other's sessions, sets and records move into it, and its name becomes another name for it.",
+  "trainMergeAfter": "After: {exercise} with {sessions} and {sets}, also called {others}. Records are worked out again over both.",
+  "@trainMergeAfter": {"placeholders": {"exercise": {"type": "String"}, "sessions": {"type": "String"}, "sets": {"type": "String"}, "others": {"type": "String"}}},
+  "trainMergeRulesDiffer": "These count weight differently ({rules}). Each set keeps the weight it counted.",
+  "@trainMergeRulesDiffer": {"placeholders": {"rules": {"type": "String"}}},
+  "trainMergeIntoButton": "Merge into {exercise}",
+  "@trainMergeIntoButton": {"placeholders": {"exercise": {"type": "String"}}},
+  "trainYouCanUndo": "You can undo this",
+  "trainMergedInto": "Merged into {exercise}",
+  "@trainMergedInto": {"placeholders": {"exercise": {"type": "String"}}},
+  "trainMergeUndone": "Merge undone",
+  "trainNotTheSame": "Not the same",
+  "trainCompareAndMerge": "Compare and merge",
+  "trainExerciseRecordOpen": "{date}, open the set",
+  "@trainExerciseRecordOpen": {"placeholders": {"date": {"type": "String"}}},
+  "sharingTitle": "Sharing",
+  "sharingAbout": "People such as a trainer can see the parts of your record you choose, read-only. You see when they last looked, and you can change or stop it at any time.",
+  "sharingTileNoOne": "No one can see your record",
+  "sharingTileCount": "{count, plural, =1{1 person can see part of your record} other{{count} people can see part of your record}}",
+  "@sharingTileCount": {"placeholders": {"count": {"type": "int"}}},
+  "sharingNoOne": "You don’t share with anyone. Add a code someone gave you to let them see part of your record.",
+  "sharingOff": "Sharing isn’t available yet.",
+  "sharingFull": "You share with as many people as you can at once ({max}).",
+  "@sharingFull": {"placeholders": {"max": {"type": "int"}}},
+  "sharingAddCode": "Add a code",
+  "sharingBody": "Body measurements",
+  "sharingBodyAbout": "Weight trend and tape measurements",
+  "sharingNothing": "Nothing",
+  "sharingSees": "Sees {what}",
+  "@sharingSees": {"placeholders": {"what": {"type": "String"}}},
+  "sharingSince": "Since {date}",
+  "@sharingSince": {"placeholders": {"date": {"type": "String"}}},
+  "sharingNotLookedYet": "Hasn’t looked yet",
+  "sharingLookedToday": "Looked today",
+  "sharingLookedYesterday": "Looked yesterday",
+  "sharingLookedDaysAgo": "Looked {days} days ago",
+  "@sharingLookedDaysAgo": {"placeholders": {"days": {"type": "int"}}},
+  "sharingChange": "Change what they see",
+  "sharingChangeTitle": "What {name} sees",
+  "@sharingChangeTitle": {"placeholders": {"name": {"type": "String"}}},
+  "sharingChanged": "Saved what they see",
+  "sharingNothingChosen": "To share nothing, stop sharing instead.",
+  "sharingSave": "Save",
+  "sharingLooks": "Their looks",
+  "sharingLooksTitle": "When {name} looked",
+  "@sharingLooksTitle": {"placeholders": {"name": {"type": "String"}}},
+  "sharingLooksAbout": "Over the last 90 days",
+  "sharingNoLooks": "They haven’t looked in the last 90 days.",
+  "sharingPageOverview": "Overview",
+  "sharingPageSessions": "Sessions",
+  "sharingPageSession": "A session",
+  "sharingPageExercises": "Exercises",
+  "sharingPageExercise": "An exercise",
+  "sharingPagePlan": "Plan",
+  "sharingPageBody": "Body",
+  "sharingStop": "Stop sharing",
+  "sharingKeep": "Keep sharing",
+  "sharingStopTitle": "Stop sharing with {name}?",
+  "@sharingStopTitle": {"placeholders": {"name": {"type": "String"}}},
+  "sharingStopBody": "They lose access at once. Nothing of yours changes, and they keep nothing of it.",
+  "sharingStopped": "Stopped sharing with {name}",
+  "@sharingStopped": {"placeholders": {"name": {"type": "String"}}},
+  "sharingEnterAbout": "Enter the code they gave you. You’ll see who it is and what they’d like to see before anything is shared.",
+  "sharingCodeLabel": "Their code",
+  "sharingNext": "Next",
+  "sharingDone": "Done",
+  "sharingAlready": "You already share with {name}. Change what they see in Sharing.",
+  "@sharingAlready": {"placeholders": {"name": {"type": "String"}}},
+  "sharingAsks": "{who} would like to see your progress.",
+  "@sharingAsks": {"placeholders": {"who": {"type": "String"}}},
+  "sharingNotRecorded": "They also asked for {areas}, which you don’t record yet. You can turn it on later.",
+  "@sharingNotRecorded": {"placeholders": {"areas": {"type": "String"}}},
+  "sharingNeverShared": "They can see these, not change them. They never see your food, sleep, heart, body photos, money or chats with your coach. You can stop at any time, and you’ll see when they last looked.",
+  "sharingNotNow": "Not now",
+  "sharingShare": "Share",
+  "sharingShared": "Sharing with {name}",
+  "@sharingShared": {"placeholders": {"name": {"type": "String"}}},
+  "peopleTitle": "People",
+  "peopleNotManager": "People is for managers, such as personal trainers.",
+  "peopleSortBy": "Sort by",
+  "peopleSortRecent": "Recent",
+  "peopleSortLongest": "Longest since",
+  "peopleSortName": "A to Z",
+  "peopleNoOne": "No one yet. Give people your code: they choose what you see, and can stop at any time.",
+  "peopleJoined": "{count, plural, =1{1 person has joined with your code.} other{{count} people have joined with your code.}}",
+  "@peopleJoined": {"placeholders": {"count": {"type": "int"}}},
+  "peopleAddSomeone": "Add someone",
+  "peopleHowTheySeeYou": "How people see you",
+  "peopleEnded": "No longer sharing",
+  "peoplePrivate": "Shows once they’ve used the app",
+  "peopleNew": "New since you looked",
+  "peopleRecords": "{count, plural, =1{1 record this week} other{{count} records this week}}",
+  "@peopleRecords": {"placeholders": {"count": {"type": "int"}}},
+  "peopleRemoveTitle": "Stop following {name}?",
+  "@peopleRemoveTitle": {"placeholders": {"name": {"type": "String"}}},
+  "peopleRemoveBody": "Their sharing with you ends. Nothing of theirs changes.",
+  "peopleKeep": "Keep",
+  "peopleRemove": "Remove",
+  "peopleCopied": "Copied",
+  "peopleMakeCodeAbout": "Make a code to give the people you look after.",
+  "peopleCodeAbout": "Give them this code or link. Someone new joins Relentless with it; someone already on it adds it in Sharing. They choose what you see.",
+  "peopleAsksFor": "Asks for {what}.",
+  "@peopleAsksFor": {"placeholders": {"what": {"type": "String"}}},
+  "peopleCopyCode": "Copy code",
+  "peopleSendLink": "Send link",
+  "peopleSendText": "Here’s my code for Relentless: {code}. Open {link}, or add it in Profile → Data & privacy → Sharing. You choose what I see.",
+  "@peopleSendText": {"placeholders": {"code": {"type": "String"}, "link": {"type": "String"}}},
+  "peopleMakeCode": "Make a code",
+  "peopleMakeNewCode": "Make a new code",
+  "peopleAskFor": "Ask for",
+  "peopleAskSuggestion": "It’s a suggestion: each person decides what you see.",
+  "peopleOldCode": "Your old code stops letting anyone new in; people already sharing stay.",
+  "peopleMakeTheCode": "Make the code",
+  "peopleTermsTitle": "Manager terms",
+  "peopleTermsBody": "Before you make a code, agree to these:\n• Use what people share only to support them.\n• Don’t copy it out, pass it on or use it for marketing.\n• Keep your account to yourself.\n• Follow the privacy law where you work.\n• Stop when someone asks.",
+  "peopleTermsAgree": "I agree",
+  "peopleSaved": "Saved",
+  "peopleName": "Name",
+  "peopleRole": "Title, such as Personal trainer",
+  "peopleNoSessions": "No sessions yet",
+  "peopleToday": "Today",
+  "peopleYesterday": "Yesterday",
+  "peopleDaysAgo": "Last session {days} days ago",
+  "@peopleDaysAgo": {"placeholders": {"days": {"type": "int"}}},
+  "peopleWeekOf": "{sessions} of {target} this week",
+  "@peopleWeekOf": {"placeholders": {"sessions": {"type": "int"}, "target": {"type": "int"}}},
+  "peopleWeekCount": "{sessions} this week",
+  "@peopleWeekCount": {"placeholders": {"sessions": {"type": "int"}}},
+  "peopleShares": "Shares {what}",
+  "@peopleShares": {"placeholders": {"what": {"type": "String"}}},
+  "peopleTabOverview": "Overview",
+  "peopleTabSessions": "Sessions",
+  "peopleTabExercises": "Exercises",
+  "peopleTabPlan": "Plan",
+  "peopleTabBody": "Body",
+  "peopleThisWeek": "This week",
+  "peopleEightWeeks": "Sessions in each of the last 8 weeks",
+  "peopleBlockWeek": "Week {week} of {weeks}",
+  "@peopleBlockWeek": {"placeholders": {"week": {"type": "int"}, "weeks": {"type": "int"}}},
+  "peopleBlockDone": "{done} of {planned} sessions done",
+  "@peopleBlockDone": {"placeholders": {"done": {"type": "int"}, "planned": {"type": "int"}}},
+  "peopleLatestRecords": "Latest records",
+  "peopleNoneYet": "None yet.",
+  "peopleSessionVolume": "Session volume",
+  "peopleRepsAt": "{reps} reps at {load} kg",
+  "@peopleRepsAt": {"placeholders": {"reps": {"type": "int"}, "load": {"type": "String"}}},
+  "peopleRecordHeaviest": "Heaviest",
+  "peopleRecordE1rm": "Best estimated one-rep max",
+  "peopleRecordReps": "Most reps",
+  "peopleRecordVolume": "Best volume",
+  "peopleGoalDone": "Reached",
+  "peopleGoalOnTrack": "On track",
+  "peopleGoalBehind": "Behind",
+  "peopleGoalOffTrack": "Off track",
+  "peopleGoalToGo": "To go",
+  "peopleGoalTooEarly": "Too early to tell",
+  "peopleGoalNoData": "No figures yet",
+  "peopleGoalPaused": "Paused",
+  "peopleGoalOf": "{value} of {target} {unit}",
+  "@peopleGoalOf": {"placeholders": {"value": {"type": "String"}, "target": {"type": "String"}, "unit": {"type": "String"}}},
+  "peopleGoalBy": "by {date}",
+  "@peopleGoalBy": {"placeholders": {"date": {"type": "String"}}},
+  "peopleGoalMilestones": "{reached} of {count} milestones",
+  "@peopleGoalMilestones": {"placeholders": {"reached": {"type": "int"}, "count": {"type": "int"}}},
+  "peopleSessionsCount": "{count, plural, =1{1 session} other{{count} sessions}}",
+  "@peopleSessionsCount": {"placeholders": {"count": {"type": "int"}}},
+  "peopleLeftOut": "excl. bodyweight exercises",
+  "peopleNoSessionsHere": "No shared sessions in the last 12 weeks.",
+  "peopleWeekNo": "Week {week}",
+  "@peopleWeekNo": {"placeholders": {"week": {"type": "int"}}},
+  "peopleMinutes": "{minutes} min",
+  "@peopleMinutes": {"placeholders": {"minutes": {"type": "int"}}},
+  "peopleVolumeLeftOut": "Volume excl. bodyweight exercises.",
+  "peopleWarmup": "warm-up",
+  "peopleDrop": "drop",
+  "peopleExerciseLeftOut": "Volume left out: it counts bodyweight",
+  "peopleReps": "{count, plural, =1{1 rep} other{{count} reps}}",
+  "@peopleReps": {"placeholders": {"count": {"type": "int"}}},
+  "peopleNoExercises": "No exercises in shared sessions yet.",
+  "peopleLastDone": "last {date}",
+  "@peopleLastDone": {"placeholders": {"date": {"type": "String"}}},
+  "peopleExercisePrivate": "It counts bodyweight, so its records and volume stay private.",
+  "peopleNoPlan": "No block of shared sessions is running.",
+  "peopleSession": "Session",
+  "peopleWeekTotal": "Week total",
+  "peopleUnderWay": "Under way",
+  "peopleOver": "Over",
+  "peopleDays": "{days} days",
+  "@peopleDays": {"placeholders": {"days": {"type": "int"}}},
+  "peopleAYear": "A year",
+  "peopleNoBody": "No measurements in this window.",
+  "trainAddNote": "Add a note",
+  "trainNoteTitle": "Note for {exercise}",
+  "@trainNoteTitle": {
+    "placeholders": {
+      "exercise": {
+        "type": "String"
+      }
+    }
+  },
+  "trainNoteHint": "Seat height, grip, anything to remember",
+  "trainNoteSave": "Save note",
+  "trainNoteSemantics": "Note: {note}. Tap to change it.",
+  "@trainNoteSemantics": {
+    "placeholders": {
+      "note": {
+        "type": "String"
+      }
+    }
+  },
+  "trainTickSet": "Log set {number}, {figures}",
+  "@trainTickSet": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      },
+      "figures": {
+        "type": "String"
+      }
+    }
+  },
+  "trainNoticeOpen": "Open",
+  "trainNoticeCarryOn": "Open to carry on",
+  "trainNoticeSet": "{exercise} · Set {number}",
+  "@trainNoticeSet": {
+    "description": "The session notification's title for the set up next.",
+    "placeholders": {
+      "exercise": {
+        "type": "String"
+      },
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "trainNoticeTarget": "Target {figures}",
+  "@trainNoticeTarget": {
+    "placeholders": {
+      "figures": {
+        "type": "String",
+        "example": "80 × 8"
+      }
+    }
+  },
+  "trainNoticeLast": "last time {figures}",
+  "@trainNoticeLast": {
+    "placeholders": {
+      "figures": {
+        "type": "String",
+        "example": "77.5 × 7"
+      }
+    }
+  },
+  "trainNoticeDone": "Done {figures}",
+  "@trainNoticeDone": {
+    "description": "The session notification's button that logs the set as its target.",
+    "placeholders": {
+      "figures": {
+        "type": "String",
+        "example": "80 × 8"
+      }
+    }
+  },
+  "trainTapForPlates": "Tap for the plates, or hold to type a weight",
+  "trainPlatesBarTitle": "The bar's weight",
+  "trainPlatesBar": "{bar} bar",
+  "@trainPlatesBar": {
+    "placeholders": {
+      "bar": {
+        "type": "String",
+        "example": "20 kg"
+      }
+    }
+  },
+  "trainPlatesBarEachSide": "{bar} bar · each side:",
+  "@trainPlatesBarEachSide": {
+    "placeholders": {
+      "bar": {
+        "type": "String",
+        "example": "20 kg"
+      }
+    }
+  },
+  "trainPlatesJustBar": "Just the bar",
+  "trainPlatesCantMake": "Your plates can't make {weight}.",
+  "@trainPlatesCantMake": {
+    "placeholders": {
+      "weight": {
+        "type": "String",
+        "example": "61 kg"
+      }
+    }
+  },
+  "trainPlatesUse": "Use {weight}",
+  "@trainPlatesUse": {
+    "placeholders": {
+      "weight": {
+        "type": "String",
+        "example": "60 kg"
+      }
+    }
+  },
+  "trainPlatesYours": "Your plates: {plates}",
+  "@trainPlatesYours": {
+    "placeholders": {
+      "plates": {
+        "type": "String",
+        "example": "25, 20, 15, 10"
+      }
+    }
+  },
+  "trainPlatesChange": "Change",
+  "trainPlatesYoursTitle": "Your plates",
+  "trainPlatesHint": "Each weight you have, such as 25, 20, 10, 5, 2.5",
+  "trainPlatesWarmups": "Warm-up sets",
+  "trainPlatesAddWarmups": "{count, plural, =1{Add 1 warm-up} other{Add {count} warm-ups}}",
+  "@trainPlatesAddWarmups": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "sharingScan": "Scan their QR code",
+  "sharingScanTitle": "Scan their code",
+  "sharingScanHint": "Point the camera at the QR code on their phone.",
+  "sharingScanNoCamera": "The camera isn’t available. Allow Relentless to use it in your phone’s settings, or type the code instead.",
+  "peopleQr": "QR code of your code’s link, to be scanned",
+  "peopleLabel": "Your label",
+  "peopleLabelAbout": "Only you see it, such as a time slot or what they’re working on.",
+  "peopleLabelSave": "Save",
+  "peopleLabelSaved": "Label saved",
+  "managerOnlyChoice": "I’m here for the people I look after",
+  "managerOnlyAbout": "Skip your own health setup: accept the Terms and the Privacy notice, then open on People. You can set up for yourself later in Profile.",
+  "managerOnlyYourself": "Use Relentless for yourself",
+  "managerOnlyYourselfAbout": "Set up your own health, goals and devices too. People stays in the bar.",
+  "settingsWatch": "Watch",
+  "settingsWatchSubtitle": "Log sets from your watch",
+  "watchTitle": "Watch",
+  "watchStatusReady": "Connected and up to date",
+  "watchStatusUpdate": "Connected. Put the latest watch app on it: the steps are below.",
+  "watchStatusAway": "Your watch isn’t in reach right now",
+  "watchStatusNotInstalled": "Relentless isn’t on your watch yet",
+  "watchStatusNoWatch": "No watch is connected to this phone",
+  "watchStatusChecking": "Checking your watch…",
+  "watchSettingsLabel": "During sessions",
+  "watchBuzzOnWatch": "Buzz on the watch, not the phone",
+  "watchBuzzOnWatchBody": "When a rest ends, while you’re using the watch",
+  "watchHeartRate": "Heart rate during sessions",
+  "watchHeartRateBody": "Records sessions that burn energy as a workout on the watch, for heart rate and burn",
+  "watchAskEffort": "Ask how hard each set was",
+  "watchAskEffortBody": "On the watch, after each set. Leave it and it closes by itself.",
+  "watchKeepScreenOn": "Keep the screen on between sets",
+  "watchKeepScreenOnBody": "Uses more battery. Off, the screen turns off and a tap brings it back.",
+  "watchInstall": "Put Relentless on your watch",
+  "watchInstallSubtitle": "Steps for a Galaxy Watch or another Wear OS watch",
+  "watchInstallIntro": "The watch app isn’t in the Play Store yet, so it goes on from a computer. You need the computer once, and again for each update.",
+  "watchInstallStep1": "Download the watch app on your computer. Copy the link below and open it there.",
+  "watchInstallStep2": "On the watch, open Settings, then About watch, then Software information. Tap Software version several times, until it says developer mode is on.",
+  "watchInstallStep3": "In Settings, open Developer options. Turn on ADB debugging and Wireless debugging, then tap Pair new device. Keep the address and code it shows.",
+  "watchInstallStep4": "On the computer, with Android’s platform tools, run adb pair with that address and code. Then run adb connect with the address shown under Wireless debugging, and adb install relentless-watch.apk.",
+  "watchInstallStep5": "Open Relentless on the watch. It finds this phone by itself. You can turn Wireless debugging off again.",
+  "watchInstallCopy": "Copy the download link",
+  "watchInstallCopied": "Link copied",
+  "settingNotSet": "Not set",
+  "settingOn": "On",
+  "settingOff": "Off",
+  "settingSheetNotANumber": "Enter a number",
+  "settingSheetNotNumbers": "Enter numbers with commas between them, such as 45, 35, 25",
+  "settingSheetNotSteps": "Enter steps such as 50% × 5, 70% × 3",
+  "settingSheetDefault": "Default: {value}",
+  "@settingSheetDefault": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "settingSheetRange": "From {min} to {max}",
+  "@settingSheetRange": {
+    "placeholders": {
+      "min": {
+        "type": "String"
+      },
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "settingSheetReset": "Back to the default",
+  "settingSheetDone": "Done",
+  "settingSheetNumbersHint": "Numbers with commas between them",
+  "settingSheetStepsHint": "Share of the weight × reps, such as 50% × 5, 70% × 3",
+  "settingsCatDetails": "Your details",
+  "settingsCatCoach": "Coach & AI",
+  "settingsCatNotifications": "Notifications",
+  "settingsCatTraining": "Sessions & training",
+  "settingsCatDevices": "Apps & devices",
+  "settingsCatPrivacy": "Privacy & security",
+  "settingsCatMoney": "Money",
+  "settingsCatHelp": "Help & advanced",
+  "settingsSumDetails": "Weights in {units}, weeks start on {day}",
+  "@settingsSumDetails": {
+    "placeholders": {
+      "units": {
+        "type": "String"
+      },
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsSumDetailsEmpty": "Your name, units, height and birthday",
+  "settingsSumCoach": "Your coach knows {percent}% of what it needs",
+  "@settingsSumCoach": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsSumCoachNone": "Tell your coach about yourself",
+  "settingsSumCoachFull": "Your coach has everything it needs",
+  "settingsSumCoachEmpty": "What your coach knows about you, and your own AI",
+  "settingsSumNotifications": "{count, plural, =0{All notifications are off} =1{1 notification is on} other{{count} notifications are on}}",
+  "@settingsSumNotifications": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsSumNotificationsQuiet": "{count, plural, =0{All notifications are off} =1{1 notification is on, with quiet hours} other{{count} notifications are on, with quiet hours}}",
+  "@settingsSumNotificationsQuiet": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsSumTrainingBuzz": "Rest timer buzzes when your rest is up",
+  "settingsSumTrainingSilent": "Rest timer is silent",
+  "settingsSumDevicesOn": "Health Connect is connected",
+  "settingsSumDevicesOff": "Connect Health Connect and other apps",
+  "settingsSumDevicesDemo": "Your watch and where sessions come from",
+  "settingsSumPrivacyLocked": "App lock is on",
+  "settingsSumPrivacyOpen": "App lock is off",
+  "settingsSumMoneyOn": "Your accounts and budgets",
+  "settingsSumMoneyOff": "Money is turned off",
+  "settingsSumHelpAdvanced": "Advanced tools are on",
+  "settingsSumHelp": "Check the connection, replay the tour or report a problem",
+  "settingsMore": "More",
+  "settingsDetailsRow": "About you",
+  "settingsDetailsRowBody": "Name, units, date of birth, sex and height",
+  "settingsWeekStart": "Week starts on",
+  "settingsWeekStartBody": "Weekly goals, totals and Your week start on this day",
+  "settingsCoachSection": "Coach",
+  "settingsHelpSection": "Help",
+  "settingsEverySetting": "Every setting",
+  "settingsEverySettingBody": "The advanced settings behind the calculations, each with its default",
+  "settingsDataPrivacyBody": "Your consents, and exporting or deleting your data",
+  "settingsCalendarFeedsBody": "Bring in dates from any calendar link",
+  "settingsSharingBody": "Who can see your progress",
+  "settingsEverySettingIntro": "The settings behind the calculations and the coach. Most people never need them. Each one says what it does and can go back to its default.",
+  "settingsSessionKinds": "Your session categories",
+  "settingsSessionKindsBody": "Names, icons and what each one tracks",
+  "settingsTestingToolsBody": "Load and save made-up data sets",
+  "settingsMoneyOpen": "Open Money",
+  "settingsSearch": "Search settings",
+  "settingsSearchNothing": "Nothing in settings matches “{words}”.",
+  "@settingsSearchNothing": {
+    "placeholders": {
+      "words": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsSearchTellUs": "Tell us what you looked for",
+  "settingsSearchToldUs": "Looked for in settings: {words}",
+  "@settingsSearchToldUs": {
+    "description": "Fills in Something's off when a settings search finds nothing.",
+    "placeholders": {
+      "words": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsSearchUnavailable": "Not available right now",
+  "settingsSearchRecent": "Recent",
+  "settingsSearchTry": "Try",
+  "settingsSearchAlsoCalled": "Also called “{word}”",
+  "@settingsSearchAlsoCalled": {
+    "placeholders": {
+      "word": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsSearchOnPhone": "What you type stays on this phone.",
+  "settingsWhyAdvanced": "Shows with Show advanced tools on",
+  "settingsWhyAppLockOff": "Shows once App lock is on",
+  "settingsWhyWatch": "Shows once the watch link is on",
+  "settingsFixTurnOn": "Turn on",
+  "settingsFixShowMe": "Show me",
+  "settingsDarkMode": "Dark mode",
+  "settingsAnswerDarkMode": "Relentless is always dark, so there's nothing to switch.",
+  "settingsYourName": "Your name",
+  "settingsPlaceSession": "Your session category",
+  "settingsPlaceSource": "Connected source",
+  "settingsPlaceFeed": "Calendar feed",
+  "settingsPlaceReminder": "Your reminder",
+  "settingsPlacePerson": "Shares with you",
+  "settingsAlsoName": "preferred name, what to call me, nickname",
+  "settingsAlsoUnits": "metric, imperial, kilograms, pounds, kg, lb, miles, kilometres",
+  "settingsAlsoGymWeight": "pounds, kilograms, lb, kg, plates, barbell",
+  "settingsAlsoBodyWeight": "pounds, kilograms, lb, kg, stone, weigh-in, scale",
+  "settingsAlsoDob": "birthday, age, born",
+  "settingsAlsoSex": "gender, male, female",
+  "settingsAlsoHeight": "tall, centimetres, feet, inches, cm",
+  "settingsAlsoWeekStart": "first day of the week, monday, sunday, calendar",
+  "settingsAlsoYourCoach": "context, about me, coverage, what the coach knows, background",
+  "settingsAlsoOwnAi": "api key, model, provider, bring your own, openai, anthropic",
+  "settingsAlsoOwnReminders": "my reminders, custom reminders, alarms, nudges",
+  "settingsAlsoQuietHours": "do not disturb, sleep, silence, mute, night",
+  "settingsAlsoMenu": "bottom bar, tabs, navigation, buttons, categories in the menu",
+  "settingsAlsoGoalsLayout": "layout, home screen, new layout, goals tab",
+  "settingsAlsoRestVibrate": "vibration, buzz, haptics, rest timer, alert",
+  "settingsAlsoRestBuzz": "vibration pattern, buzz, haptics, rest timer",
+  "settingsAlsoSessionKinds": "session types, categories, activities, sports",
+  "settingsAlsoHealthConnect": "google fit, health data, steps, sleep, heart rate, sync, apple health",
+  "settingsAlsoAppleHealth": "health app, healthkit, watch, steps, sleep, heart rate, weight, sync",
+  "settingsAlsoSources": "integrations, connections, apps, import, sync",
+  "settingsAlsoCalendarFeeds": "calendar, ical, ics, school, events, dates",
+  "settingsAlsoWatch": "wear os, smartwatch, wrist",
+  "settingsAlsoAppLock": "fingerprint, face, pin, passcode, biometrics, security, lock",
+  "settingsAlsoLockAfter": "timeout, auto lock, lock delay",
+  "settingsAlsoYourKey": "encryption, private, zero knowledge, recovery",
+  "settingsAlsoSignInMethods": "google, apple, microsoft, link, login, log in, accounts, private relay, hide my email",
+  "settingsAlsoDevices": "sessions, sign out everywhere, logged in, browsers, web",
+  "settingsAlsoDataPrivacy": "privacy, gdpr, data",
+  "settingsAlsoConsents": "agreements, terms, permissions, agreed",
+  "settingsAlsoExport": "download, backup, copy of my data, csv, json",
+  "settingsAlsoDelete": "close account, remove account, erase, cancel",
+  "settingsAlsoSharing": "trainer, coach, manager, physio, share, people",
+  "settingsAlsoMoney": "finance, budget, bank, spending",
+  "settingsAlsoConnectionHealth": "status, offline, server, sync, not working, diagnostics",
+  "settingsAlsoSomethingOff": "bug, problem, report, feedback, help, contact, support",
+  "settingsAlsoSomethingOffTab": "feedback tab, report tab, edge button",
+  "settingsAlsoTour": "tutorial, walkthrough, intro, help, onboarding",
+  "settingsAlsoAdvancedTools": "developer, debug, expert, power user",
+  "settingsAlsoCalculations": "formulas, bmr, tdee, maths, engine",
+  "settingsAlsoUsage": "ai cost, spend, tokens, budget used",
+  "settingsAlsoHcProbe": "health connect test, data types",
+  "settingsAlsoEverySetting": "all settings, advanced settings, engine settings",
+  "settingsAlsoTestingTools": "test data, sample data, made-up data",
+  "settingsAlsoDarkMode": "theme, light mode, night mode, colours",
+  "metricSourceCalculated": "Worked out from {inputs}",
+  "@metricSourceCalculated": {"placeholders": {"inputs": {"type": "String"}}},
+  "metricSourceDeviceOrLogged": "From {who} through {hub}, or logged by you",
+  "@metricSourceDeviceOrLogged": {"placeholders": {"who": {"type": "String"}, "hub": {"type": "String"}}},
+  "metricSourceDevice": "From {who} through {hub}",
+  "@metricSourceDevice": {"placeholders": {"who": {"type": "String"}, "hub": {"type": "String"}}},
+  "metricSourceHubOrLogged": "From {hub}, or logged by you",
+  "@metricSourceHubOrLogged": {"placeholders": {"hub": {"type": "String"}}},
+  "metricSourceHub": "From {hub}",
+  "@metricSourceHub": {"placeholders": {"hub": {"type": "String"}}},
+  "metricSourceLogged": "Logged by you",
+  "metricSourceRecorded": "Recorded in Relentless",
+  "metricLatePhone": "{name} hasn't come in because this phone hasn't synced lately. Open the app with a connection to catch up.",
+  "@metricLatePhone": {"placeholders": {"name": {"type": "String"}}},
+  "metricLateReadFailed": "{hub} wouldn't give us {name} the last time we asked.",
+  "@metricLateReadFailed": {"placeholders": {"name": {"type": "String"}, "hub": {"type": "String"}}},
+  "metricLateNotAllowed": "{hub} no longer lets Relentless read {name}.",
+  "@metricLateNotAllowed": {"placeholders": {"name": {"type": "String"}, "hub": {"type": "String"}}},
+  "metricLateNotLogged": "You haven't logged {name} since {last}.",
+  "@metricLateNotLogged": {"placeholders": {"name": {"type": "String"}, "last": {"type": "String"}}},
+  "metricLateStopped": "Nothing new for {name} since {last}. It last came from {who}.",
+  "@metricLateStopped": {"placeholders": {"name": {"type": "String"}, "last": {"type": "String"}, "who": {"type": "String"}}},
+  "metricLateSince": "Nothing new for {name} since {last}.",
+  "@metricLateSince": {"placeholders": {"name": {"type": "String"}, "last": {"type": "String"}}},
+  "metricLateBadge": "Late or looks wrong. Tap for why.",
+  "metricSeeWhere": "See where it came from",
+  "metricAllowIn": "Allow in {hub}",
+  "@metricAllowIn": {"placeholders": {"hub": {"type": "String"}}},
+  "metricLogIt": "Log it",
+  "metricOpenHub": "Open {hub}",
+  "@metricOpenHub": {"placeholders": {"hub": {"type": "String"}}},
+  "metricLooksWrongTitle": "{name} looks wrong",
+  "@metricLooksWrongTitle": {"placeholders": {"name": {"type": "String"}}},
+  "metricLateTitle": "{name} is late",
+  "@metricLateTitle": {"placeholders": {"name": {"type": "String"}}},
+  "metricLooksWrongLine": "{figure} is outside what {name} can be, so it may be a mistake from a device or app.",
+  "@metricLooksWrongLine": {"placeholders": {"figure": {"type": "String"}, "name": {"type": "String"}}},
+  "metricLateMeans": "Until it's back, its last figure shows with this mark, and goals and the coach treat it as late rather than missed.",
+  "metricLateHiddenOn": "If nothing comes by {day}, it's hidden until it's back. Its history stays in Trends.",
+  "@metricLateHiddenOn": {"placeholders": {"day": {"type": "String"}}},
+  "metricIgnore": "Ignore until it's back",
+  "metricIgnoredLine": "Ignored until it comes back",
+  "metricSwitchedOffLine": "Turned off. Turn on {types} to bring it in.",
+  "@metricSwitchedOffLine": {"placeholders": {"types": {"type": "String"}}},
+  "metricAllowLine": "Allow {types} in {hub} to bring it in.",
+  "@metricAllowLine": {"placeholders": {"types": {"type": "String"}, "hub": {"type": "String"}}},
+  "metricGoneLine": "Nothing since {day}",
+  "@metricGoneLine": {"placeholders": {"day": {"type": "String"}}},
+  "metricInputsLine": "Needs figures that aren't coming in yet",
+  "metricNotInUseLine": "Starts once you use it",
+  "metricNeverDeviceOrLogLine": "Nothing yet. A watch, scales or app needs to share it with {hub}, or you can log it.",
+  "@metricNeverDeviceOrLogLine": {"placeholders": {"hub": {"type": "String"}}},
+  "metricNeverDeviceLine": "Nothing yet. A watch, ring or app that records it needs to share it with {hub}.",
+  "@metricNeverDeviceLine": {"placeholders": {"hub": {"type": "String"}}},
+  "metricNeverLoggedLine": "Nothing yet. Log it to start.",
+  "trendsPastData": "Past data ({count})",
+  "@trendsPastData": {"placeholders": {"count": {"type": "int"}}},
+  "trendsPastDataNote": "Charts for metrics that aren't coming in now",
+  "todayMetricsNoneComingIn": "None of these metrics are coming in. See what's coming in under Health Connect.",
+  "addMetricNeedsSource": "Needs a source",
+  "whatsComingInTitle": "What's coming in",
+  "whatsComingInCount": "{arrived} of {total}",
+  "@whatsComingInCount": {"placeholders": {"arrived": {"type": "int"}, "total": {"type": "int"}}},
+  "whatsComingInHint": "If one isn't coming in, the app that records it, such as your watch's own app, may need to share it with {hub} too.",
+  "@whatsComingInHint": {"placeholders": {"hub": {"type": "String"}}},
+  "whatsComingInNotTracked": "You don't track this",
+  "whatsComingInStopIgnoring": "Stop ignoring",
+  "whatsComingInTrackIt": "Track it",
+  "whatsComingInDontTrack": "I don't track this",
+  "startedKeyMetricsPlain": "Key metrics coming in",
+  "startedKeyMetrics": "Key metrics coming in, {arrived} of {total}",
+  "@startedKeyMetrics": {"placeholders": {"arrived": {"type": "int"}, "total": {"type": "int"}}},
+  "goalStatusWaiting": "Waiting for data",
+  "goalFigureWaiting": "Waiting for data. {how}",
+  "@goalFigureWaiting": {"placeholders": {"how": {"type": "String"}}},
+  "goalFigureSourcePaused": "Paused: {name} stopped coming in. It picks up again by itself when data comes back, and it isn't counted as missed.",
+  "@goalFigureSourcePaused": {"placeholders": {"name": {"type": "String"}}}
 }

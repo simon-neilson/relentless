@@ -58,13 +58,14 @@ enum WeightRule {
     basePlus => l10n.trainRuleBasePlusHint,
   };
 
-  /// The unit under the stepper's number: "kg · as shown", "kg each leg".
-  String unit(AppLocalizations l10n) => switch (this) {
-    asShown => l10n.trainUnitAsShown,
-    dumbbellPair => l10n.trainUnitEach,
-    eachSide => l10n.trainUnitEachSide,
-    bodyweightMinus => l10n.trainUnitAssist,
-    bodyweightPlus => l10n.trainUnitAdded,
-    basePlus => l10n.trainUnitAdded,
+  /// The unit under the stepper's number, with the weight's [symbol]:
+  /// "kg · as shown", "lb each side".
+  String unit(AppLocalizations l10n, String symbol) => switch (this) {
+    asShown => l10n.trainUnitAsShown(symbol),
+    dumbbellPair => l10n.trainUnitEach(symbol),
+    eachSide => l10n.trainUnitEachSide(symbol),
+    bodyweightMinus => l10n.trainUnitAssist(symbol),
+    bodyweightPlus => l10n.trainUnitAdded(symbol),
+    basePlus => l10n.trainUnitAdded(symbol),
   };
 }

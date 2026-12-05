@@ -13,6 +13,7 @@ import 'models/activity_item_view.dart' as models show ActivityItemView;
 import 'models/chips_response.dart' as models show ChipsResponse;
 import 'models/food_item_input.dart' as models show FoodItemInput;
 import 'models/food_item_view.dart' as models show FoodItemView;
+import 'models/food_saved_from_entry.dart' as models show FoodSavedFromEntry;
 import 'models/foods_response.dart' as models show FoodsResponse;
 import 'models/get_api_v1_library_chips_slot.dart'
     as models
@@ -333,6 +334,48 @@ class LibraryClient {
       cancelToken: cancelToken,
     );
     return models.FoodItemView.fromJson(response.data as Map<String, Object?>);
+  }
+
+  /// Save a logged food to your library, per 100 g, 100 ml, piece or serving, and link its entries
+  Future<models.FoodSavedFromEntry> postLibraryFoodsFromEntryByEntryId({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "http://localhost", "description": "Generated server url"},
+      ],
+      "openapi.security": [
+        {"bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "bearer": {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String entryId,
+    String? idempotencyKey,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(entryId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "POST",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {
+        ...?options?.headers,
+        'Accept': "application/json",
+        if (idempotencyKey != null) "Idempotency-Key": idempotencyKey,
+      },
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/library/foods/from-entry/" + Uri.encodeComponent(entryId),
+      options: _options,
+      cancelToken: cancelToken,
+    );
+    return models.FoodSavedFromEntry.fromJson(
+      response.data as Map<String, Object?>,
+    );
   }
 
   /// Change a library food

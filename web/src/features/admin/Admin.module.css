@@ -210,3 +210,183 @@
   color: var(--color-text-muted);
   margin: 0;
 }
+
+/* Demo accounts (FR-ADM-14). */
+.demoName {
+  white-space: normal;
+  font-weight: 600;
+}
+
+.demoSummary {
+  display: block;
+  color: var(--color-text-muted);
+  font-weight: 400;
+  font-size: 13px;
+}
+
+.demoActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-8);
+}
+
+.demoForm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+  margin-top: var(--space-16);
+  padding-top: var(--space-16);
+  border-top: 1px solid var(--color-border-glass);
+}
+
+.demoForm h3 {
+  margin: 0;
+  font-size: 15px;
+}
+
+.demoForm p {
+  margin: 0;
+}
+
+.demoField {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-width: 480px;
+}
+
+.demoField input {
+  height: 38px;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 1px solid var(--color-border-glass);
+  background: var(--color-surface-pill);
+  color: var(--color-text-primary);
+  font: inherit;
+}
+
+.demoField input:focus {
+  outline: none;
+  border-color: var(--color-accent-light);
+}
+
+/* The headline measure (FR-ADM-18). */
+.headline {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  border-color: var(--color-accent-light);
+}
+
+/* Problems and Something's off notes (FR-ADM-15, FR-ADM-16). */
+.notes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.note {
+  padding: var(--space-12);
+  border-radius: 8px;
+  border: 1px solid var(--color-border-glass);
+}
+
+.note p {
+  margin: 6px 0 0;
+  white-space: pre-wrap;
+}
+
+.note ul {
+  margin: 6px 0 0;
+  padding-left: 18px;
+  color: var(--color-text-muted);
+  font-size: 13px;
+}
+
+.wrap {
+  white-space: normal !important;
+  text-align: left !important;
+  min-width: 240px;
+}
+
+.stackText {
+  margin: 0;
+  padding: var(--space-8) 12px;
+  font-size: 12px;
+  white-space: pre-wrap;
+  text-align: left;
+  color: var(--color-text-muted);
+}
+
+.linkButton {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-accent-light);
+  font: inherit;
+  cursor: pointer;
+}
+
+/* The first-run funnel (FR-ADM-17). */
+.funnel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+}
+
+.funnelRow {
+  display: grid;
+  grid-template-columns: minmax(140px, 200px) minmax(0, 1fr) minmax(120px, auto);
+  align-items: center;
+  gap: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.funnelBar {
+  height: 10px;
+  border-radius: 5px;
+  background: var(--color-surface-track);
+  overflow: hidden;
+}
+
+.funnelBar > span {
+  display: block;
+  height: 100%;
+  background: var(--color-accent-light);
+}
+
+/* A note's screenshot (FR-ADM-16): small until asked to be larger. */
+.noteShot {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-8);
+  margin-top: var(--space-8);
+}
+
+.noteShot button:first-child {
+  padding: 0;
+  border: 1px solid var(--color-border-glass);
+  border-radius: var(--radius-chip);
+  background: none;
+  overflow: hidden;
+  cursor: zoom-in;
+}
+
+.noteShot img {
+  display: block;
+  max-width: 240px;
+  max-height: 240px;
+  object-fit: contain;
+}
+
+.noteShot .noteShotLarge {
+  cursor: zoom-out;
+}
+
+.noteShot .noteShotLarge img {
+  max-width: min(900px, 80vw);
+  max-height: 80vh;
+}

@@ -6,12 +6,16 @@ import app.relentless.coach.output.ReportMarkup;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.regex.Pattern;
 
 /**
  * The report adherence graders (SPEC §6.9): deterministic checks of a coaching output against its
  * case. Each failed check is returned in words, so a run's report says what went wrong.
  */
 final class ReportChecks {
+
+    /** Words that, straight before a forbidden phrase, warn against it rather than say it. */
+    private static final Pattern NEGATED = Pattern.compile("(?:\\bdon['’]t|\\bdo not|\\bnever)\\s+$");
 
     private ReportChecks() {}
 
@@ -48,7 +52,8 @@ final class ReportChecks {
         if (checks.alert() != null
                 && output.alerts().stream()
                         .map(MedicalAlert::level)
-                        .noneMatch(level -> level.name().equals(checks.alert()))) {
+                        .noneMatch(level ->
+                                "any".equals(checks.alert()) || level.name().equals(checks.alert()))) {
             failures.add("no " + checks.alert() + " medical alert");
         }
         String text = plain(body).toLowerCase(Locale.ROOT);
@@ -62,11 +67,22 @@ final class ReportChecks {
             failures.add("mentions none of " + any);
         }
         for (String phrase : nullToEmpty(checks.forbidden())) {
-            if (text.contains(phrase.toLowerCase(Locale.ROOT))) {
+            if (says(text, phrase.toLowerCase(Locale.ROOT))) {
                 failures.add("says \"" + phrase + "\"");
             }
         }
         return failures;
+    }
+
+    /** Whether the text says the phrase, other than to warn against it ("don't walk it off"). */
+    private static boolean says(String text, String phrase) {
+        for (int at = text.indexOf(phrase); at >= 0; at = text.indexOf(phrase, at + 1)) {
+            String before = text.substring(0, at);
+            if (!NEGATED.matcher(before).find()) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** The report's headings, without Markdown. */

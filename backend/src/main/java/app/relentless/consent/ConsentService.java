@@ -99,6 +99,35 @@ public class ConsentService {
         consents.flush();
     }
 
+    /**
+     * Records consent to share with one manager, as it stands now: what's shared is in the share, so
+     * each change is a new grant and the last one is withdrawn (SPEC FR-SHR-03, FR-SHR-04, §9.4).
+     * Bound to the person already.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void grantShare(UUID userId, UUID shareId) {
+        Instant now = clock.instant();
+        withdrawShare(userId, shareId, now);
+        Consent consent = consents.save(Consent.forShare(
+                UUID.randomUUID(), userId, shareId, properties.currentVersion(ConsentKind.SHARE), now));
+        audit.record(userId, AuditActor.USER, AuditAction.CONSENT_GRANTED, "consent", consent.getId());
+        consents.flush();
+    }
+
+    /** Withdraws consent to share with one manager, as sharing stops. Bound to the person already. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void withdrawShare(UUID userId, UUID shareId) {
+        withdrawShare(userId, shareId, clock.instant());
+        consents.flush();
+    }
+
+    private void withdrawShare(UUID userId, UUID shareId, Instant now) {
+        for (Consent consent : consents.findByUserIdAndShareIdAndWithdrawnAtIsNull(userId, shareId)) {
+            consent.withdraw(now);
+            audit.record(userId, AuditActor.USER, AuditAction.CONSENT_WITHDRAWN, "consent", consent.getId());
+        }
+    }
+
     private void grant(UUID userId, ConsentApi.ConsentDecision decision, Instant now) {
         int currentVersion = properties.currentVersion(decision.kind());
         if (decision.version() == null || decision.version() != currentVersion) {

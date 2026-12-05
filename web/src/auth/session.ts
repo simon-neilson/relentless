@@ -24,10 +24,20 @@ interface AccessToken {
 type Message =
   { type: 'token'; token: string; expiresAt: number } | { type: 'signedOut'; reason: SignedOutReason };
 
-/** A Google account with no Relentless account: it has to be set up in the app first. */
+/** An account with no Relentless account: it has to be set up in the app first. */
 export class NoAccountError extends Error {}
-/** Google sign-in isn't configured on the server yet (ADR 0003). */
+/** That sign-in isn't configured on the server yet (ADR 0003, D59). */
 export class SignInUnavailableError extends Error {}
+
+/** Too many demo sign-ins from this address for now. */
+export class TooManyDemoSignInsError extends Error {}
+
+/** A made-up person whose shared account anyone may open (FR-ACC-12). */
+export interface DemoProfile {
+  id: string;
+  name: string;
+  summary: string;
+}
 
 const REFRESH_MARGIN_MS = 30_000;
 const AUTH = '/api/v1/auth/web';
@@ -37,6 +47,7 @@ let expiresAt = 0;
 let state: State = { status: 'checking', reason: undefined };
 let inFlight: Promise<string | undefined> | undefined;
 const listeners = new Set<() => void>();
+const endHooks = new Set<() => void>();
 
 const channel: BroadcastChannel | undefined =
   typeof BroadcastChannel === 'undefined' ? undefined : new BroadcastChannel('relentless-session');
@@ -61,6 +72,7 @@ function setState(next: State) {
 function clear(reason: SignedOutReason) {
   token = undefined;
   expiresAt = 0;
+  endHooks.forEach((hook) => hook());
   setState({ status: 'signedOut', reason });
 }
 
@@ -156,6 +168,33 @@ export const session = {
     accept((await response.json()) as AccessToken, true);
   },
 
+  /** Hands in the ticket that came back from a Microsoft or Apple sign-in (D59). */
+  async signInWithTicket(ticket: string, verifier: string, sharedComputer: boolean): Promise<void> {
+    const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    const response = await post('/browser', { ticket, verifier, timezone, sharedComputer });
+    if (response.status === 403) throw new NoAccountError();
+    if (response.status === 503) throw new SignInUnavailableError();
+    if (!response.ok) throw new Error(`Sign-in failed (${response.status})`);
+    accept((await response.json()) as AccessToken, true);
+  },
+
+  /** The demo profiles anyone may open (FR-ACC-12); none when the server offers no demos. */
+  async demoProfiles(): Promise<DemoProfile[]> {
+    const response = await fetch('/api/v1/auth/demo', { headers: { 'X-Relentless-Client': CLIENT_ID } });
+    if (!response.ok) throw new Error(`Demo profiles failed (${response.status})`);
+    const body = (await response.json()) as { enabled: boolean; profiles: DemoProfile[] };
+    return body.enabled ? body.profiles : [];
+  },
+
+  /** Opens a demo profile's shared account, with no password (FR-ACC-12). */
+  async signInToDemo(profileId: string, sharedComputer: boolean): Promise<void> {
+    const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    const response = await post('/demo', { profileId, timezone, sharedComputer });
+    if (response.status === 429) throw new TooManyDemoSignInsError();
+    if (!response.ok) throw new Error(`Demo sign-in failed (${response.status})`);
+    accept((await response.json()) as AccessToken, true);
+  },
+
   /** Ends the session everywhere: this tab, other tabs and on the server. */
   async signOut(reason: SignedOutReason = 'signedOut'): Promise<void> {
     clear(reason);
@@ -172,6 +211,11 @@ export const session = {
     clear('expired');
   },
 };
+
+/** Runs `hook` whenever the session ends in this tab, for what mustn't outlive it. */
+export function onSessionEnd(hook: () => void): void {
+  endHooks.add(hook);
+}
 
 /** For tests only: back to a fresh page load. */
 export function resetSessionForTests(): void {

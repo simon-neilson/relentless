@@ -24,12 +24,11 @@
         <Bug pattern="URF_UNREAD_FIELD"/>
     </Match>
     <!--
-      A data key row is inserted with SQL ("insert ... on conflict do nothing", so two first uses
-      can't collide) and loaded by Hibernate, which sets fields by reflection. No Java code ever
-      writes these fields.
+      When a copy of a data key was last used is written with SQL (the app role may update only
+      that column) and loaded by Hibernate, which sets fields by reflection.
     -->
     <Match>
-        <Class name="app.relentless.common.crypto.UserDataKey"/>
+        <Class name="app.relentless.common.crypto.DataKeyCopy"/>
         <Bug pattern="UWF_UNWRITTEN_FIELD"/>
     </Match>
     <!--
@@ -115,6 +114,24 @@
     -->
     <Match>
         <Package name="app.relentless.imports"/>
+        <Bug pattern="CRLF_INJECTION_LOGS"/>
+    </Match>
+    <!--
+      Demo accounts (FR-ACC-12) are made-up people whose figures come from a fixed seed on purpose,
+      so a profile builds the same way each time. Nothing secret or security-related comes from
+      these generators, and a day's generator is made fresh from its date so feeding a day in
+      pieces gives the same day.
+    -->
+    <Match>
+        <Class name="~app\.relentless\.demo\.(DemoSeeder|TrainingPlan).*"/>
+        <Bug pattern="PREDICTABLE_RANDOM,DMI_RANDOM_USED_ONLY_ONCE"/>
+    </Match>
+    <!--
+      The demo service logs only ids it was given as UUIDs and persona keys from the app's own files,
+      which can't hold line breaks.
+    -->
+    <Match>
+        <Package name="app.relentless.demo"/>
         <Bug pattern="CRLF_INJECTION_LOGS"/>
     </Match>
 </FindBugsFilter>

@@ -11,12 +11,22 @@ import 'package:relentless/l10n/app_localizations.dart';
 void main() {
   final l10n = lookupAppLocalizations(const Locale('en'));
 
+  // The server names devices and apps from its own list; these stand in.
+  const names = {
+    'SM-R960': 'Galaxy Watch',
+    'SM-S918B': 'Galaxy phone',
+    'SM-S911B': 'Galaxy phone',
+    'SM-S931B': 'Galaxy phone',
+    'com.withings.wiscale2': 'Withings',
+  };
+
   TypeSource source(String? device, String? app, String first, String last) =>
       TypeSource(
         device: device,
         app: app,
         firstArrivedAt: DateTime.parse(first),
         lastArrivedAt: DateTime.parse(last),
+        name: names[device] ?? names[app] ?? device ?? app,
       );
 
   TypeAndStatus type(
@@ -234,12 +244,20 @@ void main() {
     );
   });
 
-  test('friendly names where known, else as Health Connect said', () {
-    expect(deviceName('SM-R960'), 'Galaxy Watch');
-    expect(deviceName('SM-L310'), 'Galaxy Watch');
-    expect(deviceName('SM-S918B'), 'Galaxy phone');
-    expect(deviceName('Pixel 9'), 'Pixel 9');
-    expect(appName(samsung), 'Samsung Health');
-    expect(appName('com.example.scale'), 'com.example.scale');
+  test('the server\'s name where it gave one, else as Health Connect said', () {
+    final named = TypeSource(
+      device: 'SM-R960',
+      app: samsung,
+      firstArrivedAt: DateTime.parse('2026-09-01T00:00:00Z'),
+      lastArrivedAt: DateTime.parse('2026-11-28T07:00:00Z'),
+      name: 'Galaxy Watch',
+    );
+    final unnamed = TypeSource(
+      app: 'com.example.scale',
+      firstArrivedAt: DateTime.parse('2026-09-01T00:00:00Z'),
+      lastArrivedAt: DateTime.parse('2026-11-28T07:00:00Z'),
+    );
+    expect(DataSource.of(named).name, 'Galaxy Watch');
+    expect(DataSource.of(unnamed).name, 'com.example.scale');
   });
 }

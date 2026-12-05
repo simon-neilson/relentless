@@ -58,7 +58,7 @@ class SessionMenuIntegrationTest extends IntegrationTest {
 
         // A category you add a type to joins the menu at the end.
         JsonNode added = post(user, CATEGORIES, Map.of("name", "Kitecraft", "burnsEnergy", false, "exercise", false));
-        String kite = category(added, "kitecraft").get("id").stringValue();
+        String kite = category(added, "Kitecraft").get("id").stringValue();
         post(user, CATEGORIES + "/" + kite + "/types", Map.of("name", "Line work"));
         assertThat(get(user, MENU).get("categories").findValuesAsString("categoryId"))
                 .containsExactly(first.get("id").stringValue(), second.get("id").stringValue(), kite);
@@ -66,7 +66,7 @@ class SessionMenuIntegrationTest extends IntegrationTest {
         // Taking everything out leaves nothing, and nothing joins by itself.
         put(user, List.of());
         logSessionOn(
-                user, typeId(user, "kitecraft", "line_work"), LocalDate.now().minusDays(1));
+                user, typeId(user, "Kitecraft", "Line work"), LocalDate.now().minusDays(1));
         assertThat(get(user, MENU).get("categories")).isEmpty();
     }
 
@@ -74,9 +74,9 @@ class SessionMenuIntegrationTest extends IntegrationTest {
     void untilYouArrangeItTheMenuFollowsWhatYouDoTheBusiestFirst() {
         TestUser user = Consents.consentedUser(api);
         JsonNode one = post(user, CATEGORIES, Map.of("name", "Kitecraft", "burnsEnergy", false, "exercise", false));
-        String kite = category(one, "kitecraft").get("id").stringValue();
+        String kite = category(one, "Kitecraft").get("id").stringValue();
         JsonNode two = post(user, CATEGORIES, Map.of("name", "Driftcraft", "burnsEnergy", false, "exercise", false));
-        String drift = category(two, "driftcraft").get("id").stringValue();
+        String drift = category(two, "Driftcraft").get("id").stringValue();
         // Adding a type puts its category in the menu; clearing it after stands for an account from
         // before menus, which has never arranged one.
         post(user, CATEGORIES + "/" + kite + "/types", Map.of("name", "Line work"));
@@ -84,16 +84,16 @@ class SessionMenuIntegrationTest extends IntegrationTest {
         post(user, CATEGORIES + "/" + drift + "/types", Map.of("name", "Sail mending"));
         clearMenu(user);
         LocalDate today = LocalDate.now();
-        logSessionOn(user, typeId(user, "kitecraft", "line_work"), today.minusDays(3));
-        logSessionOn(user, typeId(user, "driftcraft", "raft_tying"), today.minusDays(3));
-        logSessionOn(user, typeId(user, "driftcraft", "sail_mending"), today.minusDays(2));
-        logSessionOn(user, typeId(user, "driftcraft", "sail_mending"), today.minusDays(1));
+        logSessionOn(user, typeId(user, "Kitecraft", "Line work"), today.minusDays(3));
+        logSessionOn(user, typeId(user, "Driftcraft", "Raft tying"), today.minusDays(3));
+        logSessionOn(user, typeId(user, "Driftcraft", "Sail mending"), today.minusDays(2));
+        logSessionOn(user, typeId(user, "Driftcraft", "Sail mending"), today.minusDays(1));
 
         JsonNode menu = get(user, MENU);
 
         assertThat(menu.get("arranged").booleanValue()).isFalse();
         assertThat(menu.get("categories").findValuesAsString("categoryId")).containsExactly(drift, kite);
-        assertThat(menu.get("mainTypeId").stringValue()).isEqualTo(typeId(user, "driftcraft", "sail_mending"));
+        assertThat(menu.get("mainTypeId").stringValue()).isEqualTo(typeId(user, "Driftcraft", "Sail mending"));
     }
 
     private void clearMenu(TestUser user) {
@@ -105,7 +105,7 @@ class SessionMenuIntegrationTest extends IntegrationTest {
 
     private String typeId(TestUser user, String category, String type) {
         for (JsonNode t : category(get(user, CATEGORIES), category).get("types")) {
-            if (t.get("key").stringValue().equals(type)) {
+            if (t.get("name").stringValue().equals(type)) {
                 return t.get("id").stringValue();
             }
         }
@@ -158,12 +158,13 @@ class SessionMenuIntegrationTest extends IntegrationTest {
         return api.body(result);
     }
 
-    private static JsonNode category(JsonNode all, String key) {
+    /** A person's own category, by name: its key is random. */
+    private static JsonNode category(JsonNode all, String name) {
         for (JsonNode c : all.get("categories")) {
-            if (c.get("key").stringValue().equals(key)) {
+            if (c.get("name").stringValue().equals(name)) {
                 return c;
             }
         }
-        throw new AssertionError("No category " + key);
+        throw new AssertionError("No category " + name);
     }
 }

@@ -52,10 +52,10 @@ class ImportsIntegrationTest extends IntegrationTest {
      * own sums show 0.
      */
     private static final String NEWER_DIET_CSV = """
-            Date,weight,weight_avg,waist,kCal in,Activity Out (kcal),Smoothed BMR,kCal out,Deficit,Workout,Alcohol,Protein,Carbs,Sugar,Fibre,Fat
-            3/03/2025,92.4,92.5,98,2150,450,1990,2440,-290,x,,160,210,40,25,70
-            4/03/2025,92.1,92.3,,2400,300,1990,2290,110,x,x,150,250,55,20,85
-            5/03/2025,91.8,92.1,97.5,0,0,1990,100,-100,,,,,,,
+            Date,weight,weight_avg,waist,kCal in,Activity Out (kcal),Smoothed BMR,kCal out,Deficit,Workout,Alcohol,Protein,Carbs,Sugar,Fibre,Fat,Thigh circumference,Visceral Fat cm2
+            3/03/2025,92.4,92.5,98,2150,450,1990,2440,-290,x,,160,210,40,25,70,58,140
+            4/03/2025,92.1,92.3,,2400,300,1990,2290,110,x,x,150,250,55,20,85,,
+            5/03/2025,91.8,92.1,97.5,0,0,1990,100,-100,,,,,,,,,
             """;
 
     /** Something that isn't the Diet sheet, so Claude proposes the mapping. */
@@ -290,7 +290,11 @@ class ImportsIntegrationTest extends IntegrationTest {
         assertThat(mapping.get("fibreG").stringValue()).isEqualTo("Fibre");
         // The nutritionist step gave sugar apart from the other carbs.
         assertThat(mapping.get("carbsExcludeSugar").booleanValue()).isTrue();
-        assertThat(mapping.get("measurements").findValuesAsString("column")).containsExactly("weight", "waist");
+        assertThat(mapping.get("measurements").findValuesAsString("column"))
+                .containsExactly("weight", "waist", "Thigh circumference");
+        // The sheet works out visceral fat, so its thigh is the upper thigh that equation uses.
+        assertThat(mapping.get("measurements").findValuesAsString("typeKey"))
+                .containsExactly("weight", "waist", "upper_thigh");
         setMapping(user, job, "DAILY_TOTALS");
         JsonNode ready = run(user, id(job));
 
@@ -298,7 +302,8 @@ class ImportsIntegrationTest extends IntegrationTest {
                 .contains("1 Workout mark was left out because a gym session is already logged that day.");
         JsonNode draft = draft(user, ready);
         assertThat(draft.get("days")).hasSize(3);
-        assertThat(kinds(draft.get("days").get(0))).containsExactly("FOOD", "MEASUREMENT", "MEASUREMENT", "ACTIVITY");
+        assertThat(kinds(draft.get("days").get(0)))
+                .containsExactly("FOOD", "MEASUREMENT", "MEASUREMENT", "MEASUREMENT", "ACTIVITY");
         JsonNode food =
                 draft.get("days").get(0).get("items").get(0).get("entry").get("food");
         assertThat(food.get("carbsG").decimalValue()).isEqualByComparingTo("250");
@@ -556,6 +561,15 @@ class ImportsIntegrationTest extends IntegrationTest {
                                 Integer.class,
                                 user.id()))
                 .isEqualTo(2);
+
+        // The file, its rows and what was staged are encrypted with the person's key (SPEC FR-KEY-01).
+        for (Object stored : ownerJdbc()
+                .queryForMap("select file_name, rows, staged from app.import_job where id = ?::uuid", id(job))
+                .values()) {
+            assertThat(((byte[]) stored)[0]).isEqualTo((byte) 1);
+            assertThat(new String((byte[]) stored, java.nio.charset.StandardCharsets.ISO_8859_1))
+                    .doesNotContain("tuna");
+        }
 
         // Running it again while the draft is open adds nothing and calls nobody.
         JsonNode again = run(user, id(job));

@@ -3,6 +3,10 @@
 class FinishWorkoutRequest {
   const FinishWorkoutRequest({
     this.endedAt,
+    this.heartRateAvg,
+    this.heartRateMax,
+    this.totals,
+    this.wearKcal,
     this.additionalProperties = const {},
   });
 
@@ -10,6 +14,22 @@ class FinishWorkoutRequest {
       FinishWorkoutRequest(
         endedAt: json.containsKey("endedAt")
             ? DateTime.parse(json["endedAt"] as String).toUtc()
+            : null,
+        heartRateAvg: json.containsKey("heartRateAvg")
+            ? json["heartRateAvg"] as int?
+            : null,
+        heartRateMax: json.containsKey("heartRateMax")
+            ? json["heartRateMax"] as int?
+            : null,
+        totals: json.containsKey("totals")
+            ? json["totals"] == null
+                  ? null
+                  : (json["totals"] as Map<String, Object?>).map(
+                      (key, item) => MapEntry(key, item as num),
+                    )
+            : null,
+        wearKcal: json.containsKey("wearKcal")
+            ? json["wearKcal"] as int?
             : null,
         additionalProperties: {
           for (final entry in json.entries)
@@ -19,7 +39,21 @@ class FinishWorkoutRequest {
 
   final DateTime? endedAt;
 
-  static const _knownKeys = <String>{"endedAt"};
+  final int? heartRateAvg;
+
+  final int? heartRateMax;
+
+  final Map<String, num>? totals;
+
+  final int? wearKcal;
+
+  static const _knownKeys = <String>{
+    "endedAt",
+    "heartRateAvg",
+    "heartRateMax",
+    "totals",
+    "wearKcal",
+  };
 
   final Map<String, Object?> additionalProperties;
 
@@ -28,5 +62,10 @@ class FinishWorkoutRequest {
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     if (this.endedAt != null)
       "endedAt": this.endedAt?.toUtc().toIso8601String(),
+    if (this.heartRateAvg != null) "heartRateAvg": this.heartRateAvg,
+    if (this.heartRateMax != null) "heartRateMax": this.heartRateMax,
+    if (this.totals != null)
+      "totals": this.totals?.map((key, item) => MapEntry(key, item)),
+    if (this.wearKcal != null) "wearKcal": this.wearKcal,
   };
 }
