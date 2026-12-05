@@ -11,9 +11,9 @@ import org.springframework.stereotype.Component;
 @Component
 class MergedExerciseRecords {
 
-    private final WorkoutService workouts;
+    private final WorkoutLogChanges workouts;
 
-    MergedExerciseRecords(WorkoutService workouts) {
+    MergedExerciseRecords(WorkoutLogChanges workouts) {
         this.workouts = workouts;
     }
 

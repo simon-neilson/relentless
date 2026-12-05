@@ -142,4 +142,9 @@ class LearnedDefaults {
                 .findFirst()
                 .orElse(null);
     }
+
+    /** As many sets as last time (FR-TRN-27); the planned number only for an exercise never done. */
+    static int plannedSets(int planned, LearnedDefaults.Learned known) {
+        return known == null || known.sets() == null ? planned : Math.max(1, Math.min(12, known.sets()));
+    }
 }

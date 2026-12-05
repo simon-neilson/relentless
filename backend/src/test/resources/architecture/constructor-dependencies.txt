@@ -50,4 +50,3 @@ training.SessionBurns 16
 training.SharedTraining 10
 training.WorkoutCsvImportService 15
 training.WorkoutOverview 13
-training.WorkoutService 19
