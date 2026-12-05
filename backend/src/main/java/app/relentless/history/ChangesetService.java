@@ -15,6 +15,7 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -228,10 +229,13 @@ public class ChangesetService {
 
     /**
      * Changesets that touched entries dated in the range, newest first. With no range, every
-     * changeset since {@code since}, or the latest 100.
+     * changeset since {@code since}, or the latest 100. Without {@code withChanges}, each comes
+     * with its count of changes but not the changes, which are read from every touched entity's
+     * before and after and are most of what the list costs to read. {@link #get} has them for one
+     * changeset.
      */
     @Transactional(readOnly = true)
-    public HistoryApi.HistoryResponse history(UUID userId, LocalDate from, LocalDate to) {
+    public HistoryApi.HistoryResponse history(UUID userId, LocalDate from, LocalDate to, boolean withChanges) {
         rowLevelSecurity.bindUser(userId);
         List<Changeset> found;
         if (from != null) {
@@ -247,11 +251,22 @@ public class ChangesetService {
                 .sorted(Comparator.comparing(Changeset::getCreatedAt).reversed())
                 .limit(100)
                 .toList();
-        Map<UUID, List<EntityRevision>> byChangeset = revisions
-                .findByUserIdAndChangesetIdInOrderBySeqAsc(
-                        userId, newestFirst.stream().map(Changeset::getId).toList())
-                .stream()
-                .collect(Collectors.groupingBy(EntityRevision::getChangesetId));
+        List<UUID> ids = newestFirst.stream().map(Changeset::getId).toList();
+        if (!withChanges) {
+            Map<UUID, Long> counts = new HashMap<>();
+            if (!ids.isEmpty()) {
+                for (Object[] row : revisions.countsByChangeset(userId, ids, stores.keySet())) {
+                    counts.put((UUID) row[0], (Long) row[1]);
+                }
+            }
+            return new HistoryApi.HistoryResponse(newestFirst.stream()
+                    .map(c ->
+                            withoutChanges(c, counts.getOrDefault(c.getId(), 0L).intValue()))
+                    .toList());
+        }
+        Map<UUID, List<EntityRevision>> byChangeset =
+                revisions.findByUserIdAndChangesetIdInOrderBySeqAsc(userId, ids).stream()
+                        .collect(Collectors.groupingBy(EntityRevision::getChangesetId));
         return new HistoryApi.HistoryResponse(newestFirst.stream()
                 .map(c -> view(userId, c, byChangeset.getOrDefault(c.getId(), List.of())))
                 .toList());
@@ -509,6 +524,19 @@ public class ChangesetService {
                 described == null ? null : store.occurredOn(described).orElse(null));
     }
 
+    private static ChangesetView withoutChanges(Changeset changeset, int changeCount) {
+        return new ChangesetView(
+                changeset.getId(),
+                changeset.getOrigin(),
+                changeset.getDescription(),
+                changeset.getCreatedAt(),
+                changeset.getUndoes(),
+                changeset.getRevertedAt(),
+                changeset.getRevertedBy(),
+                List.of(),
+                changeCount);
+    }
+
     private ChangesetView view(UUID userId, Changeset changeset, List<EntityRevision> touched) {
         List<EntityChange> changes = touched.stream()
                 .filter(r -> stores.containsKey(r.getEntityType()))
@@ -540,7 +568,8 @@ public class ChangesetService {
                 changeset.getUndoes(),
                 changeset.getRevertedAt(),
                 changeset.getRevertedBy(),
-                changes);
+                changes,
+                changes.size());
     }
 
     /**

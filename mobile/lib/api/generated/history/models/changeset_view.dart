@@ -5,6 +5,7 @@ import 'entity_change.dart';
 
 class ChangesetView {
   const ChangesetView({
+    required this.changeCount,
     required this.changes,
     this.createdAt,
     this.description,
@@ -17,6 +18,7 @@ class ChangesetView {
   });
 
   factory ChangesetView.fromJson(Map<String, Object?> json) => ChangesetView(
+    changeCount: json["changeCount"] as int,
     changes: (json["changes"] as List<Object?>)
         .map((item) => EntityChange.fromJson(item as Map<String, Object?>))
         .toList(),
@@ -45,6 +47,8 @@ class ChangesetView {
     },
   );
 
+  final int changeCount;
+
   final List<EntityChange> changes;
 
   final DateTime? createdAt;
@@ -62,6 +66,7 @@ class ChangesetView {
   final String? undoes;
 
   static const _knownKeys = <String>{
+    "changeCount",
     "changes",
     "createdAt",
     "description",
@@ -77,6 +82,7 @@ class ChangesetView {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
+    "changeCount": this.changeCount,
     "changes": this.changes.map((item) => item.toJson()).toList(),
     if (this.createdAt != null)
       "createdAt": this.createdAt?.toUtc().toIso8601String(),

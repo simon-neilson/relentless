@@ -606,10 +606,87 @@ public class WorkoutService {
     }
 
     private void refreshFrom(UUID userId, Instant from) {
-        for (WorkoutSession session : sessions.findByUserIdAndStatusAndStartedAtGreaterThanEqualOrderByStartedAtAsc(
-                userId, WorkoutStatus.FINISHED, from)) {
-            refresh(userId, session);
+        List<WorkoutSession> finished =
+                sessions.findByUserIdAndStatusOrderByStartedAtDesc(userId, WorkoutStatus.FINISHED);
+        List<WorkoutSession> due = finished.stream()
+                .filter(s -> !s.getStartedAt().isBefore(from))
+                .sorted(Comparator.comparing(WorkoutSession::getStartedAt))
+                .toList();
+        if (due.size() <= 1) {
+            due.forEach(session -> refresh(userId, session));
+            return;
         }
+        // Many at once (an import, or an edit far back): read the past once, not once per session,
+        // which read the whole history again for each one.
+        Map<UUID, List<SetEntry>> logged =
+                sets
+                        .findBySessionIdInOrderBySetNoAsc(
+                                due.stream().map(WorkoutSession::getId).toList())
+                        .stream()
+                        .collect(Collectors.groupingBy(SetEntry::getSessionId));
+        Set<UUID> exerciseIds = logged.values().stream()
+                .flatMap(List::stream)
+                .filter(SetEntry::isWeightAndReps)
+                .map(SetEntry::getExerciseId)
+                .collect(Collectors.toSet());
+        List<SetEntry> exerciseSets =
+                exerciseIds.isEmpty() ? List.of() : sets.findByUserIdAndExerciseIdIn(userId, exerciseIds);
+        Past past = new Past() {
+            @Override
+            public List<SetEntry> logged(WorkoutSession session) {
+                return logged.getOrDefault(session.getId(), List.of());
+            }
+
+            @Override
+            public List<WorkoutSession> finishedBefore(WorkoutSession session) {
+                return finished.stream()
+                        .filter(s -> s.getStartedAt().isBefore(session.getStartedAt()))
+                        .filter(s -> !Objects.equals(s.getId(), session.getId()))
+                        .toList();
+            }
+
+            @Override
+            public List<SetEntry> setsOf(Set<UUID> exercises) {
+                return exerciseSets.stream()
+                        .filter(s -> exercises.contains(s.getExerciseId()))
+                        .toList();
+            }
+        };
+        for (WorkoutSession session : due) {
+            refresh(userId, session, past);
+        }
+    }
+
+    /**
+     * What {@link #refresh} reads about a session's past: its own sets, the finished sessions before
+     * it (latest first), and every set of some exercises. Read from the database each time, or once
+     * for many sessions in {@link #refreshFrom}.
+     */
+    private interface Past {
+        List<SetEntry> logged(WorkoutSession session);
+
+        List<WorkoutSession> finishedBefore(WorkoutSession session);
+
+        List<SetEntry> setsOf(Set<UUID> exerciseIds);
+    }
+
+    private Past pastFromDatabase(UUID userId) {
+        return new Past() {
+            @Override
+            public List<SetEntry> logged(WorkoutSession session) {
+                return sets.findBySessionIdOrderBySetNoAsc(session.getId());
+            }
+
+            @Override
+            public List<WorkoutSession> finishedBefore(WorkoutSession session) {
+                return history.finishedBefore(userId, session.getStartedAt(), session.getId());
+            }
+
+            @Override
+            public List<SetEntry> setsOf(Set<UUID> exerciseIds) {
+                return exerciseIds.isEmpty() ? List.of() : sets.findByUserIdAndExerciseIdIn(userId, exerciseIds);
+            }
+        };
     }
 
     /** Discards a session and everything logged in it, with its activity entry. */
@@ -994,12 +1071,19 @@ public class WorkoutService {
 
     /** Recomputes a finished session's volume, its previous session and the records it set. */
     private void refresh(UUID userId, WorkoutSession session) {
-        List<SetEntry> logged = sets.findBySessionIdOrderBySetNoAsc(session.getId());
+        refresh(userId, session, pastFromDatabase(userId));
+    }
+
+    private void refresh(UUID userId, WorkoutSession session, Past past) {
+        List<SetEntry> logged = past.logged(session);
         BigDecimal volume =
                 TrainingMaths.volume(logged.stream().map(SetEntry::figures).toList());
         session.setVolume(TrainingMaths.kg(volume));
-        Optional<WorkoutSession> previous =
-                history.previousSame(userId, session.getName(), session.getStartedAt(), session.getId());
+        List<WorkoutSession> earlier = past.finishedBefore(session);
+        String name = ExerciseService.normal(session.getName());
+        Optional<WorkoutSession> previous = earlier.stream()
+                .filter(s -> ExerciseService.normal(s.getName()).equals(name))
+                .findFirst();
         session.setPrevious(
                 previous.map(WorkoutSession::getId).orElse(null),
                 previous.map(WorkoutSession::getVolume).orElse(null));
@@ -1013,7 +1097,9 @@ public class WorkoutService {
                 .filter(SetEntry::isWeightAndReps)
                 .map(SetEntry::getExerciseId)
                 .collect(Collectors.toCollection(HashSet::new));
-        List<SetEntry> prior = history.priorSets(userId, exerciseIds, session.getStartedAt(), session.getId()).stream()
+        Set<UUID> beforeIds = earlier.stream().map(WorkoutSession::getId).collect(Collectors.toSet());
+        List<SetEntry> prior = past.setsOf(exerciseIds).stream()
+                .filter(s -> beforeIds.contains(s.getSessionId()))
                 .filter(SetEntry::isWeightAndReps)
                 .toList();
         List<PersonalRecord> found = new ArrayList<>();
@@ -1035,13 +1121,11 @@ public class WorkoutService {
                 found.add(record(userId, session, f));
             }
         }
-        List<BigDecimal> priorSessionVolumes =
-                history.finishedBefore(userId, session.getStartedAt(), session.getId()).stream()
-                        .filter(s ->
-                                ExerciseService.normal(s.getName()).equals(ExerciseService.normal(session.getName())))
-                        .map(WorkoutSession::getVolume)
-                        .filter(Objects::nonNull)
-                        .toList();
+        List<BigDecimal> priorSessionVolumes = earlier.stream()
+                .filter(s -> ExerciseService.normal(s.getName()).equals(name))
+                .map(WorkoutSession::getVolume)
+                .filter(Objects::nonNull)
+                .toList();
         // Where neither direction is better, there's nothing to beat and no record to set.
         boolean comparable = energy.type(userId, session)
                 .map(t -> t.better() != SessionCatalog.Better.NEITHER)

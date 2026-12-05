@@ -3007,7 +3007,7 @@ export interface paths {
         };
         /**
          * Changes, newest first
-         * @description With from (and optionally to), the changes that touched entries dated in that range. Without, the latest 100.
+         * @description With from (and optionally to), the changes that touched entries dated in that range. Without, the latest 100. With changes=false, each comes with its changeCount but not its changes, which GET /changesets/{id} has: far less to read for a long list.
          */
         get: operations["getHistory"];
         put?: never;
@@ -7664,6 +7664,8 @@ export interface components {
             conflictMode?: "ASK" | "KEEP_LATER" | "DISCARD_LATER" | null;
         };
         ChangesetView: {
+            /** Format: int32 */
+            changeCount: number;
             changes: components["schemas"]["EntityChange"][];
             /** Format: date-time */
             createdAt?: string;
@@ -11318,14 +11320,14 @@ export interface components {
             weekStart?: string;
         };
         RecordChange: {
-            deleted?: boolean;
+            deleted: boolean;
             /** Format: uuid */
             id?: string;
             kind?: string;
             /** Format: uuid */
             parentId?: string | null;
             /** Format: int64 */
-            version?: number;
+            version: number;
         };
         RecordConsentsRequest: {
             decisions: components["schemas"]["ConsentDecision"][];
@@ -12252,11 +12254,11 @@ export interface components {
             updated: number;
         };
         SyncChanges: {
-            changes?: components["schemas"]["RecordChange"][];
+            changes: components["schemas"]["RecordChange"][];
             /** Format: int64 */
-            cursor?: number;
-            more?: boolean;
-            reset?: boolean;
+            cursor: number;
+            more: boolean;
+            reset: boolean;
         };
         /**
          * @description A phone's health hub (FR-DEV-12)
@@ -17444,6 +17446,7 @@ export interface operations {
             query?: {
                 from?: string;
                 to?: string;
+                changes?: boolean;
             };
             header?: never;
             path?: never;

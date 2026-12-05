@@ -89,12 +89,12 @@ class ChangeCheck extends Notifier<DateTime?> {
       if (cursor == null) {
         return (cursor: answer.cursor, reset: false, touched: touched);
       }
-      if ((answer.reset ?? false) || page == maxPages) {
+      if (answer.reset || page == maxPages) {
         return (cursor: answer.cursor, reset: true, touched: touched);
       }
-      touched.addAll(answer.changes ?? const []);
+      touched.addAll(answer.changes);
       cursor = answer.cursor;
-      if (!(answer.more ?? false)) {
+      if (!answer.more) {
         return (cursor: cursor, reset: false, touched: touched);
       }
     }
@@ -116,9 +116,7 @@ class ChangeCheck extends Notifier<DateTime?> {
       (c) => trainingKinds.contains(c.kind) && (c.id == id || c.parentId == id),
     );
     if (mine.isEmpty) return;
-    final deleted = mine.any(
-      (c) => c.kind == 'session' && (c.deleted ?? false),
-    );
+    final deleted = mine.any((c) => c.kind == 'session' && c.deleted);
     await live.changedElsewhere(id, deleted: deleted);
   }
 
