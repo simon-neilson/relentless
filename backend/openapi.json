@@ -9259,6 +9259,9 @@
               "null"
             ]
           },
+          "onDeficit": {
+            "type": "boolean"
+          },
           "parts": {
             "items": {
               "$ref": "#/components/schemas/GoalPart"
@@ -20512,6 +20515,9 @@
       },
       "TargetView": {
         "properties": {
+          "byDefault": {
+            "type": "boolean"
+          },
           "comparator": {
             "type": "string"
           },

@@ -2,11 +2,43 @@ package app.relentless.context.targets;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /** A target in words, such as "Daily protein: at least 180 g a day". The same wording goes to the app and to prompts. */
 final class TargetWords {
 
+    private static final Pattern NUMBER = Pattern.compile("(?<![\\d.])\\d+(?:\\.\\d+)?(?![\\d.])");
+
     private TargetWords() {}
+
+    /**
+     * A goal's name that agrees with its target (FR-GOAL-04, D75). A name stating one number inside
+     * a range target, such as "Train 5 days a week" on a target of 4 to 6, says the range instead:
+     * "Train 4 to 6 days a week". Any other name is left as it is, since a number in it may be in
+     * another unit or a date.
+     */
+    static String agreeing(String name, TargetComparator comparator, BigDecimal value, BigDecimal valueHigh) {
+        if (name == null || comparator != TargetComparator.BETWEEN || value == null || valueHigh == null) {
+            return name;
+        }
+        Matcher m = NUMBER.matcher(name);
+        if (!m.find()) {
+            return name;
+        }
+        int start = m.start();
+        int end = m.end();
+        BigDecimal stated = new BigDecimal(m.group());
+        if (m.find()) {
+            return name;
+        }
+        BigDecimal low = value.min(valueHigh);
+        BigDecimal high = value.max(valueHigh);
+        if (stated.compareTo(low) <= 0 || stated.compareTo(high) >= 0) {
+            return name;
+        }
+        return name.substring(0, start) + plain(low) + " to " + plain(high) + name.substring(end);
+    }
 
     static String summary(
             String name,

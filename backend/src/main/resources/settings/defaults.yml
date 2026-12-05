@@ -252,6 +252,58 @@ settings:
 
   # Today (SPEC §4.10).
 
+  - key: macros.defaultProteinShare
+    title: "Default protein share of the budget"
+    category: help
+    level: advanced
+    also: ["macros", "protein", "targets"]
+    type: decimal
+    default: 0.25
+    min: 0.05
+    max: 0.6
+    description: >-
+      With no protein target of your own, Today's protein bar fills against this share of the
+      day's calorie budget, at 4 kcal a gram (FR-TRD-17)
+
+  - key: macros.defaultFatShare
+    title: "Default fat share of the budget"
+    category: help
+    level: advanced
+    also: ["macros", "fat", "targets"]
+    type: decimal
+    default: 0.30
+    min: 0.05
+    max: 0.7
+    description: >-
+      With no fat target of your own, Today's fat bar fills against this share of the day's
+      calorie budget, at 9 kcal a gram. Carbs get what's left (FR-TRD-17)
+
+  - key: macros.fibrePerThousandKcal
+    title: "Default fibre per 1,000 kcal"
+    category: help
+    level: advanced
+    also: ["macros", "fibre", "fiber", "targets"]
+    type: decimal
+    default: 14
+    min: 0
+    max: 40
+    description: >-
+      With no fibre target of your own, Today's fibre bar fills against this many grams for each
+      1,000 kcal of the day's calorie budget (FR-TRD-17)
+
+  - key: goals.steadyKcal
+    title: "Deficit that counts as holding steady"
+    category: help
+    level: advanced
+    also: ["weight goal", "deficit", "on track"]
+    type: integer
+    default: 100
+    min: 0
+    max: 500
+    description: >-
+      While weigh-ins are too few to judge an ongoing weight goal, a day's deficit within this many
+      kcal of zero counts as holding steady (FR-GOAL-04)
+
   - key: today.foodRecentDays
     title: "Days of food logging that show food on Today"
     category: help
