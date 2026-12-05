@@ -102,9 +102,9 @@ Map<String, Object?> watchSessionItem(
 
 /// What the watch offers to start (FR-WATCH-02, FR-WATCH-10): the next
 /// session in the block with its size and the volume to beat, any session of
-/// the block (FR-TRN-07), a quick workout (FR-TRN-28), and the person's
-/// session types (FR-TRN-46). [quickName] names a quick workout, as on the
-/// phone.
+/// the block (FR-TRN-07), a quick workout (FR-TRN-28), and the person's other
+/// workout types (FR-TRN-46, [startsOnWatch]). [quickName] names a quick
+/// workout, as on the phone.
 Map<String, Object?> watchStartList({
   required NextSession? next,
   required BlockGrid? grid,
@@ -129,13 +129,40 @@ Map<String, Object?> watchStartList({
   ],
   'types': [
     for (final c in categories)
-      if (c.archived != true)
+      if (c.archived != true && _runsAProgramme(c))
         for (final t in c.types ?? const <SessionTypeView>[])
-          if (t.archived != true && t.id != null)
+          if (t.archived != true && t.id != null && startsOnWatch(t))
             {'ref': t.id, 'name': t.name ?? ''},
   ],
   'quickName': quickName,
 };
+
+/// The quantities [type]'s sets record, in lower case as the server names
+/// them.
+Set<String> _records(SessionTypeView type) => {
+  for (final r in type.setRecords ?? const <String>[]) r.toLowerCase(),
+};
+
+/// Whether [category] runs a programme: one of its types logs sets of weight
+/// and reps, so its sessions are logged set by set, as the watch does.
+bool _runsAProgramme(SessionCategoryView category) =>
+    (category.types ?? const <SessionTypeView>[]).any((t) {
+      final records = _records(t);
+      return t.archived != true &&
+          records.contains('weight') &&
+          records.contains('reps');
+    });
+
+/// Whether [type], in a category that runs a programme, is offered on its own
+/// in the watch's start list. Not one whose sets record weight: the next
+/// session, Choose another and Quick workout start those. Not one whose sets
+/// record a distance: a run or a ride is recorded by the watch's own GPS
+/// workout and comes in from the person's devices (FR-DEV-06). Every rule is
+/// on the type's own data, so a type the person adds follows it.
+bool startsOnWatch(SessionTypeView type) {
+  final records = _records(type);
+  return !records.contains('weight') && !records.contains('distance');
+}
 
 Map<String, Object?> _exercise(ExerciseView e) => {
   'id': e.id,
