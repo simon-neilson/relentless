@@ -54,26 +54,27 @@ final class DaySummaryCodec {
      */
     static Optional<DayContent> read(String text, LocalDate date, String basis) {
         try {
+            // path() rather than get(): a missing part reads as missing, which can't be read as a figure.
             JsonNode a = JSON.readTree(text);
-            if (!a.isArray() || a.size() != 13 || a.get(0).longValue() != date.toEpochDay()) {
+            if (!a.isArray() || a.size() != 13 || a.path(0).longValue() != date.toEpochDay()) {
                 return Optional.empty();
             }
-            if (!basis.equals(a.get(1).stringValue())) {
+            if (!basis.equals(a.path(1).stringValue())) {
                 return Optional.empty();
             }
             return Optional.of(new DayContent(
-                    a.get(2).intValue(),
-                    nutrition(a.get(3)),
-                    mix(a.get(4)),
-                    number(a.get(5)),
-                    number(a.get(6)),
-                    mix(a.get(7)),
-                    number(a.get(8)),
-                    a.get(9).doubleValue(),
-                    a.get(10).booleanValue(),
-                    number(a.get(11)),
-                    movement(a.get(12))));
-        } catch (JacksonException | IllegalArgumentException | NullPointerException e) {
+                    a.path(2).intValue(),
+                    nutrition(a.path(3)),
+                    mix(a.path(4)),
+                    number(a.path(5)),
+                    number(a.path(6)),
+                    mix(a.path(7)),
+                    number(a.path(8)),
+                    a.path(9).doubleValue(),
+                    a.path(10).booleanValue(),
+                    number(a.path(11)),
+                    movement(a.path(12))));
+        } catch (JacksonException | IllegalArgumentException e) {
             return Optional.empty();
         }
     }
@@ -99,15 +100,15 @@ final class DaySummaryCodec {
         if (a.isNull()) {
             return null;
         }
-        int meals = a.get(7).intValue();
+        int meals = a.path(7).intValue();
         return new NutritionTotals(
-                number(a.get(0)),
-                number(a.get(1)),
-                number(a.get(2)),
-                number(a.get(3)),
-                number(a.get(4)),
-                number(a.get(5)),
-                number(a.get(6)),
+                number(a.path(0)),
+                number(a.path(1)),
+                number(a.path(2)),
+                number(a.path(3)),
+                number(a.path(4)),
+                number(a.path(5)),
+                number(a.path(6)),
                 new NutritionTotals.Meals((meals & 1) != 0, (meals & 2) != 0, (meals & 4) != 0));
     }
 
@@ -121,7 +122,7 @@ final class DaySummaryCodec {
 
     private static ProvenanceMix mix(JsonNode a) {
         return new ProvenanceMix(
-                a.get(0).doubleValue(), a.get(1).doubleValue(), a.get(2).doubleValue());
+                a.path(0).doubleValue(), a.path(1).doubleValue(), a.path(2).doubleValue());
     }
 
     private static JsonNode movement(Movement m) {
@@ -137,12 +138,12 @@ final class DaySummaryCodec {
 
     private static Movement movement(JsonNode a) {
         return new Movement(
-                number(a.get(0)),
-                number(a.get(1)),
-                number(a.get(2)),
-                number(a.get(3)),
-                sessions(a.get(4)),
-                number(a.get(5)));
+                number(a.path(0)),
+                number(a.path(1)),
+                number(a.path(2)),
+                number(a.path(3)),
+                sessions(a.path(4)),
+                number(a.path(5)));
     }
 
     private static JsonNode sessions(Sessions s) {
@@ -163,10 +164,10 @@ final class DaySummaryCodec {
             return null;
         }
         Map<String, Sessions.Tally> byType = new TreeMap<>();
-        for (Map.Entry<String, JsonNode> e : a.get(1).properties()) {
+        for (Map.Entry<String, JsonNode> e : a.path(1).properties()) {
             byType.put(e.getKey(), tally(e.getValue()));
         }
-        return new Sessions(a.get(0).doubleValue(), byType);
+        return new Sessions(a.path(0).doubleValue(), byType);
     }
 
     private static JsonNode tally(Sessions.Tally t) {
@@ -187,17 +188,17 @@ final class DaySummaryCodec {
 
     private static Sessions.Tally tally(JsonNode a) {
         return new Sessions.Tally(
-                a.get(0).intValue(),
-                a.get(1).doubleValue(),
-                a.get(2).doubleValue(),
-                number(a.get(3)),
-                number(a.get(4)),
-                number(a.get(5)),
-                number(a.get(6)),
-                number(a.get(7)),
-                number(a.get(8)),
-                a.get(9).doubleValue(),
-                a.get(10).doubleValue());
+                a.path(0).intValue(),
+                a.path(1).doubleValue(),
+                a.path(2).doubleValue(),
+                number(a.path(3)),
+                number(a.path(4)),
+                number(a.path(5)),
+                number(a.path(6)),
+                number(a.path(7)),
+                number(a.path(8)),
+                a.path(9).doubleValue(),
+                a.path(10).doubleValue());
     }
 
     private static void number(ArrayNode a, Double value) {
