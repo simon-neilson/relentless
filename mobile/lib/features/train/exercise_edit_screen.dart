@@ -76,21 +76,21 @@ class ExerciseEditScreen extends ConsumerWidget {
                   groups: muscles.value!,
                   initialName: initialName,
                 )
-              : muscles.hasError ||
-                    (existing?.hasError ?? false) ||
-                    (template?.hasError ?? false)
-              ? Center(
-                  child: Text(
-                    ApiProblem.from(
-                      muscles.error ?? existing?.error ?? template!.error!,
-                    ).message(l10n),
-                  ),
-                )
-              : const Center(child: CircularProgressIndicator()),
+              : _waiting(l10n, [muscles, ?existing, ?template]),
         ),
       ),
     );
   }
+}
+
+/// The first problem loading the form, or a spinner while it loads.
+Widget _waiting(AppLocalizations l10n, List<AsyncValue<Object?>> loads) {
+  for (final load in loads) {
+    if (load.hasError) {
+      return Center(child: Text(ApiProblem.from(load.error!).message(l10n)));
+    }
+  }
+  return const Center(child: CircularProgressIndicator());
 }
 
 class _Form extends ConsumerStatefulWidget {
@@ -210,82 +210,15 @@ class _FormState extends ConsumerState<_Form> {
     bool? recount;
     if (existing != null &&
         WeightRule.parse(existing.weightRule?.value) != _rule) {
-      recount = await showDialog<bool>(
-        context: context,
-        builder: (context) => AlertDialog(
-          title: Text(l10n.trainRecountTitle),
-          content: Text(l10n.trainRecountBody),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(false),
-              child: Text(l10n.trainRecountNo),
-            ),
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(true),
-              child: Text(l10n.trainRecountYes),
-            ),
-          ],
-        ),
-      );
+      recount = await _askRecount(l10n);
       if (recount == null) return;
     }
-    final body = <String, Object?>{
-      'name': _name.text.trim(),
-      'equipment': _equipment,
-      'weightRule': _rule.value,
-      if (_rule == WeightRule.basePlus) 'baseLoad': _base,
-      'weightStep': _step,
-      // Only a change: a new exercise follows the default unless given one.
-      if (_own != WeightUnit.from(_source?.ownWeightUnit) ||
-          (existing == null && _own != null))
-        'weightUnit': _own?.json ?? 'DEFAULT',
-      'defaultRestSeconds': ?_rest,
-      'notes': _notes.text.trim(),
-      'muscles': [
-        for (final e in _muscles.entries) {'muscleId': e.key, 'role': e.value},
-      ],
-      if (existing == null) 'sessionTypeId': ?_typeId,
-      if (existing != null) 'reviewed': true,
-      'recalculatePastSets': ?recount,
-    };
+    final body = _body(existing, recount);
     setState(() => _saving = true);
     try {
-      final dio = ref.read(dioProvider);
-      ExerciseItem? saved;
-      if (existing == null) {
-        final response = await dio.post<Object?>(
-          '/api/v1/exercises',
-          data: body,
-          options: securedOptions,
-        );
-        if (response.data case final Map<Object?, Object?> json) {
-          saved = ExerciseItem.fromJson(json.cast());
-        }
-      } else {
-        final response = await dio.patch<Object?>(
-          '/api/v1/exercises/${existing.id}',
-          data: body,
-          options: securedOptions,
-        );
-        if (response.data case final Map<Object?, Object?> json) {
-          saved = ExerciseItem.fromJson(json.cast());
-        }
-      }
+      final saved = await _send(existing, body);
       ref.invalidate(exercisesProvider);
-      // A new unit asks whether the sets logged so far were in it too.
-      final was = _shownIn;
-      final now = WeightUnit.from(saved?.weightUnit);
-      if (existing?.id case final id?
-          when was != null && now != null && was != now && mounted) {
-        await askAboutEarlierSets(
-          context,
-          ref,
-          exerciseId: id,
-          exerciseName: saved?.name ?? existing?.name ?? '',
-          from: was,
-          to: now,
-        );
-      }
+      await _askAboutUnit(existing, saved);
       router.pop(saved);
     } on Object catch (error) {
       messenger.showSnackBar(
@@ -293,6 +226,88 @@ class _FormState extends ConsumerState<_Form> {
       );
     } finally {
       if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  /// Whether a changed rule recounts the sets logged so far; null to cancel.
+  Future<bool?> _askRecount(AppLocalizations l10n) => showDialog<bool>(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: Text(l10n.trainRecountTitle),
+      content: Text(l10n.trainRecountBody),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(false),
+          child: Text(l10n.trainRecountNo),
+        ),
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(true),
+          child: Text(l10n.trainRecountYes),
+        ),
+      ],
+    ),
+  );
+
+  Map<String, Object?> _body(ExerciseItem? existing, bool? recount) => {
+    'name': _name.text.trim(),
+    'equipment': _equipment,
+    'weightRule': _rule.value,
+    if (_rule == WeightRule.basePlus) 'baseLoad': _base,
+    'weightStep': _step,
+    // Only a change: a new exercise follows the default unless given one.
+    if (_own != WeightUnit.from(_source?.ownWeightUnit) ||
+        (existing == null && _own != null))
+      'weightUnit': _own?.json ?? 'DEFAULT',
+    'defaultRestSeconds': ?_rest,
+    'notes': _notes.text.trim(),
+    'muscles': [
+      for (final e in _muscles.entries) {'muscleId': e.key, 'role': e.value},
+    ],
+    if (existing == null) 'sessionTypeId': ?_typeId,
+    if (existing != null) 'reviewed': true,
+    'recalculatePastSets': ?recount,
+  };
+
+  /// Creates or updates the exercise, and reads back what was saved.
+  Future<ExerciseItem?> _send(
+    ExerciseItem? existing,
+    Map<String, Object?> body,
+  ) async {
+    final dio = ref.read(dioProvider);
+    final response = existing == null
+        ? await dio.post<Object?>(
+            '/api/v1/exercises',
+            data: body,
+            options: securedOptions,
+          )
+        : await dio.patch<Object?>(
+            '/api/v1/exercises/${existing.id}',
+            data: body,
+            options: securedOptions,
+          );
+    if (response.data case final Map<Object?, Object?> json) {
+      return ExerciseItem.fromJson(json.cast());
+    }
+    return null;
+  }
+
+  /// A new unit asks whether the sets logged so far were in it too.
+  Future<void> _askAboutUnit(
+    ExerciseItem? existing,
+    ExerciseItem? saved,
+  ) async {
+    final was = _shownIn;
+    final now = WeightUnit.from(saved?.weightUnit);
+    if (existing?.id case final id?
+        when was != null && now != null && was != now && mounted) {
+      await askAboutEarlierSets(
+        context,
+        ref,
+        exerciseId: id,
+        exerciseName: saved?.name ?? existing?.name ?? '',
+        from: was,
+        to: now,
+      );
     }
   }
 
@@ -318,45 +333,14 @@ class _FormState extends ConsumerState<_Form> {
       fontSize: 12,
       color: TokenColors.textMuted,
     );
-    final unit = _unit;
-    final symbol = unit.symbol(l10n);
-    final counted = _rule.counted(
-      _sample,
-      bodyweight: (unit.fromKg(100) * 2).round() / 2,
-      base: _base,
-    );
+    final symbol = _unit.symbol(l10n);
     return Column(
       children: [
         Expanded(
           child: ListView(
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
             children: [
-              Row(
-                children: [
-                  IconButton(
-                    icon: const Icon(LucideIcons.x),
-                    tooltip: MaterialLocalizations.of(context)
-                        .closeButtonTooltip,
-                    onPressed: context.pop,
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      widget.exercise == null
-                          ? l10n.trainNewExercise
-                          : l10n.trainEditExercise,
-                      style: TokenText.displayL.copyWith(fontSize: 22),
-                    ),
-                  ),
-                ],
-              ),
-              if (widget.template case final from?) ...[
-                const SizedBox(height: 4),
-                Text(
-                  l10n.trainExerciseCopyOf(from.name ?? ''),
-                  style: TokenText.bodyS.copyWith(color: TokenColors.textMuted),
-                ),
-              ],
+              ..._header(l10n),
               const SizedBox(height: 12),
               TextField(
                 controller: _name,
@@ -364,243 +348,17 @@ class _FormState extends ConsumerState<_Form> {
               ),
               if (widget.exercise == null) _typeRow(l10n),
               const SizedBox(height: 12),
-              DropdownButtonFormField<String>(
-                initialValue: _equipment,
-                decoration: InputDecoration(labelText: l10n.trainEquipment),
-                items: [
-                  for (final (value, _) in equipmentKinds)
-                    DropdownMenuItem(
-                      value: value,
-                      child: Text(equipmentLabel(l10n, value)),
-                    ),
-                ],
-                onChanged: (v) => setState(() {
-                  _equipment = v ?? _equipment;
-                  _followEquipment(_equipment);
-                }),
-              ),
+              _equipmentField(l10n),
               const SizedBox(height: 16),
-              SectionLabel(l10n.trainExerciseUnit),
-              const SizedBox(height: 6),
-              Segmented<WeightUnit?>(
-                key: const ValueKey('exerciseUnit'),
-                semanticLabel: l10n.trainExerciseUnit,
-                segments: [
-                  (
-                    null,
-                    l10n.trainUnitDefault(
-                      ref.watch(gymWeightUnitProvider).symbol(l10n),
-                    ),
-                  ),
-                  (WeightUnit.kg, l10n.trainKg),
-                  (WeightUnit.lb, l10n.trainLb),
-                ],
-                selected: _own,
-                onSelected: (own) => setState(() => _unitChanged(own)),
-              ),
-              const SizedBox(height: 4),
-              Text(l10n.trainExerciseUnitHint, style: muted),
+              ..._unitSection(l10n, muted),
               const SizedBox(height: 16),
-              SectionLabel(l10n.trainHowCounted),
-              const SizedBox(height: 6),
-              RadioGroup<WeightRule>(
-                groupValue: _rule,
-                onChanged: (r) => setState(() {
-                  _rule = r ?? _rule;
-                  _ruleChosen = true;
-                }),
-                child: Column(
-                  children: [
-                    for (final rule in WeightRule.values)
-                      RadioListTile<WeightRule>(
-                        value: rule,
-                        title: Text(
-                          rule.title(l10n),
-                          style: TokenText.bodyS.copyWith(
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                        subtitle: Text(rule.explain(l10n), style: muted),
-                        contentPadding: EdgeInsets.zero,
-                      ),
-                  ],
-                ),
-              ),
-              if (_rule == WeightRule.basePlus) ...[
-                const SizedBox(height: 8),
-                Text(l10n.trainBaseLoad, style: muted),
-                const SizedBox(height: 4),
-                StepperField(
-                  value: TrainFormat.load(_base),
-                  unit: symbol,
-                  semanticsLabel: l10n.trainBaseLoad,
-                  decreaseLabel: l10n.trainDecreaseWeight(
-                    TrainFormat.load(_step),
-                    symbol,
-                  ),
-                  increaseLabel: l10n.trainIncreaseWeight(
-                    TrainFormat.load(_step),
-                    symbol,
-                  ),
-                  onStep: (d) => setState(
-                    () => _base = (_base + d * _step).clamp(0, 9999),
-                  ),
-                  onTyped: (n) => setState(() => _base = n),
-                ),
-              ],
+              ..._ruleSection(l10n, muted, symbol),
               const SizedBox(height: 12),
-              Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(l10n.trainWeightStep, style: muted),
-                        const SizedBox(height: 4),
-                        StepperField(
-                          value: TrainFormat.load(_step),
-                          unit: symbol,
-                          semanticsLabel: l10n.trainWeightStep,
-                          decreaseLabel: l10n.trainSmallerStep,
-                          increaseLabel: l10n.trainBiggerStep,
-                          onStep: (d) => setState(() {
-                            _stepChosen = true;
-                            _step = ((_step + d * 0.5) * 10).round() / 10 < 0.5
-                                ? 0.5
-                                : ((_step + d * 0.5) * 10).round() / 10;
-                          }),
-                          onTyped: (n) => setState(() {
-                            _stepChosen = true;
-                            _step = n <= 0 ? _step : n;
-                          }),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(l10n.trainDefaultRest, style: muted),
-                        const SizedBox(height: 4),
-                        StepperField(
-                          value: _rest == null ? '–' : '${_rest}s',
-                          unit: l10n.trainSeconds15,
-                          decimal: false,
-                          semanticsLabel: l10n.trainDefaultRest,
-                          decreaseLabel: l10n.trainLessRest,
-                          increaseLabel: l10n.trainMoreRest,
-                          onStep: (d) => setState(
-                            () =>
-                                _rest = ((_rest ?? 90) + d * 15).clamp(0, 900),
-                          ),
-                          onTyped: (n) =>
-                              setState(() => _rest = n.round().clamp(0, 900)),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
+              _stepAndRest(l10n, muted, symbol),
               const SizedBox(height: 16),
-              Container(
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  color: TokenColors.surfaceGlass,
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: TokenColors.borderGlass),
-                  boxShadow: const [TokenGlow.card],
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    SectionLabel(l10n.trainHowSetLooks),
-                    const SizedBox(height: 8),
-                    Row(
-                      children: [
-                        SizedBox(
-                          width: 170,
-                          child: StepperField(
-                            value: TrainFormat.load(_sample),
-                            unit: _rule.unit(l10n, symbol),
-                            semanticsLabel: l10n.trainWeight,
-                            decreaseLabel: l10n.trainDecreaseWeight(
-                              TrainFormat.load(_step),
-                              symbol,
-                            ),
-                            increaseLabel: l10n.trainIncreaseWeight(
-                              TrainFormat.load(_step),
-                              symbol,
-                            ),
-                            onStep: (d) => setState(
-                              () => _sample = (_sample + d * _step).clamp(
-                                0,
-                                9999,
-                              ),
-                            ),
-                            onTyped: (n) => setState(() => _sample = n),
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(l10n.trainCountsLabel, style: muted),
-                            GradientText(
-                              '${TrainFormat.load(counted)} $symbol',
-                              style: TokenText.displayM.copyWith(
-                                fontSize: 22,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                    if (_rule.needsBodyweight) ...[
-                      const SizedBox(height: 6),
-                      Text(l10n.trainBodyweightExample, style: muted),
-                    ],
-                  ],
-                ),
-              ),
+              _preview(l10n, muted, symbol),
               const SizedBox(height: 16),
-              SectionLabel(l10n.trainMuscles),
-              Text(l10n.trainMusclesHint, style: muted),
-              const SizedBox(height: 6),
-              for (final g in widget.groups) ...[
-                Padding(
-                  padding: const EdgeInsets.only(top: 8, bottom: 4),
-                  child: Text(
-                    g.name ?? '',
-                    style: TokenText.bodyS.copyWith(
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-                Wrap(
-                  spacing: 6,
-                  runSpacing: 6,
-                  children: [
-                    for (final m in g.muscles ?? const <MuscleItem>[])
-                      _MuscleChip(
-                        label: m.name ?? '',
-                        role: _muscles[m.id],
-                        onTap: () => setState(() {
-                          switch (_muscles[m.id]) {
-                            case null:
-                              _muscles[m.id!] = 'PRIMARY';
-                            case 'PRIMARY':
-                              _muscles[m.id!] = 'SECONDARY';
-                            default:
-                              _muscles.remove(m.id);
-                          }
-                        }),
-                      ),
-                  ],
-                ),
-              ],
+              ..._muscleSection(l10n, muted),
               const SizedBox(height: 16),
               TextField(
                 controller: _notes,
@@ -620,6 +378,285 @@ class _FormState extends ConsumerState<_Form> {
         ),
       ],
     );
+  }
+
+  /// The close button and title, and what a copy started from.
+  List<Widget> _header(AppLocalizations l10n) => [
+    Row(
+      children: [
+        IconButton(
+          icon: const Icon(LucideIcons.x),
+          tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
+          onPressed: context.pop,
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text(
+            widget.exercise == null
+                ? l10n.trainNewExercise
+                : l10n.trainEditExercise,
+            style: TokenText.displayL.copyWith(fontSize: 22),
+          ),
+        ),
+      ],
+    ),
+    if (widget.template case final from?) ...[
+      const SizedBox(height: 4),
+      Text(
+        l10n.trainExerciseCopyOf(from.name ?? ''),
+        style: TokenText.bodyS.copyWith(color: TokenColors.textMuted),
+      ),
+    ],
+  ];
+
+  Widget _equipmentField(AppLocalizations l10n) =>
+      DropdownButtonFormField<String>(
+        initialValue: _equipment,
+        decoration: InputDecoration(labelText: l10n.trainEquipment),
+        items: [
+          for (final (value, _) in equipmentKinds)
+            DropdownMenuItem(
+              value: value,
+              child: Text(equipmentLabel(l10n, value)),
+            ),
+        ],
+        onChanged: (v) => setState(() {
+          _equipment = v ?? _equipment;
+          _followEquipment(_equipment);
+        }),
+      );
+
+  /// The exercise's own unit, or the gym default.
+  List<Widget> _unitSection(AppLocalizations l10n, TextStyle muted) => [
+    SectionLabel(l10n.trainExerciseUnit),
+    const SizedBox(height: 6),
+    Segmented<WeightUnit?>(
+      key: const ValueKey('exerciseUnit'),
+      semanticLabel: l10n.trainExerciseUnit,
+      segments: [
+        (
+          null,
+          l10n.trainUnitDefault(ref.watch(gymWeightUnitProvider).symbol(l10n)),
+        ),
+        (WeightUnit.kg, l10n.trainKg),
+        (WeightUnit.lb, l10n.trainLb),
+      ],
+      selected: _own,
+      onSelected: (own) => setState(() => _unitChanged(own)),
+    ),
+    const SizedBox(height: 4),
+    Text(l10n.trainExerciseUnitHint, style: muted),
+  ];
+
+  /// How the weight is counted, and the base load when it has one.
+  List<Widget> _ruleSection(
+    AppLocalizations l10n,
+    TextStyle muted,
+    String symbol,
+  ) => [
+    SectionLabel(l10n.trainHowCounted),
+    const SizedBox(height: 6),
+    RadioGroup<WeightRule>(
+      groupValue: _rule,
+      onChanged: (r) => setState(() {
+        _rule = r ?? _rule;
+        _ruleChosen = true;
+      }),
+      child: Column(
+        children: [
+          for (final rule in WeightRule.values)
+            RadioListTile<WeightRule>(
+              value: rule,
+              title: Text(
+                rule.title(l10n),
+                style: TokenText.bodyS.copyWith(fontWeight: FontWeight.w600),
+              ),
+              subtitle: Text(rule.explain(l10n), style: muted),
+              contentPadding: EdgeInsets.zero,
+            ),
+        ],
+      ),
+    ),
+    if (_rule == WeightRule.basePlus) ...[
+      const SizedBox(height: 8),
+      Text(l10n.trainBaseLoad, style: muted),
+      const SizedBox(height: 4),
+      StepperField(
+        value: TrainFormat.load(_base),
+        unit: symbol,
+        semanticsLabel: l10n.trainBaseLoad,
+        decreaseLabel: l10n.trainDecreaseWeight(
+          TrainFormat.load(_step),
+          symbol,
+        ),
+        increaseLabel: l10n.trainIncreaseWeight(
+          TrainFormat.load(_step),
+          symbol,
+        ),
+        onStep: (d) =>
+            setState(() => _base = (_base + d * _step).clamp(0, 9999)),
+        onTyped: (n) => setState(() => _base = n),
+      ),
+    ],
+  ];
+
+  /// The weight step and the default rest, side by side.
+  Widget _stepAndRest(AppLocalizations l10n, TextStyle muted, String symbol) {
+    Widget labelled(String label, Widget field) => Expanded(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(label, style: muted),
+          const SizedBox(height: 4),
+          field,
+        ],
+      ),
+    );
+    return Row(
+      children: [
+        labelled(
+          l10n.trainWeightStep,
+          StepperField(
+            value: TrainFormat.load(_step),
+            unit: symbol,
+            semanticsLabel: l10n.trainWeightStep,
+            decreaseLabel: l10n.trainSmallerStep,
+            increaseLabel: l10n.trainBiggerStep,
+            onStep: (d) => setState(() {
+              _stepChosen = true;
+              _step = ((_step + d * 0.5) * 10).round() / 10 < 0.5
+                  ? 0.5
+                  : ((_step + d * 0.5) * 10).round() / 10;
+            }),
+            onTyped: (n) => setState(() {
+              _stepChosen = true;
+              _step = n <= 0 ? _step : n;
+            }),
+          ),
+        ),
+        const SizedBox(width: 8),
+        labelled(
+          l10n.trainDefaultRest,
+          StepperField(
+            value: _rest == null ? '–' : '${_rest}s',
+            unit: l10n.trainSeconds15,
+            decimal: false,
+            semanticsLabel: l10n.trainDefaultRest,
+            decreaseLabel: l10n.trainLessRest,
+            increaseLabel: l10n.trainMoreRest,
+            onStep: (d) =>
+                setState(() => _rest = ((_rest ?? 90) + d * 15).clamp(0, 900)),
+            onTyped: (n) => setState(() => _rest = n.round().clamp(0, 900)),
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// A sample set and what it counts as, live as the rule changes.
+  Widget _preview(AppLocalizations l10n, TextStyle muted, String symbol) {
+    final counted = _rule.counted(
+      _sample,
+      bodyweight: (_unit.fromKg(100) * 2).round() / 2,
+      base: _base,
+    );
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: TokenColors.surfaceGlass,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: TokenColors.borderGlass),
+        boxShadow: const [TokenGlow.card],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SectionLabel(l10n.trainHowSetLooks),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              SizedBox(
+                width: 170,
+                child: StepperField(
+                  value: TrainFormat.load(_sample),
+                  unit: _rule.unit(l10n, symbol),
+                  semanticsLabel: l10n.trainWeight,
+                  decreaseLabel: l10n.trainDecreaseWeight(
+                    TrainFormat.load(_step),
+                    symbol,
+                  ),
+                  increaseLabel: l10n.trainIncreaseWeight(
+                    TrainFormat.load(_step),
+                    symbol,
+                  ),
+                  onStep: (d) => setState(
+                    () => _sample = (_sample + d * _step).clamp(0, 9999),
+                  ),
+                  onTyped: (n) => setState(() => _sample = n),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(l10n.trainCountsLabel, style: muted),
+                  GradientText(
+                    '${TrainFormat.load(counted)} $symbol',
+                    style: TokenText.displayM.copyWith(
+                      fontSize: 22,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          if (_rule.needsBodyweight) ...[
+            const SizedBox(height: 6),
+            Text(l10n.trainBodyweightExample, style: muted),
+          ],
+        ],
+      ),
+    );
+  }
+
+  /// Every muscle by group, each tapped through not worked, main and also.
+  List<Widget> _muscleSection(AppLocalizations l10n, TextStyle muted) => [
+    SectionLabel(l10n.trainMuscles),
+    Text(l10n.trainMusclesHint, style: muted),
+    const SizedBox(height: 6),
+    for (final g in widget.groups) ...[
+      Padding(
+        padding: const EdgeInsets.only(top: 8, bottom: 4),
+        child: Text(
+          g.name ?? '',
+          style: TokenText.bodyS.copyWith(fontWeight: FontWeight.w600),
+        ),
+      ),
+      Wrap(
+        spacing: 6,
+        runSpacing: 6,
+        children: [
+          for (final m in g.muscles ?? const <MuscleItem>[])
+            _MuscleChip(
+              label: m.name ?? '',
+              role: _muscles[m.id],
+              onTap: () => setState(() => _cycleMuscle(m.id!)),
+            ),
+        ],
+      ),
+    ],
+  ];
+
+  void _cycleMuscle(String id) {
+    switch (_muscles[id]) {
+      case null:
+        _muscles[id] = 'PRIMARY';
+      case 'PRIMARY':
+        _muscles[id] = 'SECONDARY';
+      default:
+        _muscles.remove(id);
+    }
   }
 }
 

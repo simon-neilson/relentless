@@ -32,10 +32,6 @@ lib/features/today/metric_tiles.dart 133
 lib/features/today/milestones.dart 135
 lib/features/today/today_macros_card.dart 122
 lib/features/today/today_more_cards.dart 137
-lib/features/train/block_builder_screen.dart 132
-lib/features/train/exercise_edit_screen.dart 308
-lib/features/train/exercise_screen.dart 229
-lib/features/train/exercise_screen.dart 126
 lib/features/train/live_exercise_card.dart 200
 lib/features/train/live_exercise_card.dart 126
 lib/features/train/planned_exercise_card.dart 208
@@ -45,7 +41,6 @@ lib/features/train/reports_screen.dart 143
 lib/features/train/reports_screen.dart 161
 lib/features/train/reports_screen.dart 176
 lib/features/train/rest_done_view.dart 134
-lib/features/train/session_summary_screen.dart 166
 lib/features/train/sessions_screen.dart 139
 lib/features/train/set_edit_sheet.dart 189
 lib/features/train/train_screen.dart 143
