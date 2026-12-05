@@ -38,6 +38,36 @@ public final class TransactionMemo {
         return loaded;
     }
 
+    /**
+     * Like {@link #get}, but in any transaction, read-only or not. Only for values whose every write
+     * calls {@link #forget} with the same key, so a transaction that changes them reads them again.
+     */
+    public static <T> T getUntilChanged(Object key, Supplier<T> load) {
+        if (!TransactionSynchronizationManager.isSynchronizationActive()) {
+            return load.get();
+        }
+        Map<Object, Object> memo = memo();
+        if (memo.containsKey(key)) {
+            @SuppressWarnings("unchecked")
+            T known = (T) memo.get(key);
+            return known;
+        }
+        T loaded = load.get();
+        memo.put(key, loaded);
+        return loaded;
+    }
+
+    /** What changes the value kept for this key: the next read loads it again. */
+    public static void forget(Object key) {
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            @SuppressWarnings("unchecked")
+            Map<Object, Object> memo = (Map<Object, Object>) TransactionSynchronizationManager.getResource(RESOURCE);
+            if (memo != null) {
+                memo.remove(key);
+            }
+        }
+    }
+
     private static Map<Object, Object> memo() {
         @SuppressWarnings("unchecked")
         Map<Object, Object> memo = (Map<Object, Object>) TransactionSynchronizationManager.getResource(RESOURCE);

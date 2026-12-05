@@ -5,6 +5,7 @@ import 'entity_change.dart';
 
 class HistoryApplyResultChangeset {
   const HistoryApplyResultChangeset({
+    this.changeCount,
     this.changes,
     this.createdAt,
     this.description,
@@ -18,6 +19,9 @@ class HistoryApplyResultChangeset {
 
   factory HistoryApplyResultChangeset.fromJson(Map<String, Object?> json) =>
       HistoryApplyResultChangeset(
+        changeCount: json.containsKey("changeCount")
+            ? json["changeCount"] as int
+            : null,
         changes: json.containsKey("changes")
             ? (json["changes"] as List<Object?>)
                   .map(
@@ -51,6 +55,8 @@ class HistoryApplyResultChangeset {
         },
       );
 
+  final int? changeCount;
+
   final List<EntityChange>? changes;
 
   final DateTime? createdAt;
@@ -68,6 +74,7 @@ class HistoryApplyResultChangeset {
   final String? undoes;
 
   static const _knownKeys = <String>{
+    "changeCount",
     "changes",
     "createdAt",
     "description",
@@ -83,6 +90,7 @@ class HistoryApplyResultChangeset {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
+    if (this.changeCount != null) "changeCount": this.changeCount,
     if (this.changes != null)
       "changes": this.changes?.map((item) => item.toJson()).toList(),
     if (this.createdAt != null)

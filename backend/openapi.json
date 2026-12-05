@@ -4287,6 +4287,10 @@
       },
       "ChangesetView": {
         "properties": {
+          "changeCount": {
+            "format": "int32",
+            "type": "integer"
+          },
           "changes": {
             "items": {
               "$ref": "#/components/schemas/EntityChange"
@@ -29360,7 +29364,7 @@
     },
     "/api/v1/history": {
       "get": {
-        "description": "With from (and optionally to), the changes that touched entries dated in that range. Without, the latest 100.",
+        "description": "With from (and optionally to), the changes that touched entries dated in that range. Without, the latest 100. With changes=false, each comes with its changeCount but not its changes, which GET /changesets/{id} has: far less to read for a long list.",
         "operationId": "getHistory",
         "parameters": [
           {
@@ -29379,6 +29383,15 @@
             "schema": {
               "format": "date",
               "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "changes",
+            "required": false,
+            "schema": {
+              "default": true,
+              "type": "boolean"
             }
           }
         ],

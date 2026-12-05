@@ -96,6 +96,7 @@ public class SessionRegistryWrites {
                         SessionColumns.CATEGORY_PROMPTS,
                         prompts(in.prompts() == null ? List.of() : in.prompts())));
         insert.executeUpdate();
+        SessionRegistryService.forget(userId);
         return id;
     }
 
@@ -160,6 +161,7 @@ public class SessionRegistryWrites {
                 "prompts",
                 sealedOrNone(userId, SessionColumns.TYPE_PROMPTS, in.prompts() == null ? null : prompts(in.prompts())));
         insert.executeUpdate();
+        SessionRegistryService.forget(userId);
         entityManager.flush();
         // A category you add a type to joins your menu (FR-TRN-46).
         menu.getObject().typeAdded(userId, categoryId);
@@ -319,6 +321,7 @@ public class SessionRegistryWrites {
         q.setParameter("id", id);
         q.setParameter("user", userId);
         q.executeUpdate();
+        SessionRegistryService.forget(userId);
     }
 
     /** Sets an encrypted text column ({@code table.column}) to {@code value}, stripped, when it's present. */

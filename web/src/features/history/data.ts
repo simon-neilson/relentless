@@ -6,10 +6,21 @@ type Schemas = components['schemas'];
 export type ChangesetView = Schemas['ChangesetView'];
 export type EntityChange = Schemas['EntityChange'];
 
+/** The list: each change with its count, not what it changed, which is most of the read. */
 export function useHistory(from: string, to: string) {
   return useQuery({
     queryKey: ['history', from, to],
-    queryFn: async () => data(await api.GET('/api/v1/history', { params: { query: { from, to } } })),
+    queryFn: async () =>
+      data(await api.GET('/api/v1/history', { params: { query: { from, to, changes: false } } })),
+  });
+}
+
+/** One change with everything it changed, once it's opened. */
+export function useChangeset(id: string | undefined) {
+  return useQuery({
+    queryKey: ['history', 'changeset', id],
+    enabled: id != null,
+    queryFn: async () => data(await api.GET('/api/v1/changesets/{id}', { params: { path: { id: id! } } })),
   });
 }
 
