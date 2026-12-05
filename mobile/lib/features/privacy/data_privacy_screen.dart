@@ -44,6 +44,7 @@ import 'profile_data_set.dart';
 import 'share_file.dart';
 import 'training_history_import.dart';
 import '../auth/apple_sign_in.dart';
+import '../../ui/slow_load_note.dart';
 
 part 'data_privacy_delete.dart';
 part 'data_privacy_history.dart';
@@ -465,7 +466,7 @@ class _DataPrivacyScreenState extends ConsumerState<DataPrivacyScreen> {
           child: Text(l10n.tryAgain),
         ),
       ],
-      _ => [const Center(child: CircularProgressIndicator())],
+      _ => [const LoadingCentre()],
     },
   ];
 

@@ -16,6 +16,7 @@ import '../../ui/screen_background.dart';
 import '../../ui/section_label.dart';
 import 'context_sections.dart';
 import 'line_diff.dart';
+import '../../ui/slow_load_note.dart';
 
 /// A section's versions, newest first (FR-CTX-04). The screen has its own Try
 /// again button, so Riverpod doesn't retry by itself.
@@ -111,7 +112,7 @@ class SectionHistoryScreen extends ConsumerWidget {
                 child: Text(l10n.tryAgain),
               ),
             ],
-            _ => [const Center(child: CircularProgressIndicator())],
+            _ => [const LoadingCentre()],
           },
         ),
       ),

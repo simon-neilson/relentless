@@ -17,6 +17,7 @@ import '../../ui/screen_background.dart';
 import 'sharing_choices.dart';
 import 'sharing_data.dart';
 import 'sharing_repository.dart';
+import '../../ui/slow_load_note.dart';
 
 /// Sharing, under Data & privacy (FR-SHR-04): everyone who can see part of
 /// the person's record, what they see, since when and when they last looked;
@@ -78,7 +79,7 @@ class SharingScreen extends ConsumerWidget {
                   child: Text(l10n.tryAgain),
                 ),
               ],
-              _ => [const Center(child: CircularProgressIndicator())],
+              _ => [const LoadingCentre()],
             },
           ],
         ),
@@ -392,7 +393,7 @@ class _LooksSheet extends ConsumerWidget {
           AsyncError(:final error) => [
             ErrorMessage(ApiProblem.from(error).message(l10n)),
           ],
-          _ => [const Center(child: CircularProgressIndicator())],
+          _ => [const LoadingCentre()],
         },
       ],
     );

@@ -12,6 +12,7 @@ import '../../ui/screen_background.dart';
 import '../../ui/section_label.dart';
 import '../coach/context_sections.dart' show contextSectionsProvider;
 import '../coach/line_diff.dart';
+import '../../ui/slow_load_note.dart';
 
 /// Changes the coach has suggested to your context, waiting for you (FR-CTX-08).
 final pendingEditsProvider = FutureProvider.autoDispose<List<ContextEdit>>((
@@ -65,7 +66,7 @@ class ProposalsScreen extends ConsumerWidget {
                   child: Text(l10n.tryAgain),
                 ),
               ],
-              _ => [const Center(child: CircularProgressIndicator())],
+              _ => [const LoadingCentre()],
             },
           ),
         ),

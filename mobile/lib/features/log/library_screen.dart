@@ -18,6 +18,7 @@ import '../../ui/screen_background.dart';
 import '../../ui/section_label.dart';
 import 'entry_view.dart';
 import 'favourites.dart';
+import '../../ui/slow_load_note.dart';
 
 part 'library_forms.dart';
 
@@ -200,7 +201,7 @@ class _TabList<T> extends ConsumerWidget {
           AsyncError(:final error) => [
             ErrorMessage(ApiProblem.from(error).message(l10n)),
           ],
-          _ => [const Center(child: CircularProgressIndicator())],
+          _ => [const LoadingCentre()],
         },
       ],
     );
@@ -471,7 +472,7 @@ class _Suggestions extends ConsumerWidget {
         AsyncError(:final error) => [
           ErrorMessage(ApiProblem.from(error).message(l10n)),
         ],
-        _ => [const Center(child: CircularProgressIndicator())],
+        _ => [const LoadingCentre()],
       },
     );
   }

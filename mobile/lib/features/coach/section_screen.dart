@@ -26,6 +26,7 @@ import 'section_drafts.dart';
 import 'section_settings.dart';
 import 'section_status.dart';
 import 'targets.dart';
+import '../../ui/slow_load_note.dart';
 
 /// One context section to read (FR-CTX-10, reading view): what it says, what
 /// belongs in it, its coverage checklist (FR-INT-05), which coaching it feeds
@@ -204,7 +205,7 @@ class SectionScreen extends ConsumerWidget {
                 child: Text(l10n.tryAgain),
               ),
             ],
-            _ => [const Center(child: CircularProgressIndicator())],
+            _ => [const LoadingCentre()],
           },
         ),
       ),

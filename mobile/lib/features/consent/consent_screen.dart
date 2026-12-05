@@ -17,6 +17,7 @@ import '../sharing/manager_only.dart';
 import '../sharing/people_data.dart';
 import 'consents_complete.dart';
 import 'legal_document.dart';
+import '../../ui/slow_load_note.dart';
 
 /// The user's consents as the server has them.
 ///
@@ -114,7 +115,7 @@ class _ConsentScreenState extends ConsumerState<ConsentScreen> {
               child: Text(l10n.tryAgain),
             ),
           ],
-          _ => [const Center(child: CircularProgressIndicator())],
+          _ => [const LoadingCentre()],
         },
         TextButton(
           onPressed: () => ref.read(sessionProvider.notifier).signOut(),

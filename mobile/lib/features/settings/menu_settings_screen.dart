@@ -15,6 +15,7 @@ import '../../ui/section_label.dart';
 import '../../ui/session_icons.dart';
 import '../shell/session_menu.dart';
 import '../train/session_kinds_providers.dart';
+import '../../ui/slow_load_note.dart';
 
 /// Settings → Menu (FR-TRN-46): which session categories are in the bottom
 /// bar, their order, and each one's main type. Every change is saved as it's
@@ -99,7 +100,7 @@ class _MenuSettingsState extends ConsumerState<MenuSettingsScreen> {
           AsyncError(:final error) => Center(
             child: ErrorMessage(ApiProblem.from(error).message(l10n)),
           ),
-          _ => const Center(child: CircularProgressIndicator()),
+          _ => const LoadingCentre(),
         },
       ),
     );

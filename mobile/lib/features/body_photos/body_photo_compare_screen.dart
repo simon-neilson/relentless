@@ -17,6 +17,7 @@ import 'body_photo_analysis.dart';
 import 'body_photo_widgets.dart';
 import 'body_photos_data.dart';
 import 'secure_window.dart';
+import '../../ui/slow_load_note.dart';
 
 /// Two photos of the same pose and the change between them.
 final bodyPhotoComparisonProvider = FutureProvider.autoDispose
@@ -80,7 +81,7 @@ class _BodyPhotoCompareScreenState
               padding: const EdgeInsets.all(TokenLayout.screenPaddingX),
               child: ErrorMessage(ApiProblem.from(error).message(l10n)),
             ),
-            _ => const Center(child: CircularProgressIndicator()),
+            _ => const LoadingCentre(),
           },
         ),
       ),

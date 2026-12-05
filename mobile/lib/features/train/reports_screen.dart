@@ -24,6 +24,7 @@ import 'report_widgets.dart';
 import 'set_edit_sheet.dart';
 import 'train_format.dart';
 import 'weight_units.dart';
+import '../../ui/slow_load_note.dart';
 
 part 'reports_session_tab.dart';
 part 'reports_stalls.dart';
@@ -116,7 +117,7 @@ Widget _async<T>(
         ],
       ),
     ),
-    _ => const Center(child: CircularProgressIndicator()),
+    _ => const LoadingCentre(),
   };
 }
 

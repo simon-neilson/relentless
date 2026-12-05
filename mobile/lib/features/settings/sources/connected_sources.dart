@@ -20,6 +20,7 @@ import '../../../ui/section_label.dart';
 import '../../health_connect/sync/health_sync_controller.dart';
 import 'app_usage.dart';
 import 'app_usage_screens.dart';
+import '../../../ui/slow_load_note.dart';
 
 /// Every source in the registry (SPEC §4.21, FR-SRC-01), from the server.
 final sourcesProvider = FutureProvider.autoDispose<List<SourceView>>(
@@ -164,7 +165,7 @@ class ConnectedSourcesScreen extends ConsumerWidget {
       AsyncError(:final error) => Center(
         child: ErrorMessage(ApiProblem.from(error).message(l10n)),
       ),
-      _ => const Center(child: CircularProgressIndicator()),
+      _ => const LoadingCentre(),
     });
   }
 }
@@ -225,7 +226,7 @@ class SourceScreen extends ConsumerWidget {
       AsyncError(:final error) => Center(
         child: ErrorMessage(ApiProblem.from(error).message(l10n)),
       ),
-      _ => const Center(child: CircularProgressIndicator()),
+      _ => const LoadingCentre(),
     });
   }
 

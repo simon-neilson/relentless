@@ -30,6 +30,7 @@ import 'session_kinds_providers.dart';
 import 'session_type_picker.dart';
 import 'training_providers.dart';
 import 'weight_units.dart';
+import '../../ui/slow_load_note.dart';
 
 /// Whether a category's live types record weight and reps, so blocks, the
 /// grid and reports apply; true until the category is known. The server sends
@@ -272,7 +273,7 @@ class TrainScreen extends ConsumerWidget {
         ),
       ],
     ),
-    _ => const Center(child: CircularProgressIndicator()),
+    _ => const LoadingCentre(),
   };
 
   /// Sessions, the block and its grid, reports, exercises and types.

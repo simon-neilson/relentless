@@ -73,7 +73,7 @@ class _GoalChartCardState extends ConsumerState<_GoalChartCard> {
                     ApiProblem.from(trend.error!).message(l10n),
                   ),
                 )
-              : const Center(child: CircularProgressIndicator()),
+              : const LoadingCentre(),
         ),
       );
     }

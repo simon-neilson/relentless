@@ -29,6 +29,7 @@ import 'train_features.dart';
 import 'train_format.dart';
 import 'weight_units.dart';
 import 'training_providers.dart';
+import '../../ui/slow_load_note.dart';
 
 part 'session_summary_figures.dart';
 part 'session_summary_exercises.dart';
@@ -80,7 +81,7 @@ class SessionSummaryScreen extends ConsumerWidget {
                 ],
               ),
             ),
-            _ => const Center(child: CircularProgressIndicator()),
+            _ => const LoadingCentre(),
           },
         ),
       ),

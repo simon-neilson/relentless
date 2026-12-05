@@ -21,6 +21,7 @@ import '../today/today_data.dart';
 import '../trends/body_energy_chart.dart';
 import '../trends/trends_data.dart';
 import '../trends/trends_screen.dart';
+import '../../ui/slow_load_note.dart';
 
 /// The engine settings, the set in effect and the earlier ones (FR-ENG-01,
 /// FR-ENG-04).
@@ -182,7 +183,7 @@ class _CalculationsScreenState extends ConsumerState<CalculationsScreen> {
               ],
             ),
           ),
-          _ => const Center(child: CircularProgressIndicator()),
+          _ => const LoadingCentre(),
         },
       ),
     );

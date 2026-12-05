@@ -23,6 +23,7 @@ import 'coverage.dart';
 import 'in_progress.dart';
 import 'section_settings.dart';
 import 'section_status.dart';
+import '../../ui/slow_load_note.dart';
 
 /// Your coach, from Profile (SPEC §7.4, FR-CTX-10): every context section as a
 /// card with its status, colour-coded, its coverage meter and, when it's due
@@ -120,7 +121,7 @@ class YourCoachScreen extends ConsumerWidget {
                   child: Text(l10n.tryAgain),
                 ),
               ],
-              _ => [const Center(child: CircularProgressIndicator())],
+              _ => [const LoadingCentre()],
             },
           ],
         ),

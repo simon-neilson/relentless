@@ -22,6 +22,7 @@ import 'log_date.dart';
 import 'log_settings.dart';
 import 'request_progress.dart';
 import 'undo.dart';
+import '../../ui/slow_load_note.dart';
 
 /// Reviews a draft day by day before saving it (§7.4 Log, FR-BACK-03,
 /// FR-BACK-06): each day with its kcal, and items you can leave out, bring
@@ -211,7 +212,7 @@ class _DraftScreenState extends ConsumerState<DraftScreen> {
     final draft = _draft;
     final body = draft == null
         ? (_error == null
-              ? const Center(child: CircularProgressIndicator())
+              ? const LoadingCentre()
               : ListView(
                   padding: const EdgeInsets.all(TokenLayout.screenPaddingX)
                       .clearSystemBar(context),

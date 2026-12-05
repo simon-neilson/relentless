@@ -13,6 +13,7 @@ import '../../ui/screen_background.dart';
 import '../../ui/section_label.dart';
 import '../coach/context_sections.dart' show taskLabel;
 import 'coach_data.dart';
+import '../../ui/slow_load_note.dart';
 
 /// Asks for every call kept rather than one month.
 const usageAllTime = 'all';
@@ -144,7 +145,7 @@ class _UsageScreenState extends ConsumerState<UsageScreen> {
                 ErrorMessage(ApiProblem.from(error).message(l10n)),
                 TextButton(onPressed: _refresh, child: Text(l10n.tryAgain)),
               ],
-              _ => [const Center(child: CircularProgressIndicator())],
+              _ => [const LoadingCentre()],
             },
           ),
         ),

@@ -15,7 +15,12 @@ class SlowLoadNote extends StatefulWidget {
     super.key,
     this.waking = const Duration(seconds: 2),
     this.still = const Duration(seconds: 8),
+    this.centred = false,
   });
+
+  /// Centred text with no spinner of its own, for under a spinner that's
+  /// already showing ([LoadingCentre]).
+  final bool centred;
 
   /// When the first line shows.
   final Duration waking;
@@ -68,24 +73,53 @@ class _SlowLoadNoteState extends State<SlowLoadNote> {
           : Padding(
               key: ValueKey(_stage),
               padding: const EdgeInsets.only(top: TokenSpace.s16),
-              child: Row(
-                children: [
-                  const SizedBox.square(
-                    dimension: TokenSpace.s16,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  ),
-                  const SizedBox(width: TokenSpace.s12),
-                  Expanded(
-                    child: Text(
-                      text,
-                      style: TokenText.bodyS.copyWith(
-                        color: TokenColors.textMuted,
-                      ),
+              child: widget.centred
+                  ? _line(text, TextAlign.center)
+                  : Row(
+                      children: [
+                        const SizedBox.square(
+                          dimension: TokenSpace.s16,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        ),
+                        const SizedBox(width: TokenSpace.s12),
+                        Expanded(child: _line(text, TextAlign.start)),
+                      ],
                     ),
-                  ),
-                ],
-              ),
             ),
     );
   }
+
+  Widget _line(String text, TextAlign align) => Text(
+    text,
+    textAlign: align,
+    style: TokenText.bodyS.copyWith(color: TokenColors.textMuted),
+  );
+}
+
+/// A screen's or a panel's loading spinner, centred, with the [SlowLoadNote]
+/// under it when the load takes a while. Where there's no room for the note,
+/// such as a small card, it's the spinner alone.
+class LoadingCentre extends StatelessWidget {
+  const LoadingCentre({super.key});
+
+  /// The height below which there's no room for the note.
+  static const double _roomForNote = 160;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) => Center(
+      child: constraints.maxHeight < _roomForNote
+          ? const CircularProgressIndicator()
+          : const Padding(
+              padding: EdgeInsets.symmetric(horizontal: TokenSpace.s24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  CircularProgressIndicator(),
+                  SlowLoadNote(centred: true),
+                ],
+              ),
+            ),
+    ),
+  );
 }

@@ -17,6 +17,7 @@ import '../../ui/section_label.dart';
 import 'health_connect_gateway.dart';
 import 'health_connect_probe.dart';
 import 'probe_types.dart';
+import '../../ui/slow_load_note.dart';
 
 /// A test screen for M2 (SPEC §4.14, §13). It asks Health Connect for read
 /// access to every candidate data type, then lists which ones the phone shares
@@ -183,9 +184,7 @@ class _ProbeScreenState extends ConsumerState<ProbeScreen> {
 
   List<Widget> _actions(AppLocalizations l10n, {required bool finished}) {
     return switch (_availability) {
-      null when _error == null => [
-        const Center(child: CircularProgressIndicator()),
-      ],
+      null when _error == null => [const LoadingCentre()],
       null => const [],
       HealthConnectAvailability.notInstalled ||
       HealthConnectAvailability.needsUpdate => [

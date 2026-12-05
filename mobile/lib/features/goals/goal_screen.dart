@@ -24,6 +24,7 @@ import '../trends/goals_section.dart';
 import '../trends/trends_data.dart';
 import 'goal_page_data.dart';
 import 'goal_projection.dart';
+import '../../ui/slow_load_note.dart';
 
 part 'goal_screen_chart.dart';
 
@@ -77,7 +78,7 @@ class _GoalScreenState extends ConsumerState<GoalScreen> {
                 child: Text(l10n.tryAgain),
               ),
             ],
-            _ => [const Center(child: CircularProgressIndicator())],
+            _ => [const LoadingCentre()],
           },
         ),
       ),

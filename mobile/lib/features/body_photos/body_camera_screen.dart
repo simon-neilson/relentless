@@ -19,6 +19,7 @@ import 'body_photo_widgets.dart';
 import 'body_photos_data.dart';
 import 'pose_guide.dart';
 import 'secure_window.dart';
+import '../../ui/slow_load_note.dart';
 
 /// The in-app camera (FR-PHOTO-02, DESIGN.md Log → Body photos): the pose's
 /// outline, a faint ghost of the last photo of that pose, and a timer. A
@@ -270,7 +271,7 @@ class _BodyCameraScreenState extends ConsumerState<BodyCameraScreen> {
         ),
       );
     }
-    if (!_ready) return const Center(child: CircularProgressIndicator());
+    if (!_ready) return const LoadingCentre();
     return Center(
       child: AspectRatio(
         aspectRatio: _camera.aspectRatio,

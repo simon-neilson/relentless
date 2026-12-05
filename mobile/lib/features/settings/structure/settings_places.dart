@@ -305,6 +305,14 @@ final settingPlaces = <SettingPlace>[
     (l) => l.settingsAlsoOwnAi,
     hidden: (r) => r.demo || !r.ownAiOffered,
   ),
+  SettingPlace(
+    'aiUsage',
+    _coach,
+    LucideIcons.chartColumn,
+    (l) => l.settingsAiUsage,
+    (l) => l.settingsAlsoUsage,
+    description: (l) => l.settingsAiUsageBody,
+  ),
   // Notifications. The coach's reminders are server settings: these give
   // their `home` a screen, and search lists the settings themselves.
   SettingPlace(

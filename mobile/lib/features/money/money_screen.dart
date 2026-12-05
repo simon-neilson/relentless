@@ -26,6 +26,7 @@ import 'money_check_in.dart';
 import 'money_data.dart';
 import 'money_feeds.dart';
 import 'money_record_sheet.dart';
+import '../../ui/slow_load_note.dart';
 
 final _day = DateFormat('d MMM');
 
@@ -142,7 +143,7 @@ class MoneyScreen extends ConsumerWidget {
               padding: const EdgeInsets.all(TokenLayout.screenPaddingX),
               children: [ErrorMessage(ApiProblem.from(error).message(l10n))],
             ),
-            _ => const Center(child: CircularProgressIndicator()),
+            _ => const LoadingCentre(),
           },
         ),
         bottomNavigationBar: BottomActionBar(
@@ -580,7 +581,7 @@ class _Records extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final records = this.records;
     if (records == null) {
-      return const Center(child: CircularProgressIndicator());
+      return const LoadingCentre();
     }
     if (records.isEmpty) {
       return GlassCard(

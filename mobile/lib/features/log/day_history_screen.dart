@@ -17,6 +17,7 @@ import 'day_data.dart';
 import 'log_date.dart';
 import 'revert.dart';
 import 'undo.dart';
+import '../../ui/slow_load_note.dart';
 
 /// A day's history (FR-HIST-01 to FR-HIST-03): every change, newest first,
 /// each with Undo, and "put this day back as it was at…" (or a range of
@@ -177,7 +178,7 @@ class DayHistoryScreen extends ConsumerWidget {
                   ),
                 ),
               ],
-              _ => [const Center(child: CircularProgressIndicator())],
+              _ => [const LoadingCentre()],
             },
           ],
         ),

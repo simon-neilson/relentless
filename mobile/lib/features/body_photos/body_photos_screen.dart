@@ -26,6 +26,7 @@ import 'body_photo_result_screen.dart';
 import 'body_photo_widgets.dart';
 import 'body_photos_data.dart';
 import 'secure_window.dart';
+import '../../ui/slow_load_note.dart';
 
 /// The version of the body photo consent text shown (FR-PHOTO-01). Raise it
 /// with `relentless.consent.versions.body-photos` when the text changes.
@@ -128,7 +129,7 @@ class _BodyPhotosScreenState extends ConsumerState<BodyPhotosScreen> {
               padding: const EdgeInsets.all(TokenLayout.screenPaddingX),
               child: ErrorMessage(ApiProblem.from(error).message(l10n)),
             ),
-            _ => const Center(child: CircularProgressIndicator()),
+            _ => const LoadingCentre(),
           },
         ),
       ),
@@ -192,7 +193,7 @@ class _BodyPhotosScreenState extends ConsumerState<BodyPhotosScreen> {
           AsyncError(:final error) when !all.isLoading => [
             ErrorMessage(ApiProblem.from(error).message(l10n)),
           ],
-          _ => [const Center(child: CircularProgressIndicator())],
+          _ => [const LoadingCentre()],
         },
       ],
     );

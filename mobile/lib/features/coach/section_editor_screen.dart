@@ -20,6 +20,7 @@ import 'context_sections.dart';
 import 'markdown_editing.dart';
 import 'section_drafts.dart';
 import 'targets.dart';
+import '../../ui/slow_load_note.dart';
 
 /// Writing a context section (FR-CTX-03, FR-CTX-10 editing): its title and its
 /// text as Markdown, with a bar for headings, lists, tables and dates. The
@@ -273,7 +274,7 @@ class _SectionEditorScreenState extends ConsumerState<SectionEditorScreen> {
             // draft has been read.
             AsyncData(:final value)
                 when value.any((s) => s.id == widget.sectionId) =>
-              [const Center(child: CircularProgressIndicator())],
+              [const LoadingCentre()],
             AsyncData() => [ErrorMessage(l10n.coachSectionMissing)],
             AsyncError(:final error) => [
               ErrorMessage(ApiProblem.from(error).message(l10n)),
@@ -282,7 +283,7 @@ class _SectionEditorScreenState extends ConsumerState<SectionEditorScreen> {
                 child: Text(l10n.tryAgain),
               ),
             ],
-            _ => [const Center(child: CircularProgressIndicator())],
+            _ => [const LoadingCentre()],
           },
         ),
       ),

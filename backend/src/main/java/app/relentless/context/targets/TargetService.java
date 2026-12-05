@@ -713,6 +713,9 @@ public class TargetService {
             } catch (ErrorResponseException e) {
                 continue;
             }
+            if (replacing == null) {
+                replacing = sameGoal(existing, proposal);
+            }
             String identity = identity(proposal);
             if (known.contains(identity)) {
                 continue;
@@ -739,6 +742,21 @@ public class TargetService {
             added++;
         }
         return added;
+    }
+
+    /**
+     * The one confirmed target a proposal would change though it doesn't say so: the same measure,
+     * direction and cadence, so a new figure for a goal asks to change it rather than adding a
+     * second goal beside it (D78). Null when there's none, or more than one to choose from.
+     */
+    static UUID sameGoal(List<DerivedTarget> existing, TargetProposal proposal) {
+        List<DerivedTarget> same = existing.stream()
+                .filter(t -> t.getStatus() == TargetStatus.CONFIRMED
+                        && t.getMetric().equalsIgnoreCase(proposal.metric())
+                        && t.getComparator() == proposal.comparator()
+                        && t.getCadence() == proposal.cadence())
+                .toList();
+        return same.size() == 1 ? same.getFirst().getId() : null;
     }
 
     /** Everything for the data export, text in the clear, with each target's history. */
