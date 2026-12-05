@@ -10,7 +10,6 @@ import app.relentless.coach.CoachTasks;
 import app.relentless.support.IntegrationTest;
 import app.relentless.support.TestApi.TestUser;
 import java.time.LocalDate;
-import java.time.ZoneId;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -28,7 +27,7 @@ class RefreshSuggestionsIntegrationTest extends IntegrationTest {
     @Test
     void aGoalWhoseDateHasPassedIsInTheBriefingButNotAnAnswer() {
         TestUser user = consentedUser(api);
-        LocalDate today = LocalDate.now(ZoneId.of("Australia/Sydney"));
+        LocalDate today = today();
         activeSection(api, user, "goals_phases", "Phase one: lose 6 kg.");
         JsonNode goals = section(api, user, "goals_phases");
         assertThat(api.patch(

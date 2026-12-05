@@ -200,90 +200,16 @@ class _WorkoutAppImportScreenState
   List<Widget> _preview(BuildContext context, WorkoutCsvImportResult result) {
     final l10n = AppLocalizations.of(context);
     final muted = TokenText.bodyS.copyWith(color: TokenColors.textMuted);
-    final adding = result.sessionsAdded ?? 0;
     final duplicates = result.duplicates ?? const <WorkoutCsvDuplicate>[];
     final duplicateCount = result.duplicateCount ?? duplicates.length;
     final exercises = result.exercises ?? const <WorkoutCsvExercise>[];
     final leftOut = result.leftOut ?? const <String>[];
     return [
-      GlassCard(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              adding > 0
-                  ? l10n.trainImportSummary(adding, result.setsAdded ?? 0)
-                  : l10n.trainImportNothing,
-              key: const ValueKey('trainImportSummary'),
-              style: TokenText.title,
-            ),
-            if (adding > 0) ...[
-              const SizedBox(height: TokenSpace.s4),
-              Text(
-                l10n.trainImportSpan(_day(result.first), _day(result.last)),
-                style: muted,
-              ),
-            ],
-          ],
-        ),
-      ),
-      if (result.unitFromFile != true) ...[
-        const SizedBox(height: TokenSpace.s16),
-        SectionLabel(l10n.trainImportUnit),
-        const SizedBox(height: TokenSpace.s8),
-        Segmented<WorkoutCsvUnit>(
-          semanticLabel: l10n.trainImportUnit,
-          segments: [
-            (WorkoutCsvUnit.kg, l10n.trainImportKg),
-            (WorkoutCsvUnit.lb, l10n.trainImportLb),
-          ],
-          selected: _unit ?? WorkoutCsvUnit.kg,
-          onSelected: (unit) {
-            if (unit == _unit) return;
-            _unit = unit;
-            _check();
-          },
-        ),
-        const SizedBox(height: TokenSpace.s4),
-        Text(l10n.trainImportUnitHint, style: muted),
-      ],
-      if (duplicateCount > 0) ...[
-        const SizedBox(height: TokenSpace.s16),
-        SectionLabel(l10n.trainImportDuplicates(duplicateCount)),
-        const SizedBox(height: TokenSpace.s8),
-        for (final d in duplicates.take(_listed))
-          _Line(
-            title: '${_day(d.date)} · ${d.name ?? ''}',
-            detail: d.matched == null
-                ? null
-                : d.reason == WorkoutCsvDuplicateReason.logged
-                ? l10n.trainImportDuplicateLogged(d.matched!)
-                : l10n.trainImportDuplicateInTrain(d.matched!),
-          ),
-        if (duplicateCount > _listed)
-          Text(
-            l10n.trainImportDuplicateMore(duplicateCount - _listed),
-            style: muted,
-          ),
-      ],
-      if (exercises.isNotEmpty) ...[
-        const SizedBox(height: TokenSpace.s16),
-        SectionLabel(l10n.trainImportExercises),
-        const SizedBox(height: TokenSpace.s8),
-        for (final e in exercises)
-          _Line(
-            title: '${e.name ?? ''} · ${l10n.trainImportSets(e.sets ?? 0)}',
-            detail: switch (e.source) {
-              WorkoutCsvExerciseSource.existing => l10n.trainImportExisting(
-                e.matched ?? e.name ?? '',
-              ),
-              WorkoutCsvExerciseSource.library2 => l10n.trainImportLibrary(
-                e.matched ?? e.name ?? '',
-              ),
-              _ => l10n.trainImportNew,
-            },
-          ),
-      ],
+      _summary(l10n, result, muted),
+      if (result.unitFromFile != true) ..._unitChoice(l10n, muted),
+      if (duplicateCount > 0)
+        ..._duplicates(l10n, duplicates, duplicateCount, muted),
+      if (exercises.isNotEmpty) ..._exercises(l10n, exercises),
       if (leftOut.isNotEmpty) ...[
         const SizedBox(height: TokenSpace.s16),
         SectionLabel(l10n.trainImportLeftOut),
@@ -296,6 +222,107 @@ class _WorkoutAppImportScreenState
       ],
     ];
   }
+
+  /// How many sessions and sets it adds, and the dates they span.
+  Widget _summary(
+    AppLocalizations l10n,
+    WorkoutCsvImportResult result,
+    TextStyle muted,
+  ) {
+    final adding = result.sessionsAdded ?? 0;
+    return GlassCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            adding > 0
+                ? l10n.trainImportSummary(adding, result.setsAdded ?? 0)
+                : l10n.trainImportNothing,
+            key: const ValueKey('trainImportSummary'),
+            style: TokenText.title,
+          ),
+          if (adding > 0) ...[
+            const SizedBox(height: TokenSpace.s4),
+            Text(
+              l10n.trainImportSpan(_day(result.first), _day(result.last)),
+              style: muted,
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  /// The unit the file's weights are in, when the file doesn't say.
+  List<Widget> _unitChoice(AppLocalizations l10n, TextStyle muted) => [
+    const SizedBox(height: TokenSpace.s16),
+    SectionLabel(l10n.trainImportUnit),
+    const SizedBox(height: TokenSpace.s8),
+    Segmented<WorkoutCsvUnit>(
+      semanticLabel: l10n.trainImportUnit,
+      segments: [
+        (WorkoutCsvUnit.kg, l10n.trainImportKg),
+        (WorkoutCsvUnit.lb, l10n.trainImportLb),
+      ],
+      selected: _unit ?? WorkoutCsvUnit.kg,
+      onSelected: (unit) {
+        if (unit == _unit) return;
+        _unit = unit;
+        _check();
+      },
+    ),
+    const SizedBox(height: TokenSpace.s4),
+    Text(l10n.trainImportUnitHint, style: muted),
+  ];
+
+  /// Sessions already logged, which it leaves out.
+  List<Widget> _duplicates(
+    AppLocalizations l10n,
+    List<WorkoutCsvDuplicate> duplicates,
+    int duplicateCount,
+    TextStyle muted,
+  ) => [
+    const SizedBox(height: TokenSpace.s16),
+    SectionLabel(l10n.trainImportDuplicates(duplicateCount)),
+    const SizedBox(height: TokenSpace.s8),
+    for (final d in duplicates.take(_listed))
+      _Line(
+        title: '${_day(d.date)} · ${d.name ?? ''}',
+        detail: d.matched == null
+            ? null
+            : d.reason == WorkoutCsvDuplicateReason.logged
+            ? l10n.trainImportDuplicateLogged(d.matched!)
+            : l10n.trainImportDuplicateInTrain(d.matched!),
+      ),
+    if (duplicateCount > _listed)
+      Text(
+        l10n.trainImportDuplicateMore(duplicateCount - _listed),
+        style: muted,
+      ),
+  ];
+
+  /// Each exercise, and whether it's one you have, from the library or new.
+  List<Widget> _exercises(
+    AppLocalizations l10n,
+    List<WorkoutCsvExercise> exercises,
+  ) => [
+    const SizedBox(height: TokenSpace.s16),
+    SectionLabel(l10n.trainImportExercises),
+    const SizedBox(height: TokenSpace.s8),
+    for (final e in exercises)
+      _Line(
+        title: '${e.name ?? ''} · ${l10n.trainImportSets(e.sets ?? 0)}',
+        detail: switch (e.source) {
+          WorkoutCsvExerciseSource.existing => l10n.trainImportExisting(
+            e.matched ?? e.name ?? '',
+          ),
+          WorkoutCsvExerciseSource.library2 => l10n.trainImportLibrary(
+            e.matched ?? e.name ?? '',
+          ),
+          _ => l10n.trainImportNew,
+        },
+      ),
+  ];
 
   List<Widget> _done(BuildContext context, WorkoutCsvImportResult result) {
     final l10n = AppLocalizations.of(context);
