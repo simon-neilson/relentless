@@ -430,4 +430,28 @@ describe('Daily macro targets (FR-TRD-17, D78)', () => {
     expect(within(card).getByText('Protein and fat come to more than the whole budget')).toBeInTheDocument();
     expect(server.to('PATCH /api/v1/settings')).toHaveLength(0);
   });
+
+  it('shows the split and the grams at today’s budget, and a goal of your own in its row', async () => {
+    await open({
+      'GET /api/v1/settings': () => ({ settings: [...settings, ...macros] }),
+      'GET /api/v1/stats/days/:date': () => ({
+        date: '2026-12-05',
+        budget: { budget: 2000 },
+        targets: [
+          { name: 'Protein', metric: 'intake.protein', comparator: 'atLeast', value: 160, unit: 'g' },
+        ],
+      }),
+    });
+    const card = (await screen.findByRole('heading', { name: 'Daily macro targets' })).closest('section')!;
+    expect(await within(card).findByText('From your goal of 160 g')).toBeInTheDocument();
+    expect(within(card).getByText('Your goal')).toBeInTheDocument();
+    expect(within(card).queryByRole('textbox', { name: 'Protein' })).toBeNull();
+    expect(within(card).getByTestId('macro-split')).toHaveAttribute(
+      'aria-label',
+      'Budget split: Protein 32%, Fat 30%, Carbs 38%',
+    );
+    expect(
+      within(card).getByText('Grams at today’s budget of 2,000 kcal. They move with it.'),
+    ).toBeInTheDocument();
+  });
 });

@@ -17,6 +17,7 @@ import { useTrends } from '../trends/data';
 import { pointsOf, type Series } from '../trends/series';
 import { TrendChart } from '../trends/TrendChart';
 import { useGoalLifecycle, useGoalPage, VERDICT, yearEarlier, type MovingFigure, figureMetric } from './data';
+import { corridorOf, lands, projectionOf, type Projection } from './projection';
 import styles from './Goals.module.css';
 
 /** The ranges a goal's chart offers (FR-GOAL-16). */
@@ -134,13 +135,18 @@ function GoalChart({ goal }: { goal: GoalProgress }) {
     (from.getTime() - new Date(from.getFullYear() - 1, from.getMonth(), from.getDate()).getTime()) /
       86_400_000,
   );
+  const points = pointsOf(trend?.data);
+  // The rate shown, carried on to the goal's date when the range reaches it (Simon, 5 Dec 2026).
+  const flipped = metric === 'energy.balance';
+  const projection = flipped ? null : projectionOf(goal, points, range === 'all' ? null : Number(range));
+  const unit = trend?.data?.unit ?? goal.unit ?? null;
   const series: Series[] = [
     {
       metric,
       slot: 0,
       label: trend?.data?.label ?? goal.name ?? metric,
       unit: trend?.data?.unit ?? goal.unit ?? null,
-      points: pointsOf(trend?.data),
+      points,
       previous: earlier ? pointsOf(before?.data, shift) : undefined,
     },
   ];
@@ -150,9 +156,76 @@ function GoalChart({ goal }: { goal: GoalProgress }) {
         <Segmented label="Range" size="small" segments={RANGES} value={range} onChange={setRange} />
         <span className="muted">Faint line: the same days a year earlier</span>
       </div>
-      <TrendChart series={series} from={from} to={to} pinned={pinned} onPin={setPinned} />
+      <TrendChart
+        series={series}
+        from={from}
+        to={projection?.reachesDate ? projection.to : to}
+        pinned={pinned}
+        onPin={setPinned}
+        goal={
+          flipped
+            ? undefined
+            : {
+                target: goal.target,
+                corridor: corridorOf(goal),
+                projection,
+                projectionLabel: projection ? `${figure(projection.toValue)} at this rate` : undefined,
+              }
+        }
+      />
+      {projection && <AtThisRate goal={goal} unit={unit} projection={projection} />}
     </GlassCard>
   );
+}
+
+/** The rate shown in words, with where it lands on the goal's date when the chart reaches it. */
+function AtThisRate({
+  goal,
+  unit,
+  projection: p,
+}: {
+  goal: GoalProgress;
+  unit: string | null;
+  projection: Projection;
+}) {
+  const rate = `${signed(p.perWeek)}${unit ? ` ${unit}` : ''} a week`;
+  const due = parseIsoDate(goal.due);
+  const target = goal.target;
+  const start = goal.start ?? goal.value;
+  let words: string;
+  if (!p.reachesDate) {
+    words = `Over the days shown: ${rate}. Pick a longer range to see where this rate lands${due ? ` by ${dayMonth.format(due)}` : ''}.`;
+  } else {
+    words = `At your rate over the days shown (${rate}), you’d be at ${figure(p.toValue, unit)} on ${dayMonth.format(p.to)}.`;
+    if (target != null && start != null) {
+      words += lands(p, target, start)
+        ? ' That reaches your target.'
+        : ` That’s ${figure(Math.abs(p.toValue - target), unit)} short.${
+            goal.neededPerWeek != null
+              ? ` It takes ${signed(goal.neededPerWeek)}${unit ? ` ${unit}` : ''} a week from here.`
+              : ''
+          }`;
+    }
+  }
+  return (
+    <p className={styles.atThisRate} data-testid="at-this-rate">
+      {words}
+    </p>
+  );
+}
+
+const dayMonth = new Intl.DateTimeFormat('en-AU', { day: 'numeric', month: 'short' });
+
+/** A figure as the goal's chart gives it: whole numbers from 100 up, one decimal place below. */
+function figure(n: number, unit: string | null = null): string {
+  const text = (Math.abs(n) >= 100 ? Math.round(n).toLocaleString('en-AU') : n.toFixed(1)).replace('-', '−');
+  return unit ? `${text} ${unit}` : text;
+}
+
+/** A rate with its sign, to two places: +0.04, −0.27. */
+function signed(n: number): string {
+  const text = Math.abs(n).toFixed(2);
+  return n < 0 ? `−${text}` : `+${text}`;
 }
 
 function Figures({ goal }: { goal: GoalProgress }) {

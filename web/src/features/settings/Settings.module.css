@@ -521,3 +521,131 @@
     box-shadow: 0 0 0 1.5px var(--color-accent-light);
   }
 }
+
+/* Daily macro targets (FR-TRD-17): the split bar and one row per macro. */
+.split {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.splitLabels {
+  display: flex;
+  gap: 3px;
+  font-size: var(--type-caption-size);
+  font-weight: 600;
+  color: var(--color-text-muted);
+}
+
+.splitLabels span {
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.splitBar {
+  display: flex;
+  gap: 3px;
+  height: 12px;
+  border-radius: var(--radius-pill);
+  overflow: hidden;
+}
+
+.splitBar i {
+  display: block;
+}
+
+.macro_protein {
+  background: var(--color-accent-blue);
+}
+
+.macro_fat {
+  background: var(--color-accent-light);
+}
+
+.macro_carbs {
+  background: var(--color-text-muted);
+}
+
+.macroRow .rowLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.macroDot {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  flex: none;
+}
+
+.macroRow .control {
+  width: 190px;
+}
+
+.macroGrams {
+  flex: none;
+  width: 72px;
+  text-align: right;
+  font-family: var(--font-display);
+  font-size: var(--type-title-size);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.macroGrams small {
+  font-family: var(--font-body);
+  font-size: var(--type-caption-size);
+  font-weight: 500;
+  color: var(--color-text-muted);
+}
+
+.suffixed {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.suffixed .number {
+  width: 72px;
+}
+
+.restBox,
+.goalPill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 38px;
+  width: 100%;
+  border-radius: 8px;
+  font-weight: 700;
+}
+
+.restBox {
+  border: 1px dashed var(--color-border-glass);
+}
+
+.goalPill {
+  color: var(--color-text-target);
+  border: 1px solid color-mix(in oklab, var(--color-text-target), transparent 55%);
+  background: color-mix(in oklab, var(--color-text-target), transparent 88%);
+  font-weight: 600;
+}
+
+.goalPill svg {
+  width: 16px;
+  height: 16px;
+}
+
+.macroFoot {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.macroFoot p {
+  flex: 1;
+}

@@ -46,10 +46,63 @@ List<SettingsEntry> buildSettingsIndex({
   required VoidCallback turnOnAdvanced,
   required void Function(String location) go,
 }) {
-  String categoryTitle(SettingValueCategory c) => categoryDef(c).title(l10n);
-  bool categoryShown(SettingValueCategory c) => categoryDef(c).shownFor(reach);
+  final index = _SettingsIndex(
+    l10n: l10n,
+    reach: reach,
+    turnOnAdvanced: turnOnAdvanced,
+    go: go,
+  );
+  final phone = [
+    for (final s in settings)
+      if (onPhone(s) && s.key != null && s.category != null) s,
+  ];
+  final homes = {
+    for (final s in phone)
+      if (s.home != null) s.home,
+  };
+  return [
+    ...index.categories(),
+    ...index.places(homes),
+    for (final s in phone) ?index.setting(s),
+    for (final thing in own)
+      SettingsEntry(
+        id: thing.id,
+        icon: thing.icon,
+        name: thing.name,
+        place: thing.place,
+        location: thing.location,
+      ),
+    for (final (id, icon, name, also, answer) in settingAnswers)
+      SettingsEntry(
+        id: id,
+        icon: icon,
+        name: name(l10n),
+        also: alsoWords(also(l10n)),
+        place: l10n.settingsCatHelp,
+        answer: answer(l10n),
+      ),
+  ];
+}
 
-  Unreachable? unreachable(PlaceNeed need) => switch (need) {
+/// Builds the index's entries for one person's reach.
+class _SettingsIndex {
+  const _SettingsIndex({
+    required this.l10n,
+    required this.reach,
+    required this.turnOnAdvanced,
+    required this.go,
+  });
+
+  final AppLocalizations l10n;
+  final SettingsReach reach;
+  final VoidCallback turnOnAdvanced;
+  final void Function(String location) go;
+
+  String _categoryTitle(SettingValueCategory c) => categoryDef(c).title(l10n);
+  bool _categoryShown(SettingValueCategory c) => categoryDef(c).shownFor(reach);
+
+  /// Why a place can't be reached now, and the one change that fixes it.
+  Unreachable? _unreachable(PlaceNeed need) => switch (need) {
     PlaceNeed.none => null,
     PlaceNeed.advanced when !reach.advanced => Unreachable(
       l10n.settingsWhyAdvanced,
@@ -72,22 +125,13 @@ List<SettingsEntry> buildSettingsIndex({
     _ => null,
   };
 
-  String placeOf(SettingPlace place) {
-    final category = categoryTitle(place.category);
+  String _placeOf(SettingPlace place) {
+    final category = _categoryTitle(place.category);
     final section = place.section?.call(l10n);
     return section == null ? category : '$category › $section';
   }
 
-  final phone = [
-    for (final s in settings)
-      if (onPhone(s) && s.key != null && s.category != null) s,
-  ];
-  final homes = {
-    for (final s in phone)
-      if (s.home != null) s.home,
-  };
-
-  return [
+  List<SettingsEntry> categories() => [
     for (final category in settingsCategories)
       if (category.shownFor(reach))
         SettingsEntry(
@@ -97,81 +141,81 @@ List<SettingsEntry> buildSettingsIndex({
           place: l10n.profileTitle,
           location: category.route(),
         ),
+  ];
+
+  /// The phone's places, less those a server setting calls home.
+  List<SettingsEntry> places(Set<String?> homes) => [
     for (final place in settingPlaces)
       if (!place.hiddenFor(reach) &&
-          categoryShown(place.category) &&
+          _categoryShown(place.category) &&
           !homes.contains(place.anchor))
         SettingsEntry(
           id: 'place.${place.anchor}',
           icon: place.icon,
           name: place.name(l10n),
           also: alsoWords(place.also(l10n)),
-          place: placeOf(place),
+          place: _placeOf(place),
           description: place.description?.call(l10n),
           location: place.location,
-          unreachable: unreachable(place.need),
+          unreachable: _unreachable(place.need),
         ),
-    for (final s in phone)
-      if (categoryShown(s.category!))
-        if (s.home case final home?)
-          if (placeAt(home) case final place? when !place.hiddenFor(reach))
-            SettingsEntry(
-              id: 'setting.${s.key}',
-              icon: place.icon,
-              name: s.title ?? s.key!,
-              also: s.also ?? const [],
-              place: placeOf(place),
-              description: plainDescription(s.description),
-              location: place.location,
-              value: settingValueText(l10n, s, s.value),
-              unreachable: unreachable(place.need),
-            )
-          else
-            ...[]
-        else if (everyday(s))
-          SettingsEntry(
-            id: 'setting.${s.key}',
-            icon: LucideIcons.slidersHorizontal,
-            name: s.title ?? s.key!,
-            also: s.also ?? const [],
-            place: '${categoryTitle(s.category!)} › ${l10n.settingsMore}',
-            description: plainDescription(s.description),
-            location: categoryDef(s.category!).route(at: moreAnchor(s.key!)),
-            value: settingValueText(l10n, s, s.value),
-          )
-        else
-          SettingsEntry(
-            id: 'setting.${s.key}',
-            icon: LucideIcons.slidersHorizontal,
-            name: s.title ?? s.key!,
-            also: s.also ?? const [],
-            place:
-                '${categoryTitle(SettingValueCategory.help)} › '
-                '${l10n.settingsEverySetting}',
-            description: plainDescription(s.description),
-            settingKey: s.key,
-            value: settingValueText(l10n, s, s.value),
-            everyday: false,
-            unreachable: unreachable(PlaceNeed.advanced),
-          ),
-    for (final thing in own)
-      SettingsEntry(
-        id: thing.id,
-        icon: thing.icon,
-        name: thing.name,
-        place: thing.place,
-        location: thing.location,
-      ),
-    for (final (id, icon, name, also, answer) in settingAnswers)
-      SettingsEntry(
-        id: id,
-        icon: icon,
-        name: name(l10n),
-        also: alsoWords(also(l10n)),
-        place: l10n.settingsCatHelp,
-        answer: answer(l10n),
-      ),
   ];
+
+  /// A server setting: at its home place, in its category's More, or under
+  /// Every setting; null when it's hidden.
+  SettingsEntry? setting(SettingValue s) {
+    if (!_categoryShown(s.category!)) return null;
+    if (s.home case final home?) {
+      final place = placeAt(home);
+      if (place == null || place.hiddenFor(reach)) return null;
+      return _entry(
+        s,
+        icon: place.icon,
+        place: _placeOf(place),
+        location: place.location,
+        unreachable: _unreachable(place.need),
+      );
+    }
+    if (everyday(s)) {
+      return _entry(
+        s,
+        place: '${_categoryTitle(s.category!)} › ${l10n.settingsMore}',
+        location: categoryDef(s.category!).route(at: moreAnchor(s.key!)),
+      );
+    }
+    return SettingsEntry(
+      id: 'setting.${s.key}',
+      icon: LucideIcons.slidersHorizontal,
+      name: s.title ?? s.key!,
+      also: s.also ?? const [],
+      place:
+          '${_categoryTitle(SettingValueCategory.help)} › '
+          '${l10n.settingsEverySetting}',
+      description: plainDescription(s.description),
+      settingKey: s.key,
+      value: settingValueText(l10n, s, s.value),
+      everyday: false,
+      unreachable: _unreachable(PlaceNeed.advanced),
+    );
+  }
+
+  SettingsEntry _entry(
+    SettingValue s, {
+    IconData icon = LucideIcons.slidersHorizontal,
+    required String place,
+    required String location,
+    Unreachable? unreachable,
+  }) => SettingsEntry(
+    id: 'setting.${s.key}',
+    icon: icon,
+    name: s.title ?? s.key!,
+    also: s.also ?? const [],
+    place: place,
+    description: plainDescription(s.description),
+    location: location,
+    value: settingValueText(l10n, s, s.value),
+    unreachable: unreachable,
+  );
 }
 
 /// Your own things, as found: session categories, sources, calendar feeds,

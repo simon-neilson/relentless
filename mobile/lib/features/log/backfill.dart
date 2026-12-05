@@ -214,37 +214,7 @@ class _BackfillReviewState extends ConsumerState<BackfillReview> {
         : (days.first.working ?? const <String>[]).take(2).toList();
     return Column(
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(
-            TokenLayout.screenPaddingX,
-            TokenSpace.s12,
-            TokenSpace.s8,
-            0,
-          ),
-          child: Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(l10n.backfillTitle, style: TokenText.title),
-                    Text(
-                      backfillRange(l10n, gap),
-                      style: TokenText.caption.copyWith(
-                        color: TokenColors.textMuted,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              IconButton(
-                tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
-                icon: const Icon(LucideIcons.x),
-                onPressed: () => Navigator.of(context).pop(),
-              ),
-            ],
-          ),
-        ),
+        _header(context, l10n, gap),
         Expanded(
           child: ListView(
             padding: const EdgeInsets.fromLTRB(
@@ -254,54 +224,7 @@ class _BackfillReviewState extends ConsumerState<BackfillReview> {
               TokenSpace.s16,
             ),
             children: [
-              GlassCard(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(
-                          child: StatLine(
-                            label: l10n.backfillBalanceLabel,
-                            value: _signed(gap.balance ?? 0),
-                            unit: l10n.backfillPerDay,
-                            note: gap.capped == true
-                                ? l10n.backfillCapped
-                                : null,
-                            warning: gap.capped == true,
-                          ),
-                        ),
-                        Expanded(
-                          child: StatLine(
-                            label: l10n.backfillBmrLabel,
-                            value: _kcal(gap.bmr),
-                            unit: 'kcal',
-                          ),
-                        ),
-                        Expanded(
-                          child: StatLine(
-                            label: l10n.backfillFoodLabel,
-                            value: _kcal(gap.estimatedKcal),
-                            unit: 'kcal',
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: TokenSpace.s12),
-                    for (final line in working)
-                      Padding(
-                        padding: const EdgeInsets.only(top: TokenSpace.s4),
-                        child: Text(
-                          line,
-                          style: TokenText.bodyS.copyWith(
-                            color: TokenColors.textMuted,
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-              ),
+              _summary(l10n, gap, working),
               const SizedBox(height: TokenSpace.s12),
               GlassCard(
                 padding: EdgeInsets.zero,
@@ -340,6 +263,89 @@ class _BackfillReviewState extends ConsumerState<BackfillReview> {
 
   static String _signed(int value) =>
       value < 0 ? '−${_kcal(-value)}' : '+${_kcal(value)}';
+
+  Widget _header(
+    BuildContext context,
+    AppLocalizations l10n,
+    BackfillGap gap,
+  ) => Padding(
+    padding: const EdgeInsets.fromLTRB(
+      TokenLayout.screenPaddingX,
+      TokenSpace.s12,
+      TokenSpace.s8,
+      0,
+    ),
+    child: Row(
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(l10n.backfillTitle, style: TokenText.title),
+              Text(
+                backfillRange(l10n, gap),
+                style: TokenText.caption.copyWith(color: TokenColors.textMuted),
+              ),
+            ],
+          ),
+        ),
+        IconButton(
+          tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
+          icon: const Icon(LucideIcons.x),
+          onPressed: () => Navigator.of(context).pop(),
+        ),
+      ],
+    ),
+  );
+
+  Widget _summary(
+    AppLocalizations l10n,
+    BackfillGap gap,
+    List<String> working,
+  ) => GlassCard(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: StatLine(
+                label: l10n.backfillBalanceLabel,
+                value: _signed(gap.balance ?? 0),
+                unit: l10n.backfillPerDay,
+                note: gap.capped == true ? l10n.backfillCapped : null,
+                warning: gap.capped == true,
+              ),
+            ),
+            Expanded(
+              child: StatLine(
+                label: l10n.backfillBmrLabel,
+                value: _kcal(gap.bmr),
+                unit: 'kcal',
+              ),
+            ),
+            Expanded(
+              child: StatLine(
+                label: l10n.backfillFoodLabel,
+                value: _kcal(gap.estimatedKcal),
+                unit: 'kcal',
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: TokenSpace.s12),
+        for (final line in working)
+          Padding(
+            padding: const EdgeInsets.only(top: TokenSpace.s4),
+            child: Text(
+              line,
+              style: TokenText.bodyS.copyWith(color: TokenColors.textMuted),
+            ),
+          ),
+      ],
+    ),
+  );
 }
 
 /// One day of a gap: what will be saved, the activity it counted, and,

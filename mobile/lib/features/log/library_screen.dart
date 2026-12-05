@@ -946,50 +946,11 @@ class _Suggestions extends ConsumerWidget {
           Text(l10n.librarySuggestionsIntro, style: muted),
           const SizedBox(height: TokenLayout.cardGap),
           for (final food in value.foods ?? const <FoodSuggestion>[]) ...[
-            GlassCard(
-              padding: EdgeInsets.zero,
-              child: ListTile(
-                leading: const Icon(LucideIcons.star),
-                title: Text(food.description ?? ''),
-                subtitle: Text(l10n.libraryTimes(food.times ?? 0)),
-                trailing: TextButton(
-                  onPressed: () => _saveFood(context, ref, food),
-                  child: Text(l10n.librarySave),
-                ),
-              ),
-            ),
+            _foodCard(context, ref, l10n, food),
             const SizedBox(height: TokenSpace.s8),
           ],
           for (final meal in value.meals ?? const <MealSuggestion>[]) ...[
-            GlassCard(
-              padding: EdgeInsets.zero,
-              child: ListTile(
-                leading: const Icon(LucideIcons.utensils),
-                title: Text((meal.descriptions ?? const []).join(', ')),
-                subtitle: Text(l10n.libraryTimesTogether(meal.times ?? 0)),
-                trailing: TextButton(
-                  onPressed: () => openMealForm(
-                    context,
-                    ref,
-                    start: MealTemplateInput(
-                      name: '',
-                      items: [
-                        for (final description
-                            in meal.descriptions ?? const <String>[])
-                          MealItem(description: description),
-                      ],
-                      mealSlot: switch (meal.mealSlot?.value) {
-                        final String slot => MealTemplateInputMealSlot.fromJson(
-                          slot,
-                        ),
-                        null => null,
-                      },
-                    ),
-                  ),
-                  child: Text(l10n.librarySaveMeal),
-                ),
-              ),
-            ),
+            _mealCard(context, ref, l10n, meal),
             const SizedBox(height: TokenSpace.s8),
           ],
         ],
@@ -1000,6 +961,56 @@ class _Suggestions extends ConsumerWidget {
       },
     );
   }
+
+  Widget _foodCard(
+    BuildContext context,
+    WidgetRef ref,
+    AppLocalizations l10n,
+    FoodSuggestion food,
+  ) => GlassCard(
+    padding: EdgeInsets.zero,
+    child: ListTile(
+      leading: const Icon(LucideIcons.star),
+      title: Text(food.description ?? ''),
+      subtitle: Text(l10n.libraryTimes(food.times ?? 0)),
+      trailing: TextButton(
+        onPressed: () => _saveFood(context, ref, food),
+        child: Text(l10n.librarySave),
+      ),
+    ),
+  );
+
+  Widget _mealCard(
+    BuildContext context,
+    WidgetRef ref,
+    AppLocalizations l10n,
+    MealSuggestion meal,
+  ) => GlassCard(
+    padding: EdgeInsets.zero,
+    child: ListTile(
+      leading: const Icon(LucideIcons.utensils),
+      title: Text((meal.descriptions ?? const []).join(', ')),
+      subtitle: Text(l10n.libraryTimesTogether(meal.times ?? 0)),
+      trailing: TextButton(
+        onPressed: () => openMealForm(
+          context,
+          ref,
+          start: MealTemplateInput(
+            name: '',
+            items: [
+              for (final description in meal.descriptions ?? const <String>[])
+                MealItem(description: description),
+            ],
+            mealSlot: switch (meal.mealSlot?.value) {
+              final String slot => MealTemplateInputMealSlot.fromJson(slot),
+              null => null,
+            },
+          ),
+        ),
+        child: Text(l10n.librarySaveMeal),
+      ),
+    ),
+  );
 }
 
 /// The bottom sheet every library form shares: a title, the fields, an

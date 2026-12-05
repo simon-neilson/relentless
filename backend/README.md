@@ -315,6 +315,15 @@ docker run --rm -e DB_URL="$(gcloud secrets versions access latest --secret=db-u
 
 `app.revoke_feedback_actioner('…')` takes it away. Both are audited. A demo account never has it.
 
+### Stopping old app builds
+
+The phone and watch apps ask `GET /api/v1/app/version` whether their build is up to date (SPEC §4.29, D79). A build behind the latest gets a nudge to update; one below the minimum is stopped until it's updated. Build numbers are the APK's versionCode (minutes since 1970, shown after the `+` on the build label).
+
+- **The latest** comes from `relentless-version.json` on the `latest-android` release, which `tool/build_phone_apk.sh --publish` uploads with the APKs. Nothing to set.
+- **The minimum** is the larger of two: `relentless.app-versions.floors.android` (and `wear`) in `application.yml`, and the one set under **App versions** in the admin console. When a server change can't work with older builds, note it in its pull request; once its APK is published, press **Require the latest** in the console, which takes effect within a minute with no release. Then, to keep it if the table is ever reset, raise the floor in `application.yml` to that build in a later pull request. The console refuses a build newer than the latest published one, and every change is audited.
+
+The server never refuses an old build's requests itself, so nothing waiting on a phone is lost.
+
 ### Managers
 
 A manager, such as a personal trainer, sees what people choose to share with them, read-only (SPEC §4.26). Like the admin role, nothing in the API or the apps can give it. There are two ways, and both are audited:

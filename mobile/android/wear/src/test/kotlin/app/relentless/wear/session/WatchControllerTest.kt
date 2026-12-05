@@ -270,4 +270,21 @@ class WatchControllerTest {
         assertNull(c.state.value.view.session)
         assertEquals(startList, c.state.value.start)
     }
+
+    @Test
+    fun theNeedToUpdateComesFromThePhoneAndAnythingElseIsPassedOver() {
+        val store = MemoryStore()
+        val watch = WatchController(store, { sent += it }, now = { t0 })
+        watch.onSession(SessionItem(update = UPDATE_WATCH))
+        assertEquals(UPDATE_WATCH, watch.state.value.update)
+
+        watch.onSession(SessionItem(update = UPDATE_PHONE))
+        assertEquals(UPDATE_PHONE, watch.state.value.update)
+
+        watch.onSession(SessionItem(update = "something-new"))
+        assertNull(watch.state.value.update)
+
+        watch.onSession(SessionItem())
+        assertNull(watch.state.value.update)
+    }
 }

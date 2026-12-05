@@ -33,6 +33,7 @@ import app.relentless.wear.R
 import app.relentless.wear.link.Place
 import app.relentless.wear.session.Figures
 import app.relentless.wear.session.Targets
+import app.relentless.wear.session.UPDATE_PHONE
 import app.relentless.wear.session.WatchState
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -124,6 +125,11 @@ fun WatchApp(
                     onButton = actions::permissionsExplained,
                 )
                 view.starting -> Starting(actions::cancelStart)
+                // Too old to start anything until updated; a running session carries on (FR-UPD-06).
+                session == null && state.update != null -> Message(
+                    stringResource(if (state.update == UPDATE_PHONE) R.string.update_phone_title else R.string.update_watch_title),
+                    stringResource(if (state.update == UPDATE_PHONE) R.string.update_phone_body else R.string.update_watch_body),
+                )
                 session == null && state.start != null -> StartScreen(
                     start = state.start,
                     phoneNear = phoneNear,

@@ -53,22 +53,9 @@ class _SignInMethodsScreenState extends ConsumerState<SignInMethodsScreen> {
     final providers = ref.watch(signInProvidersProvider).value;
     final googleOffered = ref.watch(googleIdTokensProvider).available;
 
-    bool linked(SignInMethod method) => switch (method) {
-      SignInMethod.google => methods.value?.google ?? false,
-      SignInMethod.apple => methods.value?.apple ?? false,
-      SignInMethod.microsoft => methods.value?.microsoft ?? false,
-    };
-    bool offered(SignInMethod method) => switch (method) {
-      SignInMethod.google => googleOffered,
-      SignInMethod.apple => browserProviderAvailable(
-        providers,
-        BrowserProvider.apple,
-      ),
-      SignInMethod.microsoft => browserProviderAvailable(
-        providers,
-        BrowserProvider.microsoft,
-      ),
-    };
+    bool linked(SignInMethod method) => _linked(methods.value, method);
+    bool offered(SignInMethod method) =>
+        _offered(method, providers, googleOffered: googleOffered);
     final shown = [
       for (final method in SignInMethod.values)
         if (linked(method) || offered(method)) method,
@@ -99,23 +86,10 @@ class _SignInMethodsScreenState extends ConsumerState<SignInMethodsScreen> {
             ),
             const SizedBox(height: TokenSpace.s16),
             switch (methods) {
-              AsyncValue(hasValue: true) => GlassCard(
-                padding: EdgeInsets.zero,
-                child: Column(
-                  children: [
-                    for (final (index, method) in shown.indexed) ...[
-                      if (index > 0) const Divider(height: 1),
-                      _MethodRow(
-                        method: method,
-                        linked: linked(method),
-                        busy: _linking == method,
-                        onLink: _linking == null && offered(method)
-                            ? () => _link(method)
-                            : null,
-                      ),
-                    ],
-                  ],
-                ),
+              AsyncValue(hasValue: true) => _methodsCard(
+                shown,
+                linked,
+                offered,
               ),
               AsyncValue(:final error?) => ErrorMessage(
                 ApiProblem.from(error).message(l10n),
@@ -136,6 +110,52 @@ class _SignInMethodsScreenState extends ConsumerState<SignInMethodsScreen> {
       ),
     );
   }
+
+  static bool _linked(SignInMethods? methods, SignInMethod method) =>
+      switch (method) {
+        SignInMethod.google => methods?.google ?? false,
+        SignInMethod.apple => methods?.apple ?? false,
+        SignInMethod.microsoft => methods?.microsoft ?? false,
+      };
+
+  static bool _offered(
+    SignInMethod method,
+    SignInProviders? providers, {
+    required bool googleOffered,
+  }) => switch (method) {
+    SignInMethod.google => googleOffered,
+    SignInMethod.apple => browserProviderAvailable(
+      providers,
+      BrowserProvider.apple,
+    ),
+    SignInMethod.microsoft => browserProviderAvailable(
+      providers,
+      BrowserProvider.microsoft,
+    ),
+  };
+
+  Widget _methodsCard(
+    List<SignInMethod> shown,
+    bool Function(SignInMethod) linked,
+    bool Function(SignInMethod) offered,
+  ) => GlassCard(
+    padding: EdgeInsets.zero,
+    child: Column(
+      children: [
+        for (final (index, method) in shown.indexed) ...[
+          if (index > 0) const Divider(height: 1),
+          _MethodRow(
+            method: method,
+            linked: linked(method),
+            busy: _linking == method,
+            onLink: _linking == null && offered(method)
+                ? () => _link(method)
+                : null,
+          ),
+        ],
+      ],
+    ),
+  );
 
   Future<void> _link(SignInMethod method) async {
     final l10n = AppLocalizations.of(context);

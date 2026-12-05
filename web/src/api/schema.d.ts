@@ -24,6 +24,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/app-versions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * App versions
+         * @description For each app, the latest published build, the minimum in the server's configuration, the minimum set here and the one in force. Admins only (FR-ADM-20).
+         */
+        get: operations["getAdminAppVersions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/app-versions/{platform}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set an app's minimum build
+         * @description Builds older than it are stopped until they're updated; null clears it. One newer than the latest published build is refused. Audited. Admins only (FR-ADM-20).
+         */
+        put: operations["setAdminAppMinimum"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/demo-profiles": {
         parameters: {
             query?: never;
@@ -402,6 +442,26 @@ export interface paths {
          * @description A JSON merge patch of model, effort, escalation ("none" for none), maxOutputTokens, timeoutSeconds, enabled and contextScope. null puts a setting back to its default.
          */
         patch: operations["updateAiTask"];
+        trace?: never;
+    };
+    "/api/v1/app/version": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Whether this build is up to date
+         * @description Up to date, update available or update needed, with the latest published build, the minimum and where to download it. With watchBuild, the watch app's answer too. Needs no sign-in (FR-UPD-01, FR-UPD-06).
+         */
+        get: operations["getAppVersion"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/auth/apple": {
@@ -6313,6 +6373,44 @@ export interface components {
             to?: string;
             total?: components["schemas"]["AdminAiFigures"];
         };
+        /** @description A minimum build to set; null clears it (FR-ADM-20) */
+        AdminAppMinimumRequest: {
+            /**
+             * Format: int64
+             * @description The oldest build that still works; null for none
+             */
+            minimumBuild?: number | null;
+        };
+        /** @description An app's builds, as the admin console shows them (FR-ADM-20) */
+        AdminAppVersion: {
+            /**
+             * Format: int64
+             * @description The minimum in the server's configuration; 0 for none
+             */
+            floorBuild?: number;
+            /** @description The latest published build, when it's known */
+            latest?: components["schemas"]["AppPublishedBuild"];
+            /**
+             * Format: int64
+             * @description The minimum in force: the larger of the two
+             */
+            minimumBuild?: number | null;
+            platform?: string;
+            /**
+             * Format: date-time
+             * @description When it was set
+             */
+            setAt?: string | null;
+            /**
+             * Format: int64
+             * @description The minimum set in the console
+             */
+            setBuild?: number | null;
+        };
+        /** @description Every app's builds, for the admin console (FR-ADM-20) */
+        AdminAppVersionsResponse: {
+            apps?: components["schemas"]["AdminAppVersion"][];
+        };
         AdminClientUse: {
             key?: string;
             /** Format: int32 */
@@ -6638,6 +6736,50 @@ export interface components {
             stepsByHour?: number[];
             /** Format: double */
             totalKcal?: number;
+        };
+        /** @description A published build of an app */
+        AppPublishedBuild: {
+            /**
+             * Format: int64
+             * @description Its versionCode
+             */
+            build?: number;
+            /**
+             * Format: date-time
+             * @description When it was built
+             */
+            builtAt?: string | null;
+            /** @description The short commit it was built from */
+            commit?: string | null;
+            /** @description Its versionName, such as 0.1.0 */
+            version?: string | null;
+        };
+        /** @description Whether an app's build is up to date, can be updated or must be (FR-UPD-01) */
+        AppUpdateAnswer: {
+            /**
+             * Format: int64
+             * @description The build asked about
+             */
+            build?: number;
+            /** @description Where to download the latest build */
+            downloadUrl?: string | null;
+            /** @description The latest published build, when it's known */
+            latest?: components["schemas"]["AppPublishedBuild"];
+            /**
+             * Format: int64
+             * @description The oldest build that still works, when there is one
+             */
+            minimumBuild?: number | null;
+            /** @description android, wear or ios */
+            platform?: string;
+            /** @enum {string} */
+            status?: "UP_TO_DATE" | "UPDATE_AVAILABLE" | "UPDATE_NEEDED";
+        };
+        /** @description The update check's answer for the app, and for its watch app when asked (FR-UPD-01, FR-UPD-06) */
+        AppVersionResponse: {
+            app?: components["schemas"]["AppUpdateAnswer"];
+            /** @description The watch app's answer, when its build was given */
+            watch?: components["schemas"]["AppUpdateAnswer"];
         };
         AppleLinkRequest: {
             authorizationCode?: string;
@@ -12820,6 +12962,52 @@ export interface operations {
             };
         };
     };
+    getAdminAppVersions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminAppVersionsResponse"];
+                };
+            };
+        };
+    };
+    setAdminAppMinimum: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                platform: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminAppMinimumRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminAppVersionsResponse"];
+                };
+            };
+        };
+    };
     getAdminDemoProfiles: {
         parameters: {
             query?: never;
@@ -13306,6 +13494,33 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AiTaskSettings"];
+                };
+            };
+        };
+    };
+    getAppVersion: {
+        parameters: {
+            query: {
+                /** @description android or ios */
+                platform: string;
+                /** @description The app's build number (versionCode) */
+                build: number;
+                /** @description The watch app's build number, when one is on a watch */
+                watchBuild?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AppVersionResponse"];
                 };
             };
         };

@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { PanelProvider } from '../../shell/panel';
 import { CoachConversationProvider } from '../coach/conversation';
 import { signedInApi, testClient, type FakeApi } from '../../test/fakeApi';
+import { addDays, isoDate, today } from '../../lib/dates';
 import GoalPage from './GoalPage';
 
 // A made-up goal and figures.
@@ -28,10 +29,14 @@ const goal = {
 let server: FakeApi | undefined;
 afterEach(() => server?.restore());
 
-async function renderPage(moving: object[], status = 'ON_TRACK') {
+async function renderPage(moving: object[], status = 'ON_TRACK', more: object = {}, series: object[] = []) {
   server = await signedInApi({
-    'GET /api/v1/goals/goal-a/page': () => ({ date: '2026-06-15', goal: { ...goal, status }, moving }),
-    'GET /api/v1/trends': () => ({ label: 'Weight trend', unit: 'kg', series: [] }),
+    'GET /api/v1/goals/goal-a/page': () => ({
+      date: '2026-06-15',
+      goal: { ...goal, status, ...more },
+      moving,
+    }),
+    'GET /api/v1/trends': () => ({ label: 'Weight trend', unit: 'kg', series }),
     'POST /api/v1/goals/goal-a/lifecycle': () => ({ date: '2026-06-15', goals: [] }),
   });
   const router = createMemoryRouter(
@@ -95,5 +100,30 @@ describe("a goal's page at desk width (FR-GOAL-16, FR-WEB-14)", () => {
     await renderPage([], 'PAUSED');
 
     expect(await screen.findByRole('button', { name: 'Resume and move the dates back' })).toBeInTheDocument();
+  });
+
+  it('carries the rate shown on to a date the range reaches, and says where it lands', async () => {
+    // A made-up fall of 0.1 kg a day over 20 days, with the date 30 days on.
+    const end = today();
+    const series = Array.from({ length: 20 }, (_, i) => ({
+      date: isoDate(addDays(end, i - 19)),
+      value: 86 - 0.1 * i,
+      trend: 86 - 0.1 * i,
+    }));
+    await renderPage(
+      [],
+      'BEHIND',
+      { cadence: 'BY_DATE', due: isoDate(addDays(end, 30)), neededPerWeek: -0.9 },
+      series,
+    );
+
+    const words = await screen.findByTestId('at-this-rate');
+    expect(words).toHaveTextContent(
+      'At your rate over the days shown (−0.70 kg a week), you’d be at 81.1 kg',
+    );
+    expect(words).toHaveTextContent('That’s 1.1 kg short. It takes −0.90 kg a week from here.');
+    expect(screen.getByTestId('goal-projection')).toBeInTheDocument();
+    expect(screen.getByTestId('chart-key')).toHaveTextContent('At this rate');
+    expect(screen.getByText('81.1 at this rate')).toBeInTheDocument();
   });
 });

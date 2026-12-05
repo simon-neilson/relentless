@@ -64,6 +64,9 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Help & advanced'));
     await tester.pumpAndSettle();
+    // Below the fold on the test's small screen.
+    await tester.ensureVisible(find.text('Usage'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Usage'));
     await tester.pumpAndSettle();
     expect(find.byType(UsageScreen), findsOneWidget);

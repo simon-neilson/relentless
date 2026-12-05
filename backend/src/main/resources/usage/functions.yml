@@ -37,6 +37,8 @@ routes:
   - { route: "GET /api/v1/me/access", function: admin, active: false }
   # Problems the apps report on their own (FR-ADM-15): counted, never the person's doing.
   - { route: "/api/v1/me/problems", function: settings, active: false }
+  # The update check (FR-UPD-05): the app asks at start and on return, never the person's doing.
+  - { route: "GET /api/v1/app/version", function: settings, active: false }
 
   # Seeing goals' progress: a goal check (FR-ADM-05).
   - { route: "/api/v1/goals/**", function: goals }

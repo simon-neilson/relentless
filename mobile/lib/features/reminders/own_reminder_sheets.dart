@@ -315,17 +315,10 @@ class _TiePicker extends ConsumerWidget {
     final today = isoDate(todayBy(ref.watch(clockProvider)));
     final goals = ref.watch(goalsProvider(today)).value?.goals ?? const [];
     final sessions = ref.watch(blockGridProvider).value?.sessions ?? const [];
-    final habits = [
-      for (final goal in goals)
-        if (goal.kind == GoalProgressKind.habit && goal.id != null) goal,
-    ];
-    final others = [
-      for (final goal in goals)
-        if (goal.kind != GoalProgressKind.habit && goal.id != null) goal,
-    ];
     final named = [
       for (final s in sessions)
-        if (s.sessionTemplateId != null) s,
+        if (s.sessionTemplateId case final id?)
+          _Tie(OwnReminderTie.session, id, s.name ?? ''),
     ];
 
     Widget option(IconData icon, String title, _Tie? tie) => ListTile(
@@ -334,6 +327,14 @@ class _TiePicker extends ConsumerWidget {
       title: Text(title),
       onTap: () => Navigator.of(context).pop(_TieChoice(tie)),
     );
+
+    List<Widget> group(String label, IconData icon, List<_Tie> ties) => [
+      if (ties.isNotEmpty) ...[
+        const SizedBox(height: TokenSpace.s12),
+        SectionLabel(label),
+        for (final tie in ties) option(icon, tie.name, tie),
+      ],
+    ];
 
     return ListView(
       shrinkWrap: true,
@@ -347,40 +348,17 @@ class _TiePicker extends ConsumerWidget {
         Text(l10n.reminderOwnPickTitle, style: TokenText.title),
         const SizedBox(height: TokenSpace.s8),
         option(LucideIcons.house, l10n.reminderOwnOpensToday, null),
-        if (habits.isNotEmpty) ...[
-          const SizedBox(height: TokenSpace.s12),
-          SectionLabel(l10n.reminderOwnPickHabits),
-          for (final goal in habits)
-            option(
-              LucideIcons.circleCheck,
-              goal.name ?? '',
-              _Tie(OwnReminderTie.habit, goal.id!, goal.name ?? ''),
-            ),
-        ],
-        if (others.isNotEmpty) ...[
-          const SizedBox(height: TokenSpace.s12),
-          SectionLabel(l10n.reminderOwnPickGoals),
-          for (final goal in others)
-            option(
-              LucideIcons.target,
-              goal.name ?? '',
-              _Tie(OwnReminderTie.goal, goal.id!, goal.name ?? ''),
-            ),
-        ],
-        if (named.isNotEmpty) ...[
-          const SizedBox(height: TokenSpace.s12),
-          SectionLabel(l10n.reminderOwnPickSessions),
-          for (final session in named)
-            option(
-              LucideIcons.dumbbell,
-              session.name ?? '',
-              _Tie(
-                OwnReminderTie.session,
-                session.sessionTemplateId!,
-                session.name ?? '',
-              ),
-            ),
-        ],
+        ...group(
+          l10n.reminderOwnPickHabits,
+          LucideIcons.circleCheck,
+          _goalTies(goals, OwnReminderTie.habit),
+        ),
+        ...group(
+          l10n.reminderOwnPickGoals,
+          LucideIcons.target,
+          _goalTies(goals, OwnReminderTie.goal),
+        ),
+        ...group(l10n.reminderOwnPickSessions, LucideIcons.dumbbell, named),
         if (goals.isEmpty && named.isEmpty) ...[
           const SizedBox(height: TokenSpace.s12),
           Text(
@@ -390,6 +368,16 @@ class _TiePicker extends ConsumerWidget {
         ],
       ],
     );
+  }
+
+  /// The habits, or the other goals, as ties.
+  static List<_Tie> _goalTies(List<GoalProgress> goals, OwnReminderTie kind) {
+    final habit = kind == OwnReminderTie.habit;
+    return [
+      for (final goal in goals)
+        if ((goal.kind == GoalProgressKind.habit) == habit)
+          if (goal.id case final id?) _Tie(kind, id, goal.name ?? ''),
+    ];
   }
 }
 

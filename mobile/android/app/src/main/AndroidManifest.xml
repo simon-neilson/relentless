@@ -175,6 +175,11 @@
 
          In particular, this is used by the Flutter engine in io.flutter.plugin.text.ProcessTextPlugin. -->
     <queries>
+        <!-- A browser, to download an update (FR-UPD-03). -->
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="https" />
+        </intent>
         <!-- Whether Health Connect is installed. -->
         <package android:name="com.google.android.apps.healthdata" />
         <intent>
