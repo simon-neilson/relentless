@@ -31,7 +31,7 @@ import org.springframework.security.web.authentication.preauth.PreAuthenticatedA
  * only the read-only {@code /api/v1/investigator} routes, and nothing else accepts it. Without the
  * right key, or while none is set ({@code INVESTIGATOR_KEY}), those routes don't exist (404).
  *
- * <p>The key lives in Secret Manager for the API, and as a network secret on the task's own cloud
+ * <p>The key lives in Secret Manager for the API, and as a network secret on the owner's cloud
  * environment, which adds it to requests outside the session, so the task's Claude never sees it.
  */
 @Configuration(proxyBeanMethods = false)
