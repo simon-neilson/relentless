@@ -21,6 +21,7 @@ class FoodItemView {
     this.servingNote,
     this.sugarG,
     required this.useCount,
+    required this.version,
     this.additionalProperties = const {},
   });
 
@@ -55,6 +56,7 @@ class FoodItemView {
         : null,
     sugarG: json.containsKey("sugarG") ? json["sugarG"] as num? : null,
     useCount: json["useCount"] as int,
+    version: json["version"] as int,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -93,6 +95,8 @@ class FoodItemView {
 
   final int useCount;
 
+  final int version;
+
   static const _knownKeys = <String>{
     "alcoholStd",
     "aliases",
@@ -110,6 +114,7 @@ class FoodItemView {
     "servingNote",
     "sugarG",
     "useCount",
+    "version",
   };
 
   final Map<String, Object?> additionalProperties;
@@ -134,5 +139,6 @@ class FoodItemView {
     if (this.servingNote != null) "servingNote": this.servingNote,
     if (this.sugarG != null) "sugarG": this.sugarG,
     "useCount": this.useCount,
+    "version": this.version,
   };
 }

@@ -36,6 +36,7 @@ import java.util.TreeSet;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -204,7 +205,8 @@ public class LibraryService {
                 perUnit(f.sugarG(), per, 1),
                 perUnit(f.fibreG(), per, 1),
                 perUnit(f.alcoholStd(), per, 2),
-                entry.provenance() == Provenance.PRECISE ? Provenance.PRECISE : Provenance.ESTIMATED);
+                entry.provenance() == Provenance.PRECISE ? Provenance.PRECISE : Provenance.ESTIMATED,
+                null);
     }
 
     private static BigDecimal perUnit(BigDecimal value, BigDecimal per, int scale) {
@@ -215,6 +217,7 @@ public class LibraryService {
     public FoodItemView updateFood(UUID userId, UUID id, FoodItemInput input) {
         rowLevelSecurity.bindUser(userId);
         FoodItem item = food(userId, id);
+        Problems.requireVersion(item.getVersion(), input.expectedVersion());
         item.set(input);
         foods.flush();
         return view(item);
@@ -222,9 +225,11 @@ public class LibraryService {
 
     /** Archives a food: entries logged from it keep their numbers. */
     @Transactional
-    public void archiveFood(UUID userId, UUID id) {
+    public void archiveFood(UUID userId, UUID id, @Nullable Long expectedVersion) {
         rowLevelSecurity.bindUser(userId);
-        food(userId, id).setArchivedAt(clock.instant());
+        FoodItem item = food(userId, id);
+        Problems.requireVersion(item.getVersion(), expectedVersion);
+        item.setArchivedAt(clock.instant());
     }
 
     @Transactional
@@ -470,15 +475,18 @@ public class LibraryService {
         rowLevelSecurity.bindUser(userId);
         check(userId, input.items());
         MealTemplate meal = meal(userId, id);
+        Problems.requireVersion(meal.getVersion(), input.expectedVersion());
         meal.set(input.name(), json.writeValueAsString(input.items()), input.mealSlot());
         meals.flush();
         return view(userId, meal);
     }
 
     @Transactional
-    public void archiveMeal(UUID userId, UUID id) {
+    public void archiveMeal(UUID userId, UUID id, @Nullable Long expectedVersion) {
         rowLevelSecurity.bindUser(userId);
-        meal(userId, id).setArchivedAt(clock.instant());
+        MealTemplate meal = meal(userId, id);
+        Problems.requireVersion(meal.getVersion(), expectedVersion);
+        meal.setArchivedAt(clock.instant());
     }
 
     /** Logs a whole meal template as one change, with no AI call. */
@@ -561,15 +569,18 @@ public class LibraryService {
     public ActivityItemView updateActivity(UUID userId, UUID id, ActivityItemInput input) {
         rowLevelSecurity.bindUser(userId);
         ActivityItem item = activity(userId, id);
+        Problems.requireVersion(item.getVersion(), input.expectedVersion());
         item.edited(input);
         activities.flush();
         return view(item);
     }
 
     @Transactional
-    public void archiveActivity(UUID userId, UUID id) {
+    public void archiveActivity(UUID userId, UUID id, @Nullable Long expectedVersion) {
         rowLevelSecurity.bindUser(userId);
-        activity(userId, id).setArchivedAt(clock.instant());
+        ActivityItem item = activity(userId, id);
+        Problems.requireVersion(item.getVersion(), expectedVersion);
+        item.setArchivedAt(clock.instant());
     }
 
     @Transactional
@@ -915,7 +926,8 @@ public class LibraryService {
                 Library.plain(f.getAlcoholStd()),
                 f.getProvenance(),
                 f.getUseCount(),
-                f.getLastUsedAt());
+                f.getLastUsedAt(),
+                f.getVersion());
     }
 
     private MealTemplateView view(UUID userId, MealTemplate m) {
@@ -940,7 +952,8 @@ public class LibraryService {
                 items,
                 Library.plain(kcal),
                 m.getUseCount(),
-                m.getLastUsedAt());
+                m.getLastUsedAt(),
+                m.getVersion());
     }
 
     ActivityItemView view(ActivityItem a) {
@@ -955,6 +968,7 @@ public class LibraryService {
                 a.getLearnedFrom(),
                 a.getSamples(),
                 a.getUseCount(),
-                a.getLastUsedAt());
+                a.getLastUsedAt(),
+                a.getVersion());
     }
 }

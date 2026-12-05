@@ -16,6 +16,7 @@ class ActivityItemView {
     this.typicalActiveKcal,
     this.typicalDurationMin,
     required this.useCount,
+    required this.version,
     this.additionalProperties = const {},
   });
 
@@ -46,6 +47,7 @@ class ActivityItemView {
             ? json["typicalDurationMin"] as num?
             : null,
         useCount: json["useCount"] as int,
+        version: json["version"] as int,
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -74,6 +76,8 @@ class ActivityItemView {
 
   final int useCount;
 
+  final int version;
+
   static const _knownKeys = <String>{
     "aliases",
     "basis",
@@ -86,6 +90,7 @@ class ActivityItemView {
     "typicalActiveKcal",
     "typicalDurationMin",
     "useCount",
+    "version",
   };
 
   final Map<String, Object?> additionalProperties;
@@ -107,5 +112,6 @@ class ActivityItemView {
     if (this.typicalDurationMin != null)
       "typicalDurationMin": this.typicalDurationMin,
     "useCount": this.useCount,
+    "version": this.version,
   };
 }

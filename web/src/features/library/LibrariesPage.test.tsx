@@ -20,6 +20,7 @@ const foods = [
     provenance: 'PRECISE',
     useCount: 9,
     aliases: ['porridge'],
+    version: 5,
   },
   {
     id: 'f2',
@@ -132,6 +133,8 @@ describe('the Libraries screen', () => {
     expect(server.to('PUT /api/v1/library/foods/f1')[0]!.body).toMatchObject({
       basis: 'PER_100G',
       serveSize: 40,
+      // The version it was made from (FR-SYNC-05).
+      expectedVersion: 5,
     });
   });
 
@@ -148,6 +151,7 @@ describe('the Libraries screen', () => {
     await user.click(screen.getAllByRole('button', { name: 'Archive', hidden: true }).at(-1)!);
     expect(await screen.findByText('It’s in use right now.')).toBeInTheDocument();
     expect(server.to('DELETE /api/v1/library/foods/f1')).toHaveLength(1);
+    expect(server.to('DELETE /api/v1/library/foods/f1')[0]!.query.get('expectedVersion')).toBe('5');
   });
 
   it('adds an activity, keeping its type as data', async () => {

@@ -309,7 +309,8 @@ class LoggingTools {
                                     Inputs.number(in, "sugarG"),
                                     Inputs.number(in, "fibreG"),
                                     Inputs.number(in, "alcoholStd"),
-                                    in.path("fromLabel").asBoolean(false) ? Provenance.PRECISE : Provenance.ESTIMATED));
+                                    in.path("fromLabel").asBoolean(false) ? Provenance.PRECISE : Provenance.ESTIMATED,
+                                    null));
                     ObjectNode out = json.createObjectNode();
                     out.put("foodItemId", saved.id().toString());
                     return ToolResult.ok(

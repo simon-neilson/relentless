@@ -43,6 +43,13 @@ class MealTemplate extends AbstractEntity {
     private Instant lastUsedAt;
     private Instant archivedAt;
 
+    /**
+     * Raised by every change a person makes to it, and by archiving, never by logging it (FR-SYNC-02):
+     * a change from an older copy is refused (FR-SYNC-05).
+     */
+    @Column(nullable = false)
+    private long version;
+
     protected MealTemplate() {}
 
     @PrePersist
@@ -60,6 +67,7 @@ class MealTemplate extends AbstractEntity {
     }
 
     void set(String name, String items, MealSlot mealSlot) {
+        version++;
         this.name = name.strip();
         this.items = items;
         this.mealSlot = mealSlot;
@@ -94,7 +102,12 @@ class MealTemplate extends AbstractEntity {
         return archivedAt;
     }
 
+    long getVersion() {
+        return version;
+    }
+
     void setArchivedAt(Instant archivedAt) {
+        version++;
         this.archivedAt = archivedAt;
     }
 }

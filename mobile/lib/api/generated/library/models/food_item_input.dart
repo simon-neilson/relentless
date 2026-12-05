@@ -9,6 +9,7 @@ class FoodItemInput {
     this.aliases,
     required this.basis,
     this.carbsG,
+    this.expectedVersion,
     this.fatG,
     this.fibreG,
     required this.kcal,
@@ -34,6 +35,9 @@ class FoodItemInput {
         : null,
     basis: FoodItemInputBasis.fromJson(json["basis"]),
     carbsG: json.containsKey("carbsG") ? json["carbsG"] as num? : null,
+    expectedVersion: json.containsKey("expectedVersion")
+        ? json["expectedVersion"] as int?
+        : null,
     fatG: json.containsKey("fatG") ? json["fatG"] as num? : null,
     fibreG: json.containsKey("fibreG") ? json["fibreG"] as num? : null,
     kcal: json["kcal"] as num,
@@ -63,6 +67,8 @@ class FoodItemInput {
 
   final num? carbsG;
 
+  final int? expectedVersion;
+
   final num? fatG;
 
   final num? fibreG;
@@ -86,6 +92,7 @@ class FoodItemInput {
     "aliases",
     "basis",
     "carbsG",
+    "expectedVersion",
     "fatG",
     "fibreG",
     "kcal",
@@ -107,6 +114,7 @@ class FoodItemInput {
       "aliases": this.aliases?.map((item) => item).toList(),
     "basis": this.basis.toJson(),
     if (this.carbsG != null) "carbsG": this.carbsG,
+    if (this.expectedVersion != null) "expectedVersion": this.expectedVersion,
     if (this.fatG != null) "fatG": this.fatG,
     if (this.fibreG != null) "fibreG": this.fibreG,
     "kcal": this.kcal,

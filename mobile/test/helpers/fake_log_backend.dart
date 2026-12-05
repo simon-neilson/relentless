@@ -757,6 +757,7 @@ class FakeLogBackend {
         'carbsG': carbs,
         'provenance': 'PRECISE',
         'useCount': 3,
+        'version': 1,
       }),
     );
     // The unit an entry of it is counted in, and the one serves are set in.
@@ -1159,6 +1160,7 @@ class FakeLogBackend {
           ...(request.body! as Json),
           'useCount': 0,
           'lastUsedAt': null,
+          'version': 1,
         };
         // Foods come back with every field, as the API sends them.
         final item = kind == 'foods' ? _shaped(_recordedFood, fields) : fields;
@@ -1188,6 +1190,7 @@ class FakeLogBackend {
       'kcal': kcal,
       'provenance': 'PRECISE',
       'useCount': 4,
+      'version': 1,
     });
     libraryFoods.add(food);
     return food;
@@ -1196,10 +1199,18 @@ class FakeLogBackend {
   void _serveLibraryItem(String kind, List<Json> list, Json item) {
     final path = '/api/v1/library/$kind/${item['id']}';
     backend.handlers['PUT $path'] = (request) {
-      item.addAll(request.body! as Json);
+      final body = {...request.body! as Json};
+      if (_stale(item, body.remove('expectedVersion'))) {
+        return _changedElsewhere();
+      }
+      item
+        ..addAll(body)
+        ..['version'] = ((item['version'] as int?) ?? 1) + 1;
       return FakeBackend.json(200, item);
     };
-    backend.handlers['DELETE $path'] = (_) {
+    backend.handlers['DELETE $path'] = (request) {
+      final expected = request.options.queryParameters['expectedVersion'];
+      if (_stale(item, expected)) return _changedElsewhere();
       list.remove(item);
       return ResponseBody.fromString('', 204);
     };

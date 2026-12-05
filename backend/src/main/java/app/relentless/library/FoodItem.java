@@ -84,6 +84,13 @@ class FoodItem extends AbstractEntity {
     private Instant lastUsedAt;
     private Instant archivedAt;
 
+    /**
+     * Raised by every change a person makes to it, and by archiving, never by logging it (FR-SYNC-02):
+     * a change from an older copy is refused (FR-SYNC-05).
+     */
+    @Column(nullable = false)
+    private long version;
+
     protected FoodItem() {}
 
     @PrePersist
@@ -106,6 +113,7 @@ class FoodItem extends AbstractEntity {
     }
 
     void set(LibraryApi.FoodItemInput in) {
+        version++;
         name = in.name().strip();
         aliases = new ArrayList<>(Library.cleanAliases(in.aliases()));
         basis = in.basis();
@@ -201,7 +209,12 @@ class FoodItem extends AbstractEntity {
         return archivedAt;
     }
 
+    long getVersion() {
+        return version;
+    }
+
     void setArchivedAt(Instant archivedAt) {
+        version++;
         this.archivedAt = archivedAt;
     }
 }

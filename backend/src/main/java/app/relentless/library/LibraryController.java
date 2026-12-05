@@ -7,6 +7,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -81,8 +82,9 @@ class LibraryController {
     @DeleteMapping("/foods/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @Operation(operationId = "archiveLibraryFood", summary = "Remove a food from your library")
-    void archiveFood(CurrentUser user, @PathVariable UUID id) {
-        library.archiveFood(user.id(), id);
+    void archiveFood(
+            CurrentUser user, @PathVariable UUID id, @RequestParam(required = false) @Nullable Long expectedVersion) {
+        library.archiveFood(user.id(), id, expectedVersion);
     }
 
     @PostMapping("/foods/{id}/log")
@@ -154,8 +156,9 @@ class LibraryController {
     @DeleteMapping("/meals/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @Operation(operationId = "archiveLibraryMeal", summary = "Remove a meal template")
-    void archiveMeal(CurrentUser user, @PathVariable UUID id) {
-        library.archiveMeal(user.id(), id);
+    void archiveMeal(
+            CurrentUser user, @PathVariable UUID id, @RequestParam(required = false) @Nullable Long expectedVersion) {
+        library.archiveMeal(user.id(), id, expectedVersion);
     }
 
     @PostMapping("/meals/{id}/log")
@@ -195,8 +198,9 @@ class LibraryController {
     @DeleteMapping("/activities/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @Operation(operationId = "archiveLibraryActivity", summary = "Remove a habitual activity")
-    void archiveActivity(CurrentUser user, @PathVariable UUID id) {
-        library.archiveActivity(user.id(), id);
+    void archiveActivity(
+            CurrentUser user, @PathVariable UUID id, @RequestParam(required = false) @Nullable Long expectedVersion) {
+        library.archiveActivity(user.id(), id, expectedVersion);
     }
 
     @PostMapping("/activities/{id}/log")

@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useEffectEvent, useState, type KeyboardEvent, type ReactNode } from 'react';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { ArrowDown, ArrowUp, Pencil, Plus } from 'lucide-react';
+import { changedElsewhere } from '../../api/client';
 import { Button } from '../../ui/Button';
 import { ConfirmDialog } from '../../ui/ConfirmDialog';
 import { GlassCard } from '../../ui/GlassCard';
@@ -51,8 +52,9 @@ interface Props<T, D, I> {
   name: (row: T) => string;
   toDraft: (row?: T) => D;
   check: (draft: D, row?: T) => Checked<I>;
-  save: (input: I, id?: string) => Promise<unknown>;
-  archive: (id: string) => Promise<unknown>;
+  /** {@code row} is the copy the change was made from, for its version (FR-SYNC-05). */
+  save: (input: I, id?: string, row?: T) => Promise<unknown>;
+  archive: (id: string, row: T) => Promise<unknown>;
   /** The editing row's cells, one per column, or one cell across them all. */
   editor: (props: EditorProps<D>) => ReactNode;
   /** Opens a new row filled in, as from a suggestion. */
@@ -63,6 +65,11 @@ interface Props<T, D, I> {
   note?: string;
   /** Leave out Add, for a library whose new rows are made elsewhere. */
   noAdd?: boolean;
+}
+
+/** Changed on another device first: show what's saved now (FR-SYNC-05). */
+function reloadIfChangedElsewhere(client: QueryClient, error: unknown) {
+  if (changedElsewhere(error)) void client.invalidateQueries({ queryKey: libraryKeys.all });
 }
 
 type Editing<T, D> = { id: string | null; row?: T; draft: D; initial: string };
@@ -111,21 +118,12 @@ export function LibraryTable<T, D, I>(props: Props<T, D, I>) {
   };
 
   const save = useMutation({
-    mutationFn: async ({ input, rowId }: { input: I; rowId?: string }) => props.save(input, rowId),
+    mutationFn: async ({ input, rowId, row }: { input: I; rowId?: string; row?: T }) =>
+      props.save(input, rowId, row),
+    onError: (error) => reloadIfChangedElsewhere(client, error),
     onSuccess: async () => {
       leave.allow();
       setEditing(null);
-      await client.invalidateQueries({ queryKey: libraryKeys.all });
-      await client.invalidateQueries({ queryKey: ['train', 'exercises'] });
-    },
-  });
-
-  const archive = useMutation({
-    mutationFn: async (rowId: string) => props.archive(rowId),
-    onSuccess: async () => {
-      leave.allow();
-      setEditing(null);
-      setArchiving(null);
       await client.invalidateQueries({ queryKey: libraryKeys.all });
       await client.invalidateQueries({ queryKey: ['train', 'exercises'] });
     },
@@ -139,7 +137,7 @@ export function LibraryTable<T, D, I>(props: Props<T, D, I>) {
       return;
     }
     setProblems({});
-    save.mutate({ input: checked.input, rowId: editing.id ?? undefined });
+    save.mutate({ input: checked.input, rowId: editing.id ?? undefined, row: editing.row });
   };
 
   const onKeyDown = (event: KeyboardEvent) => {
@@ -308,20 +306,53 @@ export function LibraryTable<T, D, I>(props: Props<T, D, I>) {
         </div>
       )}
       {archiving && (
-        <ConfirmDialog
-          title={`Archive ${name(archiving)}?`}
-          confirm={archive.isPending ? 'Archiving…' : 'Archive'}
-          cancel="Keep it"
-          onConfirm={() => archive.mutate(id(archiving))}
-          onCancel={() => {
+        <ArchiveDialog
+          name={name(archiving)}
+          archive={() => props.archive(id(archiving), archiving)}
+          onArchived={() => {
+            leave.allow();
+            setEditing(null);
             setArchiving(null);
-            archive.reset();
           }}
-        >
-          <p>It leaves your library and your chips. What you’ve already logged stays as it is.</p>
-          {archive.isError && <p role="alert">{problemText(archive.error, 'It couldn’t be archived.')}</p>}
-        </ConfirmDialog>
+          onCancel={() => setArchiving(null)}
+        />
       )}
     </GlassCard>
+  );
+}
+
+/** Asks before archiving a row, then archives it and reads the libraries again. */
+function ArchiveDialog({
+  name,
+  archive,
+  onArchived,
+  onCancel,
+}: {
+  name: string;
+  archive: () => Promise<unknown>;
+  onArchived: () => void;
+  onCancel: () => void;
+}) {
+  const client = useQueryClient();
+  const archiving = useMutation({
+    mutationFn: archive,
+    onError: (error) => reloadIfChangedElsewhere(client, error),
+    onSuccess: async () => {
+      onArchived();
+      await client.invalidateQueries({ queryKey: libraryKeys.all });
+      await client.invalidateQueries({ queryKey: ['train', 'exercises'] });
+    },
+  });
+  return (
+    <ConfirmDialog
+      title={`Archive ${name}?`}
+      confirm={archiving.isPending ? 'Archiving…' : 'Archive'}
+      cancel="Keep it"
+      onConfirm={() => archiving.mutate()}
+      onCancel={onCancel}
+    >
+      <p>It leaves your library and your chips. What you’ve already logged stays as it is.</p>
+      {archiving.isError && <p role="alert">{problemText(archiving.error, 'It couldn’t be archived.')}</p>}
+    </ConfirmDialog>
   );
 }

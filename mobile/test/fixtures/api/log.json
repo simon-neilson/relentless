@@ -851,7 +851,8 @@
       "alcoholStd" : null,
       "provenance" : "PRECISE",
       "useCount" : 0,
-      "lastUsedAt" : null
+      "lastUsedAt" : null,
+      "version" : 1
     }
   }, {
     "method" : "POST",
@@ -1056,7 +1057,8 @@
         "alcoholStd" : null,
         "provenance" : "PRECISE",
         "useCount" : 4,
-        "lastUsedAt" : "2026-11-29T01:00:00Z"
+        "lastUsedAt" : "2026-11-29T01:00:00Z",
+        "version" : 1
       } ]
     }
   }, {

@@ -18,6 +18,7 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.List;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 
 /** Request and response shapes for {@code /api/v1/library} (FR-FOOD-05, FR-FOOD-09, FR-ACT-04). */
 public final class LibraryApi {
@@ -31,6 +32,8 @@ public final class LibraryApi {
      *     or per 100 ml, what its standard serve is called, such as "1 cup"
      * @param serveSize for a food per 100 g or per 100 ml, its standard serve in grams or
      *     millilitres (D76); ignored for any other basis, whose serve is one piece or serving
+     * @param expectedVersion on a change, the {@code version} it was made from: one changed on another
+     *     device since is refused with 409 {@code CHANGED_ELSEWHERE} (FR-SYNC-05); null doesn't check
      */
     public record FoodItemInput(
             @NotBlank @Size(max = 120) String name,
@@ -61,7 +64,8 @@ public final class LibraryApi {
             @Schema(nullable = true) @DecimalMin("0") @DecimalMax("100")
             BigDecimal alcoholStd,
 
-            @Schema(nullable = true) Provenance provenance) {}
+            @Schema(nullable = true) Provenance provenance,
+            @Schema(nullable = true) @Nullable Long expectedVersion) {}
 
     public record FoodItemView(
             UUID id,
@@ -79,7 +83,8 @@ public final class LibraryApi {
             @Schema(nullable = true) BigDecimal alcoholStd,
             Provenance provenance,
             int useCount,
-            @Schema(nullable = true) Instant lastUsedAt) {}
+            @Schema(nullable = true) Instant lastUsedAt,
+            long version) {}
 
     /**
      * One item of a meal template: a library food and a quantity, or a description with its own numbers.
@@ -116,10 +121,15 @@ public final class LibraryApi {
             @Schema(nullable = true) @DecimalMin("0") @DecimalMax("100")
             BigDecimal alcoholStd) {}
 
+    /**
+     * @param expectedVersion on a change, the {@code version} it was made from (FR-SYNC-05); null
+     *     doesn't check
+     */
     public record MealTemplateInput(
             @NotBlank @Size(max = 120) String name,
             @Schema(nullable = true) MealSlot mealSlot,
-            @NotEmpty @Size(max = 30) List<@Valid @NotNull MealItem> items) {}
+            @NotEmpty @Size(max = 30) List<@Valid @NotNull MealItem> items,
+            @Schema(nullable = true) @Nullable Long expectedVersion) {}
 
     /** @param kcal the whole meal, worked out from its items */
     public record MealTemplateView(
@@ -129,12 +139,15 @@ public final class LibraryApi {
             List<MealItem> items,
             BigDecimal kcal,
             int useCount,
-            @Schema(nullable = true) Instant lastUsedAt) {}
+            @Schema(nullable = true) Instant lastUsedAt,
+            long version) {}
 
     /**
      * A habitual activity (FR-ACT-04).
      *
      * @param typicalActiveKcal per session, or per hour
+     * @param expectedVersion on a change, the {@code version} it was made from (FR-SYNC-05); null
+     *     doesn't check
      */
     public record ActivityItemInput(
             @NotBlank @Size(max = 120) String name,
@@ -147,7 +160,9 @@ public final class LibraryApi {
             @NotNull @DecimalMin("0") @DecimalMax("20000") BigDecimal typicalActiveKcal,
 
             @Schema(nullable = true) @DecimalMin("1") @DecimalMax("2880")
-            BigDecimal typicalDurationMin) {}
+            BigDecimal typicalDurationMin,
+
+            @Schema(nullable = true) @Nullable Long expectedVersion) {}
 
     /**
      * @param learnedFrom DEVICE when learned from the watch, CONFIRMED from estimates you confirmed, EDITED when typed in
@@ -164,7 +179,8 @@ public final class LibraryApi {
             LearnedFrom learnedFrom,
             int samples,
             int useCount,
-            @Schema(nullable = true) Instant lastUsedAt) {}
+            @Schema(nullable = true) Instant lastUsedAt,
+            long version) {}
 
     /**
      * Logs a library food directly, with no AI call (FR-FOOD-09).
